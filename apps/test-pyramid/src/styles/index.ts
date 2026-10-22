@@ -14,8 +14,8 @@ import { toonStyle } from './toon';
 import type { PyramidStyle } from './types';
 import { unicornStyle } from './unicorn';
 
-export type { PyramidStyle } from './types';
 export { DEFAULT_STYLE_ID } from '@repo/styles';
+export type { PyramidStyle } from './types';
 
 const registry = createStyleRegistry<PyramidStyle>([
     classicStyle,

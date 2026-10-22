@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Model Builders</title>
+        <meta
+            name="description"
+            content="Two WYSIWYG model builders: a test pyramid and a shift-left / shift-right quality graph. No account, no backend — the whole model lives in the page URL."
+        />
+        <style>
+            :root {
+                color-scheme: light dark;
+                --background: #f5f3ec;
+                --surface: #fffdf8;
+                --border: #d8d1c2;
+                --text: #221f19;
+                --text-muted: #57503f;
+                --accent: #1f4e79;
+            }
+
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --background: #14171d;
+                    --surface: #1e232b;
+                    --border: #3a4250;
+                    --text: #e6e9ee;
+                    --text-muted: #b3ac9b;
+                    --accent: #9cc3e8;
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    'Helvetica Neue',
+                    Arial,
+                    sans-serif;
+                line-height: 1.55;
+                background: var(--background);
+                color: var(--text);
+            }
+
+            main {
+                max-width: 860px;
+                margin: 0 auto;
+                padding: 64px 24px 48px;
+            }
+
+            h1 {
+                margin: 0 0 8px;
+                font-size: clamp(28px, 4vw, 40px);
+                font-weight: 700;
+            }
+
+            .lede {
+                margin: 0 0 40px;
+                max-width: 60ch;
+                font-size: 17px;
+                color: var(--text-muted);
+            }
+
+            .builders {
+                display: grid;
+                gap: 16px;
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            }
+
+            .card {
+                display: block;
+                padding: 22px 24px;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: var(--surface);
+                color: inherit;
+                text-decoration: none;
+            }
+
+            .card:hover {
+                border-color: var(--accent);
+            }
+
+            .card:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+
+            .card h2 {
+                margin: 0 0 6px;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            .card p {
+                margin: 0;
+                color: var(--text-muted);
+                font-size: 15px;
+            }
+
+            .card .go {
+                display: inline-block;
+                margin-top: 14px;
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--accent);
+            }
+
+            footer {
+                margin-top: 48px;
+                font-size: 13px;
+                color: var(--text-muted);
+            }
+
+            footer a {
+                color: inherit;
+                text-decoration: underline;
+                text-underline-offset: 2px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1>Model Builders</h1>
+                <p class="lede">
+                    Two small builders for sketching quality models, hand-drawn style. No account,
+                    no backend: the whole model travels in the page URL, so every share link is
+                    also a save file. Each builder exports PNG and SVG.
+                </p>
+            </header>
+            <section class="builders" aria-label="Builders">
+                <a class="card" href="./test-pyramid/">
+                    <h2>Test Pyramid</h2>
+                    <p>
+                        Layers, widths, labels and notes in the classic pyramid. Seven visual
+                        styles, from blueprint to glitter.
+                    </p>
+                    <span class="go">Open the pyramid builder</span>
+                </a>
+                <a class="card" href="./shift-left-right/">
+                    <h2>Shift-Left-Right</h2>
+                    <p>
+                        Curves, points, phases and moments in time on a two-sided graph. Seven
+                        visual styles, live editing and export.
+                    </p>
+                    <span class="go">Open the graph builder</span>
+                </a>
+            </section>
+            <footer>
+                Built as one site from two builders; the tools are MIT-licensed and the generated
+                models are yours to share.
+            </footer>
+        </main>
+    </body>
+</html>

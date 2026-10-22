@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
@@ -38,6 +38,17 @@ const STYLES = [
     { id: 'bartosz', name: 'Bartosz' },
 ] as const;
 
+/**
+ * These baselines describe the #graph-container canvas, not the site chrome. The canvas container
+ * is a fluid block, so its box (and with it every edge in the crop) shifts by a pixel whenever the
+ * chrome above it changes height — e.g. the cross-builder nav added in the site phase. Hiding that
+ * nav restores the exact pre-nav geometry so the baselines keep measuring the canvas alone.
+ * Temporary harness measure: see ISSUES.md for the durable alternatives.
+ */
+async function hideSiteChrome(page: Page): Promise<void> {
+    await page.addStyleTag({ content: '.app-nav { display: none !important; }' });
+}
+
 test.describe('REQ-14 visual baseline: the three presets', () => {
     for (const preset of PRESETS) {
         for (const theme of ['light', 'dark'] as const) {
@@ -46,6 +57,7 @@ test.describe('REQ-14 visual baseline: the three presets', () => {
                 await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
                 await applyPreset(page, preset);
+                await hideSiteChrome(page);
 
                 await expect(page.locator(CANVAS)).toHaveScreenshot(
                     `preset-${preset.toLowerCase()}-${theme}.png`
@@ -64,6 +76,7 @@ test.describe('REQ-14 visual baseline: the seven styles', () => {
                 });
                 await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
                 await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+                await hideSiteChrome(page);
 
                 await expect(page.locator(CANVAS)).toHaveScreenshot(
                     `style-${style.id}-${theme}.png`

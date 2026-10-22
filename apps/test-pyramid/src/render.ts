@@ -5,20 +5,20 @@
  * and for both export formats, so all styling is baked into SVG attributes.
  */
 
-import type { GeneratorLayer, PyramidModel } from './model';
 import {
-    fontSpec as sharedFontSpec,
     mulberry32,
     patternElement,
     round2,
+    fontSpec as sharedFontSpec,
     smoothNoise,
     sparkleStar,
-    svgElement,
     SVG_NS,
+    svgElement,
     textWidth,
     wrapToWidth,
     type Pt,
 } from '@repo/svg';
+import type { GeneratorLayer, PyramidModel } from './model';
 import { classicStyle } from './styles/classic';
 import type { PatternName, PyramidStyle, StyleRole } from './styles/types';
 

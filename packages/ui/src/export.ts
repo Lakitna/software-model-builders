@@ -45,10 +45,7 @@ export interface RasterizeOptions {
  * Rasterize an SVG sheet through a data-URL Image onto a canvas. The canvas stays untainted
  * because the embedded fonts travel as data URIs inside that same URL.
  */
-export async function rasterizeSheet(
-    sheet: PngSheet,
-    options: RasterizeOptions
-): Promise<Blob> {
+export async function rasterizeSheet(sheet: PngSheet, options: RasterizeOptions): Promise<Blob> {
     const image = new Image();
     const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet.svgString);
     await new Promise<void>((resolve, reject) => {

@@ -50,23 +50,15 @@ export interface FontTypography<R extends string> {
 /**
 The role's primary family (when set) followed by the style's fallback stack.
 */
-export function fontStack<R extends string>(
-    typography: FontTypography<R>,
-    role: R
-): string {
+export function fontStack<R extends string>(typography: FontTypography<R>, role: R): string {
     const r = typography.roles[role];
-    return r.family === ''
-        ? typography.fallback
-        : `${r.family}, ${typography.fallback}`;
+    return r.family === '' ? typography.fallback : `${r.family}, ${typography.fallback}`;
 }
 
 /**
 Canvas `measureText`-compatible font spec for a role.
 */
-export function fontSpec<R extends string>(
-    typography: FontTypography<R>,
-    role: R
-): string {
+export function fontSpec<R extends string>(typography: FontTypography<R>, role: R): string {
     const r = typography.roles[role];
     return `${String(r.weight)} ${String(r.size)}px ${fontStack(typography, role)}`;
 }

@@ -114,9 +114,7 @@ export async function embeddedFontFaceCss(
  * Injects the @font-face rules first — that is what triggers (and limits) the
  * woff2 download to the styles actually used.
  */
-export async function loadStyleFonts(
-    keys: readonly (readonly [string, number])[]
-): Promise<void> {
+export async function loadStyleFonts(keys: readonly (readonly [string, number])[]): Promise<void> {
     ensureFontFaces(keys);
     const sample = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()&/%-—’';
     await Promise.all(

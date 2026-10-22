@@ -20,8 +20,8 @@ Part of the builder memory set — index and working rules in `model-builders.md
   `dependencies`/`peerDependencies` (library default), which left a bare
   `import {…} from "@repo/theme"` in the shipped bundle — browsers fail it at boot
   (`Failed to resolve module specifier`) and every e2e test goes red with "app never rendered".
-  PLAN.md §6's example (`dependencies: {"@repo/svg": "workspace:*"}`) does not survive this
-  reality. Tooling-only packages (`@repo/eslint-config`, `@repo/build-config`) are devDeps anyway;
+  PLAN.md §6's example (`dependencies: {"@repo/svg": "workspace:*"}`) does not survive this reality.
+  Tooling-only packages (`@repo/eslint-config`, `@repo/build-config`) are devDeps anyway;
   runtime-code packages stay devDeps so rolldown inlines them (C1/C3).
 - **`@repo/eslint-config` factory (`strictConfig`) takes `rootDir` explicitly** — inside the package
   `import.meta.dirname` would point at `packages/eslint-config`, not the consuming app, and
@@ -32,22 +32,32 @@ Part of the builder memory set — index and working rules in `model-builders.md
   old per-repo tsdown config (ESM, browser, esnext, minify, copy html/css/fonts, `build:done`
   minifies HTML + CSS with the exact legacy settings). Shared-CSS inlining (D7) lands later — do not
   add it while "pass-through" is still true.
-- **`@repo/typescript-config`:** `base.json` holds the full shared compilerOptions **self-contained**
-  (the root `tsconfig.base.json` the plan's tree showed was removed at Phase 2.2: a package whose
-  `extends` escapes it via `../../` breaks under typescript-eslint's `project:` loader, which walks
-  the *symlink* path `node_modules/@repo/typescript-config/../../` instead of the real folder —
-  tsc realpath's and never noticed). `browser-app.json` for apps; `node-tooling.json` for Node-side
-  packages (`types: ["node"]`, no DOM libs). Shared files carry **no `include`** — an extended
-  `include` resolves relative to the file that declares it, so each consumer owns its own.
+- **`@repo/typescript-config`:** `base.json` holds the full shared compilerOptions
+  **self-contained** (the root `tsconfig.base.json` the plan's tree showed was removed at Phase 2.2:
+  a package whose `extends` escapes it via `../../` breaks under typescript-eslint's `project:`
+  loader, which walks the _symlink_ path `node_modules/@repo/typescript-config/../../` instead of
+  the real folder — tsc realpath's and never noticed). `browser-app.json` for apps;
+  `node-tooling.json` for Node-side packages (`types: ["node"]`, no DOM libs). Shared files carry
+  **no `include`** — an extended `include` resolves relative to the file that declares it, so each
+  consumer owns its own.
 - **Packages (Phase 2 done):** `@repo/theme` (D8 `model-builders:theme`), `@repo/fonts` (owns
-  `src/fonts/*.woff2` + `build:fonts`; the tsdown factory copies from `../../packages/fonts/src/fonts`
-  — site layout, all apps sit at the same depth), `@repo/styles` (primitives/registry/contrast/
-  `validateStyleAgainst` — style DATA stays per app), `@repo/ui` (DOM/controls/snapshot history/
-  settings stores/gestures/export helpers + dialog kit), `@repo/svg` (element builders,
-  `serializeSvg`, text metrics/wrap/font stacks, `mulberry32`+`smoothNoise`). Every one is a
-  **devDependency** of a consuming app (tsdown externalizes `dependencies`) and imported from
-  `src/` as `@repo/<name>`; each package owns tsconfig + lint wrapper + (where it has tests)
-  vitest config + `tsconfig.node.json`.
+  `src/fonts/*.woff2` + `build:fonts`; the tsdown factory copies from
+  `../../packages/fonts/src/fonts` — site layout, all apps sit at the same depth), `@repo/styles`
+  (primitives/registry/contrast/ `validateStyleAgainst` — style DATA stays per app), `@repo/ui`
+  (DOM/controls/snapshot history/ settings stores/gestures/export helpers + dialog kit), `@repo/svg`
+  (element builders, `serializeSvg`, text metrics/wrap/font stacks, `mulberry32`+`smoothNoise`).
+  Every one is a **devDependency** of a consuming app (tsdown externalizes `dependencies`) and
+  imported from `src/` as `@repo/<name>`; each package owns tsconfig + lint wrapper + (where it has
+  tests) vitest config + `tsconfig.node.json`.
+- **Serving (Phase 3):** one origin. `scripts/serve.mjs [rootDir] [port]` (defaults `dist` on 8080;
+  a lone numeric arg is the port; directory URLs serve their `index.html`; hashed `fonts/` get
+  immutable caching, everything else `no-store`). `scripts/assemble-site.mjs` (run by root
+  `pnpm build`) copies each app's `dist/web` → `dist/<app>/` and `site/index.html` →
+  `dist/index.html`. Per-app e2e webServers use the same server with `dist/web`: pyramid **8081**,
+  shift **8082** (owner: don't share 8080). Root `pnpm serve` serves the assembled site; root
+  `dist/` is gitignored. The bundles keep their descriptive names (`model-test-pyramid.js`,
+  `model-shift-left-right.js`) — the owner chose that over a standardized `app.js`, so the plan's
+  step 5 is superseded.
 - **Ports:** each app's e2e `webServer` owns its own port — test-pyramid **8081**, shift-left-right
   **8082** (owner decision 2026-10-22; 8080 stays the manual `serve:web` default). The root `test`
   script still pins `--workspace-concurrency=1` (pnpm recursive runs default to concurrency 4): two

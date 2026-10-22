@@ -8,8 +8,8 @@ export {
     round2,
     serializeSvg,
     sparkleStar,
-    svgElement,
     SVG_NS,
+    svgElement,
     textElement,
 } from './svg';
 export type { Pt, SerializeOptions } from './svg';

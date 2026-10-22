@@ -18,10 +18,12 @@ app-specific.
   visual baselines), `typecheck:tests` (`tsc -p tests/tsconfig.json`), `typecheck:config`
   (`tsc -p tsconfig.node.json`).
 - Component tier runs in the `node` environment. `tests/unit/setup.ts` installs a `document` stub
-  whose canvas `getContext` returns `null` — `render.ts` grabs a context at module load and its
-  `textWidth()` falls back to `length * 8`, which makes geometry assertions exact.
-- Playwright builds and serves via `scripts/serve-web.mjs` (no dev server). First paint is gated on
-  fonts, so `gotoApp` waits for `document.fonts.status === 'loaded'` plus painted paths.
+  whose canvas `getContext` returns `null` — `@repo/svg`'s `textWidth()` takes its `length * 8`
+  fallback (lazily, on first measure; `node` has no `document` at all), which makes geometry
+  assertions exact.
+- Playwright builds and serves via the shared root server
+  (`node ../../scripts/serve.mjs dist/web <port>`, no dev server). First paint is gated on fonts, so
+  `gotoApp` waits for `document.fonts.status === 'loaded'` plus painted paths.
 - Gotchas encoded in `tests/e2e/helpers.ts`: a style switch renders TWICE (immediately, then after
   fonts load) so poll for bounding boxes; the centre of a layer is its label chip (click a quarter
   of the way down to select); `localStorage` is seeded by clearing + writing after the first boot
@@ -33,6 +35,12 @@ app-specific.
 - Storage keys (D8, unified site-wide since Phase 2): `model-builders:theme`,
   `model-builders:style`, `model-builders:png-export`, `model-builders:svg-export`. No migration
   from the old per-app keys (deliberate exception).
+- Visual baselines: seeded per app in `tests/e2e/__screenshots__/<project>/`. `toHaveScreenshot`
+  targets the canvas container, so a chrome change that resizes the layout shifts every image —
+  2026-10-22 (Phase 3): the cross-builder nav added ~32px of chrome and the shift container went
+  913→914px, so the shift baselines were reseeded deliberately
+  (`playwright test visual --update-snapshots`; content otherwise identical). Reseed only for
+  intentional changes, and say so here.
 - Since Phase 2 the canvas context is grabbed **lazily** inside `@repo/svg`'s `textWidth`, not at
   module load — but `tests/unit/setup.ts` must STILL stay in `vitest.config.ts` (never per-test):
   `node` has no `document` at all, and the null-context branch is what keeps geometry assertions

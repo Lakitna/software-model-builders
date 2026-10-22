@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "start": "tsdown -w",
-    "serve:web": "node ./scripts/serve-web.mjs",
+    "serve:web": "node ../../scripts/serve.mjs dist/web 8080",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",

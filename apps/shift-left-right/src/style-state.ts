@@ -1,5 +1,5 @@
-import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, type GraphStyle } from './styles';
 import { isDarkMode } from '@repo/theme';
+import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, type GraphStyle } from './styles';
 
 /**
  * Active style management. Like the theme, the style is chrome, not model data — but it

@@ -4,8 +4,8 @@
  * `styles/validate.ts` is a thin wrapper that supplies the domain-specific fill list and text
  * pairs — the checkers themselves live here, defined once.
  */
-import { contrastRatio } from './contrast';
 import type { StyleIssue } from './contrast';
+import { contrastRatio } from './contrast';
 
 export type StyleTheme = 'light' | 'dark';
 

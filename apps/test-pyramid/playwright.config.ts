@@ -62,7 +62,7 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: `npm run build && node ./scripts/serve-web.mjs ${PORT}`,
+        command: `npm run build && node ../../scripts/serve.mjs dist/web ${PORT}`,
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

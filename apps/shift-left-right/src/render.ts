@@ -12,19 +12,19 @@
  * hit-test without duplicating math.
  */
 
-import { addBadge, removeBadge, SVG_NS, svgElement, textElement } from './dom';
 import {
-    fontSpec as sharedFontSpec,
-    fontStack as sharedFontStack,
     mulberry32,
     patternElement,
     round2 as round,
+    fontSpec as sharedFontSpec,
+    fontStack as sharedFontStack,
     smoothNoise,
     sparkleStar,
     textWidth,
     wrapToWidth as wrapText,
     type Pt,
 } from '@repo/svg';
+import { addBadge, removeBadge, SVG_NS, svgElement, textElement } from './dom';
 import {
     MAX_CURVES,
     MAX_EVENTS,

@@ -2,7 +2,14 @@
  * `@repo/ui` public surface (JIT internal package — PLAN.md §6.6). Chrome/behavior utilities
  * only: no domain rendering (that is `@repo/svg` and the apps), no style data (`@repo/styles`).
  */
-export { makeCheck, makeElement, mustFind, normalizeFilename, closeOnBackdrop, flashButton } from './ui';
+export {
+    closeOnBackdrop,
+    flashButton,
+    makeCheck,
+    makeElement,
+    mustFind,
+    normalizeFilename,
+} from './ui';
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
@@ -24,11 +31,7 @@ export type { GestureOptions, GestureState } from './gesture';
 export { rasterizeSheet, triggerDownload } from './export';
 export type { PngSheet, RasterizeOptions } from './export';
 
-export {
-    collectDialogElements,
-    createExportDialog,
-    createPreviewRefresher,
-} from './export-dialog';
+export { collectDialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
 export type {
     CommonExportValues,
     DialogElements,

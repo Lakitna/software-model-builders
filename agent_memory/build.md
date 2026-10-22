@@ -39,10 +39,11 @@ app-specific.
   the Problems panel will show diagnostics the linter never produces. When that happens after a
   dependency or config change, run `ESLint: Restart ESLint Server` — `typescript-eslint` caches the
   TypeScript program inside the long-running extension server, and a file touch does not clear it.
-- `npm start` = `tsdown -w`. `npm run serve:web` = `node scripts/serve-web.mjs [port]` (default
-  8080, zero deps; `fonts/` served `font/woff2` + immutable, everything else no-store).
-- `npm run build:fonts` = `scripts/build-font.mjs`: copies latin woff2 from @fontsource devDeps into
-  `src/fonts/` under content-hashed names (sha256[:10] embedded) and rewrites
-  `src/fonts.generated.ts` URL manifest. COMMIT BOTH. 19 faces ~310KB woff2.
-- Gotcha (PowerShell): `scripts/serve-web.mjs` resolves `dist/web` relative to CWD — run from the
-  repo root.
+- `npm start` = `tsdown -w`. `pnpm serve:web` serves this app's `dist/web` on 8080 through the
+  shared root server (`node ../../scripts/serve.mjs dist/web 8080`; zero deps; `fonts/` served
+  `font/woff2` + immutable, everything else no-store). Root `pnpm serve` serves the assembled site.
+- `pnpm build:fonts` = `packages/fonts/scripts/build-font.mjs` (Phase 2 moved it): copies latin
+  woff2 from @fontsource devDeps into `packages/fonts/src/fonts/` under content-hashed names
+  (sha256[:10] embedded) and rewrites `src/fonts.generated.ts`. COMMIT BOTH. 19 faces ~310KB.
+- Gotcha (PowerShell): the shared server resolves its `rootDir` argument relative to CWD — the app
+  scripts pass `dist/web`, so run them from the app directory (or `pnpm serve` from the repo root).

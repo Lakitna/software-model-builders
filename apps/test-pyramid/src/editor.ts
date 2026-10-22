@@ -1,3 +1,4 @@
+import { isDarkMode } from '@repo/theme';
 import {
     applyShape,
     canAddLayer,
@@ -29,7 +30,6 @@ import {
 } from './render';
 import { getActiveStyle } from './style-state';
 import type { PatternName } from './styles/types';
-import { isDarkMode } from '@repo/theme';
 
 export interface EditorHost {
     getModel(): PyramidModel;

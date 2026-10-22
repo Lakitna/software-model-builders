@@ -12,8 +12,8 @@ import {
     PNG_MIN_WIDTH,
     textOr,
     themeOr,
-    type ExportSettingsBase as SharedExportSettings,
     type SettingsStore,
+    type ExportSettingsBase as SharedExportSettings,
 } from '@repo/ui';
 
 export { clampPngWidth, PNG_DEFAULT_WIDTH, PNG_MAX_WIDTH, PNG_MIN_WIDTH } from '@repo/ui';

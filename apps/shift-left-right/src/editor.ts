@@ -17,8 +17,9 @@
  * commit (history + full re-render) or just sync the URL (live drag).
  */
 
+import { isDarkMode } from '@repo/theme';
+import { makeCheck, makeElement, startGesture } from '@repo/ui';
 import { addBadge, svgElement } from './dom';
-import { startGesture } from '@repo/ui';
 import {
     addEvent,
     canAddPhase,
@@ -60,8 +61,6 @@ import {
     type GraphGeom,
 } from './render';
 import { getActiveStyle } from './style-state';
-import { isDarkMode } from '@repo/theme';
-import { makeCheck, makeElement } from '@repo/ui';
 
 export interface EditorHost {
     getModel(): GraphModel;

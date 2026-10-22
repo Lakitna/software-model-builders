@@ -13,9 +13,9 @@ export function relativeLuminance(hex: string): number {
     if (m === null) return 0;
     const n = Number.parseInt(m[1], 16);
     return (
-        0.2126 * channelLuminance((n >> 16) & 0xFF) +
-        0.7152 * channelLuminance((n >> 8) & 0xFF) +
-        0.0722 * channelLuminance(n & 0xFF)
+        0.2126 * channelLuminance((n >> 16) & 255) +
+        0.7152 * channelLuminance((n >> 8) & 255) +
+        0.0722 * channelLuminance(n & 255)
     );
 }
 

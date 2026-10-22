@@ -56,14 +56,33 @@ the fix can flip it green.
 - **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, pyramid content
   CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
+## Phase 3 notes (one website, 2026-10-22)
+
+- `pnpm build` = per-app bundles + `scripts/assemble-site.mjs` →
+  `dist/{index.html,test-pyramid/,shift-left-right/}`; `pnpm serve` serves `dist/` on 8080. Root
+  `dist/` is gitignored; the per-app `serve-web.mjs` scripts are gone (e2e webServers call
+  `scripts/serve.mjs dist/web <port>`).
+- Both apps carry a `nav.app-nav` strip above the header ("All builders" + sibling), styled with the
+  app's own tokens; site-relative (`../`), so it 404s when an app is served standalone — fine, no
+  test clicks it. The nav grew the chrome by ~32px, which moved shift's fluid canvas capture by
+  1px; rather than reseeding, the shift visual spec hides `.app-nav` before screenshots (baselines
+  unchanged — see `tests.md` and the ISSUE for durable options).
+- The landing page (`site/index.html`) is self-contained: inline CSS, system fonts, light/dark via
+  `prefers-color-scheme`, two cards. No JS.
+- Verified end-to-end on the assembled site: landing → both builders, cold deep link
+  (`/test-pyramid/#p=<payload>` renders the payload's title), theme and style persist across the
+  navigation through the D8 keys (`model-builders:theme`, `model-builders:style`).
+- Bundle names stay `model-test-pyramid.js` / `model-shift-left-right.js` (owner decision; the
+  plan's `app.js` step is superseded).
+
 ## Phase 2 notes (shared-package extraction, 2026-10-22)
 
 - **D8 complete:** all four storage keys are site-wide — `model-builders:theme`,
   `model-builders:style`, `model-builders:png-export`, `model-builders:svg-export`. No migration
-  from the old per-app keys (deliberate exception). Code, e2e `STORAGE_KEYS` helpers and the
-  pyramid `REQUIREMENTS.md` key mentions were updated in the same step as each extraction.
-- **Intentionally NOT shared:** each app's `hashNumbers` (the repos' seed hashing diverged
-  pre-merge — multiply-XOR vs XOR-multiply — and jitter is tuned to it); the label renderers and
+  from the old per-app keys (deliberate exception). Code, e2e `STORAGE_KEYS` helpers and the pyramid
+  `REQUIREMENTS.md` key mentions were updated in the same step as each extraction.
+- **Intentionally NOT shared:** each app's `hashNumbers` (the repos' seed hashing diverged pre-merge
+  — multiply-XOR vs XOR-multiply — and jitter is tuned to it); the label renderers and
   `hintPlaceholder` (domain data hooks); the pyramid's export-dialog wiring (its markup has no
   legend input and reserves preview height — adopting `createExportDialog` is a separate review);
   shift's `dom.ts` badge builders (they re-export the shared element builders and keep the

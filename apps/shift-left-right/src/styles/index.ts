@@ -14,8 +14,8 @@ import { toonStyle } from './toon';
 import type { GraphStyle } from './types';
 import { unicornStyle } from './unicorn';
 
-export type { GraphStyle } from './types';
 export { DEFAULT_STYLE_ID } from '@repo/styles';
+export type { GraphStyle } from './types';
 
 const registry = createStyleRegistry<GraphStyle>([
     classicStyle,
