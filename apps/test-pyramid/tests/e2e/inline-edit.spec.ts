@@ -1,0 +1,135 @@
+/**
+ * REQ-06 — inline WYSIWYG text editing.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+import {
+    applyPreset,
+    currentHash,
+    gotoApp,
+    layerBody,
+    waitForHashChange,
+    waitForHashContaining,
+} from './helpers';
+
+const INLINE_EDITOR = '#pyramid-container .inline-edit';
+
+async function clickElement(page: Page, selector: string): Promise<void> {
+    const box = await page.locator(selector).first().boundingBox();
+    if (box === null) throw new Error(`${selector} has no box`);
+    await page.mouse.click(box.x + 5, box.y + box.height / 2);
+}
+
+test.describe('REQ-06 inline editing', () => {
+    test('opens a label editor on a single click', async ({ page }) => {
+        await gotoApp(page);
+
+        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
+
+        const editor = page.locator(INLINE_EDITOR);
+        await expect(editor).toHaveCount(1);
+        await expect(editor).toHaveValue('Single application');
+    });
+
+    test('commits on Enter and updates the URL', async ({ page }) => {
+        await gotoApp(page);
+        await waitForHashContaining(page, '#p=');
+        const before = await currentHash(page);
+
+        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
+        await page.locator(INLINE_EDITOR).fill('Renamed layer');
+        await page.locator(INLINE_EDITOR).press('Enter');
+
+        await expect(page.locator(INLINE_EDITOR)).toHaveCount(0);
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="label"]').nth(1)
+        ).toHaveText('Renamed layer');
+
+        const hash = await waitForHashChange(page, before);
+        expect(hash).toContain('#p=');
+    });
+
+    test('Escape cancels and restores the previous text', async ({ page }) => {
+        await gotoApp(page);
+
+        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
+        await page.locator(INLINE_EDITOR).fill('Discarded');
+        await page.locator(INLINE_EDITOR).press('Escape');
+
+        await expect(page.locator(INLINE_EDITOR)).toHaveCount(0);
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="label"]').nth(1)
+        ).toHaveText('Single application');
+    });
+
+    test('commits when focus moves away', async ({ page }) => {
+        await gotoApp(page);
+
+        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
+        await page.locator(INLINE_EDITOR).fill('Blurred');
+        await page.locator('header .app-title').click();
+
+        await expect(page.locator(INLINE_EDITOR)).toHaveCount(0);
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="label"]').nth(1)
+        ).toHaveText('Blurred');
+    });
+
+    test('Shift+Enter keeps a line break that survives a reload', async ({ page }) => {
+        await gotoApp(page);
+        await waitForHashContaining(page, '#p=');
+
+        await clickElement(page, '[data-edit-field="notes"][data-layer-index="0"]');
+        const editor = page.locator(INLINE_EDITOR);
+        await expect(editor).toHaveCount(1);
+        await editor.fill('first');
+        await editor.press('Shift+Enter');
+        await editor.pressSequentially('second');
+        await editor.press('Enter');
+        await expect(editor).toHaveCount(0);
+
+        const hash = await waitForHashContaining(page, '#p=');
+        await gotoApp(page, { hash });
+
+        // Explicit newlines become one <text> per line.
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="notes"][data-layer-index="0"] text')
+        ).toHaveCount(2);
+    });
+
+    test('edits the title in place', async ({ page }) => {
+        await gotoApp(page);
+
+        await clickElement(page, '[data-edit-field="title"]');
+        await page.locator(INLINE_EDITOR).fill('My own pyramid');
+        await page.locator(INLINE_EDITOR).press('Enter');
+
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="title"]').first()
+        ).toContainText('My own pyramid');
+    });
+
+    test('edits the descriptor in place', async ({ page }) => {
+        await gotoApp(page);
+
+        await clickElement(page, '[data-edit-field="descriptor"]');
+        await page.locator(INLINE_EDITOR).fill('Credited to nobody');
+        await page.locator(INLINE_EDITOR).press('Enter');
+
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="descriptor"]').first()
+        ).toContainText('Credited to nobody');
+    });
+
+    test('double-clicking an unlabelled layer opens its label editor', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Empty');
+        await expect(layerBody(page, 1)).toBeVisible();
+
+        const body = await layerBody(page, 1).boundingBox();
+        if (body === null) throw new Error('Layer 1 has no box');
+        await page.mouse.dblclick(body.x + body.width / 2, body.y + body.height / 2);
+
+        await expect(page.locator(INLINE_EDITOR)).toHaveCount(1);
+    });
+});

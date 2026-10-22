@@ -1,0 +1,5 @@
+{
+    // Browser app base: `src/` only, DOM libs, no Node types (PLAN.md §6.1). Identical to `base.json`
+    // today; kept as a named entry point so app-side divergence has an obvious home later.
+    "extends": "./base.json"
+}

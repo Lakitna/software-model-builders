@@ -1,0 +1,201 @@
+/**
+ * REQ-04 — toolbar: history, presets, shapes, layer tools, width fields.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+import {
+    applyPreset,
+    applyShape,
+    gotoApp,
+    layerFills,
+    layerLabels,
+    layerWidth,
+    presetSelect,
+    selectLayer,
+    shapeSelect,
+    toolbar,
+} from './helpers';
+
+const DEFAULT_LABELS = [
+    'Multi-application',
+    'Single application',
+    'Part of application',
+    'Unit',
+    'Line of code',
+];
+
+function undoButton(page: Page) {
+    return toolbar(page).locator('button[title="Undo (Ctrl+Z)"]');
+}
+
+function redoButton(page: Page) {
+    return toolbar(page).locator('button[title="Redo (Ctrl+Y or Ctrl+Shift+Z)"]');
+}
+
+function deleteButton(page: Page) {
+    return toolbar(page).locator('button[title="Delete the selected layer (Del)"]');
+}
+
+test.describe('REQ-04 history', () => {
+    test('undo and redo reflect availability', async ({ page }) => {
+        await gotoApp(page);
+
+        await expect(undoButton(page)).toBeDisabled();
+        await expect(redoButton(page)).toBeDisabled();
+
+        await applyPreset(page, 'Empty');
+        await expect(layerFills(page)).toHaveCount(3);
+        await expect(undoButton(page)).toBeEnabled();
+
+        await undoButton(page).click();
+        await expect(layerFills(page)).toHaveCount(5);
+        await expect(layerLabels(page)).toHaveText(DEFAULT_LABELS);
+        await expect(redoButton(page)).toBeEnabled();
+
+        await redoButton(page).click();
+        await expect(layerFills(page)).toHaveCount(3);
+    });
+});
+
+test.describe('REQ-04 presets', () => {
+    const PRESETS: [string, number][] = [
+        ['Original pyramid', 3],
+        ['Average pyramid', 4],
+        ['Better pyramid', 5],
+        ['Original trophy', 4],
+        ['Original honeycomb', 3],
+        ['Empty', 3],
+    ];
+
+    for (const [name, layerCount] of PRESETS) {
+        test(`applies "${name}" and resets the select`, async ({ page }) => {
+            await gotoApp(page);
+
+            await expect(presetSelect(page).locator('option')).toHaveText([
+                'Use preset…',
+                'Original pyramid',
+                'Average pyramid',
+                'Better pyramid',
+                'Original trophy',
+                'Original honeycomb',
+                'Empty',
+            ]);
+
+            await applyPreset(page, name);
+
+            await expect(layerFills(page)).toHaveCount(layerCount);
+            await expect(presetSelect(page)).toHaveValue('');
+            // Applying a preset clears any selection.
+            await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(0);
+        });
+    }
+});
+
+test.describe('REQ-04 shapes', () => {
+    const SHAPES = [
+        'Pyramid',
+        'Inverted pyramid',
+        'Honeycomb',
+        'Rectangle',
+        'Trophy',
+        'Eiffel tower',
+        'Inverted Eiffel tower',
+    ];
+
+    test('lists every shape and resets the select after applying', async ({ page }) => {
+        await gotoApp(page);
+
+        await expect(shapeSelect(page).locator('option')).toHaveText([
+            'Apply shape…',
+            ...SHAPES,
+        ]);
+
+        for (const name of SHAPES) {
+            await applyShape(page, name);
+            await expect(shapeSelect(page), name).toHaveValue('');
+            await expect(layerFills(page), name).toHaveCount(5);
+        }
+    });
+
+    test('rectangle equalises the edges and the inverted pyramid flips them', async ({ page }) => {
+        await gotoApp(page);
+
+        await applyShape(page, 'Rectangle');
+        const rectangle = await Promise.all(
+            [0, 1, 2, 3, 4].map((index) => layerWidth(page, index))
+        );
+        for (const width of rectangle) expect(width).toBeCloseTo(rectangle[0], 1);
+
+        await applyShape(page, 'Inverted pyramid');
+        const top = await layerWidth(page, 0);
+        const bottom = await layerWidth(page, 4);
+        expect(top).toBeGreaterThan(bottom);
+    });
+});
+
+test.describe('REQ-04 layer tools', () => {
+    test('shows the selection-only controls only while a layer is selected', async ({ page }) => {
+        await gotoApp(page);
+
+        await expect(toolbar(page).locator('select')).toHaveCount(2);
+        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(0);
+
+        await selectLayer(page, 0);
+
+        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
+        await expect(deleteButton(page)).toBeEnabled();
+        await expect(toolbar(page).locator('button[title="Move the selected layer up"]')).toBeDisabled();
+    });
+
+    test('the width fields clamp, commit and change the geometry', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        const topField = toolbar(page).locator('input[data-width-edge]').first();
+        await expect(topField).toHaveValue('0');
+        const before = await layerWidth(page, 0);
+
+        await topField.fill('40');
+        await topField.press('Tab');
+        await expect(topField).toHaveValue('40');
+        expect(await layerWidth(page, 0)).toBeGreaterThan(before);
+
+        await topField.fill('150');
+        await topField.press('Tab');
+        await expect(topField).toHaveValue('100');
+    });
+
+    test('moves the selected layer and deletes it', async ({ page }) => {
+        await gotoApp(page);
+        await expect(layerLabels(page)).toHaveText(DEFAULT_LABELS);
+
+        await selectLayer(page, 0);
+        await toolbar(page).locator('button[title="Move the selected layer down"]').click();
+        await expect(layerLabels(page)).toHaveText([
+            'Single application',
+            'Multi-application',
+            'Part of application',
+            'Unit',
+            'Line of code',
+        ]);
+
+        await deleteButton(page).click();
+        await expect(layerFills(page)).toHaveCount(4);
+    });
+
+    test('disables delete at the one-layer minimum', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Empty');
+
+        await selectLayer(page, 0);
+        await deleteButton(page).click();
+        await expect(layerFills(page)).toHaveCount(2);
+
+        await selectLayer(page, 0);
+        await deleteButton(page).click();
+        await expect(layerFills(page)).toHaveCount(1);
+
+        await selectLayer(page, 0);
+        await expect(deleteButton(page)).toBeDisabled();
+    });
+});

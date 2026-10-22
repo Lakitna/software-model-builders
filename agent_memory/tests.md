@@ -1,0 +1,60 @@
+# Tests
+
+Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
+`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
+app-specific.
+
+## Tiers (added 2026-10-20)
+
+- Two tiers, same layout as `C:\code\shift-left-right-builder`: `tests/unit` (vitest) and
+  `tests/e2e` (Playwright, chromium + firefox). Requirements and the REQ→spec matrix:
+  `tests/REQUIREMENTS.md`. Defects follow the not-fixed-inline rule in `model-builders.md`.
+- Boundary rule: `tests/unit` holds module contracts (types, invariants, validation, geometry) in
+  the `node` environment; `tests/e2e` drives the BUILT app for user-visible behaviour. `editor.ts`,
+  `index.ts` and the DOM half of `theme.ts` / `style-state.ts` / `fonts.ts` are covered only by
+  Playwright — do not unit-test them twice. Test hooks in `src/` are `data-*` attributes only, and a
+  unit `describe` may cite the `REQ-xx` whose internals it covers.
+- `npm test` = `test:unit` then `test:e2e`. Also `test:unit:watch`, `test:e2e:update` (re-seeds
+  visual baselines), `typecheck:tests` (`tsc -p tests/tsconfig.json`), `typecheck:config`
+  (`tsc -p tsconfig.node.json`).
+- Component tier runs in the `node` environment. `tests/unit/setup.ts` installs a `document` stub
+  whose canvas `getContext` returns `null` — `render.ts` grabs a context at module load and its
+  `textWidth()` falls back to `length * 8`, which makes geometry assertions exact.
+- Playwright builds and serves via `scripts/serve-web.mjs` (no dev server). First paint is gated on
+  fonts, so `gotoApp` waits for `document.fonts.status === 'loaded'` plus painted paths.
+- Gotchas encoded in `tests/e2e/helpers.ts`: a style switch renders TWICE (immediately, then after
+  fonts load) so poll for bounding boxes; the centre of a layer is its label chip (click a quarter
+  of the way down to select); `localStorage` is seeded by clearing + writing after the first boot
+  and then reloading (an init script would outlive the test — the page is reused); the canvas
+  re-renders on `pointerdown` and is rebuilt on every render, so use `page.mouse` and never cache a
+  locator across an action. The URL write is debounced (`URL_SYNC_DELAY_MS = 250`) via
+  `history.replaceState` — wait for `#p=`. Firefox cannot grant `clipboard-read` (spy it) and times
+  out first under worker contention. The SVG export starts with an XML declaration, not `<svg>`.
+- Storage keys: `test-pyramid-theme`, `test-pyramid-style`, `test-pyramid-png-export`,
+  `test-pyramid-svg-export`.
+- `render.ts` imports `document` at module load, so `tests/unit/setup.ts` must stay in
+  `vitest.config.ts` (never per-test). `style-state.ts` keeps module-level state — reset modules
+  between tests if DOM tests are ever added.
+- All seven styles run through the functional specs (parameterised), not a representative subset.
+  Not covered by design: load/performance, coverage thresholds, CI provider config.
+- Working agreement: a red test is either a regression or a requirement change — decide which before
+  touching it. REQ ids stay stable; retiring one deletes its entry and its tests together.
+- `typography.roles[].family` is a QUOTED CSS token (`"'Patrick Hand'"`) while `typography.fonts`
+  lists bare names (`'Patrick Hand'`). Unquote before comparing.
+- Visual baselines: `tests/e2e/__screenshots__/{chromium,firefox}/visual.spec.ts/` — 7 styles × 2
+  themes. Re-seed deliberately, never during a refactor.
+- DPI is pinned in `playwright.config.ts` (2026-10-21): `use.deviceScaleFactor: 1`, plus chromium
+  `launchOptions.args: ['--force-device-scale-factor=1']` and firefox
+  `firefoxUserPrefs { 'layout.css.devPixelsPerPx': '1', 'widget.windows.window_occlusion_tracking.enabled': false }`.
+  Without this, a monitor scaled to 125%/150% shifts every screenshot diff. Do not remove —
+  baselines are captured at DPR 1.
+- Context teardown (2026-10-22): the headed-Firefox failures were all
+  `Tearing down "context" exceeded the test timeout` — no assertion failed, and two of the five
+  bodies only read bounding boxes. Firefox closes a context with `Browser.removeBrowserContext`,
+  i.e. it destroys a real window; that teardown is what stalls. Fixed structurally in
+  `playwright.config.ts` with `use.reuseContext: true`: one context/window per worker, reset between
+  tests (`resetForReuse` → `about:blank` + storage cleared for every visited origin). Consequences
+  the helpers encode: `gotoApp` seeds `localStorage` AFTER the first boot and then reloads (never an
+  init script — a page-level init script outlives its test), and the `spyOn*` helpers install their
+  init script once per page via `WeakSet` because the page is reused. `layers.spec.ts` releases the
+  mouse in a `finally`: a pointer left down now leaks into the NEXT test as well.

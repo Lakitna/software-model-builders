@@ -1,0 +1,6 @@
+{
+    // The browser-app default: every compilerOption lives once in the root `tsconfig.base.json`.
+    // Consumers add their own `include` — a shared `include` would resolve relative to *this*
+    // package folder, not the consumer, and silently check the wrong files.
+    "extends": "../../tsconfig.base.json"
+}

@@ -1,0 +1,75 @@
+# model-builders — agent memory
+
+This is the monorepo index (D14), seeded at Phase 1 (2026-10-22) from the test-pyramid repo's
+`builder-facts.md` index. It carries the two standing rules and the deliberate-exceptions list
+**verbatim** — they bind the whole site now, both apps and every package. Details live in the topic
+files next to it.
+
+Current state: **Phase 1 complete** — `apps/test-pyramid` and `apps/shift-left-right` are verbatim
+migrations of `C:\code\test-pyramid-builder` (master `e44511d`) and
+`C:\code\shift-left-right-builder` (main `4bccceb`); shared packages exist but hold no shared code
+yet. `PLAN.md` at the repo root is the implementation plan; sections 4 (audit) and 7 (phases) stay
+authoritative for what comes next.
+
+## Topic files
+
+| File                    | Covers                                                                    | Scope                                |
+| ----------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
+| `monorepo.md`           | workspace layout, pnpm catalog, root scripts, package wiring              | site-wide                            |
+| `build.md`              | npm scripts, tsdown, tsconfig/TS version, lint, serve, font build         | site-wide pipeline (pyramid wording) |
+| `tests.md`              | unit/e2e tiers, helpers, Playwright config, gotchas                       | site-wide shape, pyramid detail      |
+| `licensing.md`          | dual licence (code MIT, content CC BY 4.0), fonts                         | site-wide                            |
+| `design-constraints.md` | owner preferences (dyslexia, accents, simplest impl)                      | site-wide                            |
+| `fonts.md`              | hashed woff2 pipeline, lazy injection, export data URIs                   | both apps (identical copies today)   |
+| `styles.md`             | the 7 style ids and their palettes                                        | **pyramid-only**                     |
+| `model-and-shapes.md`   | `layers`/`widths`, URL state, presets, shapes                             | **pyramid-only**                     |
+| `rendering.md`          | fills/patterns/gradients, two-pass paths, jitter, text                    | **pyramid-only**                     |
+| `layout-and-export.md`  | layout rules, export dialogs, PNG/SVG pipeline                            | **pyramid-only**                     |
+| `chrome-ui.md`          | chrome CSS vars, canvas sizing, drag performance                          | **pyramid-only**                     |
+| `shift-left-right.md`   | graph model, snap-to-phase editing, DEFLATE wire format, presets, history | **shift-only**                       |
+
+## Working rule: commits belong to the owner
+
+**Never run `git commit` (or any commit-producing command) in this repository.** When a phase or
+change is complete and verified, report the state and **ask the owner to commit**; the owner commits
+(and pushes). This overrides PLAN.md's "each phase ends in a Verify gate, commit" convention.
+
+## Working rule: defects are not fixed inline
+
+**When you find a bug, report it and carry on with the task at hand; fix it in a separate, reviewed
+change.** Always record the defect in `ISSUES.md` at the repo root — append to it when it exists,
+create it when it does not. When asked to fix a defect, remove its entry as part of that fix; when
+the last entry is gone, delete the file. That file is temporary and will be deleted later, so
+nothing may depend on it (no test, script, build step or doc reads it; losing it must break
+nothing). A test that pins an expected-red defect states the observed value and the owning `REQ` so
+the fix can flip it green.
+
+## Deliberate exceptions (not bugs — do not "fix")
+
+- **Classic exports carry no embedded fonts.** Classic uses the OS stack (`typography.fonts: []`),
+  so its SVG legitimately has no `@font-face` block.
+- **No legacy URL or `localStorage` migration.** Unknown keys and old payload versions fall back to
+  the default style/pyramid by design.
+- **User-visible text is never upper-cased** (`text-transform: none`, tracking ≤ 0.2px) — the owner
+  has dyslexia. A test asserts it; do not "improve" it with letter-spacing.
+- **`?validate-styles` writes only to the console.** It is a developer affordance, not a UI feature.
+- **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, pyramid content
+  CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
+
+## Phase 1 notes (what changed vs the source repos, so later diffs are honest)
+
+- Apps renamed to `@repo/app-test-pyramid` / `@repo/app-shift-left-right`; `build` is
+  `tsc --noEmit && tsdown` everywhere (pyramid's bare `tsc` unified with shift's); a `check-types`
+  script was added per app/package so root `pnpm -r check-types` works.
+- Shift bumped TypeScript 5.8.3 → catalog `^6.0.3` (D11); its new `tsconfig.node.json` +
+  `typecheck:config` close the un-type-checked-configs gap (D12).
+- **Bundle names set by the owner at Phase 1 (2026-10-22):** `model-test-pyramid.js` /
+  `model-shift-left-right.js`, overriding PLAN.md step 9 ("keep `generator.js` / `app.js` for now").
+  Each app's `src/index.html` `<script src>` was updated to match — the two always change together.
+  Phase 3's planned standardization to `app.js` is superseded by this decision.
+- Storage keys unchanged (D8 unification is Phase 4, with tests + REQUIREMENTS text in one commit).
+- App `test` scripts still say `npm run …` verbatim; they work under pnpm and are not drift.
+- `.prettierrc`/`.editorconfig` copied from pyramid (the repos had converged already — the plan's
+  2-vs-4-space drift note was stale); `.gitattributes` added (`* text=auto eol=lf`, risk 7).
+- TODO(owner) open items live in `README.md` (OD2 turbo skipped, OD3 URL/deploy, OD4 redirects, OD5
+  MIT).

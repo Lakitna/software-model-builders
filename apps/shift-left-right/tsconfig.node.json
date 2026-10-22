@@ -1,0 +1,27 @@
+{
+    // Type-checks the root tool configs (Playwright / Vitest / tsdown). Unlike `src/`, these are
+    // Node programs, so they opt back into `@types/node` — the root config deliberately keeps
+    // `types: []` for the browser bundle. Without this file they belong to no tsconfig at all,
+    // which is why the editor reported `process` as undefined while `npm run lint` stayed silent.
+    //
+    // `composite` is what lets `tsconfig.json` reference this project: that is how the editor's
+    // language service learns these files belong here instead of guessing an inferred project.
+    // The throwaway declaration output keeps `composite` happy without shipping build artifacts.
+    //
+    // Added in Phase 1 of the model-builders migration (PLAN.md D12): this repo lacked the file
+    // its sibling always had; the gap is closed, not carried over.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": [
+            "node"
+        ],
+        "composite": true,
+        "noEmit": false,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "outDir": "node_modules/.cache/tsconfig-node"
+    },
+    "include": [
+        "*.config.ts"
+    ]
+}
