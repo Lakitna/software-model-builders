@@ -1,5 +1,4 @@
 import { FONT_FACES } from './fonts.generated';
-import type { GraphStyle } from './styles/types';
 
 /**
  * Font loading and export embedding. @font-face rules point at static woff2 files
@@ -8,7 +7,15 @@ import type { GraphStyle } from './styles/types';
  * so only the styles actually in use download their faces. Exports fetch the same
  * files on demand and inline them as data URIs, so SVG/PNG leave the page with the
  * style's real typefaces, offline and untainted.
+ *
+ * Extracted from both builders at Phase 2 (PLAN.md §6.3). Deliberately decoupled from any style
+ * type: callers pass the face key list (`style.typography.fonts`), which keeps this package
+ * independent of both domains. The `fonts/` URL prefix is relative to the page — each app's
+ * tsdown `copy` ships `src/fonts/*.woff2` from this package into `dist/web/fonts/`.
  */
+
+export { FONT_FACES } from './fonts.generated';
+export type { FontFaceData } from './fonts.generated';
 
 function faceRule(family: string, weight: number, source: string): string {
     return (
@@ -85,7 +92,7 @@ async function fontDataUri(url: string): Promise<string> {
 }
 
 /**
- * The same rules as `fontFaceCss`, but with the font bytes inlined as data URIs — for
+ * The same rules as `faceRule`, but with the font bytes inlined as data URIs — for
  * embedding in exported SVG/PNG, which must render offline. Rejects when a font file
  * cannot be fetched, so callers can warn instead of exporting a fontless sheet.
  */
@@ -102,16 +109,18 @@ export async function embeddedFontFaceCss(
 }
 
 /**
- * Wait for a style's fonts to be ready. `textWidth()` measures with canvas metrics, so
+ * Wait for a face list's fonts to be ready. `textWidth()` measures with canvas metrics, so
  * wrapping and chip sizing must not run before the real typefaces are available.
- * Injects the style's @font-face rules first — that is what triggers (and limits) the
+ * Injects the @font-face rules first — that is what triggers (and limits) the
  * woff2 download to the styles actually used.
  */
-export async function loadStyleFonts(style: GraphStyle): Promise<void> {
-    ensureFontFaces(style.typography.fonts);
+export async function loadStyleFonts(
+    keys: readonly (readonly [string, number])[]
+): Promise<void> {
+    ensureFontFaces(keys);
     const sample = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()&/%-—’';
     await Promise.all(
-        style.typography.fonts.map(async ([family, weight]) => {
+        keys.map(async ([family, weight]) => {
             try {
                 await document.fonts.load(`${String(weight)} 16px "${family}"`, sample);
             } catch {

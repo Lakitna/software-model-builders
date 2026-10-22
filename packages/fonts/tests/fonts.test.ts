@@ -1,0 +1,62 @@
+/**
+ * Component tests for the font pipeline contract — backs the apps' REQ-10 (export embedding).
+ *
+ * The manifest (`src/fonts.generated.ts`) and the files in `src/fonts/` are two lists that must
+ * agree. When they drift, exports silently fall back to a different typeface — the one failure
+ * mode a visual review cannot tell apart from "the font looks a bit different today".
+ *
+ * The style↔manifest half of the old pyramid suite stays in the app (`tests/unit/fonts.test.ts`):
+ * style registries are app domain (PLAN.md §6.4), so only the manifest-vs-disk contract is shared.
+ */
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { FONT_FACES } from '../src/fonts.generated';
+
+const FONTS_DIRECTORY = fileURLToPath(new URL('../src/fonts/', import.meta.url));
+const FILE_NAME =
+    /^fonts\/(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-latin-(?<weight>\d+)-(?<hash>[0-9a-f]{10})\.woff2$/;
+
+function slug(family: string): string {
+    return family.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
+}
+
+describe('font manifest', () => {
+    it('names every face with its family, weight and a content hash', () => {
+        for (const face of FONT_FACES) {
+            const match = FILE_NAME.exec(face.url);
+
+            expect(match, face.url).not.toBeNull();
+            if (match?.groups === undefined) continue;
+            expect(match.groups.slug, face.url).toBe(slug(face.family));
+            expect(Number(match.groups.weight), face.url).toBe(face.weight);
+        }
+    });
+
+    it('has a file on disk for every manifest entry', () => {
+        const files = new Set(readdirSync(FONTS_DIRECTORY));
+
+        for (const face of FONT_FACES) {
+            const baseName = face.url.slice('fonts/'.length);
+            expect(files.has(baseName), `${face.family} ${String(face.weight)} → ${baseName}`).toBe(
+                true
+            );
+        }
+    });
+
+    it('has no orphan font files', () => {
+        const declared = new Set(FONT_FACES.map((face) => face.url.slice('fonts/'.length)));
+
+        for (const file of readdirSync(FONTS_DIRECTORY)) {
+            expect(declared.has(file), file).toBe(true);
+        }
+    });
+
+    it('lists each family and weight once', () => {
+        const keys = FONT_FACES.map((face) => `${face.family}@${String(face.weight)}`);
+
+        expect(new Set(keys).size).toBe(keys.length);
+    });
+});
