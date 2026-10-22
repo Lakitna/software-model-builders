@@ -11,9 +11,12 @@ The full implementation plan, constraints (C1–C7), decisions (D1–D15) and ph
 
 ## Status
 
-**Phase 1 (monorepo scaffold) — both apps migrated verbatim, shared packages scaffolded but not yet
-consumed.** The source repos `C:\code\test-pyramid-builder` and `C:\code\shift-left-right-builder`
-remain the read-only reference until cutover (PLAN.md §0).
+**Phase 2 (shared-package extraction) — complete.** Both builders live in `apps/` and now consume
+five JIT workspace packages — `@repo/theme`, `@repo/fonts`, `@repo/styles`, `@repo/ui`,
+`@repo/svg` — with the site-wide `model-builders:*` storage keys (D8). Each app still ships exactly
+three files plus its fonts; bundles are self-contained. The source repos
+`C:\code\test-pyramid-builder` and `C:\code\shift-left-right-builder` remain the read-only
+reference until cutover (PLAN.md §0). Next: Phase 3 (site assembly + landing page).
 
 ## Quick start
 
@@ -37,6 +40,10 @@ To view a built app: `pnpm --filter @repo/app-test-pyramid serve:web` (or the sa
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`, D12).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`, currently pass-through).
+- `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/` — the
+  runtime shared packages (`@repo/theme` …, PLAN.md §6.2–6.6): chrome theme + D8 keys, the woff2
+  pipeline, style primitives/registry/contrast/validation, DOM/dialog/settings/gesture utilities,
+  and the domain-free SVG primitives. Style data, layout math and label rendering stay per app.
 - `site/`, `scripts/` — landing page + site assembly/serve/verify (Phase 3+).
 - `.baseline/` — pre-migration `dist/web` copies + hashes from the source repos (manual reference;
   the committed `apps/*/tests/e2e/__screenshots__` are the primary regression gate).

@@ -29,7 +29,7 @@ import {
 } from './render';
 import { getActiveStyle } from './style-state';
 import type { PatternName } from './styles/types';
-import { isDarkMode } from './theme';
+import { isDarkMode } from '@repo/theme';
 
 export interface EditorHost {
     getModel(): PyramidModel;

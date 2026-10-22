@@ -1,20 +1,30 @@
 /**
  * Undo/redo over whole-model snapshots. Snapshots are JSON strings so the history is a plain
- * bounded list with no shared object references; `restore` hands back the parsed model.
+ * bounded list with no shared object references; `step` hands back the parsed model (or
+ * `undefined` at a boundary, or when a snapshot fails the app's `parse` revalidation) and the
+ * app decides how to apply it — the graph builder replaces its model object, the pyramid builder
+ * `Object.assign`s into a stable one. That difference is deliberate; the history machinery is not.
  */
 
-import { parseModel, type GraphModel } from './model';
+export const HISTORY_LIMIT = 100;
 
-const HISTORY_LIMIT = 100;
-
-export class History {
-    private snapshots: string[] = [];
+export class SnapshotHistory<TModel> {
+    private readonly snapshots: string[] = [];
     private index = -1;
+    private readonly parse: (raw: unknown) => TModel | undefined;
+
+    /**
+     * @param parse revalidates a parsed snapshot (the apps' `parseModel`); returning `undefined`
+     * makes the step a no-op, exactly as both builders' inline versions did.
+     */
+    constructor(parse: (raw: unknown) => TModel | undefined) {
+        this.parse = parse;
+    }
 
     /**
     Record the current model as a new state, dropping any redo tail. No-op if unchanged.
     */
-    push(model: GraphModel): void {
+    push(model: TModel): void {
         const snapshot = JSON.stringify(model);
         if (this.snapshots[this.index] === snapshot) return;
         this.snapshots.splice(this.index + 1);
@@ -34,10 +44,10 @@ export class History {
     /**
     Step back/forward and return the restored model, or undefined when at a boundary.
     */
-    step(offset: -1 | 1): GraphModel | undefined {
+    step(offset: -1 | 1): TModel | undefined {
         const target = this.index + offset;
         if (target < 0 || target >= this.snapshots.length) return undefined;
-        const parsed = parseModel(JSON.parse(this.snapshots[target]));
+        const parsed = this.parse(JSON.parse(this.snapshots[target]));
         if (parsed === undefined) return undefined;
         this.index = target;
         return parsed;
@@ -46,8 +56,9 @@ export class History {
     /**
     Start over from a single initial state (e.g. after loading a model from the URL).
     */
-    reset(model: GraphModel): void {
-        this.snapshots = [JSON.stringify(model)];
+    reset(model: TModel): void {
+        this.snapshots.length = 0;
+        this.snapshots.push(JSON.stringify(model));
         this.index = 0;
     }
 }

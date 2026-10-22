@@ -5,22 +5,11 @@
  * data URIs so SVG/PNG leave the page with the real typefaces, offline and untainted.
  */
 
-import { embeddedFontFaceCss } from './fonts';
+import { embeddedFontFaceCss } from '@repo/fonts';
+import { rasterizeSheet, triggerDownload, type PngSheet } from '@repo/ui';
 import type { GraphModel } from './model';
 import { computeLayout, renderGraphSvg, serializeSvg } from './render';
 import { getActiveStyle } from './style-state';
-
-function triggerDownload(objectUrl: string, filename: string): void {
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    globalThis.setTimeout(() => {
-        URL.revokeObjectURL(objectUrl);
-    }, 2000);
-}
 
 export interface SvgExportOptions {
     filename: string;
@@ -67,12 +56,6 @@ export async function exportSvg(model: GraphModel, options: SvgExportOptions): P
     triggerDownload(URL.createObjectURL(blob), options.filename);
 }
 
-interface PngSheet {
-    svgString: string;
-    width: number;
-    height: number;
-}
-
 async function buildPngSheet(
     model: GraphModel,
     isDark: boolean,
@@ -96,47 +79,6 @@ async function buildPngSheet(
     };
 }
 
-async function rasterizeSheet(
-    sheet: PngSheet,
-    isDark: boolean,
-    isTransparent: boolean,
-    scale: number
-): Promise<Blob> {
-    const image = new Image();
-    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet.svgString);
-    await new Promise<void>((resolve, reject) => {
-        image.addEventListener('load', () => {
-            resolve();
-        });
-        image.addEventListener('error', () => {
-            reject(new Error('Could not rasterize the graph SVG'));
-        });
-        image.src = dataUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(sheet.width * scale);
-    canvas.height = Math.round(sheet.height * scale);
-    const context = canvas.getContext('2d');
-    if (context === null) {
-        throw new Error('Canvas 2D rendering context is not available');
-    }
-    if (!isTransparent) {
-        const style = getActiveStyle();
-        context.fillStyle = (isDark ? style.canvas.dark : style.canvas.light).background;
-        context.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, 'image/png');
-    });
-    if (blob === null) {
-        throw new Error('Could not encode the graph as PNG');
-    }
-    return blob;
-}
-
 export async function exportPng(model: GraphModel, options: PngExportOptions): Promise<void> {
     const sheet = await buildPngSheet(
         model,
@@ -144,7 +86,14 @@ export async function exportPng(model: GraphModel, options: PngExportOptions): P
         options.transparent,
         options.includeLegend
     );
-    const blob = await rasterizeSheet(sheet, options.dark, options.transparent, options.scale);
+    const blob = await rasterizeSheet(sheet, {
+        scale: options.scale,
+        backgroundFill: options.transparent
+            ? undefined
+            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+                  .background,
+        subject: 'graph',
+    });
     triggerDownload(URL.createObjectURL(blob), options.filename);
 }
 
@@ -182,5 +131,12 @@ export async function renderPngPreview(
         options.includeLegend
     );
     const scale = Math.min(1, maxWidth / sheet.width);
-    return rasterizeSheet(sheet, options.dark, options.transparent, scale);
+    return rasterizeSheet(sheet, {
+        scale,
+        backgroundFill: options.transparent
+            ? undefined
+            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+                  .background,
+        subject: 'graph',
+    });
 }

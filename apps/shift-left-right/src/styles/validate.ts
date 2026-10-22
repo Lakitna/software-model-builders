@@ -3,43 +3,16 @@
  * `?validate-styles` in the URL (see index.ts) — every style is checked and results are
  * logged. The 'contrast' style must pass AAA text ratios; all styles must keep curve
  * fills ≥ 3:1 against the canvas ground (WCAG 1.4.11 non-text contrast).
+ *
+ * The check machinery and contrast maths are shared (`@repo/styles`, PLAN.md §6.4); this thin
+ * wrapper supplies the graph-specific fill lists and text pairs.
  */
+import { validateStyleAgainst, type StyleIssue } from '@repo/styles';
+
 import { STYLES } from './index';
 import type { GraphStyle } from './types';
 
-function channelLuminance(value8bit: number): number {
-    const c = value8bit / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-
-export function relativeLuminance(hex: string): number {
-    const m = /^#?([0-9a-fA-F]{6})$/.exec(hex);
-    if (m === null) return 0;
-    const n = Number.parseInt(m[1], 16);
-    return (
-        0.2126 * channelLuminance((n >> 16) & 0xFF) +
-        0.7152 * channelLuminance((n >> 8) & 0xFF) +
-        0.0722 * channelLuminance(n & 0xFF)
-    );
-}
-
-/**
-Contrast ratio between two #rrggbb colors (1..21). Ignores alpha suffixes.
-*/
-export function contrastRatio(a: string, b: string): number {
-    const la = relativeLuminance(a.slice(0, 7));
-    const lb = relativeLuminance(b.slice(0, 7));
-    const [hi, lo] = la > lb ? [la, lb] : [lb, la];
-    return (hi + 0.05) / (lo + 0.05);
-}
-
-export interface StyleIssue {
-    style: string;
-    theme: 'light' | 'dark';
-    what: string;
-    ratio: number;
-    required: number;
-}
+export { contrastRatio, relativeLuminance, type StyleIssue } from '@repo/styles';
 
 /**
  * Check a style's contrast claims.
@@ -50,49 +23,31 @@ export interface StyleIssue {
  *   boundaries with rules or patterns, so their fields are decorative and exempt by design.
  */
 export function validateStyle(style: GraphStyle, isStrictText: boolean): StyleIssue[] {
-    const issues: StyleIssue[] = [];
-    const isFillsCarryBoundaries = style.stroke.curveOutline === 0 && style.fills.mode === 'solid';
-    for (const theme of ['light', 'dark'] as const) {
-        const palette = style.canvas[theme];
-        const fills = style.curves.palette[theme];
-        if (isFillsCarryBoundaries && style.curves.colorSource === 'palette') {
-            for (const [index, fill] of fills.entries()) {
-                const ratio = contrastRatio(fill, palette.background);
-                if (ratio < 3) {
-                    issues.push({
-                        style: style.id,
-                        theme,
-                        what: `curve fill #${String(index + 1)} vs ground`,
-                        ratio: Math.round(ratio * 100) / 100,
-                        required: 3,
-                    });
-                }
-            }
-        }
-        if (!isStrictText) {
-            continue;
-        }
-
-        const pairs: [string, string, string][] = [
-            ['legendMuted vs ground', palette.legendMuted, palette.background],
-            ['title vs ground', palette.title, palette.background],
-            ['chipText vs chip', palette.chipText, palette.chip],
-            ['hint vs ground', palette.hint, palette.background],
-        ];
-        for (const [what, fg, bg] of pairs) {
-            const ratio = contrastRatio(fg, bg);
-            if (ratio < 7) {
-                issues.push({
-                    style: style.id,
-                    theme,
-                    what,
-                    ratio: Math.round(ratio * 100) / 100,
-                    required: 7,
-                });
-            }
-        }
-    }
-    return issues;
+    return validateStyleAgainst(
+        style,
+        {
+            fills(s, theme) {
+                const hasUnoutlinedSolidFills =
+                    s.stroke.curveOutline === 0 && s.fills.mode === 'solid';
+                if (!hasUnoutlinedSolidFills || s.curves.colorSource !== 'palette') return;
+                return {
+                    label: 'curve fill',
+                    ground: s.canvas[theme].background,
+                    colors: s.curves.palette[theme],
+                };
+            },
+            textPairs(s, theme) {
+                const palette = s.canvas[theme];
+                return [
+                    ['legendMuted vs ground', palette.legendMuted, palette.background],
+                    ['title vs ground', palette.title, palette.background],
+                    ['chipText vs chip', palette.chipText, palette.chip],
+                    ['hint vs ground', palette.hint, palette.background],
+                ];
+            },
+        },
+        { strictText: isStrictText }
+    );
 }
 
 /**

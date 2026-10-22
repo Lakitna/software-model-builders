@@ -38,7 +38,7 @@ test.describe('REQ-10 PNG dialog', () => {
     });
 
     test('colour mode is independent of the app theme', async ({ page }) => {
-        await gotoApp(page, { storage: { 'test-pyramid-theme': 'light' } });
+        await gotoApp(page, { storage: { 'model-builders:theme': 'light' } });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await openPngDialog(page);
 

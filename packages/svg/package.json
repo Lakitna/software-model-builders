@@ -1,0 +1,26 @@
+{
+    "name": "@repo/svg",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Domain-free SVG primitives shared by the builders: element builders, serialization, text measurement/wrap, font stacks, deterministic noise, hatch patterns (PLAN.md §6.5). Domain drawing (sketchGeometry, labels, layout) stays in each app's render.ts.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "typecheck:config": "tsc -p tsconfig.node.json",
+        "typecheck:tests": "tsc -p tests/tsconfig.json"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/styles": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

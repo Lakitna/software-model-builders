@@ -40,10 +40,10 @@ async function visibleBox(locator: Locator, label: string) {
 }
 
 export const STORAGE_KEYS = {
-    theme: 'test-pyramid-theme',
-    style: 'test-pyramid-style',
-    pngExport: 'test-pyramid-png-export',
-    svgExport: 'test-pyramid-svg-export',
+    theme: 'model-builders:theme',
+    style: 'model-builders:style',
+    pngExport: 'model-builders:png-export',
+    svgExport: 'model-builders:svg-export',
 } as const;
 
 /**

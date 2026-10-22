@@ -126,7 +126,7 @@ function textPairs(style: GraphStyle, theme: 'light' | 'dark'): TextPair[] {
 
 function textContrastViolations(
     required: (pair: TextPair) => number,
-    styles: GraphStyle[] = STYLES
+    styles: readonly GraphStyle[] = STYLES
 ): string[] {
     const violations: string[] = [];
     for (const style of styles) {

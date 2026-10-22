@@ -171,7 +171,9 @@ export function createPreviewRefresher(
     onError?: () => void,
     delayMs = 0
 ): { refresh(): void } {
-    let timer: number | undefined;
+    // ReturnType, not `number`: the browser projects type the global as `number`, this package's
+    // node-typed tests project as `NodeJS.Timeout`; both must compile against the same source.
+    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
     let token = 0;
 
     async function run(): Promise<void> {

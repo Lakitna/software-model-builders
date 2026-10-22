@@ -14,6 +14,18 @@
 
 import { addBadge, removeBadge, SVG_NS, svgElement, textElement } from './dom';
 import {
+    fontSpec as sharedFontSpec,
+    fontStack as sharedFontStack,
+    mulberry32,
+    patternElement,
+    round2 as round,
+    smoothNoise,
+    sparkleStar,
+    textWidth,
+    wrapToWidth as wrapText,
+    type Pt,
+} from '@repo/svg';
+import {
     MAX_CURVES,
     MAX_EVENTS,
     phaseBoundaries,
@@ -28,7 +40,6 @@ import type {
     CanvasPalette,
     GraphStyle,
     PatternName,
-    StyleFills,
     StyleGradient,
     StyleJitter,
     StyleRole,
@@ -47,11 +58,6 @@ export interface RenderOptions {
     Exports may drop the legend block entirely; the editing canvas always shows it.
     */
     includeLegend?: boolean;
-}
-
-interface Pt {
-    x: number;
-    y: number;
 }
 
 export interface LegendRow {
@@ -152,115 +158,27 @@ export interface GraphGeom {
     fromPx(px: number, py: number): Pt;
 }
 
-const round = (n: number): number => Math.round(n * 100) / 100;
-
 // --- Text measurement --------------------------------------------------------
-
-/**
- * Lazily created 2D context reused for text measurement. Creating the canvas is DOM work, so it is
- * deferred until the first measurement; a browser without a 2D context caches `null` so it is only
- * asked once. The context lives in a closure because module-level state must not be reassigned from
- * inside a function.
- */
-const getMeasureContext = (() => {
-    let context: CanvasRenderingContext2D | null | undefined;
-    return (): CanvasRenderingContext2D | null | undefined => {
-        if (context === undefined) {
-            context = document.createElement('canvas').getContext('2d');
-        }
-        return context;
-    };
-})();
-
-function textWidth(text: string, font: string): number {
-    const context = getMeasureContext();
-    if (context === null || context === undefined) {
-        return text.length * 8;
-    }
-    context.font = font;
-    return context.measureText(text).width;
-}
+// textWidth, wrapText, the font helpers and the noise core live in `@repo/svg` (PLAN.md §6.5);
+// the (style, role) wrappers below keep this file's call sites unchanged.
 
 /**
 The role's primary family (when set) followed by the style's fallback stack.
 */
 function fontStack(style: GraphStyle, role: StyleRole): string {
-    const r = style.typography.roles[role];
-    return r.family === ''
-        ? style.typography.fallback
-        : `${r.family}, ${style.typography.fallback}`;
+    return sharedFontStack(style.typography, role);
 }
 
 /**
 Canvas `measureText`-compatible font spec for a role.
 */
 function fontSpec(style: GraphStyle, role: StyleRole): string {
-    const r = style.typography.roles[role];
-    return `${String(r.weight)} ${String(r.size)}px ${fontStack(style, role)}`;
-}
-
-/**
- * Greedy word wrap by MEASURED width. `\n` are explicit breaks; blank lines are kept so they
- * reserve vertical space; overlong words are hard-broken. Returns [] for empty text.
- */
-function wrapText(text: string, maxWidth: number, font: string): string[] {
-    const lines: string[] = [];
-    if (text === '') return lines;
-    for (const paragraph of text.split('\n')) {
-        if (paragraph === '') {
-            lines.push('');
-            continue;
-        }
-        let current = '';
-        const flush = (): void => {
-            if (current === '') {
-                return;
-            }
-
-            lines.push(current);
-            current = '';
-        };
-        const words = paragraph.split(/\s+/).filter((w) => w !== '');
-        for (const word of words) {
-            const candidate = current === '' ? word : current + ' ' + word;
-            if (textWidth(candidate, font) <= maxWidth) {
-                current = candidate;
-                continue;
-            }
-            flush();
-            if (textWidth(word, font) <= maxWidth) {
-                current = word;
-                continue;
-            }
-            let chunk = '';
-            for (const ch of word) {
-                if (chunk !== '' && textWidth(chunk + ch, font) > maxWidth) {
-                    lines.push(chunk);
-                    chunk = ch;
-                } else {
-                    chunk += ch;
-                }
-            }
-            current = chunk;
-        }
-        flush();
-    }
-    return lines;
+    return sharedFontSpec(style.typography, role);
 }
 
 // --- Deterministic noise (hand-drawn jitter + sparkles) -----------------------
-
-function mulberry32(a: number): () => number {
-    return () => {
-        // `a` is only ever read through 32-bit bitwise operators below, so truncating here (instead
-        // of wrapping to int32) produces exactly the same stream.
-        a = Math.trunc(a);
-        a = Math.trunc(a + 0x6D_2B_79_F5);
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-        return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-    };
-}
+// mulberry32 + smoothNoise are shared; hashNumbers stays app-local — the two repos' seed
+// hashing diverged (XOR-multiply vs multiply-XOR) and each app's jitter is tuned to it.
 
 function hashNumbers(nums: number[]): number {
     let h = 2_166_136_261;
@@ -268,27 +186,6 @@ function hashNumbers(nums: number[]): number {
         h = Math.imul(h ^ Math.round(n), 16_777_619);
     }
     return h >>> 0;
-}
-
-/**
- * Smooth 1D noise: a few sine harmonics with random frequency and phase, normalized to
- * [-1, 1]. Independent per-point randomness reads as sawtooth; a band-limited sum flows
- * like an actual hand stroke even at large amplitudes.
- */
-function smoothNoise(seed: number): (t: number) => number {
-    const rand = mulberry32(seed);
-    const waves = [
-        { a: 1, f: 0.7 + rand() * 0.6 },
-        { a: 0.5, f: 1.9 + rand() * 1.1 },
-        { a: 0.22, f: 3.4 + rand() * 1.6 },
-    ];
-    const phases = waves.map(() => rand() * Math.PI * 2);
-    const norm = waves.reduce((sum, w) => sum + w.a, 0);
-    return (t) =>
-        waves.reduce(
-            (sum, w, index) => sum + w.a * Math.sin(2 * Math.PI * w.f * t + phases[index]),
-            0
-        ) / norm;
 }
 
 // --- Fills --------------------------------------------------------------------
@@ -376,61 +273,6 @@ export function effectiveCurveSwatchColor(
 /**
 One hatch tile, addressed by a per-curve id so each curve can carry its own pencil color.
 */
-function patternElement(
-    id: string,
-    name: PatternName,
-    color: string,
-    fills: StyleFills
-): SVGPatternElement {
-    const s = fills.patternSpacing;
-    const w = fills.patternStroke;
-    const op = fills.patternOpacity;
-    const pattern = svgElement('pattern', {
-        id,
-        width: s,
-        height: s,
-        patternUnits: 'userSpaceOnUse',
-    });
-    if (name === 'dots') {
-        pattern.append(
-            svgElement('circle', {
-                cx: s / 2,
-                cy: s / 2,
-                r: Math.max(1, w * 1.1),
-                fill: color,
-                opacity: op,
-            })
-        );
-    } else {
-        const spacing = String(s);
-        const halfNeg = String(-s / 2);
-        const halfPos = String(s / 2);
-        const oneAndHalf = String(s * 1.5);
-        const d45 = `M0 ${spacing} L${spacing} 0 M${halfNeg} ${halfPos} L${halfPos} ${halfNeg} M${halfPos} ${oneAndHalf} L${oneAndHalf} ${halfPos}`;
-        const d135 = `M0 0 L${spacing} ${spacing} M${halfNeg} ${halfPos} L${halfPos} ${oneAndHalf} M${halfPos} ${halfNeg} L${oneAndHalf} ${halfPos}`;
-        const dH = `M0 ${halfPos} L${spacing} ${halfPos}`;
-        let d = dH;
-        switch (name) {
-            case 'diag45': {
-                d = d45;
-                break;
-            }
-            case 'diag-45': {
-                d = d135;
-                break;
-            }
-            case 'cross': {
-                d = `${d45} ${d135}`;
-                break;
-            }
-        }
-        pattern.append(
-            svgElement('path', { d, stroke: color, 'stroke-width': w, opacity: op, fill: 'none' })
-        );
-    }
-    return pattern;
-}
-
 /**
 Pattern AND gradient defs are PER CURVE (ids graph-pat-{i} / graph-grad-{i}).
 */
@@ -956,16 +798,6 @@ function renderCurveLabel(
 /**
 Four-point sparkle star centered on (cx, cy) with arm length s.
 */
-function sparkleStar(cx: number, cy: number, s: number): string {
-    const k = s * 0.22;
-    return (
-        `M${String(round(cx))} ${String(round(cy - s))} L${String(round(cx + k))} ${String(round(cy - k))} ` +
-        `L${String(round(cx + s))} ${String(round(cy))} L${String(round(cx + k))} ${String(round(cy + k))} ` +
-        `L${String(round(cx))} ${String(round(cy + s))} L${String(round(cx - k))} ${String(round(cy + k))} ` +
-        `L${String(round(cx - s))} ${String(round(cy))} L${String(round(cx - k))} ${String(round(cy - k))} Z`
-    );
-}
-
 export interface RenderResult {
     svg: SVGSVGElement;
     /**
@@ -1637,19 +1469,6 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
 /**
 Serialize the SVG element into a standalone document string, optionally embedding font CSS.
 */
-export function serializeSvg(svg: SVGSVGElement, options: { embedFontCss?: string } = {}): string {
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', SVG_NS);
-    const viewBox = clone.getAttribute('viewBox')?.trim().split(/\s+/).map(Number) ?? [];
-    if (viewBox.length === 4 && viewBox[2] > 0) {
-        clone.setAttribute('width', String(viewBox[2]));
-        clone.setAttribute('height', String(viewBox[3]));
-    }
-    if (options.embedFontCss) {
-        const styleElement = document.createElementNS(SVG_NS, 'style');
-        styleElement.setAttribute('type', 'text/css');
-        styleElement.textContent = options.embedFontCss;
-        clone.insertBefore(styleElement, clone.firstChild);
-    }
-    return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
-}
+// Serialization is shared (`@repo/svg`); re-exported so `./render` stays the one import site
+// for everything the export module needs from the renderer.
+export { serializeSvg } from '@repo/svg';

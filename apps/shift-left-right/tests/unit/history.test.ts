@@ -1,15 +1,18 @@
 /**
  * Component tests for the undo/redo snapshot history that backs the toolbar buttons and the
- * Ctrl+Z / Ctrl+Y shortcuts (REQ-04, REQ-10).
+ * Ctrl+Z / Ctrl+Y shortcuts (REQ-04, REQ-10). The mechanism itself is `@repo/ui`'s
+ * SnapshotHistory (contract-tested in packages/ui/tests); this file keeps the app-side half:
+ * the real `parseModel` revalidation over real graph models.
  */
+import { SnapshotHistory } from '@repo/ui';
 import { describe, expect, it } from 'vitest';
 
-import { History } from '../../src/history';
+import { parseModel } from '../../src/model';
 import { makeModel } from './fixtures';
 
 describe('REQ-04 undo/redo history', () => {
     it('starts with nothing to undo or redo', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         expect(history.canUndo()).toBe(false);
         expect(history.canRedo()).toBe(false);
         expect(history.step(-1)).toBeUndefined();
@@ -17,7 +20,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('treats a repeated push of the same model as a no-op', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         const model = makeModel({ title: 'A' });
 
         history.push(model);
@@ -26,7 +29,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('steps back and forward over recorded states', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         history.push(makeModel({ title: 'A' }));
         history.push(makeModel({ title: 'B' }));
 
@@ -38,7 +41,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('drops the redo tail when a new state is pushed after an undo', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         history.push(makeModel({ title: 'A' }));
         history.push(makeModel({ title: 'B' }));
         history.step(-1);
@@ -50,7 +53,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('caps the history at 100 states and returns undefined past the oldest', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         for (let index = 0; index < 150; index += 1) {
             history.push(makeModel({ title: `T${String(index)}` }));
         }
@@ -63,7 +66,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('reset collapses the history to a single state', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         history.push(makeModel({ title: 'A' }));
         history.push(makeModel({ title: 'B' }));
 
@@ -75,7 +78,7 @@ describe('REQ-04 undo/redo history', () => {
     });
 
     it('hands back a detached model, not a live reference into the history', () => {
-        const history = new History();
+        const history = new SnapshotHistory(parseModel);
         const original = makeModel({ title: 'A' });
         history.push(original);
         history.push(makeModel({ title: 'B' }));

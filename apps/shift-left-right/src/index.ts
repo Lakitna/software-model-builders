@@ -11,10 +11,9 @@ Lakitna
 
 import { createEditor, type GraphEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
-import { collectDialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
-import { ensureFontFaces, loadStyleFonts } from './fonts';
-import { History } from './history';
-import { cloneModel } from './model';
+import { collectDialogElements, createExportDialog, createPreviewRefresher } from '@repo/ui';
+import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
+import { cloneModel, parseModel } from './model';
 import { PRESETS } from './presets';
 import {
     clampPngWidth,
@@ -33,8 +32,8 @@ import {
 } from './style-state';
 import { DEFAULT_STYLE_ID, STYLES, type GraphStyle } from './styles';
 import { validateAllStyles } from './styles/validate';
-import { initTheme, isDarkMode, toggleTheme } from './theme';
-import { flashButton, mustFind } from './ui';
+import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
+import { flashButton, mustFind, SnapshotHistory } from '@repo/ui';
 import { readHash, writeStateToHash } from './url-state';
 
 initTheme();
@@ -76,7 +75,7 @@ const appState = {
     model: cloneModel(DEFAULT_MODEL.data),
     warningMessage: '',
 };
-const history = new History();
+const history = new SnapshotHistory(parseModel);
 
 // --- Editor ------------------------------------------------------------------
 
@@ -248,7 +247,7 @@ function setStyleMenuOpen(isOpen: boolean): void {
  * metrics, so wrapping and chip sizing change with the real typeface.
  */
 async function repaintWithFonts(style: GraphStyle): Promise<void> {
-    await loadStyleFonts(style);
+    await loadStyleFonts(style.typography.fonts);
     render();
 }
 
@@ -332,8 +331,8 @@ copyButton.addEventListener('click', () => {
 
 // --- Export dialogs ----------------------------------------------------------
 
-const PNG_SETTINGS_KEY = 'shift-left-right-png-export';
-const SVG_SETTINGS_KEY = 'shift-left-right-svg-export';
+const PNG_SETTINGS_KEY = 'model-builders:png-export';
+const SVG_SETTINGS_KEY = 'model-builders:svg-export';
 
 const pngStore = createPngSettingsStore(PNG_SETTINGS_KEY, () => ({
     filename: 'shift-left-right.png',
@@ -507,7 +506,7 @@ async function loadFromHash(): Promise<void> {
         appState.warningMessage = '';
     }
     // Gate the first paint on the style's fonts — layout math measures text.
-    await loadStyleFonts(getActiveStyle());
+    await loadStyleFonts(getActiveStyle().typography.fonts);
     history.reset(appState.model);
     render();
 }

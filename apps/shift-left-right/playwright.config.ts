@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = '8080';
+const PORT = '8082';
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**

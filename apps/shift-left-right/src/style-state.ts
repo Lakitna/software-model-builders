@@ -1,5 +1,5 @@
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, type GraphStyle } from './styles';
-import { isDarkMode } from './theme';
+import { isDarkMode } from '@repo/theme';
 
 /**
  * Active style management. Like the theme, the style is chrome, not model data — but it
@@ -7,7 +7,7 @@ import { isDarkMode } from './theme';
  * own preference. Precedence: URL > localStorage > default.
  */
 
-const STORAGE_KEY = 'shift-left-right-style';
+const STORAGE_KEY = 'model-builders:style';
 
 /**
  * The active style id, held inside a closure rather than a module-level `let`: a function may not

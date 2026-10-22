@@ -1,28 +1,11 @@
 /**
- * Tiny shared DOM helpers used by the renderer and the editor.
+ * DOM helpers for the renderer and the editor. The generic element builders are shared
+ * (`@repo/svg`, PLAN.md §6.5) and re-exported here so `./dom` stays the renderer's one import
+ * site; the badge builders below are graph-specific (their palette shape is app domain).
  */
+import { svgElement, textElement } from '@repo/svg';
 
-export const SVG_NS = 'http://www.w3.org/2000/svg';
-
-export function svgElement<Tag extends keyof SVGElementTagNameMap>(
-    tag: Tag,
-    attributes: Record<string, string | number>
-): SVGElementTagNameMap[Tag] {
-    const element = document.createElementNS(SVG_NS, tag);
-    for (const [name, value] of Object.entries(attributes)) {
-        element.setAttribute(name, String(value));
-    }
-    return element;
-}
-
-export function textElement(
-    content: string,
-    attributes: Record<string, string | number>
-): SVGTextElement {
-    const element = svgElement('text', attributes);
-    element.textContent = content;
-    return element;
-}
+export { SVG_NS, svgElement, textElement } from '@repo/svg';
 
 /**
 A hover-revealed circular "✕" button group (used to remove a phase or a legend curve).

@@ -30,11 +30,14 @@ app-specific.
   locator across an action. The URL write is debounced (`URL_SYNC_DELAY_MS = 250`) via
   `history.replaceState` — wait for `#p=`. Firefox cannot grant `clipboard-read` (spy it) and times
   out first under worker contention. The SVG export starts with an XML declaration, not `<svg>`.
-- Storage keys: `test-pyramid-theme`, `test-pyramid-style`, `test-pyramid-png-export`,
-  `test-pyramid-svg-export`.
-- `render.ts` imports `document` at module load, so `tests/unit/setup.ts` must stay in
-  `vitest.config.ts` (never per-test). `style-state.ts` keeps module-level state — reset modules
-  between tests if DOM tests are ever added.
+- Storage keys (D8, unified site-wide since Phase 2): `model-builders:theme`,
+  `model-builders:style`, `model-builders:png-export`, `model-builders:svg-export`. No migration
+  from the old per-app keys (deliberate exception).
+- Since Phase 2 the canvas context is grabbed **lazily** inside `@repo/svg`'s `textWidth`, not at
+  module load — but `tests/unit/setup.ts` must STILL stay in `vitest.config.ts` (never per-test):
+  `node` has no `document` at all, and the null-context branch is what keeps geometry assertions
+  exact. `style-state.ts` keeps module-level state — reset modules between tests if DOM tests are
+  ever added.
 - All seven styles run through the functional specs (parameterised), not a representative subset.
   Not covered by design: load/performance, coverage thresholds, CI provider config.
 - Working agreement: a red test is either a regression or a requirement change — decide which before

@@ -217,33 +217,6 @@ importers:
 
   apps/shift-left-right:
     devDependencies:
-      '@fontsource/atkinson-hyperlegible':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/baloo-2':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/comic-neue':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/fredoka':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/ibm-plex-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/jost':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/montserrat':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/patrick-hand':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/quicksand':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
@@ -253,6 +226,21 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@repo/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@repo/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
+      '@repo/svg':
+        specifier: workspace:*
+        version: link:../../packages/svg
+      '@repo/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -271,33 +259,6 @@ importers:
 
   apps/test-pyramid:
     devDependencies:
-      '@fontsource/atkinson-hyperlegible':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/baloo-2':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/comic-neue':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/fredoka':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/ibm-plex-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/jost':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/montserrat':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/patrick-hand':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/quicksand':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
@@ -307,6 +268,21 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@repo/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@repo/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
+      '@repo/svg':
+        specifier: workspace:*
+        version: link:../../packages/svg
+      '@repo/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -382,7 +358,136 @@ importers:
         specifier: 'catalog:'
         version: 26.6.5
 
+  packages/fonts:
+    devDependencies:
+      '@fontsource/atkinson-hyperlegible':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/baloo-2':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/comic-neue':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/fredoka':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/ibm-plex-mono':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/jost':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/montserrat':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/patrick-hand':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/quicksand':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      eslint:
+        specifier: 'catalog:'
+        version: 10.13.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/styles:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      eslint:
+        specifier: 'catalog:'
+        version: 10.13.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/svg:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/styles':
+        specifier: workspace:*
+        version: link:../styles
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      eslint:
+        specifier: 'catalog:'
+        version: 10.13.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/theme:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: 'catalog:'
+        version: 10.13.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   packages/typescript-config: {}
+
+  packages/ui:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      eslint:
+        specifier: 'catalog:'
+        version: 10.13.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2)(yaml@2.9.1))
 
 packages:
 

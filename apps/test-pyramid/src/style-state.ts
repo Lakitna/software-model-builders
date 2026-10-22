@@ -1,5 +1,5 @@
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, type PyramidStyle } from './styles';
-import { isDarkMode } from './theme';
+import { isDarkMode } from '@repo/theme';
 
 /**
  * Active style management. Like the theme, the style is chrome, not pyramid data — but it
@@ -7,7 +7,7 @@ import { isDarkMode } from './theme';
  * own preference. Precedence: URL > localStorage > default.
  */
 
-const STORAGE_KEY = 'test-pyramid-style';
+const STORAGE_KEY = 'model-builders:style';
 
 const state = {
     activeId: DEFAULT_STYLE_ID,

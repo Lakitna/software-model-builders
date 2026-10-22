@@ -6,10 +6,21 @@
  */
 
 import type { GeneratorLayer, PyramidModel } from './model';
+import {
+    fontSpec as sharedFontSpec,
+    mulberry32,
+    patternElement,
+    round2,
+    smoothNoise,
+    sparkleStar,
+    svgElement,
+    SVG_NS,
+    textWidth,
+    wrapToWidth,
+    type Pt,
+} from '@repo/svg';
 import { classicStyle } from './styles/classic';
-import type { PatternName, PyramidStyle, StyleFills, StyleRole } from './styles/types';
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import type { PatternName, PyramidStyle, StyleRole } from './styles/types';
 
 export interface EdgeGeometry {
     y: number;
@@ -78,52 +89,12 @@ export function layerPolygonPoints(
 
 // --- Hand-drawn jitter -------------------------------------------------------
 
-function mulberry32(a: number): () => number {
-    return () => {
-        a = Math.trunc(a);
-        // Prettier lowercases hex digits while ESLint wants them upper-case; the literal value is
-        // what matters (mulberry32's 0x6D2B79F5 salt).
-        // eslint-disable-next-line unicorn/number-literal-case
-        a += 0x6d_2b_79_f5;
-        a = Math.trunc(a);
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-        return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-    };
-}
-
 function hashNumbers(nums: number[]): number {
     let h = 2_166_136_261;
     for (const n of nums) {
         h ^= Math.imul(Math.round(n), 16_777_619);
     }
     return h >>> 0;
-}
-
-interface Pt {
-    x: number;
-    y: number;
-}
-
-/**
- * Smooth 1D noise: a few sine harmonics with random frequency and phase, normalized to
- * [-1, 1]. Independent per-point randomness reads as sawtooth; a band-limited sum flows
- * like an actual hand stroke even at large amplitudes.
- */
-function smoothNoise(seed: number): (t: number) => number {
-    const rand = mulberry32(seed);
-    const waves = [
-        { a: 1, f: 0.7 + rand() * 0.6 },
-        { a: 0.5, f: 1.9 + rand() * 1.1 },
-        { a: 0.22, f: 3.4 + rand() * 1.6 },
-    ];
-    const phases = waves.map(() => rand() * Math.PI * 2);
-    const norm = waves.reduce((sum, w) => sum + w.a, 0);
-    return (t) =>
-        waves.reduce(
-            (sum, w, index) => sum + w.a * Math.sin(2 * Math.PI * w.f * t + phases[index]),
-            0
-        ) / norm;
 }
 
 interface SideFrame {
@@ -269,8 +240,6 @@ function sketchGeometry(
     return { edges: edgeSamples, left: sideSegments(leftFrame), right: sideSegments(rightFrame) };
 }
 
-const round2 = (n: number): number => Math.round(n * 100) / 100;
-
 function layerPath(pts: Pt[]): string {
     return `M${pts.map((point) => `${String(round2(point.x))},${String(round2(point.y))}`).join('L')}Z`;
 }
@@ -308,138 +277,16 @@ export function layerShapePath(
 
 // --- Typography --------------------------------------------------------------
 
-function fontStack(style: PyramidStyle, role: StyleRole): string {
-    const r = style.typography.roles[role];
-    return r.family === ''
-        ? style.typography.fallback
-        : `${r.family}, ${style.typography.fallback}`;
-}
-
 function fontString(style: PyramidStyle, role: StyleRole): string {
-    const r = style.typography.roles[role];
-    return `${String(r.weight)} ${String(r.size)}px ${fontStack(style, role)}`;
+    return sharedFontSpec(style.typography, role);
 }
 
 /**
-Approximate rendered width of SVG text using the same font stack (canvas metrics).
-*/
-const measureContext = document.createElement('canvas').getContext('2d');
-function textWidth(text: string, font: string): number {
-    const canvasContext = measureContext;
-    if (canvasContext === null) {
-        return text.length * 8;
-    }
-    canvasContext.font = font;
-    return canvasContext.measureText(text).width;
-}
-
-/**
- * Greedy word wrap by MEASURED width (works for any typeface — script and mono fonts vary
- * far too much for char-count heuristics). Newlines are explicit breaks; empty lines are
- * kept so blank lines reserve vertical space; overlong words are hard-broken.
+ * Approximate rendered width of SVG text — `textWidth`/`wrapToWidth` come from `@repo/svg`
+ * (canvas metrics with a `length * 8` fallback; greedy measured wrap).
  */
-function wrapToWidth(text: string, maxWidth: number, font: string): string[] {
-    if (text === '') return [];
-    const lines: string[] = [];
-    for (const paragraph of text.split('\n')) {
-        if (paragraph === '') {
-            lines.push('');
-            continue;
-        }
-        let current = '';
-        const flush = (): void => {
-            if (current === '') {
-                return;
-            }
-
-            lines.push(current);
-            current = '';
-        };
-        for (const word of paragraph.split(/\s+/)) {
-            if (word === '') {
-                continue;
-            }
-            const candidate = current === '' ? word : current + ' ' + word;
-            if (textWidth(candidate, font) <= maxWidth) {
-                current = candidate;
-                continue;
-            }
-            flush();
-            if (textWidth(word, font) <= maxWidth) {
-                current = word;
-                continue;
-            }
-            let chunk = '';
-            for (const ch of word) {
-                if (chunk !== '' && textWidth(chunk + ch, font) > maxWidth) {
-                    lines.push(chunk);
-                    chunk = ch;
-                    continue;
-                }
-                chunk += ch;
-            }
-            current = chunk;
-        }
-        flush();
-    }
-    return lines;
-}
 
 // --- Fills -------------------------------------------------------------------
-
-/**
-One hatch tile, addressed by a per-layer id so each layer can carry its own color.
-*/
-function patternElement(
-    id: string,
-    name: PatternName,
-    color: string,
-    fills: StyleFills
-): SVGPatternElement {
-    const s = fills.patternSpacing;
-    const w = fills.patternStroke;
-    const op = fills.patternOpacity;
-    const pattern = svgElement('pattern', {
-        id,
-        width: s,
-        height: s,
-        patternUnits: 'userSpaceOnUse',
-    });
-    if (name === 'dots') {
-        pattern.append(
-            svgElement('circle', {
-                cx: s / 2,
-                cy: s / 2,
-                r: Math.max(1, w * 1.1),
-                fill: color,
-                opacity: op,
-            })
-        );
-    } else {
-        const d45 = `M0 ${String(s)} L${String(s)} 0 M${String(-s / 2)} ${String(s / 2)} L${String(s / 2)} ${String(-s / 2)} M${String(s / 2)} ${String(s * 1.5)} L${String(s * 1.5)} ${String(s / 2)}`;
-        const d135 = `M0 0 L${String(s)} ${String(s)} M${String(-s / 2)} ${String(s / 2)} L${String(s / 2)} ${String(s * 1.5)} M${String(s / 2)} ${String(-s / 2)} L${String(s * 1.5)} ${String(s / 2)}`;
-        const dH = `M0 ${String(s / 2)} L${String(s)} ${String(s / 2)}`;
-        let d = dH;
-        switch (name) {
-            case 'diag45': {
-                d = d45;
-                break;
-            }
-            case 'diag-45': {
-                d = d135;
-                break;
-            }
-            case 'cross': {
-                d = `${d45} ${d135}`;
-                break;
-            }
-        }
-        pattern.append(
-            svgElement('path', { d, stroke: color, 'stroke-width': w, opacity: op, fill: 'none' })
-        );
-    }
-    return pattern;
-}
 
 function fillDefs(
     style: PyramidStyle,
@@ -567,30 +414,6 @@ export function effectiveLayerFill(
 }
 
 // --- SVG helpers -------------------------------------------------------------
-
-function svgElement<Tag extends keyof SVGElementTagNameMap>(
-    tag: Tag,
-    attributes: Record<string, string | number>
-): SVGElementTagNameMap[Tag] {
-    const element = document.createElementNS(SVG_NS, tag);
-    for (const [name, value] of Object.entries(attributes)) {
-        element.setAttribute(name, String(value));
-    }
-    return element;
-}
-
-/**
-Four-point sparkle star centered on (cx, cy) with arm length s.
-*/
-function sparkleStar(cx: number, cy: number, s: number): string {
-    const k = s * 0.22;
-    return (
-        `M${String(round2(cx))} ${String(round2(cy - s))} L${String(round2(cx + k))} ${String(round2(cy - k))} ` +
-        `L${String(round2(cx + s))} ${String(round2(cy))} L${String(round2(cx + k))} ${String(round2(cy + k))} ` +
-        `L${String(round2(cx))} ${String(round2(cy + s))} L${String(round2(cx - k))} ${String(round2(cy + k))} ` +
-        `L${String(round2(cx - s))} ${String(round2(cy))} L${String(round2(cx - k))} ${String(round2(cy - k))} Z`
-    );
-}
 
 /**
  * Dashed blank-line placeholder wrapped in a group with a transparent hit rect, so the
@@ -1153,29 +976,6 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     return svg;
 }
 
-export interface SerializeOptions {
-    /**
-     * `@font-face` CSS (with data-URI sources) inlined as a <style> child so the exported
-     * SVG renders with the style's fonts anywhere, offline. Build it with `embeddedFontFaceCss()`.
-     */
-    embedFontCss?: string;
-}
-
-/**
-Serialize an SVG element into a standalone SVG document string.
-*/
-export function serializeSvg(svg: SVGSVGElement, options: SerializeOptions = {}): string {
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', SVG_NS);
-    const viewBox = (clone.getAttribute('viewBox') ?? '0 0 0 0').split(/\s+/).map(Number);
-    clone.setAttribute('width', String(viewBox[2]));
-    clone.setAttribute('height', String(viewBox[3]));
-    if (options.embedFontCss !== undefined && options.embedFontCss !== '') {
-        const styleElement = document.createElementNS(SVG_NS, 'style');
-        styleElement.textContent = options.embedFontCss;
-        clone.insertBefore(styleElement, clone.firstChild);
-    }
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone)
-    );
-}
+// Serialization is shared (`@repo/svg`); re-exported so `./render` stays the one import site
+// for everything the export module needs from the renderer.
+export { serializeSvg, type SerializeOptions } from '@repo/svg';

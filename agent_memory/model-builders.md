@@ -56,6 +56,24 @@ the fix can flip it green.
 - **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, pyramid content
   CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
+## Phase 2 notes (shared-package extraction, 2026-10-22)
+
+- **D8 complete:** all four storage keys are site-wide — `model-builders:theme`,
+  `model-builders:style`, `model-builders:png-export`, `model-builders:svg-export`. No migration
+  from the old per-app keys (deliberate exception). Code, e2e `STORAGE_KEYS` helpers and the
+  pyramid `REQUIREMENTS.md` key mentions were updated in the same step as each extraction.
+- **Intentionally NOT shared:** each app's `hashNumbers` (the repos' seed hashing diverged
+  pre-merge — multiply-XOR vs XOR-multiply — and jitter is tuned to it); the label renderers and
+  `hintPlaceholder` (domain data hooks); the pyramid's export-dialog wiring (its markup has no
+  legend input and reserves preview height — adopting `createExportDialog` is a separate review);
+  shift's `dom.ts` badge builders (they re-export the shared element builders and keep the
+  palette-shaped badges).
+- **Naming:** `svgEl`/`textEl` became `svgElement`/`textElement` — `unicorn/name-replacements`
+  forbids the plan's abbreviations; the apps' local names matched the full words anyway.
+- **`serializeSvg`:** shift's defensive version won — the pyramid's exported SVGs now carry
+  `<style type="text/css">` and set width/height only for a valid viewBox (always true in practice).
+- Post-inline bundle sizes: pyramid ~68.2 kB, shift ~82.5 kB; zero bare `@repo/*` imports ship.
+
 ## Phase 1 notes (what changed vs the source repos, so later diffs are honest)
 
 - Apps renamed to `@repo/app-test-pyramid` / `@repo/app-shift-left-right`; `build` is

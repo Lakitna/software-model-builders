@@ -11,7 +11,7 @@ Lakitna
 
 import { createEditor, type PyramidEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
-import { ensureFontFaces, loadStyleFonts } from './fonts';
+import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
 import { cloneModel, parseModel, PRESETS } from './model';
 import {
     applyChromeVars as applyChromeVariables,
@@ -22,24 +22,29 @@ import {
 } from './style-state';
 import { DEFAULT_STYLE_ID, STYLES } from './styles';
 import { validateAllStyles } from './styles/validate';
-import { initTheme, isDarkMode, toggleTheme } from './theme';
+import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
+import {
+    clampPngWidth,
+    closeOnBackdrop,
+    createStore,
+    flashButton,
+    mustFind,
+    normalizeFilename,
+    PNG_DEFAULT_WIDTH,
+    PNG_MAX_WIDTH,
+    PNG_MIN_WIDTH,
+    SnapshotHistory,
+    textOr,
+    themeOr,
+} from '@repo/ui';
 import { encodeModel, readHash, writeStateToHash } from './url-state';
 
 initTheme();
 
 const DEFAULT_MODEL = PRESETS[2];
 const URL_SYNC_DELAY_MS = 250;
-const HISTORY_LIMIT = 100;
 const INVALID_HASH_MESSAGE =
     'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.';
-
-function mustFind<T extends HTMLElement>(id: string, ElementType: new () => T): T {
-    const element = document.querySelector(`#${CSS.escape(id)}`);
-    if (!(element instanceof ElementType)) {
-        throw new TypeError(`Required element #${id} is missing from the page`);
-    }
-    return element;
-}
 
 const pyramidContainer = mustFind('pyramid-container', HTMLElement);
 const editorToolbar = mustFind('editor-toolbar', HTMLElement);
@@ -79,46 +84,35 @@ const runtimeState = {
     hashStyleId: undefined as string | undefined,
     warningMessage: '',
     urlTimer: undefined as number | undefined,
-    historyIndex: -1,
     pngPreviewTimer: undefined as number | undefined,
     pngPreviewToken: 0,
     svgPreviewToken: 0,
 };
 
 // --- Undo/redo history -----------------------------------------------------
-const history: string[] = [];
+// The snapshot machinery is shared (`@repo/ui`); the pyramid keeps its stable model object and
+// `Object.assign`s the restored state into it (the graph builder replaces its object instead).
+const history = new SnapshotHistory(parseModel);
 
-function pushHistory(): void {
-    const snapshot = JSON.stringify(runtimeState.model);
-    if (history[runtimeState.historyIndex] === snapshot) return;
-    history.splice(runtimeState.historyIndex + 1);
-    history.push(snapshot);
-    if (history.length > HISTORY_LIMIT) history.shift();
-    runtimeState.historyIndex = history.length - 1;
-}
-
-function restoreHistory(index: number): void {
-    const parsed = parseModel(JSON.parse(history[index]));
-    if (parsed === undefined) return;
-    runtimeState.historyIndex = index;
-    Object.assign(runtimeState.model, parsed);
+function undo(): void {
+    const restored = history.step(-1);
+    if (restored === undefined) return;
+    Object.assign(runtimeState.model, restored);
     render();
 }
 
-function undo(): void {
-    if (runtimeState.historyIndex > 0) restoreHistory(runtimeState.historyIndex - 1);
-}
-
 function redo(): void {
-    if (runtimeState.historyIndex < history.length - 1)
-        restoreHistory(runtimeState.historyIndex + 1);
+    const restored = history.step(1);
+    if (restored === undefined) return;
+    Object.assign(runtimeState.model, restored);
+    render();
 }
 
 // --- Editor ----------------------------------------------------------------
 const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
     getModel: () => runtimeState.model,
     onCommit: () => {
-        pushHistory();
+        history.push(runtimeState.model);
         render();
     },
     onLive: () => {
@@ -126,8 +120,8 @@ const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
     },
     undo,
     redo,
-    canUndo: () => runtimeState.historyIndex > 0,
-    canRedo: () => runtimeState.historyIndex < history.length - 1,
+    canUndo: () => history.canUndo(),
+    canRedo: () => history.canRedo(),
 });
 
 function syncUrl(isImmediate = false): void {
@@ -210,7 +204,7 @@ function renderStyleMenu(): void {
             setStyleMenuOpen(false);
             render();
             // Re-render once the new style's fonts are confirmed loaded (metrics!).
-            void loadStyleFonts(applied).then(() => {
+            void loadStyleFonts(applied.typography.fonts).then(() => {
                 render();
             });
         });
@@ -240,12 +234,10 @@ async function loadFromHash(): Promise<void> {
         Object.assign(runtimeState.model, cloneModel(DEFAULT_MODEL.data));
         runtimeState.warningMessage = '';
     }
-    history.length = 0;
-    runtimeState.historyIndex = -1;
-    pushHistory();
+    history.reset(runtimeState.model);
     // textWidth() measures with canvas metrics: gate the render on the real fonts of
     // the style we are about to draw — and only that style's (fonts load lazily).
-    await loadStyleFonts(getActiveStyle());
+    await loadStyleFonts(getActiveStyle().typography.fonts);
     render();
 }
 
@@ -253,20 +245,10 @@ async function copyLink(): Promise<void> {
     syncUrl(true);
     try {
         await navigator.clipboard.writeText(globalThis.location.href);
-        flashButton('Copied!');
+        flashButton(copyButton, 'Copied!');
     } catch {
-        flashButton('Copy failed');
+        flashButton(copyButton, 'Copy failed');
     }
-}
-
-function flashButton(message: string): void {
-    const original = copyButton.textContent;
-    copyButton.textContent = message;
-    copyButton.disabled = true;
-    globalThis.setTimeout(() => {
-        copyButton.textContent = original;
-        copyButton.disabled = false;
-    }, 1200);
 }
 
 function setShareMenuOpen(isOpen: boolean): void {
@@ -298,34 +280,16 @@ copyButton.addEventListener('click', () => {
 
 // --- PNG export dialog ------------------------------------------------------
 
-// Clicking the backdrop dismisses a dialog, like its Cancel button. The dialog
-// element itself is only the click target when the click lands outside its content.
-function closeOnBackdrop(dialog: HTMLDialogElement): void {
-    dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) {
-            dialog.close();
-        }
-    });
-}
-
-// Settings persist in localStorage (filename, color mode, transparency, width) so
-// the dialog opens exactly as the user left it, even across reloads.
-const PNG_SETTINGS_KEY = 'test-pyramid-png-export';
-const PNG_MIN_WIDTH = 120;
-const PNG_MAX_WIDTH = 8000;
-const PNG_DEFAULT_WIDTH = 1500;
+// Settings persist in localStorage (filename, color mode, transparency, width) so the dialog
+// opens exactly as the user left it, even across reloads. The store plumbing and PNG bounds are
+// shared (`@repo/ui`); the key is site-wide (D8), with no migration from the old per-app key.
+const PNG_SETTINGS_KEY = 'model-builders:png-export';
 
 interface PngSettings {
     filename: string;
     width: number;
     transparent: boolean;
     theme: 'light' | 'dark';
-}
-
-function clampPngWidth(value: number): number {
-    return Number.isFinite(value)
-        ? Math.min(PNG_MAX_WIDTH, Math.max(PNG_MIN_WIDTH, Math.round(value)))
-        : PNG_DEFAULT_WIDTH;
 }
 
 function defaultPngSettings(): PngSettings {
@@ -337,52 +301,25 @@ function defaultPngSettings(): PngSettings {
     };
 }
 
-function readPngSettings(): PngSettings {
-    const fallback = defaultPngSettings();
-    try {
-        const raw = globalThis.localStorage.getItem(PNG_SETTINGS_KEY);
-        if (raw === null) {
-            return fallback;
-        }
-        const stored = JSON.parse(raw) as Partial<PngSettings>;
-        return {
-            filename:
-                typeof stored.filename === 'string' && stored.filename.trim() !== ''
-                    ? stored.filename
-                    : fallback.filename,
-            width:
-                typeof stored.width === 'number' &&
-                stored.width >= PNG_MIN_WIDTH &&
-                stored.width <= PNG_MAX_WIDTH
-                    ? clampPngWidth(stored.width)
-                    : fallback.width,
-            transparent: stored.transparent === true,
-            theme:
-                stored.theme === 'dark' || stored.theme === 'light' ? stored.theme : fallback.theme,
-        };
-    } catch {
-        return fallback;
-    }
+function validatePngSettings(
+    stored: Record<string, unknown>,
+    fallback: PngSettings
+): Partial<PngSettings> {
+    const width = stored.width;
+    return {
+        filename: textOr(stored.filename, fallback.filename),
+        width:
+            typeof width === 'number' && width >= PNG_MIN_WIDTH && width <= PNG_MAX_WIDTH
+                ? clampPngWidth(width)
+                : fallback.width,
+        transparent: stored.transparent === true,
+        theme: themeOr(stored.theme, fallback.theme),
+    };
 }
 
-function writePngSettings(settings: PngSettings): void {
-    try {
-        globalThis.localStorage.setItem(PNG_SETTINGS_KEY, JSON.stringify(settings));
-    } catch {
-        // Private mode or quota — the dialog still works, just forgetful.
-    }
-}
+const pngStore = createStore(PNG_SETTINGS_KEY, defaultPngSettings, validatePngSettings);
 
-const pngState = { settings: readPngSettings() };
-
-function normalizeFilename(raw: string, fallback: string, extension: string): string {
-    const cleaned = raw.trim().replaceAll(/[\\/:*?"<>|]/g, '');
-    if (cleaned === '') {
-        return fallback;
-    }
-    const suffix = `.${extension}`;
-    return cleaned.toLowerCase().endsWith(suffix) ? cleaned : cleaned + suffix;
-}
+const pngState = { settings: pngStore.read() };
 
 /**
 Sheet size at scale 1 for the dialog's current color mode and transparency.
@@ -545,7 +482,7 @@ async function downloadPng(): Promise<void> {
         theme: pngThemeDarkRadio.checked ? 'dark' : 'light',
     };
     pngState.settings = settings;
-    writePngSettings(settings);
+    pngStore.write(settings);
     const scale = pngExportScale(settings.width);
     pngDialog.close();
     try {
@@ -568,7 +505,7 @@ pngDownloadButton.addEventListener('click', () => {
 
 // --- SVG export dialog --------------------------------------------------------
 
-const SVG_SETTINGS_KEY = 'test-pyramid-svg-export';
+const SVG_SETTINGS_KEY = 'model-builders:svg-export';
 
 interface SvgSettings {
     filename: string;
@@ -584,37 +521,20 @@ function defaultSvgSettings(): SvgSettings {
     };
 }
 
-function readSvgSettings(): SvgSettings {
-    const fallback = defaultSvgSettings();
-    try {
-        const raw = globalThis.localStorage.getItem(SVG_SETTINGS_KEY);
-        if (raw === null) {
-            return fallback;
-        }
-        const stored = JSON.parse(raw) as Partial<SvgSettings>;
-        return {
-            filename:
-                typeof stored.filename === 'string' && stored.filename.trim() !== ''
-                    ? stored.filename
-                    : fallback.filename,
-            transparent: stored.transparent === true,
-            theme:
-                stored.theme === 'dark' || stored.theme === 'light' ? stored.theme : fallback.theme,
-        };
-    } catch {
-        return fallback;
-    }
+function validateSvgSettings(
+    stored: Record<string, unknown>,
+    fallback: SvgSettings
+): Partial<SvgSettings> {
+    return {
+        filename: textOr(stored.filename, fallback.filename),
+        transparent: stored.transparent === true,
+        theme: themeOr(stored.theme, fallback.theme),
+    };
 }
 
-function writeSvgSettings(settings: SvgSettings): void {
-    try {
-        globalThis.localStorage.setItem(SVG_SETTINGS_KEY, JSON.stringify(settings));
-    } catch {
-        // Private mode or quota — the dialog still works, just forgetful.
-    }
-}
+const svgStore = createStore(SVG_SETTINGS_KEY, defaultSvgSettings, validateSvgSettings);
 
-const svgState = { settings: readSvgSettings() };
+const svgState = { settings: svgStore.read() };
 
 // SVG is vector output: no rasterization step, so the preview is the exact export
 // bytes wrapped in a blob URL. Font bytes are fetched on demand, so the rebuild is
@@ -687,7 +607,7 @@ async function downloadSvg(): Promise<void> {
         theme: svgThemeDarkRadio.checked ? 'dark' : 'light',
     };
     svgState.settings = settings;
-    writeSvgSettings(settings);
+    svgStore.write(settings);
     svgDialog.close();
     try {
         await exportSvg(runtimeState.model, {

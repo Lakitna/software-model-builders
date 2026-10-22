@@ -1,0 +1,25 @@
+{
+    "name": "@repo/styles",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Domain-agnostic style contract primitives, generic registry, WCAG contrast maths and parameterized style validation (PLAN.md §6.4). Style DATA stays in each app.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "typecheck:config": "tsc -p tsconfig.node.json",
+        "typecheck:tests": "tsc -p tests/tsconfig.json"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

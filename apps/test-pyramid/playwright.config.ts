@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = '8080';
+const PORT = '8081';
 const BASE_URL = `http://localhost:${PORT}`;
 const VIEWPORT = { width: 1280, height: 1280 };
 const IS_HEADLESS = true;

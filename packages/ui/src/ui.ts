@@ -1,6 +1,7 @@
 /**
  * Tiny DOM helpers for building plain HTML controls (toolbar, dialogs) and small app-shell
- * utilities.
+ * utilities. Merged from both builders at Phase 2 (PLAN.md §6.6); `mustFind` keeps the pyramid's
+ * `CSS.escape` variant — strictly more defensive, identical for the ids both apps use.
  */
 
 export function makeElement(tag: 'div', className?: string): HTMLDivElement;
@@ -48,10 +49,10 @@ export function makeCheck(
 
 /**
  * Look up a required element by id, failing loudly when the page is missing it or holds a
-different kind of element than the caller expects.
-*/
+ * different kind of element than the caller expects.
+ */
 export function mustFind<T extends HTMLElement>(id: string, kind: new () => T): T {
-    const element = document.querySelector(`#${id}`);
+    const element = document.querySelector(`#${CSS.escape(id)}`);
     if (!(element instanceof kind)) {
         throw new TypeError(`Required element #${id} is missing from the page`);
     }

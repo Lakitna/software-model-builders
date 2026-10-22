@@ -1,19 +1,8 @@
-import { embeddedFontFaceCss } from './fonts';
+import { embeddedFontFaceCss } from '@repo/fonts';
+import { rasterizeSheet, triggerDownload, type PngSheet } from '@repo/ui';
 import type { PyramidModel } from './model';
 import { renderPyramidSvg, serializeSvg } from './render';
 import { getActiveStyle } from './style-state';
-
-function triggerDownload(objectUrl: string, filename: string): void {
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    globalThis.setTimeout(() => {
-        URL.revokeObjectURL(objectUrl);
-    }, 2000);
-}
 
 export interface SvgExportOptions {
     /**
@@ -82,15 +71,6 @@ export interface PngExportOptions {
     isTransparent: boolean;
 }
 
-interface PngSheet {
-    svgString: string;
-    /**
-    Sheet size at scale 1 — the modal converts pixel widths through this.
-    */
-    width: number;
-    height: number;
-}
-
 async function buildPngSheet(
     model: PyramidModel,
     isDark: boolean,
@@ -110,47 +90,6 @@ async function buildPngSheet(
     return { svgString, width: viewBox.width, height: viewBox.height };
 }
 
-async function rasterizeSheet(
-    sheet: PngSheet,
-    isDark: boolean,
-    isTransparent: boolean,
-    scale: number
-): Promise<Blob> {
-    const style = getActiveStyle();
-    const image = new Image();
-    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet.svgString);
-    await new Promise<void>((resolve, reject) => {
-        image.addEventListener('load', () => {
-            resolve();
-        });
-        image.addEventListener('error', () => {
-            reject(new Error('Could not rasterize the pyramid SVG'));
-        });
-        image.src = dataUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(sheet.width * scale);
-    canvas.height = Math.round(sheet.height * scale);
-    const context = canvas.getContext('2d');
-    if (context === null) {
-        throw new Error('Canvas 2D rendering context is not available');
-    }
-    if (!isTransparent) {
-        context.fillStyle = (isDark ? style.canvas.dark : style.canvas.light).background;
-        context.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, 'image/png');
-    });
-    if (blob === null) {
-        throw new Error('Could not encode the pyramid as PNG');
-    }
-    return blob;
-}
-
 /**
  * Download the pyramid (with legend) as a .png file, in the active style, with the
  * theme, scale, background transparency and file name chosen by the caller.
@@ -159,7 +98,14 @@ async function rasterizeSheet(
  */
 export async function exportPng(model: PyramidModel, options: PngExportOptions): Promise<void> {
     const sheet = await buildPngSheet(model, options.isDark, options.isTransparent);
-    const blob = await rasterizeSheet(sheet, options.isDark, options.isTransparent, options.scale);
+    const blob = await rasterizeSheet(sheet, {
+        scale: options.scale,
+        backgroundFill: options.isTransparent
+            ? undefined
+            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+                  .background,
+        subject: 'pyramid',
+    });
     triggerDownload(URL.createObjectURL(blob), options.filename);
 }
 
@@ -191,5 +137,12 @@ export async function renderPngPreview(
 ): Promise<Blob> {
     const sheet = await buildPngSheet(model, options.isDark, options.isTransparent);
     const scale = Math.min(1, maxWidth / sheet.width);
-    return rasterizeSheet(sheet, options.isDark, options.isTransparent, scale);
+    return rasterizeSheet(sheet, {
+        scale,
+        backgroundFill: options.isTransparent
+            ? undefined
+            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+                  .background,
+        subject: 'pyramid',
+    });
 }

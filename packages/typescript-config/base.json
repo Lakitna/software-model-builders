@@ -1,6 +1,34 @@
 {
-    // The browser-app default: every compilerOption lives once in the root `tsconfig.base.json`.
+    // The single source of truth for shared compilerOptions (PLAN.md §6.1): the options both
+    // source repos agreed on byte-for-byte before the monorepo, kept self-contained on purpose.
+    // A relative `extends` out of this package breaks under symlink resolution — typescript-eslint's
+    // `project:` loader walks `node_modules/@repo/typescript-config/../../` instead of the real
+    // folder — so nothing here escapes the package.
     // Consumers add their own `include` — a shared `include` would resolve relative to *this*
     // package folder, not the consumer, and silently check the wrong files.
-    "extends": "../../tsconfig.base.json"
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": [
+            "ESNext",
+            "DOM",
+            "DOM.Iterable"
+        ],
+        "types": [], // browser globals only — src/ uses no Node.js APIs
+        // no emit: bundles are produced by tsdown, not tsc
+        "noEmit": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "isolatedModules": true,
+        // transpiler-safe module/type syntax (rolldown transpiles each file in isolation)
+        "verbatimModuleSyntax": true,
+        "erasableSyntaxOnly": true,
+        // extra checks beyond "strict"
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true
+    }
 }

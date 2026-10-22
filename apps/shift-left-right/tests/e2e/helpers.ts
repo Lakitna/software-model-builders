@@ -20,10 +20,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const STORAGE_KEYS = {
-    theme: 'shift-left-right-theme',
-    style: 'shift-left-right-style',
-    pngExport: 'shift-left-right-png-export',
-    svgExport: 'shift-left-right-svg-export',
+    theme: 'model-builders:theme',
+    style: 'model-builders:style',
+    pngExport: 'model-builders:png-export',
+    svgExport: 'model-builders:svg-export',
 } as const;
 
 /**

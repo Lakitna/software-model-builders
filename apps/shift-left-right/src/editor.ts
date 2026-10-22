@@ -18,7 +18,7 @@
  */
 
 import { addBadge, svgElement } from './dom';
-import { startGesture } from './gesture';
+import { startGesture } from '@repo/ui';
 import {
     addEvent,
     canAddPhase,
@@ -60,8 +60,8 @@ import {
     type GraphGeom,
 } from './render';
 import { getActiveStyle } from './style-state';
-import { isDarkMode } from './theme';
-import { makeCheck, makeElement } from './ui';
+import { isDarkMode } from '@repo/theme';
+import { makeCheck, makeElement } from '@repo/ui';
 
 export interface EditorHost {
     getModel(): GraphModel;

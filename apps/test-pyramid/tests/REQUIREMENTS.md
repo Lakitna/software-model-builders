@@ -52,7 +52,7 @@ tests in one commit.
 
 - A header control toggles between light and dark; the icon is `🌙` in light mode and `☀️` in dark,
   and its tooltip names the action (`Switch to dark mode` / `Switch to light mode`).
-- The choice is remembered across reloads (`localStorage` key `test-pyramid-theme`).
+- The choice is remembered across reloads (`localStorage` key `model-builders:theme`).
 - With nothing stored, the system preference decides.
 - The theme is chrome, not pyramid data: it never appears in the URL hash and never changes the
   `#p=` payload.
@@ -180,8 +180,8 @@ tests in one commit.
   carries none — it uses the system stack), and keeps the attribution URL.
 - The downloaded PNG is rasterised at the requested width, honours the same choices, and is produced
   without tainting the canvas.
-- Dialog settings are remembered between uses (`test-pyramid-png-export`,
-  `test-pyramid-svg-export`).
+- Dialog settings are remembered between uses (`model-builders:png-export`,
+  `model-builders:svg-export`).
 - Backdrop click and Cancel close without exporting.
 - Closing a dialog (Cancel, backdrop, Escape, download) releases its preview blob URL.
 - A failed export is announced in the warning banner, never swallowed.

@@ -68,7 +68,10 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
         copy: [
             { from: 'src/index.html', to: outDirectory },
             { from: 'src/styles.css', to: outDirectory },
-            { from: 'src/fonts/*.woff2', to: `${outDirectory}/fonts` },
+            // Font files are owned by @repo/fonts (Phase 2.2, PLAN.md §6.3); every app sits at
+            // the same workspace depth, so this site-relative glob is stable. C2: fonts are the
+            // one exception to the 3-file contract and ship per builder.
+            { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {
             'build:done': () => minifyStaticAssets(outDirectory),
