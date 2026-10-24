@@ -1,14 +1,15 @@
 /**
  * Persisted export-dialog settings. The store plumbing (JSON round-trips behind a guarded
  * localStorage, field-by-field validation against fresh defaults) is shared; each app keeps its
- * own settings shape and validator — the graph builder adds `includeLegend`, the pyramid builder
- * adds `width`. Storage keys are site-wide (`model-builders:png-export`,
- * `model-builders:svg-export`); unknown/absent values fall back to defaults.
+ * own settings shape and validator — the graph builder adds `shouldIncludeLegend`, the pyramid
+ * builder adds `width`. Storage keys are site-wide (`model-builders:png-export`,
+ * `model-builders:svg-export`); unknown/absent values fall back to defaults, so a renamed field
+ * costs the stored preference once and never a crash.
  */
 
 export interface ExportSettingsBase {
     filename: string;
-    transparent: boolean;
+    isTransparent: boolean;
     theme: 'light' | 'dark';
 }
 
@@ -68,9 +69,9 @@ export function validateExportSettings(
 ): Partial<ExportSettingsBase> {
     return {
         filename: textOr(stored.filename, fallback.filename),
-        transparent: isStoredBoolean(stored.transparent)
-            ? stored.transparent
-            : fallback.transparent,
+        isTransparent: isStoredBoolean(stored.isTransparent)
+            ? stored.isTransparent
+            : fallback.isTransparent,
         theme: themeOr(stored.theme, fallback.theme),
     };
 }

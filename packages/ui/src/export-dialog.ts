@@ -60,11 +60,11 @@ The controls every export dialog has, after normalization/validation.
 */
 export interface CommonExportValues {
     filename: string;
-    transparent: boolean;
+    isTransparent: boolean;
     /**
     Only present when the dialog has a legend control; otherwise left for the app to ignore.
     */
-    includeLegend?: boolean;
+    shouldIncludeLegend?: boolean;
     theme: 'light' | 'dark';
 }
 
@@ -145,8 +145,8 @@ export function createExportDialog<T extends CommonExportValues>(
                 options.fallbackFilename,
                 options.extension
             ),
-            transparent: element.transparentInput.checked,
-            includeLegend: element.legendInput?.checked,
+            isTransparent: element.transparentInput.checked,
+            shouldIncludeLegend: element.legendInput?.checked,
             theme: element.themeDarkRadio.checked ? 'dark' : 'light',
         });
         options.saveSettings(current);
@@ -158,9 +158,9 @@ export function createExportDialog<T extends CommonExportValues>(
         show() {
             const settings = options.loadSettings();
             element.filenameInput.value = settings.filename;
-            element.transparentInput.checked = settings.transparent;
+            element.transparentInput.checked = settings.isTransparent;
             if (element.legendInput !== undefined) {
-                element.legendInput.checked = settings.includeLegend ?? true;
+                element.legendInput.checked = settings.shouldIncludeLegend ?? true;
             }
             (settings.theme === 'dark' ? element.themeDarkRadio : element.themeLightRadio).checked =
                 true;

@@ -344,7 +344,7 @@ const SVG_SETTINGS_KEY = 'model-builders:svg-export';
  * width on top of that. The store, the guards and the PNG bounds come from `@repo/ui`.
  */
 interface GraphExportSettings extends ExportSettingsBase {
-    includeLegend: boolean;
+    shouldIncludeLegend: boolean;
 }
 
 interface GraphPngSettings extends GraphExportSettings {
@@ -356,15 +356,15 @@ const pngStore = createExportSettingsStore<GraphPngSettings>({
     defaults: () => ({
         filename: 'shift-left-right.png',
         width: PNG_DEFAULT_WIDTH,
-        transparent: false,
-        includeLegend: true,
+        isTransparent: false,
+        shouldIncludeLegend: true,
         theme: isDarkMode() ? 'dark' : 'light',
     }),
     validate: (stored, fallback) => ({
         ...validateExportSettings(stored, fallback),
-        includeLegend: isStoredBoolean(stored.includeLegend)
-            ? stored.includeLegend
-            : fallback.includeLegend,
+        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
+            ? stored.shouldIncludeLegend
+            : fallback.shouldIncludeLegend,
         width: pngWidthOr(stored.width, fallback.width),
     }),
 });
@@ -373,15 +373,15 @@ const svgStore = createExportSettingsStore<GraphExportSettings>({
     key: SVG_SETTINGS_KEY,
     defaults: () => ({
         filename: 'shift-left-right.svg',
-        transparent: false,
-        includeLegend: true,
+        isTransparent: false,
+        shouldIncludeLegend: true,
         theme: isDarkMode() ? 'dark' : 'light',
     }),
     validate: (stored, fallback) => ({
         ...validateExportSettings(stored, fallback),
-        includeLegend: isStoredBoolean(stored.includeLegend)
-            ? stored.includeLegend
-            : fallback.includeLegend,
+        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
+            ? stored.shouldIncludeLegend
+            : fallback.shouldIncludeLegend,
     }),
 });
 
@@ -389,9 +389,9 @@ const svgStore = createExportSettingsStore<GraphExportSettings>({
 
 function currentPngSheet(): { width: number; height: number } {
     return measurePngSheet(appState.model, {
-        dark: pngDialog.themeDarkRadio.checked,
-        transparent: pngDialog.transparentInput.checked,
-        includeLegend: pngDialog.legendInput?.checked ?? false,
+        isDark: pngDialog.themeDarkRadio.checked,
+        isTransparent: pngDialog.transparentInput.checked,
+        shouldIncludeLegend: pngDialog.legendInput?.checked ?? false,
     });
 }
 
@@ -410,10 +410,10 @@ async function runPngExport(settings: GraphPngSettings): Promise<void> {
     try {
         await exportPng(appState.model, {
             filename: settings.filename,
-            dark: settings.theme === 'dark',
+            isDark: settings.theme === 'dark',
             scale,
-            transparent: settings.transparent,
-            includeLegend: settings.includeLegend,
+            isTransparent: settings.isTransparent,
+            shouldIncludeLegend: settings.shouldIncludeLegend,
         });
     } catch (error) {
         showWarning(`PNG export failed: ${String(error)}`);
@@ -430,9 +430,9 @@ const pngPreview = createExportDialog<GraphPngSettings>(pngDialog, {
     readCommon: (current, common) => ({
         ...current,
         filename: common.filename,
-        transparent: common.transparent,
+        isTransparent: common.isTransparent,
         theme: common.theme,
-        includeLegend: common.includeLegend ?? current.includeLegend,
+        shouldIncludeLegend: common.shouldIncludeLegend ?? current.shouldIncludeLegend,
         width: clampPngWidth(Number(pngWidthInput.value)),
     }),
     applyExtraSettings: (settings) => {
@@ -451,9 +451,9 @@ const pngRefresher = createPreviewRefresher(
     pngPreview,
     () =>
         renderPngPreview(appState.model, {
-            dark: pngDialog.themeDarkRadio.checked,
-            transparent: pngDialog.transparentInput.checked,
-            includeLegend: pngDialog.legendInput?.checked ?? false,
+            isDark: pngDialog.themeDarkRadio.checked,
+            isTransparent: pngDialog.transparentInput.checked,
+            shouldIncludeLegend: pngDialog.legendInput?.checked ?? false,
         }),
     () => {
         pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
@@ -484,9 +484,9 @@ const svgPreview = createExportDialog(svgDialog, {
     readCommon: (current, common) => ({
         ...current,
         filename: common.filename,
-        transparent: common.transparent,
+        isTransparent: common.isTransparent,
         theme: common.theme,
-        includeLegend: common.includeLegend ?? current.includeLegend,
+        shouldIncludeLegend: common.shouldIncludeLegend ?? current.shouldIncludeLegend,
     }),
     onOptionsChanged: refreshSvgPreview,
     onDownload: (settings) => {
@@ -501,9 +501,9 @@ async function runSvgExport(settings: GraphExportSettings): Promise<void> {
     try {
         await exportSvg(appState.model, {
             filename: settings.filename,
-            dark: settings.theme === 'dark',
-            transparent: settings.transparent,
-            includeLegend: settings.includeLegend,
+            isDark: settings.theme === 'dark',
+            isTransparent: settings.isTransparent,
+            shouldIncludeLegend: settings.shouldIncludeLegend,
         });
     } catch (error) {
         showWarning(`SVG export failed: ${String(error)}`);
@@ -514,9 +514,9 @@ const svgRefresher = createPreviewRefresher(
     svgPreview,
     async () => {
         const svgString = await buildSvgString(appState.model, {
-            dark: svgDialog.themeDarkRadio.checked,
-            transparent: svgDialog.transparentInput.checked,
-            includeLegend: svgDialog.legendInput?.checked ?? false,
+            isDark: svgDialog.themeDarkRadio.checked,
+            isTransparent: svgDialog.transparentInput.checked,
+            shouldIncludeLegend: svgDialog.legendInput?.checked ?? false,
         });
         return new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     },
@@ -545,7 +545,7 @@ async function loadFromHash(): Promise<void> {
     }
     if (hash.model === undefined) {
         appState.model = cloneModel(DEFAULT_MODEL.data);
-        appState.warningMessage = hash.present ? INVALID_HASH_MESSAGE : '';
+        appState.warningMessage = hash.isPresent ? INVALID_HASH_MESSAGE : '';
     } else {
         appState.model = hash.model;
         appState.warningMessage = '';

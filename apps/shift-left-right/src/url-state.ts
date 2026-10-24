@@ -200,7 +200,7 @@ export interface HashReadResult {
     /**
     Whether the hash contained model data at all (even if invalid).
     */
-    present: boolean;
+    isPresent: boolean;
     /**
     The shared style id, or undefined when absent/unknown (the viewer's own preference applies).
     */
@@ -214,8 +214,8 @@ export async function readHash(): Promise<HashReadResult> {
         styleParameter !== null && isValidStyleId(styleParameter) ? styleParameter : undefined;
     const value = parameters.get(HASH_PARAM);
     return value === null || value === ''
-        ? { model: undefined, present: false, styleId }
-        : { model: await decodeModel(value), present: true, styleId };
+        ? { model: undefined, isPresent: false, styleId }
+        : { model: await decodeModel(value), isPresent: true, styleId };
 }
 
 /**

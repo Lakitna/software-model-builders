@@ -20,13 +20,23 @@ Index and rules: `model-builders.md`.
 - Lesson: the owner added profile after I over-designed it (model `curve` field + Bezier sampling —
   rejected as "spinning wheels"). If a feature fits an existing extension point, just add the case.
 
-## Naming rules (learned the hard way)
+## Naming rules
 
-- **Option properties carry the short name; bindings keep the `is` prefix.** The shared
-  render/export APIs take `dark`, `transparent`, `includeLegend`. A boolean _variable or parameter_
-  may not be named `dark` — `unicorn/consistent-boolean-name` rejects it — so the house pattern is
-  `const isDark = isDarkMode()` feeding `{ dark: isDark }`. Renaming bindings to `dark` fails lint,
-  not types.
+- **Every boolean name carries a prefix — properties included.** `is` / `should` / `has` / `are`, as
+  `unicorn/consistent-boolean-name` accepts. That covers variables, parameters, function names _and_
+  object-property names, so there is exactly one name per boolean:
+  `{ isDark, isTransparent, shouldIncludeLegend, isEditing, shouldDrawAttribution, isTransparentBackground }`,
+  `GestureState.hasMoved`, `HashReadResult.isPresent`.
+- **Never keep a second name for one boolean to satisfy the linter.** Measured scope of the rule: it
+  flags bindings, parameters and boolean-returning functions, but not interface properties or object
+  keys. An unprefixed property (`dark`) is therefore legal — and pairing it with an is-prefixed
+  binding (`isDark`) is exactly the dual naming to avoid. Legal is not the same as compliant: make
+  the property conform instead.
+- **The only exception is wire format.** Keys serialized and read back by other builds keep their
+  names: model fields inside the URL hash (`smooth`, `numericAxis`, `colorCustom`), style palette
+  keys (`.dark` / `.light` hold colours, not booleans) and DOM properties (`hidden`, `checked`).
+  Renaming those breaks shared links or stored data; renaming a localStorage settings key instead
+  costs that saved preference once, which the guarded validators absorb.
 - One name per concept: `fontSpec(style, role)` is the canvas font shorthand in both apps and in
   `@repo/svg`; `fontStack(...)` is the CSS family list — a different function, not a duplicate.
   `round2` is the only rounding helper; there is no bare `round` alias.

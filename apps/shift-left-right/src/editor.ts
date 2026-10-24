@@ -441,7 +441,11 @@ export function createEditor(
             selectedPoint = undefined;
         }
         const isDark = isDarkMode();
-        const result = renderGraphSvg(m, { style: getActiveStyle(), dark: isDark, editing: true });
+        const result = renderGraphSvg(m, {
+            style: getActiveStyle(),
+            isDark: isDark,
+            isEditing: true,
+        });
         svg = result.svg;
         geom = result.geom; // the editor reuses the layout the SVG was built with
         canvasElement.replaceChildren(svg);
@@ -895,7 +899,7 @@ export function createEditor(
             },
             onEnd: (state) => {
                 // Releasing without dragging edits the label text.
-                if (!state.moved) {
+                if (!state.hasMoved) {
                     startInline(element);
                     return;
                 }
@@ -934,7 +938,7 @@ export function createEditor(
         startGesture(event, {
             threshold: 6,
             onMove: (state) => {
-                if (!state.moved) return;
+                if (!state.hasMoved) return;
                 const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
                 if (mapped === undefined) return;
                 const x =
@@ -947,7 +951,7 @@ export function createEditor(
             },
             onEnd: (state) => {
                 // Releasing without dragging edits the label + note.
-                if (!state.moved) {
+                if (!state.hasMoved) {
                     startInline(element);
                     return;
                 }
@@ -1003,7 +1007,7 @@ export function createEditor(
         const seed =
             curve.colorCustom === true
                 ? curve.color
-                : effectiveCurveSwatchColor(geom.style, curve, index, geom.dark);
+                : effectiveCurveSwatchColor(geom.style, curve, index, geom.isDark);
         input.value = /^#[0-9a-f]{6}$/i.test(seed) ? seed : '#000000';
         input.style.position = 'absolute';
         input.style.left = `${String(Math.max(0, box.left - canvasRect.left + canvasElement.scrollLeft - (overlaySize - box.width) / 2))}px`;
@@ -1115,7 +1119,7 @@ export function createEditor(
             },
             onEnd: (state) => {
                 resetPreview();
-                if (!state.moved) return;
+                if (!state.hasMoved) return;
                 const targetSlot = targetFor(state.event.clientY);
                 if (targetSlot === index) return;
                 // Display slots run front-to-back; the model array runs back-to-front, so moving a

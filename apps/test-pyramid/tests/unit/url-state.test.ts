@@ -82,13 +82,13 @@ describe('readHash', () => {
     it('reports an absent model when there is no hash', () => {
         setHash('');
 
-        expect(readHash()).toEqual({ model: undefined, present: false, styleId: undefined });
+        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: undefined });
     });
 
     it('treats an empty p parameter as absent', () => {
         setHash('#p=');
 
-        expect(readHash()).toEqual({ model: undefined, present: false, styleId: undefined });
+        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: undefined });
     });
 
     it('reads a model and a style together', () => {
@@ -97,7 +97,7 @@ describe('readHash', () => {
 
         const result = readHash();
 
-        expect(result.present).toBe(true);
+        expect(result.isPresent).toBe(true);
         expect(result.styleId).toBe('toon');
         expect(result.model).toEqual(model);
     });
@@ -105,7 +105,7 @@ describe('readHash', () => {
     it('reads a style without a model', () => {
         setHash('#s=contrast');
 
-        expect(readHash()).toEqual({ model: undefined, present: false, styleId: 'contrast' });
+        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: 'contrast' });
     });
 
     it('ignores an unknown style id', () => {
@@ -119,7 +119,7 @@ describe('readHash', () => {
 
         const result = readHash();
 
-        expect(result.present).toBe(true);
+        expect(result.isPresent).toBe(true);
         expect(result.model).toBeUndefined();
     });
 });

@@ -13,20 +13,20 @@ import { getActiveStyle } from './style-state';
 
 export interface SvgExportOptions {
     filename: string;
-    dark: boolean;
-    transparent: boolean;
-    includeLegend: boolean;
+    isDark: boolean;
+    isTransparent: boolean;
+    shouldIncludeLegend: boolean;
 }
 
 export interface PngExportOptions {
     filename: string;
-    dark: boolean;
+    isDark: boolean;
     /**
     Rasterization pixel ratio; 2 gives retina quality.
     */
     scale: number;
-    transparent: boolean;
-    includeLegend: boolean;
+    isTransparent: boolean;
+    shouldIncludeLegend: boolean;
 }
 
 /**
@@ -34,15 +34,15 @@ Standalone SVG document string for the model in the given color mode / backgroun
 */
 export async function buildSvgString(
     model: GraphModel,
-    options: { dark: boolean; transparent: boolean; includeLegend: boolean }
+    options: { isDark: boolean; isTransparent: boolean; shouldIncludeLegend: boolean }
 ): Promise<string> {
     const style = getActiveStyle();
     const { svg } = renderGraphSvg(model, {
         style,
-        dark: options.dark,
-        attribution: true,
-        transparentBackground: options.transparent,
-        includeLegend: options.includeLegend,
+        isDark: options.isDark,
+        shouldDrawAttribution: true,
+        isTransparentBackground: options.isTransparent,
+        shouldIncludeLegend: options.shouldIncludeLegend,
     });
     return serializeSvg(svg, {
         embedFontCss: await embeddedFontFaceCss(style.typography.fonts),
@@ -65,10 +65,10 @@ async function buildPngSheet(
     const style = getActiveStyle();
     const { svg, geom } = renderGraphSvg(model, {
         style,
-        dark: isDark,
-        attribution: true,
-        transparentBackground: isTransparent,
-        includeLegend: shouldIncludeLegend,
+        isDark: isDark,
+        shouldDrawAttribution: true,
+        isTransparentBackground: isTransparent,
+        shouldIncludeLegend: shouldIncludeLegend,
     });
     return {
         svgString: serializeSvg(svg, {
@@ -82,15 +82,15 @@ async function buildPngSheet(
 export async function exportPng(model: GraphModel, options: PngExportOptions): Promise<void> {
     const sheet = await buildPngSheet(
         model,
-        options.dark,
-        options.transparent,
-        options.includeLegend
+        options.isDark,
+        options.isTransparent,
+        options.shouldIncludeLegend
     );
     const blob = await rasterizeSheet(sheet, {
         scale: options.scale,
-        backgroundFill: options.transparent
+        backgroundFill: options.isTransparent
             ? undefined
-            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
                   .background,
         subject: 'graph',
     });
@@ -102,16 +102,16 @@ Sheet size in pixels at scale 1 — layout only, no SVG build or rasterization.
 */
 export function measurePngSheet(
     model: GraphModel,
-    options: { dark: boolean; transparent: boolean; includeLegend: boolean }
+    options: { isDark: boolean; isTransparent: boolean; shouldIncludeLegend: boolean }
 ): { width: number; height: number } {
     const geom = computeLayout(model, {
         style: getActiveStyle(),
-        dark: options.dark,
-        transparentBackground: options.transparent,
-        includeLegend: options.includeLegend,
+        isDark: options.isDark,
+        isTransparentBackground: options.isTransparent,
+        shouldIncludeLegend: options.shouldIncludeLegend,
         // The export always draws the attribution strip, which grows the sheet — measure with the
         // same option or the size hint promises a shorter image than the download delivers.
-        attribution: true,
+        shouldDrawAttribution: true,
     });
     return { width: geom.width, height: geom.height };
 }
@@ -121,21 +121,21 @@ Small rasterized preview for the export dialog (never above scale 1).
 */
 export async function renderPngPreview(
     model: GraphModel,
-    options: { dark: boolean; transparent: boolean; includeLegend: boolean },
+    options: { isDark: boolean; isTransparent: boolean; shouldIncludeLegend: boolean },
     maxWidth = 320
 ): Promise<Blob> {
     const sheet = await buildPngSheet(
         model,
-        options.dark,
-        options.transparent,
-        options.includeLegend
+        options.isDark,
+        options.isTransparent,
+        options.shouldIncludeLegend
     );
     const scale = Math.min(1, maxWidth / sheet.width);
     return rasterizeSheet(sheet, {
         scale,
-        backgroundFill: options.transparent
+        backgroundFill: options.isTransparent
             ? undefined
-            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
                   .background,
         subject: 'graph',
     });

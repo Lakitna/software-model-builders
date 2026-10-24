@@ -213,7 +213,7 @@ async function loadFromHash(): Promise<void> {
     if (hash.model !== undefined) {
         Object.assign(runtimeState.model, hash.model);
         runtimeState.warningMessage = '';
-    } else if (hash.present) {
+    } else if (hash.isPresent) {
         Object.assign(runtimeState.model, cloneModel(DEFAULT_MODEL.data));
         runtimeState.warningMessage = INVALID_HASH_MESSAGE;
     } else {
@@ -284,7 +284,7 @@ const pngStore = createExportSettingsStore<PngSettings>({
     defaults: () => ({
         filename: 'test-pyramid.png',
         width: PNG_DEFAULT_WIDTH,
-        transparent: false,
+        isTransparent: false,
         theme: isDarkMode() ? 'dark' : 'light',
     }),
     validate: (stored, fallback) => ({
@@ -297,7 +297,7 @@ const svgStore = createExportSettingsStore<ExportSettingsBase>({
     key: SVG_SETTINGS_KEY,
     defaults: () => ({
         filename: 'test-pyramid.svg',
-        transparent: false,
+        isTransparent: false,
         theme: isDarkMode() ? 'dark' : 'light',
     }),
     validate: validateExportSettings,
@@ -308,8 +308,8 @@ Sheet size at scale 1 for the dialog's current color mode and transparency.
 */
 function currentPngSheet(): { width: number; height: number } {
     return measurePngSheet(runtimeState.model, {
-        dark: pngDialog.themeDarkRadio.checked,
-        transparent: pngDialog.transparentInput.checked,
+        isDark: pngDialog.themeDarkRadio.checked,
+        isTransparent: pngDialog.transparentInput.checked,
     });
 }
 
@@ -377,9 +377,9 @@ async function runPngExport(settings: PngSettings): Promise<void> {
     try {
         await exportPng(runtimeState.model, {
             filename: settings.filename,
-            dark: settings.theme === 'dark',
+            isDark: settings.theme === 'dark',
             scale: pngExportScale(settings.width),
-            transparent: settings.transparent,
+            isTransparent: settings.isTransparent,
         });
     } catch (error: unknown) {
         runtimeState.warningMessage = `PNG export failed: ${String(error)}`;
@@ -398,7 +398,7 @@ const pngPreview = createExportDialog<PngSettings>(pngDialog, {
     readCommon: (current, common) => ({
         ...current,
         filename: common.filename,
-        transparent: common.transparent,
+        isTransparent: common.isTransparent,
         theme: common.theme,
         width: clampPngWidth(Number(pngWidthInput.value)),
     }),
@@ -422,8 +422,8 @@ const pngRefresher = createPreviewRefresher(
     pngPreview,
     () =>
         renderPngPreview(runtimeState.model, {
-            dark: pngDialog.themeDarkRadio.checked,
-            transparent: pngDialog.transparentInput.checked,
+            isDark: pngDialog.themeDarkRadio.checked,
+            isTransparent: pngDialog.transparentInput.checked,
         }),
     () => {
         pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
@@ -454,8 +454,8 @@ async function runSvgExport(settings: ExportSettingsBase): Promise<void> {
     try {
         await exportSvg(runtimeState.model, {
             filename: settings.filename,
-            dark: settings.theme === 'dark',
-            transparent: settings.transparent,
+            isDark: settings.theme === 'dark',
+            isTransparent: settings.isTransparent,
         });
     } catch (error: unknown) {
         runtimeState.warningMessage = `SVG export failed: ${String(error)}`;
@@ -474,14 +474,14 @@ const svgPreview = createExportDialog<ExportSettingsBase>(svgDialog, {
     readCommon: (current, common) => ({
         ...current,
         filename: common.filename,
-        transparent: common.transparent,
+        isTransparent: common.isTransparent,
         theme: common.theme,
     }),
     onBeforeOpen: () => {
         // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
         const sheet = measurePngSheet(runtimeState.model, {
-            dark: svgDialog.themeDarkRadio.checked,
-            transparent: svgDialog.transparentInput.checked,
+            isDark: svgDialog.themeDarkRadio.checked,
+            isTransparent: svgDialog.transparentInput.checked,
         });
         reservePreviewHeight(svgPreviewStrip, svgPreviewHeight(sheet.width, sheet.height));
     },
@@ -500,8 +500,8 @@ const svgRefresher = createPreviewRefresher(
     svgPreview,
     async () => {
         const svgString = await buildSvgString(runtimeState.model, {
-            dark: svgDialog.themeDarkRadio.checked,
-            transparent: svgDialog.transparentInput.checked,
+            isDark: svgDialog.themeDarkRadio.checked,
+            isTransparent: svgDialog.transparentInput.checked,
         });
         return new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     },

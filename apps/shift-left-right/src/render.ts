@@ -47,17 +47,17 @@ import type {
 
 export interface RenderOptions {
     style?: GraphStyle;
-    dark: boolean;
+    isDark: boolean;
     /**
     Editing canvas keeps full layout (placeholders); exports collapse empty title/legend.
     */
-    editing?: boolean;
-    transparentBackground?: boolean;
-    attribution?: boolean;
+    isEditing?: boolean;
+    isTransparentBackground?: boolean;
+    shouldDrawAttribution?: boolean;
     /**
     Exports may drop the legend block entirely; the editing canvas always shows it.
     */
-    includeLegend?: boolean;
+    shouldIncludeLegend?: boolean;
 }
 
 interface LegendRow {
@@ -153,7 +153,7 @@ export interface GraphGeom {
     legendBottom: number;
     style: GraphStyle;
     palette: CanvasPalette;
-    dark: boolean;
+    isDark: boolean;
     toPx(x: number, y: number): Pt;
     fromPx(px: number, py: number): Pt;
 }
@@ -317,14 +317,14 @@ function fillDefs(style: GraphStyle, ink: string, model: GraphModel): SVGDefsEle
 
 export function computeLayout(model: GraphModel, options: RenderOptions): GraphGeom {
     const style = options.style ?? getActiveStyle();
-    const palette = options.dark ? style.canvas.dark : style.canvas.light;
+    const palette = options.isDark ? style.canvas.dark : style.canvas.light;
     const L = style.layout;
     const R = style.typography.roles;
 
     const hasTitle = (model.title ?? '').trim() !== '';
     // The editing canvas always reserves the title band so the layout does not jump while the
     // title is being typed; exports collapse it when empty.
-    const titleBand = hasTitle || options.editing ? L.titleSpace + L.titleGap : 0;
+    const titleBand = hasTitle || options.isEditing ? L.titleSpace + L.titleGap : 0;
 
     const plotX0 = L.margin.left;
     const plotWidth = L.plotWidth;
@@ -357,7 +357,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
                 (callout) => eventLabelLineH + callout.noteLines.length * R.eventNote.lineHeight
             )
         );
-        const reserved = options.editing ? Math.max(tallest, eventLabelLineH) : tallest;
+        const reserved = options.isEditing ? Math.max(tallest, eventLabelLineH) : tallest;
         eventBand = L.eventLabelGap + reserved + L.eventBandPad;
     }
 
@@ -393,7 +393,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const labelLineH = R.legendLabel.size + 6;
     const noteLineH = R.legendNote.lineHeight;
     const phaseBottom = phaseLabelY + (R.phaseLabel.size + 6);
-    const isIncludeLegend = options.includeLegend ?? true;
+    const isIncludeLegend = options.shouldIncludeLegend ?? true;
     const legendTop = isIncludeLegend ? phaseBottom + L.legendGap : phaseBottom;
 
     let cursor = legendTop;
@@ -415,12 +415,12 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const legendBottom = legendRows.length > 0 ? cursor : legendTop;
     // In the editor the legend reserves one extra row for the "+ Add curve" affordance.
     const legendRowH = labelLineH + noteLineH + 8;
-    const contentBottom = options.editing ? legendBottom + legendRowH : legendBottom;
+    const contentBottom = options.isEditing ? legendBottom + legendRowH : legendBottom;
     const width = L.margin.left + plotWidth + L.margin.right;
     // The frame hugs the artwork; exports reserve a small strip below its bottom border for the
     // attribution notice.
     const frameBottom = contentBottom + L.margin.bottom;
-    const height = options.attribution ? frameBottom + 18 : frameBottom;
+    const height = options.shouldDrawAttribution ? frameBottom + 18 : frameBottom;
 
     return {
         width,
@@ -445,7 +445,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
         legendBottom,
         style,
         palette,
-        dark: options.dark,
+        isDark: options.isDark,
         toPx,
         fromPx,
     };
@@ -824,7 +824,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     const defs = fillDefs(style, palette.ink, model);
     if (defs !== undefined) svg.append(defs);
 
-    if (!options.transparentBackground) {
+    if (!options.isTransparentBackground) {
         svg.append(
             svgElement('rect', {
                 x: 0,
@@ -904,7 +904,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-edit-field': 'title',
             })
         );
-    } else if (options.editing) {
+    } else if (options.isEditing) {
         svg.append(
             hintPlaceholder(
                 geom.plotX0 + geom.plotWidth / 2,
@@ -1033,7 +1033,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-phase-index': index,
             })
         );
-        if (phase.label === '' && options.editing) {
+        if (phase.label === '' && options.isEditing) {
             group.append(
                 hintPlaceholder(px, geom.phaseLabelY - 5, 36, palette, {
                     'data-edit-field': 'phase',
@@ -1041,7 +1041,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 })
             );
         }
-        if (options.editing) {
+        if (options.isEditing) {
             group.append(
                 removeBadge(px, geom.phaseLabelY + 24, 9, 11, 4, palette, {
                     class: 'phase-remove',
@@ -1077,7 +1077,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-edit-field': 'yaxis',
             })
         );
-    } else if (options.editing) {
+    } else if (options.isEditing) {
         // The hint's rotated text grows left from its baseline, so anchor the baseline near the
         // gutter edge instead of centring it on `yTitleX` — otherwise half the band falls off the
         // canvas and the field looks unclickable.
@@ -1107,7 +1107,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     const curvesGroup = svgElement('g', { class: 'curves' });
     for (const [index, curve] of model.curves.entries()) {
         const group = svgElement('g', { 'data-curve-index': index });
-        const fillValue = effectiveCurveFill(style, curve, index, geom.dark);
+        const fillValue = effectiveCurveFill(style, curve, index, geom.isDark);
         const line = curveLinePath(curve, geom);
         group.append(
             svgElement('path', {
@@ -1167,7 +1167,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
         if (ty < geom.plotY0 + 14) ty = p.y + 20;
         if (label !== '') {
             renderCurveLabel(labelsGroup, geom, label, index, p.x, ty);
-        } else if (options.editing) {
+        } else if (options.isEditing) {
             labelsGroup.append(
                 hintPlaceholder(p.x, ty - 5, 60, palette, {
                     'data-curve-index': index,
@@ -1249,7 +1249,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                     'data-event-index': index,
                 })
             );
-        } else if (options.editing) {
+        } else if (options.isEditing) {
             group.append(
                 hintPlaceholder(callout.textX, geom.eventLabelY - 5, 36, palette, {
                     'data-edit-field': 'event',
@@ -1274,7 +1274,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 })
             );
         }
-        if (options.editing) {
+        if (options.isEditing) {
             group.append(
                 removeBadge(px, blockBottom + 12, 9, 11, 4, palette, {
                     class: 'event-remove',
@@ -1286,7 +1286,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     }
 
     // WYSIWYG "add event": a "+" at the right end of the callout band (mirrors the phase-row "+").
-    if (options.editing && model.events.length < MAX_EVENTS) {
+    if (options.isEditing && model.events.length < MAX_EVENTS) {
         svg.append(
             addBadge(
                 geom.plotX1 + 28,
@@ -1332,7 +1332,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
         );
         // Hover-revealed affordances left of the color swatch (editor only): a drag handle that
         // reorders the curve's layer, and a ✕ that removes it.
-        if (options.editing) {
+        if (options.isEditing) {
             const rowMidY = row.top + L.legendSwatch / 2;
             const handle = svgElement('g', { class: 'legend-drag', 'data-curve-drag': curveIndex });
             handle.append(
@@ -1374,13 +1374,13 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 rx: 3,
                 // Swatches show the curve's effective color; hatches/gradients are represented
                 // by the palette entry they stand in for.
-                fill: effectiveCurveSwatchColor(style, curve, curveIndex, geom.dark),
+                fill: effectiveCurveSwatchColor(style, curve, curveIndex, geom.isDark),
                 'fill-opacity': Math.max(0.85, curve.opacity),
                 stroke: palette.legendSwatchStroke,
                 'stroke-width': 1,
                 class: 'legend-swatch',
                 'data-swatch-index': curveIndex,
-                'pointer-events': options.editing ? 'all' : 'none',
+                'pointer-events': options.isEditing ? 'all' : 'none',
             })
         );
         if (row.label !== '') {
@@ -1395,7 +1395,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                     'pointer-events': 'none',
                 })
             );
-        } else if (options.editing) {
+        } else if (options.isEditing) {
             block.append(dashedHintLine(textX, textX + 120, row.top + labelLineH - 6, palette));
         }
         // Notes get no placeholder: the wrapped note lines would otherwise show a long dash rule.
@@ -1419,7 +1419,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
 
     // WYSIWYG "add curve": a dashed placeholder row at the bottom of the legend, in place of the
     // old toolbar button. Clicking it appends a curve and immediately selects its label for typing.
-    if (options.editing && model.curves.length < MAX_CURVES) {
+    if (options.isEditing && model.curves.length < MAX_CURVES) {
         const placeholderRow = svgElement('g', { class: 'legend-add', 'data-curve-add': 1 });
         const textX = geom.legendX + L.legendRemoveZone;
         placeholderRow.append(
@@ -1451,7 +1451,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     svg.append(legendGroup);
 
     // Attribution (exports only): right-aligned in the strip below the frame's bottom border.
-    if (options.attribution) {
+    if (options.shouldDrawAttribution) {
         svg.append(
             textElement('https://share.lakitna.nl/shift-left-right-builder', {
                 x: round(geom.width),

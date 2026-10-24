@@ -984,8 +984,8 @@ export function createEditor(
         canvasElement.textContent = '';
         canvasElement.classList.add('editing');
         svg = renderPyramidSvg(model(), {
-            editing: true,
-            dark: isDarkMode(),
+            isEditing: true,
+            isDark: isDarkMode(),
             style: getActiveStyle(),
         });
         canvasElement.append(svg);

@@ -540,15 +540,15 @@ export interface RenderOptions {
     /**
     Add WYSIWYG affordances (placeholders, hover classes). Exports render without them.
     */
-    editing?: boolean;
+    isEditing?: boolean;
     /**
     Render with the dark canvas palette. Matches the app's current theme.
     */
-    dark?: boolean;
+    isDark?: boolean;
     /**
     Draw the subtle builder attribution as a caption below the sheet. Set by exports.
     */
-    attribution?: boolean;
+    shouldDrawAttribution?: boolean;
     /**
     The visual language to render in. Defaults to classic.
     */
@@ -556,7 +556,7 @@ export interface RenderOptions {
     /**
     Omit the canvas background rect so the sheet stays transparent (PNG exports).
     */
-    transparentBackground?: boolean;
+    isTransparentBackground?: boolean;
 }
 
 /**
@@ -564,12 +564,12 @@ export interface RenderOptions {
  */
 export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {}): SVGSVGElement {
     const style = options.style ?? classicStyle;
-    const isDark = options.dark === true;
+    const isDark = options.isDark === true;
     const palette = isDark ? style.canvas.dark : style.canvas.light;
     const { layers, widths } = model;
     const title = model.title ?? '';
     const descriptor = model.descriptor ?? '';
-    const isEditing = options.editing === true;
+    const isEditing = options.isEditing === true;
     const layout = style.layout;
     const unit = unitFor(model, style);
     const layerHeight = layerHeightFor(model, style);
@@ -641,7 +641,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     );
     // The export attribution is a caption BELOW the sheet — outside the box holding the
     // model, title, descriptor and notes — so it gets its own band under the content.
-    const attributionBand = options.attribution === true ? 16 : 0;
+    const attributionBand = options.shouldDrawAttribution === true ? 16 : 0;
     const totalHeight = contentHeight + attributionBand;
 
     const svg = svgElement('svg', {
@@ -657,7 +657,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     const defs = fillDefs(style, palette.ink, model);
     if (defs !== undefined) svg.append(defs);
 
-    if (options.transparentBackground !== true) {
+    if (options.isTransparentBackground !== true) {
         svg.append(
             svgElement('rect', {
                 x: 0,
@@ -959,7 +959,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     }
 
     // --- Attribution (exports only) — caption below the framed sheet ---------
-    if (options.attribution === true) {
+    if (options.shouldDrawAttribution === true) {
         const role = style.typography.roles.attribution;
         const text = svgElement('text', {
             x: totalWidth - 4,

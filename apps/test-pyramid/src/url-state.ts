@@ -41,7 +41,7 @@ export function decodeModel(encoded: string): PyramidModel | undefined {
 
 export interface HashReadResult {
     model: PyramidModel | undefined;
-    present: boolean;
+    isPresent: boolean;
     styleId: string | undefined;
 }
 
@@ -51,8 +51,8 @@ export function readHash(): HashReadResult {
     const styleParameter = toUndefined(parameters.get(STYLE_PARAM));
     const styleId = isValidStyleId(styleParameter) ? styleParameter : undefined;
     return value === undefined || value === ''
-        ? { model: undefined, present: false, styleId }
-        : { model: decodeModel(value), present: true, styleId };
+        ? { model: undefined, isPresent: false, styleId }
+        : { model: decodeModel(value), isPresent: true, styleId };
 }
 
 /**
