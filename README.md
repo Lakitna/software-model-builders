@@ -12,11 +12,9 @@ The full implementation plan, constraints (C1–C7), decisions (D1–D15) and ph
 ## Status
 
 **Phase 6 (cutover) — prepared; the deploy itself is a manual owner step.** The deployable site is
-`dist/` (landing page, `404.html`, both builders). `deploy/README.md` is the short runbook, and
-`deploy/legacy-redirect/index.html` is the forwarding page for the old GitHub Pages URLs — static
-hosting cannot issue a server redirect, so that page carries the `#p=`/`#s=` fragment over. Target:
-`https://tools.lakitna.nl`, served at the domain root. Both builders' "View source" links now point
-at this monorepo. Phase 7 (cleanup, deleting `PLAN.md`) waits until the deploy is confirmed live.
+`dist/` (landing page, `404.html`, both builders) and is served at the domain root of
+`https://tools.lakitna.nl`. Both builders' "View source" links point at this monorepo. Phase 7
+(cleanup, deleting `PLAN.md`) waits until the deploy is confirmed live.
 
 ## Quick start
 
@@ -39,6 +37,24 @@ pnpm dev              # tsdown watch for both apps
 `/shift-left-right/`. To view a single builder on its own port during e2e-style work, use its
 `serve:web` script (`pnpm --filter @repo/app-test-pyramid serve:web` → `dist/web` on 8080); the
 shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative to the CWD.
+
+## Deploying
+
+The artifact is `dist/` — publish its **contents** (never the repository) at the web root of
+`https://tools.lakitna.nl`. `pnpm verify` gates it; copy it however you like (`rsync`, SFTP, a
+panel).
+
+Two things the host must get right:
+
+1. **Trailing slash.** The pages load their assets relatively, so `/test-pyramid` must redirect to
+   `/test-pyramid/` — at the slashless URL every asset resolves one level too high. Hosts do this
+   automatically for real directories; verify it once.
+2. **Cache split.** `fonts/*.woff2` names embed a content hash →
+   `Cache-Control: public, max-age= 31536000, immutable`. Bundle/stylesheet/HTML names are stable
+   across deploys → they must revalidate, or a redeploy is invisible to returning visitors.
+
+`/404.html` ships for hosts that can be pointed at an error page; ignoring it is harmless. The old
+builders' URLs are handled in those repositories (a static host cannot redirect them).
 
 ## Layout
 
@@ -64,15 +80,16 @@ shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.cjs` — the module-boundary rules behind `pnpm boundaries`.
 - `.github/workflows/ci.yml` — the full gate on Windows runners, headless.
-- `deploy/` — `README.md` (the deploy runbook) and `legacy-redirect/index.html` (the forwarding page
-  to publish in the old GitHub Pages repos).
 - `.baseline/` — pre-migration `dist/web` copies + hashes from the source repos (manual reference;
   the committed `apps/*/tests/e2e/__screenshots__` are the primary regression gate).
 
 ## TODO(owner)
 
-- **OD3**: final repo URL / package scope / deploy target + base path — confirm before Phase 3/6.
-- **OD4**: redirects from the two old live URLs, if they were ever public — needs owner input.
+- **Remaining on cutover**: deploy `dist/` to `https://tools.lakitna.nl`, then archive the two
+  source repos (keep their Pages serving a redirect, added from those repos) and confirm the site by
+  hand. Phase 7 (delete `PLAN.md`, strip migration comments) follows the live deploy.
+- **OD3**: confirm the final repository URL — the builders' "View source" links assume
+  `github.com/Lakitna/Model-Builders`.
 - **OD5**: `LICENSE` is MIT (pyramid's licence, per the plan's recommendation) — confirm.
 - **OD2**: Turborepo intentionally skipped for now; root scripts use `pnpm -r`. Add `turbo.json` any
   time without restructuring.

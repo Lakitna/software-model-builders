@@ -124,7 +124,8 @@ test.describe('hosting contract', () => {
         page.on('request', (request) => {
             const target = new URL(request.url());
             // Same-origin only: the footers deliberately hotlink the CC licence icons, which live
-            // on mirrors.creativecommons.org (see deploy/README.md — CSP and offline caveats).
+            // on mirrors.creativecommons.org (a third-party request per page view — relevant to
+            // CSP and offline use, and the 3-file output contract blocks self-hosting them).
             if (target.origin === siteOrigin) requested.push(target.pathname);
         });
 

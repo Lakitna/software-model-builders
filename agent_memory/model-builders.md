@@ -62,9 +62,9 @@ the fix can flip it green.
   root-absolute URLs (checked in `dist/`), so any base works; `pnpm verify-dist` keeps it that way.
 - **Deploy is manual and owner-run.** Notes live in `README.md` → "Deploying". The only host
   requirements are (a) builders must be served with the trailing slash — the pages use relative
-  asset URLs, and the slashless form 404s on the dev server too — and (b) `fonts/*.woff2`
-  immutable, everything else revalidated (bundle names are stable across deploys). No nginx config
-  and no deploy directory ship with the repo: both were removed at the owner's request (KISS).
+  asset URLs, and the slashless form 404s on the dev server too — and (b) `fonts/*.woff2` immutable,
+  everything else revalidated (bundle names are stable across deploys). No nginx config and no
+  deploy directory ship with the repo: both were removed at the owner's request (KISS).
 - **Old URLs are handled in the old repositories, not here.** Static hosting cannot redirect
   server-side, so each old repo has to keep serving its own forwarding page (and keep Pages
   enabled). Nothing about that belongs in this repo.
