@@ -12,9 +12,14 @@ Index and rules: `model-builders.md`.
   localStorage `model-builders:style`; precedence URL > stored > default; URL style never overwrites
   the stored preference. Theme key: `model-builders:theme`.
 - Invalid hash → notice message + default pyramid (INVALID_HASH_MESSAGE in index.ts).
-- The `#p=` codec is **async in the graph builder** (it digests with `crypto.subtle`) and
-  synchronous in the pyramid. That is why `Builder.encodeModel`/`decodeModel` in `@repo/builder` are
-  promise-capable (`string | Promise<string>`) — callers must `await` regardless of builder.
+- The `#p=` codec is **shared by both builders**: `#p=` is URL-safe base64 of DEFLATE'd JSON
+  (`encodeHashPayload` / `decodeHashPayload` in `@repo/builder`). Compression is a stream, so both
+  codecs are async and `Builder.encodeModel` / `decodeModel` return promises — always `await`.
+- **Old links must keep opening.** The pyramid encoded base64url JSON without DEFLATE; the graph
+  builder had a pre-release format that was the _explicit model shape_ (not its compact wire form)
+  uncompressed. `decodeHashPayload` owns that fallback once; the graph builder then tells the two
+  shapes apart by `phases` (strings on the wire, `{label}` objects in the model). Never add a second
+  fallback in an app's `url-state.ts`.
 
 ## Shapes ('Apply shape…' select)
 

@@ -3,10 +3,8 @@
  * wire JSON in the `#p=` hash parameter, so any model can be shared by copying the link.
  * Written with `history.replaceState` (no history entries) and read back + validated on load.
  *
- * Compression uses the browser's built-in `CompressionStream` ('deflate-raw') — no dependency.
- * It roughly halves note-heavy payloads; tiny models may come out slightly larger, which is
- * fine. Streams are async, hence the Promise-based API. Old uncompressed links fail to inflate
- * and fall back to the default model with a warning banner.
+ * The DEFLATE + base64url envelope is shared with the pyramid builder (`@repo/builder`); this file
+ * owns only the graph's wire shape.
  *
  * Wire format (version 1) is compact but still readable JSON:
  * - phases are plain strings ("Pre-merge"), not {label} objects;
@@ -21,6 +19,8 @@
  * The visual style is chrome, not model data: it travels as a sibling `#s=` hash parameter
  * (omitted for the default 'classic'), never inside the `#p=` payload.
  */
+
+import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 
 import {
     DEFAULT_OPACITY,
@@ -108,85 +108,38 @@ function fromWire(wire: WireModel): unknown {
 }
 
 /**
- * Bytes → latin1 string in fixed chunks. A single `String.fromCharCode(...bytes)` spread would
- * hit the engine's argument-count limit on large models, so the conversion is chunked.
- */
-function toBinary(bytes: Uint8Array): string {
-    let binary = '';
-    const CHUNK = 8192;
-    for (let index = 0; index < bytes.length; index += CHUNK) {
-        binary += String.fromCodePoint(...bytes.subarray(index, index + CHUNK));
-    }
-    return binary;
-}
-
-/**
-Raw bytes → URL-safe base64 (padding stripped).
-*/
-function toBase64Url(bytes: Uint8Array): string {
-    return btoa(toBinary(bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
-
-/**
-URL-safe base64 → raw bytes, re-padding before `atob`.
-*/
-function fromBase64Url(encoded: string): Uint8Array<ArrayBuffer> {
-    let base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
-    base64 += '='.repeat((4 - (base64.length % 4)) % 4);
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) {
-        bytes[index] = binary.codePointAt(index) ?? 0;
-    }
-    return bytes;
-}
-
-/**
- * Push bytes through a Compression/DecompressionStream and collect the output.
- *
- * The bytes are wrapped in a `Response` so the transform gets a proper stream body to pipe
- * through. `pipeThrough` marks its internal piping promise as handled and errors the output
- * stream, so a corrupt payload surfaces as a rejected `arrayBuffer()` — one handled rejection
- * on the normal `catch` path, and no unhandled one.
- */
-async function pipeBytes(
-    bytes: Uint8Array<ArrayBuffer>,
-    stream: CompressionStream | DecompressionStream
-): Promise<Uint8Array> {
-    const source = new Response(bytes).body;
-    if (source === null) throw new Error('Response body stream is unavailable');
-    return new Uint8Array(await new Response(source.pipeThrough(stream)).arrayBuffer());
-}
-
-/**
 Encode a model as URL-safe base64 of the DEFLATE'd compact wire JSON (UTF-8 safe).
 */
 export async function encodeModel(model: GraphModel): Promise<string> {
-    const json = JSON.stringify(toWire(model));
-    const deflated = await pipeBytes(
-        new TextEncoder().encode(json),
-        new CompressionStream('deflate-raw')
-    );
-    return toBase64Url(deflated);
+    return encodeHashPayload(toWire(model));
 }
 
 /**
-Decode a base64url DEFLATE string back into a validated model, or undefined when invalid.
+Whether a decoded payload is the compact wire shape rather than the explicit model.
+
+`phases` is the discriminator: strings on the wire, `{label}` objects in the model. That is the only
+difference that matters here, and it saves carrying an encoding flag through the shared decoder.
+*/
+function isWireModel(value: unknown): value is WireModel {
+    if (typeof value !== 'object' || value === null) return false;
+    const phases = (value as { phases?: unknown }).phases;
+    return Array.isArray(phases) && phases.every((phase: unknown) => typeof phase === 'string');
+}
+
+/**
+Decode a `#p=` payload back into a validated model, or undefined when invalid.
+
+The encoding fallback lives in `decodeHashPayload`; this only maps the body. The two shapes differ:
+the current one is the compact wire form, while a pre-release link carries the explicit model
+itself — so `fromWire` applies to one and `parseModel` straight to the other.
 */
 export async function decodeModel(encoded: string): Promise<GraphModel | undefined> {
     try {
-        const inflated = await pipeBytes(
-            fromBase64Url(encoded),
-            new DecompressionStream('deflate-raw')
-        );
-        const parsed = JSON.parse(new TextDecoder().decode(inflated)) as
-            | {
-                  version?: unknown;
-              }
-            | undefined;
-        return parsed?.version === MODEL_VERSION
-            ? parseModel(fromWire(parsed as WireModel))
-            : undefined;
+        const payload = await decodeHashPayload(encoded);
+        if (isWireModel(payload)) {
+            return payload.version === MODEL_VERSION ? parseModel(fromWire(payload)) : undefined;
+        }
+        return parseModel(payload);
     } catch {
         return undefined;
     }

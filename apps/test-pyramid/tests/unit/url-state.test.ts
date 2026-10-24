@@ -1,11 +1,12 @@
 /**
  * Component tests for URL state (REQ-01, REQ-09).
  *
- * The contract: the payload is base64url JSON, decoding is total (garbage in → `undefined`,
- * never a throw), the `s` parameter is omitted for the default style, and writing the hash
- * replaces the history entry instead of pushing a new one — otherwise every keystroke would
- * add a browser-history step.
+ * The contract: the payload is base64url DEFLATE of JSON (the shared `@repo/builder` envelope),
+ * decoding is total (garbage in → `undefined`, never a throw), links written before the platform
+ * compressed still decode, the `s` parameter is omitted for the default style, and writing the hash
+ * replaces the history entry instead of pushing a new one.
  */
+import { encodeHashPayload } from '@repo/builder';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_STYLE_ID } from '../../src/styles';
@@ -35,23 +36,27 @@ beforeEach(() => {
     });
 });
 
-function encodeJson(value: unknown): string {
+/**
+The pre-compression encoding: plain base64url JSON. Kept here because it is the only thing that can
+prove old share links still open.
+*/
+function encodeLegacyJson(value: unknown): string {
     const base64 = btoa(JSON.stringify(value));
     return base64.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
 describe('encodeModel / decodeModel', () => {
-    it('round-trips a model with unicode and newlines', () => {
+    it('round-trips a model with unicode and newlines', async () => {
         const model = fourLayerModel({
             title: 'Tïger — ✓',
             descriptor: 'line one\nline two',
         });
 
-        expect(decodeModel(encodeModel(model))).toEqual(model);
+        expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
-    it('produces a URL-safe payload', () => {
-        const encoded = encodeModel(fourLayerModel());
+    it('produces a URL-safe payload', async () => {
+        const encoded = await encodeModel(fourLayerModel());
 
         expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
         expect(encoded).not.toContain('+');
@@ -59,65 +64,110 @@ describe('encodeModel / decodeModel', () => {
         expect(encoded).not.toContain('=');
     });
 
-    it('returns undefined for anything it cannot decode', () => {
-        const encodedPayload = encodeModel(fourLayerModel());
-        const truncated = encodedPayload.slice(0, 20);
+    it('writes the compressed form, not plain base64url JSON', async () => {
+        const model = fourLayerModel();
 
-        expect(decodeModel('')).toBeUndefined();
-        expect(decodeModel('not base64!!')).toBeUndefined();
-        expect(decodeModel(truncated)).toBeUndefined();
+        expect(await encodeModel(model)).not.toBe(encodeLegacyJson(model));
     });
 
-    it('round-trips through JSON that is not a valid model', () => {
-        const emptyPayload = encodeJson({});
-        const futureModel = { ...fourLayerModel(), version: 999 };
-        const futurePayload = encodeJson(futureModel);
+    it('returns undefined for anything it cannot decode', async () => {
+        const encodedPayload = await encodeModel(fourLayerModel());
+        const truncated = encodedPayload.slice(0, 20);
 
-        expect(decodeModel(emptyPayload)).toBeUndefined();
-        expect(decodeModel(futurePayload)).toBeUndefined();
+        expect(await decodeModel('')).toBeUndefined();
+        expect(await decodeModel('not base64!!')).toBeUndefined();
+        expect(await decodeModel(truncated)).toBeUndefined();
+    });
+});
+
+describe('legacy (uncompressed) links', () => {
+    it('still decodes a link written before the payload was compressed', async () => {
+        const model = fourLayerModel();
+
+        expect(await decodeModel(encodeLegacyJson(model))).toEqual(model);
+    });
+
+    it('validates the same way as the compressed path', async () => {
+        const futureModel = { ...fourLayerModel(), version: 999 };
+
+        expect(await decodeModel(encodeLegacyJson({}))).toBeUndefined();
+        expect(await decodeModel(encodeLegacyJson(futureModel))).toBeUndefined();
+    });
+});
+
+describe('payloads that parse but are not this model', () => {
+    it('rejects them in both encodings', async () => {
+        const futureModel = { ...fourLayerModel(), version: 999 };
+
+        expect(await decodeModel(await encodeHashPayload({}))).toBeUndefined();
+        expect(await decodeModel(await encodeHashPayload(futureModel))).toBeUndefined();
     });
 });
 
 describe('readHash', () => {
-    it('reports an absent model when there is no hash', () => {
+    it('reports an absent model when there is no hash', async () => {
         setHash('');
 
-        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: undefined });
+        expect(await readHash()).toEqual({
+            model: undefined,
+            isPresent: false,
+            styleId: undefined,
+        });
     });
 
-    it('treats an empty p parameter as absent', () => {
+    it('treats an empty p parameter as absent', async () => {
         setHash('#p=');
 
-        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: undefined });
+        expect(await readHash()).toEqual({
+            model: undefined,
+            isPresent: false,
+            styleId: undefined,
+        });
     });
 
-    it('reads a model and a style together', () => {
+    it('reads a model and a style together', async () => {
         const model = fourLayerModel();
-        setHash(`#p=${encodeModel(model)}&s=toon`);
+        setHash(`#p=${await encodeModel(model)}&s=toon`);
 
-        const result = readHash();
+        const result = await readHash();
 
         expect(result.isPresent).toBe(true);
         expect(result.styleId).toBe('toon');
         expect(result.model).toEqual(model);
     });
 
-    it('reads a style without a model', () => {
+    it('reads a legacy model from the hash', async () => {
+        const model = fourLayerModel();
+        setHash(`#p=${encodeLegacyJson(model)}`);
+
+        const result = await readHash();
+
+        expect(result.isPresent).toBe(true);
+        expect(result.model).toEqual(model);
+    });
+
+    it('reads a style without a model', async () => {
         setHash('#s=contrast');
 
-        expect(readHash()).toEqual({ model: undefined, isPresent: false, styleId: 'contrast' });
+        expect(await readHash()).toEqual({
+            model: undefined,
+            isPresent: false,
+            styleId: 'contrast',
+        });
     });
 
-    it('ignores an unknown style id', () => {
+    it('ignores an unknown style id', async () => {
         setHash('#s=nope');
 
-        expect(readHash().styleId).toBeUndefined();
+        const result = await readHash();
+
+        expect(result.styleId).toBeUndefined();
     });
 
-    it('flags an unreadable payload as present', () => {
+    it('flags an unreadable payload as present', async () => {
         setHash('#p=broken');
 
-        const result = readHash();
+        const result = await readHash();
 
         expect(result.isPresent).toBe(true);
         expect(result.model).toBeUndefined();
@@ -125,19 +175,24 @@ describe('readHash', () => {
 });
 
 describe('writeStateToHash', () => {
-    it('omits the style for classic and replaces the history entry', () => {
+    it('omits the style for classic and replaces the history entry', async () => {
         const model = fourLayerModel();
-        const encoded = writeStateToHash(model, DEFAULT_STYLE_ID);
+        await writeStateToHash(model, DEFAULT_STYLE_ID);
 
-        expect(encoded).toBe(encodeModel(model));
+        const encoded = await encodeModel(model);
+
         expect(replaceState).toHaveBeenCalledWith(undefined, '', `#p=${encoded}`);
         expect(pushState).not.toHaveBeenCalled();
     });
 
-    it('carries a non-default style in the s parameter', () => {
+    it('carries a non-default style in the s parameter', async () => {
         const model = fourLayerModel();
-        const encoded = writeStateToHash(model, 'toon');
+        await writeStateToHash(model, 'toon');
 
-        expect(replaceState).toHaveBeenCalledWith(undefined, '', `#p=${encoded}&s=toon`);
+        expect(replaceState).toHaveBeenCalledWith(
+            undefined,
+            '',
+            `#p=${await encodeModel(model)}&s=toon`
+        );
     });
 });

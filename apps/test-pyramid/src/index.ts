@@ -40,7 +40,7 @@ import {
 } from './style-state';
 import { DEFAULT_STYLE_ID, STYLES } from './styles';
 import { validateAllStyles } from './styles/validate';
-import { encodeModel, readHash, writeStateToHash } from './url-state';
+import { readHash, writeStateToHash } from './url-state';
 
 initTheme();
 
@@ -72,10 +72,7 @@ const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
 
 const runtimeState = {
     model: builder.cloneModel(defaultModel),
-    currentEncoded: '',
-    hashStyleId: undefined as string | undefined,
     warningMessage: '',
-    urlTimer: undefined as number | undefined,
 };
 
 // --- Undo/redo history -----------------------------------------------------
@@ -113,25 +110,45 @@ const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
     canRedo: () => history.canRedo(),
 });
 
-function syncUrl(isImmediate = false): void {
-    if (runtimeState.urlTimer !== undefined) {
-        globalThis.clearTimeout(runtimeState.urlTimer);
-        runtimeState.urlTimer = undefined;
-    }
-    const write = (): void => {
-        const styleId = getActiveStyleId();
-        runtimeState.currentEncoded = writeStateToHash(runtimeState.model, styleId);
-        // Mirrors writeStateToHash: the default style is omitted from the URL.
-        runtimeState.hashStyleId = styleId === DEFAULT_STYLE_ID ? undefined : styleId;
+/**
+ * The debounced hash update's timer, held inside a closure so that no function assigns a
+ * module-level `let` (`unicorn/no-top-level-assignment-in-function`).
+ */
+const urlSync = (() => {
+    let timer: number | undefined;
+    const cancel = (): void => {
+        if (timer === undefined) {
+            return;
+        }
+
+        globalThis.clearTimeout(timer);
+        timer = undefined;
     };
-    if (isImmediate) {
-        write();
-        return;
-    }
-    runtimeState.urlTimer = globalThis.setTimeout(() => {
-        runtimeState.urlTimer = undefined;
-        write();
-    }, URL_SYNC_DELAY_MS);
+    const schedule = (run: () => void): void => {
+        cancel();
+        timer = globalThis.setTimeout(() => {
+            timer = undefined;
+            run();
+        }, URL_SYNC_DELAY_MS);
+    };
+    return { cancel, schedule };
+})();
+
+/**
+Debounced hash update (used during live drags).
+*/
+function syncUrl(): void {
+    urlSync.schedule(() => {
+        void writeStateToHash(runtimeState.model, getActiveStyleId());
+    });
+}
+
+/**
+Immediate hash update; resolves once the URL carries the current model.
+*/
+async function syncUrlNow(): Promise<void> {
+    urlSync.cancel();
+    await writeStateToHash(runtimeState.model, getActiveStyleId());
 }
 
 function render(): void {
@@ -195,8 +212,7 @@ function renderStyleMenu(): void {
 }
 
 async function loadFromHash(): Promise<void> {
-    const hash = readHash();
-    runtimeState.hashStyleId = hash.styleId;
+    const hash = await readHash();
     // A link carries its author's style. It wins for this page load but never overwrites the
     // viewer's own stored preference. A link without `s` means "use my own preference", so
     // deleting the parameter restores it — symmetric with adding one.
@@ -219,7 +235,7 @@ async function loadFromHash(): Promise<void> {
 }
 
 async function copyLink(): Promise<void> {
-    syncUrl(true);
+    await syncUrlNow();
     try {
         await navigator.clipboard.writeText(globalThis.location.href);
         flashButton(copyButton, 'Copied!');
@@ -537,15 +553,9 @@ document.addEventListener('keydown', (event: KeyboardEvent) => {
     }
 });
 
-globalThis.addEventListener('hashchange', () => {
-    const hash = readHash();
-    const encoded = hash.model === undefined ? '' : encodeModel(hash.model);
-    const isStyleChanged = hash.styleId !== runtimeState.hashStyleId;
-    if (!isStyleChanged && encoded === runtimeState.currentEncoded) {
-        return; // our own URL update or an equivalent hash
-    }
-    void loadFromHash();
-});
+// Our own writes use `history.replaceState`, which fires no event, so any hashchange is external
+// (a manual edit, or the viewer opening a different link) and always worth reloading.
+globalThis.addEventListener('hashchange', () => void loadFromHash());
 
 // --- Boot ----------------------------------------------------------------------
 

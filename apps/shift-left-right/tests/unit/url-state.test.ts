@@ -127,10 +127,11 @@ describe('REQ-01 / REQ-11 URL encoding', () => {
         expect(leaks).toEqual([]);
     });
 
-    it('rejects a pre-release uncompressed link', async () => {
-        const bytes = Buffer.from(JSON.stringify(makeModel()), 'utf8');
-        const plain = bytes.toString('base64url');
-        expect(await decodeModel(plain)).toBeUndefined();
+    it('decodes a pre-release uncompressed link', async () => {
+        const model = makeModel();
+        const plain = Buffer.from(JSON.stringify(model), 'utf8').toString('base64url');
+
+        expect(await decodeModel(plain)).toEqual(model);
     });
 
     it('rejects a payload from a different model version', async () => {

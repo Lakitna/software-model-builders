@@ -15,6 +15,13 @@ export interface RenderResult {
     height: number;
 }
 
+/**
+The shared URL envelope: `#p=` is URL-safe base64 of DEFLATE'd JSON. Builders serialise to their
+own wire shape and hand it to `encodeHashPayload`; `decodeHashPayload` reads that form and falls
+back to the pre-compression one, so no builder reimplements the legacy path.
+*/
+export { decodeHashPayload, encodeHashPayload } from './hash';
+
 export interface Builder<TModel> {
     /**
     Stable builder id: the URL path segment (`/<id>/`) and the site's identity for it.
@@ -31,15 +38,15 @@ export interface Builder<TModel> {
     */
     parseModel(raw: unknown): TModel | undefined;
     /**
-    Encode the model for the URL (`#p=`); must be URL-safe. May be async: a builder that hashes or
-    compresses its payload awaits `crypto.subtle`, so callers must `await` either way.
+    Encode the model for the URL (`#p=`): URL-safe base64 of DEFLATE'd JSON, via
+    `encodeHashPayload`. Async because the compression stream is.
     */
-    encodeModel(model: TModel): string | Promise<string>;
+    encodeModel(model: TModel): Promise<string>;
     /**
-    Decode the `#p=` payload; `undefined` for anything that does not parse and validate. Async for
-    the same reason as `encodeModel`.
+    Decode the `#p=` payload; `undefined` for anything that does not parse and validate. A builder
+    may additionally accept payloads from an older encoding — see `decodeLegacyHashPayload`.
     */
-    decodeModel(encoded: string): TModel | undefined | Promise<TModel | undefined>;
+    decodeModel(encoded: string): Promise<TModel | undefined>;
     /**
     Render the model as a standalone SVG sheet — the same element is shown and exported.
     */

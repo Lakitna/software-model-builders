@@ -1,3 +1,22 @@
+/**
+ * URL state: the whole pyramid model travels in the page URL as base64url DEFLATE of its JSON in
+ * the `#p=` hash parameter, so any model can be shared by copying the link. Written with
+ * `history.replaceState` (no history entries) and read back + validated on load.
+ *
+ * The DEFLATE + base64url envelope is shared with the graph builder (`@repo/builder`); this file
+ * owns only the pyramid's JSON shape, which is the model verbatim — unlike the graph, the pyramid
+ * has no compact wire form.
+ *
+ * Older links carry base64url JSON *without* the DEFLATE step (the pyramid encoded that way before
+ * the envelope was shared). `decodeModel` tries the compressed form first and falls back, so those
+ * links keep working; `encodeModel` only ever writes the compressed form.
+ *
+ * The visual style is chrome, not model data: it travels as a sibling `#s=` hash parameter
+ * (omitted for the default 'classic'), never inside the `#p=` payload.
+ */
+
+import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
+
 import { parseModel, type PyramidModel } from './model';
 import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
 
@@ -9,31 +28,21 @@ function toUndefined<T>(value: T | null): T | undefined {
 }
 
 /**
-Encode a model as URL-safe base64 of its JSON (UTF-8 safe).
+Encode a model as URL-safe base64 of the DEFLATE'd JSON (UTF-8 safe).
 */
-export function encodeModel(model: PyramidModel): string {
-    const json = JSON.stringify(model);
-    const bytes = new TextEncoder().encode(json);
-    let binary = '';
-    for (const byte of bytes) {
-        binary += String.fromCodePoint(byte);
-    }
-    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+export async function encodeModel(model: PyramidModel): Promise<string> {
+    return encodeHashPayload(model);
 }
 
 /**
-Decode a base64url string back into a validated model, or undefined when invalid.
+Decode a `#p=` payload back into a validated model, or undefined when invalid.
+
+The encoding fallback (compressed, then the pre-compression form) lives in `decodeHashPayload`, so
+this only validates the body — which is the model verbatim in both encodings.
 */
-export function decodeModel(encoded: string): PyramidModel | undefined {
+export async function decodeModel(encoded: string): Promise<PyramidModel | undefined> {
     try {
-        let base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
-        while (base64.length % 4 !== 0) {
-            base64 += '=';
-        }
-        const binary = atob(base64);
-        const bytes = Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
-        const json = new TextDecoder().decode(bytes);
-        return parseModel(JSON.parse(json)) ?? undefined;
+        return parseModel(await decodeHashPayload(encoded)) ?? undefined;
     } catch {
         return undefined;
     }
@@ -45,27 +54,28 @@ export interface HashReadResult {
     styleId: string | undefined;
 }
 
-export function readHash(): HashReadResult {
+export async function readHash(): Promise<HashReadResult> {
     const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/, ''));
     const value = toUndefined(parameters.get(HASH_PARAM));
     const styleParameter = toUndefined(parameters.get(STYLE_PARAM));
     const styleId = isValidStyleId(styleParameter) ? styleParameter : undefined;
     return value === undefined || value === ''
         ? { model: undefined, isPresent: false, styleId }
-        : { model: decodeModel(value), isPresent: true, styleId };
+        : { model: await decodeModel(value), isPresent: true, styleId };
 }
 
 /**
- * Returns the encoded model string. The `s` param is omitted for the default style so
- * classic links stay as short as they were before styles existed.
+ * Write the model + active style into the URL hash without adding a history entry. The `s` param
+ * is omitted for the default style so classic links stay as short as they were before styles
+ * existed. Callers that must read the fresh URL back (copy-link) await this; the debounced sync
+ * fires and forgets.
  */
-export function writeStateToHash(model: PyramidModel, styleId: string): string {
-    const encoded = encodeModel(model);
+export async function writeStateToHash(model: PyramidModel, styleId: string): Promise<void> {
+    const encoded = await encodeModel(model);
     const parameters = new URLSearchParams();
     parameters.set(HASH_PARAM, encoded);
     if (styleId !== DEFAULT_STYLE_ID) {
         parameters.set(STYLE_PARAM, styleId);
     }
     globalThis.history.replaceState(undefined, '', `#${parameters.toString()}`);
-    return encoded;
 }
