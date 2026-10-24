@@ -1,5 +1,5 @@
 /**
- * The builder adapter contract (PLAN.md Phase 5): a builder is exactly these pieces, so a new one
+ * The builder adapter contract: a builder is exactly these pieces, so a new one
  * is a fill-in-the-blanks exercise and the shell/tooling can rely on the shape. The scaffolded app
  * (`pnpm create builder <name>`) implements it from day one; the two shipped builders can adopt it
  * by exporting a descriptor built from the modules they already have — see

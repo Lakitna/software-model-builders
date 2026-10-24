@@ -14,8 +14,8 @@
  * - Dyslexia-friendly: generous line height, avoid wide letter-spacing and justified text.
  *
  * The domain-agnostic primitives (typography roles, fills, jitter, label treatment, frame,
- * chrome tokens, sparkles) live in `@repo/styles` (PLAN.md §6.4); the pyramid-shaped composites
- * stay here. Primitives are re-exported so `./types` remains the one import site for style data.
+ * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
+ * re-exported so `./types` remains the one import site for style data.
  */
 import type {
     BaseStyle,
@@ -103,8 +103,8 @@ export interface StyleLayout {
 }
 
 /**
- * The pyramid style: the shared contract (PLAN.md Phase 5) specialized with the pyramid's canvas,
- * stroke vocabulary, layout geometry and role map, plus the pyramid-only extras.
+ * The shared style contract specialized with the pyramid's canvas, stroke vocabulary, layout
+ * geometry and role map, plus the pyramid-only extras.
  */
 export type PyramidStyle = BaseStyle<CanvasPalette, StyleStroke, StyleLayout, PyramidRoles> & {
     /**

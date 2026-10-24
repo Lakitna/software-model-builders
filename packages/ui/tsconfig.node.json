@@ -1,6 +1,6 @@
 {
     // Type-checks this package's root tool config (vitest.config.ts) — same Node-project pattern
-    // the apps use (D12: every package owning `*.config.ts` owns a tsconfig.node.json).
+    // the apps use: every package owning `*.config.ts` owns a tsconfig.node.json.
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "types": [

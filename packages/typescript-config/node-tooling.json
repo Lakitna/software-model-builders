@@ -1,7 +1,7 @@
 {
     // Base for workspace *tooling* packages (`@repo/eslint-config`, `@repo/build-config`): these run
     // under Node at build/lint time, so they opt back into `@types/node` and drop the DOM libs the
-    // browser default carries. Not for app `src/` — apps must not see Node APIs (PLAN.md §10).
+    // browser default carries. Not for app `src/` — apps must not see Node APIs.
     "extends": "./base.json",
     "compilerOptions": {
         "lib": [

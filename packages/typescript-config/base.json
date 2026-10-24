@@ -1,11 +1,7 @@
 {
-    // The single source of truth for shared compilerOptions (PLAN.md §6.1): the options both
-    // source repos agreed on byte-for-byte before the monorepo, kept self-contained on purpose.
-    // A relative `extends` out of this package breaks under symlink resolution — typescript-eslint's
-    // `project:` loader walks `node_modules/@repo/typescript-config/../../` instead of the real
-    // folder — so nothing here escapes the package.
-    // Consumers add their own `include` — a shared `include` would resolve relative to *this*
-    // package folder, not the consumer, and silently check the wrong files.
+    // Shared compilerOptions, kept self-contained: a relative `extends` out of this package breaks
+    // under symlink resolution (typescript-eslint's `project:` loader walks the symlink path), so
+    // nothing here escapes the package. Consumers add their own `include`.
     "compilerOptions": {
         "target": "ESNext",
         "module": "ESNext",

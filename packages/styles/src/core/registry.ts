@@ -1,5 +1,5 @@
 /**
- * Generic style registry (PLAN.md §6.4). Ids are public API: they live in shared URLs (`#s=`)
+ * Generic style registry. Ids are public API: they live in shared URLs (`#s=`)
  * and localStorage — never rename a shipped id. The registry owns lookup, validation and the
  * forward-compatible fallback; the style *data* stays in each app.
  */

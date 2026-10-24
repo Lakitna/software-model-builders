@@ -1,7 +1,7 @@
 /**
- * Site-level e2e (PLAN.md Phase 4, step 4): the seams the monorepo merge created — the landing
+ * Site-level e2e: the seams the monorepo merge created — the landing page, the
  * page, the `/test-pyramid/` and `/shift-left-right/` subpaths, deep links, and the site-wide
- * `model-builders:*` preference keys (D8). Each builder's own suite remains the contract for its
+ * `model-builders:*` preference keys. Each builder's own suite remains the contract for its
  * behaviour; nothing here re-derives it.
  *
  * Deliberately no `page.evaluate` with browser globals: preferences are exercised through the UI
@@ -79,7 +79,7 @@ test.describe('deep links on the assembled site', () => {
     });
 });
 
-test.describe('site-wide preferences (D8)', () => {
+test.describe('site-wide preferences', () => {
     test('the theme choice carries across both builders', async ({ page }) => {
         await page.goto('/test-pyramid/');
         const themeButton = page.getByRole('button', { name: /mode$/ });

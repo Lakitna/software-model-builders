@@ -1,8 +1,6 @@
 # Shift-Left-Right Builder — app memory
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Distilled at Phase
-1 (2026-10-22) from the source repo's `PLAN.md` (`C:\code\shift-left-right-builder`, main `4bccceb`)
-plus its migrated `apps/shift-left-right/` source. Scope: `apps/shift-left-right` only.
+Index and rules: `model-builders.md`.
 
 ## What it is
 
@@ -11,7 +9,7 @@ model**: translucent area **curves** over an editable SDLC-phase **x-axis** and 
 effort **y-axis** ("Test volume"). Exports PNG/SVG; shares the whole model via the `#p=` URL hash.
 Ships **Schematic + Detailed + Empty** presets.
 
-## Design decisions (agreed with owner 2026-10-08, all implemented)
+## Design decisions (all implemented)
 
 - **Editing primitive:** free control points. A point's **X snaps to the nearest phase tick** while
   holding **Shift** during a drag, or whenever the global **"Snap to phases"** toolbar toggle is on.
@@ -35,17 +33,6 @@ Ships **Schematic + Detailed + Empty** presets.
 - **URL wire format (`url-state.ts`):** versioned compact wire — phases as plain strings, points as
   `[x,y]` tuples, default-valued fields omitted — **DEFLATE-compressed** via
   `CompressionStream('deflate-raw')` then base64url. **Async** encode/decode (the pyramid's plain
-  base64url JSON codec is sync — do NOT unify the codecs, PLAN.md risk 5; share only primitives).
+  base64url JSON codec is sync — do not unify the codecs; share only primitives).
   Invalid hash → warning banner + Schematic default.
-- **Modules only this app has:** `dom.ts`, `gesture.ts`, `history.ts`, `settings.ts`, `ui.ts`,
-  `export-dialog.ts`, `presets.ts` (the pyramid inlines presets into `model.ts`). These are the
-  extraction seeds for `@repo/ui` in Phase 2.
-- **Storage keys (today):** `shift-left-right-theme`, `shift-left-right-style`, … — D8 unification
-  to `model-builders:*` lands in Phase 4.
-
-## History note
-
-Its `PLAN.md` v1 deferred the style system and fonts ("system font stack"), but the app later grew
-the full 7-style system and the `@fontsource` pipeline — the shipped `src/fonts/` and `src/styles/*`
-are byte-identical (modulo the `Graph`↔`Pyramid` type name) to the pyramid's. Treat that `PLAN.md`
-as historical; the source is truth.
+- **Storage keys:** site-wide `model-builders:*` (theme, style, png-export, svg-export).

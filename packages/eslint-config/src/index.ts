@@ -4,8 +4,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 /**
- * The workspace's one strict, type-aware flat-config factory (PLAN.md D12/§6.8), extracted from the
- * test-pyramid builder's `eslint.config.js` — the template both source repos converged on.
+ * The workspace's one strict, type-aware flat-config factory.
  *
  * Three layers, used **as published — no rule from either preset is switched off**; code conforms
  * to the config, not the other way round:
@@ -32,7 +31,7 @@ export interface StrictConfigOptions {
     readonly ignores?: readonly string[];
     /**
      * Type-check the root `*.config.ts` against `./tsconfig.node.json`. Requires that file to exist
-     * and include `*.config.ts` — every app has one (D12 closes shift's old gap).
+     * and include `*.config.ts` — every app has one.
      */
     readonly tsconfigNode?: boolean;
     /**
@@ -108,7 +107,7 @@ export function strictConfig(options: StrictConfigOptions) {
 
         // Type-checked rules, where a tsconfig actually exists. `projectService` resolves each file to
         // its owning project; a file outside every tsconfig would silently lose its type info — every
-        // package and app therefore owns a tsconfig covering all of its files (PLAN.md risk 13).
+        // package and app therefore owns a tsconfig covering all of its files.
         {
             files: ['src/**/*.ts', 'tests/**/*.ts'],
             extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],

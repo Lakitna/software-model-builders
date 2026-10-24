@@ -1,5 +1,5 @@
 /**
- * `@repo/styles` public surface (JIT internal package — PLAN.md §6.4).
+ * `@repo/styles` public surface.
  */
 export type {
     BaseStyle,

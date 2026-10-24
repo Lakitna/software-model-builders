@@ -15,8 +15,8 @@
  * - Dyslexia-friendly: generous line height, avoid wide letter-spacing and justified text.
  *
  * The domain-agnostic primitives (typography roles, fills, jitter, label treatment, frame,
- * chrome tokens, sparkles) live in `@repo/styles` (PLAN.md §6.4); the graph-shaped composites
- * stay here. Primitives are re-exported so `./types` remains the one import site for style data.
+ * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
+ * re-exported so `./types` remains the one import site for style data.
  */
 import type {
     BaseStyle,
@@ -173,8 +173,8 @@ export interface Layout {
 }
 
 /**
- * The graph style: the shared contract (PLAN.md Phase 5) specialized with the graph's canvas,
- * stroke vocabulary, layout geometry and role map, plus the graph-only extras.
+ * The shared style contract specialized with the graph's canvas, stroke vocabulary, layout
+ * geometry and role map, plus the graph-only extras.
  */
 export type GraphStyle = BaseStyle<CanvasPalette, StyleStroke, Layout, GraphRoles> & {
     curves: {

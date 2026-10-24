@@ -1,6 +1,5 @@
 /**
- * `@repo/ui` public surface (JIT internal package — PLAN.md §6.6). Chrome/behavior utilities
- * only: no domain rendering (that is `@repo/svg` and the apps), no style data (`@repo/styles`).
+ * `@repo/ui` public surface. Chrome/behavior utilities only — no domain rendering, no style data.
  */
 export {
     closeOnBackdrop,

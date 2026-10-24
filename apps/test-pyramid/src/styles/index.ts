@@ -1,7 +1,7 @@
 /**
  * Style registry. Adding a visual language = one new file + one entry here.
  * Ids are public API: they live in shared URLs (`#s=`) and localStorage — never rename.
- * The registry machinery is shared (`@repo/styles`, PLAN.md §6.4); this file supplies the data.
+ * The registry machinery is shared (`@repo/styles`); this file supplies the data.
  */
 import { createStyleRegistry } from '@repo/styles';
 

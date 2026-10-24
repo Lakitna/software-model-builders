@@ -1,10 +1,8 @@
 # Fonts (`src/fonts.ts`, `fonts.generated.ts`, `fonts/`)
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
-`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
-app-specific.
+Index and rules: `model-builders.md`.
 
-- Pipeline (2026-10-08, replaced data-URI-in-bundle): static hashed woff2 files, NOT inlined in the
+- Pipeline: static hashed woff2 files, not inlined in the
   JS bundle.
 - LAZY per-style injection: `ensureFontFaces(keys)` adds @font-face rules (url('fonts/…woff2')) only
   for styles in use; `loadStyleFonts` calls it first. GOTCHA: Chrome eagerly fetches the src of

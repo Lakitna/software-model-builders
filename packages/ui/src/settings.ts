@@ -2,9 +2,8 @@
  * Persisted export-dialog settings. The store plumbing (JSON round-trips behind a guarded
  * localStorage, field-by-field validation against fresh defaults) is shared; each app keeps its
  * own settings shape and validator — the graph builder adds `includeLegend`, the pyramid builder
- * adds `width`. Storage keys are unified site-wide (D8: `model-builders:png-export`,
- * `model-builders:svg-export`); per the deliberate-exceptions list there is no migration from
- * the old per-app keys — unknown/absent values simply fall back to defaults.
+ * adds `width`. Storage keys are site-wide (`model-builders:png-export`,
+ * `model-builders:svg-export`); unknown/absent values fall back to defaults.
  */
 
 export interface ExportSettingsBase {

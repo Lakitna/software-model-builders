@@ -4,7 +4,7 @@
  * logged. The 'contrast' style must pass AAA text ratios; all styles must keep curve
  * fills ≥ 3:1 against the canvas ground (WCAG 1.4.11 non-text contrast).
  *
- * The check machinery and contrast maths are shared (`@repo/styles`, PLAN.md §6.4); this thin
+ * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
  * wrapper supplies the graph-specific fill lists and text pairs.
  */
 import { validateStyleAgainst, type StyleIssue } from '@repo/styles';

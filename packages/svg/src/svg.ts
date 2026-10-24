@@ -1,5 +1,5 @@
 /**
- * Domain-free SVG element builders and serialization (PLAN.md §6.5). Everything here knows about
+ * Domain-free SVG element builders and serialization. Everything here knows about
  * SVG, nothing about pyramids or graphs: element creation, coordinate rounding, standalone
  * document serialization, the sparkle star path and the hatch-pattern tile.
  */

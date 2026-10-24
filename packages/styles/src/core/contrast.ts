@@ -1,6 +1,5 @@
 /**
- * Pure WCAG contrast maths (PLAN.md §6.4) — the block both source repos' validators shared
- * verbatim. No DOM, no style types: strings in, numbers out.
+ * Pure WCAG contrast maths. No DOM, no style types: strings in, numbers out.
  */
 
 export function channelLuminance(value8bit: number): number {

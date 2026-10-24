@@ -3,8 +3,8 @@
 The single list of user-facing requirements this test suite encodes, plus the map from each
 requirement to the spec file and test names that cover it.
 
-**Sources.** `PLAN.md` ("Design decisions, agreed with user, 2026-10-08") and the persisted project
-notes for this repo provide the explicit requirements. Anything an ordinary user would expect from a
+**Sources.** The owner's design decisions and the persisted project notes provide the explicit
+requirements. Anything an ordinary user would expect from a
 WYSIWYG graph builder but that was never written down is captured as an implicit requirement in the
 same list. The repo owner is the final authority on any conflict.
 

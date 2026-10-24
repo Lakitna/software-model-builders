@@ -2,7 +2,7 @@
     "name": "@repo/svg",
     "version": "0.0.0",
     "private": true,
-    "description": "Domain-free SVG primitives shared by the builders: element builders, serialization, text measurement/wrap, font stacks, deterministic noise, hatch patterns (PLAN.md §6.5). Domain drawing (sketchGeometry, labels, layout) stays in each app's render.ts.",
+    "description": "Domain-free SVG primitives: element builders, serialization, text metrics/wrap, font stacks, noise, hatch patterns.",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"

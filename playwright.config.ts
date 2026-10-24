@@ -1,10 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Site-level e2e (PLAN.md Phase 4): the assembled `dist/` served on one origin. Small on purpose —
- * the per-app suites stay the contract for each builder's behaviour; this suite only guards the
- * seams the merge created: landing links, subpath URLs, deep links, and the site-wide preference
- * keys (D8). The `webServer` assembles the site first, so the tests always see a fresh build.
+ * Site-level e2e: the assembled `dist/` served on one origin. Small on purpose — the per-app
+ * suites stay the contract for each builder's behaviour; this suite guards the seams: landing
+ * links, subpath URLs, deep links and the site-wide preference keys.
  */
 const PORT = 8090;
 const BASE_URL = `http://localhost:${PORT}`;

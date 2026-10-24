@@ -2,7 +2,7 @@
   "name": "@repo/build-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared tsdown config factory for the builder apps (PLAN.md §6.7). Phase 1: pass-through of the existing copy+minify pipeline, no shared CSS yet.",
+    "description": "Shared tsdown config factory for the builder apps: the copy+minify pipeline.",
   "type": "module",
   "exports": {
     ".": "./src/tsdown.ts"

@@ -1,8 +1,6 @@
 # User / design constraints (owner has dyslexia)
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
-`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
-app-specific.
+Index and rules: `model-builders.md`.
 
 - NO all-caps anywhere (chips render label as typed, no text-transform; tracking ≤0.01em/0.2px).
 - Avoid acid/neon yellow accents (contrast failures); accent = Klein blue #002fa7 light / #6c8cff

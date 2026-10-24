@@ -1,5 +1,5 @@
 /**
- * Parameterized style validation (PLAN.md §6.4): the shared loop over both themes, the 3:1
+ * Parameterized style validation: the shared loop over both themes, the 3:1
  * fill-vs-ground rule (WCAG 1.4.11) and the 7:1 (AAA) strict-text rule. Each app's
  * `styles/validate.ts` is a thin wrapper that supplies the domain-specific fill list and text
  * pairs — the checkers themselves live here, defined once.

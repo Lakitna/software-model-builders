@@ -2,7 +2,7 @@
   "name": "@repo/fonts",
   "version": "0.0.0",
   "private": true,
-  "description": "Bundled @fontsource woff2 pipeline: lazy per-style @font-face injection + export data-URI embedding (PLAN.md §6.3). Decoupled from style types — apps pass the face key list.",
+    "description": "Bundled @fontsource woff2 pipeline: lazy per-style @font-face injection + export data-URI embedding.",
   "type": "module",
   "exports": {
     ".": "./src/fonts.ts"

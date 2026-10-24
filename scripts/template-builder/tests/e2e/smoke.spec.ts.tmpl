@@ -1,5 +1,5 @@
 /**
-REQ-1/2/3/4 — the app boots and renders, the theme persists (D8), the share link round-trips, and
+REQ-1/2/3/4 — the app boots and renders, the theme persists, the share link round-trips, and
 both exports download. Deliberately small: it guards the seams, the unit tier guards the modules.
 */
 import { expect, test } from '@playwright/test';
@@ -12,7 +12,7 @@ test('boot renders the sheet', async ({ page }) => {
     await expect(page.locator(`${SHEET} text`).first()).toHaveText('New builder');
 });
 
-test('the theme choice persists across reloads (D8)', async ({ page }) => {
+test('the theme choice persists across reloads'
     await page.goto('/');
     const before = await page.locator('html').getAttribute('data-theme');
     await page.locator('#btn-theme').click();

@@ -159,7 +159,7 @@ export interface GraphGeom {
 }
 
 // --- Text measurement --------------------------------------------------------
-// textWidth, wrapText, the font helpers and the noise core live in `@repo/svg` (PLAN.md §6.5);
+// textWidth, wrapText, the font helpers and the noise core live in `@repo/svg`; the wrappers
 // the (style, role) wrappers below keep this file's call sites unchanged.
 
 /**

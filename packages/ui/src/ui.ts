@@ -1,7 +1,6 @@
 /**
  * Tiny DOM helpers for building plain HTML controls (toolbar, dialogs) and small app-shell
- * utilities. Merged from both builders at Phase 2 (PLAN.md §6.6); `mustFind` keeps the pyramid's
- * `CSS.escape` variant — strictly more defensive, identical for the ids both apps use.
+ * utilities. `mustFind` keeps the pyramid's `CSS.escape` variant — strictly more defensive.
  */
 
 export function makeElement(tag: 'div', className?: string): HTMLDivElement;

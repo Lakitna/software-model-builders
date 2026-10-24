@@ -8,7 +8,7 @@ import { FONT_FACES } from './fonts.generated';
  * files on demand and inline them as data URIs, so SVG/PNG leave the page with the
  * style's real typefaces, offline and untainted.
  *
- * Extracted from both builders at Phase 2 (PLAN.md §6.3). Deliberately decoupled from any style
+ * Deliberately decoupled from any style type: callers pass the face key list, which keeps this
  * type: callers pass the face key list (`style.typography.fonts`), which keeps this package
  * independent of both domains. The `fonts/` URL prefix is relative to the page — each app's
  * tsdown `copy` ships `src/fonts/*.woff2` from this package into `dist/web/fonts/`.

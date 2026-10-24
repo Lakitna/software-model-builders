@@ -8,8 +8,6 @@
     // language service learns these files belong here instead of guessing an inferred project.
     // The throwaway declaration output keeps `composite` happy without shipping build artifacts.
     //
-    // Added in Phase 1 of the model-builders migration (PLAN.md D12): this repo lacked the file
-    // its sibling always had; the gap is closed, not carried over.
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "types": [

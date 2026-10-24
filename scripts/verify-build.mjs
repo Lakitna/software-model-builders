@@ -1,12 +1,12 @@
 /**
-Enforce the deployable-output contract on the assembled site (PLAN.md C1/§5.2, C5):
+Enforce the deployable-output contract on the assembled site:
 
 - `dist/index.html` exists and links to both builders at their site paths;
 - every builder is exactly `index.html`, `styles.css`, one JS bundle and a `fonts/` folder of
   `.woff2` files — no extra files, no nested folders, nothing else;
 - the bundle is self-contained (no bare `@repo/*` specifier survives into `dist/`);
 - the page loads its assets by relative URL, so the site works at any base path;
-- the compiled CSS never forces all-caps text (C5 accessibility rule, D5).
+- the compiled CSS never forces all-caps text (an accessibility rule).
 
 Usage: node scripts/verify-build.mjs   (after `pnpm build`). Named `verify-build` because the
 linter rejects `dist` in identifiers, where it demands the full word `distribution`.
@@ -121,7 +121,7 @@ async function verifyBuilder(app) {
 
     const css = (await readIfExists(path.join(appDirectory, 'styles.css'))) ?? '';
     if (/text-transform\s*:\s*uppercase/i.test(css)) {
-        fail(`dist/${app}/styles.css forces uppercase text — C5 forbids all-caps.`);
+        fail(`dist/${app}/styles.css forces uppercase text — all-caps is forbidden.`);
     }
 
     return { bundle, fontCount: fontFiles.length };

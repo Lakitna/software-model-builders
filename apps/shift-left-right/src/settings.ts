@@ -1,8 +1,6 @@
 /**
  * Shift-left-right's export-dialog settings. The store plumbing, guards and PNG bounds are shared
- * (`@repo/ui`, PLAN.md §6.6); this file keeps only the graph builder's shape — the base plus
- * `includeLegend`, and PNG's `width` — and its validators. Storage keys are site-wide (D8); per
- * the deliberate-exceptions list there is no migration from the old per-app keys.
+ * (`@repo/ui`); this file keeps only the graph builder's shape — the base plus
  */
 import {
     clampPngWidth,

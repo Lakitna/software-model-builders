@@ -1,7 +1,6 @@
 /**
- * `@repo/svg` public surface (JIT internal package — PLAN.md §6.5). Domain-free primitives only:
- * each app's `render.ts` keeps its layout math, sketch geometry, label treatments and the
- * per-app `hashNumbers` seed (the two repos' variants diverged; both stay).
+ * `@repo/svg` public surface. Domain-free primitives only: each app's `render.ts` keeps its layout
+ * math, sketch geometry, label treatments and its own `hashNumbers` seed.
  */
 export {
     patternElement,

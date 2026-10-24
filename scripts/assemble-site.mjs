@@ -1,5 +1,5 @@
 /**
-Assemble the deployable site (single origin, PLAN.md Phase 3/6):
+Assemble the deployable site (single origin):
 
     dist/index.html          ← site/index.html (the landing page)
     dist/404.html            ← site/404.html (if present; served by the dev server and any host)

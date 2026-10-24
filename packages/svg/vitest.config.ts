@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Package contract tier (PLAN.md §6.9): the deterministic noise core and the measured-width text
+ * Package contract tier: the deterministic noise core and the measured-width text
  * helpers (with a canvas-less stub so wrap assertions are exact). DOM-heavy primitives
  * (svgEl/serializeSvg/patternElement) are exercised by the apps' render unit tests and visual
  * e2e baselines instead.

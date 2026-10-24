@@ -2,7 +2,7 @@
     "name": "@repo/builder",
     "version": "0.0.0",
     "private": true,
-    "description": "The builder adapter contract (PLAN.md Phase 5): id, title, model operations, URL codec and render. Types only, plus a pass-through defineBuilder.",
+    "description": "The builder adapter contract: id, title, model operations, URL codec and render.",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"

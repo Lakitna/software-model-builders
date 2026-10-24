@@ -1,8 +1,6 @@
 # Style system (`src/styles/`)
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
-`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
-app-specific.
+Index and rules: `model-builders.md`.
 
 - PyramidStyle contract (types.ts) + registry (index.ts, DEFAULT='classic'). Ids are public API —
   they live in shared URLs and localStorage; NEVER rename.
@@ -23,7 +21,7 @@ app-specific.
 - bartosz (bartosz.nl brand): deliberately SPARSE (user: "the brand only has 2-3 colors, lean into
   it"). LIGHT: white ground, purple #5A2CBC ink everywhere (title/notes/hint/chipText), fills are
   shades of purple only `['#5a2cbc','#24124d','#7a4fd0','#3b1e78','#9b6fe0','#4a148c']` — all ≥3:1
-  on white, so `?validate-styles` reports ZERO issues (the old mint bands were retired 2026-10-20;
+on white, so `?validate-styles` reports zero issues today;
   do not reintroduce low-contrast fills as a "deliberate exception"). Pills = white fill + 2px
   purple outline; chrome pale-lilac (#f3f0fa bg, #d5c9ec border, #6f5aa8 muted, #ece4f8 hover,
   accent #5A2CBC, danger #d81b60). DARK (approved): night purple #150C2E, bright purple/lilac fills

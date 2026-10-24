@@ -1,5 +1,5 @@
 /**
- * The visual recipe of a style (PLAN.md Phase 5): how fills, hand-drawn jitter, labels and the
+ * The visual recipe of a style: how fills, hand-drawn jitter, labels and the
  * frame behave. Measured across the two builders, six of the seven public styles carry a
  * byte-identical recipe — only the palette, typography, layout and stroke vocabulary differ — so
  * the recipe lives here once and each builder's style file spreads it.

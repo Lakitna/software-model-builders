@@ -1,5 +1,5 @@
 /**
- * Deterministic noise core (PLAN.md §6.5): the hand-drawn jitter and sparkle placement both
+ * Deterministic noise core: the hand-drawn jitter and sparkle placement both
  * builders use. `mulberry32` is the seeded PRNG, `smoothNoise` the band-limited 1D noise built
  * on it. The seed *hashing* stays per-app — the two repos' `hashNumbers` diverged deliberately
  * (multiply-XOR vs XOR-multiply), and each app's jitter patterns are tuned to its baselines.
@@ -12,7 +12,6 @@ export function mulberry32(seed: number): () => number {
         // (instead of wrapping to int32) produces exactly the same stream.
         state = Math.trunc(state);
         // Prettier lowercases hex digits while ESLint wants them upper-case; the literal value is
-        // what matters (mulberry32's 0x6D2B79F5 salt). Same carve-out the source repos needed.
         // eslint-disable-next-line unicorn/number-literal-case
         state = Math.trunc(state + 0x6d_2b_79_f5);
         let t = Math.imul(state ^ (state >>> 15), 1 | state);

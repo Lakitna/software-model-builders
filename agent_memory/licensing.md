@@ -1,8 +1,6 @@
 # Licensing (do not "correct" this)
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
-`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
-app-specific.
+Index and rules: `model-builders.md`.
 
 - **Code MIT, model CC BY 4.0.** `LICENSE` / `package.json` / README cover the source. The pyramid
   content — models, presets, exported images — is CC BY 4.0.

@@ -1,5 +1,5 @@
 /**
- * Text measurement and font-stack helpers (PLAN.md §6.5), shared by both renderers. The canvas
+ * Text measurement and font-stack helpers, shared by both renderers. The canvas
  * 2D context is created lazily and cached (a browser without one caches `null` and `textWidth`
  * falls back to `length * 8`), which also keeps this module safe to import outside a page.
  */

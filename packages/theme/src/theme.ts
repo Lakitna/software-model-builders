@@ -3,16 +3,14 @@
  * preference. The theme is UI chrome, not model data — it deliberately does NOT live in the URL
  * hash.
  *
- * Extracted from both builders at Phase 2 (PLAN.md §6.2). The storage key is unified site-wide
- * (D8: `model-builders:theme`), so switching builders keeps the user's choice. Per the deliberate
- * exceptions list there is NO migration from the old per-app keys (`test-pyramid-theme`,
- * `shift-left-right-theme`): an unknown key simply falls back to the system preference.
+ * The storage key is site-wide (`model-builders:theme`), so switching builders keeps the
+ * user's choice; an unknown key falls back to the system preference.
  */
 
 export type Theme = 'light' | 'dark';
 
 /**
- * Site-wide theme storage key (D8).
+ * Site-wide theme storage key.
  */
 export const DEFAULT_THEME_STORAGE_KEY = 'model-builders:theme';
 

@@ -1,8 +1,6 @@
 /**
- * Domain-agnostic style primitives shared by every builder (PLAN.md §6.4). The style *data* and
- * the domain-shaped composites (`CanvasPalette`, `StyleTypography`, the per-builder `*Style` with
- * its palette/geometry) stay in each app — only these reusable pieces live here, because both
- * source repos shipped them identical in shape before the merge.
+ * Domain-agnostic style primitives shared by every builder. The style data and the domain-shaped
+ * composites stay in each app; only these reusable pieces live here.
  */
 
 export interface TypographyRole {
@@ -144,7 +142,7 @@ export interface BaseTypography<TRoles> {
 }
 
 /**
-The style contract every builder's visual language shares (PLAN.md Phase 5). A builder supplies its
+ * The style contract every builder's visual language shares. A builder supplies its
 own canvas palette, stroke vocabulary, layout geometry and role map; fills, jitter, label
 treatment, frame, sparkles and the app-chrome tokens mean the same thing everywhere.
 

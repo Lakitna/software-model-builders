@@ -4,8 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import type { UserConfig } from 'tsdown';
 
 /**
- * Options for {@link defineWebBuild}. Phase 1 keeps this a **pass-through** of the pipeline both
- * source repos already run (PLAN.md §6.7): shared-CSS inlining lands in a later phase, not here.
+ * Options for {@link defineWebBuild}.
  */
 export interface WebBuildOptions {
     /**
@@ -13,8 +12,8 @@ export interface WebBuildOptions {
      */
     readonly entry?: string;
     /**
-     * Name of the emitted bundle (without extension). `model-test-pyramid` / `model-shift-left-right`
-     * today (owner rename at Phase 1); each app's `src/index.html` must load the bundle by this name.
+     * Name of the emitted bundle (without extension).
+     * Each app's `src/index.html` loads the bundle by this name.
      */
     readonly outName?: string;
 }
@@ -24,7 +23,7 @@ export interface WebBuildOptions {
  * Registered on tsdown's `build:done` hook, which fires after the bundle is
  * written and the copied files are on disk — in build and watch mode alike.
  *
- * Minifier settings are exactly the ones both source repos shipped (C1): `collapseWhitespace`,
+ * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
  * `conservativeCollapse`, `removeComments`, `removeOptionalTags` for HTML; clean-css `level: 1`.
  */
 async function minifyStaticAssets(directory = 'dist/web'): Promise<void> {
@@ -68,9 +67,8 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
         copy: [
             { from: 'src/index.html', to: outDirectory },
             { from: 'src/styles.css', to: outDirectory },
-            // Font files are owned by @repo/fonts (Phase 2.2, PLAN.md §6.3); every app sits at
-            // the same workspace depth, so this site-relative glob is stable. C2: fonts are the
-            // one exception to the 3-file contract and ship per builder.
+            // Fonts are owned by @repo/fonts; every app sits at the same workspace depth, so this
+            // site-relative glob is stable.
             { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {

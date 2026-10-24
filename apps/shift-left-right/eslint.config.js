@@ -1,7 +1,7 @@
 import { strictConfig } from '@repo/eslint-config';
 
 /**
- * Strict, type-aware linting via the workspace factory (PLAN.md D12): `@eslint/js` recommended +
+ * Strict, type-aware linting via the workspace factory: `@eslint/js` recommended +
  * `eslint-plugin-unicorn` recommended + tseslint `strictTypeChecked`/`stylisticTypeChecked`, used
  * as published — no rule from either preset is switched off; the code conforms rather than the
  * config bending.

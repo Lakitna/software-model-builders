@@ -2,9 +2,8 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
-# One toolchain version per package across the whole workspace (PLAN.md D11, Phase 1 step 4).
-# `typescript: ^6.0.3` is deliberately the version VS Code bundles; typescript-eslint caps at
-# <6.1.0, so TS 7 is not an option (D11).
+# One toolchain version per package across the whole workspace. `typescript: ^6.0.3` is the
+# version VS Code bundles; typescript-eslint caps at <6.1.0, so TS 7 is not an option.
 catalog:
   '@changesets/cli': ^3.0.3
   '@eslint/js': ^10.0.1

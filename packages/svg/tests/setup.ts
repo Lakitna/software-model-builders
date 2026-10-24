@@ -1,6 +1,6 @@
 /**
  * Runs before every contract spec (same idiom as the pyramid app's `tests/unit/setup.ts`,
- * deliberately not shared config — PLAN.md §6.9): the canvas 2D context is unavailable in the
+ * deliberately not shared config): the canvas 2D context is unavailable in the
  * `node` environment, so `textWidth()` takes its `length * 8` branch and wrap assertions are
  * exact everywhere.
  */

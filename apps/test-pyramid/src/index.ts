@@ -282,7 +282,7 @@ copyButton.addEventListener('click', () => {
 
 // Settings persist in localStorage (filename, color mode, transparency, width) so the dialog
 // opens exactly as the user left it, even across reloads. The store plumbing and PNG bounds are
-// shared (`@repo/ui`); the key is site-wide (D8), with no migration from the old per-app key.
+// shared (`@repo/ui`); the key is site-wide, so the choice survives a reload.
 const PNG_SETTINGS_KEY = 'model-builders:png-export';
 
 interface PngSettings {

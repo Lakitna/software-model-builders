@@ -2,7 +2,7 @@
     "name": "@repo/eslint-config",
     "version": "0.0.0",
     "private": true,
-    "description": "The one strict, type-aware flat-config factory for the workspace (PLAN.md D12/§6.8). Presets are used as published — code conforms, config does not bend.",
+    "description": "The one strict, type-aware flat-config factory for the workspace. Presets are used as published.",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"

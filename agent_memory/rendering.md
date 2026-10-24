@@ -1,8 +1,6 @@
 # Fills & rendering
 
-Part of the builder memory set — index and working rules in `model-builders.md`. Inherited from the
-`test-pyramid-builder` repo at Phase 1 (2026-10-22); see the index table for what is site-wide vs
-app-specific.
+Index and rules: `model-builders.md`.
 
 - Render-time `effectiveLayerFill` (exported): colorCustom > hatch (effectiveLayerPattern) > style
   pattern/gradient cycle > palette[positional] > data color. Per-layer overrides (`patternColor`,

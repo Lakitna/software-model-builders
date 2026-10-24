@@ -6,7 +6,7 @@
  * mode a visual review cannot tell apart from "the font looks a bit different today".
  *
  * The style↔manifest half of the old pyramid suite stays in the app (`tests/unit/fonts.test.ts`):
- * style registries are app domain (PLAN.md §6.4), so only the manifest-vs-disk contract is shared.
+ * style registries are app domain, so only the manifest-vs-disk contract is shared.
  */
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
