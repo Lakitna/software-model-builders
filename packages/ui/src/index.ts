@@ -12,6 +12,9 @@ export {
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
+export { createModelHistory } from './model-history';
+export type { ModelHistory, ModelHistoryOptions } from './model-history';
+
 export { createUrlSync } from './url-sync';
 export type { UrlSync } from './url-sync';
 

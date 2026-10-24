@@ -17,6 +17,7 @@ import {
     createDropdownMenu,
     createExportDialog,
     createExportSettingsStore,
+    createModelHistory,
     createPreviewRefresher,
     createUrlSync,
     dismissMenusOnOutsidePointer,
@@ -25,7 +26,6 @@ import {
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
     renderMenuEntries,
-    SnapshotHistory,
     validateExportSettings,
     type ExportSettingsBase,
 } from '@repo/ui';
@@ -76,24 +76,16 @@ const runtimeState = {
 };
 
 // --- Undo/redo history -----------------------------------------------------
-// The snapshot machinery is shared (`@repo/ui`). Both builders *replace* the model object with the
-// restored snapshot instead of copying into it: nothing needs a stable identity (the editor reads
-// the model through `getModel()`), and replacing leaves no stale reference pointing at live state.
-const history = new SnapshotHistory((raw: unknown) => builder.parseModel(raw));
-
-function undo(): void {
-    const restored = history.step(-1);
-    if (restored === undefined) return;
-    runtimeState.model = restored;
-    render();
-}
-
-function redo(): void {
-    const restored = history.step(1);
-    if (restored === undefined) return;
-    runtimeState.model = restored;
-    render();
-}
+// `@repo/ui` owns both the snapshots and their application; this app only says where the model lives
+// and how to repaint. Both builders replace the model object with the restored snapshot.
+const history = createModelHistory({
+    parse: (raw) => builder.parseModel(raw),
+    getModel: () => runtimeState.model,
+    setModel: (model) => {
+        runtimeState.model = model;
+    },
+    onChange: render,
+});
 
 // --- Editor ----------------------------------------------------------------
 const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
@@ -105,8 +97,12 @@ const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
     onLive: () => {
         urlSync.schedule();
     },
-    undo,
-    redo,
+    undo: () => {
+        history.undo();
+    },
+    redo: () => {
+        history.redo();
+    },
     canUndo: () => history.canUndo(),
     canRedo: () => history.canRedo(),
 });
@@ -498,11 +494,11 @@ document.addEventListener('keydown', (event: KeyboardEvent) => {
     const key = event.key.toLowerCase();
     if (key === 'z' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
+        if (event.shiftKey) history.redo();
+        else history.undo();
     } else if (key === 'y' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        redo();
+        history.redo();
     } else if (key === 'delete' || key === 'backspace') {
         if (editor.didDeleteSelected()) {
             event.preventDefault();

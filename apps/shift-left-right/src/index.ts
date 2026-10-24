@@ -17,6 +17,7 @@ import {
     createDropdownMenu,
     createExportDialog,
     createExportSettingsStore,
+    createModelHistory,
     createPreviewRefresher,
     createUrlSync,
     dismissMenusOnOutsidePointer,
@@ -26,7 +27,6 @@ import {
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
     renderMenuEntries,
-    SnapshotHistory,
     validateExportSettings,
     type ExportSettingsBase,
 } from '@repo/ui';
@@ -82,7 +82,14 @@ const appState = {
     model: builder.cloneModel(defaultModel),
     warningMessage: '',
 };
-const history = new SnapshotHistory((raw: unknown) => builder.parseModel(raw));
+const history = createModelHistory({
+    parse: (raw) => builder.parseModel(raw),
+    getModel: () => appState.model,
+    setModel: (model) => {
+        appState.model = model;
+    },
+    onChange: render,
+});
 
 // --- Editor ------------------------------------------------------------------
 
@@ -101,24 +108,14 @@ const editor: GraphEditor = createEditor(toolbarElement, canvas, {
         urlSync.schedule();
     },
     undo: () => {
-        applyHistoryStep(-1);
+        history.undo();
     },
     redo: () => {
-        applyHistoryStep(1);
+        history.redo();
     },
     canUndo: () => history.canUndo(),
     canRedo: () => history.canRedo(),
 });
-
-function applyHistoryStep(offset: -1 | 1): void {
-    const restored = history.step(offset);
-    if (restored === undefined) {
-        return;
-    }
-
-    appState.model = restored;
-    render();
-}
 
 function showWarning(message: string): void {
     appState.warningMessage = message;
@@ -169,12 +166,14 @@ globalThis.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     if (key === 'z' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        applyHistoryStep(event.shiftKey ? 1 : -1);
+        // Shift+Z redoes, matching the pyramid builder.
+        if (event.shiftKey) history.redo();
+        else history.undo();
         return;
     }
     if (key === 'y' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        applyHistoryStep(1);
+        history.redo();
         return;
     }
     if (isTyping) return;
