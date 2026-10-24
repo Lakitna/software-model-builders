@@ -58,6 +58,15 @@ Part of the builder memory set — index and working rules in `model-builders.md
   `dist/` is gitignored. The bundles keep their descriptive names (`model-test-pyramid.js`,
   `model-shift-left-right.js`) — the owner chose that over a standardized `app.js`, so the plan's
   step 5 is superseded.
+- **Boundaries (`pnpm boundaries`, dependency-cruiser, Phase 4):** builders are independent
+  (no app→app), packages never import apps, and every package has exactly one entry point — the
+  target of its `package.json` `exports["."]` (all `src/index.ts` except theme/fonts/build-config,
+  which keep `theme.ts`/`fonts.ts`/`tsdown.ts` because tsdown's native-ESM config loader cannot
+  follow a re-export hop — an `index.ts` shim broke `tsdown` config loading). Gotchas learned the
+  hard way: a rule only sees *resolvable* imports (a broken sibling path is reported as
+  unresolved, not as a layer violation), and `to.pathNot`/lookahead groups resolve against the
+  rule's own `from`/`to` captures — a sibling-app exemption needs a negative lookahead,
+  `to: { path: '^apps/(?!$1/)([^/]+)/' }`.
 - **Ports:** each app's e2e `webServer` owns its own port — test-pyramid **8081**, shift-left-right
   **8082** (owner decision 2026-10-22; 8080 stays the manual `serve:web` default). The root `test`
   script still pins `--workspace-concurrency=1` (pnpm recursive runs default to concurrency 4): two

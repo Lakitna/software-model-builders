@@ -8,18 +8,26 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
     "build": "pnpm -r build && node scripts/assemble-site.mjs",
-    "check-types": "pnpm -r check-types",
+    "check-types": "pnpm -r check-types && tsc -p tsconfig.json",
     "lint": "eslint . && pnpm -r lint",
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "serve": "node scripts/serve.mjs",
-    "test": "pnpm -r --workspace-concurrency=1 test",
+    "test": "pnpm -r --workspace-concurrency=1 test && pnpm test:site",
+    "test:site": "playwright test",
+    "verify-dist": "node scripts/verify-build.mjs",
     "dev": "pnpm -r --parallel start",
     "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
-    "verify": "pnpm check-types && pnpm lint && pnpm build"
+    "verify": "pnpm check-types && pnpm lint && pnpm boundaries && pnpm build && pnpm verify-dist"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
-    "eslint": "catalog:"
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -11,12 +11,14 @@ The full implementation plan, constraints (C1–C7), decisions (D1–D15) and ph
 
 ## Status
 
-**Phase 3 (one website) — complete.** `pnpm build` now assembles a deployable site into `dist/`: the
-landing page at `/` plus each builder at `/test-pyramid/` and `/shift-left-right/`; `pnpm serve`
-serves it on one origin. Deep links (`#p=`) and the site-wide `model-builders:*` preferences (D8)
-work across builders. The source repos `C:\code\test-pyramid-builder` and
-`C:\code\shift-left-right-builder` remain the read-only reference until cutover (PLAN.md §0). Next:
-Phase 4 (anti-drift guardrails + site-level tests).
+**Phase 4 (anti-drift guardrails + site tests) — complete.** The gate now fails on structural drift,
+not just behaviour: `pnpm boundaries` rejects app→app and package→app imports, deep imports into
+package internals and cycles; `pnpm verify-dist` enforces the 3-files-plus-fonts output contract
+(C1) and the no-all-caps rule (C5); `pnpm test` includes the new site-level e2e (landing links,
+subpath deep links, cross-builder preference persistence); `.github/workflows/ci.yml` runs the whole
+gate on Windows, headless. Each guardrail was proven red-then-green with a deliberate violation. The
+source repos remain the read-only reference until cutover (PLAN.md §0). Next: Phases 5–6 (optional
+unification; deploy + cutover).
 
 ## Quick start
 
@@ -24,9 +26,13 @@ Phase 4 (anti-drift guardrails + site-level tests).
 pnpm install          # Node >= 22.18, pnpm 12 (packageManager pinned)
 pnpm build            # per-app bundles + assembles the deployable site into dist/
 pnpm serve            # serves dist/ on http://localhost:8080 (zero-dependency script)
-pnpm test             # vitest unit tier + Playwright e2e (chromium + firefox) per app
-pnpm check-types      # strict typecheck everywhere
-pnpm lint             # root scripts + the one strict flat config, per package
+pnpm test             # unit + per-app e2e (chromium + firefox) + the site-level e2e
+pnpm test:site        # just the site-level e2e (assembles dist/ first)
+pnpm check-types      # strict typecheck everywhere, including the root tooling project
+pnpm lint             # root scripts/configs + the one strict flat config, per package
+pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
+pnpm verify-dist      # deployable-output contract check on dist/ (C1/C5)
+pnpm verify           # check-types + lint + boundaries + build + verify-dist
 pnpm dev              # tsdown watch for both apps
 ```
 
@@ -47,8 +53,12 @@ shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative
   pipeline, style primitives/registry/contrast/validation, DOM/dialog/settings/gesture utilities,
   and the domain-free SVG primitives. Style data, layout math and label rendering stay per app.
 - `site/` — the landing page (`index.html`, self-contained).
-- `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e) and
-  `assemble-site.mjs` (copies both apps' `dist/web` + the landing page into `dist/`).
+- `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
+  `assemble-site.mjs` (copies both apps' `dist/web` + the landing page into `dist/`) and
+  `verify-build.mjs` (enforces the output contract; PLAN.md calls it `verify-dist`).
+- `tests/site/` — the site-level Playwright suite (root config on port 8090).
+- `.dependency-cruiser.cjs` — the module-boundary rules behind `pnpm boundaries`.
+- `.github/workflows/ci.yml` — the full gate on Windows runners, headless.
 - `.baseline/` — pre-migration `dist/web` copies + hashes from the source repos (manual reference;
   the committed `apps/*/tests/e2e/__screenshots__` are the primary regression gate).
 

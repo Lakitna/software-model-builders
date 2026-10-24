@@ -42,6 +42,9 @@ app-specific.
 - `npm start` = `tsdown -w`. `pnpm serve:web` serves this app's `dist/web` on 8080 through the
   shared root server (`node ../../scripts/serve.mjs dist/web 8080`; zero deps; `fonts/` served
   `font/woff2` + immutable, everything else no-store). Root `pnpm serve` serves the assembled site.
+- Root tooling (Phase 4): `pnpm boundaries` = dependency-cruiser over `apps/ packages/`;
+  `pnpm verify-dist` = `scripts/verify-build.mjs` (the plan's name is unusable — `unicorn` wants
+  `distribution` in identifiers); `pnpm test:site` = root Playwright on port 8090.
 - `pnpm build:fonts` = `packages/fonts/scripts/build-font.mjs` (Phase 2 moved it): copies latin
   woff2 from @fontsource devDeps into `packages/fonts/src/fonts/` under content-hashed names
   (sha256[:10] embedded) and rewrites `src/fonts.generated.ts`. COMMIT BOTH. 19 faces ~310KB.

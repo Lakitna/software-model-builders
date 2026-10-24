@@ -56,6 +56,31 @@ the fix can flip it green.
 - **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, pyramid content
   CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
+## Phase 4 notes (anti-drift guardrails + site tests, 2026-10-22)
+
+- Boundary guardrail: dependency-cruiser (catalog `^18.7.0`, root devDep) + `.dependency-cruiser.cjs`,
+  run as `pnpm boundaries` inside `pnpm verify` and CI. Rules: no app→app, no package→app, no deep
+  imports into packages (one entry = `exports["."]`), no cycles, no path into node_modules.
+  Deliberately proven red: a resolvable sibling import fails with `no-app-to-app`.
+- Output-contract guardrail: `scripts/verify-build.mjs` (the plan's `verify-dist`; renamed because
+  `unicorn/name-replacements` rejects `dist` in identifiers) checks the landing page, the exact
+  3-files-plus-fonts-per-builder shape, equal font counts, self-contained bundles (no `@repo/`
+  specifier), relative asset URLs, and the C5 no-`text-transform: uppercase` rule. C5's “where
+  feasible as lint” is therefore enforced at the build level (no CSS linter in the stack).
+- Site e2e: root `playwright.config.ts` + `tests/site/` on port 8090; its `webServer` runs
+  `pnpm build` (assembling `dist/`) first. `pnpm test` now ends with `pnpm test:site`.
+- Root tooling project: root `tsconfig.json` (node-tooling) covers `playwright.config.ts` +
+  `tests/site`; root devDeps gained `@playwright/test`, `@repo/typescript-config`, `@types/node`,
+  `typescript`. `pnpm check-types` = `pnpm -r check-types && tsc -p tsconfig.json`.
+- Style-id drift stays covered by the apps' existing suites (proven red by renaming `toon`'s id:
+  three registry tests fail). No new snapshot tooling was needed (plan step 3 = confirm only).
+- CI: `.github/workflows/ci.yml`, `windows-latest` (matches the owner's machine; the headed pyramid
+  default and Firefox prefs are Windows-tuned — `CI=true` forces headless), running install
+  `--frozen-lockfile`, check-types, lint, boundaries, build, verify-dist, `playwright install`,
+  then `pnpm test`.
+- Deliberately NOT done: rewriting the migrated suites (plan step 2), and any D8 work (completed in
+  Phase 2 — code, e2e seeds and REQUIREMENTS moved together).
+
 ## Phase 3 notes (one website, 2026-10-22)
 
 - `pnpm build` = per-app bundles + `scripts/assemble-site.mjs` →
@@ -64,8 +89,8 @@ the fix can flip it green.
   `scripts/serve.mjs dist/web <port>`).
 - Both apps carry a `nav.app-nav` strip above the header ("All builders" + sibling), styled with the
   app's own tokens; site-relative (`../`), so it 404s when an app is served standalone — fine, no
-  test clicks it. The nav grew the chrome by ~32px, which moved shift's fluid canvas capture by
-  1px; rather than reseeding, the shift visual spec hides `.app-nav` before screenshots (baselines
+  test clicks it. The nav grew the chrome by ~32px, which moved shift's fluid canvas capture by 1px;
+  rather than reseeding, the shift visual spec hides `.app-nav` before screenshots (baselines
   unchanged — see `tests.md` and the ISSUE for durable options).
 - The landing page (`site/index.html`) is self-contained: inline CSS, system fonts, light/dark via
   `prefers-color-scheme`, two cards. No JS.

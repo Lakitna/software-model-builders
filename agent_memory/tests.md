@@ -17,6 +17,12 @@ app-specific.
 - `npm test` = `test:unit` then `test:e2e`. Also `test:unit:watch`, `test:e2e:update` (re-seeds
   visual baselines), `typecheck:tests` (`tsc -p tests/tsconfig.json`), `typecheck:config`
   (`tsc -p tsconfig.node.json`).
+- Site-level e2e (`tests/site/`, root `playwright.config.ts`, port **8090**): landing links, the
+  `/test-pyramid/` and `/shift-left-right/` subpaths, nav round-trips, a cold pyramid share link
+  (produced by the share action — a fresh boot writes no `#p=`), `#s=` winning on cold load, and
+  D8 persistence. Persistence nuance the spec encodes: a style in the **URL** deliberately does not
+  overwrite the stored preference — only a menu choice persists and therefore travels between
+  builders. The suite's `webServer` assembles `dist/` first, so it always tests a real build.
 - Component tier runs in the `node` environment. `tests/unit/setup.ts` installs a `document` stub
   whose canvas `getContext` returns `null` — `@repo/svg`'s `textWidth()` takes its `length * 8`
   fallback (lazily, on first measure; `node` has no `document` at all), which makes geometry

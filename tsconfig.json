@@ -1,0 +1,7 @@
+{
+    "extends": "@repo/typescript-config/node-tooling.json",
+    "include": [
+        "playwright.config.ts",
+        "tests/site"
+    ]
+}
