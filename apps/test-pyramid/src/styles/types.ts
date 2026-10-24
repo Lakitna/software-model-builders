@@ -18,13 +18,9 @@
  * stay here. Primitives are re-exported so `./types` remains the one import site for style data.
  */
 import type {
-    ChromeTokens,
-    FrameMode,
+    BaseStyle,
+    BaseTypography,
     MultilineTypographyRole,
-    StyleFills,
-    StyleJitter,
-    StyleLabelTreatment,
-    StyleSparkles,
     TypographyRole,
 } from '@repo/styles';
 
@@ -45,23 +41,21 @@ export type {
 
 export type StyleRole = 'title' | 'label' | 'notes' | 'descriptor' | 'attribution';
 
-export interface StyleTypography {
-    /**
-    System stack used when a bundled family is unavailable.
-    */
-    fallback: string;
-    roles: {
-        title: TypographyRole;
-        label: TypographyRole;
-        notes: MultilineTypographyRole;
-        descriptor: MultilineTypographyRole;
-        attribution: TypographyRole;
-    };
-    /**
-    [family, weight] pairs to load before first render and embed in exports.
-    */
-    fonts: [string, number][];
+/**
+The pyramid's role map: which roles exist and which of them stack lines.
+*/
+export interface PyramidRoles {
+    title: TypographyRole;
+    label: TypographyRole;
+    notes: MultilineTypographyRole;
+    descriptor: MultilineTypographyRole;
+    attribution: TypographyRole;
 }
+
+/**
+The pyramid's typography: the shared shape over its own role map.
+*/
+export type StyleTypography = BaseTypography<PyramidRoles>;
 
 export interface CanvasPalette {
     background: string;
@@ -108,22 +102,11 @@ export interface StyleLayout {
     legendGap: number;
 }
 
-export interface PyramidStyle {
-    /**
-    Stable id used in the URL `#s=` param and localStorage. Never rename shipped ids.
-    */
-    id: string;
-    /**
-    Display name in the style selector.
-    */
-    name: string;
-    typography: StyleTypography;
-    canvas: { light: CanvasPalette; dark: CanvasPalette };
-    fills: StyleFills;
-    stroke: StyleStroke;
-    jitter: StyleJitter;
-    label: StyleLabelTreatment;
-    frame: FrameMode;
+/**
+ * The pyramid style: the shared contract (PLAN.md Phase 5) specialized with the pyramid's canvas,
+ * stroke vocabulary, layout geometry and role map, plus the pyramid-only extras.
+ */
+export type PyramidStyle = BaseStyle<CanvasPalette, StyleStroke, StyleLayout, PyramidRoles> & {
     /**
     Draw a vertical rule (in ink) between pyramid and legend.
     */
@@ -134,10 +117,6 @@ export interface PyramidStyle {
      * Own theme-aware color so leaders can sit back from the layer outlines (ink).
      */
     legendLeaders: { width: number; color: { light: string; dark: string } } | undefined;
-    /**
-    Glitter scattered deterministically across the canvas, under all content.
-    */
-    sparkles?: StyleSparkles;
     layers: {
         /**
          * 'data' honors each layer's stored color (classic — keeps old shared links and
@@ -147,6 +126,4 @@ export interface PyramidStyle {
         colorSource: 'data' | 'palette';
         palette: { light: string[]; dark: string[] };
     };
-    layout: StyleLayout;
-    chrome: { light: ChromeTokens; dark: ChromeTokens };
-}
+};

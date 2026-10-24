@@ -166,14 +166,14 @@ export interface GraphGeom {
 The role's primary family (when set) followed by the style's fallback stack.
 */
 function fontStack(style: GraphStyle, role: StyleRole): string {
-    return sharedFontStack(style.typography, role);
+    return sharedFontStack(style.typography.roles[role], style.typography.fallback);
 }
 
 /**
 Canvas `measureText`-compatible font spec for a role.
 */
 function fontSpec(style: GraphStyle, role: StyleRole): string {
-    return sharedFontSpec(style.typography, role);
+    return sharedFontSpec(style.typography.roles[role], style.typography.fallback);
 }
 
 // --- Deterministic noise (hand-drawn jitter + sparkles) -----------------------

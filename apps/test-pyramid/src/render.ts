@@ -278,7 +278,7 @@ export function layerShapePath(
 // --- Typography --------------------------------------------------------------
 
 function fontString(style: PyramidStyle, role: StyleRole): string {
-    return sharedFontSpec(style.typography, role);
+    return sharedFontSpec(style.typography.roles[role], style.typography.fallback);
 }
 
 /**

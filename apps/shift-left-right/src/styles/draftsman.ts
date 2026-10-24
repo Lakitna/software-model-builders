@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const HAND = "'Patrick Hand'";
@@ -77,35 +78,8 @@ export const draftsmanStyle: GraphStyle = {
             hint: '#86827b',
         },
     },
-    fills: {
-        mode: 'pattern',
-        // Colored-pencil hatching over engineering ink: muted, slightly chalky hues like a
-        // classic pencil tin. The bare-paper curve stays colorless; the pencil tin doubles
-        // as the selector palette.
-        patterns: [
-            { name: 'diag45', color: '#b3455a' },
-            { name: 'diag-45', color: '#3f6fb5' },
-            { name: 'cross', color: '#7a5fae' },
-            { name: 'horizontal', color: '#c07a2e' },
-            { name: 'dots', color: '#4f8f5f' },
-            { name: 'none' },
-        ],
-        patternSpacing: 10,
-        patternStroke: 2,
-        patternOpacity: 0.75,
-    },
+    ...RECIPES.draftsman,
     stroke: { curveOutline: 1.5 },
-    jitter: { amplitude: 1, segmentLength: 26, salt: 11 },
-    label: {
-        mode: 'plain-halo',
-        rx: 0,
-        padX: 0,
-        height: 0,
-        borderWidth: 0,
-        shadowOffset: 0,
-        haloWidth: 10,
-    },
-    frame: 'double',
     sparkles: undefined,
     curves: {
         colorSource: 'palette',
@@ -141,7 +115,7 @@ export const draftsmanStyle: GraphStyle = {
             '--text': '#1c1c1a',
             '--text-muted': '#6b6a64',
             '--accent': '#1c1c1a',
-            // The accent is graphite ink — accent-filled surfaces need paper text.
+            // The accent is graphite ink â€” accent-filled surfaces need paper text.
             '--accent-ink': '#fbfaf6',
             '--danger': '#a4161a',
             '--hover': '#e7e2d5',
@@ -154,7 +128,7 @@ export const draftsmanStyle: GraphStyle = {
             '--text': '#f2efe6',
             '--text-muted': '#a8a49a',
             '--accent': '#f2efe6',
-            // The accent is paper itself — white-on-paper would vanish, so use ink.
+            // The accent is paper itself â€” white-on-paper would vanish, so use ink.
             '--accent-ink': '#17181a',
             '--danger': '#e06060',
             '--hover': '#222326',

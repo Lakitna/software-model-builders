@@ -33,8 +33,7 @@ export function textWidth(text: string, font: string): number {
 }
 
 /**
- * The slice of a style's typography a font helper needs: any role with family/weight/size, plus
- * the fallback stack. Both apps' `StyleTypography` satisfy it structurally.
+ * The slice of a style's typography a font helper needs: any role with family/weight/size.
  */
 export interface FontRole {
     family: string;
@@ -42,25 +41,18 @@ export interface FontRole {
     size: number;
 }
 
-export interface FontTypography<R extends string> {
-    fallback: string;
-    roles: Record<R, FontRole>;
-}
-
 /**
 The role's primary family (when set) followed by the style's fallback stack.
 */
-export function fontStack<R extends string>(typography: FontTypography<R>, role: R): string {
-    const r = typography.roles[role];
-    return r.family === '' ? typography.fallback : `${r.family}, ${typography.fallback}`;
+export function fontStack(role: FontRole, fallback: string): string {
+    return role.family === '' ? fallback : `${role.family}, ${fallback}`;
 }
 
 /**
 Canvas `measureText`-compatible font spec for a role.
 */
-export function fontSpec<R extends string>(typography: FontTypography<R>, role: R): string {
-    const r = typography.roles[role];
-    return `${String(r.weight)} ${String(r.size)}px ${fontStack(typography, role)}`;
+export function fontSpec(role: FontRole, fallback: string): string {
+    return `${String(role.weight)} ${String(role.size)}px ${fontStack(role, fallback)}`;
 }
 
 /**

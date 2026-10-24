@@ -2,6 +2,8 @@
  * `@repo/styles` public surface (JIT internal package — PLAN.md §6.4).
  */
 export type {
+    BaseStyle,
+    BaseTypography,
     ChromeTokens,
     FrameMode,
     LabelMode,
@@ -15,6 +17,9 @@ export type {
     StyleSparkles,
     TypographyRole,
 } from './core/types';
+
+export { RECIPES } from './core/recipes';
+export type { RecipeId, StyleRecipe } from './core/recipes';
 
 export { createStyleRegistry, DEFAULT_STYLE_ID } from './core/registry';
 export type { StyleRegistry } from './core/registry';

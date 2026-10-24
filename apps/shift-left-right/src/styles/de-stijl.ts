@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const JOST = "'Jost'";
@@ -79,26 +80,9 @@ export const deStijlStyle: GraphStyle = {
             hint: '#7e7b73',
         },
     },
-    fills: {
-        mode: 'solid',
-        patterns: [{ name: 'none' }],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
-    // Heavy black rules along the curve edges — the signature of the movement.
+    ...RECIPES['de-stijl'],
+    // Heavy black rules along the curve edges â€” the signature of the movement.
     stroke: { curveOutline: 10 },
-    jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
-    label: {
-        mode: 'plate',
-        rx: 0,
-        padX: 8,
-        height: 28,
-        borderWidth: 2,
-        shadowOffset: 0,
-        haloWidth: 0,
-    },
-    frame: 'single',
     sparkles: undefined,
     curves: {
         colorSource: 'palette',

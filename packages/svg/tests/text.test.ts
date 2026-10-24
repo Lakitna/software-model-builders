@@ -40,19 +40,13 @@ describe('wrapToWidth', () => {
 
 describe('fontSpec', () => {
     it('joins weight, size and the family+fallback stack', () => {
-        const typography = {
-            fallback: 'sans-serif',
-            roles: { title: { family: 'Jost', weight: 500, size: 20 } },
-        };
-        expect(fontSpec(typography, 'title')).toBe('500 20px Jost, sans-serif');
+        const role = { family: 'Jost', weight: 500, size: 20 };
+        expect(fontSpec(role, 'sans-serif')).toBe('500 20px Jost, sans-serif');
     });
 
     it('falls back to the bare stack for an empty family', () => {
-        const typography = {
-            fallback: 'sans-serif',
-            roles: { title: { family: '', weight: 400, size: 16 } },
-        };
-        expect(fontSpec(typography, 'title')).toBe('400 16px sans-serif');
+        const role = { family: '', weight: 400, size: 16 };
+        expect(fontSpec(role, 'sans-serif')).toBe('400 16px sans-serif');
     });
 });
 

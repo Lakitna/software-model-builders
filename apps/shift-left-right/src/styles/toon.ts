@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const BALOO = "'Baloo 2'";
@@ -56,7 +57,7 @@ export const toonStyle: GraphStyle = {
         },
         dark: {
             // Night-time comic: the ink stays BLACK (cartoon means black lines, day or
-            // night) — it reads as seams between the saturated fills and borders the white
+            // night) â€” it reads as seams between the saturated fills and borders the white
             // bubbles. The title turns candy yellow so the sheet still feels lit up.
             background: '#191d2a',
             badgeForeground: '#0d0f16',
@@ -81,25 +82,8 @@ export const toonStyle: GraphStyle = {
             hint: '#7d879c',
         },
     },
-    fills: {
-        mode: 'solid',
-        patterns: [{ name: 'none' }],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
+    ...RECIPES.toon,
     stroke: { curveOutline: 4 },
-    jitter: { amplitude: 5, segmentLength: 22, salt: 7 },
-    label: {
-        mode: 'bubble',
-        rx: 12,
-        padX: 10,
-        height: 32,
-        borderWidth: 2.5,
-        shadowOffset: 3,
-        haloWidth: 0,
-    },
-    frame: 'single',
     sparkles: undefined,
     curves: {
         colorSource: 'palette',

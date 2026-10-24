@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES } from '../../src/styles';
+import type { PyramidStyle } from '../../src/styles/types';
 import { contrastRatio } from '../../src/styles/validate';
 
 const EXPECTED_IDS = [
@@ -20,6 +21,8 @@ const EXPECTED_IDS = [
     'unicorn',
     'bartosz',
 ];
+
+const ROLE_NAMES = ['title', 'label', 'notes', 'descriptor', 'attribution'] as const;
 
 const EXPECTED_NAMES = [
     'Classic',
@@ -109,16 +112,15 @@ describe('style registry', () => {
 
 describe.each(STYLES.map((style) => [style.id, style] as const))(
     'style "%s" structure',
-    (id, style) => {
+    (id: string, style: PyramidStyle) => {
         it('has every typography role with a positive size and weight', () => {
             const roles = style.typography.roles;
             const roleNames = Object.keys(roles);
 
-            expect(roleNames).toHaveLength(5);
-            for (const role of ['title', 'label', 'notes', 'descriptor', 'attribution']) {
-                expect(roleNames).toContain(role);
-            }
-            for (const role of Object.values(roles)) {
+            expect(roleNames).toHaveLength(ROLE_NAMES.length);
+            for (const roleName of ROLE_NAMES) {
+                expect(roleNames).toContain(roleName);
+                const role = roles[roleName];
                 expect(role.size).toBeGreaterThan(0);
                 expect(role.weight).toBeGreaterThan(0);
             }
@@ -132,7 +134,8 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
                 style.typography.fonts.map(([family, weight]) => `${family}@${String(weight)}`)
             );
 
-            for (const role of Object.values(style.typography.roles)) {
+            for (const roleName of ROLE_NAMES) {
+                const role = style.typography.roles[roleName];
                 if (role.family === '') continue;
                 expect(
                     declared.has(`${unquote(role.family)}@${String(role.weight)}`),

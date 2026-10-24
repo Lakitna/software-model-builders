@@ -126,3 +126,51 @@ export interface StyleSparkles {
     minSize: number;
     maxSize: number;
 }
+
+/**
+The role map a style's typography carries, generically typed so each builder keeps its own role
+names and its own single-line/multi-line split.
+*/
+export interface BaseTypography<TRoles> {
+    /**
+    System stack used when a bundled family is unavailable.
+    */
+    fallback: string;
+    roles: TRoles;
+    /**
+    [family, weight] pairs to load before first render and embed in exports.
+    */
+    fonts: [string, number][];
+}
+
+/**
+The style contract every builder's visual language shares (PLAN.md Phase 5). A builder supplies its
+own canvas palette, stroke vocabulary, layout geometry and role map; fills, jitter, label
+treatment, frame, sparkles and the app-chrome tokens mean the same thing everywhere.
+
+The shape-source block (`layers` for the pyramid, `curves` for the graph) stays a per-builder
+field: it is domain vocabulary — renaming it would churn every style file for no shared meaning.
+*/
+export interface BaseStyle<TCanvas, TStroke, TLayout, TRoles> {
+    /**
+    Stable id used in the URL `#s=` param and localStorage. Never rename shipped ids.
+    */
+    id: string;
+    /**
+    Display name in the style selector.
+    */
+    name: string;
+    typography: BaseTypography<TRoles>;
+    canvas: { light: TCanvas; dark: TCanvas };
+    fills: StyleFills;
+    stroke: TStroke;
+    jitter: StyleJitter;
+    label: StyleLabelTreatment;
+    frame: FrameMode;
+    /**
+    Glitter scattered deterministically across the canvas, under all content.
+    */
+    sparkles?: StyleSparkles;
+    layout: TLayout;
+    chrome: { light: ChromeTokens; dark: ChromeTokens };
+}

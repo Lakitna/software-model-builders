@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const HYPER = "'Atkinson Hyperlegible'";
@@ -6,8 +7,8 @@ const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', A
 /**
  * WCAG AAA classic: pure black/white grounds, Atkinson Hyperlegible (designed by the
  * Braille Institute for low-vision readers), oversized chips with 2px borders, and a
- * palette where every curve fill reaches ≥ 3:1 against the ground while all text pairs
- * reach ≥ 7:1. No jitter, no shadows, no decoration — maximum legibility.
+ * palette where every curve fill reaches â‰¥ 3:1 against the ground while all text pairs
+ * reach â‰¥ 7:1. No jitter, no shadows, no decoration â€” maximum legibility.
  */
 export const contrastStyle: GraphStyle = {
     id: 'contrast',
@@ -77,32 +78,15 @@ export const contrastStyle: GraphStyle = {
             hint: '#a6a6a6', // 8.5:1 on black
         },
     },
-    fills: {
-        mode: 'solid',
-        patterns: [{ name: 'none' }],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
+    ...RECIPES.contrast,
     stroke: { curveOutline: 0 },
-    jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
-    label: {
-        mode: 'chip',
-        rx: 4,
-        padX: 9,
-        height: 30,
-        borderWidth: 2,
-        shadowOffset: 0,
-        haloWidth: 0,
-    },
-    frame: 'none',
     sparkles: undefined,
     curves: {
         colorSource: 'palette',
         palette: {
-            // All ≥ 3:1 against white; Klein blue leads (also ≥ 7:1, so chip-less text works).
+            // All â‰¥ 3:1 against white; Klein blue leads (also â‰¥ 7:1, so chip-less text works).
             light: ['#002fa7', '#b1000f', '#005e2e', '#5e0092', '#00676e', '#8a4b00'],
-            // All ≥ 3:1 against black.
+            // All â‰¥ 3:1 against black.
             dark: ['#6c8cff', '#ff6b6b', '#58d68d', '#bb86fc', '#4dd0e1', '#ffb74d'],
         },
     },

@@ -15,6 +15,6 @@ export {
 export type { Pt, SerializeOptions } from './svg';
 
 export { fontSpec, fontStack, textWidth, wrapToWidth } from './text';
-export type { FontRole, FontTypography } from './text';
+export type { FontRole } from './text';
 
 export { mulberry32, smoothNoise } from './noise';

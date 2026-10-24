@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const BALOO = "'Baloo 2'";
@@ -41,7 +42,7 @@ export const toonStyle: PyramidStyle = {
         },
         dark: {
             // Night-time comic: the ink stays BLACK (cartoon means black lines, day or
-            // night) — it reads as seams between the saturated fills and borders the white
+            // night) â€” it reads as seams between the saturated fills and borders the white
             // bubbles. The title turns candy yellow so the sheet still feels lit up.
             background: '#191d2a',
             separator: '#191d2a',
@@ -54,25 +55,8 @@ export const toonStyle: PyramidStyle = {
             ink: '#0d0f16',
         },
     },
-    fills: {
-        mode: 'solid',
-        patterns: [{ name: 'none' }],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
+    ...RECIPES.toon,
     stroke: { layerOutline: 4, separatorWidth: 2 },
-    jitter: { amplitude: 5, segmentLength: 22, salt: 7 },
-    label: {
-        mode: 'bubble',
-        rx: 12,
-        padX: 10,
-        height: 32,
-        borderWidth: 2.5,
-        shadowOffset: 3,
-        haloWidth: 0,
-    },
-    frame: 'single',
     legendRule: false,
     // Comic pointer lines: softer than the black outlines, so they guide without shouting.
     legendLeaders: { width: 1.75, color: { light: '#463c2e', dark: '#e8ecf5ac' } },

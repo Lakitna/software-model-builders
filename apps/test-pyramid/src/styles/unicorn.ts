@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const FREDOKA = "'Fredoka'";
@@ -7,7 +8,7 @@ const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', A
 /**
  * Unicorn: maximum candy. Every layer is its own diagonal pastel rainbow, bubbles
  * have pink sticker shadows, glitter is scattered across the whole sheet, and Fredoka
- * rounds everything within an inch of its life. Unapologetically too much — that is the
+ * rounds everything within an inch of its life. Unapologetically too much â€” that is the
  * point. Text contrast stays readable (deep plum on white bubbles) per the house rules.
  */
 export const unicornStyle: PyramidStyle = {
@@ -54,33 +55,8 @@ export const unicornStyle: PyramidStyle = {
             ink: '#ff7ac6',
         },
     },
-    fills: {
-        mode: 'gradient',
-        patterns: [{ name: 'none' }],
-        gradients: [
-            { stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] },
-            { stops: ['#a18cd1', '#fbc2eb', '#f6d5f7'] },
-            { stops: ['#8ec5fc', '#e0c3fc', '#fbc2eb'] },
-            { stops: ['#84fab0', '#8fd3f4', '#a1c4fd'] },
-            { stops: ['#fbc2eb', '#a6c1ee', '#c3aed6'] },
-            { stops: ['#ffecd2', '#fcb69f', '#ff9a9e'] },
-        ],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
+    ...RECIPES.unicorn,
     stroke: { layerOutline: 4, separatorWidth: 2 },
-    jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
-    label: {
-        mode: 'bubble',
-        rx: 16,
-        padX: 10,
-        height: 32,
-        borderWidth: 2.5,
-        shadowOffset: 5,
-        haloWidth: 0,
-    },
-    frame: 'single',
     legendRule: false,
     legendLeaders: undefined,
     sparkles: {

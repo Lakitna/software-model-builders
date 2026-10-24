@@ -1,3 +1,4 @@
+import { RECIPES } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const JOST = "'Jost'";
@@ -50,25 +51,8 @@ export const deStijlStyle: PyramidStyle = {
             ink: '#111111',
         },
     },
-    fills: {
-        mode: 'solid',
-        patterns: [{ name: 'none' }],
-        patternSpacing: 6,
-        patternStroke: 1,
-        patternOpacity: 1,
-    },
+    ...RECIPES['de-stijl'],
     stroke: { layerOutline: 10, separatorWidth: 6 },
-    jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
-    label: {
-        mode: 'plate',
-        rx: 0,
-        padX: 8,
-        height: 28,
-        borderWidth: 2,
-        shadowOffset: 0,
-        haloWidth: 0,
-    },
-    frame: 'single',
     legendRule: true,
     legendLeaders: undefined,
     layers: {

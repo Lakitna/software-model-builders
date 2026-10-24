@@ -19,13 +19,9 @@
  * stay here. Primitives are re-exported so `./types` remains the one import site for style data.
  */
 import type {
-    ChromeTokens,
-    FrameMode,
+    BaseStyle,
+    BaseTypography,
     MultilineTypographyRole,
-    StyleFills,
-    StyleJitter,
-    StyleLabelTreatment,
-    StyleSparkles,
     TypographyRole,
 } from '@repo/styles';
 
@@ -55,27 +51,25 @@ export type StyleRole =
     | 'legendLabel'
     | 'legendNote';
 
-export interface StyleTypography {
-    /**
-    System stack used when a bundled family is unavailable.
-    */
-    fallback: string;
-    roles: {
-        title: TypographyRole;
-        axisTitle: TypographyRole;
-        phaseLabel: TypographyRole;
-        eventLabel: TypographyRole;
-        eventNote: MultilineTypographyRole;
-        tickLabel: TypographyRole;
-        curveLabel: TypographyRole;
-        legendLabel: TypographyRole;
-        legendNote: MultilineTypographyRole;
-    };
-    /**
-    [family, weight] pairs to load before first render and embed in exports.
-    */
-    fonts: [string, number][];
+/**
+The graph's role map: which roles exist and which of them stack lines.
+*/
+export interface GraphRoles {
+    title: TypographyRole;
+    axisTitle: TypographyRole;
+    phaseLabel: TypographyRole;
+    eventLabel: TypographyRole;
+    eventNote: MultilineTypographyRole;
+    tickLabel: TypographyRole;
+    curveLabel: TypographyRole;
+    legendLabel: TypographyRole;
+    legendNote: MultilineTypographyRole;
 }
+
+/**
+The graph's typography: the shared shape over its own role map.
+*/
+export type StyleTypography = BaseTypography<GraphRoles>;
 
 export interface CanvasPalette {
     background: string;
@@ -178,23 +172,11 @@ export interface Layout {
     legendRemoveZone: number;
 }
 
-export interface GraphStyle {
-    /**
-    Stable id used in the URL `#s=` param and localStorage. Never rename shipped ids.
-    */
-    id: string;
-    /**
-    Display name in the style selector.
-    */
-    name: string;
-    typography: StyleTypography;
-    canvas: { light: CanvasPalette; dark: CanvasPalette };
-    fills: StyleFills;
-    stroke: StyleStroke;
-    jitter: StyleJitter;
-    label: StyleLabelTreatment;
-    frame: FrameMode;
-    sparkles?: StyleSparkles;
+/**
+ * The graph style: the shared contract (PLAN.md Phase 5) specialized with the graph's canvas,
+ * stroke vocabulary, layout geometry and role map, plus the graph-only extras.
+ */
+export type GraphStyle = BaseStyle<CanvasPalette, StyleStroke, Layout, GraphRoles> & {
     curves: {
         /**
          * 'data' honors each curve's stored color (classic — keeps old shared links and
@@ -204,8 +186,6 @@ export interface GraphStyle {
         colorSource: 'data' | 'palette';
         palette: { light: string[]; dark: string[] };
     };
-    layout: Layout;
-    chrome: { light: ChromeTokens; dark: ChromeTokens };
     /**
     Top-edge line width when `stroke.curveOutline` is 0.
     */
@@ -214,4 +194,4 @@ export interface GraphStyle {
     Radius of an editing control-point handle (px).
     */
     pointRadius: number;
-}
+};
