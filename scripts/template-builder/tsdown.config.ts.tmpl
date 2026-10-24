@@ -1,0 +1,8 @@
+import { defineWebBuild } from '@repo/build-config';
+import { defineConfig } from 'tsdown';
+
+/**
+ * Web app bundle: src/index.ts -> dist/web/__BUNDLE_NAME__.js plus styles.css, index.html and the
+ * bundled fonts. `src/index.html` loads the bundle by exactly this name.
+ */
+export default defineConfig(defineWebBuild({ outName: '__BUNDLE_NAME__' }));

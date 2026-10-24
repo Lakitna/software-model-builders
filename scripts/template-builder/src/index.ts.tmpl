@@ -1,0 +1,89 @@
+/**
+App entry: load the model (URL first, default otherwise), render, and wire the chrome — theme
+(D8 site-wide), share link, SVG and PNG export. Keep this file thin; the model, URL codec, style
+and render pipeline each live in their own module.
+*/
+import { embeddedFontFaceCss, ensureFontFaces } from '@repo/fonts';
+import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
+import { flashButton, mustFind, rasterizeSheet, triggerDownload } from '@repo/ui';
+import { serializeSvg } from '@repo/svg';
+import { builder } from './builder';
+import type { BuilderModel } from './model';
+import { DEFAULT_STYLE_ID, getStyle } from './style';
+import { readHash, writeStateToHash } from './url-state';
+
+initTheme();
+
+const canvasHost = mustFind('canvas-host', HTMLDivElement);
+const themeButton = mustFind('btn-theme', HTMLButtonElement);
+const shareButton = mustFind('btn-share', HTMLButtonElement);
+const svgButton = mustFind('btn-svg', HTMLButtonElement);
+const pngButton = mustFind('btn-png', HTMLButtonElement);
+
+const state: { model: BuilderModel } = {
+    model: builder.cloneModel(readHash() ?? builder.createDefaultModel()),
+};
+const style = getStyle(DEFAULT_STYLE_ID);
+ensureFontFaces(style.typography.fonts);
+
+function render(): void {
+    canvasHost.replaceChildren(builder.render(state.model, { dark: isDarkMode() }).svg);
+    writeStateToHash(state.model);
+}
+
+async function copyShareLink(): Promise<void> {
+    writeStateToHash(state.model);
+    try {
+        await navigator.clipboard.writeText(globalThis.location.href);
+        flashButton(shareButton, 'Copied!');
+    } catch {
+        flashButton(shareButton, 'Copy failed');
+    }
+}
+
+async function serializeSheet(): Promise<{ svgString: string; width: number; height: number }> {
+    const sheet = builder.render(state.model, { dark: isDarkMode() });
+    const svgString = serializeSvg(sheet.svg, {
+        embedFontCss: await embeddedFontFaceCss(style.typography.fonts),
+    });
+    return { svgString, width: sheet.width, height: sheet.height };
+}
+
+async function downloadSvg(): Promise<void> {
+    const sheet = await serializeSheet();
+    const blob = new Blob([sheet.svgString], { type: 'image/svg+xml;charset=utf-8' });
+    triggerDownload(URL.createObjectURL(blob), '__APP_TITLE_LOWER__.svg');
+}
+
+async function downloadPng(): Promise<void> {
+    const sheet = await serializeSheet();
+    const blob = await rasterizeSheet(sheet, {
+        scale: 2,
+        backgroundFill: isDarkMode() ? style.canvas.dark.background : style.canvas.light.background,
+        subject: '__APP_TITLE_LOWER__',
+    });
+    triggerDownload(URL.createObjectURL(blob), '__APP_TITLE_LOWER__.png');
+}
+
+themeButton.addEventListener('click', () => {
+    toggleTheme();
+    render();
+});
+shareButton.addEventListener('click', () => {
+    void copyShareLink();
+});
+svgButton.addEventListener('click', () => {
+    void downloadSvg();
+});
+pngButton.addEventListener('click', () => {
+    void downloadPng();
+});
+
+globalThis.addEventListener('hashchange', () => {
+    const next = readHash();
+    if (next === undefined) return;
+    state.model = builder.cloneModel(next);
+    render();
+});
+
+void document.fonts.ready.then(render);

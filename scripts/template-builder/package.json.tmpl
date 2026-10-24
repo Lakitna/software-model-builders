@@ -1,0 +1,37 @@
+{
+    "name": "__PACKAGE_NAME__",
+    "version": "0.0.0",
+    "description": "__APP_TITLE__ builder — scaffolded from scripts/template-builder (PLAN.md Phase 5).",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "build": "tsc --noEmit && tsdown",
+        "check-types": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "start": "tsdown -w",
+        "serve:web": "node ../../scripts/serve.mjs dist/web 8080",
+        "test": "npm run test:unit && npm run test:e2e",
+        "test:unit": "vitest run",
+        "test:e2e": "playwright test --shuffle",
+        "typecheck:config": "tsc -p tsconfig.node.json",
+        "typecheck:tests": "tsc -p tests/tsconfig.json"
+    },
+    "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@repo/build-config": "workspace:*",
+        "@repo/builder": "workspace:*",
+        "@repo/eslint-config": "workspace:*",
+        "@repo/fonts": "workspace:*",
+        "@repo/styles": "workspace:*",
+        "@repo/svg": "workspace:*",
+        "@repo/theme": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@repo/ui": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

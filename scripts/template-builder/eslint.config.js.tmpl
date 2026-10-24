@@ -1,0 +1,12 @@
+import { strictConfig } from '@repo/eslint-config';
+
+/**
+ * Strict, type-aware linting via the workspace factory (PLAN.md D12). `tsconfigNode` type-checks
+ * the root `*.config.ts` files; `defineWebBuild` is declared pure so calling it inside
+ * `defineConfig(...)` is not mistaken for a top-level side effect.
+ */
+export default strictConfig({
+    rootDir: import.meta.dirname,
+    tsconfigNode: true,
+    sideEffectAllow: { '@repo/build-config': ['defineWebBuild'] },
+});

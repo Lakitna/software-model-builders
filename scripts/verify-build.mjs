@@ -14,14 +14,29 @@ linter rejects `dist` in identifiers, where it demands the full word `distributi
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const APPS = ['shift-left-right', 'test-pyramid'];
 const root = path.resolve(import.meta.dirname, '..');
 const outputDirectory = path.join(root, 'dist');
+// Every deployed builder is a directory under dist/ — discovered, not hardcoded, so a scaffolded
+// builder is verified without editing this script.
+const APPS = await discoverApps();
 
 const problems = [];
 
 function fail(message) {
     problems.push(message);
+}
+
+async function discoverApps() {
+    let entries = [];
+    try {
+        entries = await readdir(outputDirectory, { withFileTypes: true });
+    } catch {
+        // Missing dist/ is reported per app below.
+    }
+    return entries
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .toSorted((a, b) => a.localeCompare(b));
 }
 
 async function readIfExists(filePath) {

@@ -1,0 +1,18 @@
+# __APP_TITLE__ builder — requirements
+
+Written **before** the tests (PLAN.md D14): this file is the contract. Every requirement names the
+test that guards it; a test without a requirement or a requirement without a test is a defect in
+this table.
+
+| #     | Requirement                                                                                       | Where it is enforced                                    |
+| ----- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| REQ-1 | The app boots from a share link or the default model and renders the sheet as SVG.               | `tests/e2e/smoke.spec.ts` → `boot renders the sheet`     |
+| REQ-2 | The theme choice persists site-wide (D8, `model-builders:theme`) and survives a reload.           | `tests/e2e/smoke.spec.ts` → `theme persists`             |
+| REQ-3 | The whole model lives in the URL (`#p=`, base64url); encode/decode is lossless and rejects junk. | `tests/unit/url-state.test.ts`, `tests/e2e/smoke.spec.ts` → `share link round-trips` |
+| REQ-4 | SVG and PNG exports download the same sheet that is on screen.                                    | `tests/e2e/smoke.spec.ts` → `exports download`           |
+| REQ-5 | The model validates its own shape and never hands a half-parsed payload to the renderer.          | `tests/unit/model.test.ts`                               |
+
+## Style ids are public API
+
+A style `id` travels in share links and stored preferences. Never rename a shipped id; add a new
+one instead. The unit suite asserts the id list literally so a rename cannot slip through.

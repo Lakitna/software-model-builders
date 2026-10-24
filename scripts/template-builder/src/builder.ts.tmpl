@@ -1,0 +1,23 @@
+/**
+The builder descriptor (PLAN.md Phase 5): the one place that names what this app is.
+`defineBuilder` type-checks it against the shared `Builder<TModel>` contract, and the entry file
+boots from it — so a scanner, the shell or a test can discover this builder without guessing.
+*/
+import { defineBuilder, type Builder } from '@repo/builder';
+
+import { cloneModel, createDefaultModel, parseModel, type BuilderModel } from './model';
+import { renderSheet } from './render';
+import { DEFAULT_STYLE_ID, getStyle } from './style';
+import { decodeModel, encodeModel } from './url-state';
+
+export const builder: Builder<BuilderModel> = defineBuilder({
+    id: '__APP_NAME__',
+    title: '__APP_TITLE__',
+    createDefaultModel,
+    cloneModel,
+    parseModel,
+    encodeModel,
+    decodeModel,
+    render: (model, options) =>
+        renderSheet(model, { style: getStyle(DEFAULT_STYLE_ID), dark: options.dark }),
+});

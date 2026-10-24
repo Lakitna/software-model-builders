@@ -2,17 +2,17 @@
 Assemble the deployable site (single origin, PLAN.md Phase 3):
 
     dist/index.html          ← site/index.html (the landing page)
-    dist/test-pyramid/       ← apps/test-pyramid/dist/web
-    dist/shift-left-right/   ← apps/shift-left-right/dist/web
+    dist/<app>/              ← apps/<app>/dist/web, for every app under apps/
 
 Usage: node scripts/assemble-site.mjs — after `pnpm -r build`.
 */
-import { access, cp, mkdir, rm } from 'node:fs/promises';
+import { access, cp, mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
-const APPS = ['shift-left-right', 'test-pyramid'];
 const root = path.resolve(import.meta.dirname, '..');
 const outputDirectory = path.join(root, 'dist');
+// Discovered, not hardcoded: a scaffolded builder deploys without editing this script.
+const APPS = await discoverApps();
 
 for (const app of APPS) {
     const source = path.join(root, 'apps', app, 'dist', 'web');
@@ -37,3 +37,11 @@ await cp(path.join(root, 'site', 'index.html'), path.join(outputDirectory, 'inde
 console.log(
     `Assembled ${path.relative(process.cwd(), outputDirectory) || 'dist'}: index.html, ${APPS.map((app) => `${app}/`).join(', ')}`
 );
+
+async function discoverApps() {
+    const entries = await readdir(path.join(root, 'apps'), { withFileTypes: true });
+    return entries
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .toSorted((a, b) => a.localeCompare(b));
+}

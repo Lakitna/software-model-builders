@@ -1,0 +1,16 @@
+import { defineConfig } from 'vitest/config';
+
+/**
+ * Component tier: the module contracts that need no browser — the model's parse/clone and the
+ * URL codec. Add a `tests/unit/setup.ts` (and `setupFiles`) only if a module needs a DOM stub.
+ */
+export default defineConfig({
+    test: {
+        environment: 'node',
+        include: ['tests/unit/**/*.test.ts'],
+        globals: false,
+        restoreMocks: true,
+        reporters: ['default'],
+        sequence: { shuffle: { files: true, tests: true } },
+    },
+});

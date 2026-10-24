@@ -1,0 +1,15 @@
+{
+    // Type-checks the root tool configs (Playwright / Vitest / tsdown), which are Node programs.
+    // `composite` lets tsconfig.json reference this project; the throwaway declarations keep it
+    // happy without shipping artifacts.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"],
+        "composite": true,
+        "noEmit": false,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "outDir": "node_modules/.cache/tsconfig-node"
+    },
+    "include": ["*.config.ts"]
+}

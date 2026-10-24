@@ -1,0 +1,37 @@
+/**
+The model lives in the page URL (`#p=<base64url>`), so a share link is also a save file. Pure
+encode/decode functions are exported separately from the `location` helpers so they stay unit-
+testable in Node.
+*/
+import { parseModel, type BuilderModel } from './model';
+
+export function encodeModel(model: BuilderModel): string {
+    const bytes = new TextEncoder().encode(JSON.stringify(model));
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCodePoint(byte);
+    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+export function decodeModel(encoded: string): BuilderModel | undefined {
+    try {
+        const base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
+        const binary = atob(base64);
+        const bytes = Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
+        return parseModel(JSON.parse(new TextDecoder().decode(bytes)) as unknown);
+    } catch {
+        return undefined;
+    }
+}
+
+export function readHash(): BuilderModel | undefined {
+    const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/, ''));
+    const encoded = parameters.get('p');
+    return encoded ? decodeModel(encoded) : undefined;
+}
+
+export function writeStateToHash(model: BuilderModel): void {
+    const next = `#p=${encodeModel(model)}`;
+    if (globalThis.location.hash !== next) {
+        globalThis.history.replaceState(undefined, '', next);
+    }
+}

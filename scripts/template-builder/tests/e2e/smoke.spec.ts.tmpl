@@ -1,0 +1,46 @@
+/**
+REQ-1/2/3/4 — the app boots and renders, the theme persists (D8), the share link round-trips, and
+both exports download. Deliberately small: it guards the seams, the unit tier guards the modules.
+*/
+import { expect, test } from '@playwright/test';
+
+const SHEET = '#canvas-host svg';
+
+test('boot renders the sheet', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(SHEET)).toBeVisible();
+    await expect(page.locator(`${SHEET} text`).first()).toHaveText('New builder');
+});
+
+test('the theme choice persists across reloads (D8)', async ({ page }) => {
+    await page.goto('/');
+    const before = await page.locator('html').getAttribute('data-theme');
+    await page.locator('#btn-theme').click();
+    const toggled = before === 'dark' ? 'light' : 'dark';
+    await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
+});
+
+test('the share link round-trips the model', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#btn-share').click();
+    await expect(page).toHaveURL(/#p=/);
+    await page.reload();
+    await expect(page.locator(`${SHEET} text`).first()).toHaveText('New builder');
+});
+
+test('SVG and PNG exports download', async ({ page }) => {
+    await page.goto('/');
+    for (const [selector, extension] of [
+        ['#btn-svg', 'svg'],
+        ['#btn-png', 'png'],
+    ] as const) {
+        const downloadEvent = page.waitForEvent('download');
+        await page.locator(selector).click();
+        const download = await downloadEvent;
+        expect(download.suggestedFilename()).toMatch(
+            new RegExp(String.raw`\.${extension}$`)
+        );
+    }
+});

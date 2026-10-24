@@ -1,0 +1,25 @@
+{
+    "name": "@repo/builder",
+    "version": "0.0.0",
+    "private": true,
+    "description": "The builder adapter contract (PLAN.md Phase 5): id, title, model operations, URL codec and render. Types only, plus a pass-through defineBuilder.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "typecheck:config": "tsc -p tsconfig.node.json",
+        "typecheck:tests": "tsc -p tests/tsconfig.json"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

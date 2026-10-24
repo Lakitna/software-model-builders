@@ -1,0 +1,29 @@
+/**
+REQ-3 — the model travels in the URL: encode/decode is lossless and rejects junk.
+*/
+import { describe, expect, it } from 'vitest';
+
+import { createDefaultModel } from '../../src/model';
+import { decodeModel, encodeModel } from '../../src/url-state';
+
+describe('encodeModel / decodeModel', () => {
+    it('round-trips the default model', () => {
+        const model = createDefaultModel();
+        expect(decodeModel(encodeModel(model))).toEqual(model);
+    });
+
+    it('round-trips non-ASCII text', () => {
+        const model = { version: 1 as const, title: 'Café — naïve ✅', items: ['日本語', 'Ünïcode'] };
+        expect(decodeModel(encodeModel(model))).toEqual(model);
+    });
+
+    it('produces URL-safe characters only', () => {
+        expect(encodeModel(createDefaultModel())).toMatch(/^[A-Za-z\d_-]+$/);
+    });
+
+    it('returns undefined for junk instead of throwing', () => {
+        expect(decodeModel('')).toBeUndefined();
+        expect(decodeModel('not-base64!!')).toBeUndefined();
+        expect(decodeModel(btoa('{"version":9}'))).toBeUndefined();
+    });
+});
