@@ -1,0 +1,38 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    gate:
+        runs-on: windows-latest
+        timeout-minutes: 45
+        env:
+            CI: "true"
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22.18
+                  cache: pnpm
+
+            - run: pnpm install --frozen-lockfile
+
+            - run: pnpm check-types
+            - run: pnpm lint
+            - run: pnpm boundaries
+
+            - run: pnpm build
+            - run: pnpm verify-dist
+
+            - run: pnpm exec playwright install chromium firefox
+            - run: pnpm test
