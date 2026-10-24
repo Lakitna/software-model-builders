@@ -49,7 +49,14 @@ createServer(async (request, response) => {
         const cache = isHashedFont ? 'public, max-age=31536000, immutable' : 'no-store';
         response.writeHead(200, { 'content-type': type, 'cache-control': cache }).end(data);
     } catch {
-        response.writeHead(404).end('Not found');
+        // Mirror a production host that serves the site's own 404 page when it exists.
+        let page = 'Not found';
+        try {
+            page = await readFile(path.join(root, '404.html'), 'utf8');
+        } catch {
+            // No 404 page in this root (single-app runs) — the plain text body stays.
+        }
+        response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }).end(page);
     }
 }).listen(port, () => {
     console.log(`Serving ${root} on http://localhost:${port}`);

@@ -105,3 +105,39 @@ test.describe('site-wide preferences (D8)', () => {
         await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
     });
 });
+
+test.describe('hosting contract', () => {
+    test('unknown paths serve the site 404 page with a 404 status', async ({ page }) => {
+        const response = await page.goto('/no-such-page');
+        expect(response?.status()).toBe(404);
+        await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    });
+
+    test('a builder loads every asset from its own directory (subpath-safe)', async ({
+        page,
+        baseURL,
+    }) => {
+        // Playwright rejects destructuring defaults, so the config's baseURL is asserted instead.
+        if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
+        const siteOrigin = new URL(baseURL).origin;
+        const requested: string[] = [];
+        page.on('request', (request) => {
+            const target = new URL(request.url());
+            // Same-origin only: the footers deliberately hotlink the CC licence icons, which live
+            // on mirrors.creativecommons.org (see deploy/README.md — CSP and offline caveats).
+            if (target.origin === siteOrigin) requested.push(target.pathname);
+        });
+
+        await page.goto('/test-pyramid/');
+        await expect(page.locator('#pyramid-container svg')).toBeVisible();
+        // The node-tooling project types this suite: no DOM lib, so no `document.fonts` here.
+        // Network idle means the CSS, bundle and the active style's font files have all been asked for.
+        await page.waitForLoadState('networkidle');
+
+        const assets = requested.filter((pathname) => !pathname.endsWith('/'));
+        expect(assets.length).toBeGreaterThan(0);
+        for (const pathname of assets) {
+            expect(pathname.startsWith('/test-pyramid/'), pathname).toBe(true);
+        }
+    });
+});

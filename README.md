@@ -11,16 +11,12 @@ The full implementation plan, constraints (C1–C7), decisions (D1–D15) and ph
 
 ## Status
 
-**Phase 5 (optional unification) — complete.** The style contract is shared (`BaseStyle` in
-`@repo/styles`; six of the seven styles spread one byte-identical recipe table, and `classic` stays
-per builder because its label treatment genuinely diverged). A new builder is one command away —
-`pnpm create builder <name>` generates the full pattern (lint wrapper, tsconfig chain, tsdown
-build, unit + e2e harness, `REQUIREMENTS.md` written first, `agent_memory/` note, landing card),
-and a throwaway scaffold was proven to build to exactly 3 files + fonts and pass `verify-dist`
-alongside the shipped builders. The `Builder<TModel>` adapter contract lives in `@repo/builder`;
-Changesets is wired for versioning. Every visual baseline was left untouched — rendering did not
-change. The source repos remain the read-only reference until cutover (PLAN.md §0). Next: Phase 6
-(deploy + cutover, needs OD3/OD4).
+**Phase 6 (cutover) — prepared; the deploy itself is a manual owner step.** The deployable site is
+`dist/` (landing page, `404.html`, both builders). `deploy/README.md` is the short runbook, and
+`deploy/legacy-redirect/index.html` is the forwarding page for the old GitHub Pages URLs — static
+hosting cannot issue a server redirect, so that page carries the `#p=`/`#s=` fragment over. Target:
+`https://tools.lakitna.nl`, served at the domain root. Both builders' "View source" links now point
+at this monorepo. Phase 7 (cleanup, deleting `PLAN.md`) waits until the deploy is confirmed live.
 
 ## Quick start
 
@@ -52,12 +48,14 @@ shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`, D12).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`, currently pass-through).
 - `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/`,
-  `packages/builder/` — the runtime shared packages (`@repo/theme` …, PLAN.md §6.2–6.6): chrome theme
-  + D8 keys, the woff2 pipeline, style primitives/registry/contrast/validation + the shared style
-  contract and recipe table, DOM/dialog/settings/gesture utilities, the domain-free SVG primitives,
-  and the `Builder<TModel>` adapter contract. Style data, layout math and label rendering stay per
-  app.
-- `scripts/template-builder/` — the `pnpm create builder` template (`.tmpl` files with placeholders).
+  `packages/builder/` — the runtime shared packages (`@repo/theme` …, PLAN.md §6.2–6.6): chrome
+  theme
+  - D8 keys, the woff2 pipeline, style primitives/registry/contrast/validation + the shared style
+    contract and recipe table, DOM/dialog/settings/gesture utilities, the domain-free SVG
+    primitives, and the `Builder<TModel>` adapter contract. Style data, layout math and label
+    rendering stay per app.
+- `scripts/template-builder/` — the `pnpm create builder` template (`.tmpl` files with
+  placeholders).
 - `.changeset/` — versioning config (private packages; changelog is the record).
 - `site/` — the landing page (`index.html`, self-contained).
 - `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
@@ -66,6 +64,8 @@ shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.cjs` — the module-boundary rules behind `pnpm boundaries`.
 - `.github/workflows/ci.yml` — the full gate on Windows runners, headless.
+- `deploy/` — `README.md` (the deploy runbook) and `legacy-redirect/index.html` (the forwarding page
+  to publish in the old GitHub Pages repos).
 - `.baseline/` — pre-migration `dist/web` copies + hashes from the source repos (manual reference;
   the committed `apps/*/tests/e2e/__screenshots__` are the primary regression gate).
 

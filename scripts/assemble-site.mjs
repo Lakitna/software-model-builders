@@ -1,7 +1,8 @@
 /**
-Assemble the deployable site (single origin, PLAN.md Phase 3):
+Assemble the deployable site (single origin, PLAN.md Phase 3/6):
 
     dist/index.html          ← site/index.html (the landing page)
+    dist/404.html            ← site/404.html (if present; served by the dev server and any host)
     dist/<app>/              ← apps/<app>/dist/web, for every app under apps/
 
 Usage: node scripts/assemble-site.mjs — after `pnpm -r build`.
@@ -33,10 +34,22 @@ for (const app of APPS) {
     });
 }
 await cp(path.join(root, 'site', 'index.html'), path.join(outputDirectory, 'index.html'));
+if (await pathExists(path.join(root, 'site', '404.html'))) {
+    await cp(path.join(root, 'site', '404.html'), path.join(outputDirectory, '404.html'));
+}
 
 console.log(
-    `Assembled ${path.relative(process.cwd(), outputDirectory) || 'dist'}: index.html, ${APPS.map((app) => `${app}/`).join(', ')}`
+    `Assembled ${path.relative(process.cwd(), outputDirectory) || 'dist'}: index.html, 404.html, ${APPS.map((app) => `${app}/`).join(', ')}`
 );
+
+async function pathExists(target) {
+    try {
+        await access(target);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 async function discoverApps() {
     const entries = await readdir(path.join(root, 'apps'), { withFileTypes: true });

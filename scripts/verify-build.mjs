@@ -53,6 +53,10 @@ async function verifyLandingPage() {
         fail('dist/index.html is missing — run `pnpm build` (it runs scripts/assemble-site.mjs).');
         return;
     }
+    // The artifact ships a 404 page for hosts that can be pointed at one — keep it assembled.
+    if ((await readIfExists(path.join(outputDirectory, '404.html'))) === undefined) {
+        fail('dist/404.html is missing — site/404.html was not assembled.');
+    }
     for (const app of APPS) {
         if (!landing.includes(`./${app}/`) && !landing.includes(`"${app}/`)) {
             fail(`dist/index.html does not link to ./${app}/`);

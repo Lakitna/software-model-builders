@@ -56,10 +56,32 @@ the fix can flip it green.
 - **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, pyramid content
   CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
+## Phase 6 notes (cutover prep, 2026-10-24)
+
+- Target `https://tools.lakitna.nl`, served at the **domain root**. The artifact has no
+  root-absolute URLs (checked in `dist/`), so any base works; `pnpm verify-dist` keeps it that way.
+- **Deploy is manual and owner-run.** Runbook: `deploy/README.md`. The only server requirements are
+  (a) builders must be served with the trailing slash — the pages use relative asset URLs, and the
+  slashless form 404s on the dev server too — and (b) `fonts/*.woff2` immutable, everything else
+  revalidated (bundle names are stable across deploys). No nginx config is shipped: KISS, owner's
+  call.
+- **Old URLs: GitHub Pages cannot redirect server-side.** `deploy/legacy-redirect/index.html` is the
+  forwarding page to publish as `index.html` in each old repo (set `REDIRECT_TO`), and Pages must
+  stay enabled on the archived repo. It forwards client-side so the `#p=`/`#s=` fragment survives.
+- Both builders' "View source" links now point at `github.com/Lakitna/Model-Builders` (they pointed
+  at the repos being archived). No test pins the href — only the accessible name.
+- `site/404.html` joined the artifact (`dist/404.html`); `serve.mjs` serves it for unknown paths so
+  the dev server matches production, `verify-build.mjs` requires it, and two site tests cover it
+  plus same-origin/subpath asset loading.
+- Detail worth keeping: the builder footers **hotlink** the CC licence icons from
+  `mirrors.creativecommons.org` (self-hosting would break the 3-file contract unless inlined as
+  `data:` URIs). That is a third-party request per page view and a CSP consideration.
+- Phase 7 (delete `PLAN.md`, strip migration comments) waits until the deploy is confirmed live.
+
 ## Phase 5 notes (optional unification, 2026-10-24)
 
-- **Shared style contract:** `BaseStyle<TCanvas, TStroke, TLayout, TRoles>` in `@repo/styles`
-  (with `BaseTypography<TRoles>`). Each app's `PyramidStyle`/`GraphStyle` is
+- **Shared style contract:** `BaseStyle<TCanvas, TStroke, TLayout, TRoles>` in `@repo/styles` (with
+  `BaseTypography<TRoles>`). Each app's `PyramidStyle`/`GraphStyle` is
   `BaseStyle<…> & {domain extras}` — `layers`/`curves`, `legendRule`/`legendLeaders`,
   `curveStrokeWidth`/`pointRadius`. `sparkles` moved into the base. The plan's 5th type parameter
   (`TShapes`) was dropped deliberately: the shape-source field is domain vocabulary (`layers` vs
@@ -68,33 +90,34 @@ the fix can flip it green.
   six styles (everything except `classic`, whose label treatment genuinely diverged: boxed chip vs
   plain halo). 12 style files now spread `...RECIPES.<id>`; net −230 lines. Parity proven the hard
   way — both visual suites passed against **untouched** baselines (28/28 pyramid, 60/60 shift).
-- **Font helpers simplified:** `fontSpec(role, fallback)` / `fontStack(role, fallback)` instead of
-  a whole typography object. Reason: generic inference through `Record<R, FontRole>` fails for
-  interface-declared role maps (no implicit index signature), and switching the maps to type
-  aliases collided with `consistent-type-definitions`.
+- **Font helpers simplified:** `fontSpec(role, fallback)` / `fontStack(role, fallback)` instead of a
+  whole typography object. Reason: generic inference through `Record<R, FontRole>` fails for
+  interface-declared role maps (no implicit index signature), and switching the maps to type aliases
+  collided with `consistent-type-definitions`.
 - **`@repo/builder`:** the `Builder<TModel>` adapter contract (id, title, model ops, url codec,
   render) + pass-through `defineBuilder`. The scaffolded app boots from its descriptor; the two
   shipped builders can adopt it later without touching their boot paths (documented follow-up).
 - **Scaffold:** `pnpm create builder <name>` → `scripts/create-builder.mjs` + `.tmpl` templates
   (templates stay `.tmpl` so no tooling half-lints them). Generates a complete app (19 files),
-  inserts a landing card at the `<!-- builders:end -->` marker, writes `agent_memory/<name>.md`,
-  and auto-picks a free e2e port. `assemble-site.mjs` + `verify-build.mjs` discover apps under
-  `apps/` and `dist/` instead of hardcoding them.
+  inserts a landing card at the `<!-- builders:end -->` marker, writes `agent_memory/<name>.md`, and
+  auto-picks a free e2e port. `assemble-site.mjs` + `verify-build.mjs` discover apps under `apps/`
+  and `dist/` instead of hardcoding them.
 - **Proven:** a throwaway `demo-check` builder passed `check-types`, `lint`, `typecheck:tests`,
   `typecheck:config`, 8 unit + 4 e2e tests, and `verify-dist` with three builders installed. It was
   then removed; `git status` has no residue (no landing card, no lockfile entry).
 - **Changesets:** `@changesets/cli` (catalog) + `.changeset/config.json` (`privatePackages.version`,
   no tagging) + `pnpm changeset` / `pnpm version-packages`. CODEOWNERS skipped — single maintainer.
-- Not done, deliberately: per-style *factories* parameterized by canvas/layout. The canvases and
+- Not done, deliberately: per-style _factories_ parameterized by canvas/layout. The canvases and
   role maps are wholly different per builder; only the recipe half is genuinely shared, and that is
   now extracted.
 
 ## Phase 4 notes (anti-drift guardrails + site tests, 2026-10-22)
 
-- Boundary guardrail: dependency-cruiser (catalog `^18.7.0`, root devDep) + `.dependency-cruiser.cjs`,
-  run as `pnpm boundaries` inside `pnpm verify` and CI. Rules: no app→app, no package→app, no deep
-  imports into packages (one entry = `exports["."]`), no cycles, no path into node_modules.
-  Deliberately proven red: a resolvable sibling import fails with `no-app-to-app`.
+- Boundary guardrail: dependency-cruiser (catalog `^18.7.0`, root devDep) +
+  `.dependency-cruiser.cjs`, run as `pnpm boundaries` inside `pnpm verify` and CI. Rules: no
+  app→app, no package→app, no deep imports into packages (one entry = `exports["."]`), no cycles, no
+  path into node_modules. Deliberately proven red: a resolvable sibling import fails with
+  `no-app-to-app`.
 - Output-contract guardrail: `scripts/verify-build.mjs` (the plan's `verify-dist`; renamed because
   `unicorn/name-replacements` rejects `dist` in identifiers) checks the landing page, the exact
   3-files-plus-fonts-per-builder shape, equal font counts, self-contained bundles (no `@repo/`
@@ -109,8 +132,8 @@ the fix can flip it green.
   three registry tests fail). No new snapshot tooling was needed (plan step 3 = confirm only).
 - CI: `.github/workflows/ci.yml`, `windows-latest` (matches the owner's machine; the headed pyramid
   default and Firefox prefs are Windows-tuned — `CI=true` forces headless), running install
-  `--frozen-lockfile`, check-types, lint, boundaries, build, verify-dist, `playwright install`,
-  then `pnpm test`.
+  `--frozen-lockfile`, check-types, lint, boundaries, build, verify-dist, `playwright install`, then
+  `pnpm test`.
 - Deliberately NOT done: rewriting the migrated suites (plan step 2), and any D8 work (completed in
   Phase 2 — code, e2e seeds and REQUIREMENTS moved together).
 
