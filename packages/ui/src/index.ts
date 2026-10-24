@@ -15,6 +15,9 @@ export { HISTORY_LIMIT, SnapshotHistory } from './history';
 export { createModelHistory } from './model-history';
 export type { ModelHistory, ModelHistoryOptions } from './model-history';
 
+export { createThemeToggle } from './theme-toggle';
+export type { ThemeToggle } from './theme-toggle';
+
 export { createUrlSync } from './url-sync';
 export type { UrlSync } from './url-sync';
 

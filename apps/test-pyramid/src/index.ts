@@ -10,7 +10,7 @@ Lakitna
 */
 
 import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
-import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
+import { initTheme, isDarkMode } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
@@ -19,6 +19,7 @@ import {
     createExportSettingsStore,
     createModelHistory,
     createPreviewRefresher,
+    createThemeToggle,
     createUrlSync,
     dismissMenusOnOutsidePointer,
     flashButton,
@@ -117,27 +118,19 @@ function render(): void {
     warningBanner.hidden = runtimeState.warningMessage === '';
     warningBanner.textContent = runtimeState.warningMessage;
 
-    updateThemeButton();
+    themeToggle.render();
     renderStyleMenu();
     editor.render();
     urlSync.schedule();
 }
 
-function updateThemeButton(): void {
-    const isDark = isDarkMode();
-    themeButton.textContent = isDark ? '☀️' : '🌙';
-    // Name and tooltip both state the action the button performs next.
-    const action = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-    themeButton.title = action;
-    themeButton.setAttribute('aria-label', action);
-}
-
-themeButton.addEventListener('click', () => {
-    toggleTheme();
-    applyChromeVariables(); // the active style's chrome tokens follow the theme
-    updateThemeButton();
-    renderStyleMenu(); // the swatches show each style's palette for the current theme
-    editor.render(); // re-render the canvas with the new palette
+const themeToggle = createThemeToggle({
+    button: themeButton,
+    onChange: () => {
+        applyChromeVariables(); // the active style's chrome tokens follow the theme
+        renderStyleMenu(); // the swatches show each style's palette for the current theme
+        editor.render(); // re-render the canvas with the new palette
+    },
 });
 
 // --- Style selector ------------------------------------------------------------

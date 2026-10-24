@@ -10,7 +10,7 @@ Lakitna
 */
 
 import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
-import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
+import { initTheme, isDarkMode } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
@@ -19,6 +19,7 @@ import {
     createExportSettingsStore,
     createModelHistory,
     createPreviewRefresher,
+    createThemeToggle,
     createUrlSync,
     dismissMenusOnOutsidePointer,
     flashButton,
@@ -132,24 +133,19 @@ const urlSync = createUrlSync({
 function render(): void {
     warningBanner.hidden = appState.warningMessage === '';
     warningBanner.textContent = appState.warningMessage;
-    updateThemeButton();
+    themeToggle.render();
     renderStyleMenu();
     editor.render();
     urlSync.schedule();
 }
 
-function updateThemeButton(): void {
-    const isDark = isDarkMode();
-    themeButton.textContent = isDark ? '☀️' : '🌙';
-    themeButton.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-}
-
-themeButton.addEventListener('click', () => {
-    toggleTheme();
-    // The active style carries its own dark chrome tokens — rewrite them for the new mode.
-    applyChromeVariables();
-    updateThemeButton();
-    editor.render();
+const themeToggle = createThemeToggle({
+    button: themeButton,
+    onChange: () => {
+        // The active style carries its own dark chrome tokens — rewrite them for the new mode.
+        applyChromeVariables();
+        editor.render();
+    },
 });
 
 // --- Keyboard ----------------------------------------------------------------
