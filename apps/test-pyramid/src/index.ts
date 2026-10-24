@@ -14,13 +14,16 @@ import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
+    createDropdownMenu,
     createExportDialog,
     createExportSettingsStore,
     createPreviewRefresher,
+    dismissMenusOnOutsidePointer,
     flashButton,
     mustFind,
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
+    renderMenuEntries,
     SnapshotHistory,
     validateExportSettings,
     type ExportSettingsBase,
@@ -159,49 +162,37 @@ themeButton.addEventListener('click', () => {
 });
 
 // --- Style selector ------------------------------------------------------------
+// The toggle/`aria-expanded`/dismiss mechanics are shared (`@repo/ui`); what the menu contains and
+// what selecting an entry does stays here.
 
-function setStyleMenuOpen(isOpen: boolean): void {
-    styleMenu.hidden = !isOpen;
-    styleButton.setAttribute('aria-expanded', String(isOpen));
-}
+const styleDropdown = createDropdownMenu({
+    button: styleButton,
+    menu: styleMenu,
+    wrapperSelector: '.style-wrap',
+});
 
 function renderStyleMenu(): void {
-    const activeId = getActiveStyleId();
     const isDark = isDarkMode();
-    styleMenu.textContent = '';
-    for (const style of STYLES) {
-        const item = document.createElement('button');
-        item.type = 'button';
-        if (style.id === activeId) item.classList.add('active');
-        const swatches = document.createElement('span');
-        swatches.className = 'style-swatches';
-        const palette = isDark ? style.layers.palette.dark : style.layers.palette.light;
-        for (const color of palette.slice(0, 4)) {
-            const swatch = document.createElement('span');
-            swatch.className = 'style-swatch';
-            swatch.style.background = color;
-            swatches.append(swatch);
-        }
-        const name = document.createElement('span');
-        name.textContent = style.name;
-        item.append(swatches, name);
-        item.addEventListener('click', () => {
-            const applied = setActiveStyle(style.id);
-            setStyleMenuOpen(false);
+    renderMenuEntries(
+        styleMenu,
+        STYLES.map((style) => ({
+            id: style.id,
+            name: style.name,
+            swatches: (isDark ? style.layers.palette.dark : style.layers.palette.light).slice(0, 4),
+        })),
+        getActiveStyleId(),
+        (id) => {
+            const applied = setActiveStyle(id);
+            styleDropdown.setOpen(false);
             render();
             // Re-render once the new style's fonts are confirmed loaded (metrics!).
             void loadStyleFonts(applied.typography.fonts).then(() => {
                 render();
             });
-        });
-        styleMenu.append(item);
-    }
+        }
+    );
     styleButton.textContent = `Style: ${getActiveStyle().name} ▾`;
 }
-
-styleButton.addEventListener('click', () => {
-    setStyleMenuOpen(Boolean(styleMenu.hidden));
-});
 
 async function loadFromHash(): Promise<void> {
     const hash = readHash();
@@ -237,30 +228,19 @@ async function copyLink(): Promise<void> {
     }
 }
 
-function setShareMenuOpen(isOpen: boolean): void {
-    shareMenu.hidden = !isOpen;
-    shareButton.setAttribute('aria-expanded', String(isOpen));
-}
+// --- Share menu ----------------------------------------------------------------
 
-shareButton.addEventListener('click', () => {
-    setShareMenuOpen(Boolean(shareMenu.hidden));
+const shareDropdown = createDropdownMenu({
+    button: shareButton,
+    menu: shareMenu,
+    wrapperSelector: '.share-wrap',
 });
 
-document.addEventListener('pointerdown', (event: PointerEvent) => {
-    const target = event.target;
-    const isInside = (selector: string): boolean =>
-        target instanceof Element && target.closest(selector) !== null;
-    if (!shareMenu.hidden && !isInside('.share-wrap')) {
-        setShareMenuOpen(false);
-    }
-    if (!styleMenu.hidden && !isInside('.style-wrap')) {
-        setStyleMenuOpen(false);
-    }
-});
+dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
 
 copyButton.addEventListener('click', () => {
     void copyLink().then(() => {
-        setShareMenuOpen(false);
+        shareDropdown.setOpen(false);
     });
 });
 
@@ -441,7 +421,7 @@ function refreshPngPreview(): void {
 pngWidthInput.addEventListener('input', updatePngSizeHint);
 
 exportPngButton.addEventListener('click', () => {
-    setShareMenuOpen(false);
+    shareDropdown.setOpen(false);
     pngPreview.show();
 });
 
@@ -515,7 +495,7 @@ function refreshSvgPreview(): void {
 }
 
 exportSvgButton.addEventListener('click', () => {
-    setShareMenuOpen(false);
+    shareDropdown.setOpen(false);
     svgPreview.show();
 });
 
@@ -546,12 +526,13 @@ document.addEventListener('keydown', (event: KeyboardEvent) => {
             event.preventDefault();
         }
     } else if (key === 'escape') {
-        if (!styleMenu.hidden) {
-            setStyleMenuOpen(false);
-        } else if (shareMenu.hidden) {
-            editor.clearSelection();
+        // Escape unwinds one layer at a time: menu, then menu, then the selection.
+        if (styleDropdown.isOpen()) {
+            styleDropdown.setOpen(false);
+        } else if (shareDropdown.isOpen()) {
+            shareDropdown.setOpen(false);
         } else {
-            setShareMenuOpen(false);
+            editor.clearSelection();
         }
     }
 });

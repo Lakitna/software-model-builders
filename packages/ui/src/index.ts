@@ -12,6 +12,9 @@ export {
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
+export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } from './chrome';
+export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';
+
 export {
     clampPngWidth,
     createExportSettingsStore,

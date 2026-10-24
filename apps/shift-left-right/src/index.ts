@@ -14,14 +14,17 @@ import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
+    createDropdownMenu,
     createExportDialog,
     createExportSettingsStore,
     createPreviewRefresher,
+    dismissMenusOnOutsidePointer,
     flashButton,
     isStoredBoolean,
     mustFind,
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
+    renderMenuEntries,
     SnapshotHistory,
     validateExportSettings,
     type ExportSettingsBase,
@@ -229,22 +232,26 @@ globalThis.addEventListener('keydown', (event) => {
         event.preventDefault();
         editor.deleteSelected();
     } else if (event.key === 'Escape') {
-        if (!styleMenu.hidden) {
-            setStyleMenuOpen(false);
-        } else if (shareMenu.hidden) {
-            editor.clearSelection();
+        // Escape unwinds one layer at a time: menu, then menu, then the selection.
+        if (styleDropdown.isOpen()) {
+            styleDropdown.setOpen(false);
+        } else if (shareDropdown.isOpen()) {
+            shareDropdown.setOpen(false);
         } else {
-            setShareMenuOpen(false);
+            editor.clearSelection();
         }
     }
 });
 
 // --- Style selector ----------------------------------------------------------
+// The toggle/`aria-expanded`/dismiss mechanics are shared (`@repo/ui`); what the menu contains and
+// what selecting an entry does stays here.
 
-function setStyleMenuOpen(isOpen: boolean): void {
-    styleMenu.hidden = !isOpen;
-    styleButton.setAttribute('aria-expanded', String(isOpen));
-}
+const styleDropdown = createDropdownMenu({
+    button: styleButton,
+    menu: styleMenu,
+    wrapperSelector: '.style-wrap',
+});
 
 /**
  * A second repaint once a newly applied style's fonts resolve: `textWidth()` measures with canvas
@@ -261,62 +268,34 @@ async function repaintWithFonts(style: GraphStyle): Promise<void> {
  * render() so the menu follows both style and theme changes.
  */
 function renderStyleMenu(): void {
-    styleMenu.textContent = '';
     const isDark = isDarkMode();
-    for (const style of STYLES) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (style.id === getActiveStyleId()) button.classList.add('active');
-        const swatches = document.createElement('span');
-        swatches.className = 'style-swatches';
-        const palette = isDark ? style.curves.palette.dark : style.curves.palette.light;
-        for (const color of palette.slice(0, 4)) {
-            const swatch = document.createElement('span');
-            swatch.className = 'style-swatch';
-            swatch.style.background = color;
-            swatches.append(swatch);
-        }
-        const name = document.createElement('span');
-        name.textContent = style.name;
-        button.append(swatches, name);
-        button.addEventListener('click', () => {
-            const applied = setActiveStyle(style.id);
-            setStyleMenuOpen(false);
+    renderMenuEntries(
+        styleMenu,
+        STYLES.map((style) => ({
+            id: style.id,
+            name: style.name,
+            swatches: (isDark ? style.curves.palette.dark : style.curves.palette.light).slice(0, 4),
+        })),
+        getActiveStyleId(),
+        (id) => {
+            const applied = setActiveStyle(id);
+            styleDropdown.setOpen(false);
             render();
             void repaintWithFonts(applied);
-        });
-        styleMenu.append(button);
-    }
+        }
+    );
     styleButton.textContent = `Style: ${getActiveStyle().name} ▾`;
 }
 
-styleButton.addEventListener('click', () => {
-    // Open when hidden, close when visible (hidden === open-state inverted).
-    // `Boolean(…)`: TS 6 widened `HTMLElement.hidden` to `boolean | "until-found"`; any truthy
-    // hidden state (including "until-found") means "not visible yet", so the menu should open.
-    setStyleMenuOpen(Boolean(styleMenu.hidden));
-});
-
 // --- Share menu --------------------------------------------------------------
 
-function setShareMenuOpen(isOpen: boolean): void {
-    shareMenu.hidden = !isOpen;
-    shareButton.setAttribute('aria-expanded', String(isOpen));
-}
-
-shareButton.addEventListener('click', () => {
-    // Open when hidden, close when visible (hidden === open-state inverted).
-    // `Boolean(…)` for the same TS 6 `HTMLElement.hidden` widening as the style menu above.
-    setShareMenuOpen(Boolean(shareMenu.hidden));
+const shareDropdown = createDropdownMenu({
+    button: shareButton,
+    menu: shareMenu,
+    wrapperSelector: '.share-wrap',
 });
 
-document.addEventListener('pointerdown', (event) => {
-    const target = event.target;
-    const isInside = target instanceof Element && target.closest('.share-wrap') !== null;
-    if (!isInside && !shareMenu.hidden) setShareMenuOpen(false);
-    const isInsideStyle = target instanceof Element && target.closest('.style-wrap') !== null;
-    if (!isInsideStyle && !styleMenu.hidden) setStyleMenuOpen(false);
-});
+dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
 
 async function copyLink(): Promise<void> {
     await syncUrlNow();
@@ -326,7 +305,7 @@ async function copyLink(): Promise<void> {
     } catch {
         flashButton(copyButton, 'Copy failed');
     }
-    setShareMenuOpen(false);
+    shareDropdown.setOpen(false);
 }
 
 copyButton.addEventListener('click', () => {
@@ -467,7 +446,7 @@ function refreshPngPreview(): void {
 
 pngWidthInput.addEventListener('input', updatePngSizeHint);
 mustFind('btn-export-png', HTMLButtonElement).addEventListener('click', () => {
-    setShareMenuOpen(false);
+    shareDropdown.setOpen(false);
     pngPreview.show();
 });
 
@@ -529,7 +508,7 @@ function refreshSvgPreview(): void {
 }
 
 mustFind('btn-export-svg', HTMLButtonElement).addEventListener('click', () => {
-    setShareMenuOpen(false);
+    shareDropdown.setOpen(false);
     svgPreview.show();
 });
 
