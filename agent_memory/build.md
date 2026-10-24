@@ -26,3 +26,16 @@ Index and rules: `model-builders.md`. Site-wide.
 - **`pnpm --filter @repo/fonts build:fonts`** copies the latin woff2 faces from `@fontsource` into
   `packages/fonts/src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` —
   commit both. 19 faces, ~310 KB.
+- **Formatting is a gate.** `prettier` + `.prettierrc` (`tabWidth: 4`, `printWidth: 100`,
+  `proseWrap: always`); `pnpm format` writes, `pnpm format:check` is part of `pnpm verify`. Prettier
+  and `unicorn/number-literal-case` disagree about hex case (unicorn wants uppercase, Prettier
+  lowercases), so the two affected lines carry a justified `eslint-disable` — do not disable the
+  rule globally. `.prettierrc` has the OS "hidden" attribute, so it is listed in `.prettierignore`
+  rather than being rewritten by the format pass.
+- **Dead code is a gate.** `pnpm deadcode` = `knip` with `knip.jsonc`, also part of `pnpm verify`. A
+  red gate is worse than no gate: either delete the export or add a reason-documented suppression to
+  `knip.jsonc`. Two exist and are legitimate — `@fontsource/*` is resolved by path arithmetic in
+  `packages/fonts/scripts/build-font.mjs`, and the root-only catalog entries are invisible to knip
+  because the root package is not one of the workspace globs.
+- **`pnpm verify`** is the whole gate in order: `format:check` → `check-types` → `lint` → `deadcode`
+  → `boundaries` → `build` → `verify-dist`. `pnpm test` is separate (unit + e2e + site).
