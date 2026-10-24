@@ -18,6 +18,7 @@ import {
     createExportDialog,
     createExportSettingsStore,
     createPreviewRefresher,
+    createUrlSync,
     dismissMenusOnOutsidePointer,
     flashButton,
     isStoredBoolean,
@@ -50,7 +51,6 @@ setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
 ensureFontFaces(getActiveStyle().typography.fonts);
 
 const defaultModel = builder.createDefaultModel();
-const URL_SYNC_DELAY_MS = 250;
 const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
@@ -98,7 +98,7 @@ const editor: GraphEditor = createEditor(toolbarElement, canvas, {
         render();
     },
     onLive: () => {
-        syncUrl();
+        urlSync.schedule();
     },
     undo: () => {
         applyHistoryStep(-1);
@@ -128,46 +128,9 @@ function showWarning(message: string): void {
 
 // --- URL sync ----------------------------------------------------------------
 
-/**
- * The debounced hash update's timer, held inside a closure so that no function assigns a
- * module-level `let` (`unicorn/no-top-level-assignment-in-function`).
- */
-const urlSync = (() => {
-    let timer: number | undefined;
-    const cancel = (): void => {
-        if (timer === undefined) {
-            return;
-        }
-
-        globalThis.clearTimeout(timer);
-        timer = undefined;
-    };
-    const schedule = (run: () => void): void => {
-        cancel();
-        timer = globalThis.setTimeout(() => {
-            timer = undefined;
-            run();
-        }, URL_SYNC_DELAY_MS);
-    };
-    return { cancel, schedule };
-})();
-
-/**
-Debounced hash update (used during live drags).
-*/
-function syncUrl(): void {
-    urlSync.schedule(() => {
-        void writeStateToHash(appState.model, getActiveStyleId());
-    });
-}
-
-/**
-Immediate hash update; resolves once the URL carries the current model.
-*/
-async function syncUrlNow(): Promise<void> {
-    urlSync.cancel();
-    await writeStateToHash(appState.model, getActiveStyleId());
-}
+const urlSync = createUrlSync({
+    write: () => writeStateToHash(appState.model, getActiveStyleId()),
+});
 
 function render(): void {
     warningBanner.hidden = appState.warningMessage === '';
@@ -175,7 +138,7 @@ function render(): void {
     updateThemeButton();
     renderStyleMenu();
     editor.render();
-    syncUrl();
+    urlSync.schedule();
 }
 
 function updateThemeButton(): void {
@@ -298,7 +261,7 @@ const shareDropdown = createDropdownMenu({
 dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
 
 async function copyLink(): Promise<void> {
-    await syncUrlNow();
+    await urlSync.flush();
     try {
         await navigator.clipboard.writeText(globalThis.location.href);
         flashButton(copyButton, 'Copied!');

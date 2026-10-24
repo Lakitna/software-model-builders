@@ -18,6 +18,7 @@ import {
     createExportDialog,
     createExportSettingsStore,
     createPreviewRefresher,
+    createUrlSync,
     dismissMenusOnOutsidePointer,
     flashButton,
     mustFind,
@@ -45,7 +46,6 @@ import { readHash, writeStateToHash } from './url-state';
 initTheme();
 
 const defaultModel = builder.createDefaultModel();
-const URL_SYNC_DELAY_MS = 250;
 const INVALID_HASH_MESSAGE =
     'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.';
 
@@ -102,7 +102,7 @@ const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
         render();
     },
     onLive: () => {
-        syncUrl();
+        urlSync.schedule();
     },
     undo,
     redo,
@@ -110,46 +110,11 @@ const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
     canRedo: () => history.canRedo(),
 });
 
-/**
- * The debounced hash update's timer, held inside a closure so that no function assigns a
- * module-level `let` (`unicorn/no-top-level-assignment-in-function`).
- */
-const urlSync = (() => {
-    let timer: number | undefined;
-    const cancel = (): void => {
-        if (timer === undefined) {
-            return;
-        }
+// --- URL sync ----------------------------------------------------------------
 
-        globalThis.clearTimeout(timer);
-        timer = undefined;
-    };
-    const schedule = (run: () => void): void => {
-        cancel();
-        timer = globalThis.setTimeout(() => {
-            timer = undefined;
-            run();
-        }, URL_SYNC_DELAY_MS);
-    };
-    return { cancel, schedule };
-})();
-
-/**
-Debounced hash update (used during live drags).
-*/
-function syncUrl(): void {
-    urlSync.schedule(() => {
-        void writeStateToHash(runtimeState.model, getActiveStyleId());
-    });
-}
-
-/**
-Immediate hash update; resolves once the URL carries the current model.
-*/
-async function syncUrlNow(): Promise<void> {
-    urlSync.cancel();
-    await writeStateToHash(runtimeState.model, getActiveStyleId());
-}
+const urlSync = createUrlSync({
+    write: () => writeStateToHash(runtimeState.model, getActiveStyleId()),
+});
 
 function render(): void {
     warningBanner.hidden = runtimeState.warningMessage === '';
@@ -158,7 +123,7 @@ function render(): void {
     updateThemeButton();
     renderStyleMenu();
     editor.render();
-    syncUrl();
+    urlSync.schedule();
 }
 
 function updateThemeButton(): void {
@@ -235,7 +200,7 @@ async function loadFromHash(): Promise<void> {
 }
 
 async function copyLink(): Promise<void> {
-    await syncUrlNow();
+    await urlSync.flush();
     try {
         await navigator.clipboard.writeText(globalThis.location.href);
         flashButton(copyButton, 'Copied!');

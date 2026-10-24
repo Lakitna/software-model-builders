@@ -12,6 +12,9 @@ export {
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
+export { createUrlSync } from './url-sync';
+export type { UrlSync } from './url-sync';
+
 export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } from './chrome';
 export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';
 
