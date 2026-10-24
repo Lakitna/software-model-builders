@@ -60,14 +60,14 @@ the fix can flip it green.
 
 - Target `https://tools.lakitna.nl`, served at the **domain root**. The artifact has no
   root-absolute URLs (checked in `dist/`), so any base works; `pnpm verify-dist` keeps it that way.
-- **Deploy is manual and owner-run.** Runbook: `deploy/README.md`. The only server requirements are
-  (a) builders must be served with the trailing slash — the pages use relative asset URLs, and the
-  slashless form 404s on the dev server too — and (b) `fonts/*.woff2` immutable, everything else
-  revalidated (bundle names are stable across deploys). No nginx config is shipped: KISS, owner's
-  call.
-- **Old URLs: GitHub Pages cannot redirect server-side.** `deploy/legacy-redirect/index.html` is the
-  forwarding page to publish as `index.html` in each old repo (set `REDIRECT_TO`), and Pages must
-  stay enabled on the archived repo. It forwards client-side so the `#p=`/`#s=` fragment survives.
+- **Deploy is manual and owner-run.** Notes live in `README.md` → "Deploying". The only host
+  requirements are (a) builders must be served with the trailing slash — the pages use relative
+  asset URLs, and the slashless form 404s on the dev server too — and (b) `fonts/*.woff2`
+  immutable, everything else revalidated (bundle names are stable across deploys). No nginx config
+  and no deploy directory ship with the repo: both were removed at the owner's request (KISS).
+- **Old URLs are handled in the old repositories, not here.** Static hosting cannot redirect
+  server-side, so each old repo has to keep serving its own forwarding page (and keep Pages
+  enabled). Nothing about that belongs in this repo.
 - Both builders' "View source" links now point at `github.com/Lakitna/Model-Builders` (they pointed
   at the repos being archived). No test pins the href — only the accessible name.
 - `site/404.html` joined the artifact (`dist/404.html`); `serve.mjs` serves it for unknown paths so

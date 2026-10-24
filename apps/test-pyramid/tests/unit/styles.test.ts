@@ -12,15 +12,7 @@ import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES } from '../../src/st
 import type { PyramidStyle } from '../../src/styles/types';
 import { contrastRatio } from '../../src/styles/validate';
 
-const EXPECTED_IDS = [
-    'classic',
-    'draftsman',
-    'contrast',
-    'toon',
-    'de-stijl',
-    'unicorn',
-    'bartosz',
-];
+const EXPECTED_IDS = ['classic', 'draftsman', 'contrast', 'toon', 'de-stijl', 'unicorn', 'bartosz'];
 
 const ROLE_NAMES = ['title', 'label', 'notes', 'descriptor', 'attribution'] as const;
 

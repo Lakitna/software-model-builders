@@ -17,9 +17,7 @@ const builder: Builder<Model> = {
     createDefaultModel: () => ({ version: 1, title: 'New' }),
     cloneModel: (model) => ({ ...model }),
     parseModel: (raw) =>
-        typeof raw === 'object' && raw !== null && 'title' in raw
-            ? (raw as Model)
-            : undefined,
+        typeof raw === 'object' && raw !== null && 'title' in raw ? (raw as Model) : undefined,
     encodeModel: (model) => btoa(JSON.stringify(model)),
     decodeModel: (encoded) => JSON.parse(atob(encoded)) as Model,
     render: () => ({ svg: undefined as unknown as SVGSVGElement, width: 1, height: 1 }),
