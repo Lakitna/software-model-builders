@@ -52,7 +52,7 @@ export interface GotoOptions {
 /**
 Install localStorage values before any page script runs.
 */
-export async function seedStorage(page: Page, storage: Record<string, string>): Promise<void> {
+async function seedStorage(page: Page, storage: Record<string, string>): Promise<void> {
     await page.addInitScript((entries: Record<string, string>) => {
         for (const [key, value] of Object.entries(entries)) {
             localStorage.setItem(key, value);
@@ -164,7 +164,7 @@ export async function waitForHashChange(page: Page, previous: string): Promise<s
 /**
 Read a numeric SVG attribute off an element.
 */
-export async function numberAttribute(page: Page, selector: string, name: string): Promise<number> {
+async function numberAttribute(page: Page, selector: string, name: string): Promise<number> {
     const raw = await page.locator(selector).first().getAttribute(name);
     if (raw === null) throw new Error(`${selector} has no attribute ${name}`);
     const value = Number(raw);
@@ -280,7 +280,7 @@ function assertInsideViewport(page: Page, point: { x: number; y: number }, what:
 /**
 Raw pointer drag over the graph, in viewport pixels.
 */
-export async function mouseDrag(
+async function mouseDrag(
     page: Page,
     start: { x: number; y: number },
     delta: { x: number; y: number }
@@ -396,7 +396,7 @@ export async function mouseClick(
  * inside the fill of any curve drawn after it — clicking a bounding-box centre therefore selects a
  * neighbour, or nothing. A curve's peak is the one place it is reliably on top.
  */
-export async function curvePeakPoint(page: Page, index: number): Promise<{ x: number; y: number }> {
+async function curvePeakPoint(page: Page, index: number): Promise<{ x: number; y: number }> {
     const point = await page.evaluate((curveIndex) => {
         const path = document.querySelector<SVGPathElement>(
             `#graph-container g.curves > g[data-curve-index="${CSS.escape(String(curveIndex))}"] .curve-line`

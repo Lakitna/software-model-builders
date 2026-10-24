@@ -70,10 +70,7 @@ const CHROME_VARS = [
  * Optional tokens a style omits (like --accent-ink) are removed, falling back to the
  * stylesheet default.
  */
-export function applyChromeVariables(
-    style: PyramidStyle = getActiveStyle(),
-    isDark = isDarkMode()
-): void {
+function applyChromeVariables(style: PyramidStyle = getActiveStyle(), isDark = isDarkMode()): void {
     const tokens = isDark ? style.chrome.dark : style.chrome.light;
     for (const name of CHROME_VARS) {
         const value = tokens[name];

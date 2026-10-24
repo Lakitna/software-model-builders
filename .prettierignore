@@ -9,7 +9,6 @@ node_modules/.cache/
 
 .baseline/
 pnpm-lock.yaml
-CHANGELOG.md
 
 # Tool configs format themselves.
 .prettierrc

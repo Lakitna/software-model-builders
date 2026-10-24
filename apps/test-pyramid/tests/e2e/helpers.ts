@@ -160,7 +160,7 @@ export async function gotoApp(page: Page, options: GotoOptions = {}): Promise<vo
     await waitForGraph(page);
 }
 
-export async function waitForGraph(page: Page): Promise<void> {
+async function waitForGraph(page: Page): Promise<void> {
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     await expect(page.locator('#pyramid-container svg')).toBeVisible();
     await expect(page.locator('#pyramid-container path.layer-fill').first()).toBeAttached();
@@ -242,7 +242,7 @@ Click a layer body with real input (see fact 3 in the header).
 The point is a quarter of the way down the layer: centred horizontally but above the label chip,
 so the click selects the layer instead of opening the inline text editor.
 */
-export async function clickLayer(page: Page, index: number): Promise<void> {
+async function clickLayer(page: Page, index: number): Promise<void> {
     const box = await visibleBox(layerBody(page, index), `Layer ${String(index)}`);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.25);
 }

@@ -978,4 +978,4 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
 
 // Serialization is shared (`@repo/svg`); re-exported so `./render` stays the one import site
 // for everything the export module needs from the renderer.
-export { serializeSvg, type SerializeOptions } from '@repo/svg';
+export { serializeSvg } from '@repo/svg';

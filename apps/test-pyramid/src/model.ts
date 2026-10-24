@@ -305,7 +305,7 @@ export function clampWidth(value: number): number {
  * Create a layer for position `index`, cycling through the palette so its color does not
  * duplicate the colors of the layers it will end up next to.
  */
-export function newLayer(model: PyramidModel, index: number): GeneratorLayer {
+function newLayer(model: PyramidModel, index: number): GeneratorLayer {
     const above = model.layers[index - 1]?.color;
     const below = model.layers[index]?.color;
     let color = PALETTE[index % PALETTE.length];

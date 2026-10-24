@@ -39,5 +39,3 @@ Resolve a style by id, falling back to classic for unknown/absent ids (forward-c
 export function getStyle(id: string | null | undefined): PyramidStyle {
     return registry.getStyle(id);
 }
-
-export { classicStyle } from './classic';

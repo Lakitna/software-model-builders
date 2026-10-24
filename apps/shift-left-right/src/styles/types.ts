@@ -18,27 +18,9 @@
  * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
  * re-exported so `./types` remains the one import site for style data.
  */
-import type {
-    BaseStyle,
-    BaseTypography,
-    MultilineTypographyRole,
-    TypographyRole,
-} from '@repo/styles';
+import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
 
-export type {
-    ChromeTokens,
-    FrameMode,
-    LabelMode,
-    MultilineTypographyRole,
-    PatternDefinition,
-    PatternName,
-    StyleFills,
-    StyleGradient,
-    StyleJitter,
-    StyleLabelTreatment,
-    StyleSparkles,
-    TypographyRole,
-} from '@repo/styles';
+export type { PatternName, StyleGradient, StyleJitter } from '@repo/styles';
 
 export type StyleRole =
     | 'title'
@@ -54,7 +36,7 @@ export type StyleRole =
 /**
 The graph's role map: which roles exist and which of them stack lines.
 */
-export interface GraphRoles {
+interface GraphRoles {
     title: TypographyRole;
     axisTitle: TypographyRole;
     phaseLabel: TypographyRole;
@@ -69,7 +51,6 @@ export interface GraphRoles {
 /**
 The graph's typography: the shared shape over its own role map.
 */
-export type StyleTypography = BaseTypography<GraphRoles>;
 
 export interface CanvasPalette {
     background: string;
@@ -125,7 +106,7 @@ export interface CanvasPalette {
     hint: string;
 }
 
-export interface StyleStroke {
+interface StyleStroke {
     /**
      * Width of the ink line drawn along each curve's top edge (0 = the line follows the
      * effective fill color at `curveStrokeWidth` instead).
@@ -136,7 +117,7 @@ export interface StyleStroke {
 /**
  * Plot + legend geometry. Shared by all styles; per-style tweaks happen inside the values.
  */
-export interface Layout {
+interface Layout {
     plotWidth: number;
     plotHeight: number;
     margin: { top: number; right: number; bottom: number; left: number };

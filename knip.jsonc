@@ -1,0 +1,16 @@
+{
+    "$schema": "https://raw.githubusercontent.com/webpro-nl/knip/main/packages/knip/schema.json",
+    // packages/fonts resolves these packages by path arithmetic inside
+    // scripts/build-font.mjs, so there is no static import for knip to follow.
+    "ignoreDependencies": [
+        "@fontsource/*"
+    ],
+    // pnpm resolves `catalog:` for the root package.json, but the root is not one of the
+    // workspace globs (`apps/*`, `packages/*`), so knip sees the catalog entries that only
+    // the root consumes as unreferenced.
+    "ignoreIssues": {
+        "pnpm-workspace.yaml": [
+            "catalog"
+        ],
+    },
+}

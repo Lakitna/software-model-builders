@@ -17,34 +17,16 @@
  * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
  * re-exported so `./types` remains the one import site for style data.
  */
-import type {
-    BaseStyle,
-    BaseTypography,
-    MultilineTypographyRole,
-    TypographyRole,
-} from '@repo/styles';
+import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
 
-export type {
-    ChromeTokens,
-    FrameMode,
-    LabelMode,
-    MultilineTypographyRole,
-    PatternDefinition,
-    PatternName,
-    StyleFills,
-    StyleGradient,
-    StyleJitter,
-    StyleLabelTreatment,
-    StyleSparkles,
-    TypographyRole,
-} from '@repo/styles';
+export type { PatternName } from '@repo/styles';
 
 export type StyleRole = 'title' | 'label' | 'notes' | 'descriptor' | 'attribution';
 
 /**
 The pyramid's role map: which roles exist and which of them stack lines.
 */
-export interface PyramidRoles {
+interface PyramidRoles {
     title: TypographyRole;
     label: TypographyRole;
     notes: MultilineTypographyRole;
@@ -55,9 +37,8 @@ export interface PyramidRoles {
 /**
 The pyramid's typography: the shared shape over its own role map.
 */
-export type StyleTypography = BaseTypography<PyramidRoles>;
 
-export interface CanvasPalette {
+interface CanvasPalette {
     background: string;
     separator: string;
     notes: string;
@@ -72,7 +53,7 @@ export interface CanvasPalette {
     ink: string;
 }
 
-export interface StyleStroke {
+interface StyleStroke {
     /**
     Outline drawn around every layer in `ink` (0 = none; separators then apply).
     */
@@ -80,7 +61,7 @@ export interface StyleStroke {
     separatorWidth: number;
 }
 
-export interface StyleLayout {
+interface StyleLayout {
     /**
     Pixels per relative width unit (widths range 0..100) at the reference size.
     */

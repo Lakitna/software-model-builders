@@ -60,7 +60,7 @@ export interface RenderOptions {
     includeLegend?: boolean;
 }
 
-export interface LegendRow {
+interface LegendRow {
     top: number;
     height: number;
     label: string;
@@ -95,7 +95,7 @@ export function calloutAnchor(
 /**
 A laid-out event callout: its gate x and the wrapped label/note lines drawn above the plot.
 */
-export interface EventCallout {
+interface EventCallout {
     /**
     Model x (0..100) of the event, for the gate line.
     */
@@ -190,7 +190,7 @@ function hashNumbers(nums: number[]): number {
 
 // --- Fills --------------------------------------------------------------------
 
-export interface CurvePattern {
+interface CurvePattern {
     name: PatternName;
     color: string;
 }
@@ -200,7 +200,7 @@ export interface CurvePattern {
  * pattern-filled. Color: the style pattern's pencil color, falling back to ink. A curve
  * with a custom picked color is always solid — the hatch cycle skips it.
  */
-export function effectiveCurvePattern(
+function effectiveCurvePattern(
     style: GraphStyle,
     curve: Curve,
     index: number,
@@ -217,7 +217,7 @@ export function effectiveCurvePattern(
 /**
 The gradient this curve shows, or undefined when it is not a gradient fill.
 */
-export function effectiveCurveGradient(
+function effectiveCurveGradient(
     style: GraphStyle,
     curve: Curve,
     index: number
@@ -236,7 +236,7 @@ export function effectiveCurveGradient(
  * `url(#graph-pat-{i})`, `url(#graph-grad-{i})`, or 'none' (a colorless paper curve).
  * Exported so the editor can update fills surgically without a re-render.
  */
-export function effectiveCurveFill(
+function effectiveCurveFill(
     style: GraphStyle,
     curve: Curve,
     index: number,

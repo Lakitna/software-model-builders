@@ -124,11 +124,11 @@ export const MIN_POINTS = 2;
 export const MAX_POINTS = 40;
 export const MIN_PHASES = 1;
 export const MAX_PHASES = 12;
-export const MIN_EVENTS = 0;
+const MIN_EVENTS = 0;
 export const MAX_EVENTS = 12;
 
-export const MIN_COORD = 0;
-export const MAX_COORD = 100;
+const MIN_COORD = 0;
+const MAX_COORD = 100;
 
 export const MIN_OPACITY = 0.05;
 export const MAX_OPACITY = 1;
