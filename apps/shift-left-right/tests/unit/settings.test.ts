@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PNG_DEFAULT_WIDTH, PNG_MAX_WIDTH, PNG_MIN_WIDTH, clampPngWidth } from '../../src/settings';
+import { PNG_DEFAULT_WIDTH, PNG_MAX_WIDTH, PNG_MIN_WIDTH, clampPngWidth } from '@repo/ui';
 
 describe('REQ-12 PNG width validation', () => {
     it('clampPngWidth keeps a value already inside the range', () => {

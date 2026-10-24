@@ -12,11 +12,11 @@ export interface SvgExportOptions {
     /**
     Render with the dark palette — independent of the app's current theme.
     */
-    isDark: boolean;
+    dark: boolean;
     /**
     Omit the paper background so the SVG sheet stays transparent.
     */
-    isTransparent: boolean;
+    transparent: boolean;
 }
 
 /**
@@ -27,15 +27,15 @@ export interface SvgExportOptions {
  */
 export async function buildSvgString(
     model: PyramidModel,
-    options: { isDark: boolean; isTransparent: boolean }
+    options: { dark: boolean; transparent: boolean }
 ): Promise<string> {
     const style = getActiveStyle();
     return serializeSvg(
         renderPyramidSvg(model, {
             style,
-            dark: options.isDark,
+            dark: options.dark,
             attribution: true,
-            transparentBackground: options.isTransparent,
+            transparentBackground: options.transparent,
         }),
         { embedFontCss: await embeddedFontFaceCss(style.typography.fonts) }
     );
@@ -60,7 +60,7 @@ export interface PngExportOptions {
     /**
     Render with the dark palette — independent of the app's current theme.
     */
-    isDark: boolean;
+    dark: boolean;
     /**
     Rasterization pixel ratio. 2 gives retina quality.
     */
@@ -68,7 +68,7 @@ export interface PngExportOptions {
     /**
     Omit the paper background so the PNG keeps its alpha channel.
     */
-    isTransparent: boolean;
+    transparent: boolean;
 }
 
 async function buildPngSheet(
@@ -97,12 +97,12 @@ async function buildPngSheet(
  * untainted — the embedded fonts travel as data URIs inside that same URL.
  */
 export async function exportPng(model: PyramidModel, options: PngExportOptions): Promise<void> {
-    const sheet = await buildPngSheet(model, options.isDark, options.isTransparent);
+    const sheet = await buildPngSheet(model, options.dark, options.transparent);
     const blob = await rasterizeSheet(sheet, {
         scale: options.scale,
-        backgroundFill: options.isTransparent
+        backgroundFill: options.transparent
             ? undefined
-            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
                   .background,
         subject: 'pyramid',
     });
@@ -114,13 +114,13 @@ Sheet size in pixels at scale 1 — lets the modal convert a width into a scale.
 */
 export function measurePngSheet(
     model: PyramidModel,
-    options: { isDark: boolean; isTransparent: boolean }
+    options: { dark: boolean; transparent: boolean }
 ): { width: number; height: number } {
     const svg = renderPyramidSvg(model, {
         style: getActiveStyle(),
-        dark: options.isDark,
+        dark: options.dark,
         attribution: true,
-        transparentBackground: options.isTransparent,
+        transparentBackground: options.transparent,
     });
     const viewBox = svg.viewBox.baseVal;
     return { width: viewBox.width, height: viewBox.height };
@@ -132,16 +132,16 @@ export function measurePngSheet(
  */
 export async function renderPngPreview(
     model: PyramidModel,
-    options: { isDark: boolean; isTransparent: boolean },
+    options: { dark: boolean; transparent: boolean },
     maxWidth = 320
 ): Promise<Blob> {
-    const sheet = await buildPngSheet(model, options.isDark, options.isTransparent);
+    const sheet = await buildPngSheet(model, options.dark, options.transparent);
     const scale = Math.min(1, maxWidth / sheet.width);
     return rasterizeSheet(sheet, {
         scale,
-        backgroundFill: options.isTransparent
+        backgroundFill: options.transparent
             ? undefined
-            : (options.isDark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
+            : (options.dark ? getActiveStyle().canvas.dark : getActiveStyle().canvas.light)
                   .background,
         subject: 'pyramid',
     });

@@ -59,18 +59,47 @@ export function themeOr(stored: unknown, fallback: 'light' | 'dark'): 'light' | 
 }
 
 /**
-A localStorage-backed settings object, validated field-by-field against fresh defaults.
+Validate the fields every export dialog persists — file name, transparency, color mode. A builder
+with extras spreads this into its own validator.
+*/
+export function validateExportSettings(
+    stored: Record<string, unknown>,
+    fallback: ExportSettingsBase
+): Partial<ExportSettingsBase> {
+    return {
+        filename: textOr(stored.filename, fallback.filename),
+        transparent: isStoredBoolean(stored.transparent)
+            ? stored.transparent
+            : fallback.transparent,
+        theme: themeOr(stored.theme, fallback.theme),
+    };
+}
+
+/**
+A stored PNG width: whole pixels inside the dialog's range, otherwise the caller's default.
+*/
+export function pngWidthOr(stored: unknown, fallback: number): number {
+    return typeof stored === 'number' && stored >= PNG_MIN_WIDTH && stored <= PNG_MAX_WIDTH
+        ? clampPngWidth(stored)
+        : fallback;
+}
+
+/**
+A localStorage-backed settings object, validated field-by-field against fresh defaults. `key` scopes
+the entry, `defaults` supplies today's values (including the current color mode) and `validate`
+rejects stored junk one field at a time.
 */
 export interface SettingsStore<T> {
     read(): T;
     write(settings: T): void;
 }
 
-export function createStore<T extends ExportSettingsBase>(
-    key: string,
-    defaults: () => T,
-    validate: (stored: Record<string, unknown>, fallback: T) => Partial<T>
-): SettingsStore<T> {
+export function createExportSettingsStore<T extends ExportSettingsBase>(options: {
+    key: string;
+    defaults: () => T;
+    validate: (stored: Record<string, unknown>, fallback: T) => Partial<T>;
+}): SettingsStore<T> {
+    const { key, defaults, validate } = options;
     return {
         read(): T {
             const fallback = defaults();

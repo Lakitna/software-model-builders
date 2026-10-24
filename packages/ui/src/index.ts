@@ -14,13 +14,15 @@ export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
 export {
     clampPngWidth,
-    createStore,
+    createExportSettingsStore,
     isStoredBoolean,
     PNG_DEFAULT_WIDTH,
     PNG_MAX_WIDTH,
     PNG_MIN_WIDTH,
+    pngWidthOr,
     textOr,
     themeOr,
+    validateExportSettings,
 } from './settings';
 export type { ExportSettingsBase, SettingsStore } from './settings';
 

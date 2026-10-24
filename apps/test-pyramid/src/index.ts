@@ -13,17 +13,17 @@ import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
 import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
 import {
     clampPngWidth,
-    closeOnBackdrop,
-    createStore,
+    collectDialogElements,
+    createExportDialog,
+    createExportSettingsStore,
+    createPreviewRefresher,
     flashButton,
     mustFind,
-    normalizeFilename,
     PNG_DEFAULT_WIDTH,
-    PNG_MAX_WIDTH,
-    PNG_MIN_WIDTH,
+    pngWidthOr,
     SnapshotHistory,
-    textOr,
-    themeOr,
+    validateExportSettings,
+    type ExportSettingsBase,
 } from '@repo/ui';
 import { createEditor, type PyramidEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
@@ -57,26 +57,15 @@ const shareMenu = mustFind('share-menu', HTMLElement);
 const themeButton = mustFind('btn-theme', HTMLButtonElement);
 const styleButton = mustFind('btn-style', HTMLButtonElement);
 const styleMenu = mustFind('style-menu', HTMLElement);
-const pngDialog = mustFind('png-dialog', HTMLDialogElement);
-const pngFilenameInput = mustFind('png-filename', HTMLInputElement);
-const pngThemeLightRadio = mustFind('png-theme-light', HTMLInputElement);
-const pngThemeDarkRadio = mustFind('png-theme-dark', HTMLInputElement);
+
+// The dialogs' own controls (file name, color mode, transparency, preview image, buttons) are
+// looked up by the shared kit; only what this app adds to them lives here.
+const pngDialog = collectDialogElements('png');
+const svgDialog = collectDialogElements('svg');
 const pngWidthInput = mustFind('png-width', HTMLInputElement);
 const pngSizeHint = mustFind('png-size-hint', HTMLElement);
-const pngPreviewImg = mustFind('png-preview-img', HTMLImageElement);
 const pngPreviewStrip = mustFind('png-preview', HTMLElement);
-const pngTransparentInput = mustFind('png-transparent', HTMLInputElement);
-const pngCancelButton = mustFind('png-cancel', HTMLButtonElement);
-const pngDownloadButton = mustFind('png-download', HTMLButtonElement);
-const svgDialog = mustFind('svg-dialog', HTMLDialogElement);
-const svgFilenameInput = mustFind('svg-filename', HTMLInputElement);
-const svgThemeLightRadio = mustFind('svg-theme-light', HTMLInputElement);
-const svgThemeDarkRadio = mustFind('svg-theme-dark', HTMLInputElement);
-const svgTransparentInput = mustFind('svg-transparent', HTMLInputElement);
-const svgPreviewImg = mustFind('svg-preview-img', HTMLImageElement);
 const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
-const svgCancelButton = mustFind('svg-cancel', HTMLButtonElement);
-const svgDownloadButton = mustFind('svg-download', HTMLButtonElement);
 
 const runtimeState = {
     model: cloneModel(DEFAULT_MODEL.data),
@@ -84,9 +73,6 @@ const runtimeState = {
     hashStyleId: undefined as string | undefined,
     warningMessage: '',
     urlTimer: undefined as number | undefined,
-    pngPreviewTimer: undefined as number | undefined,
-    pngPreviewToken: 0,
-    svgPreviewToken: 0,
 };
 
 // --- Undo/redo history -----------------------------------------------------
@@ -278,56 +264,52 @@ copyButton.addEventListener('click', () => {
     });
 });
 
-// --- PNG export dialog ------------------------------------------------------
-
-// Settings persist in localStorage (filename, color mode, transparency, width) so the dialog
-// opens exactly as the user left it, even across reloads. The store plumbing and PNG bounds are
-// shared (`@repo/ui`); the key is site-wide, so the choice survives a reload.
+// --- Export dialogs ---------------------------------------------------------
+// The store, the dialog plumbing and the preview refresher are shared (`@repo/ui`). This app adds
+// two things of its own: the PNG width field, and a preview-height reservation that keeps the
+// dialog from growing under the pointer while the first preview renders.
+//
+// Settings persist in localStorage (filename, color mode, transparency, width) so the dialog opens
+// exactly as the user left it, even across reloads. The keys are site-wide, so a choice survives a
+// reload.
 const PNG_SETTINGS_KEY = 'model-builders:png-export';
+const SVG_SETTINGS_KEY = 'model-builders:svg-export';
 
-interface PngSettings {
-    filename: string;
+interface PngSettings extends ExportSettingsBase {
     width: number;
-    transparent: boolean;
-    theme: 'light' | 'dark';
 }
 
-function defaultPngSettings(): PngSettings {
-    return {
+const pngStore = createExportSettingsStore<PngSettings>({
+    key: PNG_SETTINGS_KEY,
+    defaults: () => ({
         filename: 'test-pyramid.png',
         width: PNG_DEFAULT_WIDTH,
         transparent: false,
         theme: isDarkMode() ? 'dark' : 'light',
-    };
-}
+    }),
+    validate: (stored, fallback) => ({
+        ...validateExportSettings(stored, fallback),
+        width: pngWidthOr(stored.width, fallback.width),
+    }),
+});
 
-function validatePngSettings(
-    stored: Record<string, unknown>,
-    fallback: PngSettings
-): Partial<PngSettings> {
-    const width = stored.width;
-    return {
-        filename: textOr(stored.filename, fallback.filename),
-        width:
-            typeof width === 'number' && width >= PNG_MIN_WIDTH && width <= PNG_MAX_WIDTH
-                ? clampPngWidth(width)
-                : fallback.width,
-        transparent: stored.transparent === true,
-        theme: themeOr(stored.theme, fallback.theme),
-    };
-}
-
-const pngStore = createStore(PNG_SETTINGS_KEY, defaultPngSettings, validatePngSettings);
-
-const pngState = { settings: pngStore.read() };
+const svgStore = createExportSettingsStore<ExportSettingsBase>({
+    key: SVG_SETTINGS_KEY,
+    defaults: () => ({
+        filename: 'test-pyramid.svg',
+        transparent: false,
+        theme: isDarkMode() ? 'dark' : 'light',
+    }),
+    validate: validateExportSettings,
+});
 
 /**
 Sheet size at scale 1 for the dialog's current color mode and transparency.
 */
 function currentPngSheet(): { width: number; height: number } {
     return measurePngSheet(runtimeState.model, {
-        isDark: pngThemeDarkRadio.checked,
-        isTransparent: pngTransparentInput.checked,
+        dark: pngDialog.themeDarkRadio.checked,
+        transparent: pngDialog.transparentInput.checked,
     });
 }
 
@@ -386,111 +368,18 @@ function updatePngSizeHint(): void {
     pngSizeHint.textContent = `Exports at about ${String(width)} × ${String(height)} px`;
 }
 
+// --- PNG export dialog --------------------------------------------------------
+
 /**
-Release a preview's blob URL and reset the image, so a closed dialog holds no preview bytes.
+Run the PNG export, turning a failure into the warning banner instead of a rejected promise.
 */
-function clearPreview(img: HTMLImageElement): void {
-    if (img.dataset.url !== undefined) {
-        URL.revokeObjectURL(img.dataset.url);
-        delete img.dataset.url;
-    }
-    img.removeAttribute('src');
-    img.hidden = true;
-}
-
-// --- Live preview -------------------------------------------------------------
-
-function schedulePngPreview(): void {
-    globalThis.clearTimeout(runtimeState.pngPreviewTimer);
-    runtimeState.pngPreviewTimer = globalThis.setTimeout(() => void updatePngPreview(), 150);
-}
-
-async function updatePngPreview(): Promise<void> {
-    const token = ++runtimeState.pngPreviewToken;
-    const isDark = pngThemeDarkRadio.checked;
-    const isTransparent = pngTransparentInput.checked;
-    try {
-        const blob = await renderPngPreview(runtimeState.model, { isDark, isTransparent });
-        if (token !== runtimeState.pngPreviewToken || !pngDialog.open) {
-            return;
-        }
-        const url = URL.createObjectURL(blob);
-        if (pngPreviewImg.dataset.url !== undefined) {
-            URL.revokeObjectURL(pngPreviewImg.dataset.url);
-        }
-        pngPreviewImg.dataset.url = url;
-        pngPreviewImg.src = url;
-        pngPreviewImg.hidden = false;
-    } catch {
-        if (token === runtimeState.pngPreviewToken) {
-            pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
-        }
-    }
-}
-
-// --- Dialog wiring --------------------------------------------------------------
-
-function applyPngSettingsToUi(): void {
-    pngFilenameInput.value = pngState.settings.filename;
-    pngWidthInput.value = String(pngState.settings.width);
-    pngTransparentInput.checked = pngState.settings.transparent;
-    (pngState.settings.theme === 'dark' ? pngThemeDarkRadio : pngThemeLightRadio).checked = true;
-}
-
-function openPngDialog(): void {
-    applyPngSettingsToUi();
-    const sheet = currentPngSheet();
-    reservePreviewHeight(pngPreviewStrip, pngPreviewHeight(sheet.width, sheet.height));
-    pngDialog.showModal();
-    pngFilenameInput.focus();
-    pngFilenameInput.select();
-    updatePngSizeHint();
-    schedulePngPreview();
-}
-
-exportPngButton.addEventListener('click', () => {
-    setShareMenuOpen(false);
-    openPngDialog();
-});
-
-pngCancelButton.addEventListener('click', () => {
-    pngDialog.close();
-});
-
-closeOnBackdrop(pngDialog);
-
-// Every way of closing (Cancel, backdrop, Escape, download) releases the preview blob.
-pngDialog.addEventListener('close', () => {
-    clearPreview(pngPreviewImg);
-});
-
-for (const control of [pngTransparentInput, pngThemeLightRadio, pngThemeDarkRadio]) {
-    control.addEventListener('change', () => {
-        schedulePngPreview();
-    });
-}
-
-// A width change only rescales the sheet — the preview image itself is identical,
-// so just the dimension hint is refreshed.
-pngWidthInput.addEventListener('input', updatePngSizeHint);
-
-async function downloadPng(): Promise<void> {
-    const settings: PngSettings = {
-        filename: normalizeFilename(pngFilenameInput.value, 'test-pyramid.png', 'png'),
-        width: clampPngWidth(Number(pngWidthInput.value)),
-        transparent: pngTransparentInput.checked,
-        theme: pngThemeDarkRadio.checked ? 'dark' : 'light',
-    };
-    pngState.settings = settings;
-    pngStore.write(settings);
-    const scale = pngExportScale(settings.width);
-    pngDialog.close();
+async function runPngExport(settings: PngSettings): Promise<void> {
     try {
         await exportPng(runtimeState.model, {
             filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            scale,
-            isTransparent: settings.transparent,
+            dark: settings.theme === 'dark',
+            scale: pngExportScale(settings.width),
+            transparent: settings.transparent,
         });
     } catch (error: unknown) {
         runtimeState.warningMessage = `PNG export failed: ${String(error)}`;
@@ -499,121 +388,74 @@ async function downloadPng(): Promise<void> {
     }
 }
 
-pngDownloadButton.addEventListener('click', () => {
-    void downloadPng();
+const pngPreview = createExportDialog<PngSettings>(pngDialog, {
+    extension: 'png',
+    fallbackFilename: 'test-pyramid.png',
+    loadSettings: () => pngStore.read(),
+    saveSettings: (settings) => {
+        pngStore.write(settings);
+    },
+    readCommon: (current, common) => ({
+        ...current,
+        filename: common.filename,
+        transparent: common.transparent,
+        theme: common.theme,
+        width: clampPngWidth(Number(pngWidthInput.value)),
+    }),
+    applyExtraSettings: (settings) => {
+        pngWidthInput.value = String(settings.width);
+    },
+    onBeforeOpen: () => {
+        const sheet = currentPngSheet();
+        reservePreviewHeight(pngPreviewStrip, pngPreviewHeight(sheet.width, sheet.height));
+    },
+    onOptionsChanged: refreshPngPreview,
+    onDownload: (settings) => {
+        void runPngExport(settings);
+    },
+});
+
+/**
+Debounced rasterized preview; the refresher drops out-of-order and post-close results.
+*/
+const pngRefresher = createPreviewRefresher(
+    pngPreview,
+    () =>
+        renderPngPreview(runtimeState.model, {
+            dark: pngDialog.themeDarkRadio.checked,
+            transparent: pngDialog.transparentInput.checked,
+        }),
+    () => {
+        pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
+    },
+    150
+);
+
+function refreshPngPreview(): void {
+    updatePngSizeHint();
+    pngRefresher.refresh();
+}
+
+// A width change only rescales the sheet — the preview image itself is identical,
+// so just the dimension hint is refreshed.
+pngWidthInput.addEventListener('input', updatePngSizeHint);
+
+exportPngButton.addEventListener('click', () => {
+    setShareMenuOpen(false);
+    pngPreview.show();
 });
 
 // --- SVG export dialog --------------------------------------------------------
 
-const SVG_SETTINGS_KEY = 'model-builders:svg-export';
-
-interface SvgSettings {
-    filename: string;
-    transparent: boolean;
-    theme: 'light' | 'dark';
-}
-
-function defaultSvgSettings(): SvgSettings {
-    return {
-        filename: 'test-pyramid.svg',
-        transparent: false,
-        theme: isDarkMode() ? 'dark' : 'light',
-    };
-}
-
-function validateSvgSettings(
-    stored: Record<string, unknown>,
-    fallback: SvgSettings
-): Partial<SvgSettings> {
-    return {
-        filename: textOr(stored.filename, fallback.filename),
-        transparent: stored.transparent === true,
-        theme: themeOr(stored.theme, fallback.theme),
-    };
-}
-
-const svgStore = createStore(SVG_SETTINGS_KEY, defaultSvgSettings, validateSvgSettings);
-
-const svgState = { settings: svgStore.read() };
-
-// SVG is vector output: no rasterization step, so the preview is the exact export
-// bytes wrapped in a blob URL. Font bytes are fetched on demand, so the rebuild is
-// async; a token guard drops results from settings changes that were superseded.
-async function updateSvgPreview(): Promise<void> {
-    const token = ++runtimeState.svgPreviewToken;
-    try {
-        const svgString = await buildSvgString(runtimeState.model, {
-            isDark: svgThemeDarkRadio.checked,
-            isTransparent: svgTransparentInput.checked,
-        });
-        if (token !== runtimeState.svgPreviewToken || !svgDialog.open) {
-            return; // a newer change (or a closed dialog) won
-        }
-        const url = URL.createObjectURL(
-            new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' })
-        );
-        if (svgPreviewImg.dataset.url !== undefined) {
-            URL.revokeObjectURL(svgPreviewImg.dataset.url);
-        }
-        svgPreviewImg.dataset.url = url;
-        svgPreviewImg.src = url;
-        svgPreviewImg.hidden = false;
-    } catch {
-        if (token === runtimeState.svgPreviewToken) {
-            svgPreviewImg.hidden = true;
-        }
-    }
-}
-
-function openSvgDialog(): void {
-    svgFilenameInput.value = svgState.settings.filename;
-    svgTransparentInput.checked = svgState.settings.transparent;
-    (svgState.settings.theme === 'dark' ? svgThemeDarkRadio : svgThemeLightRadio).checked = true;
-    // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
-    const sheet = measurePngSheet(runtimeState.model, {
-        isDark: svgThemeDarkRadio.checked,
-        isTransparent: svgTransparentInput.checked,
-    });
-    reservePreviewHeight(svgPreviewStrip, svgPreviewHeight(sheet.width, sheet.height));
-    svgDialog.showModal();
-    svgFilenameInput.focus();
-    svgFilenameInput.select();
-    void updateSvgPreview();
-}
-
-exportSvgButton.addEventListener('click', () => {
-    setShareMenuOpen(false);
-    openSvgDialog();
-});
-
-svgCancelButton.addEventListener('click', () => {
-    svgDialog.close();
-});
-
-closeOnBackdrop(svgDialog);
-
-svgDialog.addEventListener('close', () => {
-    clearPreview(svgPreviewImg);
-});
-
-for (const control of [svgTransparentInput, svgThemeLightRadio, svgThemeDarkRadio]) {
-    control.addEventListener('change', () => void updateSvgPreview());
-}
-
-async function downloadSvg(): Promise<void> {
-    const settings: SvgSettings = {
-        filename: normalizeFilename(svgFilenameInput.value, 'test-pyramid.svg', 'svg'),
-        transparent: svgTransparentInput.checked,
-        theme: svgThemeDarkRadio.checked ? 'dark' : 'light',
-    };
-    svgState.settings = settings;
-    svgStore.write(settings);
-    svgDialog.close();
+/**
+Run the SVG export, turning a failure into the warning banner instead of a rejected promise.
+*/
+async function runSvgExport(settings: ExportSettingsBase): Promise<void> {
     try {
         await exportSvg(runtimeState.model, {
             filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            isTransparent: settings.transparent,
+            dark: settings.theme === 'dark',
+            transparent: settings.transparent,
         });
     } catch (error: unknown) {
         runtimeState.warningMessage = `SVG export failed: ${String(error)}`;
@@ -622,13 +464,64 @@ async function downloadSvg(): Promise<void> {
     }
 }
 
-svgDownloadButton.addEventListener('click', () => {
-    void downloadSvg();
+const svgPreview = createExportDialog<ExportSettingsBase>(svgDialog, {
+    extension: 'svg',
+    fallbackFilename: 'test-pyramid.svg',
+    loadSettings: () => svgStore.read(),
+    saveSettings: (settings) => {
+        svgStore.write(settings);
+    },
+    readCommon: (current, common) => ({
+        ...current,
+        filename: common.filename,
+        transparent: common.transparent,
+        theme: common.theme,
+    }),
+    onBeforeOpen: () => {
+        // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
+        const sheet = measurePngSheet(runtimeState.model, {
+            dark: svgDialog.themeDarkRadio.checked,
+            transparent: svgDialog.transparentInput.checked,
+        });
+        reservePreviewHeight(svgPreviewStrip, svgPreviewHeight(sheet.width, sheet.height));
+    },
+    onOptionsChanged: refreshSvgPreview,
+    onDownload: (settings) => {
+        void runSvgExport(settings);
+    },
+});
+
+/**
+SVG is vector output: no rasterization step, so the preview is the exact export bytes wrapped in a
+blob URL. Font bytes are fetched on demand, so the rebuild is async; the refresher drops results
+from settings changes that were superseded.
+*/
+const svgRefresher = createPreviewRefresher(
+    svgPreview,
+    async () => {
+        const svgString = await buildSvgString(runtimeState.model, {
+            dark: svgDialog.themeDarkRadio.checked,
+            transparent: svgDialog.transparentInput.checked,
+        });
+        return new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    },
+    () => {
+        svgPreview.hidePreview();
+    }
+);
+
+function refreshSvgPreview(): void {
+    svgRefresher.refresh();
+}
+
+exportSvgButton.addEventListener('click', () => {
+    setShareMenuOpen(false);
+    svgPreview.show();
 });
 
 // --- Keyboard shortcuts (WYSIWYG conventions) -------------------------------
 document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (pngDialog.open || svgDialog.open) {
+    if (pngPreview.isOpen() || svgPreview.isOpen()) {
         return; // the modal owns its keys (ESC closes it natively)
     }
     const target = event.target as HTMLElement | null;

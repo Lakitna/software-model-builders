@@ -1,9 +1,9 @@
 /**
  * Shared behavior for the two export dialogs (PNG and SVG). Both have the same controls —
- * color-mode radios, transparent-background and include-legend checkboxes, file-name input,
- * live preview, cancel / download buttons — plus a PNG-only width field merged in via
- * `readCommon`. This wires the
- * common DOM plumbing once; the caller supplies the settings store and the actual export.
+ * color-mode radios, transparent-background and file-name input, live preview, cancel / download
+ * buttons — plus per-format extras: the PNG width field merged in via `readCommon`, and the
+ * include-legend checkbox that only markup offering the choice contains. The caller supplies the
+ * settings store, hooks for its extra controls and the actual export.
  *
  * `collectDialogElements` looks a dialog's controls up by id prefix, and `createPreviewRefresher`
  * owns the debounced-preview-with-race-guard pattern both formats share, so a third export format
@@ -18,10 +18,23 @@ export interface DialogElements {
     themeLightRadio: HTMLInputElement;
     themeDarkRadio: HTMLInputElement;
     transparentInput: HTMLInputElement;
-    legendInput: HTMLInputElement;
+    /**
+    The legend checkbox, or `undefined` for markup without one (the pyramid always draws its
+    legend).
+    */
+    legendInput: HTMLInputElement | undefined;
     previewImg: HTMLImageElement;
     cancelButton: HTMLButtonElement;
     downloadButton: HTMLButtonElement;
+}
+
+/**
+An optional control. Markup variants differ, so a missing element is not the error a missing
+required element is.
+*/
+function findIfPresent<T extends HTMLElement>(id: string, kind: new () => T): T | undefined {
+    const element = document.querySelector(`#${CSS.escape(id)}`);
+    return element instanceof kind ? element : undefined;
 }
 
 /**
@@ -35,7 +48,7 @@ export function collectDialogElements(prefix: string): DialogElements {
         themeLightRadio: mustFind(`${prefix}-theme-light`, HTMLInputElement),
         themeDarkRadio: mustFind(`${prefix}-theme-dark`, HTMLInputElement),
         transparentInput: mustFind(`${prefix}-transparent`, HTMLInputElement),
-        legendInput: mustFind(`${prefix}-legend`, HTMLInputElement),
+        legendInput: findIfPresent(`${prefix}-legend`, HTMLInputElement),
         previewImg: mustFind(`${prefix}-preview-img`, HTMLImageElement),
         cancelButton: mustFind(`${prefix}-cancel`, HTMLButtonElement),
         downloadButton: mustFind(`${prefix}-download`, HTMLButtonElement),
@@ -48,7 +61,10 @@ The controls every export dialog has, after normalization/validation.
 export interface CommonExportValues {
     filename: string;
     transparent: boolean;
-    includeLegend: boolean;
+    /**
+    Only present when the dialog has a legend control; otherwise left for the app to ignore.
+    */
+    includeLegend?: boolean;
     theme: 'light' | 'dark';
 }
 
@@ -79,6 +95,22 @@ export interface ExportDialogOptions<T extends CommonExportValues> {
     Optional hook to populate format-specific controls (e.g. the PNG width field).
     */
     applyExtraSettings?(settings: T): void;
+    /**
+    Optional hook that runs once the controls show `settings`, before the modal opens — for work
+    that must land in the first painted frame (e.g. reserving the preview's height).
+    */
+    onBeforeOpen?(settings: T): void;
+}
+
+/**
+Release a preview's blob URL and its `src`, so a closed dialog holds no preview bytes.
+*/
+function releasePreview(img: HTMLImageElement): void {
+    if (img.dataset.url !== undefined) {
+        URL.revokeObjectURL(img.dataset.url);
+        delete img.dataset.url;
+    }
+    img.removeAttribute('src');
 }
 
 export function createExportDialog<T extends CommonExportValues>(
@@ -102,7 +134,7 @@ export function createExportDialog<T extends CommonExportValues>(
         element.themeLightRadio,
         element.themeDarkRadio,
     ]) {
-        control.addEventListener('change', () => {
+        control?.addEventListener('change', () => {
             options.onOptionsChanged();
         });
     }
@@ -114,7 +146,7 @@ export function createExportDialog<T extends CommonExportValues>(
                 options.extension
             ),
             transparent: element.transparentInput.checked,
-            includeLegend: element.legendInput.checked,
+            includeLegend: element.legendInput?.checked,
             theme: element.themeDarkRadio.checked ? 'dark' : 'light',
         });
         options.saveSettings(current);
@@ -122,15 +154,18 @@ export function createExportDialog<T extends CommonExportValues>(
         options.onDownload(current);
     });
 
-    return {
+    const preview = {
         show() {
             const settings = options.loadSettings();
             element.filenameInput.value = settings.filename;
             element.transparentInput.checked = settings.transparent;
-            element.legendInput.checked = settings.includeLegend;
+            if (element.legendInput !== undefined) {
+                element.legendInput.checked = settings.includeLegend ?? true;
+            }
             (settings.theme === 'dark' ? element.themeDarkRadio : element.themeLightRadio).checked =
                 true;
-            if (options.applyExtraSettings) options.applyExtraSettings(settings);
+            options.applyExtraSettings?.(settings);
+            options.onBeforeOpen?.(settings);
             element.dialog.showModal();
             element.filenameInput.focus();
             element.filenameInput.select();
@@ -138,17 +173,23 @@ export function createExportDialog<T extends CommonExportValues>(
         },
         isOpen: () => element.dialog.open,
         setPreviewUrl(url: string) {
-            if (element.previewImg.dataset.url !== undefined) {
-                URL.revokeObjectURL(element.previewImg.dataset.url);
-            }
+            releasePreview(element.previewImg);
             element.previewImg.dataset.url = url;
             element.previewImg.src = url;
             element.previewImg.hidden = false;
         },
         hidePreview() {
+            releasePreview(element.previewImg);
             element.previewImg.hidden = true;
         },
     };
+
+    // Every way of closing (Cancel, backdrop, Escape, download) drops the preview's bytes.
+    element.dialog.addEventListener('close', () => {
+        preview.hidePreview();
+    });
+
+    return preview;
 }
 
 /**

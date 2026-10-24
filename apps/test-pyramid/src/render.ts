@@ -277,7 +277,7 @@ export function layerShapePath(
 
 // --- Typography --------------------------------------------------------------
 
-function fontString(style: PyramidStyle, role: StyleRole): string {
+function fontSpec(style: PyramidStyle, role: StyleRole): string {
     return sharedFontSpec(style.typography.roles[role], style.typography.fallback);
 }
 
@@ -488,7 +488,7 @@ function renderLabel(
         return;
     }
 
-    const chipWidth = textWidth(layer.label, fontString(style, 'label')) + t.padX * 2;
+    const chipWidth = textWidth(layer.label, fontSpec(style, 'label')) + t.padX * 2;
     const chipX = centerX - chipWidth / 2;
     const chipY = textY - (t.height - 10);
 
@@ -602,7 +602,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
         const notesLines = wrapToWidth(
             layer.notes,
             (legendWidth - 8) * 0.97,
-            fontString(style, 'notes')
+            fontSpec(style, 'notes')
         );
         const blockHeight = notesLines.length * notesRole.lineHeight;
         const rowY = bandsTop + index * layerHeight;
@@ -623,7 +623,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     const descriptorLines = wrapToWidth(
         descriptor,
         pyramidWidth - 8,
-        fontString(style, 'descriptor')
+        fontSpec(style, 'descriptor')
     );
 
     const hasDescriptor = isEditing || descriptor !== '';
@@ -916,7 +916,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     // --- Descriptor (below the pyramid) --------------------------------------
     if (descriptorLines.length > 0) {
         // The block is centered under the pyramid, but its lines are left-aligned.
-        const descriptorFont = fontString(style, 'descriptor');
+        const descriptorFont = fontSpec(style, 'descriptor');
         const blockWidth = Math.max(
             ...descriptorLines.map((line) => textWidth(line, descriptorFont))
         );

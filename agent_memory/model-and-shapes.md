@@ -19,3 +19,14 @@ Index and rules: `model-builders.md`.
   stay straight segments. New shape = SHAPES entry + SHAPE_LABELS + shapeProfile case ONLY.
 - Lesson: the owner added profile after I over-designed it (model `curve` field + Bezier sampling —
   rejected as "spinning wheels"). If a feature fits an existing extension point, just add the case.
+
+## Naming rules (learned the hard way)
+
+- **Option properties carry the short name; bindings keep the `is` prefix.** The shared
+  render/export APIs take `dark`, `transparent`, `includeLegend`. A boolean _variable or parameter_
+  may not be named `dark` — `unicorn/consistent-boolean-name` rejects it — so the house pattern is
+  `const isDark = isDarkMode()` feeding `{ dark: isDark }`. Renaming bindings to `dark` fails lint,
+  not types.
+- One name per concept: `fontSpec(style, role)` is the canvas font shorthand in both apps and in
+  `@repo/svg`; `fontStack(...)` is the CSS family list — a different function, not a duplicate.
+  `round2` is the only rounding helper; there is no bare `round` alias.
