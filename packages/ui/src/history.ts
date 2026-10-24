@@ -1,9 +1,10 @@
 /**
  * Undo/redo over whole-model snapshots. Snapshots are JSON strings so the history is a plain
  * bounded list with no shared object references; `step` hands back the parsed model (or
- * `undefined` at a boundary, or when a snapshot fails the app's `parse` revalidation) and the
- * app decides how to apply it — the graph builder replaces its model object, the pyramid builder
- * `Object.assign`s into a stable one. That difference is deliberate; the history machinery is not.
+ * `undefined` at a boundary, or when a snapshot fails the app's `parse` revalidation) and the app
+ * applies it. Both builders *replace* their model object with that value rather than copying into
+ * a stable one: nothing needs the identity, and replacing cannot leave a stale reference pointing
+ * at live state.
  */
 
 export const HISTORY_LIMIT = 100;

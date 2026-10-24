@@ -76,21 +76,22 @@ const runtimeState = {
 };
 
 // --- Undo/redo history -----------------------------------------------------
-// The snapshot machinery is shared (`@repo/ui`); the pyramid keeps its stable model object and
-// `Object.assign`s the restored state into it (the graph builder replaces its object instead).
+// The snapshot machinery is shared (`@repo/ui`). Both builders *replace* the model object with the
+// restored snapshot instead of copying into it: nothing needs a stable identity (the editor reads
+// the model through `getModel()`), and replacing leaves no stale reference pointing at live state.
 const history = new SnapshotHistory((raw: unknown) => builder.parseModel(raw));
 
 function undo(): void {
     const restored = history.step(-1);
     if (restored === undefined) return;
-    Object.assign(runtimeState.model, restored);
+    runtimeState.model = restored;
     render();
 }
 
 function redo(): void {
     const restored = history.step(1);
     if (restored === undefined) return;
-    Object.assign(runtimeState.model, restored);
+    runtimeState.model = restored;
     render();
 }
 
@@ -183,13 +184,13 @@ async function loadFromHash(): Promise<void> {
     // deleting the parameter restores it — symmetric with adding one.
     setActiveStyle(hash.styleId ?? readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
     if (hash.model !== undefined) {
-        Object.assign(runtimeState.model, hash.model);
+        runtimeState.model = hash.model;
         runtimeState.warningMessage = '';
     } else if (hash.isPresent) {
-        Object.assign(runtimeState.model, builder.cloneModel(defaultModel));
+        runtimeState.model = builder.cloneModel(defaultModel);
         runtimeState.warningMessage = INVALID_HASH_MESSAGE;
     } else {
-        Object.assign(runtimeState.model, builder.cloneModel(defaultModel));
+        runtimeState.model = builder.cloneModel(defaultModel);
         runtimeState.warningMessage = '';
     }
     history.reset(runtimeState.model);
