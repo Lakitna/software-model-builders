@@ -11,6 +11,8 @@
     "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
     "build": "pnpm -r build && node scripts/assemble-site.mjs",
     "check-types": "pnpm -r check-types && tsc -p tsconfig.json",
+    "create": "node scripts/create-builder.mjs",
+    "changeset": "changeset",
     "lint": "eslint . && pnpm -r lint",
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "serve": "node scripts/serve.mjs",
@@ -19,9 +21,11 @@
     "verify-dist": "node scripts/verify-build.mjs",
     "dev": "pnpm -r --parallel start",
     "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
-    "verify": "pnpm check-types && pnpm lint && pnpm boundaries && pnpm build && pnpm verify-dist"
+    "verify": "pnpm check-types && pnpm lint && pnpm boundaries && pnpm build && pnpm verify-dist",
+    "version-packages": "changeset version"
   },
   "devDependencies": {
+    "@changesets/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",

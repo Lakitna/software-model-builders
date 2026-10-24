@@ -11,14 +11,16 @@ The full implementation plan, constraints (C1–C7), decisions (D1–D15) and ph
 
 ## Status
 
-**Phase 4 (anti-drift guardrails + site tests) — complete.** The gate now fails on structural drift,
-not just behaviour: `pnpm boundaries` rejects app→app and package→app imports, deep imports into
-package internals and cycles; `pnpm verify-dist` enforces the 3-files-plus-fonts output contract
-(C1) and the no-all-caps rule (C5); `pnpm test` includes the new site-level e2e (landing links,
-subpath deep links, cross-builder preference persistence); `.github/workflows/ci.yml` runs the whole
-gate on Windows, headless. Each guardrail was proven red-then-green with a deliberate violation. The
-source repos remain the read-only reference until cutover (PLAN.md §0). Next: Phases 5–6 (optional
-unification; deploy + cutover).
+**Phase 5 (optional unification) — complete.** The style contract is shared (`BaseStyle` in
+`@repo/styles`; six of the seven styles spread one byte-identical recipe table, and `classic` stays
+per builder because its label treatment genuinely diverged). A new builder is one command away —
+`pnpm create builder <name>` generates the full pattern (lint wrapper, tsconfig chain, tsdown
+build, unit + e2e harness, `REQUIREMENTS.md` written first, `agent_memory/` note, landing card),
+and a throwaway scaffold was proven to build to exactly 3 files + fonts and pass `verify-dist`
+alongside the shipped builders. The `Builder<TModel>` adapter contract lives in `@repo/builder`;
+Changesets is wired for versioning. Every visual baseline was left untouched — rendering did not
+change. The source repos remain the read-only reference until cutover (PLAN.md §0). Next: Phase 6
+(deploy + cutover, needs OD3/OD4).
 
 ## Quick start
 
@@ -33,6 +35,7 @@ pnpm lint             # root scripts/configs + the one strict flat config, per p
 pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify-dist      # deployable-output contract check on dist/ (C1/C5)
 pnpm verify           # check-types + lint + boundaries + build + verify-dist
+pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
 pnpm dev              # tsdown watch for both apps
 ```
 
@@ -48,10 +51,14 @@ shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir` relative
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`, D12).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`, currently pass-through).
-- `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/` — the
-  runtime shared packages (`@repo/theme` …, PLAN.md §6.2–6.6): chrome theme + D8 keys, the woff2
-  pipeline, style primitives/registry/contrast/validation, DOM/dialog/settings/gesture utilities,
-  and the domain-free SVG primitives. Style data, layout math and label rendering stay per app.
+- `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/`,
+  `packages/builder/` — the runtime shared packages (`@repo/theme` …, PLAN.md §6.2–6.6): chrome theme
+  + D8 keys, the woff2 pipeline, style primitives/registry/contrast/validation + the shared style
+  contract and recipe table, DOM/dialog/settings/gesture utilities, the domain-free SVG primitives,
+  and the `Builder<TModel>` adapter contract. Style data, layout math and label rendering stay per
+  app.
+- `scripts/template-builder/` — the `pnpm create builder` template (`.tmpl` files with placeholders).
+- `.changeset/` — versioning config (private packages; changelog is the record).
 - `site/` — the landing page (`index.html`, self-contained).
 - `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
   `assemble-site.mjs` (copies both apps' `dist/web` + the landing page into `dist/`) and
