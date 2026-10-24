@@ -19,5 +19,5 @@ export const builder: Builder<BuilderModel> = defineBuilder({
     encodeModel,
     decodeModel,
     render: (model, options) =>
-        renderSheet(model, { style: getStyle(DEFAULT_STYLE_ID), dark: options.dark }),
+        renderSheet(model, { style: getStyle(DEFAULT_STYLE_ID), isDark: options.isDark }),
 });

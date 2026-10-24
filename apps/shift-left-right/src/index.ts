@@ -26,10 +26,9 @@ import {
     validateExportSettings,
     type ExportSettingsBase,
 } from '@repo/ui';
+import { builder } from './builder';
 import { createEditor, type GraphEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
-import { cloneModel, parseModel } from './model';
-import { PRESETS } from './presets';
 import {
     applyChromeVariables,
     getActiveStyle,
@@ -47,7 +46,7 @@ initTheme();
 setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
 ensureFontFaces(getActiveStyle().typography.fonts);
 
-const DEFAULT_MODEL = PRESETS[0];
+const defaultModel = builder.createDefaultModel();
 const URL_SYNC_DELAY_MS = 250;
 const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
@@ -77,10 +76,10 @@ const pngSizeHint = mustFind('png-size-hint', HTMLParagraphElement);
  * URL's own (or leaves the default) before the first render.
  */
 const appState = {
-    model: cloneModel(DEFAULT_MODEL.data),
+    model: builder.cloneModel(defaultModel),
     warningMessage: '',
 };
-const history = new SnapshotHistory(parseModel);
+const history = new SnapshotHistory((raw: unknown) => builder.parseModel(raw));
 
 // --- Editor ------------------------------------------------------------------
 
@@ -544,7 +543,7 @@ async function loadFromHash(): Promise<void> {
         setActiveStyle(hash.styleId, false);
     }
     if (hash.model === undefined) {
-        appState.model = cloneModel(DEFAULT_MODEL.data);
+        appState.model = builder.cloneModel(defaultModel);
         appState.warningMessage = hash.isPresent ? INVALID_HASH_MESSAGE : '';
     } else {
         appState.model = hash.model;

@@ -259,6 +259,9 @@ importers:
       '@repo/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@repo/builder':
+        specifier: workspace:*
+        version: link:../../packages/builder
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
@@ -301,6 +304,9 @@ importers:
       '@repo/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@repo/builder':
+        specifier: workspace:*
+        version: link:../../packages/builder
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config

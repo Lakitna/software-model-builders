@@ -31,17 +31,19 @@ export interface Builder<TModel> {
     */
     parseModel(raw: unknown): TModel | undefined;
     /**
-    Encode the model for the URL (`#p=`); must be URL-safe.
+    Encode the model for the URL (`#p=`); must be URL-safe. May be async: a builder that hashes or
+    compresses its payload awaits `crypto.subtle`, so callers must `await` either way.
     */
-    encodeModel(model: TModel): string;
+    encodeModel(model: TModel): string | Promise<string>;
     /**
-    Decode the `#p=` payload; `undefined` for anything that does not parse and validate.
+    Decode the `#p=` payload; `undefined` for anything that does not parse and validate. Async for
+    the same reason as `encodeModel`.
     */
-    decodeModel(encoded: string): TModel | undefined;
+    decodeModel(encoded: string): TModel | undefined | Promise<TModel | undefined>;
     /**
     Render the model as a standalone SVG sheet — the same element is shown and exported.
     */
-    render(model: TModel, options: { dark: boolean }): RenderResult;
+    render(model: TModel, options: { isDark: boolean }): RenderResult;
 }
 
 /**

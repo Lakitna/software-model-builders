@@ -12,6 +12,9 @@ Index and rules: `model-builders.md`.
   localStorage `model-builders:style`; precedence URL > stored > default; URL style never overwrites
   the stored preference. Theme key: `model-builders:theme`.
 - Invalid hash → notice message + default pyramid (INVALID_HASH_MESSAGE in index.ts).
+- The `#p=` codec is **async in the graph builder** (it digests with `crypto.subtle`) and
+  synchronous in the pyramid. That is why `Builder.encodeModel`/`decodeModel` in `@repo/builder` are
+  promise-capable (`string | Promise<string>`) — callers must `await` regardless of builder.
 
 ## Shapes ('Apply shape…' select)
 

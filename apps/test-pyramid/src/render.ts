@@ -18,6 +18,7 @@ import {
     wrapToWidth,
     type Pt,
 } from '@repo/svg';
+import { hashNumbers } from './hash';
 import type { GeneratorLayer, PyramidModel } from './model';
 import { classicStyle } from './styles/classic';
 import type { PatternName, PyramidStyle, StyleRole } from './styles/types';
@@ -88,14 +89,7 @@ export function layerPolygonPoints(
 }
 
 // --- Hand-drawn jitter -------------------------------------------------------
-
-function hashNumbers(nums: number[]): number {
-    let h = 2_166_136_261;
-    for (const n of nums) {
-        h ^= Math.imul(Math.round(n), 16_777_619);
-    }
-    return h >>> 0;
-}
+// The seed hash is app-local (see `./hash`), deliberately not shared with the graph builder.
 
 interface SideFrame {
     pts: Pt[];

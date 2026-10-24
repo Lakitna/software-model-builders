@@ -25,6 +25,7 @@ import {
     type Pt,
 } from '@repo/svg';
 import { addBadge, removeBadge, SVG_NS, svgElement, textElement } from './dom';
+import { hashNumbers } from './hash';
 import {
     MAX_CURVES,
     MAX_EVENTS,
@@ -177,16 +178,8 @@ function fontSpec(style: GraphStyle, role: StyleRole): string {
 }
 
 // --- Deterministic noise (hand-drawn jitter + sparkles) -----------------------
-// mulberry32 + smoothNoise are shared; hashNumbers stays app-local — the two repos' seed
-// hashing diverged (XOR-multiply vs multiply-XOR) and each app's jitter is tuned to it.
-
-function hashNumbers(nums: number[]): number {
-    let h = 2_166_136_261;
-    for (const n of nums) {
-        h = Math.imul(h ^ Math.round(n), 16_777_619);
-    }
-    return h >>> 0;
-}
+// mulberry32 + smoothNoise are shared; the seed hash is app-local (see `./hash`) because the two
+// builders' hashing diverged and each jitter stream is tuned to its own.
 
 // --- Fills --------------------------------------------------------------------
 

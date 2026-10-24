@@ -25,9 +25,9 @@ import {
     validateExportSettings,
     type ExportSettingsBase,
 } from '@repo/ui';
+import { builder } from './builder';
 import { createEditor, type PyramidEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
-import { cloneModel, parseModel, PRESETS } from './model';
 import {
     applyChromeVars as applyChromeVariables,
     getActiveStyle,
@@ -41,7 +41,7 @@ import { encodeModel, readHash, writeStateToHash } from './url-state';
 
 initTheme();
 
-const DEFAULT_MODEL = PRESETS[2];
+const defaultModel = builder.createDefaultModel();
 const URL_SYNC_DELAY_MS = 250;
 const INVALID_HASH_MESSAGE =
     'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.';
@@ -68,7 +68,7 @@ const pngPreviewStrip = mustFind('png-preview', HTMLElement);
 const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
 
 const runtimeState = {
-    model: cloneModel(DEFAULT_MODEL.data),
+    model: builder.cloneModel(defaultModel),
     currentEncoded: '',
     hashStyleId: undefined as string | undefined,
     warningMessage: '',
@@ -78,7 +78,7 @@ const runtimeState = {
 // --- Undo/redo history -----------------------------------------------------
 // The snapshot machinery is shared (`@repo/ui`); the pyramid keeps its stable model object and
 // `Object.assign`s the restored state into it (the graph builder replaces its object instead).
-const history = new SnapshotHistory(parseModel);
+const history = new SnapshotHistory((raw: unknown) => builder.parseModel(raw));
 
 function undo(): void {
     const restored = history.step(-1);
@@ -214,10 +214,10 @@ async function loadFromHash(): Promise<void> {
         Object.assign(runtimeState.model, hash.model);
         runtimeState.warningMessage = '';
     } else if (hash.isPresent) {
-        Object.assign(runtimeState.model, cloneModel(DEFAULT_MODEL.data));
+        Object.assign(runtimeState.model, builder.cloneModel(defaultModel));
         runtimeState.warningMessage = INVALID_HASH_MESSAGE;
     } else {
-        Object.assign(runtimeState.model, cloneModel(DEFAULT_MODEL.data));
+        Object.assign(runtimeState.model, builder.cloneModel(defaultModel));
         runtimeState.warningMessage = '';
     }
     history.reset(runtimeState.model);
