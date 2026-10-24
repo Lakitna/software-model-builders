@@ -39,7 +39,10 @@ mkdirSync(OUT_DIR, { recursive: true });
 const faces = [];
 for (const { pkg, family, weights } of MANIFEST) {
     for (const weight of weights) {
-        const file = path.resolve(ROOT, `node_modules/@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff2`);
+        const file = path.resolve(
+            ROOT,
+            `node_modules/@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff2`
+        );
         let bytes;
         try {
             bytes = readFileSync(file);
@@ -56,7 +59,9 @@ for (const { pkg, family, weights } of MANIFEST) {
 
 const totalKb = faces.reduce((sum, f) => sum + f.kb, 0);
 const entries = faces
-    .map((f) => `    { family: ${JSON.stringify(f.family)}, weight: ${f.weight}, url: '${f.url}' },`)
+    .map(
+        (f) => `    { family: ${JSON.stringify(f.family)}, weight: ${f.weight}, url: '${f.url}' },`
+    )
     .join('\n');
 
 // The emitted comments are written in the repo's multiline JSDoc style so a regeneration stays
@@ -85,4 +90,6 @@ ${entries}
 `;
 
 writeFileSync(OUT_FILE, out);
-console.log(`Wrote ${OUT_FILE.replace(ROOT, '.')} + ${OUT_DIR.replace(ROOT, '.')} (${faces.length} faces, ~${Math.round(totalKb)} KB woff2)`);
+console.log(
+    `Wrote ${OUT_FILE.replace(ROOT, '.')} + ${OUT_DIR.replace(ROOT, '.')} (${faces.length} faces, ~${Math.round(totalKb)} KB woff2)`
+);

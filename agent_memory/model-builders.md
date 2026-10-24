@@ -1,9 +1,9 @@
 # model-builders — agent memory
 
-Index for this repo: the standing rules, the deliberate exceptions, and where each topic lives.
-Two WYSIWYG model builders (test pyramid, shift-left-right graph) shipped as one static site from
-one pnpm workspace; every builder is three files plus its `fonts/` folder, and shared code is
-bundled at build time.
+Index for this repo: the standing rules, the deliberate exceptions, and where each topic lives. Two
+WYSIWYG model builders (test pyramid, shift-left-right graph) shipped as one static site from one
+pnpm workspace; every builder is three files plus its `fonts/` folder, and shared code is bundled at
+build time.
 
 ## Working rule: commits belong to the owner
 
@@ -12,23 +12,23 @@ verified, report the state and ask the owner to commit.
 
 ## Working rule: defects are not fixed inline
 
-**When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it
-in `ISSUES.md` at the repo root, and delete that entry as part of the fix — when the last entry is
+**When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
+`ISSUES.md` at the repo root, and delete that entry as part of the fix — when the last entry is
 gone, delete the file. Nothing may depend on `ISSUES.md` (no test, script, build step or doc reads
 it). A test that pins an expected-red defect states the observed value and the owning `REQ` so the
 fix can flip it green.
 
 ## Deliberate exceptions (not bugs — do not "fix")
 
-- **Classic exports carry no embedded fonts.** It uses the OS stack (`typography.fonts: []`), so
-  its SVG legitimately has no `@font-face` block.
+- **Classic exports carry no embedded fonts.** It uses the OS stack (`typography.fonts: []`), so its
+  SVG legitimately has no `@font-face` block.
 - **No legacy `localStorage` migration.** Unknown keys and old payload versions fall back to the
   default style/model by design.
 - **User-visible text is never upper-cased** (`text-transform: none`, tracking ≤ 0.2px) — the owner
   has dyslexia. A test asserts it; do not "improve" it with letter-spacing.
 - **`?validate-styles` writes only to the console.** A developer affordance, not a UI feature.
-- **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, model content
-  CC BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
+- **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, model content CC
+  BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
 ## Topic files
 

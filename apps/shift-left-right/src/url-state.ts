@@ -98,7 +98,7 @@ function fromWire(wire: WireModel): unknown {
         curves: wire.curves.map((curve) => ({
             label: curve.label,
             color: curve.color,
-            ...((curve.colorCustom === true) && { colorCustom: true }),
+            ...(curve.colorCustom === true && { colorCustom: true }),
             notes: curve.notes ?? '',
             smooth: curve.smooth ?? true,
             opacity: curve.opacity ?? DEFAULT_OPACITY,
@@ -179,10 +179,14 @@ export async function decodeModel(encoded: string): Promise<GraphModel | undefin
             fromBase64Url(encoded),
             new DecompressionStream('deflate-raw')
         );
-        const parsed = JSON.parse(new TextDecoder().decode(inflated)) as {
-            version?: unknown;
-        } | undefined;
-        return parsed?.version === MODEL_VERSION ? parseModel(fromWire(parsed as WireModel)) : undefined;
+        const parsed = JSON.parse(new TextDecoder().decode(inflated)) as
+            | {
+                  version?: unknown;
+              }
+            | undefined;
+        return parsed?.version === MODEL_VERSION
+            ? parseModel(fromWire(parsed as WireModel))
+            : undefined;
     } catch {
         return undefined;
     }
@@ -206,9 +210,12 @@ export interface HashReadResult {
 export async function readHash(): Promise<HashReadResult> {
     const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/, ''));
     const styleParameter = parameters.get(STYLE_PARAM);
-    const styleId = styleParameter !== null && isValidStyleId(styleParameter) ? styleParameter : undefined;
+    const styleId =
+        styleParameter !== null && isValidStyleId(styleParameter) ? styleParameter : undefined;
     const value = parameters.get(HASH_PARAM);
-    return value === null || value === '' ? { model: undefined, present: false, styleId } : { model: await decodeModel(value), present: true, styleId };
+    return value === null || value === ''
+        ? { model: undefined, present: false, styleId }
+        : { model: await decodeModel(value), present: true, styleId };
 }
 
 /**

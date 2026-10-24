@@ -2,8 +2,7 @@
 
 Index and rules: `model-builders.md`.
 
-- Pipeline: static hashed woff2 files, not inlined in the
-  JS bundle.
+- Pipeline: static hashed woff2 files, not inlined in the JS bundle.
 - LAZY per-style injection: `ensureFontFaces(keys)` adds @font-face rules (url('fonts/…woff2')) only
   for styles in use; `loadStyleFonts` calls it first. GOTCHA: Chrome eagerly fetches the src of
   EVERY @font-face rule in the document — injecting all 19 at boot downloads all 19. index.ts

@@ -8,9 +8,9 @@ build time, never fetched at runtime. Durable working facts for agents live in
 
 ## Status
 
-**Ready to deploy; deploying is a manual owner step.** The deployable site is `dist/` (landing
-page, `404.html`, both builders), served at the domain root of `https://tools.lakitna.nl`. Both
-builders' "View source" links point at this monorepo.
+**Ready to deploy; deploying is a manual owner step.** The deployable site is `dist/` (landing page,
+`404.html`, both builders), served at the domain root of `https://tools.lakitna.nl`. Both builders'
+"View source" links point at this monorepo.
 
 ## Quick start
 
@@ -54,7 +54,8 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 
 ## Layout
 
-- `apps/test-pyramid/`, `apps/shift-left-right/` — the two builders (tests, visual baselines and all).
+- `apps/test-pyramid/`, `apps/shift-left-right/` — the two builders (tests, visual baselines and
+  all).
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).

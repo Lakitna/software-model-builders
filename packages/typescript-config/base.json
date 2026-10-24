@@ -6,11 +6,7 @@
         "target": "ESNext",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "lib": [
-            "ESNext",
-            "DOM",
-            "DOM.Iterable"
-        ],
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
         "types": [], // browser globals only — src/ uses no Node.js APIs
         // no emit: bundles are produced by tsdown, not tsc
         "noEmit": true,

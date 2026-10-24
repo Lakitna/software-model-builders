@@ -5,9 +5,9 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **Two tiers per app:** `tests/unit` (vitest, `node` environment) and `tests/e2e` (Playwright,
   chromium + firefox). Contract and REQ→spec matrix: `tests/REQUIREMENTS.md`.
 - **Boundary rule:** unit holds module contracts (types, invariants, parsing, geometry); e2e drives
-  the BUILT app for user-visible behaviour. `editor.ts`, `index.ts` and the DOM half of
-  `theme.ts` / `style-state.ts` / `fonts.ts` are Playwright-only — do not test them twice. Test
-  hooks in `src/` are `data-*` attributes; a unit `describe` may cite the `REQ-xx` it covers.
+  the BUILT app for user-visible behaviour. `editor.ts`, `index.ts` and the DOM half of `theme.ts` /
+  `style-state.ts` / `fonts.ts` are Playwright-only — do not test them twice. Test hooks in `src/`
+  are `data-*` attributes; a unit `describe` may cite the `REQ-xx` it covers.
 - **Scripts:** `test` = unit then e2e; `test:unit:watch`; `test:e2e:update` (re-seeds baselines);
   `typecheck:tests`; `typecheck:config`. Site suite: `pnpm test:site` (assembles `dist/` first).
 - **`tests/unit/setup.ts` must stay** in `vitest.config.ts` (never per-test): `node` has no
@@ -21,8 +21,8 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **`tests/e2e/helpers.ts` gotchas:** a style switch renders twice (poll for boxes); a layer's
   centre is its label chip; seed `localStorage` after the first boot then reload (a page-level init
   script outlives its test); the canvas is rebuilt every render, so use `page.mouse` and never cache
-  a locator; the URL write is debounced (wait for `#p=`); Firefox cannot grant `clipboard-read`
-  (spy it); the SVG export starts with an XML declaration, not `<svg>`.
+  a locator; the URL write is debounced (wait for `#p=`); Firefox cannot grant `clipboard-read` (spy
+  it); the SVG export starts with an XML declaration, not `<svg>`.
 - **Storage keys are site-wide:** `model-builders:theme`, `model-builders:style`,
   `model-builders:png-export`, `model-builders:svg-export`.
 - **Site suite** (`tests/site/`, port 8090) guards the seams: landing links, subpaths, nav
@@ -34,7 +34,7 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   `.app-nav` before each shot to keep the crop independent of chrome height. Never reseed to make a
   red test green — only for an intentional visual change, in its own commit.
 - All seven styles run through the functional specs (parameterised). Not covered by design:
-  load/performance, coverage thresholds. `typography.roles[].family` is a *quoted* CSS token while
+  load/performance, coverage thresholds. `typography.roles[].family` is a _quoted_ CSS token while
   `typography.fonts` holds bare names — unquote before comparing.
 - **A red test is either a regression or a requirement change** — decide which before touching it.
   REQ ids stay stable; retiring one deletes its entry and its tests together.

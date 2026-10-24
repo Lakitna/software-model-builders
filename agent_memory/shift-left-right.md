@@ -33,6 +33,6 @@ Ships **Schematic + Detailed + Empty** presets.
 - **URL wire format (`url-state.ts`):** versioned compact wire — phases as plain strings, points as
   `[x,y]` tuples, default-valued fields omitted — **DEFLATE-compressed** via
   `CompressionStream('deflate-raw')` then base64url. **Async** encode/decode (the pyramid's plain
-  base64url JSON codec is sync — do not unify the codecs; share only primitives).
-  Invalid hash → warning banner + Schematic default.
+  base64url JSON codec is sync — do not unify the codecs; share only primitives). Invalid hash →
+  warning banner + Schematic default.
 - **Storage keys:** site-wide `model-builders:*` (theme, style, png-export, svg-export).

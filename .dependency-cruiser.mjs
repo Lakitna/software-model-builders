@@ -54,7 +54,7 @@ export default {
         doNotFollow: { path: 'node_modules' },
         enhancedResolveOptions: {
             exportsFields: ['exports'],
-            conditionNames: ['import', 'require', 'node', 'default']
+            conditionNames: ['import', 'require', 'node', 'default'],
         },
         exclude: {
             path: String.raw`^(dist|node_modules|\.baseline)/`,

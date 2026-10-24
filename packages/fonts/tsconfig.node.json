@@ -3,16 +3,12 @@
     // the apps use: every package owning `*.config.ts` owns a tsconfig.node.json.
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "types": [
-            "node"
-        ],
+        "types": ["node"],
         "composite": true,
         "noEmit": false,
         "declaration": true,
         "emitDeclarationOnly": true,
         "outDir": "node_modules/.cache/tsconfig-node"
     },
-    "include": [
-        "*.config.ts"
-    ]
+    "include": ["*.config.ts"]
 }

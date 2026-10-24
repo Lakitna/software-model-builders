@@ -28,8 +28,8 @@ Index and rules: `model-builders.md`. Site-wide.
   port; directory URLs serve `index.html`; hashed fonts immutable, everything else `no-store`).
   `scripts/assemble-site.mjs` (run by root `pnpm build`) copies each app's `dist/web` into
   `dist/<app>/`. Ports: pyramid **8081**, graph **8082**, site suite **8090**.
-- **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages
-  (one entry = each `exports["."]`), no cycles. Rules only see *resolvable* imports, and capture
-  groups resolve per rule — a sibling-app exemption needs a negative lookahead.
+- **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
+  entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
+  resolve per rule — a sibling-app exemption needs a negative lookahead.
 - **Tests run serially** (`--workspace-concurrency=1`): two full Chromium+Firefox suites at once
   CPU-starve each other.

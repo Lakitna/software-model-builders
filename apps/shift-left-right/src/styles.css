@@ -549,8 +549,7 @@ footer a:hover {
     align-items: center;
     min-height: 120px;
     padding: 16px 20px;
-    background:
-        repeating-conic-gradient(rgb(0 0 0 / 6%) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
+    background: repeating-conic-gradient(rgb(0 0 0 / 6%) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
 }
 
 .modal-preview img {

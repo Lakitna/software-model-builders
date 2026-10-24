@@ -1,20 +1,20 @@
 {
-  "name": "@repo/theme",
-  "version": "0.0.0",
-  "private": true,
+    "name": "@repo/theme",
+    "version": "0.0.0",
+    "private": true,
     "description": "Light/dark chrome theme with a site-wide persisted preference.",
-  "type": "module",
-  "exports": {
-    ".": "./src/theme.ts"
-  },
-  "scripts": {
-    "check-types": "tsc --noEmit",
-    "lint": "eslint ."
-  },
-  "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
-    "eslint": "catalog:",
-    "typescript": "catalog:"
-  }
+    "type": "module",
+    "exports": {
+        ".": "./src/theme.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "lint": "eslint ."
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "eslint": "catalog:",
+        "typescript": "catalog:"
+    }
 }

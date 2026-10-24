@@ -4,9 +4,9 @@ The single list of user-facing requirements this test suite encodes, plus the ma
 requirement to the spec file and test names that cover it.
 
 **Sources.** The owner's design decisions and the persisted project notes provide the explicit
-requirements. Anything an ordinary user would expect from a
-WYSIWYG graph builder but that was never written down is captured as an implicit requirement in the
-same list. The repo owner is the final authority on any conflict.
+requirements. Anything an ordinary user would expect from a WYSIWYG graph builder but that was never
+written down is captured as an implicit requirement in the same list. The repo owner is the final
+authority on any conflict.
 
 **Two tiers.**
 

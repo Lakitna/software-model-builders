@@ -150,7 +150,7 @@ async function writeAgentMemory(appName, title, port) {
         [
             `# ${title} builder`,
             '',
-'Scaffolded by `pnpm create builder`. Fill this file in as the',
+            'Scaffolded by `pnpm create builder`. Fill this file in as the',
             'builder grows: where the model lives, what the render pipeline promises, which REQ each',
             'suite guards, and any gotchas worth remembering.',
             '',

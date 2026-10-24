@@ -25,8 +25,7 @@ Index and rules: `model-builders.md`.
   offset (this desync caused the "model too high / labels shifted up" export bug).
 - `RenderOptions.attribution` draws a subtle 10px `palette.hint` URL bottom-right; export.ts passes
   `attribution: true`. Canvas view never shows it.
-- Export dialogs:
-  `<dialog class="modal">`s (#png-dialog / #svg-dialog). Layout: title, checkerboard
+- Export dialogs: `<dialog class="modal">`s (#png-dialog / #svg-dialog). Layout: title, checkerboard
   `.modal-preview` img, body (Color mode Light/Dark radios, Transparent background, PNG-only Width
   px 120–8000 default 1500 + `.field-hint` "Exports at about W × H px" (reflects the 10× raster cap,
   so at the top of the range it can show less than the typed width), File name LAST above actions),
@@ -39,11 +38,11 @@ Index and rules: `model-builders.md`.
   URL (token-guarded rebuild) and feeds `exportSvg(model,SvgExportOptions)` (async, callers .catch).
   Filename via `normalizeFilename(raw,fallback,ext)`. Keydown guard: early-return when either dialog
   open.
-- Preview strips are height-reserved at open:
-  inline `min-height` before `showModal()` (`reservePreviewHeight` + `pngPreviewHeight` /
-  `svgPreviewHeight` in index.ts), computed from `measurePngSheet`. Reason: the preview img is
-  `hidden` until the async render lands, the strip's 150px placeholder then grows, and because the
-  dialog is vertically centred every control moves — a click aimed at Cancel in that window landed
-  above the button (Playwright caught it as #png-dialog never closing). The constants
-  (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px border / floor 150) mirror
-  `.modal-preview` and its `img` rule in styles.css — change them together.
+- Preview strips are height-reserved at open: inline `min-height` before `showModal()`
+  (`reservePreviewHeight` + `pngPreviewHeight` / `svgPreviewHeight` in index.ts), computed from
+  `measurePngSheet`. Reason: the preview img is `hidden` until the async render lands, the strip's
+  150px placeholder then grows, and because the dialog is vertically centred every control moves — a
+  click aimed at Cancel in that window landed above the button (Playwright caught it as #png-dialog
+  never closing). The constants (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px
+  border / floor 150) mirror `.modal-preview` and its `img` rule in styles.css — change them
+  together.

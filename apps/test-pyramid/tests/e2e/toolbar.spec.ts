@@ -105,10 +105,7 @@ test.describe('REQ-04 shapes', () => {
     test('lists every shape and resets the select after applying', async ({ page }) => {
         await gotoApp(page);
 
-        await expect(shapeSelect(page).locator('option')).toHaveText([
-            'Apply shape…',
-            ...SHAPES,
-        ]);
+        await expect(shapeSelect(page).locator('option')).toHaveText(['Apply shape…', ...SHAPES]);
 
         for (const name of SHAPES) {
             await applyShape(page, name);
@@ -144,7 +141,9 @@ test.describe('REQ-04 layer tools', () => {
 
         await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
         await expect(deleteButton(page)).toBeEnabled();
-        await expect(toolbar(page).locator('button[title="Move the selected layer up"]')).toBeDisabled();
+        await expect(
+            toolbar(page).locator('button[title="Move the selected layer up"]')
+        ).toBeDisabled();
     });
 
     test('the width fields clamp, commit and change the geometry', async ({ page }) => {

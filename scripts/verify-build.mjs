@@ -82,10 +82,14 @@ async function verifyBuilder(app) {
     );
 
     if (directories.length !== 1 || directories[0] !== 'fonts') {
-        fail(`dist/${app}/ must contain exactly one folder, fonts/ — found: ${directories.join(', ') || '(none)'}`);
+        fail(
+            `dist/${app}/ must contain exactly one folder, fonts/ — found: ${directories.join(', ') || '(none)'}`
+        );
     }
     if (scripts.length !== 1) {
-        fail(`dist/${app}/ must contain exactly one .js bundle — found: ${scripts.join(', ') || '(none)'}`);
+        fail(
+            `dist/${app}/ must contain exactly one .js bundle — found: ${scripts.join(', ') || '(none)'}`
+        );
     }
     if (unexpectedFiles.length > 0) {
         fail(`dist/${app}/ has unexpected files: ${unexpectedFiles.join(', ')}`);
@@ -116,7 +120,9 @@ async function verifyBuilder(app) {
         fail(`dist/${app}/index.html does not reference styles.css.`);
     }
     for (const match of html.matchAll(/(?:href|src)="(\/[^/][^"]*)"/g)) {
-        fail(`dist/${app}/index.html uses the root-absolute URL ${match[1]} — it must be relative.`);
+        fail(
+            `dist/${app}/index.html uses the root-absolute URL ${match[1]} — it must be relative.`
+        );
     }
 
     const css = (await readIfExists(path.join(appDirectory, 'styles.css'))) ?? '';
@@ -152,7 +158,9 @@ for (const app of APPS) {
 const specifierMatches = shippedJs.matchAll(/["'][^"']*@repo\/[^"']*["']/g).toArray();
 const leakedSpecifiers = new Set(specifierMatches.map((match) => match[0]));
 for (const specifier of leakedSpecifiers) {
-    fail(`A shipped bundle still contains the workspace specifier ${specifier} — it must be bundled.`);
+    fail(
+        `A shipped bundle still contains the workspace specifier ${specifier} — it must be bundled.`
+    );
 }
 
 await verifyLandingPage();
@@ -167,4 +175,3 @@ if (problems.length > 0) {
         `verify-build: OK — landing page + ${APPS.length} builders (3 files + fonts, ${fontCount} faces each), self-contained bundles, relative URLs, no forced uppercase.`
     );
 }
-

@@ -50,12 +50,7 @@ test.describe('REQ-01 boot, default pyramid and URL restore', () => {
 
         await expect(page.locator('#warning')).toBeHidden();
         await expect(layerFills(page)).toHaveCount(4);
-        await expect(layerLabels(page)).toHaveText([
-            'End-to-end',
-            'Integration',
-            'Unit',
-            'Static',
-        ]);
+        await expect(layerLabels(page)).toHaveText(['End-to-end', 'Integration', 'Unit', 'Static']);
     });
 
     test('shows the banner and the default pyramid for an invalid hash', async ({ page }) => {

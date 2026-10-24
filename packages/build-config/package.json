@@ -1,28 +1,28 @@
 {
-  "name": "@repo/build-config",
-  "version": "0.0.0",
-  "private": true,
+    "name": "@repo/build-config",
+    "version": "0.0.0",
+    "private": true,
     "description": "Shared tsdown config factory for the builder apps: the copy+minify pipeline.",
-  "type": "module",
-  "exports": {
-    ".": "./src/tsdown.ts"
-  },
-  "scripts": {
-    "check-types": "tsc --noEmit",
-    "lint": "eslint ."
-  },
-  "dependencies": {
-    "clean-css": "catalog:",
-    "html-minifier-terser": "catalog:"
-  },
-  "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
-    "@types/clean-css": "catalog:",
-    "@types/html-minifier-terser": "catalog:",
-    "@types/node": "catalog:",
-    "eslint": "catalog:",
-    "tsdown": "catalog:",
-    "typescript": "catalog:"
-  }
+    "type": "module",
+    "exports": {
+        ".": "./src/tsdown.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "lint": "eslint ."
+    },
+    "dependencies": {
+        "clean-css": "catalog:",
+        "html-minifier-terser": "catalog:"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/clean-css": "catalog:",
+        "@types/html-minifier-terser": "catalog:",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:"
+    }
 }

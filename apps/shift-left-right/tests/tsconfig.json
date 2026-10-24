@@ -6,11 +6,7 @@
     "compilerOptions": {
         // Node globals for the test runner; the DOM lib is inherited from the root
         // config, which is what types the browser APIs the app modules use.
-        "types": [
-            "node"
-        ]
+        "types": ["node"]
     },
-    "include": [
-        "."
-    ]
+    "include": ["."]
 }

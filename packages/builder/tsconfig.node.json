@@ -3,16 +3,12 @@
     // pattern every package uses (D12).
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "types": [
-            "node"
-        ],
+        "types": ["node"],
         "composite": true,
         "noEmit": false,
         "declaration": true,
         "emitDeclarationOnly": true,
         "outDir": "node_modules/.cache/tsconfig-node"
     },
-    "include": [
-        "*.config.ts"
-    ]
+    "include": ["*.config.ts"]
 }

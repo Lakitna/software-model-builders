@@ -1,6 +1,4 @@
 {
     "extends": "@repo/typescript-config/node-tooling.json",
-    "include": [
-        "src"
-    ]
+    "include": ["src"]
 }
