@@ -74,7 +74,7 @@ before the next paint, so the shell never has to know how styles carry typograph
 /**
 A style's `@font-face` keys: `[family, weight]` pairs, as `@repo/fonts` names them.
 */
-type FontFaceKey = readonly [string, number];
+export type FontFaceKey = readonly [string, number];
 
 export interface BuilderStyles {
     entries(isDark: boolean): readonly MenuEntry[];

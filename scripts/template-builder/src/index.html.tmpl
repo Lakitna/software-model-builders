@@ -14,13 +14,29 @@
         <header class="app-header">
             <h1 class="app-title">__APP_TITLE__ Builder</h1>
             <div class="controls">
-                <button id="btn-share" type="button">Copy link</button>
-                <button id="btn-svg" type="button">SVG</button>
-                <button id="btn-png" type="button">PNG</button>
+                <!--
+                    These ids are the shell's DOM contract (`createBuilderApp`); it looks them up
+                    itself. Keep them, and keep the `.style-wrap` / `.share-wrap` wrappers, which is
+                    how a click outside a menu closes it.
+                -->
+                <div class="style-wrap">
+                    <button id="btn-style" type="button" aria-expanded="false">Style</button>
+                    <div id="style-menu" class="menu" hidden></div>
+                </div>
+                <div class="share-wrap">
+                    <button id="btn-share" type="button" aria-expanded="false">Share</button>
+                    <div id="share-menu" class="menu" hidden>
+                        <button id="btn-copy-link" type="button">Copy link</button>
+                    </div>
+                </div>
+                <button id="btn-export-svg" type="button">SVG</button>
+                <button id="btn-export-png" type="button">PNG</button>
                 <button id="btn-theme" type="button" aria-label="Toggle dark mode">🌙</button>
             </div>
         </header>
         <main>
+            <div id="warning" class="warning" hidden></div>
+            <div id="editor-toolbar" class="toolbar"></div>
             <div id="canvas-host" class="canvas-host"></div>
         </main>
         <footer class="licence">

@@ -75,6 +75,13 @@ export const skeletonStyle: SkeletonStyle = {
 export const STYLES = [skeletonStyle] as const;
 export const DEFAULT_STYLE_ID = 'skeleton';
 
+/**
+Whether an id names a registered style. Guards anything read back from storage or the URL.
+*/
+export function isValidStyleId(id: string | null | undefined): id is string {
+    return id !== null && id !== undefined && STYLES.some((style) => style.id === id);
+}
+
 export function getStyle(id: string | undefined): SkeletonStyle {
     return STYLES.find((style) => style.id === id) ?? skeletonStyle;
 }

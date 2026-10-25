@@ -9,253 +9,44 @@ You have been warned.
 Lakitna
 */
 
-import { isDarkMode } from '@repo/theme';
-import {
-    clampPngWidth,
-    collectDialogElements,
-    createBuilderApp,
-    createExportPanel,
-    mustFind,
-    PNG_DEFAULT_WIDTH,
-    pngWidthOr,
-    validateExportSettings,
-    type BuilderStyles,
-    type ExportSettingsBase,
-} from '@repo/ui';
+import { createBuilderApp } from '@repo/ui';
+
 import { builder } from './builder';
 import { createEditor, type PyramidEditor } from './editor';
-import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
+import { createExportPanels } from './export-panels';
 import type { PyramidModel } from './model';
-import {
-    applyChromeVariables,
-    getActiveStyle,
-    getActiveStyleId,
-    readStoredStyleId,
-    setActiveStyle,
-} from './style-state';
-import { DEFAULT_STYLE_ID, STYLES } from './styles';
+import { builderStyles } from './style-state';
 import { validateAllStyles } from './styles/validate';
 import { readHash, writeStateToHash } from './url-state';
 
-// The dialogs' own controls (file name, color mode, transparency, preview image, buttons) are
-// looked up by the shared kit; only what this app adds to them lives here.
-const pngDialog = collectDialogElements('png');
-const svgDialog = collectDialogElements('svg');
-const pngWidthInput = mustFind('png-width', HTMLInputElement);
-const pngSizeHint = mustFind('png-size-hint', HTMLElement);
-const pngPreviewStrip = mustFind('png-preview', HTMLElement);
-const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
-
-/**
-The pyramid's style registry, as the shell wants it: entries, the active id/label, and an applier that
-persists only when the viewer picked the style themselves. The shell derives which style a page
-shows — an explicit `s`, else the stored preference, else the default.
-*/
-const styles: BuilderStyles = {
-    entries: (isDark) =>
-        STYLES.map((style) => ({
-            id: style.id,
-            name: style.name,
-            swatches: (isDark ? style.layers.palette.dark : style.layers.palette.light).slice(0, 4),
-        })),
-    activeId: () => getActiveStyleId(),
-    activeLabel: () => `Style: ${getActiveStyle().name} ▾`,
-    defaultId: DEFAULT_STYLE_ID,
-    storedId: () => readStoredStyleId(),
-    apply: (id, shouldPersist) => {
-        const applied = setActiveStyle(id, shouldPersist);
-        return { fonts: applied.typography.fonts };
+const panels = createExportPanels({
+    model: () => app.model(),
+    warn: (message) => {
+        app.warn(message);
     },
-    activeFonts: () => getActiveStyle().typography.fonts,
-    onThemeChanged: () => {
-        applyChromeVariables(); // the active style's chrome tokens follow the theme
-    },
-};
+});
 
 const app = createBuilderApp<PyramidModel, PyramidEditor>({
     domIds: { canvasId: 'pyramid-container', toolbarId: 'editor-toolbar' },
     model: builder,
-    styles,
+    styles: builderStyles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
     writeUrl: (model, styleId) => writeStateToHash(model, styleId),
     loadModel: () => readHash(),
     invalidHashMessage:
         'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.',
     onExportPng: () => {
-        pngPanel.show();
+        panels.png.show();
     },
     onExportSvg: () => {
-        svgPanel.show();
-    },
-});
-
-// --- Export dialogs ----------------------------------------------------------
-// One panel per format: settings store, modal wiring, debounced preview and the run-and-warn
-// export. This app adds the PNG width field and a preview-height reservation, so the dialog does
-// not grow under the pointer while the first preview renders.
-
-// Settings persist in localStorage (filename, color mode, transparency, width) so the dialog opens
-// exactly as the user left it, even across reloads. The keys are site-wide, so a choice survives a
-// reload.
-const PNG_SETTINGS_KEY = 'model-builders:png-export';
-const SVG_SETTINGS_KEY = 'model-builders:svg-export';
-
-interface PngSettings extends ExportSettingsBase {
-    width: number;
-}
-
-/**
-Sheet size at scale 1 for the dialog's current color mode and transparency.
-*/
-function currentPngSheet(): { width: number; height: number } {
-    return measurePngSheet(app.model(), {
-        isDark: pngDialog.themeDarkRadio.checked,
-        isTransparent: pngDialog.transparentInput.checked,
-    });
-}
-
-// `.modal-preview` is a border-box strip: 14px padding all round plus a 1px bottom border, and its
-// image is capped at 320 × 240. Keep these in sync with styles.css.
-const PREVIEW_MAX_WIDTH = 320;
-const PREVIEW_MAX_HEIGHT = 240;
-const PREVIEW_MIN_STRIP_HEIGHT = 150;
-const PREVIEW_STRIP_CHROME = 14 * 2 + 1;
-
-/**
-Give the preview strip the height its image will need, before that image exists.
-
-The preview only arrives once the async (and debounced) render finishes; until then the strip sits
-at its 150px placeholder. Because the dialog is vertically centred, the arrival grows the dialog and
-pushes every control below it down — a click aimed at Cancel in that window lands above the button.
-Reserving the finished height keeps the layout fixed from the first frame and never makes the dialog
-larger than it would have become on its own.
-*/
-function reservePreviewHeight(strip: HTMLElement, imageHeight: number): void {
-    const height = Math.max(PREVIEW_MIN_STRIP_HEIGHT, imageHeight + PREVIEW_STRIP_CHROME);
-    strip.style.minHeight = `${String(height)}px`;
-}
-
-/**
-Displayed height of the rasterized PNG preview: `renderPngPreview` fits the sheet into 320px wide,
-then CSS caps the result at 240px high.
-*/
-function pngPreviewHeight(width: number, height: number): number {
-    const rasterHeight = Math.round(height * Math.min(1, PREVIEW_MAX_WIDTH / width));
-    return Math.min(rasterHeight, PREVIEW_MAX_HEIGHT);
-}
-
-/**
-Displayed height of the SVG preview: its intrinsic size is the sheet, fitted into 320 × 240 by CSS.
-*/
-function svgPreviewHeight(width: number, height: number): number {
-    const scale = Math.min(1, PREVIEW_MAX_WIDTH / width, PREVIEW_MAX_HEIGHT / height);
-    return height * scale;
-}
-
-/**
-Rasterization scale that makes the sheet exactly `width` pixels wide.
-*/
-function pngExportScale(width: number): number {
-    return Math.min(10, Math.max(0.1, width / currentPngSheet().width));
-}
-
-function updatePngSizeHint(): void {
-    const sheet = currentPngSheet();
-    // The raster is capped at 10×, so a very large request can produce less than it asks for.
-    // Mirror `rasterizeSheet()` exactly: the file is `round(sheet * scale)` on both axes.
-    const scale = pngExportScale(clampPngWidth(Number(pngWidthInput.value)));
-    const width = Math.round(sheet.width * scale);
-    const height = Math.round(sheet.height * scale);
-    pngSizeHint.textContent = `Exports at about ${String(width)} × ${String(height)} px`;
-}
-
-const pngPanel = createExportPanel<PngSettings>({
-    dom: pngDialog,
-    format: 'png',
-    storageKey: PNG_SETTINGS_KEY,
-    fallbackFilename: 'test-pyramid.png',
-    defaults: () => ({
-        filename: 'test-pyramid.png',
-        width: PNG_DEFAULT_WIDTH,
-        isTransparent: false,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: (stored, fallback) => ({
-        ...validateExportSettings(stored, fallback),
-        width: pngWidthOr(stored.width, fallback.width),
-    }),
-    readExtras: (settings) => ({
-        ...settings,
-        width: clampPngWidth(Number(pngWidthInput.value)),
-    }),
-    applyExtras: (settings) => {
-        pngWidthInput.value = String(settings.width);
-    },
-    onBeforeOpen: () => {
-        const sheet = currentPngSheet();
-        reservePreviewHeight(pngPreviewStrip, pngPreviewHeight(sheet.width, sheet.height));
-    },
-    onRefresh: updatePngSizeHint,
-    preview: (renderOptions) => renderPngPreview(app.model(), renderOptions),
-    download: (settings, renderOptions) =>
-        exportPng(app.model(), {
-            filename: settings.filename,
-            isDark: renderOptions.isDark,
-            scale: pngExportScale(settings.width),
-            isTransparent: renderOptions.isTransparent,
-        }),
-    onPreviewError: () => {
-        pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
-    },
-    previewDelayMs: 150,
-    onError: (error) => {
-        app.warn(`PNG export failed: ${String(error)}`);
-    },
-});
-
-// A width change only rescales the sheet — the preview image itself is identical,
-// so just the dimension hint is refreshed.
-pngWidthInput.addEventListener('input', updatePngSizeHint);
-
-const svgPanel = createExportPanel<ExportSettingsBase>({
-    dom: svgDialog,
-    format: 'svg',
-    storageKey: SVG_SETTINGS_KEY,
-    fallbackFilename: 'test-pyramid.svg',
-    defaults: () => ({
-        filename: 'test-pyramid.svg',
-        isTransparent: false,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: validateExportSettings,
-    onBeforeOpen: () => {
-        // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
-        const sheet = currentPngSheet();
-        reservePreviewHeight(svgPreviewStrip, svgPreviewHeight(sheet.width, sheet.height));
-    },
-    // SVG is vector output: the preview is the exact export bytes wrapped in a blob URL.
-    preview: async (renderOptions) =>
-        new Blob([await buildSvgString(app.model(), renderOptions)], {
-            type: 'image/svg+xml;charset=utf-8',
-        }),
-    download: (settings, renderOptions) =>
-        exportSvg(app.model(), {
-            filename: settings.filename,
-            isDark: renderOptions.isDark,
-            isTransparent: renderOptions.isTransparent,
-        }),
-    onPreviewError: () => {
-        svgPanel.hidePreview();
-    },
-    onError: (error) => {
-        app.warn(`SVG export failed: ${String(error)}`);
+        panels.svg.show();
     },
 });
 
 // --- Keyboard -----------------------------------------------------------------
 // Undo/redo and Escape belong to the shell; this builder only adds the delete key.
 app.bindShortcuts({
-    isModalOpen: () => pngPanel.isOpen() || svgPanel.isOpen(),
+    isModalOpen: () => panels.png.isOpen() || panels.svg.isOpen(),
     onKey: (event) => {
         if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
         if (app.editor().didDeleteSelected()) event.preventDefault();

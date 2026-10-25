@@ -1,96 +1,104 @@
-/**
-App entry: load the model (URL first, default otherwise), render, and wire the chrome — theme
-(site-wide), share link, SVG and PNG export. Keep this file thin; the model, URL codec, style
-and render pipeline each live in their own module.
+/*
+Dear reader,
+
+This code was written with AI. It was optimized for implementation speed.
+Be careful to keep your sanity while reading this code.
+
+You have been warned.
+
+Lakitna
 */
-import { embeddedFontFaceCss, ensureFontFaces } from '@repo/fonts';
-import { initTheme, isDarkMode, toggleTheme } from '@repo/theme';
-import { flashButton, mustFind, rasterizeSheet, triggerDownload } from '@repo/ui';
+
+/**
+ * The entry point: assemble the shell and hand it this builder's parts.
+ *
+ * Everything a builder shares — theme, style menu, share menu, URL sync, undo/redo, the warning
+ * banner, keyboard handling and the boot order — lives in `createBuilderApp` (`@repo/ui`). What is
+ * left here is what only this builder knows: its descriptor, its style registry and its exports.
+ */
+
+import { embeddedFontFaceCss } from '@repo/fonts';
+import { isDarkMode } from '@repo/theme';
 import { serializeSvg } from '@repo/svg';
+import {
+    createBuilderApp,
+    mustFind,
+    rasterizeSheet,
+    triggerDownload,
+    type EditableApp,
+} from '@repo/ui';
+
 import { builder } from './builder';
 import type { BuilderModel } from './model';
-import { DEFAULT_STYLE_ID, getStyle } from './style';
+import { builderStyles, getActiveStyle } from './style-state';
 import { readHash, writeStateToHash } from './url-state';
 
-initTheme();
-
-const canvasHost = mustFind('canvas-host', HTMLDivElement);
-const themeButton = mustFind('btn-theme', HTMLButtonElement);
-const shareButton = mustFind('btn-share', HTMLButtonElement);
-const svgButton = mustFind('btn-svg', HTMLButtonElement);
-const pngButton = mustFind('btn-png', HTMLButtonElement);
-
-const state: { model: BuilderModel } = {
-    model: builder.createDefaultModel(),
-};
-const style = getStyle(DEFAULT_STYLE_ID);
-ensureFontFaces(style.typography.fonts);
-
-function render(): void {
-    canvasHost.replaceChildren(builder.render(state.model, { isDark: isDarkMode() }).svg);
-    void writeStateToHash(state.model);
+/**
+ * This scaffold has no editing surface yet: the "view" only paints the model. Give it a real editor
+ * when the builder needs direct manipulation — the shell requires only `render()` and
+ * `clearSelection()`.
+ */
+function createView(): EditableApp {
+    return {
+        render() {
+            const { svg } = builder.render(app.model(), { isDark: isDarkMode() });
+            mustFind('canvas-host', HTMLElement).replaceChildren(svg);
+        },
+        clearSelection() {
+            // Nothing selectable yet.
+        },
+    };
 }
 
-async function copyShareLink(): Promise<void> {
-    await writeStateToHash(state.model);
-    try {
-        await navigator.clipboard.writeText(globalThis.location.href);
-        flashButton(shareButton, 'Copied!');
-    } catch {
-        flashButton(shareButton, 'Copy failed');
-    }
-}
-
-async function serializeSheet(): Promise<{ svgString: string; width: number; height: number }> {
-    const sheet = builder.render(state.model, { isDark: isDarkMode() });
+/**
+Download the current model, in the active style's colours, with the style's fonts embedded so the
+file renders the same offline.
+*/
+async function exportAs(format: 'svg' | 'png'): Promise<void> {
+    const style = getActiveStyle();
+    const sheet = builder.render(app.model(), { isDark: isDarkMode() });
     const svgString = serializeSvg(sheet.svg, {
         embedFontCss: await embeddedFontFaceCss(style.typography.fonts),
     });
-    return { svgString, width: sheet.width, height: sheet.height };
-}
 
-async function downloadSvg(): Promise<void> {
-    const sheet = await serializeSheet();
-    const blob = new Blob([sheet.svgString], { type: 'image/svg+xml;charset=utf-8' });
-    triggerDownload(URL.createObjectURL(blob), '__APP_TITLE_LOWER__.svg');
-}
+    if (format === 'svg') {
+        triggerDownload(
+            URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' })),
+            '__APP_TITLE_LOWER__.svg'
+        );
+        return;
+    }
 
-async function downloadPng(): Promise<void> {
-    const sheet = await serializeSheet();
-    const blob = await rasterizeSheet(sheet, {
-        scale: 2,
-        backgroundFill: isDarkMode() ? style.canvas.dark.background : style.canvas.light.background,
-        subject: '__APP_TITLE_LOWER__',
-    });
+    const blob = await rasterizeSheet(
+        { svgString, width: sheet.width, height: sheet.height },
+        {
+            scale: 2,
+            backgroundFill: isDarkMode()
+                ? style.canvas.dark.background
+                : style.canvas.light.background,
+            subject: '__APP_TITLE_LOWER__',
+        }
+    );
     triggerDownload(URL.createObjectURL(blob), '__APP_TITLE_LOWER__.png');
 }
 
-themeButton.addEventListener('click', () => {
-    toggleTheme();
-    render();
-});
-shareButton.addEventListener('click', () => {
-    void copyShareLink();
-});
-svgButton.addEventListener('click', () => {
-    void downloadSvg();
-});
-pngButton.addEventListener('click', () => {
-    void downloadPng();
-});
-
-globalThis.addEventListener('hashchange', () => {
-    void readHash().then((next) => {
-        if (next === undefined) return;
-        state.model = builder.cloneModel(next);
-        render();
-    });
+const app = createBuilderApp<BuilderModel, EditableApp>({
+    domIds: { canvasId: 'canvas-host', toolbarId: 'editor-toolbar' },
+    model: builder,
+    styles: builderStyles,
+    createEditor: () => createView(),
+    writeUrl: (next, styleId) => writeStateToHash(next, styleId),
+    loadModel: () => readHash(),
+    invalidHashMessage:
+        'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
+    onExportPng: () => {
+        void exportAs('png');
+    },
+    onExportSvg: () => {
+        void exportAs('svg');
+    },
 });
 
-async function boot(): Promise<void> {
-    const restored = await readHash();
-    state.model = builder.cloneModel(restored ?? builder.createDefaultModel());
-    render();
-}
+app.bindShortcuts();
 
-void boot();
+void app.start();
