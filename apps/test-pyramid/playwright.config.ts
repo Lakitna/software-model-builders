@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = '8081';
 const BASE_URL = `http://localhost:${PORT}`;
 const VIEWPORT = { width: 1280, height: 1280 };
-const IS_HEADLESS = true;
 
 /**
  * GUI tier. The app is build-then-serve (there is no dev server), so Playwright builds
@@ -31,7 +30,13 @@ export default defineConfig({
         baseURL: BASE_URL,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
+        // Baselines are 1x, so pin the scale factor for the emulated context *and* for the browser
+        // process (each project's launch options) — a scaled monitor would otherwise rescale every
+        // screenshot instead of failing at the assertion.
         deviceScaleFactor: 1,
+        // One context per worker, not per test: the per-test teardown is what reds a Firefox run on
+        // Windows. Playwright still clears the reused page's storage between tests — see
+        // `agent_memory/tests.md`.
         reuseContext: true,
     },
     projects: [
@@ -40,7 +45,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 viewport: VIEWPORT,
-                headless: IS_HEADLESS,
+                headless: process.env.IS_HEADLESS !== 'false',
                 permissions: ['clipboard-read', 'clipboard-write'],
                 launchOptions: { args: ['--force-device-scale-factor=1'] },
             },
@@ -50,7 +55,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Firefox'],
                 viewport: VIEWPORT,
-                headless: IS_HEADLESS,
+                headless: process.env.IS_HEADLESS !== 'false',
                 launchOptions: {
                     firefoxUserPrefs: {
                         'layout.css.devPixelsPerPx': '1',
@@ -66,5 +71,7 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        stdout: 'ignore',
+        stderr: 'pipe',
     },
 });

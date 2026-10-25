@@ -4,6 +4,9 @@ import { defineConfig } from '@playwright/test';
  * Site-level e2e: the assembled `dist/` served on one origin. Small on purpose — the per-app
  * suites stay the contract for each builder's behaviour; this suite guards the seams: landing
  * links, subpath URLs, deep links and the site-wide preference keys.
+ *
+ * Chromium only, unlike the app suites: this guards serving, routing and storage seams rather than
+ * anything an engine renders.
  */
 const PORT = 8090;
 const BASE_URL = `http://localhost:${PORT}`;
@@ -11,18 +14,27 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
     testDir: './tests/site',
     fullyParallel: true,
-    // Same determinism idioms as the app configs: shuffled order, DPR 1, headless in CI.
+    forbidOnly: !!process.env.CI,
+    retries: 0,
+    // Same determinism idioms as the app configs: shuffled order (`--shuffle` in `test:site`), DPR 1
+    // pinned, headless unless `IS_HEADLESS=false`.
     workers: process.env.CI ? 2 : undefined,
-    reporter: 'list',
+    reporter: [['list']],
     use: {
         baseURL: BASE_URL,
         headless: process.env.IS_HEADLESS !== 'false',
         deviceScaleFactor: 1,
+        trace: 'retain-on-failure',
+        screenshot: 'only-on-failure',
+        // One context per worker, not per test — same idiom as the app suites. Playwright still
+        // clears the reused page's storage between tests, which the preference specs rely on.
+        reuseContext: true,
     },
     webServer: {
         command: `pnpm build && node scripts/serve.mjs ${PORT}`,
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
+        // The assembly builds the whole monorepo, not one app.
         timeout: 180_000,
         stdout: 'ignore',
         stderr: 'pipe',

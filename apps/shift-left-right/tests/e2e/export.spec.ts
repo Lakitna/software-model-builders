@@ -1,15 +1,23 @@
-import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
 
-import { expect, test, type Download, type Page } from '@playwright/test';
-
-import { STORAGE_KEYS, gotoApp, openHeaderMenu } from './helpers';
+import {
+    STORAGE_KEYS,
+    captureDownloads,
+    capturedDownloadCount,
+    downloadTriggered,
+    gotoApp,
+    openHeaderMenu,
+    type CapturedDownload,
+} from './helpers';
 
 /**
  * REQ-12 — PNG / SVG export.
  *
- * The assertions read the **real downloaded bytes**, not a mocked blob: the SVG must be standalone
- * with its fonts embedded and no editing overlays, and the PNG's `IHDR` must match the width the
- * dialog promised in its size hint.
+ * The assertions read the **real exported bytes** — the exact blob the app hands the browser — not a
+ * mocked blob: the SVG must be standalone with its fonts embedded and no editing overlays, and the
+ * PNG's `IHDR` must match the width the dialog promised in its size hint. They deliberately do not
+ * wait for Playwright's `download` event, which Firefox drops often enough to red a full run; see
+ * `captureDownloads` in `helpers.ts` for why that event is not the app's contract.
  */
 
 async function openDialog(page: Page, kind: 'png' | 'svg'): Promise<void> {
@@ -18,25 +26,17 @@ async function openDialog(page: Page, kind: 'png' | 'svg'): Promise<void> {
     await expect(page.locator(`#${kind}-dialog`)).toBeVisible();
 }
 
-async function downloadFrom(page: Page, kind: 'png' | 'svg'): Promise<Download> {
-    const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.locator(`#${kind}-download`).click(),
-    ]);
-    return download;
+test.beforeEach(async ({ page }) => {
+    // Must precede the first navigation; a no-op once the reused page already has the capture.
+    await captureDownloads(page);
+});
+
+async function downloadFrom(page: Page, kind: 'png' | 'svg'): Promise<CapturedDownload> {
+    return downloadTriggered(page, () => page.locator(`#${kind}-download`).click());
 }
 
-async function downloadedBytes(download: Download): Promise<Buffer> {
-    // `download.path()` is typed as always present, but a failed download has no path — the widened
-    // type is restored here so the guard below stays meaningful.
-    const path = (await download.path()) as string | null;
-    if (path === null) throw new Error('the download has no local path');
-    return readFile(path);
-}
-
-async function downloadedText(download: Download): Promise<string> {
-    const bytes = await downloadedBytes(download);
-    return bytes.toString('utf8');
+function downloadedText(download: CapturedDownload): string {
+    return download.bytes.toString('utf8');
 }
 
 /**
@@ -76,18 +76,13 @@ test.describe('REQ-12 export dialogs', () => {
     test('cancelling downloads nothing', async ({ page }) => {
         await gotoApp(page);
 
-        let downloads = 0;
-        page.on('download', () => {
-            downloads += 1;
-        });
-
         await openDialog(page, 'svg');
         await page.locator('#svg-cancel').click();
         await expect(page.locator('#svg-dialog')).toBeHidden();
 
-        // Give a stray download a chance to arrive before asserting the negative.
-        await page.waitForTimeout(500);
-        expect(downloads).toBe(0);
+        // No file was handed to the browser at any point. Reading the capture instead of listening
+        // for a download leaves no window for a late arrival to hide in.
+        expect(await capturedDownloadCount(page)).toBe(0);
     });
 
     test('sanitises the filename and forces the extension', async ({ page }) => {
@@ -96,12 +91,12 @@ test.describe('REQ-12 export dialogs', () => {
         await openDialog(page, 'svg');
         await page.locator('#svg-filename').fill('my/graph?.svg');
         const pathy = await downloadFrom(page, 'svg');
-        expect(pathy.suggestedFilename()).toBe('mygraph.svg');
+        expect(pathy.name).toBe('mygraph.svg');
 
         await openDialog(page, 'svg');
         await page.locator('#svg-filename').fill('quarterly model');
         const bare = await downloadFrom(page, 'svg');
-        expect(bare.suggestedFilename()).toBe('quarterly model.svg');
+        expect(bare.name).toBe('quarterly model.svg');
     });
 
     test('exports a standalone SVG, free of editing overlays', async ({ page }) => {
@@ -109,7 +104,7 @@ test.describe('REQ-12 export dialogs', () => {
 
         await openDialog(page, 'svg');
         const download = await downloadFrom(page, 'svg');
-        const svg = await downloadedText(download);
+        const svg = downloadedText(download);
 
         expect(svg.startsWith('<?xml')).toBe(true);
         expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
@@ -129,7 +124,7 @@ test.describe('REQ-12 export dialogs', () => {
         await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
 
         await openDialog(page, 'svg');
-        const svg = await downloadedText(await downloadFrom(page, 'svg'));
+        const svg = downloadedText(await downloadFrom(page, 'svg'));
 
         // Standalone means self-contained: the style's faces travel as base64 data URIs.
         expect(svg).toContain('@font-face');
@@ -140,12 +135,12 @@ test.describe('REQ-12 export dialogs', () => {
         await gotoApp(page);
 
         await openDialog(page, 'svg');
-        const withLegend = await downloadedText(await downloadFrom(page, 'svg'));
+        const withLegend = downloadedText(await downloadFrom(page, 'svg'));
         expect(withLegend).toContain('legend-block');
 
         await openDialog(page, 'svg');
         await page.locator('#svg-legend').uncheck();
-        const withoutLegend = await downloadedText(await downloadFrom(page, 'svg'));
+        const withoutLegend = downloadedText(await downloadFrom(page, 'svg'));
         expect(withoutLegend).not.toContain('legend-block');
     });
 
@@ -153,16 +148,16 @@ test.describe('REQ-12 export dialogs', () => {
         await gotoApp(page);
 
         await openDialog(page, 'svg');
-        const light = await downloadedText(await downloadFrom(page, 'svg'));
+        const light = downloadedText(await downloadFrom(page, 'svg'));
 
         await openDialog(page, 'svg');
         await page.locator('#svg-dialog label.segment', { hasText: 'Dark' }).click();
-        const dark = await downloadedText(await downloadFrom(page, 'svg'));
+        const dark = downloadedText(await downloadFrom(page, 'svg'));
         expect(dark).not.toBe(light);
 
         await openDialog(page, 'svg');
         await page.locator('#svg-transparent').check();
-        const transparent = await downloadedText(await downloadFrom(page, 'svg'));
+        const transparent = downloadedText(await downloadFrom(page, 'svg'));
         expect(transparent).not.toBe(dark);
     });
 
@@ -173,9 +168,9 @@ test.describe('REQ-12 export dialogs', () => {
         await page.locator('#png-width').fill('600');
 
         const download = await downloadFrom(page, 'png');
-        expect(download.suggestedFilename()).toBe('shift-left-right.png');
+        expect(download.name).toBe('shift-left-right.png');
 
-        const actual = pngSize(await downloadedBytes(download));
+        const actual = pngSize(download.bytes);
         expect(actual.width).toBe(600);
     });
 
@@ -185,7 +180,8 @@ test.describe('REQ-12 export dialogs', () => {
         await page.locator('#png-width').fill('600');
 
         const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
-        const actual = pngSize(await downloadedBytes(await downloadFrom(page, 'png')));
+        const download = await downloadFrom(page, 'png');
+        const actual = pngSize(download.bytes);
 
         expect(actual.width).toBe(promised.width);
         expect(actual.height).toBe(promised.height);

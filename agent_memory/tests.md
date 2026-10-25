@@ -16,8 +16,21 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   between tests if DOM tests are added.
 - **Playwright** builds and serves through `node ../../scripts/serve.mjs dist/web <port>`; first
   paint is gated on fonts, so `gotoApp` waits for `document.fonts.status === 'loaded'` plus painted
-  paths. DPI is pinned to 1 (deviceScaleFactor, chromium flag, Firefox prefs) — without it a scaled
-  monitor shifts every screenshot. `use.reuseContext: true` avoids Firefox's slow context teardown.
+  paths. Every suite pins DPI to 1 — `deviceScaleFactor`, plus the chromium
+  `--force-device-scale-factor` flag and the Firefox `layout.css.devPixelsPerPx` pref in the app
+  suites — because a scaled monitor would otherwise rescale every screenshot instead of failing
+  loudly. The pin must stay in step with the committed baselines, which are 1x.
+- **Both suites reuse the browser context** (`use.reuseContext: true`): tearing a Firefox window
+  down once per test is what reds a full run on Windows (`Browser.removeBrowserContext` →
+  `_maybeDontRestoreTabs … aWindow.__SSi is undefined`, thrown in fixture teardown after a passing
+  test). Playwright resets the reused page to `about:blank` and clears storage between tests, so
+  isolation is free — but seeding must happen _after_ the first boot plus a reload, never in an init
+  script (it outlives its test), and page-level spies install once per page behind a `WeakSet`.
+- **Export specs assert the exported blob, not Playwright's `download` event.** Firefox drops that
+  event often enough to red a run while the app is provably correct (the anchor click is inside the
+  live user gesture); `captureDownloads` wraps `HTMLAnchorElement.prototype.click` in-page and reads
+  the bytes back from the object URL. `packages/ui/src/export.ts` keeps that URL alive for 60 s for
+  the same reason — do not shorten it.
 - **`tests/e2e/helpers.ts` gotchas:** a style switch renders twice (poll for boxes); a layer's
   centre is its label chip; seed `localStorage` after the first boot then reload (a page-level init
   script outlives its test); the canvas is rebuilt every render, so use `page.mouse` and never cache

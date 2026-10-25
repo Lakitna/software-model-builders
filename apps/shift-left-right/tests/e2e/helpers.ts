@@ -13,9 +13,12 @@
  *    times out. `page.mouse` sends real trusted input with no actionability post-checks, which is
  *    also exactly what a user does.
  *
- * Playwright gives every test a fresh browser context, so `localStorage` already starts empty —
- * helpers only *seed* it, they never clear it (clearing on every navigation would break the
- * persistence tests).
+ * The context and its page are reused across tests — `reuseContext` in `playwright.config.ts`,
+ * because tearing a Firefox window down for every test is what stalls and fails on Windows. That
+ * makes the two storage rules here non-negotiable: Playwright resets the page to `about:blank` and
+ * clears storage between tests, so isolation is free; and seeding happens **after** the first boot
+ * followed by a reload, never through an init script, because an init script outlives the test that
+ * registered it and would win for every later test.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -44,16 +47,23 @@ export interface GotoOptions {
     */
     hash?: string;
     /**
-    localStorage entries to install before the app boots.
+    localStorage entries the app must boot with: installed after the first load, then the page
+    reloads so the app reads them.
     */
     storage?: Record<string, string>;
 }
 
 /**
-Install localStorage values before any page script runs.
+Replace `localStorage` with `storage` so the next boot reads it.
+
+An init script cannot do this any more: the page is reused, so a seeder registered by one test would
+stay installed and win for every later test. Seeding after the first boot and reloading is the
+equivalent of the old "install before the app starts" — and it keeps the persistence specs honest,
+because a reload inside a test does not come through here and must observe what the app itself wrote.
 */
 async function seedStorage(page: Page, storage: Record<string, string>): Promise<void> {
-    await page.addInitScript((entries: Record<string, string>) => {
+    await page.evaluate((entries: Record<string, string>) => {
+        localStorage.clear();
         for (const [key, value] of Object.entries(entries)) {
             localStorage.setItem(key, value);
         }
@@ -68,8 +78,21 @@ async function seedStorage(page: Page, storage: Record<string, string>): Promise
  * proves the app copied the *current* URL — it just cannot prove the OS clipboard accepted it.
  *
  * Call this before navigating, so the hook is installed before the app boots.
+ *
+ * Installed once per page: the page is reused across tests, so a second registration would stack
+ * wrappers and throw on the second `defineProperty` of a non-configurable global. The body still
+ * runs in every new document, which is what gives each test a fresh log.
  */
+const clipboardSpies = new WeakSet<Page>();
+
 export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<string[]>> {
+    const read = () =>
+        page.evaluate(
+            () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
+        );
+    if (clipboardSpies.has(page)) return read;
+    clipboardSpies.add(page);
+
     await page.addInitScript(() => {
         const written: string[] = [];
         // Defined rather than assigned: the spy is one named global that a later `evaluate` reads
@@ -89,10 +112,7 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
         };
     });
 
-    return () =>
-        page.evaluate(
-            () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
-        );
+    return read;
 }
 
 /**
@@ -100,8 +120,16 @@ Open the app and wait until it has painted a graph.
 */
 export async function gotoApp(page: Page, options: GotoOptions = {}): Promise<void> {
     const { hash = '', storage } = options;
-    if (storage !== undefined) await seedStorage(page, storage);
+
+    // The page is reused, so this navigation also starts from the storage Playwright reset for us —
+    // it never carries state over from the previous test.
     await page.goto(`/${hash}`, { waitUntil: 'domcontentloaded' });
+
+    if (storage !== undefined) {
+        await seedStorage(page, storage);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+    }
+
     await waitForGraph(page);
 }
 
@@ -449,4 +477,103 @@ A toolbar button, matched by its title (the toolbar buttons carry no ids).
 */
 export function toolbarButton(page: Page, title: string) {
     return page.locator(`#editor-toolbar button[title="${title}"]`);
+}
+
+/**
+The filename and bytes the app handed to the browser for one export.
+*/
+export interface CapturedDownload {
+    readonly name: string;
+    readonly bytes: Buffer;
+}
+
+interface CapturedAnchor {
+    readonly name: string;
+    readonly href: string;
+}
+
+const downloadCaptures = new WeakSet<Page>();
+
+/**
+Record the synthetic `<a download>` clicks the app makes, so a test can read back what it exported.
+
+The suite deliberately does not wait for Playwright's `download` event: Firefox drops it often enough
+to red a full run, and the app is provably not at fault — the anchor click is dispatched inside the
+live user gesture and the object URL stays alive for a minute (see `ISSUES.md`). What the app owes
+the browser is a filename and a blob, and that is what the tests assert. The click still runs for
+real; only the *notification* is replaced by direct observation.
+
+Install before the first navigation: an init script only applies to documents created after it, so
+the wrapper has to be in place before `gotoApp`. The page is reused, which makes later calls no-ops.
+*/
+export async function captureDownloads(page: Page): Promise<void> {
+    if (downloadCaptures.has(page)) return;
+    downloadCaptures.add(page);
+
+    await page.addInitScript(() => {
+        const captured: { name: string; href: string }[] = [];
+        Object.defineProperty(globalThis, '__capturedDownloads', { value: captured });
+
+        // The descriptor read keeps this a plain value: taking `prototype.click` directly would be an
+        // unbound method, and the replacement has to call the real one or every export stops working.
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
+        const originalClick = descriptor?.value as (this: HTMLAnchorElement) => void;
+
+        HTMLAnchorElement.prototype.click = function capture(this: HTMLAnchorElement): void {
+            // Only the app's export anchors carry `download`; every other link is untouched.
+            if (this.download !== '') captured.push({ name: this.download, href: this.href });
+            originalClick.call(this);
+        };
+    });
+}
+
+async function capturedAnchors(page: Page): Promise<CapturedAnchor[]> {
+    return page.evaluate(
+        () =>
+            (globalThis as unknown as { __capturedDownloads?: CapturedAnchor[] })
+                .__capturedDownloads ?? []
+    );
+}
+
+/**
+How many files the app has handed to the browser so far.
+*/
+export async function capturedDownloadCount(page: Page): Promise<number> {
+    const captured = await capturedAnchors(page);
+    return captured.length;
+}
+
+/**
+Run `trigger` and return the download it produced, failing if it produced none.
+*/
+export async function downloadTriggered(
+    page: Page,
+    trigger: () => Promise<void>
+): Promise<CapturedDownload> {
+    const before = await capturedDownloadCount(page);
+    await trigger();
+    await expect
+        .poll(() => capturedDownloadCount(page), {
+            message: 'the app handed the browser no file',
+            timeout: 15_000,
+        })
+        .toBeGreaterThan(before);
+
+    const captured = await capturedAnchors(page);
+    const entry = captured.at(-1);
+    if (entry === undefined) throw new Error('the app handed the browser no file');
+
+    // The object URL stays live for a minute, so this reads the exact bytes the browser was handed.
+    const base64 = await page.evaluate(async (href) => {
+        const response = await globalThis.fetch(href);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const chunk = 32_768;
+        let binary = '';
+        for (let offset = 0; offset < bytes.length; offset += chunk) {
+            binary += String.fromCodePoint(...bytes.subarray(offset, offset + chunk));
+        }
+        return globalThis.btoa(binary);
+    }, entry.href);
+
+    return { name: entry.name, bytes: Buffer.from(base64, 'base64') };
 }

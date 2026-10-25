@@ -16,15 +16,10 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: 0,
-    // Two browser projects run at once, and every worker starts its own browser, so Playwright's
-    // default (half the cores) multiplied by two projects oversubscribes a dev machine — unrelated
-    // tests then fail with 30s actionability timeouts. A deliberately small pool keeps a failure
-    // meaningful.
-    // A small, explicit pool. Each project starts its own browsers, and Firefox in particular starts
-    // crashing its renderer ("RenderCompositorSWGL failed mapping default framebuffer") and timing
-    // out on downloads once a dozen instances run at once — failures that look real but are pure
-    // contention. Verified: the same specs pass in isolation and fail under the default pool.
-    workers: process.env.CI ? 2 : 4,
+    // `workers` is global to the whole run — every project shares the same pool — so the local
+    // default here is half the logical cores. Firefox is the slow half of the suite (about 3x the
+    // Chromium body time), so it sets the wall clock.
+    workers: process.env.CI ? 2 : undefined,
     reporter: [['list']],
     // Baselines live next to the spec that owns them, one folder per spec *and browser*:
     // Chromium and Firefox rasterise text and shapes differently and must not share a baseline.
@@ -41,17 +36,39 @@ export default defineConfig({
         baseURL: BASE_URL,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
+        // Baselines are 1x, so pin the scale factor for the emulated context *and* for the browser
+        // process (each project's launch options) — a scaled monitor would otherwise rescale every
+        // screenshot instead of failing at the assertion.
+        deviceScaleFactor: 1,
+        // One context per worker, not per test: the per-test teardown is what reds a Firefox run on
+        // Windows. Playwright still clears the reused page's storage between tests — see
+        // `agent_memory/tests.md`.
+        reuseContext: true,
     },
     projects: [
         {
             name: 'chromium',
             use: {
                 ...devices['Desktop Chrome'],
-                headless: true,
+                headless: process.env.IS_HEADLESS !== 'false',
                 permissions: ['clipboard-read', 'clipboard-write'],
+                launchOptions: { args: ['--force-device-scale-factor=1'] },
             },
         },
-        { name: 'firefox', use: { ...devices['Desktop Firefox'], headless: true } },
+        {
+            name: 'firefox',
+            use: {
+                ...devices['Desktop Firefox'],
+                headless: process.env.IS_HEADLESS !== 'false',
+                launchOptions: {
+                    firefoxUserPrefs: {
+                        'layout.css.devPixelsPerPx': '1',
+                        // Windows occlusion tracking starves background windows of paints.
+                        'widget.windows.window_occlusion_tracking.enabled': false,
+                    },
+                },
+            },
+        },
     ],
     webServer: {
         command: `npm run build && node ../../scripts/serve.mjs dist/web ${PORT}`,
