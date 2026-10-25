@@ -61,8 +61,9 @@ const pngPreviewStrip = mustFind('png-preview', HTMLElement);
 const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
 
 /**
-The pyramid's style registry, as the shell wants it. Every applier reports the fonts the next paint
-has to wait for, because text is measured with canvas metrics.
+The pyramid's style registry, as the shell wants it: entries, the active id/label, and an applier that
+persists only when the viewer picked the style themselves. The shell derives which style a page
+shows — an explicit `s`, else the stored preference, else the default.
 */
 const styles: BuilderStyles = {
     entries: (isDark) =>
@@ -73,19 +74,10 @@ const styles: BuilderStyles = {
         })),
     activeId: () => getActiveStyleId(),
     activeLabel: () => `Style: ${getActiveStyle().name} ▾`,
-    applyStored: () => {
-        const applied = setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
-        return { fonts: applied.typography.fonts };
-    },
-    applyFromLink: (styleId) => {
-        // A link carries its author's style. It wins for this page load but never overwrites the
-        // viewer's own stored preference. A link without `s` means "use my own preference", so
-        // deleting the parameter restores it — symmetric with adding one.
-        const applied = setActiveStyle(styleId ?? readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
-        return { fonts: applied.typography.fonts };
-    },
-    applyChosen: (id) => {
-        const applied = setActiveStyle(id);
+    defaultId: DEFAULT_STYLE_ID,
+    storedId: () => readStoredStyleId(),
+    apply: (id, shouldPersist) => {
+        const applied = setActiveStyle(id, shouldPersist);
         return { fonts: applied.typography.fonts };
     },
     activeFonts: () => getActiveStyle().typography.fonts,

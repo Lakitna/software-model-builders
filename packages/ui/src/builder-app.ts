@@ -79,18 +79,18 @@ export interface BuilderStyles {
     activeId(): string;
     activeLabel(): string;
     /**
-    Apply the viewer's own preference: what was stored, else the default.
+    The style a page falls back to when neither the URL nor storage says otherwise.
     */
-    applyStored(): { readonly fonts: readonly FontFaceKey[] };
+    readonly defaultId: string;
     /**
-    Apply the style a shared link asks for, falling back to the viewer's preference. A link never
-    overwrites what the viewer stored.
+    The viewer's own preference, if they ever picked one.
     */
-    applyFromLink(styleId: string | undefined): { readonly fonts: readonly FontFaceKey[] };
+    storedId(): string | undefined;
     /**
-    Apply a style the user picked in the menu; this one persists.
+    Make `id` active and report the fonts the next paint must wait for. `shouldPersist` records it
+    as the viewer's preference: true for a menu pick, false for anything the URL dictates.
     */
-    applyChosen(id: string): { readonly fonts: readonly FontFaceKey[] };
+    apply(id: string, shouldPersist: boolean): { readonly fonts: readonly FontFaceKey[] };
     activeFonts(): readonly FontFaceKey[];
     /**
     Rewrite theme-dependent chrome custom properties after a theme flip.
@@ -244,7 +244,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
             options.styles.entries(isDark),
             options.styles.activeId(),
             (id) => {
-                const applied = options.styles.applyChosen(id);
+                const applied = options.styles.apply(id, true);
                 styleDropdown.setOpen(false);
                 render();
                 // Repaint once the new style's fonts resolve: wrapping and chip sizes change with the
@@ -266,9 +266,23 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         urlSync.schedule();
     }
 
+    /**
+    Which style a page shows, as a pure function of the URL and the viewer's storage: an explicit
+    `s` wins, otherwise the stored preference, otherwise the default. Deriving it (rather than
+    keeping whatever happened to be active) is what makes two identical URLs render identically,
+    no matter how the viewer got there.
+    */
+    function resolveStyle(linkStyleId: string | undefined): {
+        readonly fonts: readonly FontFaceKey[];
+    } {
+        const id = linkStyleId ?? options.styles.storedId() ?? options.styles.defaultId;
+        // A link's style wins for this page load but never overwrites the stored preference.
+        return options.styles.apply(id, false);
+    }
+
     async function loadFromHash(): Promise<void> {
         const hash = await options.loadModel();
-        const style = options.styles.applyFromLink(hash.styleId);
+        const style = resolveStyle(hash.styleId);
         if (hash.model !== undefined) {
             state.model = hash.model;
             state.warning = '';
@@ -309,7 +323,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         },
         async start(): Promise<void> {
             // Viewer's stored preference first; a style in the URL overrides it in loadFromHash.
-            const style = options.styles.applyStored();
+            const style = resolveStyle(undefined);
             // Only the active style's @font-face rules go in at boot — other styles' faces are
             // injected (and fetched) lazily on first switch.
             ensureFontFaces(style.fonts);
