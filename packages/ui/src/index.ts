@@ -19,10 +19,12 @@ export { createBuilderApp } from './builder-app';
 export type {
     BuilderApp,
     BuilderAppDom,
+    BuilderAppDomIds,
     BuilderAppOptions,
     BuilderStyles,
     EditableApp,
     EditorHandlers,
+    ShortcutOptions,
 } from './builder-app';
 
 export { createThemeToggle } from './theme-toggle';

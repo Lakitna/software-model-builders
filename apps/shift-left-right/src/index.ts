@@ -42,18 +42,6 @@ import { readHash, writeStateToHash } from './url-state';
 
 // --- DOM ---------------------------------------------------------------------
 
-const canvas = mustFind('graph-container', HTMLElement);
-const toolbarElement = mustFind('editor-toolbar', HTMLDivElement);
-const warningBanner = mustFind('warning', HTMLDivElement);
-const copyButton = mustFind('btn-copy-link', HTMLButtonElement);
-const shareButton = mustFind('btn-share', HTMLButtonElement);
-const shareMenu = mustFind('share-menu', HTMLDivElement);
-const styleButton = mustFind('btn-style', HTMLButtonElement);
-const styleMenu = mustFind('style-menu', HTMLDivElement);
-const themeButton = mustFind('btn-theme', HTMLButtonElement);
-const exportPngButton = mustFind('btn-export-png', HTMLButtonElement);
-const exportSvgButton = mustFind('btn-export-svg', HTMLButtonElement);
-
 const pngDialog = collectDialogElements('png');
 const svgDialog = collectDialogElements('svg');
 const pngWidthInput = mustFind('png-width', HTMLInputElement);
@@ -87,19 +75,7 @@ const styles: BuilderStyles = {
 };
 
 const app = createBuilderApp<GraphModel, GraphEditor>({
-    dom: {
-        canvas,
-        toolbar: toolbarElement,
-        warning: warningBanner,
-        themeButton,
-        styleButton,
-        styleMenu,
-        shareButton,
-        shareMenu,
-        copyButton,
-        exportPngButton,
-        exportSvgButton,
-    },
+    domIds: { canvasId: 'graph-container', toolbarId: 'editor-toolbar' },
     model: builder,
     styles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
@@ -116,53 +92,30 @@ const app = createBuilderApp<GraphModel, GraphEditor>({
 });
 
 // --- Keyboard ----------------------------------------------------------------
-
-globalThis.addEventListener('keydown', (event) => {
-    if (pngDialog.dialog.open || svgDialog.dialog.open) return;
-    const target = event.target as HTMLElement | null;
-    const isTyping =
-        target !== null &&
-        (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable);
-    const key = event.key.toLowerCase();
-    if (key === 'z' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        // Shift+Z redoes, matching the pyramid builder.
-        if (event.shiftKey) app.redo();
-        else app.undo();
-        return;
-    }
-    if (key === 'y' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        app.redo();
-        return;
-    }
-    if (isTyping) return;
-    // Keys that are not listed have no nudge, hence the explicit undefined in the value type.
-    const arrowDelta: Record<string, [number, number] | undefined> = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, 1],
-        ArrowDown: [0, -1],
-    };
-    const delta = arrowDelta[event.key];
-    if (delta !== undefined) {
-        const step = event.shiftKey ? 5 : 1;
-        if (app.editor().nudge(delta[0] * step, delta[1] * step)) event.preventDefault();
-        return;
-    }
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-        event.preventDefault();
-        app.editor().deleteSelected();
-    } else if (event.key === 'Escape') {
-        // Escape unwinds one layer at a time: an open menu, then the selection.
-        const wasMenuOpen = app.dismissMenus();
-        if (!wasMenuOpen) {
-            app.editor().clearSelection();
+// Undo/redo and Escape belong to the shell; this builder adds nudging and delete.
+app.bindShortcuts({
+    isModalOpen: () => pngDialog.dialog.open || svgDialog.dialog.open,
+    onKey: (event) => {
+        // Keys that are not listed have no nudge, hence the explicit undefined in the value type.
+        const arrowDelta: Record<string, [number, number] | undefined> = {
+            ArrowLeft: [-1, 0],
+            ArrowRight: [1, 0],
+            ArrowUp: [0, 1],
+            ArrowDown: [0, -1],
+        };
+        const delta = arrowDelta[event.key];
+        if (delta !== undefined) {
+            const step = event.shiftKey ? 5 : 1;
+            if (app.editor().nudge(delta[0] * step, delta[1] * step)) event.preventDefault();
+            return true;
         }
-    }
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+            event.preventDefault();
+            app.editor().deleteSelected();
+            return true;
+        }
+        return false;
+    },
 });
 
 // --- Export dialogs ----------------------------------------------------------

@@ -25,6 +25,7 @@ import {
 import { createModelHistory } from './model-history';
 import { createShareMenu } from './share-menu';
 import { createThemeToggle } from './theme-toggle';
+import { mustFind } from './ui';
 import { createUrlSync } from './url-sync';
 
 export interface BuilderAppDom {
@@ -63,6 +64,7 @@ The only thing the shell needs from an editor: a repaint.
 */
 export interface EditableApp {
     render(): void;
+    clearSelection(): void;
 }
 
 /**
@@ -98,8 +100,17 @@ export interface BuilderStyles {
     onThemeChanged(): void;
 }
 
+/**
+The two ids that differ per builder. Every other control the shell touches has a fixed id, so the
+shell looks it up itself and the markup contract lives in one place.
+*/
+export interface BuilderAppDomIds {
+    readonly canvasId: string;
+    readonly toolbarId: string;
+}
+
 export interface BuilderAppOptions<TModel, TEditor extends EditableApp> {
-    readonly dom: BuilderAppDom;
+    readonly domIds: BuilderAppDomIds;
     /**
     The model operations a `Builder` descriptor already provides.
     */
@@ -130,6 +141,22 @@ export interface BuilderAppOptions<TModel, TEditor extends EditableApp> {
     onExportSvg(): void;
 }
 
+/**
+The keys both builders share: undo/redo, and Escape unwinding an open menu before the selection.
+An app adds its own keys through `onKey`, which only runs for events that are neither typing nor a
+shell shortcut.
+*/
+export interface ShortcutOptions {
+    /**
+    True while a modal dialog owns the keyboard.
+    */
+    isModalOpen?(): boolean;
+    /**
+    App-specific keys; return true when the key was handled.
+    */
+    onKey?(event: KeyboardEvent): boolean;
+}
+
 export interface BuilderApp<TModel, TEditor extends EditableApp> {
     model(): TModel;
     /**
@@ -148,6 +175,10 @@ export interface BuilderApp<TModel, TEditor extends EditableApp> {
     */
     dismissMenus(): boolean;
     /**
+    Bind the shared key handling; call once, after the export dialogs exist.
+    */
+    bindShortcuts(options?: ShortcutOptions): void;
+    /**
     `initTheme`, style, fonts, first render, `hashchange` wiring.
     */
     start(): Promise<void>;
@@ -156,7 +187,19 @@ export interface BuilderApp<TModel, TEditor extends EditableApp> {
 export function createBuilderApp<TModel, TEditor extends EditableApp>(
     options: BuilderAppOptions<TModel, TEditor>
 ): BuilderApp<TModel, TEditor> {
-    const dom = options.dom;
+    const dom: BuilderAppDom = {
+        canvas: mustFind(options.domIds.canvasId, HTMLElement),
+        toolbar: mustFind(options.domIds.toolbarId, HTMLElement),
+        warning: mustFind('warning', HTMLElement),
+        themeButton: mustFind('btn-theme', HTMLButtonElement),
+        styleButton: mustFind('btn-style', HTMLButtonElement),
+        styleMenu: mustFind('style-menu', HTMLElement),
+        shareButton: mustFind('btn-share', HTMLButtonElement),
+        shareMenu: mustFind('share-menu', HTMLElement),
+        copyButton: mustFind('btn-copy-link', HTMLButtonElement),
+        exportPngButton: mustFind('btn-export-png', HTMLButtonElement),
+        exportSvgButton: mustFind('btn-export-svg', HTMLButtonElement),
+    };
     initTheme();
 
     const state = {
@@ -301,6 +344,58 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
 
     globalThis.addEventListener('hashchange', () => void loadFromHash());
 
+    function hasOpenMenu(): boolean {
+        return styleDropdown.isOpen() || shareDropdown.isOpen();
+    }
+
+    function closeMenus(): void {
+        styleDropdown.setOpen(false);
+        shareDropdown.setOpen(false);
+    }
+
+    /**
+    Escape unwinds one layer at a time: an open menu first, then the selection.
+    */
+    function handleEscape(): void {
+        const wasMenuOpen = hasOpenMenu();
+        closeMenus();
+        if (!wasMenuOpen) {
+            editor.clearSelection();
+        }
+    }
+
+    function bindShortcuts(options: ShortcutOptions = {}): void {
+        globalThis.addEventListener('keydown', (event) => {
+            if (options.isModalOpen?.() === true) return;
+            // Typing wins over every shortcut: Ctrl+Z in a field belongs to the field, not the model.
+            const target = event.target;
+            const isTyping =
+                target instanceof HTMLElement &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable);
+            if (isTyping) return;
+            const key = event.key.toLowerCase();
+            if (key === 'z' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                if (event.shiftKey) {
+                    history.redo();
+                } else {
+                    history.undo();
+                }
+                return;
+            }
+            if (key === 'y' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                history.redo();
+                return;
+            }
+            if (options.onKey?.(event) === true) return;
+            if (event.key === 'Escape') handleEscape();
+        });
+    }
+
     return {
         model: () => state.model,
         render,
@@ -316,11 +411,11 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
             history.redo();
         },
         dismissMenus(): boolean {
-            const wasOpen = styleDropdown.isOpen() || shareDropdown.isOpen();
-            styleDropdown.setOpen(false);
-            shareDropdown.setOpen(false);
+            const wasOpen = hasOpenMenu();
+            closeMenus();
             return wasOpen;
         },
+        bindShortcuts,
         async start(): Promise<void> {
             // Viewer's stored preference first; a style in the URL overrides it in loadFromHash.
             const style = resolveStyle(undefined);

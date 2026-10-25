@@ -39,18 +39,6 @@ import { DEFAULT_STYLE_ID, STYLES } from './styles';
 import { validateAllStyles } from './styles/validate';
 import { readHash, writeStateToHash } from './url-state';
 
-const pyramidContainer = mustFind('pyramid-container', HTMLElement);
-const editorToolbar = mustFind('editor-toolbar', HTMLElement);
-const warningBanner = mustFind('warning', HTMLElement);
-const copyButton = mustFind('btn-copy-link', HTMLButtonElement);
-const exportSvgButton = mustFind('btn-export-svg', HTMLButtonElement);
-const exportPngButton = mustFind('btn-export-png', HTMLButtonElement);
-const shareButton = mustFind('btn-share', HTMLButtonElement);
-const shareMenu = mustFind('share-menu', HTMLElement);
-const themeButton = mustFind('btn-theme', HTMLButtonElement);
-const styleButton = mustFind('btn-style', HTMLButtonElement);
-const styleMenu = mustFind('style-menu', HTMLElement);
-
 // The dialogs' own controls (file name, color mode, transparency, preview image, buttons) are
 // looked up by the shared kit; only what this app adds to them lives here.
 const pngDialog = collectDialogElements('png');
@@ -87,19 +75,7 @@ const styles: BuilderStyles = {
 };
 
 const app = createBuilderApp<PyramidModel, PyramidEditor>({
-    dom: {
-        canvas: pyramidContainer,
-        toolbar: editorToolbar,
-        warning: warningBanner,
-        themeButton,
-        styleButton,
-        styleMenu,
-        shareButton,
-        shareMenu,
-        copyButton,
-        exportPngButton,
-        exportSvgButton,
-    },
+    domIds: { canvasId: 'pyramid-container', toolbarId: 'editor-toolbar' },
     model: builder,
     styles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
@@ -356,39 +332,16 @@ function refreshSvgPreview(): void {
     svgRefresher.refresh();
 }
 
-// --- Keyboard shortcuts (WYSIWYG conventions) -------------------------------
-document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (pngPreview.isOpen() || svgPreview.isOpen()) {
-        return; // the modal owns its keys (ESC closes it natively)
-    }
-    const target = event.target as HTMLElement | null;
-    const isTyping =
-        target !== null &&
-        (target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            target.isContentEditable);
-    if (isTyping) {
-        return;
-    }
-    const key = event.key.toLowerCase();
-    if (key === 'z' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        if (event.shiftKey) app.redo();
-        else app.undo();
-    } else if (key === 'y' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        app.redo();
-    } else if (key === 'delete' || key === 'backspace') {
-        if (app.editor().didDeleteSelected()) {
-            event.preventDefault();
-        }
-    } else if (key === 'escape') {
-        // Escape unwinds one layer at a time: an open menu, then the selection.
-        const wasMenuOpen = app.dismissMenus();
-        if (!wasMenuOpen) {
-            app.editor().clearSelection();
-        }
-    }
+// --- Keyboard -----------------------------------------------------------------
+// Undo/redo and Escape belong to the shell; this builder only adds the delete key.
+app.bindShortcuts({
+    isModalOpen: () => pngPreview.isOpen() || svgPreview.isOpen(),
+    onKey: (event) => {
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
+        if (app.editor().didDeleteSelected()) event.preventDefault();
+        // The key is ours either way: never let it fall through to Escape handling.
+        return true;
+    },
 });
 
 // --- Boot ----------------------------------------------------------------------
