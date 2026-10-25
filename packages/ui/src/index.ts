@@ -33,6 +33,9 @@ export type { ThemeToggle } from './theme-toggle';
 export { createUrlSync } from './url-sync';
 export type { UrlSync } from './url-sync';
 
+export { createStyleState } from './style-state';
+export type { StyleState, StyleStateOptions, ThemedStyle } from './style-state';
+
 export { createShareMenu } from './share-menu';
 export type { ShareMenuOptions } from './share-menu';
 

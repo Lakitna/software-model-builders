@@ -539,6 +539,9 @@ importers:
       '@repo/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@repo/styles':
+        specifier: workspace:*
+        version: link:../styles
       '@repo/theme':
         specifier: workspace:*
         version: link:../theme

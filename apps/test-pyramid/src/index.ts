@@ -29,7 +29,7 @@ import { createEditor, type PyramidEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
 import type { PyramidModel } from './model';
 import {
-    applyChromeVars as applyChromeVariables,
+    applyChromeVariables,
     getActiveStyle,
     getActiveStyleId,
     readStoredStyleId,

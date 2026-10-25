@@ -17,6 +17,7 @@
     "devDependencies": {
         "@repo/eslint-config": "workspace:*",
         "@repo/fonts": "workspace:*",
+        "@repo/styles": "workspace:*",
         "@repo/theme": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "catalog:",
