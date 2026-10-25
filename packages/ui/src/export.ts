@@ -21,9 +21,14 @@ export function triggerDownload(objectUrl: string, filename: string): void {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
+    // The browser starts the download *after* this function returns, and revoking the URL before it
+    // has read the blob cancels the download silently — no `download` event, no error, nothing for
+    // the user or the caller to notice. Measured in Firefox: a 2 s timer still lost PNG downloads on
+    // a loaded machine (an immediate revoke lost them almost at will), while a 60 s timer never did.
+    // Keep the URL alive well past the click; a minute of a few megabytes is the cheap side of this.
     globalThis.setTimeout(() => {
         URL.revokeObjectURL(objectUrl);
-    }, 2000);
+    }, 60_000);
 }
 
 export interface RasterizeOptions {
