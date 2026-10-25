@@ -9,31 +9,26 @@ You have been warned.
 Lakitna
 */
 
-import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
-import { initTheme, isDarkMode } from '@repo/theme';
+import { isDarkMode } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
-    createDropdownMenu,
+    createBuilderApp,
     createExportDialog,
     createExportSettingsStore,
-    createModelHistory,
     createPreviewRefresher,
-    createShareMenu,
-    createThemeToggle,
-    createUrlSync,
-    dismissMenusOnOutsidePointer,
     isStoredBoolean,
     mustFind,
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
-    renderMenuEntries,
     validateExportSettings,
+    type BuilderStyles,
     type ExportSettingsBase,
 } from '@repo/ui';
 import { builder } from './builder';
 import { createEditor, type GraphEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
+import type { GraphModel } from './model';
 import {
     applyChromeVariables,
     getActiveStyle,
@@ -41,19 +36,9 @@ import {
     readStoredStyleId,
     setActiveStyle,
 } from './style-state';
-import { DEFAULT_STYLE_ID, STYLES, type GraphStyle } from './styles';
+import { DEFAULT_STYLE_ID, STYLES } from './styles';
 import { validateAllStyles } from './styles/validate';
 import { readHash, writeStateToHash } from './url-state';
-
-initTheme();
-// Style before first render: chrome CSS vars must be right from the start. The URL (read in
-// loadFromHash) still wins over localStorage, but never overwrites the viewer's own preference.
-setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
-ensureFontFaces(getActiveStyle().typography.fonts);
-
-const defaultModel = builder.createDefaultModel();
-const INVALID_HASH_MESSAGE =
-    'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
 // --- DOM ---------------------------------------------------------------------
 
@@ -66,85 +51,75 @@ const shareMenu = mustFind('share-menu', HTMLDivElement);
 const styleButton = mustFind('btn-style', HTMLButtonElement);
 const styleMenu = mustFind('style-menu', HTMLDivElement);
 const themeButton = mustFind('btn-theme', HTMLButtonElement);
+const exportPngButton = mustFind('btn-export-png', HTMLButtonElement);
+const exportSvgButton = mustFind('btn-export-svg', HTMLButtonElement);
 
 const pngDialog = collectDialogElements('png');
 const svgDialog = collectDialogElements('svg');
 const pngWidthInput = mustFind('png-width', HTMLInputElement);
 const pngSizeHint = mustFind('png-size-hint', HTMLParagraphElement);
 
-// --- Model + history ---------------------------------------------------------
-
 /**
- * Mutable app state, held in one object so that no function assigns a module-level `let`
- * (`unicorn/no-top-level-assignment-in-function`). `loadFromHash()` replaces the model with the
- * URL's own (or leaves the default) before the first render.
- */
-const appState = {
-    model: builder.cloneModel(defaultModel),
-    warningMessage: '',
-};
-const history = createModelHistory({
-    parse: (raw) => builder.parseModel(raw),
-    getModel: () => appState.model,
-    setModel: (model) => {
-        appState.model = model;
+The graph's style registry, as the shell wants it. Every applier reports the fonts the next paint
+has to wait for, because text is measured with canvas metrics.
+*/
+const styles: BuilderStyles = {
+    entries: (isDark) =>
+        STYLES.map((style) => ({
+            id: style.id,
+            name: style.name,
+            swatches: (isDark ? style.curves.palette.dark : style.curves.palette.light).slice(0, 4),
+        })),
+    activeId: () => getActiveStyleId(),
+    activeLabel: () => `Style: ${getActiveStyle().name} ▾`,
+    applyStored: () => {
+        const applied = setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
+        return { fonts: applied.typography.fonts };
     },
-    onChange: render,
-});
-
-// --- Editor ------------------------------------------------------------------
-
-const editor: GraphEditor = createEditor(toolbarElement, canvas, {
-    getModel: () => appState.model,
-    replaceModel: (next) => {
-        appState.model = next;
-        history.push(appState.model);
-        render();
+    applyFromLink: (styleId) => {
+        // A link without `s` means "use my own preference", and a `hashchange` must not undo a
+        // style the viewer just picked in the menu — so only an explicit id is applied here.
+        if (styleId === undefined) return { fonts: getActiveStyle().typography.fonts };
+        const applied = setActiveStyle(styleId, false);
+        return { fonts: applied.typography.fonts };
     },
-    onCommit: () => {
-        history.push(appState.model);
-        render();
+    applyChosen: (id) => {
+        const applied = setActiveStyle(id);
+        return { fonts: applied.typography.fonts };
     },
-    onLive: () => {
-        urlSync.schedule();
-    },
-    undo: () => {
-        history.undo();
-    },
-    redo: () => {
-        history.redo();
-    },
-    canUndo: () => history.canUndo(),
-    canRedo: () => history.canRedo(),
-});
-
-function showWarning(message: string): void {
-    appState.warningMessage = message;
-    warningBanner.hidden = false;
-    warningBanner.textContent = message;
-}
-
-// --- URL sync ----------------------------------------------------------------
-
-const urlSync = createUrlSync({
-    write: () => writeStateToHash(appState.model, getActiveStyleId()),
-});
-
-function render(): void {
-    warningBanner.hidden = appState.warningMessage === '';
-    warningBanner.textContent = appState.warningMessage;
-    themeToggle.render();
-    renderStyleMenu();
-    editor.render();
-    urlSync.schedule();
-}
-
-const themeToggle = createThemeToggle({
-    button: themeButton,
-    onChange: () => {
+    activeFonts: () => getActiveStyle().typography.fonts,
+    onThemeChanged: () => {
         // The active style carries its own dark chrome tokens — rewrite them for the new mode.
         applyChromeVariables();
-        editor.render();
+    },
+};
+
+const app = createBuilderApp<GraphModel, GraphEditor>({
+    dom: {
+        canvas,
+        toolbar: toolbarElement,
+        warning: warningBanner,
+        themeButton,
+        styleButton,
+        styleMenu,
+        shareButton,
+        shareMenu,
+        copyButton,
+        exportPngButton,
+        exportSvgButton,
+    },
+    model: builder,
+    styles,
+    createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
+    writeUrl: (model, styleId) => writeStateToHash(model, styleId),
+    loadModel: () => readHash(),
+    invalidHashMessage:
+        'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
+    onExportPng: () => {
+        pngPreview.show();
+    },
+    onExportSvg: () => {
+        svgPreview.show();
     },
 });
 
@@ -163,13 +138,13 @@ globalThis.addEventListener('keydown', (event) => {
     if (key === 'z' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         // Shift+Z redoes, matching the pyramid builder.
-        if (event.shiftKey) history.redo();
-        else history.undo();
+        if (event.shiftKey) app.redo();
+        else app.undo();
         return;
     }
     if (key === 'y' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        history.redo();
+        app.redo();
         return;
     }
     if (isTyping) return;
@@ -183,78 +158,20 @@ globalThis.addEventListener('keydown', (event) => {
     const delta = arrowDelta[event.key];
     if (delta !== undefined) {
         const step = event.shiftKey ? 5 : 1;
-        if (editor.nudge(delta[0] * step, delta[1] * step)) event.preventDefault();
+        if (app.editor().nudge(delta[0] * step, delta[1] * step)) event.preventDefault();
         return;
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
-        editor.deleteSelected();
+        app.editor().deleteSelected();
     } else if (event.key === 'Escape') {
-        // Escape unwinds one layer at a time: menu, then menu, then the selection.
-        if (styleDropdown.isOpen()) {
-            styleDropdown.setOpen(false);
-        } else if (shareDropdown.isOpen()) {
-            shareDropdown.setOpen(false);
-        } else {
-            editor.clearSelection();
+        // Escape unwinds one layer at a time: an open menu, then the selection.
+        const wasMenuOpen = app.dismissMenus();
+        if (!wasMenuOpen) {
+            app.editor().clearSelection();
         }
     }
 });
-
-// --- Style selector ----------------------------------------------------------
-// The toggle/`aria-expanded`/dismiss mechanics are shared (`@repo/ui`); what the menu contains and
-// what selecting an entry does stays here.
-
-const styleDropdown = createDropdownMenu({
-    button: styleButton,
-    menu: styleMenu,
-    wrapperSelector: '.style-wrap',
-});
-
-/**
- * A second repaint once a newly applied style's fonts resolve: `textWidth()` measures with canvas
- * metrics, so wrapping and chip sizing change with the real typeface.
- */
-async function repaintWithFonts(style: GraphStyle): Promise<void> {
-    await loadStyleFonts(style.typography.fonts);
-    render();
-}
-
-/**
- * Rebuild the dropdown: one entry per registered style (first four curve-palette colors as
- * swatches + the name), marking the active one, and refresh the button caption. Called from
- * render() so the menu follows both style and theme changes.
- */
-function renderStyleMenu(): void {
-    const isDark = isDarkMode();
-    renderMenuEntries(
-        styleMenu,
-        STYLES.map((style) => ({
-            id: style.id,
-            name: style.name,
-            swatches: (isDark ? style.curves.palette.dark : style.curves.palette.light).slice(0, 4),
-        })),
-        getActiveStyleId(),
-        (id) => {
-            const applied = setActiveStyle(id);
-            styleDropdown.setOpen(false);
-            render();
-            void repaintWithFonts(applied);
-        }
-    );
-    styleButton.textContent = `Style: ${getActiveStyle().name} ▾`;
-}
-
-// --- Share menu --------------------------------------------------------------
-
-const shareDropdown = createShareMenu({
-    button: shareButton,
-    menu: shareMenu,
-    copyButton,
-    prepare: () => urlSync.flush(),
-});
-
-dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
 
 // --- Export dialogs ----------------------------------------------------------
 
@@ -310,7 +227,7 @@ const svgStore = createExportSettingsStore<GraphExportSettings>({
 // --- PNG ---------------------------------------------------------------------
 
 function currentPngSheet(): { width: number; height: number } {
-    return measurePngSheet(appState.model, {
+    return measurePngSheet(app.model(), {
         isDark: pngDialog.themeDarkRadio.checked,
         isTransparent: pngDialog.transparentInput.checked,
         shouldIncludeLegend: pngDialog.legendInput?.checked ?? false,
@@ -330,7 +247,7 @@ Run the PNG export, turning a failure into the warning banner instead of a rejec
 async function runPngExport(settings: GraphPngSettings): Promise<void> {
     const scale = Math.min(10, Math.max(0.1, settings.width / currentPngSheet().width));
     try {
-        await exportPng(appState.model, {
+        await exportPng(app.model(), {
             filename: settings.filename,
             isDark: settings.theme === 'dark',
             scale,
@@ -338,7 +255,7 @@ async function runPngExport(settings: GraphPngSettings): Promise<void> {
             shouldIncludeLegend: settings.shouldIncludeLegend,
         });
     } catch (error) {
-        showWarning(`PNG export failed: ${String(error)}`);
+        app.warn(`PNG export failed: ${String(error)}`);
     }
 }
 
@@ -372,7 +289,7 @@ Debounced rasterized preview; the refresher drops out-of-order and post-close re
 const pngRefresher = createPreviewRefresher(
     pngPreview,
     () =>
-        renderPngPreview(appState.model, {
+        renderPngPreview(app.model(), {
             isDark: pngDialog.themeDarkRadio.checked,
             isTransparent: pngDialog.transparentInput.checked,
             shouldIncludeLegend: pngDialog.legendInput?.checked ?? false,
@@ -389,10 +306,6 @@ function refreshPngPreview(): void {
 }
 
 pngWidthInput.addEventListener('input', updatePngSizeHint);
-mustFind('btn-export-png', HTMLButtonElement).addEventListener('click', () => {
-    shareDropdown.setOpen(false);
-    pngPreview.show();
-});
 
 // --- SVG ---------------------------------------------------------------------
 
@@ -421,21 +334,21 @@ Run the SVG export, turning a failure into the warning banner instead of a rejec
 */
 async function runSvgExport(settings: GraphExportSettings): Promise<void> {
     try {
-        await exportSvg(appState.model, {
+        await exportSvg(app.model(), {
             filename: settings.filename,
             isDark: settings.theme === 'dark',
             isTransparent: settings.isTransparent,
             shouldIncludeLegend: settings.shouldIncludeLegend,
         });
     } catch (error) {
-        showWarning(`SVG export failed: ${String(error)}`);
+        app.warn(`SVG export failed: ${String(error)}`);
     }
 }
 
 const svgRefresher = createPreviewRefresher(
     svgPreview,
     async () => {
-        const svgString = await buildSvgString(appState.model, {
+        const svgString = await buildSvgString(app.model(), {
             isDark: svgDialog.themeDarkRadio.checked,
             isTransparent: svgDialog.transparentInput.checked,
             shouldIncludeLegend: svgDialog.legendInput?.checked ?? false,
@@ -451,36 +364,9 @@ function refreshSvgPreview(): void {
     svgRefresher.refresh();
 }
 
-mustFind('btn-export-svg', HTMLButtonElement).addEventListener('click', () => {
-    shareDropdown.setOpen(false);
-    svgPreview.show();
-});
-
 // --- Boot --------------------------------------------------------------------
 
-async function loadFromHash(): Promise<void> {
-    const hash = await readHash();
-    if (hash.styleId !== undefined) {
-        // A shared link's style wins for this page load, but persist=false keeps it from
-        // overwriting the viewer's own stored preference.
-        setActiveStyle(hash.styleId, false);
-    }
-    if (hash.model === undefined) {
-        appState.model = builder.cloneModel(defaultModel);
-        appState.warningMessage = hash.isPresent ? INVALID_HASH_MESSAGE : '';
-    } else {
-        appState.model = hash.model;
-        appState.warningMessage = '';
-    }
-    // Gate the first paint on the style's fonts — layout math measures text.
-    await loadStyleFonts(getActiveStyle().typography.fonts);
-    history.reset(appState.model);
-    render();
-}
-
-globalThis.addEventListener('hashchange', () => void loadFromHash());
-
-void loadFromHash();
+void app.start();
 
 // Dev hook: `?validate-styles` logs every style's WCAG contrast issues.
 if (globalThis.location.search.includes('validate-styles')) {

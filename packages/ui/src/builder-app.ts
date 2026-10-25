@@ -46,6 +46,10 @@ What the shell hands its editor. `onCommit` records history, `onLive` only resch
 */
 export interface EditorHandlers<TModel> {
     getModel(): TModel;
+    /**
+    Install a whole new model (preset loads): records history and repaints.
+    */
+    replaceModel(model: TModel): void;
     onCommit(): void;
     onLive(): void;
     undo(): void;
@@ -209,6 +213,11 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
     const editor = options.createEditor(
         {
             getModel: () => state.model,
+            replaceModel: (model) => {
+                state.model = model;
+                history.push(state.model);
+                render();
+            },
             onCommit: () => {
                 history.push(state.model);
                 render();
