@@ -19,10 +19,10 @@ import {
     createExportSettingsStore,
     createModelHistory,
     createPreviewRefresher,
+    createShareMenu,
     createThemeToggle,
     createUrlSync,
     dismissMenusOnOutsidePointer,
-    flashButton,
     isStoredBoolean,
     mustFind,
     PNG_DEFAULT_WIDTH,
@@ -247,28 +247,14 @@ function renderStyleMenu(): void {
 
 // --- Share menu --------------------------------------------------------------
 
-const shareDropdown = createDropdownMenu({
+const shareDropdown = createShareMenu({
     button: shareButton,
     menu: shareMenu,
-    wrapperSelector: '.share-wrap',
+    copyButton,
+    prepare: () => urlSync.flush(),
 });
 
 dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
-
-async function copyLink(): Promise<void> {
-    await urlSync.flush();
-    try {
-        await navigator.clipboard.writeText(globalThis.location.href);
-        flashButton(copyButton, 'Copied!');
-    } catch {
-        flashButton(copyButton, 'Copy failed');
-    }
-    shareDropdown.setOpen(false);
-}
-
-copyButton.addEventListener('click', () => {
-    void copyLink();
-});
 
 // --- Export dialogs ----------------------------------------------------------
 

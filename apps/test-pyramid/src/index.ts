@@ -9,30 +9,25 @@ You have been warned.
 Lakitna
 */
 
-import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
-import { initTheme, isDarkMode } from '@repo/theme';
+import { isDarkMode } from '@repo/theme';
 import {
     clampPngWidth,
     collectDialogElements,
-    createDropdownMenu,
+    createBuilderApp,
     createExportDialog,
     createExportSettingsStore,
-    createModelHistory,
     createPreviewRefresher,
-    createThemeToggle,
-    createUrlSync,
-    dismissMenusOnOutsidePointer,
-    flashButton,
     mustFind,
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
-    renderMenuEntries,
     validateExportSettings,
+    type BuilderStyles,
     type ExportSettingsBase,
 } from '@repo/ui';
 import { builder } from './builder';
 import { createEditor, type PyramidEditor } from './editor';
 import { buildSvgString, exportPng, exportSvg, measurePngSheet, renderPngPreview } from './export';
+import type { PyramidModel } from './model';
 import {
     applyChromeVars as applyChromeVariables,
     getActiveStyle,
@@ -43,12 +38,6 @@ import {
 import { DEFAULT_STYLE_ID, STYLES } from './styles';
 import { validateAllStyles } from './styles/validate';
 import { readHash, writeStateToHash } from './url-state';
-
-initTheme();
-
-const defaultModel = builder.createDefaultModel();
-const INVALID_HASH_MESSAGE =
-    'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.';
 
 const pyramidContainer = mustFind('pyramid-container', HTMLElement);
 const editorToolbar = mustFind('editor-toolbar', HTMLElement);
@@ -71,148 +60,67 @@ const pngSizeHint = mustFind('png-size-hint', HTMLElement);
 const pngPreviewStrip = mustFind('png-preview', HTMLElement);
 const svgPreviewStrip = mustFind('svg-preview', HTMLElement);
 
-const runtimeState = {
-    model: builder.cloneModel(defaultModel),
-    warningMessage: '',
-};
-
-// --- Undo/redo history -----------------------------------------------------
-// `@repo/ui` owns both the snapshots and their application; this app only says where the model lives
-// and how to repaint. Both builders replace the model object with the restored snapshot.
-const history = createModelHistory({
-    parse: (raw) => builder.parseModel(raw),
-    getModel: () => runtimeState.model,
-    setModel: (model) => {
-        runtimeState.model = model;
-    },
-    onChange: render,
-});
-
-// --- Editor ----------------------------------------------------------------
-const editor: PyramidEditor = createEditor(editorToolbar, pyramidContainer, {
-    getModel: () => runtimeState.model,
-    onCommit: () => {
-        history.push(runtimeState.model);
-        render();
-    },
-    onLive: () => {
-        urlSync.schedule();
-    },
-    undo: () => {
-        history.undo();
-    },
-    redo: () => {
-        history.redo();
-    },
-    canUndo: () => history.canUndo(),
-    canRedo: () => history.canRedo(),
-});
-
-// --- URL sync ----------------------------------------------------------------
-
-const urlSync = createUrlSync({
-    write: () => writeStateToHash(runtimeState.model, getActiveStyleId()),
-});
-
-function render(): void {
-    warningBanner.hidden = runtimeState.warningMessage === '';
-    warningBanner.textContent = runtimeState.warningMessage;
-
-    themeToggle.render();
-    renderStyleMenu();
-    editor.render();
-    urlSync.schedule();
-}
-
-const themeToggle = createThemeToggle({
-    button: themeButton,
-    onChange: () => {
-        applyChromeVariables(); // the active style's chrome tokens follow the theme
-        renderStyleMenu(); // the swatches show each style's palette for the current theme
-        editor.render(); // re-render the canvas with the new palette
-    },
-});
-
-// --- Style selector ------------------------------------------------------------
-// The toggle/`aria-expanded`/dismiss mechanics are shared (`@repo/ui`); what the menu contains and
-// what selecting an entry does stays here.
-
-const styleDropdown = createDropdownMenu({
-    button: styleButton,
-    menu: styleMenu,
-    wrapperSelector: '.style-wrap',
-});
-
-function renderStyleMenu(): void {
-    const isDark = isDarkMode();
-    renderMenuEntries(
-        styleMenu,
+/**
+The pyramid's style registry, as the shell wants it. Every applier reports the fonts the next paint
+has to wait for, because text is measured with canvas metrics.
+*/
+const styles: BuilderStyles = {
+    entries: (isDark) =>
         STYLES.map((style) => ({
             id: style.id,
             name: style.name,
             swatches: (isDark ? style.layers.palette.dark : style.layers.palette.light).slice(0, 4),
         })),
-        getActiveStyleId(),
-        (id) => {
-            const applied = setActiveStyle(id);
-            styleDropdown.setOpen(false);
-            render();
-            // Re-render once the new style's fonts are confirmed loaded (metrics!).
-            void loadStyleFonts(applied.typography.fonts).then(() => {
-                render();
-            });
-        }
-    );
-    styleButton.textContent = `Style: ${getActiveStyle().name} ▾`;
-}
+    activeId: () => getActiveStyleId(),
+    activeLabel: () => `Style: ${getActiveStyle().name} ▾`,
+    applyStored: () => {
+        const applied = setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
+        return { fonts: applied.typography.fonts };
+    },
+    applyFromLink: (styleId) => {
+        // A link carries its author's style. It wins for this page load but never overwrites the
+        // viewer's own stored preference. A link without `s` means "use my own preference", so
+        // deleting the parameter restores it — symmetric with adding one.
+        const applied = setActiveStyle(styleId ?? readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
+        return { fonts: applied.typography.fonts };
+    },
+    applyChosen: (id) => {
+        const applied = setActiveStyle(id);
+        return { fonts: applied.typography.fonts };
+    },
+    activeFonts: () => getActiveStyle().typography.fonts,
+    onThemeChanged: () => {
+        applyChromeVariables(); // the active style's chrome tokens follow the theme
+    },
+};
 
-async function loadFromHash(): Promise<void> {
-    const hash = await readHash();
-    // A link carries its author's style. It wins for this page load but never overwrites the
-    // viewer's own stored preference. A link without `s` means "use my own preference", so
-    // deleting the parameter restores it — symmetric with adding one.
-    setActiveStyle(hash.styleId ?? readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
-    if (hash.model !== undefined) {
-        runtimeState.model = hash.model;
-        runtimeState.warningMessage = '';
-    } else if (hash.isPresent) {
-        runtimeState.model = builder.cloneModel(defaultModel);
-        runtimeState.warningMessage = INVALID_HASH_MESSAGE;
-    } else {
-        runtimeState.model = builder.cloneModel(defaultModel);
-        runtimeState.warningMessage = '';
-    }
-    history.reset(runtimeState.model);
-    // textWidth() measures with canvas metrics: gate the render on the real fonts of
-    // the style we are about to draw — and only that style's (fonts load lazily).
-    await loadStyleFonts(getActiveStyle().typography.fonts);
-    render();
-}
-
-async function copyLink(): Promise<void> {
-    await urlSync.flush();
-    try {
-        await navigator.clipboard.writeText(globalThis.location.href);
-        flashButton(copyButton, 'Copied!');
-    } catch {
-        flashButton(copyButton, 'Copy failed');
-    }
-}
-
-// --- Share menu ----------------------------------------------------------------
-
-const shareDropdown = createDropdownMenu({
-    button: shareButton,
-    menu: shareMenu,
-    wrapperSelector: '.share-wrap',
-});
-
-dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
-
-copyButton.addEventListener('click', () => {
-    void copyLink().then(() => {
-        shareDropdown.setOpen(false);
-    });
+const app = createBuilderApp<PyramidModel, PyramidEditor>({
+    dom: {
+        canvas: pyramidContainer,
+        toolbar: editorToolbar,
+        warning: warningBanner,
+        themeButton,
+        styleButton,
+        styleMenu,
+        shareButton,
+        shareMenu,
+        copyButton,
+        exportPngButton,
+        exportSvgButton,
+    },
+    model: builder,
+    styles,
+    createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
+    writeUrl: (model, styleId) => writeStateToHash(model, styleId),
+    loadModel: () => readHash(),
+    invalidHashMessage:
+        'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.',
+    onExportPng: () => {
+        pngPreview.show();
+    },
+    onExportSvg: () => {
+        svgPreview.show();
+    },
 });
 
 // --- Export dialogs ---------------------------------------------------------
@@ -258,7 +166,7 @@ const svgStore = createExportSettingsStore<ExportSettingsBase>({
 Sheet size at scale 1 for the dialog's current color mode and transparency.
 */
 function currentPngSheet(): { width: number; height: number } {
-    return measurePngSheet(runtimeState.model, {
+    return measurePngSheet(app.model(), {
         isDark: pngDialog.themeDarkRadio.checked,
         isTransparent: pngDialog.transparentInput.checked,
     });
@@ -326,16 +234,14 @@ Run the PNG export, turning a failure into the warning banner instead of a rejec
 */
 async function runPngExport(settings: PngSettings): Promise<void> {
     try {
-        await exportPng(runtimeState.model, {
+        await exportPng(app.model(), {
             filename: settings.filename,
             isDark: settings.theme === 'dark',
             scale: pngExportScale(settings.width),
             isTransparent: settings.isTransparent,
         });
     } catch (error: unknown) {
-        runtimeState.warningMessage = `PNG export failed: ${String(error)}`;
-        warningBanner.hidden = false;
-        warningBanner.textContent = runtimeState.warningMessage;
+        app.warn(`PNG export failed: ${String(error)}`);
     }
 }
 
@@ -372,7 +278,7 @@ Debounced rasterized preview; the refresher drops out-of-order and post-close re
 const pngRefresher = createPreviewRefresher(
     pngPreview,
     () =>
-        renderPngPreview(runtimeState.model, {
+        renderPngPreview(app.model(), {
             isDark: pngDialog.themeDarkRadio.checked,
             isTransparent: pngDialog.transparentInput.checked,
         }),
@@ -391,11 +297,6 @@ function refreshPngPreview(): void {
 // so just the dimension hint is refreshed.
 pngWidthInput.addEventListener('input', updatePngSizeHint);
 
-exportPngButton.addEventListener('click', () => {
-    shareDropdown.setOpen(false);
-    pngPreview.show();
-});
-
 // --- SVG export dialog --------------------------------------------------------
 
 /**
@@ -403,15 +304,13 @@ Run the SVG export, turning a failure into the warning banner instead of a rejec
 */
 async function runSvgExport(settings: ExportSettingsBase): Promise<void> {
     try {
-        await exportSvg(runtimeState.model, {
+        await exportSvg(app.model(), {
             filename: settings.filename,
             isDark: settings.theme === 'dark',
             isTransparent: settings.isTransparent,
         });
     } catch (error: unknown) {
-        runtimeState.warningMessage = `SVG export failed: ${String(error)}`;
-        warningBanner.hidden = false;
-        warningBanner.textContent = runtimeState.warningMessage;
+        app.warn(`SVG export failed: ${String(error)}`);
     }
 }
 
@@ -430,7 +329,7 @@ const svgPreview = createExportDialog<ExportSettingsBase>(svgDialog, {
     }),
     onBeforeOpen: () => {
         // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
-        const sheet = measurePngSheet(runtimeState.model, {
+        const sheet = measurePngSheet(app.model(), {
             isDark: svgDialog.themeDarkRadio.checked,
             isTransparent: svgDialog.transparentInput.checked,
         });
@@ -450,7 +349,7 @@ from settings changes that were superseded.
 const svgRefresher = createPreviewRefresher(
     svgPreview,
     async () => {
-        const svgString = await buildSvgString(runtimeState.model, {
+        const svgString = await buildSvgString(app.model(), {
             isDark: svgDialog.themeDarkRadio.checked,
             isTransparent: svgDialog.transparentInput.checked,
         });
@@ -464,11 +363,6 @@ const svgRefresher = createPreviewRefresher(
 function refreshSvgPreview(): void {
     svgRefresher.refresh();
 }
-
-exportSvgButton.addEventListener('click', () => {
-    shareDropdown.setOpen(false);
-    svgPreview.show();
-});
 
 // --- Keyboard shortcuts (WYSIWYG conventions) -------------------------------
 document.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -487,50 +381,32 @@ document.addEventListener('keydown', (event: KeyboardEvent) => {
     const key = event.key.toLowerCase();
     if (key === 'z' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        if (event.shiftKey) history.redo();
-        else history.undo();
+        if (event.shiftKey) app.redo();
+        else app.undo();
     } else if (key === 'y' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        history.redo();
+        app.redo();
     } else if (key === 'delete' || key === 'backspace') {
-        if (editor.didDeleteSelected()) {
+        if (app.editor().didDeleteSelected()) {
             event.preventDefault();
         }
     } else if (key === 'escape') {
-        // Escape unwinds one layer at a time: menu, then menu, then the selection.
-        if (styleDropdown.isOpen()) {
-            styleDropdown.setOpen(false);
-        } else if (shareDropdown.isOpen()) {
-            shareDropdown.setOpen(false);
-        } else {
-            editor.clearSelection();
+        // Escape unwinds one layer at a time: an open menu, then the selection.
+        const wasMenuOpen = app.dismissMenus();
+        if (!wasMenuOpen) {
+            app.editor().clearSelection();
         }
     }
 });
 
-// Our own writes use `history.replaceState`, which fires no event, so any hashchange is external
-// (a manual edit, or the viewer opening a different link) and always worth reloading.
-globalThis.addEventListener('hashchange', () => void loadFromHash());
-
 // --- Boot ----------------------------------------------------------------------
 
-// Viewer's stored preference first; a style in the URL overrides it in loadFromHash().
-setActiveStyle(readStoredStyleId() ?? DEFAULT_STYLE_ID, false);
-// Only the active style's @font-face rules go in at boot — other styles' faces are
-// injected (and fetched) lazily when loadStyleFonts runs for them on first switch.
-ensureFontFaces(getActiveStyle().typography.fonts);
-
-async function boot(): Promise<void> {
-    if (globalThis.location.search.includes('validate-styles')) {
-        const issues = validateAllStyles();
-        console[issues.length === 0 ? 'log' : 'warn'](
-            issues.length === 0 ? 'style validation: all styles pass' : issues
-        );
-    }
-    // textWidth() measures with canvas metrics: gate the first render on the real fonts.
-    await loadFromHash();
-    // Fonts for the other styles load lazily on first switch (render + re-render once
-    // loaded) — boot never downloads more than the active style's few woff2 files.
+// Dev hook: `?validate-styles` logs every style's WCAG contrast issues to the console.
+if (globalThis.location.search.includes('validate-styles')) {
+    const issues = validateAllStyles();
+    console[issues.length === 0 ? 'log' : 'warn'](
+        issues.length === 0 ? 'style validation: all styles pass' : issues
+    );
 }
 
-void boot();
+void app.start();

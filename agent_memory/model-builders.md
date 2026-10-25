@@ -18,6 +18,22 @@ gone, delete the file. Nothing may depend on `ISSUES.md` (no test, script, build
 it). A test that pins an expected-red defect states the observed value and the owning `REQ` so the
 fix can flip it green.
 
+## Working rule: a workaround is not a fix
+
+**Never present a workaround as a fix unless the owner says so.** Lowering the Playwright worker
+pool, suppressing or widening a lint rule, adding a retry, or raising a timeout all make a symptom
+disappear while the defect stands — and they usually cost something real (pinning the e2e pool to 2
+more than doubled suite runtime and fixed nothing about renderer contention). When you meet a defect
+you cannot fix properly:
+
+1. leave the offending configuration or behaviour as it is;
+2. enter the defect in `ISSUES.md` with the evidence and the durable fix;
+3. say plainly that the defect is unfixed, rather than reporting the suite as green.
+
+Only the owner can accept a workaround. If they do, it belongs in "Deliberate exceptions" below —
+never in `ISSUES.md`, and never described as fixed. Deleting an `ISSUES.md` entry is part of the
+fix, so a workaround leaves it in place.
+
 ## Deliberate exceptions (not bugs — do not "fix")
 
 - **Classic exports carry no embedded fonts.** It uses the OS stack (`typography.fonts: []`), so its

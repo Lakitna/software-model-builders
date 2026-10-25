@@ -15,11 +15,24 @@ export { HISTORY_LIMIT, SnapshotHistory } from './history';
 export { createModelHistory } from './model-history';
 export type { ModelHistory, ModelHistoryOptions } from './model-history';
 
+export { createBuilderApp } from './builder-app';
+export type {
+    BuilderApp,
+    BuilderAppDom,
+    BuilderAppOptions,
+    BuilderStyles,
+    EditableApp,
+    EditorHandlers,
+} from './builder-app';
+
 export { createThemeToggle } from './theme-toggle';
 export type { ThemeToggle } from './theme-toggle';
 
 export { createUrlSync } from './url-sync';
 export type { UrlSync } from './url-sync';
+
+export { createShareMenu } from './share-menu';
+export type { ShareMenuOptions } from './share-menu';
 
 export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } from './chrome';
 export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';

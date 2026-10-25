@@ -536,6 +536,9 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@repo/fonts':
+        specifier: workspace:*
+        version: link:../fonts
       '@repo/theme':
         specifier: workspace:*
         version: link:../theme
