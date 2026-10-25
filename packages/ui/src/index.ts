@@ -36,6 +36,14 @@ export type { UrlSync } from './url-sync';
 export { createStyleState } from './style-state';
 export type { StyleState, StyleStateOptions, ThemedStyle } from './style-state';
 
+export { createExportPanel } from './export-panel';
+export type {
+    ExportPanel,
+    ExportPanelOptions,
+    ExportRenderOptions,
+    PanelSettings,
+} from './export-panel';
+
 export { createShareMenu } from './share-menu';
 export type { ShareMenuOptions } from './share-menu';
 

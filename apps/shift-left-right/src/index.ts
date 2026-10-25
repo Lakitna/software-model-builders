@@ -14,9 +14,7 @@ import {
     clampPngWidth,
     collectDialogElements,
     createBuilderApp,
-    createExportDialog,
-    createExportSettingsStore,
-    createPreviewRefresher,
+    createExportPanel,
     isStoredBoolean,
     mustFind,
     PNG_DEFAULT_WIDTH,
@@ -84,17 +82,17 @@ const app = createBuilderApp<GraphModel, GraphEditor>({
     invalidHashMessage:
         'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
     onExportPng: () => {
-        pngPreview.show();
+        pngPanel.show();
     },
     onExportSvg: () => {
-        svgPreview.show();
+        svgPanel.show();
     },
 });
 
 // --- Keyboard ----------------------------------------------------------------
 // Undo/redo and Escape belong to the shell; this builder adds nudging and delete.
 app.bindShortcuts({
-    isModalOpen: () => pngDialog.dialog.open || svgDialog.dialog.open,
+    isModalOpen: () => pngPanel.isOpen() || svgPanel.isOpen(),
     onKey: (event) => {
         // Keys that are not listed have no nudge, hence the explicit undefined in the value type.
         const arrowDelta: Record<string, [number, number] | undefined> = {
@@ -119,14 +117,19 @@ app.bindShortcuts({
 });
 
 // --- Export dialogs ----------------------------------------------------------
+// One panel per format: settings store, modal wiring, debounced preview and the run-and-warn
+// export. This app adds the PNG width field and keeps the legend choice on both formats.
 
+// Settings persist in localStorage (filename, color mode, transparency, width) so the dialog opens
+// exactly as the user left it, even across reloads. The keys are site-wide, so a choice survives a
+// reload.
 const PNG_SETTINGS_KEY = 'model-builders:png-export';
 const SVG_SETTINGS_KEY = 'model-builders:svg-export';
 
 /**
- * The graph builder's persisted dialog settings: the shared base plus its legend choice, and the PNG
- * width on top of that. The store, the guards and the PNG bounds come from `@repo/ui`.
- */
+The graph builder's persisted dialog settings: the shared base plus its legend choice, and the PNG
+width on top of that. The store, the guards and the PNG bounds come from `@repo/ui`.
+*/
 interface GraphExportSettings extends ExportSettingsBase {
     shouldIncludeLegend: boolean;
 }
@@ -134,42 +137,6 @@ interface GraphExportSettings extends ExportSettingsBase {
 interface GraphPngSettings extends GraphExportSettings {
     width: number;
 }
-
-const pngStore = createExportSettingsStore<GraphPngSettings>({
-    key: PNG_SETTINGS_KEY,
-    defaults: () => ({
-        filename: 'shift-left-right.png',
-        width: PNG_DEFAULT_WIDTH,
-        isTransparent: false,
-        shouldIncludeLegend: true,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: (stored, fallback) => ({
-        ...validateExportSettings(stored, fallback),
-        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
-            ? stored.shouldIncludeLegend
-            : fallback.shouldIncludeLegend,
-        width: pngWidthOr(stored.width, fallback.width),
-    }),
-});
-
-const svgStore = createExportSettingsStore<GraphExportSettings>({
-    key: SVG_SETTINGS_KEY,
-    defaults: () => ({
-        filename: 'shift-left-right.svg',
-        isTransparent: false,
-        shouldIncludeLegend: true,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: (stored, fallback) => ({
-        ...validateExportSettings(stored, fallback),
-        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
-            ? stored.shouldIncludeLegend
-            : fallback.shouldIncludeLegend,
-    }),
-});
-
-// --- PNG ---------------------------------------------------------------------
 
 function currentPngSheet(): { width: number; height: number } {
     return measurePngSheet(app.model(), {
@@ -187,127 +154,95 @@ function updatePngSizeHint(): void {
 }
 
 /**
-Run the PNG export, turning a failure into the warning banner instead of a rejected promise.
+Rasterization scale that makes the sheet exactly `width` pixels wide.
 */
-async function runPngExport(settings: GraphPngSettings): Promise<void> {
-    const scale = Math.min(10, Math.max(0.1, settings.width / currentPngSheet().width));
-    try {
-        await exportPng(app.model(), {
-            filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            scale,
-            isTransparent: settings.isTransparent,
-            shouldIncludeLegend: settings.shouldIncludeLegend,
-        });
-    } catch (error) {
-        app.warn(`PNG export failed: ${String(error)}`);
-    }
+function pngExportScale(width: number): number {
+    return Math.min(10, Math.max(0.1, width / currentPngSheet().width));
 }
 
-const pngPreview = createExportDialog<GraphPngSettings>(pngDialog, {
-    extension: 'png',
+const pngPanel = createExportPanel<GraphPngSettings>({
+    dom: pngDialog,
+    format: 'png',
+    storageKey: PNG_SETTINGS_KEY,
     fallbackFilename: 'shift-left-right.png',
-    loadSettings: () => pngStore.read(),
-    saveSettings: (settings) => {
-        pngStore.write(settings);
-    },
-    readCommon: (current, common) => ({
-        ...current,
-        filename: common.filename,
-        isTransparent: common.isTransparent,
-        theme: common.theme,
-        shouldIncludeLegend: common.shouldIncludeLegend ?? current.shouldIncludeLegend,
+    defaults: () => ({
+        filename: 'shift-left-right.png',
+        width: PNG_DEFAULT_WIDTH,
+        isTransparent: false,
+        shouldIncludeLegend: true,
+        theme: isDarkMode() ? 'dark' : 'light',
+    }),
+    validate: (stored, fallback) => ({
+        ...validateExportSettings(stored, fallback),
+        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
+            ? stored.shouldIncludeLegend
+            : fallback.shouldIncludeLegend,
+        width: pngWidthOr(stored.width, fallback.width),
+    }),
+    readExtras: (settings) => ({
+        ...settings,
         width: clampPngWidth(Number(pngWidthInput.value)),
     }),
-    applyExtraSettings: (settings) => {
+    applyExtras: (settings) => {
         pngWidthInput.value = String(settings.width);
     },
-    onOptionsChanged: refreshPngPreview,
-    onDownload: (settings) => {
-        void runPngExport(settings);
-    },
-});
-
-/**
-Debounced rasterized preview; the refresher drops out-of-order and post-close results.
-*/
-const pngRefresher = createPreviewRefresher(
-    pngPreview,
-    () =>
-        renderPngPreview(app.model(), {
-            isDark: pngDialog.themeDarkRadio.checked,
-            isTransparent: pngDialog.transparentInput.checked,
-            shouldIncludeLegend: pngDialog.legendInput?.checked ?? false,
+    onRefresh: updatePngSizeHint,
+    preview: (renderOptions) => renderPngPreview(app.model(), renderOptions),
+    download: (settings, renderOptions) =>
+        exportPng(app.model(), {
+            filename: settings.filename,
+            isDark: renderOptions.isDark,
+            scale: pngExportScale(settings.width),
+            isTransparent: renderOptions.isTransparent,
+            shouldIncludeLegend: renderOptions.shouldIncludeLegend,
         }),
-    () => {
+    onPreviewError: () => {
         pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
     },
-    150
-);
-
-function refreshPngPreview(): void {
-    updatePngSizeHint();
-    pngRefresher.refresh();
-}
+    previewDelayMs: 150,
+    onError: (error) => {
+        app.warn(`PNG export failed: ${String(error)}`);
+    },
+});
 
 pngWidthInput.addEventListener('input', updatePngSizeHint);
 
-// --- SVG ---------------------------------------------------------------------
-
-const svgPreview = createExportDialog(svgDialog, {
-    extension: 'svg',
+const svgPanel = createExportPanel<GraphExportSettings>({
+    dom: svgDialog,
+    format: 'svg',
+    storageKey: SVG_SETTINGS_KEY,
     fallbackFilename: 'shift-left-right.svg',
-    loadSettings: () => svgStore.read(),
-    saveSettings: (settings) => {
-        svgStore.write(settings);
-    },
-    readCommon: (current, common) => ({
-        ...current,
-        filename: common.filename,
-        isTransparent: common.isTransparent,
-        theme: common.theme,
-        shouldIncludeLegend: common.shouldIncludeLegend ?? current.shouldIncludeLegend,
+    defaults: () => ({
+        filename: 'shift-left-right.svg',
+        isTransparent: false,
+        shouldIncludeLegend: true,
+        theme: isDarkMode() ? 'dark' : 'light',
     }),
-    onOptionsChanged: refreshSvgPreview,
-    onDownload: (settings) => {
-        void runSvgExport(settings);
+    validate: (stored, fallback) => ({
+        ...validateExportSettings(stored, fallback),
+        shouldIncludeLegend: isStoredBoolean(stored.shouldIncludeLegend)
+            ? stored.shouldIncludeLegend
+            : fallback.shouldIncludeLegend,
+    }),
+    // SVG is vector output: the preview is the exact export bytes wrapped in a blob URL.
+    preview: async (renderOptions) =>
+        new Blob([await buildSvgString(app.model(), renderOptions)], {
+            type: 'image/svg+xml;charset=utf-8',
+        }),
+    download: (settings, renderOptions) =>
+        exportSvg(app.model(), {
+            filename: settings.filename,
+            isDark: renderOptions.isDark,
+            isTransparent: renderOptions.isTransparent,
+            shouldIncludeLegend: renderOptions.shouldIncludeLegend,
+        }),
+    onPreviewError: () => {
+        svgPanel.hidePreview();
+    },
+    onError: (error) => {
+        app.warn(`SVG export failed: ${String(error)}`);
     },
 });
-
-/**
-Run the SVG export, turning a failure into the warning banner instead of a rejected promise.
-*/
-async function runSvgExport(settings: GraphExportSettings): Promise<void> {
-    try {
-        await exportSvg(app.model(), {
-            filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            isTransparent: settings.isTransparent,
-            shouldIncludeLegend: settings.shouldIncludeLegend,
-        });
-    } catch (error) {
-        app.warn(`SVG export failed: ${String(error)}`);
-    }
-}
-
-const svgRefresher = createPreviewRefresher(
-    svgPreview,
-    async () => {
-        const svgString = await buildSvgString(app.model(), {
-            isDark: svgDialog.themeDarkRadio.checked,
-            isTransparent: svgDialog.transparentInput.checked,
-            shouldIncludeLegend: svgDialog.legendInput?.checked ?? false,
-        });
-        return new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    },
-    () => {
-        svgPreview.hidePreview();
-    }
-);
-
-function refreshSvgPreview(): void {
-    svgRefresher.refresh();
-}
 
 // --- Boot --------------------------------------------------------------------
 

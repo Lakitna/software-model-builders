@@ -14,9 +14,7 @@ import {
     clampPngWidth,
     collectDialogElements,
     createBuilderApp,
-    createExportDialog,
-    createExportSettingsStore,
-    createPreviewRefresher,
+    createExportPanel,
     mustFind,
     PNG_DEFAULT_WIDTH,
     pngWidthOr,
@@ -84,18 +82,18 @@ const app = createBuilderApp<PyramidModel, PyramidEditor>({
     invalidHashMessage:
         'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.',
     onExportPng: () => {
-        pngPreview.show();
+        pngPanel.show();
     },
     onExportSvg: () => {
-        svgPreview.show();
+        svgPanel.show();
     },
 });
 
-// --- Export dialogs ---------------------------------------------------------
-// The store, the dialog plumbing and the preview refresher are shared (`@repo/ui`). This app adds
-// two things of its own: the PNG width field, and a preview-height reservation that keeps the
-// dialog from growing under the pointer while the first preview renders.
-//
+// --- Export dialogs ----------------------------------------------------------
+// One panel per format: settings store, modal wiring, debounced preview and the run-and-warn
+// export. This app adds the PNG width field and a preview-height reservation, so the dialog does
+// not grow under the pointer while the first preview renders.
+
 // Settings persist in localStorage (filename, color mode, transparency, width) so the dialog opens
 // exactly as the user left it, even across reloads. The keys are site-wide, so a choice survives a
 // reload.
@@ -105,30 +103,6 @@ const SVG_SETTINGS_KEY = 'model-builders:svg-export';
 interface PngSettings extends ExportSettingsBase {
     width: number;
 }
-
-const pngStore = createExportSettingsStore<PngSettings>({
-    key: PNG_SETTINGS_KEY,
-    defaults: () => ({
-        filename: 'test-pyramid.png',
-        width: PNG_DEFAULT_WIDTH,
-        isTransparent: false,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: (stored, fallback) => ({
-        ...validateExportSettings(stored, fallback),
-        width: pngWidthOr(stored.width, fallback.width),
-    }),
-});
-
-const svgStore = createExportSettingsStore<ExportSettingsBase>({
-    key: SVG_SETTINGS_KEY,
-    defaults: () => ({
-        filename: 'test-pyramid.svg',
-        isTransparent: false,
-        theme: isDarkMode() ? 'dark' : 'light',
-    }),
-    validate: validateExportSettings,
-});
 
 /**
 Sheet size at scale 1 for the dialog's current color mode and transparency.
@@ -195,147 +169,93 @@ function updatePngSizeHint(): void {
     pngSizeHint.textContent = `Exports at about ${String(width)} × ${String(height)} px`;
 }
 
-// --- PNG export dialog --------------------------------------------------------
-
-/**
-Run the PNG export, turning a failure into the warning banner instead of a rejected promise.
-*/
-async function runPngExport(settings: PngSettings): Promise<void> {
-    try {
-        await exportPng(app.model(), {
-            filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            scale: pngExportScale(settings.width),
-            isTransparent: settings.isTransparent,
-        });
-    } catch (error: unknown) {
-        app.warn(`PNG export failed: ${String(error)}`);
-    }
-}
-
-const pngPreview = createExportDialog<PngSettings>(pngDialog, {
-    extension: 'png',
+const pngPanel = createExportPanel<PngSettings>({
+    dom: pngDialog,
+    format: 'png',
+    storageKey: PNG_SETTINGS_KEY,
     fallbackFilename: 'test-pyramid.png',
-    loadSettings: () => pngStore.read(),
-    saveSettings: (settings) => {
-        pngStore.write(settings);
-    },
-    readCommon: (current, common) => ({
-        ...current,
-        filename: common.filename,
-        isTransparent: common.isTransparent,
-        theme: common.theme,
+    defaults: () => ({
+        filename: 'test-pyramid.png',
+        width: PNG_DEFAULT_WIDTH,
+        isTransparent: false,
+        theme: isDarkMode() ? 'dark' : 'light',
+    }),
+    validate: (stored, fallback) => ({
+        ...validateExportSettings(stored, fallback),
+        width: pngWidthOr(stored.width, fallback.width),
+    }),
+    readExtras: (settings) => ({
+        ...settings,
         width: clampPngWidth(Number(pngWidthInput.value)),
     }),
-    applyExtraSettings: (settings) => {
+    applyExtras: (settings) => {
         pngWidthInput.value = String(settings.width);
     },
     onBeforeOpen: () => {
         const sheet = currentPngSheet();
         reservePreviewHeight(pngPreviewStrip, pngPreviewHeight(sheet.width, sheet.height));
     },
-    onOptionsChanged: refreshPngPreview,
-    onDownload: (settings) => {
-        void runPngExport(settings);
-    },
-});
-
-/**
-Debounced rasterized preview; the refresher drops out-of-order and post-close results.
-*/
-const pngRefresher = createPreviewRefresher(
-    pngPreview,
-    () =>
-        renderPngPreview(app.model(), {
-            isDark: pngDialog.themeDarkRadio.checked,
-            isTransparent: pngDialog.transparentInput.checked,
+    onRefresh: updatePngSizeHint,
+    preview: (renderOptions) => renderPngPreview(app.model(), renderOptions),
+    download: (settings, renderOptions) =>
+        exportPng(app.model(), {
+            filename: settings.filename,
+            isDark: renderOptions.isDark,
+            scale: pngExportScale(settings.width),
+            isTransparent: renderOptions.isTransparent,
         }),
-    () => {
+    onPreviewError: () => {
         pngSizeHint.textContent = 'Preview unavailable — the download will still be attempted.';
     },
-    150
-);
-
-function refreshPngPreview(): void {
-    updatePngSizeHint();
-    pngRefresher.refresh();
-}
+    previewDelayMs: 150,
+    onError: (error) => {
+        app.warn(`PNG export failed: ${String(error)}`);
+    },
+});
 
 // A width change only rescales the sheet — the preview image itself is identical,
 // so just the dimension hint is refreshed.
 pngWidthInput.addEventListener('input', updatePngSizeHint);
 
-// --- SVG export dialog --------------------------------------------------------
-
-/**
-Run the SVG export, turning a failure into the warning banner instead of a rejected promise.
-*/
-async function runSvgExport(settings: ExportSettingsBase): Promise<void> {
-    try {
-        await exportSvg(app.model(), {
-            filename: settings.filename,
-            isDark: settings.theme === 'dark',
-            isTransparent: settings.isTransparent,
-        });
-    } catch (error: unknown) {
-        app.warn(`SVG export failed: ${String(error)}`);
-    }
-}
-
-const svgPreview = createExportDialog<ExportSettingsBase>(svgDialog, {
-    extension: 'svg',
+const svgPanel = createExportPanel<ExportSettingsBase>({
+    dom: svgDialog,
+    format: 'svg',
+    storageKey: SVG_SETTINGS_KEY,
     fallbackFilename: 'test-pyramid.svg',
-    loadSettings: () => svgStore.read(),
-    saveSettings: (settings) => {
-        svgStore.write(settings);
-    },
-    readCommon: (current, common) => ({
-        ...current,
-        filename: common.filename,
-        isTransparent: common.isTransparent,
-        theme: common.theme,
+    defaults: () => ({
+        filename: 'test-pyramid.svg',
+        isTransparent: false,
+        theme: isDarkMode() ? 'dark' : 'light',
     }),
+    validate: validateExportSettings,
     onBeforeOpen: () => {
         // The SVG and PNG previews draw the same sheet, so the same measurement gives its box.
-        const sheet = measurePngSheet(app.model(), {
-            isDark: svgDialog.themeDarkRadio.checked,
-            isTransparent: svgDialog.transparentInput.checked,
-        });
+        const sheet = currentPngSheet();
         reservePreviewHeight(svgPreviewStrip, svgPreviewHeight(sheet.width, sheet.height));
     },
-    onOptionsChanged: refreshSvgPreview,
-    onDownload: (settings) => {
-        void runSvgExport(settings);
+    // SVG is vector output: the preview is the exact export bytes wrapped in a blob URL.
+    preview: async (renderOptions) =>
+        new Blob([await buildSvgString(app.model(), renderOptions)], {
+            type: 'image/svg+xml;charset=utf-8',
+        }),
+    download: (settings, renderOptions) =>
+        exportSvg(app.model(), {
+            filename: settings.filename,
+            isDark: renderOptions.isDark,
+            isTransparent: renderOptions.isTransparent,
+        }),
+    onPreviewError: () => {
+        svgPanel.hidePreview();
+    },
+    onError: (error) => {
+        app.warn(`SVG export failed: ${String(error)}`);
     },
 });
-
-/**
-SVG is vector output: no rasterization step, so the preview is the exact export bytes wrapped in a
-blob URL. Font bytes are fetched on demand, so the rebuild is async; the refresher drops results
-from settings changes that were superseded.
-*/
-const svgRefresher = createPreviewRefresher(
-    svgPreview,
-    async () => {
-        const svgString = await buildSvgString(app.model(), {
-            isDark: svgDialog.themeDarkRadio.checked,
-            isTransparent: svgDialog.transparentInput.checked,
-        });
-        return new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    },
-    () => {
-        svgPreview.hidePreview();
-    }
-);
-
-function refreshSvgPreview(): void {
-    svgRefresher.refresh();
-}
 
 // --- Keyboard -----------------------------------------------------------------
 // Undo/redo and Escape belong to the shell; this builder only adds the delete key.
 app.bindShortcuts({
-    isModalOpen: () => pngPreview.isOpen() || svgPreview.isOpen(),
+    isModalOpen: () => pngPanel.isOpen() || svgPanel.isOpen(),
     onKey: (event) => {
         if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
         if (app.editor().didDeleteSelected()) event.preventDefault();
