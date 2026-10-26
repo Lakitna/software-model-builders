@@ -104,10 +104,14 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+/**
+The store is typed by the settings shape, not by what the defaults thunk happens to return: `write`
+must accept any valid settings, so a `theme: 'dark'` default may not narrow the store to one mode.
+*/
 function makeStore() {
     return createExportSettingsStore({
         key: 'png-export',
-        defaults: () => ({ ...fallback, theme: 'dark' as const }),
+        defaults: (): ExportSettingsBase => ({ ...fallback, theme: 'dark' }),
         validate: (stored, current) => validateExportSettings(stored, current),
     });
 }

@@ -17,8 +17,30 @@ interface FakeStyle extends ThemedStyle {
     readonly typography: { readonly fonts: readonly (readonly [string, number])[] };
 }
 
-function fakeStyle(id: string, chrome: Partial<Record<string, string>> = {}): FakeStyle {
-    const tokens = { '--background': '#fff', '--text': '#000', ...chrome };
+/**
+The palette a style writes, derived from `@repo/ui`'s own surface instead of reaching into
+`@repo/styles`.
+*/
+type ChromeTokens = ThemedStyle['chrome']['light'];
+
+/**
+A complete palette, so a test names only the tokens it is about. `--accent-ink` is the one optional
+token and is deliberately left out: a style may rely on the stylesheet's ink.
+*/
+const BASE_TOKENS: ChromeTokens = {
+    '--background': '#fff',
+    '--surface': '#fff',
+    '--border': '#ddd',
+    '--text': '#000',
+    '--text-muted': '#666',
+    '--accent': '#00f',
+    '--danger': '#c00',
+    '--hover': '#eee',
+    '--font-ui': 'system-ui',
+};
+
+function fakeStyle(id: string, chrome: Partial<ChromeTokens> = {}): FakeStyle {
+    const tokens: ChromeTokens = { ...BASE_TOKENS, ...chrome };
     return {
         id,
         name: id,
@@ -154,7 +176,8 @@ describe('createStyleState', () => {
         const { state, dependencies } = makeState();
         state.applyChromeVariables(styles[0], false);
 
-        // `--accent` is not in this style: the variable is cleared, not left over from the last one.
-        expect(dependencies.removed).toContain('--accent');
+        // `--accent-ink` is optional: a style that leaves it out must clear the variable, or the
+        // previous style's ink would linger on this one's accent.
+        expect(dependencies.removed).toContain('--accent-ink');
     });
 });
