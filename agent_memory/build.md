@@ -39,3 +39,15 @@ Index and rules: `model-builders.md`. Site-wide.
   because the root package is not one of the workspace globs.
 - **`pnpm verify`** is the whole gate in order: `format:check` → `check-types` → `lint` → `deadcode`
   → `boundaries` → `build` → `verify-dist`. `pnpm test` is separate (unit + e2e + site).
+- **Windows tooling traps** (each cost a failed attempt during the refactor):
+  `Get-Content \| Measure-Object -Line` **undercounts** — trust
+  `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
+  **UTF-16**; read git output through `execFileSync(…, { encoding: 'utf8' })` or the text is
+  garbage. `String.replace` with a string replaces only the **first** match — use `replaceAll`. A
+  scratch `.mjs` file left inside the repo is linted by `pnpm lint`, so delete it in the same
+  command that runs it.
+- **Moving code between files:** capture the original block to a file first, then move it verbatim.
+  Re-typing it from memory produced a real behaviour change once (an invented helper and a renamed
+  class). Generated imports must use paths relative to the _new_ location **and** exclude names the
+  module declares itself — verify with `tsc`, not by eye. Proving a slice boundary with a probe
+  (`Get-Content … -Skip n -First m`) is cheaper than a wrong splice.

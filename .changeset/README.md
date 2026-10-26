@@ -10,4 +10,4 @@ pnpm version-packages     # apply the pending changesets (updates versions + CHA
 ```
 
 Commit the generated `.changeset/*.md` files with the change itself; run `version-packages` in its
-own commit when the batch is ready (PLAN.md Phase 5).
+own commit when the batch is ready.
