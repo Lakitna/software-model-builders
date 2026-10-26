@@ -6,11 +6,11 @@ width out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth } from './types';
-import type { GeneratorLayer, PyramidModel } from './types';
 import type { PatternName } from '../styles/types';
+import type { GeneratorLayer, PyramidModel } from './types';
+import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth } from './types';
 
-const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/u;
 const PATTERN_NAMES: ReadonlySet<string> = new Set([
     'none',
     'diag45',

@@ -90,7 +90,7 @@ test.describe('REQ-03 visual style system', () => {
         await page.locator('#style-menu button', { hasText: 'Unicorn' }).click();
 
         await expect
-            .poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.style))
+            .poll(async () => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.style))
             .toBe('unicorn');
 
         await page.reload();

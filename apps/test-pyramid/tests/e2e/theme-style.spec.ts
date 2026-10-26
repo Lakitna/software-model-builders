@@ -17,7 +17,7 @@ import {
 } from './helpers';
 
 function hashParameter(hash: string, name: string): string | null {
-    return new URLSearchParams(hash.replace(/^#/, '')).get(name);
+    return new URLSearchParams(hash.replace(/^#/u, '')).get(name);
 }
 
 const STYLE_IDS = [
@@ -104,7 +104,7 @@ test.describe('REQ-03 visual styles', () => {
             .locator('#style-menu button')
             .filter({ hasText: 'Cartoon' })
             .locator('.style-swatch');
-        const readSwatches = () =>
+        const readSwatches = async () =>
             swatches.evaluateAll((nodes) =>
                 nodes.map((node) => getComputedStyle(node).backgroundColor)
             );
@@ -158,7 +158,7 @@ test.describe('REQ-03 visual styles', () => {
 
         // Editing the address bar to drop `s` is symmetric with a link's style applying.
         const hash = await currentHash(page);
-        const parameters = new URLSearchParams(hash.replace(/^#/, ''));
+        const parameters = new URLSearchParams(hash.replace(/^#/u, ''));
         parameters.delete('s');
         await page.evaluate((value) => {
             globalThis.location.hash = value;
@@ -187,7 +187,7 @@ test.describe('REQ-03 visual styles', () => {
             await expect(page.locator('html'), id).toHaveAttribute('data-style', id);
             await expect(page.locator('#btn-style'), id).toContainText(STYLE_NAMES[index]);
             await expect(layerFills(page), id).toHaveCount(5);
-            await expect(layerFills(page).first(), id).toHaveAttribute('fill', /.+/);
+            await expect(layerFills(page).first(), id).toHaveAttribute('fill', /.+/u);
 
             // A style that paints with a definition (hatch or gradient) must emit it per layer.
             await expect(
@@ -217,7 +217,7 @@ test.describe('REQ-03 visual styles', () => {
         await expect(page.locator('html')).toHaveAttribute('data-style', 'classic');
 
         await page.locator('#btn-style').click();
-        await expect(styleMenuItem(page, 'Classic')).toHaveClass(/active/);
-        await expect(styleMenuItem(page, 'Cartoon')).not.toHaveClass(/active/);
+        await expect(styleMenuItem(page, 'Classic')).toHaveClass(/active/u);
+        await expect(styleMenuItem(page, 'Cartoon')).not.toHaveClass(/active/u);
     });
 });

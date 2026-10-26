@@ -117,8 +117,8 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
             pngWidthInput.value = String(settings.width);
         },
         onRefresh: updatePngSizeHint,
-        preview: (renderOptions) => renderPngPreview(host.model(), renderOptions),
-        download: (settings, renderOptions) =>
+        preview: async (renderOptions) => renderPngPreview(host.model(), renderOptions),
+        download: async (settings, renderOptions) =>
             exportPng(host.model(), {
                 filename: settings.filename,
                 isDark: renderOptions.isDark,
@@ -157,7 +157,7 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
             new Blob([await buildSvgString(host.model(), renderOptions)], {
                 type: 'image/svg+xml;charset=utf-8',
             }),
-        download: (settings, renderOptions) =>
+        download: async (settings, renderOptions) =>
             exportSvg(host.model(), {
                 filename: settings.filename,
                 isDark: renderOptions.isDark,

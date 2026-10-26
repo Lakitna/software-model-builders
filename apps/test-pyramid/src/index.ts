@@ -31,8 +31,8 @@ const app = createBuilderApp<PyramidModel, PyramidEditor>({
     model: builder,
     styles: builderStyles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
-    writeUrl: (model, styleId) => writeStateToHash(model, styleId),
-    loadModel: () => readHash(),
+    writeUrl: async (model, styleId) => writeStateToHash(model, styleId),
+    loadModel: async () => readHash(),
     invalidHashMessage:
         'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.',
     onExportPng: () => {

@@ -86,7 +86,7 @@ async function seedStorage(page: Page, storage: Record<string, string>): Promise
 const clipboardSpies = new WeakSet<Page>();
 
 export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<string[]>> {
-    const read = () =>
+    const read = async () =>
         page.evaluate(
             () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
         );
@@ -106,7 +106,7 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
         if (clipboard === undefined) return;
 
         const original = clipboard.writeText.bind(clipboard);
-        clipboard.writeText = (text: string) => {
+        clipboard.writeText = async (text: string) => {
             written.push(text);
             return original(text);
         };
@@ -286,7 +286,7 @@ export async function clickRevealedBadge(
 /**
 The x of a control-point handle, in SVG user units.
 */
-export function handleX(page: Page, index: number): Promise<number> {
+export async function handleX(page: Page, index: number): Promise<number> {
     return numberAttribute(page, `.point-handle[data-handle-index="${String(index)}"]`, 'cx');
 }
 
@@ -330,7 +330,7 @@ export async function isDragCurveBody(
     return true;
 }
 
-export function handleY(page: Page, index: number): Promise<number> {
+export async function handleY(page: Page, index: number): Promise<number> {
     return numberAttribute(page, `.point-handle[data-handle-index="${String(index)}"]`, 'cy');
 }
 

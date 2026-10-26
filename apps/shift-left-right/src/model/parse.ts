@@ -156,8 +156,8 @@ export function parseModel(input: unknown): GraphModel | undefined {
 
     return {
         version: MODEL_VERSION,
-        title: title,
-        yAxisTitle: yAxisTitle,
+        title,
+        yAxisTitle,
         numericAxis,
         phases: parsedPhases,
         events: parsedEvents,

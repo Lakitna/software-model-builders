@@ -130,7 +130,7 @@ test.describe('REQ-11 sharing via URL', () => {
         // there it is what the app handed to the clipboard API.
         let copied: string;
         if (browserName === 'chromium') {
-            copied = await page.evaluate(() => navigator.clipboard.readText());
+            copied = await page.evaluate(async () => navigator.clipboard.readText());
         } else {
             const writes = await readClipboardWrites();
             copied = writes[0];

@@ -113,6 +113,6 @@ test.describe('REQ-09 URL tracking', () => {
 
         expect(hash.startsWith('#p=')).toBe(true);
         // The payload is base64url JSON, never a partially written hash.
-        expect(hash).toMatch(/^#p=[A-Za-z0-9_-]+/);
+        expect(hash).toMatch(/^#p=[A-Za-z0-9_-]+/u);
     });
 });

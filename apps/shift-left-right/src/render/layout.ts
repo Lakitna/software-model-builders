@@ -7,6 +7,7 @@ bands, the event callout band and the legend rows, and returns a `GraphGeom`. No
 
 import { wrapToWidth as wrapText, type Pt } from '@repo/svg';
 import { phasePositions, type GraphEvent, type GraphModel } from '../model';
+import { getActiveStyle } from '../style-state';
 import { fontSpec } from './text';
 import {
     calloutAnchor,
@@ -15,7 +16,6 @@ import {
     type LegendRow,
     type RenderOptions,
 } from './types';
-import { getActiveStyle } from '../style-state';
 
 export function computeLayout(model: GraphModel, options: RenderOptions): GraphGeom {
     const style = options.style ?? getActiveStyle();
@@ -26,7 +26,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const hasTitle = (model.title ?? '').trim() !== '';
     // The editing canvas always reserves the title band so the layout does not jump while the
     // title is being typed; exports collapse it when empty.
-    const titleBand = hasTitle || options.isEditing ? L.titleSpace + L.titleGap : 0;
+    const titleBand = hasTitle || options.isEditing === true ? L.titleSpace + L.titleGap : 0;
 
     const plotX0 = L.margin.left;
     const plotWidth = L.plotWidth;
@@ -59,7 +59,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
                 (callout) => eventLabelLineH + callout.noteLines.length * R.eventNote.lineHeight
             )
         );
-        const reserved = options.isEditing ? Math.max(tallest, eventLabelLineH) : tallest;
+        const reserved = options.isEditing === true ? Math.max(tallest, eventLabelLineH) : tallest;
         eventBand = L.eventLabelGap + reserved + L.eventBandPad;
     }
 
@@ -117,12 +117,12 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const legendBottom = legendRows.length > 0 ? cursor : legendTop;
     // In the editor the legend reserves one extra row for the "+ Add curve" affordance.
     const legendRowH = labelLineH + noteLineH + 8;
-    const contentBottom = options.isEditing ? legendBottom + legendRowH : legendBottom;
+    const contentBottom = options.isEditing === true ? legendBottom + legendRowH : legendBottom;
     const width = L.margin.left + plotWidth + L.margin.right;
     // The frame hugs the artwork; exports reserve a small strip below its bottom border for the
     // attribution notice.
     const frameBottom = contentBottom + L.margin.bottom;
-    const height = options.shouldDrawAttribution ? frameBottom + 18 : frameBottom;
+    const height = options.shouldDrawAttribution === true ? frameBottom + 18 : frameBottom;
 
     return {
         width,

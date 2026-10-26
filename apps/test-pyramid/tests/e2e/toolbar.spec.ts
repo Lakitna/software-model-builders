@@ -119,7 +119,7 @@ test.describe('REQ-04 shapes', () => {
 
         await applyShape(page, 'Rectangle');
         const rectangle = await Promise.all(
-            [0, 1, 2, 3, 4].map((index) => layerWidth(page, index))
+            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
         );
         for (const width of rectangle) expect(width).toBeCloseTo(rectangle[0], 1);
 

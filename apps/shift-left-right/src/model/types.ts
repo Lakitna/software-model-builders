@@ -141,7 +141,7 @@ export const PALETTE = [
     '#84a98c',
 ];
 
-export const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+export const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/u;
 
 /**
 Clamp an arbitrary number into the 0..100 coordinate space (NaN/Infinity -> 0).

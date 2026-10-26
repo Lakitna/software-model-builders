@@ -6,10 +6,10 @@ paths those produce. Nothing here paints.
 
 import { round2, smoothNoise, type Pt } from '@repo/svg';
 import { hashNumbers } from '../hash';
-import { type PyramidModel } from '../model';
+import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
-import { type PyramidStyle } from '../styles/types';
-import { type EdgeGeometry } from './types';
+import type { PyramidStyle } from '../styles/types';
+import type { EdgeGeometry } from './types';
 
 export function layerHeightFor(model: PyramidModel, style: PyramidStyle = classicStyle): number {
     const layout = style.layout;

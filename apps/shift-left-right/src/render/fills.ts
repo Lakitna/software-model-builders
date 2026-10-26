@@ -6,8 +6,8 @@ effective value is shared with the legend swatch, so a swatch never disagrees wi
 */
 
 import { patternElement, svgElement } from '@repo/svg';
-import { type Curve, type GraphModel } from '../model';
-import { type GraphStyle, type PatternName, type StyleGradient } from '../styles/types';
+import type { Curve, GraphModel } from '../model';
+import type { GraphStyle, PatternName, StyleGradient } from '../styles/types';
 
 interface CurvePattern {
     name: PatternName;

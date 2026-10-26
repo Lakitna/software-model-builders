@@ -3,7 +3,7 @@ Font resolution for a style role: the canvas `measureText` shorthand every label
 */
 
 import { fontSpec as sharedFontSpec } from '@repo/svg';
-import { type PyramidStyle, type StyleRole } from '../styles/types';
+import type { PyramidStyle, StyleRole } from '../styles/types';
 
 export function fontSpec(style: PyramidStyle, role: StyleRole): string {
     return sharedFontSpec(style.typography.roles[role], style.typography.fallback);

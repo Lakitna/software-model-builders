@@ -65,10 +65,10 @@ async function buildPngSheet(
     const style = getActiveStyle();
     const { svg, geom } = renderGraphSvg(model, {
         style,
-        isDark: isDark,
+        isDark,
         shouldDrawAttribution: true,
         isTransparentBackground: isTransparent,
-        shouldIncludeLegend: shouldIncludeLegend,
+        shouldIncludeLegend,
     });
     return {
         svgString: serializeSvg(svg, {

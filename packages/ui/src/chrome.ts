@@ -30,7 +30,7 @@ closed by whatever `hidden` state the markup shipped.
 export function createDropdownMenu(trigger: MenuTrigger): DropdownMenu {
     const menu: DropdownMenu = {
         ...trigger,
-        isOpen: () => !trigger.menu.hidden,
+        isOpen: () => trigger.menu.hidden === false,
         setOpen(isOpen: boolean) {
             trigger.menu.hidden = !isOpen;
             trigger.button.setAttribute('aria-expanded', String(isOpen));

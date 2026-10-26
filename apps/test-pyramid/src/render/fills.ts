@@ -5,8 +5,8 @@ A layer's fill resolves through the style, then the layer's own override, then t
 */
 
 import { patternElement, svgElement } from '@repo/svg';
-import { type GeneratorLayer, type PyramidModel } from '../model';
-import { type PatternName, type PyramidStyle } from '../styles/types';
+import type { GeneratorLayer, PyramidModel } from '../model';
+import type { PatternName, PyramidStyle } from '../styles/types';
 
 export function fillDefs(
     style: PyramidStyle,

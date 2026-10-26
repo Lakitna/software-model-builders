@@ -59,7 +59,7 @@ export function renderLegend(
         );
         // Hover-revealed affordances left of the color swatch (editor only): a drag handle that
         // reorders the curve's layer, and a ✕ that removes it.
-        if (options.isEditing) {
+        if (options.isEditing === true) {
             const rowMidY = row.top + L.legendSwatch / 2;
             const handle = svgElement('g', { class: 'legend-drag', 'data-curve-drag': curveIndex });
             handle.append(
@@ -107,7 +107,7 @@ export function renderLegend(
                 'stroke-width': 1,
                 class: 'legend-swatch',
                 'data-swatch-index': curveIndex,
-                'pointer-events': options.isEditing ? 'all' : 'none',
+                'pointer-events': options.isEditing === true ? 'all' : 'none',
             })
         );
         if (row.label !== '') {
@@ -122,7 +122,7 @@ export function renderLegend(
                     'pointer-events': 'none',
                 })
             );
-        } else if (options.isEditing) {
+        } else if (options.isEditing === true) {
             block.append(dashedHintLine(textX, textX + 120, row.top + labelLineH - 6, palette));
         }
         // Notes get no placeholder: the wrapped note lines would otherwise show a long dash rule.
@@ -146,7 +146,7 @@ export function renderLegend(
 
     // WYSIWYG "add curve": a dashed placeholder row at the bottom of the legend, in place of the
     // old toolbar button. Clicking it appends a curve and immediately selects its label for typing.
-    if (options.isEditing && model.curves.length < MAX_CURVES) {
+    if (options.isEditing === true && model.curves.length < MAX_CURVES) {
         const placeholderRow = svgElement('g', { class: 'legend-add', 'data-curve-add': 1 });
         const textX = geom.legendX + L.legendRemoveZone;
         placeholderRow.append(
@@ -178,7 +178,7 @@ export function renderLegend(
     svg.append(legendGroup);
 
     // Attribution (exports only): right-aligned in the strip below the frame's bottom border.
-    if (options.shouldDrawAttribution) {
+    if (options.shouldDrawAttribution === true) {
         svg.append(
             textElement('https://share.lakitna.nl/shift-left-right-builder', {
                 x: round(geom.width),

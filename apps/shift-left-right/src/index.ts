@@ -31,8 +31,8 @@ const app = createBuilderApp<GraphModel, GraphEditor>({
     model: builder,
     styles: builderStyles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
-    writeUrl: (model, styleId) => writeStateToHash(model, styleId),
-    loadModel: () => readHash(),
+    writeUrl: async (model, styleId) => writeStateToHash(model, styleId),
+    loadModel: async () => readHash(),
     invalidHashMessage:
         'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
     onExportPng: () => {

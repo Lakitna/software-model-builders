@@ -43,7 +43,7 @@ describe('fillOptionsFor', () => {
         // Every pattern option carries the visible label, never the raw token.
         for (const option of options) {
             expect(option.label).not.toBe('');
-            expect(option.label).not.toMatch(/^pat:/);
+            expect(option.label).not.toMatch(/^pat:/u);
         }
     });
 

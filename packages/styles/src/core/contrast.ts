@@ -8,7 +8,7 @@ export function channelLuminance(value8bit: number): number {
 }
 
 export function relativeLuminance(hex: string): number {
-    const m = /^#?([0-9a-fA-F]{6})$/.exec(hex);
+    const m = /^#?(?<hex>[0-9a-fA-F]{6})$/u.exec(hex);
     if (m === null) return 0;
     const n = Number.parseInt(m[1], 16);
     return (

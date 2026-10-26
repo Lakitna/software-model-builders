@@ -77,9 +77,9 @@ export function wrapToWidth(text: string, maxWidth: number, font: string): strin
             lines.push(current);
             current = '';
         };
-        const words = paragraph.split(/\s+/).filter((w) => w !== '');
+        const words = paragraph.split(/\s+/u).filter((w) => w !== '');
         for (const word of words) {
-            const candidate = current === '' ? word : current + ' ' + word;
+            const candidate = current === '' ? word : `${current} ${word}`;
             if (textWidth(candidate, font) <= maxWidth) {
                 current = candidate;
                 continue;

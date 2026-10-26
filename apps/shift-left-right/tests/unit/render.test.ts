@@ -47,7 +47,7 @@ Every `M`/`L`/`C` command target in a path, as `[x, y]` pairs, in order.
 */
 function pathPoints(path: string): number[][] {
     return path
-        .matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)
+        .matchAll(/(?<x>-?\d+(?:\.\d+)?),(?<y>-?\d+(?:\.\d+)?)/gu)
         .map((match) => [Number(match[1]), Number(match[2])])
         .toArray();
 }
@@ -287,14 +287,14 @@ describe('curve paths', () => {
 
         expect(path.startsWith('M')).toBe(true);
         // Three points make two segments, so two cubics and no line commands.
-        expect(path.match(/C/g)).toHaveLength(2);
+        expect(path.match(/C/gu)).toHaveLength(2);
         expect(path).not.toContain('L');
     });
 
     it('draws a straight top edge as line commands', () => {
         const path = curveLinePath(makeCurve({ smooth: false }), layoutOf());
 
-        expect(path.match(/L/g)).toHaveLength(2);
+        expect(path.match(/L/gu)).toHaveLength(2);
         expect(path).not.toContain('C');
     });
 
@@ -319,7 +319,7 @@ describe('curve paths', () => {
         expect(second).toBe(first);
         // The wobble is drawn as a densified polyline, not as the original two cubics.
         expect(first).not.toContain('C');
-        expect(first.match(/L/g)?.length ?? 0).toBeGreaterThan(2);
+        expect(first.match(/L/gu)?.length ?? 0).toBeGreaterThan(2);
 
         const moved = curveLinePath(
             makeCurve({

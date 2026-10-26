@@ -91,7 +91,7 @@ test.describe('REQ-10 downloads', () => {
         await page.locator('#png-width').fill('8000');
 
         const hint = await page.locator('#png-size-hint').textContent();
-        const match = /(\d+) × (\d+) px/.exec(hint ?? '');
+        const match = /(?<width>\d+) × (?<height>\d+) px/u.exec(hint ?? '');
         if (match === null) throw new Error(`No dimensions in the hint: ${String(hint)}`);
         const hintWidth = Number(match[1]);
         const hintHeight = Number(match[2]);

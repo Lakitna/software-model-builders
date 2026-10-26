@@ -14,9 +14,9 @@ const VIEWPORT = { width: 1280, height: 1280 };
 export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: true,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: process.env.CI !== undefined,
     retries: 0,
-    workers: process.env.CI ? 2 : undefined,
+    workers: process.env.CI === undefined ? undefined : 2,
     reporter: [['list']],
     snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}{ext}',
     expect: {
@@ -69,7 +69,7 @@ export default defineConfig({
     webServer: {
         command: `npm run build && node ../../scripts/serve.mjs dist/web ${PORT}`,
         url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: process.env.CI === undefined,
         timeout: 120_000,
         stdout: 'ignore',
         stderr: 'pipe',

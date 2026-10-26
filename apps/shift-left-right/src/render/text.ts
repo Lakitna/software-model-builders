@@ -3,7 +3,7 @@ Font resolution for a style role: the CSS family list, and the canvas `measureTe
 */
 
 import { fontSpec as sharedFontSpec, fontStack as sharedFontStack } from '@repo/svg';
-import { type GraphStyle, type StyleRole } from '../styles/types';
+import type { GraphStyle, StyleRole } from '../styles/types';
 
 /**
 The role's primary family (when set) followed by the style's fallback stack.

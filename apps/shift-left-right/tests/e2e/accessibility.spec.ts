@@ -161,7 +161,7 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
                     const text = button.textContent.trim();
                     // A button with readable text names itself; a glyph or emoji does not.
                     return (
-                        !/^[a-z0-9]/i.test(text) &&
+                        !/^[a-z0-9]/iu.test(text) &&
                         (button.getAttribute('aria-label') ?? '') === '' &&
                         (button.getAttribute('title') ?? '') === ''
                     );
@@ -225,7 +225,7 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
                 for (const element of document.querySelectorAll(selector)) {
                     const text = element.textContent.trim();
                     // Casing is only a problem when there are letters to case.
-                    if (text === '' || !/[a-z]/i.test(text)) continue;
+                    if (text === '' || !/[a-z]/iu.test(text)) continue;
                     if (text === text.toUpperCase())
                         found.push(`${selector}: ${text.slice(0, 40)}`);
                     const transform = getComputedStyle(element).textTransform;

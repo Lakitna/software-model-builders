@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function downloadFrom(page: Page, kind: 'png' | 'svg'): Promise<CapturedDownload> {
-    return downloadTriggered(page, () => page.locator(`#${kind}-download`).click());
+    return downloadTriggered(page, async () => page.locator(`#${kind}-download`).click());
 }
 
 function downloadedText(download: CapturedDownload): string {
@@ -43,7 +43,7 @@ function downloadedText(download: CapturedDownload): string {
 The two numbers the PNG dialog promises, e.g. from "Exports at about 1500 × 875 px".
 */
 function parseSizeHint(text: string): { width: number; height: number } {
-    const match = /(\d+)\s*×\s*(\d+)/.exec(text);
+    const match = /(?<width>\d+)\s*×\s*(?<height>\d+)/u.exec(text);
     if (match === null) throw new Error(`Could not read a size out of ${JSON.stringify(text)}`);
     return { width: Number(match[1]), height: Number(match[2]) };
 }

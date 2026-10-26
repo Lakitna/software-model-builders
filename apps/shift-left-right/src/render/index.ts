@@ -61,7 +61,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     const defs = fillDefs(style, palette.ink, model);
     if (defs !== undefined) svg.append(defs);
 
-    if (!options.isTransparentBackground) {
+    if (options.isTransparentBackground !== true) {
         svg.append(
             svgElement('rect', {
                 x: 0,
@@ -141,7 +141,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-edit-field': 'title',
             })
         );
-    } else if (options.isEditing) {
+    } else if (options.isEditing === true) {
         svg.append(
             hintPlaceholder(
                 geom.plotX0 + geom.plotWidth / 2,
@@ -270,7 +270,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-phase-index': index,
             })
         );
-        if (phase.label === '' && options.isEditing) {
+        if (phase.label === '' && options.isEditing === true) {
             group.append(
                 hintPlaceholder(px, geom.phaseLabelY - 5, 36, palette, {
                     'data-edit-field': 'phase',
@@ -278,7 +278,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 })
             );
         }
-        if (options.isEditing) {
+        if (options.isEditing === true) {
             group.append(
                 removeBadge(px, geom.phaseLabelY + 24, 9, 11, 4, palette, {
                     class: 'phase-remove',
@@ -314,7 +314,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
                 'data-edit-field': 'yaxis',
             })
         );
-    } else if (options.isEditing) {
+    } else if (options.isEditing === true) {
         // The hint's rotated text grows left from its baseline, so anchor the baseline near the
         // gutter edge instead of centring it on `yTitleX` — otherwise half the band falls off the
         // canvas and the field looks unclickable.
@@ -404,7 +404,7 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
         if (ty < geom.plotY0 + 14) ty = p.y + 20;
         if (label !== '') {
             renderCurveLabel(labelsGroup, geom, label, index, p.x, ty);
-        } else if (options.isEditing) {
+        } else if (options.isEditing === true) {
             labelsGroup.append(
                 hintPlaceholder(p.x, ty - 5, 60, palette, {
                     'data-curve-index': index,

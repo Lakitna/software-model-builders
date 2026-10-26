@@ -120,14 +120,14 @@ async function verifyBuilder(app) {
     if (!html.includes('styles.css')) {
         fail(`dist/${app}/index.html does not reference styles.css.`);
     }
-    for (const match of html.matchAll(/(?:href|src)="(\/[^/][^"]*)"/g)) {
+    for (const match of html.matchAll(/(?:href|src)="(?<url>\/[^/][^"]*)"/gu)) {
         fail(
             `dist/${app}/index.html uses the root-absolute URL ${match[1]} — it must be relative.`
         );
     }
 
     const css = (await readIfExists(path.join(appDirectory, 'styles.css'))) ?? '';
-    if (/text-transform\s*:\s*uppercase/i.test(css)) {
+    if (/text-transform\s*:\s*uppercase/iu.test(css)) {
         fail(`dist/${app}/styles.css forces uppercase text — all-caps is forbidden.`);
     }
 
@@ -181,7 +181,7 @@ for (const app of APPS) {
     if (bundle === undefined) continue;
     shippedJs += (await readIfExists(path.join(outputDirectory, app, bundle))) ?? '';
 }
-const specifierMatches = shippedJs.matchAll(/["'][^"']*@repo\/[^"']*["']/g).toArray();
+const specifierMatches = shippedJs.matchAll(/["'][^"']*@repo\/[^"']*["']/gu).toArray();
 const leakedSpecifiers = new Set(specifierMatches.map((match) => match[0]));
 for (const specifier of leakedSpecifiers) {
     fail(

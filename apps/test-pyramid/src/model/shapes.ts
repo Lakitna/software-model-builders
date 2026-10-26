@@ -6,8 +6,8 @@ A shape is pure data — `shapeProfile` samples the silhouette at a normalised p
 entry in `SHAPES` plus one case in `shapeProfile`.
 */
 
-import { clampWidth } from './types';
 import type { PyramidModel } from './types';
+import { clampWidth } from './types';
 
 export const SHAPES = [
     'pyramid',

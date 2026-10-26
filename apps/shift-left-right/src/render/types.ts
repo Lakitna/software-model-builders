@@ -5,8 +5,8 @@ Shared shapes for the graph renderer, and the layout contract between geometry a
 reuses for handles and hit-testing.
 */
 
-import { type Pt } from '@repo/svg';
-import { type CanvasPalette, type GraphStyle } from '../styles/types';
+import type { Pt } from '@repo/svg';
+import type { CanvasPalette, GraphStyle } from '../styles/types';
 
 export interface RenderOptions {
     style?: GraphStyle;

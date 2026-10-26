@@ -111,7 +111,7 @@ export async function spyOnRevokedBlobs(page: Page): Promise<() => Promise<strin
         });
     }
 
-    return () =>
+    return async () =>
         page.evaluate(() => (globalThis as unknown as { __revokedBlobs: string[] }).__revokedBlobs);
 }
 
@@ -132,14 +132,14 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
             if (clipboard === undefined) return;
 
             const original = clipboard.writeText.bind(clipboard);
-            clipboard.writeText = (text: string) => {
+            clipboard.writeText = async (text: string) => {
                 written.push(text);
                 return original(text);
             };
         });
     }
 
-    return () =>
+    return async () =>
         page.evaluate(
             () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
         );
@@ -268,11 +268,11 @@ export async function waitForHash(page: Page, isMatch: (hash: string) => boolean
     return matched;
 }
 
-export function waitForHashContaining(page: Page, fragment: string): Promise<string> {
+export async function waitForHashContaining(page: Page, fragment: string): Promise<string> {
     return waitForHash(page, (hash) => hash.includes(fragment));
 }
 
-export function waitForHashChange(page: Page, before: string): Promise<string> {
+export async function waitForHashChange(page: Page, before: string): Promise<string> {
     return waitForHash(page, (hash) => hash !== '' && hash !== before);
 }
 
@@ -309,7 +309,7 @@ export async function chooseStyle(page: Page, name: string): Promise<void> {
     await styleMenuItem(page, name).click();
 }
 
-export function chromeVariable(page: Page, name: string): Promise<string> {
+export async function chromeVariable(page: Page, name: string): Promise<string> {
     return page.evaluate(
         (property) => getComputedStyle(document.documentElement).getPropertyValue(property).trim(),
         name

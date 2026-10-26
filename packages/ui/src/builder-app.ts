@@ -216,7 +216,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
     root.dataset.urlState = 'pending';
 
     const urlSync = createUrlSync({
-        write: () => options.writeUrl(state.model, options.styles.activeId()),
+        write: async () => options.writeUrl(state.model, options.styles.activeId()),
         onPendingChange: (isPending) => {
             root.dataset.urlState = isPending ? 'pending' : 'current';
         },
@@ -250,7 +250,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         button: dom.shareButton,
         menu: dom.shareMenu,
         copyButton: dom.copyButton,
-        prepare: () => urlSync.flush(),
+        prepare: async () => urlSync.flush(),
     });
 
     dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);

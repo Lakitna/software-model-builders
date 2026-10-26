@@ -44,7 +44,7 @@ import {
     type GraphModel,
 } from './model';
 import { PRESETS } from './presets';
-import { type GraphGeom } from './render';
+import type { GraphGeom } from './render';
 import { getActiveStyle } from './style-state';
 
 export interface EditorHost {
@@ -482,7 +482,7 @@ export function createEditor(
     function didNudge(dx: number, dy: number): boolean {
         if (selectedPoint === undefined || selectedCurve === undefined) return false;
         const curve = itemAt(model().curves, selectedCurve);
-        if (!curve?.points.includes(selectedPoint)) return false;
+        if (curve?.points.includes(selectedPoint) !== true) return false;
         didSetPoint(
             model(),
             selectedCurve,

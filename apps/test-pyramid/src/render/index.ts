@@ -21,10 +21,10 @@ import {
     type Pt,
 } from '@repo/svg';
 import { hashNumbers } from '../hash';
-import { type PyramidModel } from '../model';
+import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
 import { fontSpec } from './text';
-import { type RenderOptions } from './types';
+import type { RenderOptions } from './types';
 import { effectiveLayerFill, fillDefs } from './fills';
 import { edgeGeometry, layerHeightFor, layerShapePaths, unitFor } from './geometry';
 import { hintPlaceholder, renderLabel } from './labels';
@@ -223,7 +223,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
         const shape = svgElement('path', {
             d: shapePaths[index],
             'data-layer-index': index,
-            class: 'layer-fill' + (isEditing ? ' editable' : ''),
+            class: `layer-fill${isEditing ? ' editable' : ''}`,
             fill: effectiveLayerFill(style, layer, index, isDark),
             'pointer-events': 'all',
         });
@@ -319,11 +319,9 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
             }
             svg.append(
                 svgElement('path', {
-                    d:
-                        'M' +
-                        pts
-                            .map((point) => `${String(round2(point.x))},${String(round2(point.y))}`)
-                            .join('L'),
+                    d: `M${pts
+                        .map((point) => `${String(round2(point.x))},${String(round2(point.y))}`)
+                        .join('L')}`,
                     fill: 'none',
                     stroke: isDark
                         ? style.legendLeaders.color.dark

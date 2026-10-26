@@ -18,8 +18,14 @@ const builder: Builder<Model> = {
     cloneModel: (model) => ({ ...model }),
     parseModel: (raw) =>
         typeof raw === 'object' && raw !== null && 'title' in raw ? (raw as Model) : undefined,
-    encodeModel: (model) => Promise.resolve(btoa(JSON.stringify(model))),
-    decodeModel: (encoded) => Promise.resolve(JSON.parse(atob(encoded)) as Model),
+    encodeModel: async (model) => {
+        await Promise.resolve();
+        return btoa(JSON.stringify(model));
+    },
+    decodeModel: async (encoded) => {
+        await Promise.resolve();
+        return JSON.parse(atob(encoded)) as Model;
+    },
     render: () => ({ svg: undefined as unknown as SVGSVGElement, width: 1, height: 1 }),
 };
 

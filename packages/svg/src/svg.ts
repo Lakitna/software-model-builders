@@ -55,12 +55,12 @@ Serialize an SVG element into a standalone SVG document string.
 export function serializeSvg(svg: SVGSVGElement, options: SerializeOptions = {}): string {
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute('xmlns', SVG_NS);
-    const viewBox = clone.getAttribute('viewBox')?.trim().split(/\s+/).map(Number) ?? [];
+    const viewBox = clone.getAttribute('viewBox')?.trim().split(/\s+/u).map(Number) ?? [];
     if (viewBox.length === 4 && viewBox[2] > 0) {
         clone.setAttribute('width', String(viewBox[2]));
         clone.setAttribute('height', String(viewBox[3]));
     }
-    if (options.embedFontCss) {
+    if (options.embedFontCss !== undefined) {
         const styleElement = document.createElementNS(SVG_NS, 'style');
         styleElement.setAttribute('type', 'text/css');
         styleElement.textContent = options.embedFontCss;

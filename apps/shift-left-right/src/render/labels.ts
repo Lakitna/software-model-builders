@@ -4,9 +4,9 @@ editing. `renderCurveLabel` is the one place a label's box, text and halo are dr
 */
 
 import { round2 as round, textWidth, svgElement, textElement } from '@repo/svg';
-import { type CanvasPalette } from '../styles/types';
+import type { CanvasPalette } from '../styles/types';
 import { fontSpec } from './text';
-import { type GraphGeom } from './types';
+import type { GraphGeom } from './types';
 
 /**
 A dashed rule used as the "click to edit" placeholder for an empty field.

@@ -69,6 +69,6 @@ test.describe('REQ-04 toolbar, presets and history', () => {
 
         await toolbarCheck(page, 'Numeric axis').check();
 
-        await expect.poll(() => grid.count()).toBeGreaterThan(before);
+        await expect.poll(async () => grid.count()).toBeGreaterThan(before);
     });
 });

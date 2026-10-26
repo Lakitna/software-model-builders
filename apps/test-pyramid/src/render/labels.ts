@@ -4,8 +4,8 @@ Label drawing: the layer labels and the dashed placeholders shown for empty fiel
 */
 
 import { svgElement, textWidth } from '@repo/svg';
-import { type GeneratorLayer } from '../model';
-import { type PyramidStyle } from '../styles/types';
+import type { GeneratorLayer } from '../model';
+import type { PyramidStyle } from '../styles/types';
 import { fontSpec } from './text';
 
 /**

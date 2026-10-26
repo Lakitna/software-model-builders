@@ -62,7 +62,7 @@ export function mustFind<T extends HTMLElement>(id: string, kind: new () => T): 
 Strip path characters from a typed file name and ensure it carries the given extension.
 */
 export function normalizeFilename(raw: string, fallback: string, extension: string): string {
-    const cleaned = raw.trim().replaceAll(/[\\/:*?"<>|]/g, '');
+    const cleaned = raw.trim().replaceAll(/[\\/:*?"<>|]/gu, '');
     if (cleaned === '') return fallback;
     const suffix = `.${extension}`;
     return cleaned.toLowerCase().endsWith(suffix) ? cleaned : cleaned + suffix;

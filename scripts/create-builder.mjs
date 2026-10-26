@@ -16,7 +16,7 @@ const SITE_INDEX = path.join('site', 'index.html');
 const CARD_MARKER = '<!-- builders:end -->';
 
 const name = process.argv.slice(2).find((argument) => argument !== 'builder');
-if (name === undefined || !/^[a-z][a-z\d-]*$/.test(name)) {
+if (name === undefined || !/^[a-z][a-z\d-]*$/u.test(name)) {
     console.error('Usage: pnpm create builder <name>   (lowercase letters, digits and dashes)');
     process.exitCode = 1;
 } else {
@@ -46,7 +46,7 @@ async function scaffold(appName) {
     for (const relativePath of templateFiles) {
         const source = path.join(TEMPLATE_DIR, relativePath);
         const targetRelative = relativePath
-            .replace(/\.tmpl$/, '')
+            .replace(/\.tmpl$/u, '')
             .split('__APP_NAME__')
             .join(appName);
         const target = path.join(appDirectory, targetRelative);
@@ -103,7 +103,7 @@ async function nextFreePort() {
     for (const appName of appNames) {
         const config = await readIfExists(path.join(APPS_DIR, appName, 'playwright.config.ts'));
         if (config === undefined) continue;
-        for (const match of config.matchAll(/const PORT = (\d+);/g)) {
+        for (const match of config.matchAll(/const PORT = (?<port>\d+);/gu)) {
             highest = Math.max(highest, Number(match[1]));
         }
     }

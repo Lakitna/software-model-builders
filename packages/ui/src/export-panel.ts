@@ -149,7 +149,7 @@ export function createExportPanel<TValues extends PanelSettings>(
 
     const refresher = createPreviewRefresher(
         dialog,
-        () => options.preview(renderOptions()),
+        async () => options.preview(renderOptions()),
         () => {
             options.onPreviewError?.();
         },

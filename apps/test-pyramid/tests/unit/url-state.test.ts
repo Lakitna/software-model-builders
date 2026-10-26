@@ -58,7 +58,7 @@ describe('encodeModel / decodeModel', () => {
     it('produces a URL-safe payload', async () => {
         const encoded = await encodeModel(fourLayerModel());
 
-        expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
+        expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/u);
         expect(encoded).not.toContain('+');
         expect(encoded).not.toContain('/');
         expect(encoded).not.toContain('=');

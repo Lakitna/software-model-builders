@@ -79,7 +79,7 @@ async function buildPngSheet(
     const style = getActiveStyle();
     const svg = renderPyramidSvg(model, {
         style,
-        isDark: isDark,
+        isDark,
         shouldDrawAttribution: true,
         isTransparentBackground: isTransparent,
     });

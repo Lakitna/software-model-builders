@@ -14,7 +14,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
     testDir: './tests/site',
     fullyParallel: true,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: process.env.CI !== undefined,
     retries: 0,
     // Same determinism idioms as the app configs: shuffled order (`--shuffle` in `test:site`), DPR 1
     // pinned, headless unless `IS_HEADLESS=false`.

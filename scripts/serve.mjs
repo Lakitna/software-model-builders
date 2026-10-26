@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const cliArguments = process.argv.slice(2);
-const isPort = (value) => typeof value === 'string' && /^\d+$/.test(value);
+const isPort = (value) => typeof value === 'string' && /^\d+$/u.test(value);
 const hasPort = isPort(cliArguments.at(-1));
 const port = hasPort ? Number(cliArguments.at(-1)) : 8080;
 // A lone number is a port, not a directory; otherwise the first argument (if any) is the root.
@@ -45,7 +45,7 @@ createServer(async (request, response) => {
     try {
         const data = await readFile(filePath);
         const type = contentTypes[path.extname(filePath)] ?? 'application/octet-stream';
-        const isHashedFont = /(^|\/)fonts\//.test(requested);
+        const isHashedFont = /(?:^|\/)fonts\//u.test(requested);
         const cache = isHashedFont ? 'public, max-age=31536000, immutable' : 'no-store';
         response.writeHead(200, { 'content-type': type, 'cache-control': cache }).end(data);
     } catch {

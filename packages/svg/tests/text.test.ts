@@ -55,6 +55,6 @@ describe('sparkleStar', () => {
         const d = sparkleStar(10, 10, 4);
         expect(d.startsWith('M')).toBe(true);
         expect(d.endsWith('Z')).toBe(true);
-        expect((d.match(/L/g) ?? []).length).toBe(7);
+        expect((d.match(/L/gu) ?? []).length).toBe(7);
     });
 });

@@ -98,7 +98,7 @@ test.describe('REQ-05 reordering', () => {
         await gotoApp(page);
         await expect(layerLabels(page)).toHaveText(DEFAULT_LABELS);
         const silhouette = await Promise.all(
-            [0, 1, 2, 3, 4].map((index) => layerWidth(page, index))
+            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
         );
 
         const from = await layerBody(page, 0).boundingBox();
@@ -121,7 +121,9 @@ test.describe('REQ-05 reordering', () => {
             'Line of code',
         ]);
 
-        const after = await Promise.all([0, 1, 2, 3, 4].map((index) => layerWidth(page, index)));
+        const after = await Promise.all(
+            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
+        );
         expect(after).toEqual(silhouette);
     });
 

@@ -29,10 +29,10 @@ test.describe('landing page', () => {
 
         for (const builder of BUILDERS) {
             await page.getByRole('link', { name: builder.card }).click();
-            await expect(page).toHaveURL(new RegExp(`/${builder.path}/$`));
+            await expect(page).toHaveURL(new RegExp(`/${builder.path}/$`, 'u'));
             await expect(page.locator(builder.canvas)).toBeVisible();
             await page.goBack();
-            await expect(page).toHaveURL(/\/$/);
+            await expect(page).toHaveURL(/\/$/u);
         }
     });
 
@@ -45,7 +45,7 @@ test.describe('landing page', () => {
             const back = page.getByRole('link', { name: 'Back to all builders' });
             await expect(back).toHaveAttribute('title', 'Back to all builders');
             await back.click();
-            await expect(page).toHaveURL(/\/$/);
+            await expect(page).toHaveURL(/\/$/u);
         }
     });
 });
@@ -57,7 +57,7 @@ test.describe('deep links on the assembled site', () => {
         // The share action syncs the model into the hash; reuse that real payload for a cold load.
         await page.locator('#btn-share').click();
         await page.locator('#btn-copy-link').click();
-        await expect(page).toHaveURL(/#p=/);
+        await expect(page).toHaveURL(/#p=/u);
         const deepLink = page.url();
 
         await page.goto('/');
@@ -80,7 +80,7 @@ test.describe('deep links on the assembled site', () => {
 test.describe('site-wide preferences', () => {
     test('the theme choice carries across both builders', async ({ page }) => {
         await page.goto('/test-pyramid/');
-        const themeButton = page.getByRole('button', { name: /mode$/ });
+        const themeButton = page.getByRole('button', { name: /mode$/u });
         await expect(themeButton).toBeVisible();
         const before = await page.locator('html').getAttribute('data-theme');
         await themeButton.click();
@@ -96,7 +96,7 @@ test.describe('site-wide preferences', () => {
         // URL deliberately does not overwrite it — that is the documented precedence).
         await page.goto('/test-pyramid/');
         await page.locator('#btn-style').click();
-        await page.locator('#style-menu button', { hasText: /unicorn/i }).click();
+        await page.locator('#style-menu button', { hasText: /unicorn/iu }).click();
         await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
 
         await page.goto('/shift-left-right/');

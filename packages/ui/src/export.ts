@@ -52,7 +52,7 @@ export interface RasterizeOptions {
  */
 export async function rasterizeSheet(sheet: PngSheet, options: RasterizeOptions): Promise<Blob> {
     const image = new Image();
-    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet.svgString);
+    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheet.svgString)}`;
     await new Promise<void>((resolve, reject) => {
         image.addEventListener('load', () => {
             resolve();

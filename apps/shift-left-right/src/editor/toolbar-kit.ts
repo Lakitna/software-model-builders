@@ -101,7 +101,9 @@ export function createToolbarKit(options: ToolbarKitOptions): ToolbarKit {
         const b = makeElement('button', { label, title, onClick });
         b.type = 'button';
         parent.append(b);
-        syncs.push(() => (b.disabled = !isEnabled()));
+        syncs.push(() => {
+            b.disabled = !isEnabled();
+        });
     };
 
     const range = (parent: HTMLElement, spec: RangeSpec): void => {

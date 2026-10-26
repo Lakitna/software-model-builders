@@ -75,7 +75,7 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
             { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {
-            'build:done': () => minifyStaticAssets(outDirectory),
+            'build:done': async () => minifyStaticAssets(outDirectory),
         },
     };
 }

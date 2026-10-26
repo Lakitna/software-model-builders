@@ -4,7 +4,7 @@ Shared shapes for the pyramid renderer: what a render call takes, and the measur
 `sketchGeometry` and the shape paths both build on.
 */
 
-import { type PyramidStyle } from '../styles/types';
+import type { PyramidStyle } from '../styles/types';
 
 export interface EdgeGeometry {
     y: number;

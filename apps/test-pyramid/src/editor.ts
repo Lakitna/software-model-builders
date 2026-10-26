@@ -421,7 +421,7 @@ export function createEditor(
         });
         canvasElement.append(svg);
         selectionUi.render();
-        if (layerDrag?.started) {
+        if (layerDrag?.started === true) {
             svg.querySelectorAll(
                 `path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`
             ).forEach((shape) => {

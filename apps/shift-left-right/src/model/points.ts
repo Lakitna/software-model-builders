@@ -5,8 +5,8 @@ Like the curve helpers these mutate in place and return whether anything changed
 */
 
 import { curveAt, interpolateY, sortPoints } from './curves';
-import { MAX_POINTS, MIN_POINTS, clampCoord } from './types';
 import type { Curve, CurvePoint, GraphModel } from './types';
+import { MAX_POINTS, MIN_POINTS, clampCoord } from './types';
 
 // --- Point operations --------------------------------------------------------
 
@@ -63,7 +63,7 @@ export function didSetPoint(
     y: number
 ): boolean {
     const curve = curveAt(model, curveIndex);
-    if (!curve?.points.includes(point)) return false;
+    if (curve?.points.includes(point) !== true) return false;
     point.x = clampCoord(x);
     point.y = clampCoord(y);
     sortPoints(curve.points);

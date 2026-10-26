@@ -120,7 +120,9 @@ describe('REQ-01 / REQ-11 URL encoding', () => {
         try {
             await decodeModel('');
             await decodeModel('!!!not-base64!!!');
-            await new Promise((resolve) => setTimeout(resolve, 50));
+            await new Promise((resolve) => {
+                setTimeout(resolve, 50);
+            });
         } finally {
             process.off('unhandledRejection', onLeak);
         }

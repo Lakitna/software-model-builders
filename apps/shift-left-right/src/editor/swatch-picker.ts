@@ -9,9 +9,9 @@
  * `SwatchPickerOptions`.
  */
 
-import { effectiveCurveSwatchColor } from '../render';
-import type { GraphGeom } from '../render';
 import type { GraphModel } from '../model';
+import type { GraphGeom } from '../render';
+import { effectiveCurveSwatchColor } from '../render';
 import { itemAt } from './utility';
 
 /**
@@ -84,7 +84,7 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
             curve.colorCustom === true
                 ? curve.color
                 : effectiveCurveSwatchColor(geom.style, curve, index, geom.isDark);
-        input.value = /^#[0-9a-f]{6}$/i.test(seed) ? seed : '#000000';
+        input.value = /^#[0-9a-f]{6}$/iu.test(seed) ? seed : '#000000';
         input.style.position = 'absolute';
         input.style.left = `${String(Math.max(0, box.left - canvasRect.left + options.canvas.scrollLeft - (overlaySize - box.width) / 2))}px`;
         input.style.top = `${String(Math.max(0, box.top - canvasRect.top + options.canvas.scrollTop - (overlaySize - box.height) / 2))}px`;

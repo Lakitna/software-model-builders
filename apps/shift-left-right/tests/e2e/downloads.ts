@@ -80,7 +80,7 @@ export async function downloadTriggered(
     const before = await capturedDownloadCount(page);
     await trigger();
     await expect
-        .poll(() => capturedDownloadCount(page), {
+        .poll(async () => capturedDownloadCount(page), {
             message: 'the app handed the browser no file',
             timeout: 15_000,
         })

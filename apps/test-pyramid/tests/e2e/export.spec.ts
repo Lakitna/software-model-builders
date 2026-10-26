@@ -24,7 +24,9 @@ test.describe('REQ-10 PNG dialog', () => {
 
         await expect(page.locator('#png-filename')).toHaveValue('test-pyramid.png');
         await expect(page.locator('#png-width')).toHaveValue('1500');
-        await expect(page.locator('#png-size-hint')).toHaveText(/^Exports at about 1500 × \d+ px$/);
+        await expect(page.locator('#png-size-hint')).toHaveText(
+            /^Exports at about 1500 × \d+ px$/u
+        );
         await expect(page.locator('#png-preview-img')).toBeVisible();
     });
 

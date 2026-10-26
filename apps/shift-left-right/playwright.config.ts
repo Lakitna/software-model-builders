@@ -14,12 +14,12 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: true,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: process.env.CI !== undefined,
     retries: 0,
     // `workers` is global to the whole run — every project shares the same pool — so the local
     // default here is half the logical cores. Firefox is the slow half of the suite (about 3x the
     // Chromium body time), so it sets the wall clock.
-    workers: process.env.CI ? 2 : undefined,
+    workers: process.env.CI === undefined ? undefined : 2,
     reporter: [['list']],
     // Baselines live next to the spec that owns them, one folder per spec *and browser*:
     // Chromium and Firefox rasterise text and shapes differently and must not share a baseline.
@@ -73,7 +73,7 @@ export default defineConfig({
     webServer: {
         command: `npm run build && node ../../scripts/serve.mjs dist/web ${PORT}`,
         url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: process.env.CI === undefined,
         timeout: 120_000,
         stdout: 'ignore',
         stderr: 'pipe',

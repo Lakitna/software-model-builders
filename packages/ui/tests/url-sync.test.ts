@@ -144,7 +144,7 @@ describe('createUrlSync pending signal', () => {
         const finishes: (() => void)[] = [];
         const states: boolean[] = [];
         const sync = createUrlSync({
-            write: () =>
+            write: async () =>
                 new Promise<void>((resolve) => {
                     finishes.push(resolve);
                 }),
@@ -173,7 +173,9 @@ describe('createUrlSync pending signal', () => {
     it('reports the flush as pending until its write resolves', async () => {
         const states: boolean[] = [];
         const sync = createUrlSync({
-            write: () => Promise.resolve(),
+            write: async () => {
+                await Promise.resolve();
+            },
             delayMs: 250,
             onPendingChange: (isPending) => {
                 states.push(isPending);

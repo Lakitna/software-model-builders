@@ -7,9 +7,9 @@ from the model — the same seed always draws the same wobble.
 
 import { round2 as round, smoothNoise, type Pt } from '@repo/svg';
 import { hashNumbers } from '../hash';
-import { type Curve, type CurvePoint } from '../model';
-import { type StyleJitter } from '../styles/types';
-import { type GraphGeom } from './types';
+import type { Curve, CurvePoint } from '../model';
+import type { StyleJitter } from '../styles/types';
+import type { GraphGeom } from './types';
 
 function sortedPoints(curve: Curve): CurvePoint[] {
     return curve.points.toSorted((a, b) => a.x - b.x);
@@ -198,9 +198,9 @@ export function curveAreaPath(curve: Curve, geom: GraphGeom): string {
     const edge = curveTopEdge(curve, geom);
     return edge === undefined
         ? ''
-        : `M${String(round(edge.start.x))},${String(round(geom.baselineY))} L${String(round(edge.start.x))},${String(round(edge.start.y))}` +
-              edge.commands +
-              ` L${String(round(edge.end.x))},${String(round(geom.baselineY))} Z`;
+        : `M${String(round(edge.start.x))},${String(round(geom.baselineY))} L${String(round(edge.start.x))},${String(round(edge.start.y))}${
+              edge.commands
+          } L${String(round(edge.end.x))},${String(round(geom.baselineY))} Z`;
 }
 
 export function pointPx(point: CurvePoint, geom: GraphGeom): Pt {

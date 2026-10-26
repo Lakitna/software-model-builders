@@ -37,7 +37,7 @@ describe('style registry', () => {
     });
 
     it('throws when the fallback id is missing', () => {
-        expect(() => createStyleRegistry<FakeStyle>([toon])).toThrow(/classic/);
+        expect(() => createStyleRegistry<FakeStyle>([toon])).toThrow(/classic/u);
     });
 
     it('honours an explicit fallback id', () => {

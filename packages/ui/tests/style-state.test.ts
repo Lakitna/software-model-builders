@@ -98,7 +98,7 @@ function installHarness(stored?: string): Harness {
     return {
         written,
         removed,
-        root: root,
+        root,
         storage,
     };
 }

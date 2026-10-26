@@ -65,13 +65,13 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
         const m = options.model();
         switch (field) {
             case 'title': {
-                return { value: m.title ?? '', multiline: false, write: (v) => (m.title = v) };
+                return { value: m.title ?? '', multiline: false, write: (v) => void (m.title = v) };
             }
             case 'yaxis': {
                 return {
                     value: m.yAxisTitle ?? '',
                     multiline: false,
-                    write: (v) => (m.yAxisTitle = v),
+                    write: (v) => void (m.yAxisTitle = v),
                 };
             }
             case 'phase': {
@@ -79,7 +79,11 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
                 const phase = itemAt(m.phases, index);
                 return phase === undefined
                     ? undefined
-                    : { value: phase.label, multiline: false, write: (v) => (phase.label = v) };
+                    : {
+                          value: phase.label,
+                          multiline: false,
+                          write: (v) => void (phase.label = v),
+                      };
             }
             case 'event': {
                 const index = Number(element.dataset.eventIndex);
@@ -101,7 +105,11 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
                 const curve = itemAt(m.curves, index);
                 return curve === undefined
                     ? undefined
-                    : { value: curve.label, multiline: false, write: (v) => (curve.label = v) };
+                    : {
+                          value: curve.label,
+                          multiline: false,
+                          write: (v) => void (curve.label = v),
+                      };
             }
             case 'legend-block': {
                 const index = Number(element.dataset.curveIndex);
@@ -135,7 +143,7 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
         const input = document.createElement(
             isMultiline ? 'textarea' : 'input'
         ) as HTMLTextAreaElement;
-        input.className = 'inline-editor' + (isMultiline ? ' multiline' : '');
+        input.className = `inline-editor${isMultiline ? ' multiline' : ''}`;
         input.value = value;
         input.style.position = 'absolute';
         input.style.left = `${String(Math.max(0, elementRect.left - canvasRect.left + options.canvas.scrollLeft - 4))}px`;

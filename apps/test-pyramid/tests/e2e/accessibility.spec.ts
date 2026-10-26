@@ -10,8 +10,8 @@ test.describe('REQ-11 accessible names', () => {
         await gotoApp(page);
 
         await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toHaveCount(1);
-        await expect(page.getByRole('button', { name: /^Style:/ })).toHaveCount(1);
-        await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(1);
+        await expect(page.getByRole('button', { name: /^Style:/u })).toHaveCount(1);
+        await expect(page.getByRole('button', { name: /^Share/u })).toHaveCount(1);
         await expect(page.getByRole('link', { name: 'View source on GitHub' })).toHaveCount(1);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Pyramid Builder');
     });

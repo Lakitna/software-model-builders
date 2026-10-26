@@ -55,7 +55,7 @@ export interface HashReadResult {
 }
 
 export async function readHash(): Promise<HashReadResult> {
-    const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/, ''));
+    const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/u, ''));
     const value = toUndefined(parameters.get(HASH_PARAM));
     const styleParameter = toUndefined(parameters.get(STYLE_PARAM));
     const styleId = isValidStyleId(styleParameter) ? styleParameter : undefined;

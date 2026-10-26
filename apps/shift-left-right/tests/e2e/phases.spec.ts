@@ -52,7 +52,7 @@ test.describe('REQ-06 phase editing', () => {
         await dragElement(page, 'text[data-phase-index="0"]', { x: 320, y: 0 });
 
         await expect
-            .poll(() => page.locator('text[data-phase-index="0"]').textContent())
+            .poll(async () => page.locator('text[data-phase-index="0"]').textContent())
             .not.toBe(firstBefore);
     });
 

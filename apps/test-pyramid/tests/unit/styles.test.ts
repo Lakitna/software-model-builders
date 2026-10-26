@@ -60,7 +60,7 @@ const REQUIRED_CHROME_TOKENS = [
     '--font-ui',
 ] as const;
 
-const HEX_COLOR = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
+const HEX_COLOR = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -71,7 +71,7 @@ large-text threshold. Styles whose accent is a light colour must set a dark `--a
 
 // Role families are quoted CSS tokens (`'Patrick Hand'`); the manifest lists bare names.
 function unquote(family: string): string {
-    return family.replaceAll(/^['"]|['"]$/g, '');
+    return family.replaceAll(/^['"]|['"]$/gu, '');
 }
 
 describe('style registry', () => {

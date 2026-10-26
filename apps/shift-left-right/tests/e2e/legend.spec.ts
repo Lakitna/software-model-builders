@@ -66,7 +66,7 @@ test.describe('REQ-08 legend', () => {
         await dragElement(page, handleSelector, { x: 0, y: deltaY });
 
         await expect
-            .poll(() => rows.evaluateAll((list) => list.map((row) => row.textContent)))
+            .poll(async () => rows.evaluateAll((list) => list.map((row) => row.textContent)))
             .not.toEqual(before);
     });
 });

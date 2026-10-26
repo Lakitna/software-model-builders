@@ -97,7 +97,7 @@ export function renderEvents(
                     'data-event-index': index,
                 })
             );
-        } else if (options.isEditing) {
+        } else if (options.isEditing === true) {
             group.append(
                 hintPlaceholder(callout.textX, geom.eventLabelY - 5, 36, palette, {
                     'data-edit-field': 'event',
@@ -122,7 +122,7 @@ export function renderEvents(
                 })
             );
         }
-        if (options.isEditing) {
+        if (options.isEditing === true) {
             group.append(
                 removeBadge(px, blockBottom + 12, 9, 11, 4, palette, {
                     class: 'event-remove',
@@ -134,7 +134,7 @@ export function renderEvents(
     }
 
     // WYSIWYG "add event": a "+" at the right end of the callout band (mirrors the phase-row "+").
-    if (options.isEditing && model.events.length < MAX_EVENTS) {
+    if (options.isEditing === true && model.events.length < MAX_EVENTS) {
         svg.append(
             addBadge(
                 geom.plotX1 + 28,

@@ -53,7 +53,9 @@ test.describe('REQ-05 curve editing', () => {
 
         await dragElement(page, '.point-handle[data-handle-index="1"]', { x: 90, y: 0 });
 
-        const centres = await Promise.all([0, 1, 2, 3].map((index) => phaseLabelX(page, index)));
+        const centres = await Promise.all(
+            [0, 1, 2, 3].map(async (index) => phaseLabelX(page, index))
+        );
         const snapped = await handleX(page, 1);
         expect(centres.some((centre) => Math.abs(centre - snapped) < 1)).toBe(true);
     });
@@ -108,7 +110,7 @@ test.describe('REQ-05 curve editing', () => {
             .uncheck();
 
         await expect
-            .poll(() => page.locator(`${curveGroup(0)} .curve-line`).getAttribute('d'))
+            .poll(async () => page.locator(`${curveGroup(0)} .curve-line`).getAttribute('d'))
             .not.toBe(before);
     });
 
@@ -120,7 +122,7 @@ test.describe('REQ-05 curve editing', () => {
         await page.locator('#editor-toolbar input[type="range"]').fill('0.9');
 
         await expect
-            .poll(() => page.locator(curveGroup(0)).evaluate((node) => node.outerHTML))
+            .poll(async () => page.locator(curveGroup(0)).evaluate((node) => node.outerHTML))
             .not.toBe(before);
     });
 
@@ -136,7 +138,7 @@ test.describe('REQ-05 curve editing', () => {
         // The moved curve now paints last, and is still the selected one.
         await expect(page.locator('.point-handle')).toHaveCount(SHIFT_LEFT_POINTS);
         await expect
-            .poll(() => page.locator(`${curveGroup(0)} .curve-fill`).getAttribute('fill'))
+            .poll(async () => page.locator(`${curveGroup(0)} .curve-fill`).getAttribute('fill'))
             .not.toBe(firstBefore);
     });
 
