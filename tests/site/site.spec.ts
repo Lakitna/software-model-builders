@@ -111,32 +111,51 @@ test.describe('hosting contract', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     });
 
-    test('a builder loads every asset from its own directory (subpath-safe)', async ({
-        page,
+    test('a builder loads its own assets and the one shared font folder (subpath-safe)', async ({
+        browser,
         baseURL,
     }) => {
         // Playwright rejects destructuring defaults, so the config's baseURL is asserted instead.
         if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
         const siteOrigin = new URL(baseURL).origin;
         const requested: string[] = [];
-        page.on('request', (request) => {
-            const target = new URL(request.url());
-            // Same-origin only: the footers deliberately hotlink the CC licence icons, which live
-            // on mirrors.creativecommons.org (a third-party request per page view — relevant to
-            // CSP and offline use, and the 3-file output contract blocks self-hosting them).
-            if (target.origin === siteOrigin) requested.push(target.pathname);
-        });
+        // A private context, not the suite's reused one: woff2 files are served `immutable`, so a
+        // warm cache would hide exactly the font requests this test is about.
+        const context = await browser.newContext({ baseURL });
+        try {
+            const page = await context.newPage();
+            page.on('request', (request) => {
+                const target = new URL(request.url());
+                // Same-origin only: the footers deliberately hotlink the CC licence icons, which
+                // live on mirrors.creativecommons.org (a third-party request per page view —
+                // relevant to CSP and offline use, and the 3-file output contract blocks
+                // self-hosting them).
+                if (target.origin === siteOrigin) requested.push(target.pathname);
+            });
 
-        await page.goto('/test-pyramid/');
-        await expect(page.locator('#pyramid-container svg')).toBeVisible();
-        // The node-tooling project types this suite: no DOM lib, so no `document.fonts` here.
-        // Network idle means the CSS, bundle and the active style's font files have all been asked for.
-        await page.waitForLoadState('networkidle');
+            // A style that actually uses bundled faces: the default `classic` is system-font only
+            // (`fonts: []`), so it would prove nothing about where the woff2 files are served from.
+            await page.goto('/test-pyramid/#s=draftsman');
+            await expect(page.locator('#pyramid-container svg')).toBeVisible();
+            // The node-tooling project types this suite: no DOM lib, so no `document.fonts` here.
+            // Network idle means the CSS, bundle and the active style's fonts have all arrived.
+            await page.waitForLoadState('networkidle');
 
-        const assets = requested.filter((pathname) => !pathname.endsWith('/'));
-        expect(assets.length).toBeGreaterThan(0);
-        for (const pathname of assets) {
-            expect(pathname.startsWith('/test-pyramid/'), pathname).toBe(true);
+            const assets = requested.filter((pathname) => !pathname.endsWith('/'));
+            expect(assets.length).toBeGreaterThan(0);
+            for (const pathname of assets) {
+                // Its own files come from the builder's directory; the bundled faces come from the
+                // one shared `/fonts/` folder, because the page asks for `../fonts/` — a relative
+                // URL, so the layout still works at any base path.
+                expect(
+                    pathname.startsWith('/test-pyramid/') || pathname.startsWith('/fonts/'),
+                    pathname
+                ).toBe(true);
+            }
+            // Fetched from the shared folder, never from a per-builder copy of it.
+            expect(assets.some((pathname) => pathname.startsWith('/fonts/'))).toBe(true);
+        } finally {
+            await context.close();
         }
     });
 });

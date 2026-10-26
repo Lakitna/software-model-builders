@@ -2,8 +2,10 @@
 Enforce the deployable-output contract on the assembled site:
 
 - `dist/index.html` exists and links to both builders at their site paths;
-- every builder is exactly `index.html`, `styles.css`, one JS bundle and a `fonts/` folder of
-  `.woff2` files — no extra files, no nested folders, nothing else;
+- every builder is exactly `index.html`, `styles.css` and one JS bundle — no extra files, no
+  folders of its own;
+- the bundled font set ships ONCE, at `dist/fonts/`, and every builder points at it (`../fonts/`);
+- no two files in `dist/fonts/` share a SHA-256 — a duplicate means the set is shipped twice;
 - the bundle is self-contained (no bare `@repo/*` specifier survives into `dist/`);
 - the page loads its assets by relative URL, so the site works at any base path;
 - the compiled CSS never forces all-caps text (an accessibility rule).
@@ -11,6 +13,7 @@ Enforce the deployable-output contract on the assembled site:
 Usage: node scripts/verify-build.mjs   (after `pnpm build`). Named `verify-build` because the
 linter rejects `dist` in identifiers, where it demands the full word `distribution`.
 */
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -33,10 +36,14 @@ async function discoverApps() {
     } catch {
         // Missing dist/ is reported per app below.
     }
-    return entries
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .toSorted((a, b) => a.localeCompare(b));
+    return (
+        entries
+            .filter((entry) => entry.isDirectory())
+            // The shared font folder is not a builder.
+            .filter((entry) => entry.name !== 'fonts')
+            .map((entry) => entry.name)
+            .toSorted((a, b) => a.localeCompare(b))
+    );
 }
 
 async function readIfExists(filePath) {
@@ -81,9 +88,9 @@ async function verifyBuilder(app) {
         (name) => name !== 'index.html' && name !== 'styles.css' && !name.endsWith('.js')
     );
 
-    if (directories.length !== 1 || directories[0] !== 'fonts') {
+    if (directories.length > 0) {
         fail(
-            `dist/${app}/ must contain exactly one folder, fonts/ — found: ${directories.join(', ') || '(none)'}`
+            `dist/${app}/ must not contain folders — found: ${directories.join(', ')} (the font set is shared at dist/fonts/)`
         );
     }
     if (scripts.length !== 1) {
@@ -98,17 +105,11 @@ async function verifyBuilder(app) {
         if (!files.includes(required)) fail(`dist/${app}/${required} is missing.`);
     }
 
-    const fontsDirectory = path.join(appDirectory, 'fonts');
-    let fontFiles = [];
-    try {
-        fontFiles = await readdir(fontsDirectory);
-    } catch {
-        // Reported by the emptiness check below.
-    }
-    const oddFonts = fontFiles.filter((name) => !name.endsWith('.woff2'));
-    if (fontFiles.length === 0) fail(`dist/${app}/fonts/ is empty.`);
-    if (oddFonts.length > 0) {
-        fail(`dist/${app}/fonts/ holds non-woff2 files: ${oddFonts.join(', ')}`);
+    // The bundle must ask for the one shared folder, never a copy of its own.
+    const bundlePath = scripts[0] === undefined ? undefined : path.join(appDirectory, scripts[0]);
+    const bundleSource = bundlePath === undefined ? undefined : await readIfExists(bundlePath);
+    if (bundleSource !== undefined && !bundleSource.includes('../fonts/')) {
+        fail(`dist/${app}/${scripts[0]} does not reference the shared ../fonts/ folder.`);
     }
 
     const html = (await readIfExists(path.join(appDirectory, 'index.html'))) ?? '';
@@ -130,7 +131,40 @@ async function verifyBuilder(app) {
         fail(`dist/${app}/styles.css forces uppercase text — all-caps is forbidden.`);
     }
 
-    return { bundle, fontCount: fontFiles.length };
+    return { bundle };
+}
+
+async function verifySharedFonts() {
+    const fontsDirectory = path.join(outputDirectory, 'fonts');
+    let fontFiles;
+    try {
+        const entries = await readdir(fontsDirectory);
+        fontFiles = entries.toSorted((a, b) => a.localeCompare(b));
+    } catch {
+        fail('dist/fonts/ is missing — the bundled font set must ship once, at the site root.');
+        return { count: 0 };
+    }
+    if (fontFiles.length === 0) {
+        fail('dist/fonts/ is empty.');
+        return { count: 0 };
+    }
+    const oddFonts = fontFiles.filter((name) => !name.endsWith('.woff2'));
+    if (oddFonts.length > 0) {
+        fail(`dist/fonts/ holds non-woff2 files: ${oddFonts.join(', ')}`);
+    }
+
+    // Deduplication is the contract, not a happy accident: identical bytes mean the set is shipped
+    // more than once.
+    const seen = new Map();
+    for (const name of fontFiles) {
+        const hash = createHash('sha256')
+            .update(await readFile(path.join(fontsDirectory, name)))
+            .digest('hex');
+        const duplicate = seen.get(hash);
+        if (duplicate === undefined) seen.set(hash, name);
+        else fail(`dist/fonts/${name} is byte-identical to dist/fonts/${duplicate}.`);
+    }
+    return { count: fontFiles.length };
 }
 
 const bundles = {};
@@ -138,15 +172,7 @@ for (const app of APPS) {
     bundles[app] = await verifyBuilder(app);
 }
 
-// Both builders ship the same bundled font set; a mismatch means a stale copy.
-const fontCounts = new Set(
-    Object.values(bundles)
-        .map((result) => result?.fontCount)
-        .filter((count) => count !== undefined)
-);
-if (fontCounts.size > 1) {
-    fail(`The builders ship different font counts: ${[...fontCounts].join(' vs ')}.`);
-}
+const sharedFonts = await verifySharedFonts();
 
 // Self-containment: no bare workspace specifier may survive into the shipped bundles.
 let shippedJs = '';
@@ -170,8 +196,7 @@ if (problems.length > 0) {
     for (const problem of problems) console.error(`  ✗ ${problem}`);
     process.exitCode = 1;
 } else {
-    const fontCount = [...fontCounts][0] ?? 0;
     console.log(
-        `verify-build: OK — landing page + ${APPS.length} builders (3 files + fonts, ${fontCount} faces each), self-contained bundles, relative URLs, no forced uppercase.`
+        `verify-build: OK — landing page + ${APPS.length} builders (3 files each), one shared font set (${sharedFonts.count} faces, no duplicates), self-contained bundles, relative URLs, no forced uppercase.`
     );
 }

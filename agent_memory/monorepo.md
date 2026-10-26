@@ -20,10 +20,11 @@ Index and rules: `model-builders.md`. Site-wide.
   breaks under symlink resolution (typescript-eslint's `project:` loader walks the symlink path).
   Shared files carry no `include`; each consumer owns its own.
 - **Packages:** `theme` (site-wide theme key), `fonts` (owns `src/fonts/*.woff2` + `build:fonts`;
-  the tsdown factory copies from `../../packages/fonts/src/fonts`), `styles` (primitives, registry,
-  contrast, recipes, validation — style data stays per app), `ui` (DOM, controls, history, settings,
-  gestures, export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics,
-  noise), `builder` (the `Builder<TModel>` contract), plus the three tooling packages.
+  the tsdown factory copies from `../../packages/fonts/src/fonts` for standalone dev, while the
+  assembled site ships that folder ONCE as `dist/fonts/`), `styles` (primitives, registry, contrast,
+  recipes, validation — style data stays per app), `ui` (DOM, controls, history, settings, gestures,
+  export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
+  `builder` (the `Builder<TModel>` contract), plus the three tooling packages.
 - **Serving:** `scripts/serve.mjs [rootDir] [port]` (default `dist` on 8080; a lone number is the
   port; directory URLs serve `index.html`; hashed fonts immutable, everything else `no-store`).
   `scripts/assemble-site.mjs` (run by root `pnpm build`) copies each app's `dist/web` into

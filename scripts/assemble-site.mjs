@@ -3,7 +3,12 @@ Assemble the deployable site (single origin):
 
     dist/index.html          ← site/index.html (the landing page)
     dist/404.html            ← site/404.html (if present; served by the dev server and any host)
-    dist/<app>/              ← apps/<app>/dist/web, for every app under apps/
+    dist/fonts/              ← packages/fonts/src/fonts, ONCE for the whole site
+    dist/<app>/              ← apps/<app>/dist/web, for every app under apps/, minus its fonts
+
+Every builder's bundled manifest asks for `../fonts/<file>.woff2` (see `@repo/fonts`), so one
+folder at the site root serves both builders — and still resolves from a lone app served at an
+origin root, where the `..` is clamped away.
 
 Usage: node scripts/assemble-site.mjs — after `pnpm -r build`.
 */
@@ -28,9 +33,20 @@ for (const app of APPS) {
 
 await rm(outputDirectory, { recursive: true, force: true });
 await mkdir(outputDirectory, { recursive: true });
+// One copy for the whole site: the bundled faces are identical for every builder.
+await cp(
+    path.join(root, 'packages', 'fonts', 'src', 'fonts'),
+    path.join(outputDirectory, 'fonts'),
+    {
+        recursive: true,
+    }
+);
 for (const app of APPS) {
     await cp(path.join(root, 'apps', app, 'dist', 'web'), path.join(outputDirectory, app), {
         recursive: true,
+        // Drop the builder's copy: it only exists for a lone `dist/web` served at an origin root;
+        // the shared folder above serves the assembled site.
+        filter: (source) => path.basename(source) !== 'fonts',
     });
 }
 await cp(path.join(root, 'site', 'index.html'), path.join(outputDirectory, 'index.html'));

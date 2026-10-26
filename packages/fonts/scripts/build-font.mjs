@@ -52,7 +52,7 @@ for (const { pkg, family, weights } of MANIFEST) {
         const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
         const name = `${pkg}-latin-${weight}-${hash}.woff2`;
         copyFileSync(file, path.resolve(OUT_DIR, name));
-        faces.push({ family, weight, url: `fonts/${name}`, kb: bytes.length / 1024 });
+        faces.push({ family, weight, url: `../fonts/${name}`, kb: bytes.length / 1024 });
         console.log(`  ${family} ${weight}: ${faces.at(-1).kb.toFixed(1)} KB → ${name}`);
     }
 }
@@ -76,7 +76,8 @@ export interface FontFaceData {
     family: string;
     weight: number;
     /**
-    Static file served from dist/web/fonts/; the name embeds a content hash.
+    Static file served from the site's one shared \`dist/fonts/\` folder — one level above every
+    builder — so all builders point at a single copy; the name embeds a content hash.
     */
     url: string;
 }

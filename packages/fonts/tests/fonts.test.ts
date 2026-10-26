@@ -16,8 +16,9 @@ import { describe, expect, it } from 'vitest';
 import { FONT_FACES } from '../src/fonts.generated';
 
 const FONTS_DIRECTORY = fileURLToPath(new URL('../src/fonts/', import.meta.url));
+const URL_PREFIX = '../fonts/';
 const FILE_NAME =
-    /^fonts\/(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-latin-(?<weight>\d+)-(?<hash>[0-9a-f]{10})\.woff2$/;
+    /^\.\.\/fonts\/(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-latin-(?<weight>\d+)-(?<hash>[0-9a-f]{10})\.woff2$/;
 
 function slug(family: string): string {
     return family.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
@@ -39,7 +40,7 @@ describe('font manifest', () => {
         const files = new Set(readdirSync(FONTS_DIRECTORY));
 
         for (const face of FONT_FACES) {
-            const baseName = face.url.slice('fonts/'.length);
+            const baseName = face.url.slice(URL_PREFIX.length);
             expect(files.has(baseName), `${face.family} ${String(face.weight)} → ${baseName}`).toBe(
                 true
             );
@@ -47,7 +48,7 @@ describe('font manifest', () => {
     });
 
     it('has no orphan font files', () => {
-        const declared = new Set(FONT_FACES.map((face) => face.url.slice('fonts/'.length)));
+        const declared = new Set(FONT_FACES.map((face) => face.url.slice(URL_PREFIX.length)));
 
         for (const file of readdirSync(FONTS_DIRECTORY)) {
             expect(declared.has(file), file).toBe(true);

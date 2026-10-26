@@ -2,8 +2,9 @@
 
 One home for two WYSIWYG model builders — the **Test Pyramid Builder** and the **Shift-Left-Right
 Builder** — served as one website from one pnpm monorepo. Each builder ships as exactly three files
-(`index.html`, `styles.css`, one JS bundle) plus its `fonts/` folder; shared code is bundled at
-build time, never fetched at runtime. Durable working facts for agents live in
+(`index.html`, `styles.css`, one JS bundle), and the bundled font set ships once for the whole site
+as `fonts/` at the site root (the pages ask for `../fonts/`); shared code is bundled at build time,
+never fetched at runtime. Durable working facts for agents live in
 [`agent_memory/`](./agent_memory/) — read the index first.
 
 ## Status
@@ -45,9 +46,10 @@ Two things the host must get right:
 1. **Trailing slash.** The pages load their assets relatively, so `/test-pyramid` must redirect to
    `/test-pyramid/` — at the slashless URL every asset resolves one level too high. Hosts do this
    automatically for real directories; verify it once.
-2. **Cache split.** `fonts/*.woff2` names embed a content hash →
-   `Cache-Control: public, max-age= 31536000, immutable`. Bundle/stylesheet/HTML names are stable
-   across deploys → they must revalidate, or a redeploy is invisible to returning visitors.
+2. **Cache split.** `fonts/*.woff2` — one shared folder at the site root — carry a content hash in
+   their names → `Cache-Control: public, max-age= 31536000, immutable`. Bundle/stylesheet/HTML names
+   are stable across deploys → they must revalidate, or a redeploy is invisible to returning
+   visitors.
 
 `/404.html` ships for hosts that can be pointed at an error page; ignoring it is harmless. The old
 builders' URLs are handled in those repositories (a static host cannot redirect them).

@@ -9,9 +9,10 @@ import { FONT_FACES } from './fonts.generated';
  * style's real typefaces, offline and untainted.
  *
  * Deliberately decoupled from any style type: callers pass the face key list, which keeps this
- * type: callers pass the face key list (`style.typography.fonts`), which keeps this package
- * independent of both domains. The `fonts/` URL prefix is relative to the page — each app's
- * tsdown `copy` ships `src/fonts/*.woff2` from this package into `dist/web/fonts/`.
+ * independent of both domains. The `../fonts/` URL prefix resolves to the site's ONE shared font
+ * folder: from a builder page (`/test-pyramid/`) it is `/fonts/`, and from a lone app served at an
+ * origin root it clamps to `/fonts/` as well. `scripts/assemble-site.mjs` empties the per-app copy
+ * out of the shipped site and emits the folder once — never ship a copy per builder.
  */
 
 export { FONT_FACES } from './fonts.generated';

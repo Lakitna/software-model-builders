@@ -68,7 +68,10 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
             { from: 'src/index.html', to: outDirectory },
             { from: 'src/styles.css', to: outDirectory },
             // Fonts are owned by @repo/fonts; every app sits at the same workspace depth, so this
-            // site-relative glob is stable.
+            // site-relative glob is stable. This copy exists for the standalone dev server
+            // (`serve:web`, the e2e suites) where the app is the document root — the assembled site
+            // drops it and ships `packages/fonts/src/fonts` once, as `dist/fonts/`, because the
+            // bundle asks for `../fonts/…`.
             { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {
