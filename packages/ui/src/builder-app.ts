@@ -208,8 +208,18 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         warning: '',
     };
 
+    // `<html data-url-state>` is the app's own answer to "is `location.hash` current?": `pending`
+    // while a write is scheduled or running, `current` once the model is in the URL. It starts as
+    // pending because the first render always schedules a write — including for a shared link,
+    // which is rewritten from the model it just decoded.
+    const root = document.documentElement;
+    root.dataset.urlState = 'pending';
+
     const urlSync = createUrlSync({
         write: () => options.writeUrl(state.model, options.styles.activeId()),
+        onPendingChange: (isPending) => {
+            root.dataset.urlState = isPending ? 'pending' : 'current';
+        },
     });
 
     const history = createModelHistory<TModel>({

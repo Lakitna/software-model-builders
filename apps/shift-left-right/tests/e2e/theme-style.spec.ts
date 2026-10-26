@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { STORAGE_KEYS, currentHash, gotoApp, openHeaderMenu, waitForGraph } from './helpers';
+import {
+    STORAGE_KEYS,
+    currentHash,
+    gotoApp,
+    openHeaderMenu,
+    settledHash,
+    waitForGraph,
+} from './helpers';
 
 /**
 Visible menu labels, in registry order. Style ids are public API and must never be renamed.
@@ -67,22 +74,14 @@ test.describe('REQ-03 visual style system', () => {
         await openHeaderMenu(page, 'btn-style');
         await page.locator('#style-menu button', { hasText: 'Cartoon' }).click();
 
-        await expect
-            .poll(async () => {
-                const hash = await currentHash(page);
-                return hash.includes('s=toon');
-            })
-            .toBe(true);
+        // The click scheduled a write, so waiting for the app to report the URL current is waiting
+        // for exactly that write — not for a hash to look finished.
+        expect(await settledHash(page)).toContain('s=toon');
 
         await openHeaderMenu(page, 'btn-style');
         await page.locator('#style-menu button', { hasText: 'Classic' }).click();
 
-        await expect
-            .poll(async () => {
-                const hash = await currentHash(page);
-                return hash.includes('s=');
-            })
-            .toBe(false);
+        expect(await settledHash(page)).not.toContain('s=');
     });
 
     test('remembers the chosen style for the next visit', async ({ page }) => {

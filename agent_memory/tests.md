@@ -41,8 +41,14 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **`tests/e2e/helpers.ts` gotchas:** a style switch renders twice (poll for boxes); a layer's
   centre is its label chip; seed `localStorage` after the first boot then reload (a page-level init
   script outlives its test); the canvas is rebuilt every render, so use `page.mouse` and never cache
-  a locator; the URL write is debounced (wait for `#p=`); Firefox cannot grant `clipboard-read` (spy
-  it); the SVG export starts with an XML declaration, not `<svg>`.
+  a locator; the URL write is debounced (wait for `<html data-url-state="current">`, never for the
+  hash to change); Firefox cannot grant `clipboard-read` (spy it); the SVG export starts with an XML
+  declaration, not `<svg>`.
+- **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
+  shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` (so no
+  test starts or ends mid-write) and the hash helpers gate on the same state. Never reintroduce a
+  bare `location.hash` poll with a timeout: it cannot tell "the write is still coming" from "the
+  write never happened", which is what made the GUI tier intermittently red on a full gate run.
 - **Storage keys are site-wide:** `model-builders:theme`, `model-builders:style`,
   `model-builders:png-export`, `model-builders:svg-export`.
 - **Site suite** (`tests/site/`, port 8090) guards the seams: landing links, subpaths, nav

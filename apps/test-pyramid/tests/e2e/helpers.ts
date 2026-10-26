@@ -145,6 +145,12 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
         );
 }
 
+/**
+Open the app and wait until it has painted a pyramid and written its model into the URL.
+
+Settling the URL here is what keeps navigations honest: the shell debounces its write by 250 ms, so
+a test that walked away mid-write would leave an async base64/JSON encode racing the next document.
+*/
 export async function gotoApp(page: Page, options: GotoOptions = {}): Promise<void> {
     const { hash = '', storage } = options;
 
@@ -158,6 +164,7 @@ export async function gotoApp(page: Page, options: GotoOptions = {}): Promise<vo
     }
 
     await waitForGraph(page);
+    await waitForUrlCurrent(page);
 }
 
 async function waitForGraph(page: Page): Promise<void> {
@@ -199,6 +206,35 @@ export async function currentHash(page: Page): Promise<string> {
 }
 
 /**
+Whether the app has finished writing its model into the URL.
+
+The shell mirrors `createUrlSync` onto `<html data-url-state>`: `pending` from the moment a write
+is scheduled or starts, `current` once the URL holds the model. That is the only honest signal —
+a hash that has not moved yet cannot distinguish "the write is still coming" from "the write never
+happened".
+*/
+async function isUrlCurrent(page: Page): Promise<boolean> {
+    return (await page.locator('html').getAttribute('data-url-state')) === 'current';
+}
+
+/**
+Wait until the app says its URL is current.
+*/
+async function waitForUrlCurrent(page: Page): Promise<void> {
+    await expect(page.locator('html')).toHaveAttribute('data-url-state', 'current', {
+        timeout: HASH_SYNC_TIMEOUT_MS,
+    });
+}
+
+/**
+Read the hash once the app has finished writing it — never a value the next write will replace.
+*/
+export async function settledHash(page: Page): Promise<string> {
+    await waitForUrlCurrent(page);
+    return currentHash(page);
+}
+
+/**
 Build a `#p=` hash for a model without importing app code — the GUI tier treats the built app as a
 black box. Mirrors `encodeModel()` in `src/url-state.ts` (base64url of the UTF-8 JSON).
 */
@@ -208,7 +244,10 @@ export function modelHash(model: unknown): string {
 }
 
 /**
-Wait until the debounced URL sync writes a hash matching `isMatch`, and return it.
+Wait until the URL is current and matches `isMatch`, and return it.
+
+Gated on the app's own state, not just on the text: the write a test just caused must have landed,
+so a value left over from an earlier render cannot satisfy this.
 */
 export async function waitForHash(page: Page, isMatch: (hash: string) => boolean): Promise<string> {
     let matched = '';
@@ -216,6 +255,7 @@ export async function waitForHash(page: Page, isMatch: (hash: string) => boolean
     await expect
         .poll(
             async () => {
+                if (!(await isUrlCurrent(page))) return false;
                 const hash = await currentHash(page);
                 if (!isMatch(hash)) return false;
                 matched = hash;

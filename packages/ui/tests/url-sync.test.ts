@@ -91,3 +91,96 @@ describe('createUrlSync', () => {
         expect(order).toEqual(['write start', 'write end', 'flush resolved']);
     });
 });
+
+/**
+The GUI suite needs the fact, not a window: "the hash changed" cannot distinguish a write that is
+still coming from one that never happened. `isPending` is that fact, reported as transitions.
+*/
+describe('createUrlSync pending signal', () => {
+    it('reports pending when a write is scheduled, and current once it lands', async () => {
+        const write = vi.fn<() => void>();
+        const states: boolean[] = [];
+        const sync = createUrlSync({
+            write,
+            delayMs: 250,
+            onPendingChange: (isPending) => {
+                states.push(isPending);
+            },
+        });
+
+        sync.schedule();
+        expect(states).toEqual([true]);
+
+        await vi.advanceTimersByTimeAsync(250);
+        expect(states).toEqual([true, false]);
+        expect(write).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports one transition however many changes land inside the debounce', async () => {
+        const write = vi.fn<() => void>();
+        const states: boolean[] = [];
+        const sync = createUrlSync({
+            write,
+            delayMs: 100,
+            onPendingChange: (isPending) => {
+                states.push(isPending);
+            },
+        });
+
+        // A drag: each change reschedules, and none of them is a second transition.
+        sync.schedule();
+        await vi.advanceTimersByTimeAsync(50);
+        sync.schedule();
+        await vi.advanceTimersByTimeAsync(50);
+        sync.schedule();
+        expect(states).toEqual([true]);
+
+        await vi.advanceTimersByTimeAsync(100);
+        expect(states).toEqual([true, false]);
+        expect(write).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays pending when a newer write is scheduled while one is in flight', async () => {
+        const finishes: (() => void)[] = [];
+        const states: boolean[] = [];
+        const sync = createUrlSync({
+            write: () =>
+                new Promise<void>((resolve) => {
+                    finishes.push(resolve);
+                }),
+            delayMs: 10,
+            onPendingChange: (isPending) => {
+                states.push(isPending);
+            },
+        });
+
+        sync.schedule();
+        await vi.advanceTimersByTimeAsync(10);
+        // The write is running and unresolved; the next change arrives behind it.
+        sync.schedule();
+        finishes.shift()?.();
+        await vi.advanceTimersByTimeAsync(0);
+
+        // The URL still holds the previous model, so the newer write is not "done".
+        expect(states).toEqual([true]);
+
+        await vi.advanceTimersByTimeAsync(10);
+        finishes.shift()?.();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(states).toEqual([true, false]);
+    });
+
+    it('reports the flush as pending until its write resolves', async () => {
+        const states: boolean[] = [];
+        const sync = createUrlSync({
+            write: () => Promise.resolve(),
+            delayMs: 250,
+            onPendingChange: (isPending) => {
+                states.push(isPending);
+            },
+        });
+
+        await sync.flush();
+        expect(states).toEqual([true, false]);
+    });
+});

@@ -10,6 +10,7 @@ import {
     currentHash,
     gotoApp,
     layerFills,
+    settledHash,
     styleMenuItem,
     waitForHash,
     waitForHashContaining,
@@ -142,7 +143,9 @@ test.describe('REQ-03 visual styles', () => {
         await expect(page.locator('html')).toHaveAttribute('data-style', 'bartosz');
         await expect(page.locator('#btn-style')).toContainText('Bartosz');
 
-        expect(hashParameter(await currentHash(page), 'p')).toBe(beforePayload);
+        // Read the URL only once the style change has been written, or this compares two copies of
+        // the same pre-style hash.
+        expect(hashParameter(await settledHash(page), 'p')).toBe(beforePayload);
     });
 
     test('restores the stored style when the style parameter is removed', async ({ page }) => {

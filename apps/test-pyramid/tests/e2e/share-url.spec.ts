@@ -3,7 +3,13 @@
  */
 import { expect, test } from '@playwright/test';
 
-import { applyPreset, gotoApp, layerFills, spyOnClipboardWrites } from './helpers';
+import {
+    applyPreset,
+    gotoApp,
+    layerFills,
+    spyOnClipboardWrites,
+    waitForHashContaining,
+} from './helpers';
 
 test.describe('REQ-09 URL sharing', () => {
     test('copies a link that reproduces the current pyramid', async ({ page }) => {
@@ -11,6 +17,10 @@ test.describe('REQ-09 URL sharing', () => {
         await gotoApp(page);
 
         await applyPreset(page, 'Original trophy');
+        // What the copy must reproduce: the URL once the preset's own write has landed. Waiting for
+        // `#p=` alone can be satisfied by the boot write, while the edit's write is still pending.
+        const expected = await waitForHashContaining(page, '#p=');
+
         await page.locator('#btn-share').click();
         await page.locator('#btn-copy-link').click();
 
@@ -19,7 +29,7 @@ test.describe('REQ-09 URL sharing', () => {
 
         const writes = await readClipboardWrites();
         expect(writes).toHaveLength(1);
-        expect(writes[0]).toContain('#p=');
+        expect(writes[0].endsWith(expected), `copied ${writes[0]}`).toBe(true);
 
         const copied = new URL(writes[0]);
         await gotoApp(page, { hash: copied.hash });

@@ -118,7 +118,9 @@ test.describe('REQ-11 sharing via URL', () => {
 
         await gotoApp(page);
         await applyPreset(page, 'Detailed');
-        await waitForHashContaining(page, '#p=');
+        // What the copy must reproduce: the URL once the preset's own write has landed. Waiting for
+        // `#p=` alone can be satisfied by the boot write, while the edit's write is still pending.
+        const expected = await waitForHashContaining(page, '#p=');
 
         await openHeaderMenu(page, 'btn-share');
         await page.locator('#btn-copy-link').click();
@@ -135,7 +137,7 @@ test.describe('REQ-11 sharing via URL', () => {
         }
 
         expect(copied, 'copy link wrote nothing to the clipboard').toBeDefined();
-        expect(copied).toContain('#p=');
+        expect(copied.endsWith(expected), `copied ${copied}, expected ${expected}`).toBe(true);
 
         await gotoApp(page, { hash: new URL(copied).hash });
         await expect(page.locator('.phase-label')).toHaveCount(6);
