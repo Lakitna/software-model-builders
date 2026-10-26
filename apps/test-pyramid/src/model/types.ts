@@ -1,0 +1,103 @@
+/**
+The pyramid model's shapes and bounds.
+
+The in-memory model is explicit; the URL codec in `url-state.ts` serialises it verbatim, so there is no
+separate wire form here.
+*/
+
+import type { PatternName } from '../styles/types';
+
+export interface GeneratorLayer {
+    label: string;
+    notes: string;
+    /**
+    Fill color as #rrggbb
+    */
+    color: string;
+    /**
+     * True once the user hand-picked `color` in the editor. Styles may override layer fills
+     * with their own palette, but never override a custom color. Optional so old links
+     * (without the field) keep parsing — absent means false.
+     */
+    colorCustom?: boolean;
+    /**
+     * Per-layer fill overrides chosen in the editor for styles whose layers are not plain
+     * colors. They win over the style's default cycle but lose to `colorCustom`.
+     */
+    fillPattern?: PatternName;
+    /**
+     * The layer's own gradient stops (2–6 #rrggbb colors) picked in the editor — renders a
+     * custom linearGradient instead of the style's predefined cycle. Like patternColor it
+     * recolors the gradient WITHOUT flattening; only meaningful while the layer renders
+     * a gradient.
+     */
+    gradientColors?: string[];
+    /**
+     * Tint picked for this layer's hatch pattern (draftsman et al.) — recolors the pattern
+     * WITHOUT flattening it to a solid fill. Only meaningful while the layer renders a
+     * pattern; ignored for solid fills.
+     */
+    patternColor?: string;
+}
+
+export interface PyramidModel {
+    version: number;
+    /**
+    Optional heading drawn above the pyramid.
+    */
+    title?: string;
+    /**
+    Optional free-text line drawn below the pyramid — e.g. crediting the preset's creator.
+    */
+    descriptor?: string;
+    /**
+    Index 0 is the TOP layer of the pyramid.
+    */
+    layers: GeneratorLayer[];
+    /**
+    Length is always `layers.length + 1`. widths[i] is the top edge of layer i; the last entry is the bottom edge. Values 0..100.
+    */
+    widths: number[];
+}
+
+export const MODEL_VERSION = 1;
+export const MIN_LAYERS = 1;
+export const MAX_LAYERS = 20;
+export const MIN_WIDTH = 0;
+export const MAX_WIDTH = 100;
+
+/**
+Colors assigned to newly added layers, cycled by layer index.
+*/
+export const PALETTE = [
+    '#e63946',
+    '#f4a261',
+    '#e9c46a',
+    '#2a9d8f',
+    '#457b9d',
+    '#1d3557',
+    '#b56576',
+    '#6d597a',
+    '#355c7d',
+    '#99b898',
+    '#f28482',
+    '#84a98c',
+];
+
+/**
+ * A named, complete pyramid model that can be applied to the editor in one step.
+ * `data` is static — callers MUST apply it via `cloneModel()`, since the editor mutates models.
+ */
+export interface PyramidPreset {
+    name: string;
+    data: PyramidModel;
+}
+
+/**
+Clamp a width into the 0..100 range the silhouette uses.
+*/
+export function clampWidth(value: number): number {
+    return Number.isFinite(value)
+        ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(value)))
+        : MIN_WIDTH;
+}
