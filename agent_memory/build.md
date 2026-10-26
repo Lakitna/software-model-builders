@@ -20,25 +20,32 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Lint** (`eslint .`) is one strict, type-aware factory per package: `@eslint/js` + unicorn +
   tseslint strict/stylistic, presets as published. Keep the IDE and CLI on the same TypeScript
   version; if the Problems panel disagrees with the CLI, run `ESLint: Restart ESLint Server`.
-- **`pnpm start`** = `tsdown -w`. **`pnpm serve:web`** serves one app's `dist/web` on 8080 through
-  `scripts/serve.mjs`; **`pnpm serve`** serves the assembled site. Both resolve their root argument
-  relative to the CWD.
+- **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps). **`pnpm serve:web`** serves
+  one app's `dist/web` on 8080 through `scripts/serve.mjs`; **`pnpm serve`** serves the assembled
+  site. Both resolve their root argument relative to the CWD.
 - **`pnpm --filter @repo/fonts build:fonts`** copies the latin woff2 faces from `@fontsource` into
   `packages/fonts/src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` —
   commit both. 19 faces, ~310 KB.
 - **Formatting is a gate.** `prettier` + `.prettierrc` (`tabWidth: 4`, `printWidth: 100`,
-  `proseWrap: always`); `pnpm format` writes, `pnpm format:check` is part of `pnpm verify`. Prettier
-  and `unicorn/number-literal-case` disagree about hex case (unicorn wants uppercase, Prettier
-  lowercases), so the two affected lines carry a justified `eslint-disable` — do not disable the
-  rule globally. `.prettierrc` has the OS "hidden" attribute, so it is listed in `.prettierignore`
-  rather than being rewritten by the format pass.
+  `proseWrap: always`, plus a `*.json` override at `tabWidth: 2` — JSON is always two-space, every
+  other file type stays four); `pnpm format` writes, `pnpm format:check` is part of `pnpm verify`.
+  Prettier and `unicorn/number-literal-case` disagree about hex case (unicorn wants uppercase,
+  Prettier lowercases), so the two affected lines carry a justified `eslint-disable` — do not
+  disable the rule globally. `.prettierrc` has the OS "hidden" attribute, so it is listed in
+  `.prettierignore` rather than being rewritten by the format pass.
 - **Dead code is a gate.** `pnpm deadcode` = `knip` with `knip.jsonc`, also part of `pnpm verify`. A
   red gate is worse than no gate: either delete the export or add a reason-documented suppression to
   `knip.jsonc`. Two exist and are legitimate — `@fontsource/*` is resolved by path arithmetic in
   `packages/fonts/scripts/build-font.mjs`, and the root-only catalog entries are invisible to knip
   because the root package is not one of the workspace globs.
-- **`pnpm verify`** is the whole gate in order: `format:check` → `check-types` → `lint` → `deadcode`
-  → `boundaries` → `build` → `verify-dist`. `pnpm test` is separate (unit + e2e + site).
+- **Script naming:** the bare name runs the whole category for that package, `:sub` selects a slice
+  — `lint`/`lint:fix`, `typecheck` (= `typecheck:src` + `typecheck:config` + `typecheck:tests`),
+  `test` (= `test:unit` + `test:e2e`) / `test:unit:watch` / `test:e2e:update`,
+  `build`/`build:fonts`, `dev`, `serve`/`serve:web`, `format`/`format:check`,
+  `verify`/`verify:dist`. No script is named after only one of its parts (`check-types`,
+  `verify-dist` and package-level `start` are gone).
+- **`pnpm verify`** is the whole gate in order: `format:check` → `typecheck` → `lint` → `deadcode` →
+  `boundaries` → `build` → `verify:dist`. `pnpm test` is separate (unit + e2e + site).
 - **Windows tooling traps** (each cost a failed attempt during the refactor):
   `Get-Content \| Measure-Object -Line` **undercounts** — trust
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write

@@ -13,7 +13,8 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   those modules. Test hooks in `src/` are `data-*` attributes; a unit `describe` may cite the
   `REQ-xx` it covers.
 - **Scripts:** `test` = unit then e2e; `test:unit:watch`; `test:e2e:update` (re-seeds baselines);
-  `typecheck:tests`; `typecheck:config`. Site suite: `pnpm test:site` (assembles `dist/` first).
+  `typecheck` runs all three projects — `typecheck:src`, `typecheck:config`, `typecheck:tests`. Site
+  suite: `pnpm test:site` (assembles `dist/` first).
 - **`tests/unit/setup.ts` must stay** in each app's `vitest.config.ts` (never per-test): `node` has
   no `document`, and `@repo/svg`'s `textWidth` needs the null-context stub to take its `length * 8`
   branch, which keeps geometry assertions exact. The stub throws for any element but `<canvas>`: if

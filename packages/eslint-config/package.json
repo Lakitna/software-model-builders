@@ -1,25 +1,26 @@
 {
-    "name": "@repo/eslint-config",
-    "version": "0.0.0",
-    "private": true,
-    "description": "The one strict, type-aware flat-config factory for the workspace. Presets are used as published.",
-    "type": "module",
-    "exports": {
-        ".": "./src/index.ts"
-    },
-    "scripts": {
-        "check-types": "tsc --noEmit",
-        "lint": "eslint ."
-    },
-    "dependencies": {
-        "@eslint/js": "catalog:",
-        "eslint": "catalog:",
-        "eslint-plugin-unicorn": "catalog:",
-        "typescript": "catalog:",
-        "typescript-eslint": "catalog:"
-    },
-    "devDependencies": {
-        "@repo/typescript-config": "workspace:*",
-        "@types/node": "catalog:"
-    }
+  "name": "@repo/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The one strict, type-aware flat-config factory for the workspace. Presets are used as published.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eslint/js": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-unicorn": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:"
+  }
 }

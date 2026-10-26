@@ -1,14 +1,14 @@
 {
-    // Type-checks this package's root tool config (vitest.config.ts) — same Node-project pattern
-    // the apps use: every package owning `*.config.ts` owns a tsconfig.node.json.
-    "extends": "./tsconfig.json",
-    "compilerOptions": {
-        "types": ["node"],
-        "composite": true,
-        "noEmit": false,
-        "declaration": true,
-        "emitDeclarationOnly": true,
-        "outDir": "node_modules/.cache/tsconfig-node"
-    },
-    "include": ["*.config.ts"]
+  // Type-checks this package's root tool config (vitest.config.ts) — same Node-project pattern
+  // the apps use: every package owning `*.config.ts` owns a tsconfig.node.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/tsconfig-node"
+  },
+  "include": ["*.config.ts"]
 }

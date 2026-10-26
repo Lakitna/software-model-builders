@@ -1,11 +1,11 @@
 {
-    // Type-checks the test suites. Kept separate from the root tsconfig so `npm run build`
-    // (which includes only "src") never sees test files, while `npm run typecheck:tests`
-    // still gets real `strict` checking over them. The DOM lib is inherited from the root
-    // config — that is what types the browser APIs the app modules use.
-    "extends": "../tsconfig.json",
-    "compilerOptions": {
-        "types": ["node"]
-    },
-    "include": ["."]
+  // Type-checks the test suites. Kept separate from the root tsconfig so `npm run build`
+  // (which includes only "src") never sees test files, while `npm run typecheck:tests`
+  // still gets real `strict` checking over them. The DOM lib is inherited from the root
+  // config — that is what types the browser APIs the app modules use.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
 }

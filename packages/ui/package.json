@@ -1,28 +1,31 @@
 {
-    "name": "@repo/ui",
-    "version": "0.0.0",
-    "private": true,
-    "description": "Chrome/behavior utilities: DOM helpers, controls, history, settings, gestures, export plumbing and dialogs.",
-    "type": "module",
-    "exports": {
-        ".": "./src/index.ts"
-    },
-    "scripts": {
-        "check-types": "tsc --noEmit",
-        "lint": "eslint .",
-        "test": "vitest run",
-        "typecheck:config": "tsc -p tsconfig.node.json",
-        "typecheck:tests": "tsc -p tests/tsconfig.json"
-    },
-    "devDependencies": {
-        "@repo/eslint-config": "workspace:*",
-        "@repo/fonts": "workspace:*",
-        "@repo/styles": "workspace:*",
-        "@repo/theme": "workspace:*",
-        "@repo/typescript-config": "workspace:*",
-        "@types/node": "catalog:",
-        "eslint": "catalog:",
-        "typescript": "catalog:",
-        "vitest": "catalog:"
-    }
+  "name": "@repo/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chrome/behavior utilities: DOM helpers, controls, history, settings, gestures, export plumbing and dialogs.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/fonts": "workspace:*",
+    "@repo/styles": "workspace:*",
+    "@repo/theme": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
 }

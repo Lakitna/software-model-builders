@@ -69,7 +69,7 @@ async function scaffold(appName) {
             '  1. pnpm install',
             '  2. read/replace tests/REQUIREMENTS.md — it is the contract, written before the tests',
             `  3. pnpm --filter @repo/app-${appName} test`,
-            '  4. pnpm build && pnpm verify-dist',
+            '  4. pnpm build && pnpm verify:dist',
         ].join('\n')
     );
 }

@@ -1,42 +1,42 @@
 {
-    "name": "model-builders",
-    "version": "0.0.0",
-    "private": true,
-    "type": "module",
-    "packageManager": "pnpm@12.14.0",
-    "engines": {
-        "node": ">=22.18"
-    },
-    "scripts": {
-        "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
-        "build": "pnpm -r build && node scripts/assemble-site.mjs",
-        "check-types": "pnpm -r check-types && tsc -p tsconfig.json",
-        "create": "node scripts/create-builder.mjs",
-        "changeset": "changeset",
-        "lint": "eslint . && pnpm -r lint",
-        "lint:fix": "eslint . --fix && pnpm -r lint:fix",
-        "serve": "node scripts/serve.mjs",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
-        "deadcode": "knip",
-        "test": "pnpm -r --workspace-concurrency=1 test && pnpm test:site",
-        "test:site": "playwright test --shuffle",
-        "verify-dist": "node scripts/verify-build.mjs",
-        "dev": "pnpm -r --parallel start",
-        "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
-        "verify": "pnpm format:check && pnpm check-types && pnpm lint && pnpm deadcode && pnpm boundaries && pnpm build && pnpm verify-dist",
-        "version-packages": "changeset version"
-    },
-    "devDependencies": {
-        "@changesets/cli": "catalog:",
-        "@playwright/test": "catalog:",
-        "@repo/eslint-config": "workspace:*",
-        "@repo/typescript-config": "workspace:*",
-        "@types/node": "catalog:",
-        "dependency-cruiser": "catalog:",
-        "eslint": "catalog:",
-        "knip": "catalog:",
-        "prettier": "catalog:",
-        "typescript": "catalog:"
-    }
+  "name": "model-builders",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "pnpm -r build && node scripts/assemble-site.mjs",
+    "dev": "pnpm -r --parallel dev",
+    "serve": "node scripts/serve.mjs",
+    "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
+    "lint": "eslint . && pnpm -r lint",
+    "lint:fix": "eslint . --fix && pnpm -r lint:fix",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
+    "deadcode": "knip",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
+    "test": "pnpm -r --workspace-concurrency=1 test && pnpm test:site",
+    "test:site": "playwright test --shuffle",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm boundaries && pnpm build && pnpm verify:dist",
+    "verify:dist": "node scripts/verify-build.mjs",
+    "create": "node scripts/create-builder.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version"
+  },
+  "devDependencies": {
+    "@changesets/cli": "catalog:",
+    "@playwright/test": "catalog:",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "knip": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
 }

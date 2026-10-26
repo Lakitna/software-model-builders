@@ -1,4 +1,4 @@
 {
-    "extends": "@repo/typescript-config/browser-app.json",
-    "include": ["src"]
+  "extends": "@repo/typescript-config/browser-app.json",
+  "include": ["src"]
 }

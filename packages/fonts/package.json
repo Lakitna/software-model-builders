@@ -1,35 +1,38 @@
 {
-    "name": "@repo/fonts",
-    "version": "0.0.0",
-    "private": true,
-    "description": "Bundled @fontsource woff2 pipeline: lazy per-style @font-face injection + export data-URI embedding.",
-    "type": "module",
-    "exports": {
-        ".": "./src/fonts.ts"
-    },
-    "scripts": {
-        "build:fonts": "node ./scripts/build-font.mjs",
-        "check-types": "tsc --noEmit",
-        "lint": "eslint .",
-        "test": "vitest run",
-        "typecheck:config": "tsc -p tsconfig.node.json",
-        "typecheck:tests": "tsc -p tests/tsconfig.json"
-    },
-    "devDependencies": {
-        "@fontsource/atkinson-hyperlegible": "^5.3.0",
-        "@fontsource/baloo-2": "^5.3.0",
-        "@fontsource/comic-neue": "^5.3.0",
-        "@fontsource/fredoka": "^5.3.0",
-        "@fontsource/ibm-plex-mono": "^5.3.0",
-        "@fontsource/jost": "^5.3.0",
-        "@fontsource/montserrat": "^5.3.0",
-        "@fontsource/patrick-hand": "^5.3.0",
-        "@fontsource/quicksand": "^5.3.0",
-        "@repo/eslint-config": "workspace:*",
-        "@repo/typescript-config": "workspace:*",
-        "@types/node": "catalog:",
-        "eslint": "catalog:",
-        "typescript": "catalog:",
-        "vitest": "catalog:"
-    }
+  "name": "@repo/fonts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Bundled @fontsource woff2 pipeline: lazy per-style @font-face injection + export data-URI embedding.",
+  "type": "module",
+  "exports": {
+    ".": "./src/fonts.ts"
+  },
+  "scripts": {
+    "build:fonts": "node ./scripts/build-font.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/comic-neue": "^5.3.0",
+    "@fontsource/fredoka": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/jost": "^5.3.0",
+    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/patrick-hand": "^5.3.0",
+    "@fontsource/quicksand": "^5.3.0",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
 }

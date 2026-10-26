@@ -1,9 +1,9 @@
 {
-    "extends": "@repo/typescript-config/browser-app.json",
-    "include": ["src"],
-    "references": [
-        {
-            "path": "./tsconfig.node.json"
-        }
-    ]
+  "extends": "@repo/typescript-config/browser-app.json",
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }

@@ -20,11 +20,11 @@ pnpm build            # per-app bundles + assembles the deployable site into dis
 pnpm serve            # serves dist/ on http://localhost:8080 (zero-dependency script)
 pnpm test             # unit + per-app e2e (chromium + firefox) + the site-level e2e
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
-pnpm check-types      # strict typecheck everywhere, including the root tooling project
+pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
 pnpm lint             # root scripts/configs + the one strict flat config, per package
 pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
-pnpm verify-dist      # deployable-output contract check on dist/
-pnpm verify           # check-types + lint + boundaries + build + verify-dist
+pnpm verify:dist      # deployable-output contract check on dist/
+pnpm verify           # typecheck + lint + boundaries + build + verify:dist
 pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
 pnpm dev              # tsdown watch for both apps
 ```

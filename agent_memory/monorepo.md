@@ -3,7 +3,7 @@
 Index and rules: `model-builders.md`. Site-wide.
 
 - **Layout:** pnpm workspace (`apps/*`, `packages/*`), no Turborepo. Root scripts delegate to
-  `pnpm -r`; `pnpm verify` = check-types + lint + boundaries + build + verify-dist.
+  `pnpm -r`; `pnpm verify` = typecheck + lint + boundaries + build + verify:dist.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
   `typescript: ^6.0.3` is the version VS Code bundles; `typescript-eslint` caps at `<6.1.0`.
 - **JIT packages:** `packages/*` export `./src/*.ts` — bundlers and linters compile them at build
