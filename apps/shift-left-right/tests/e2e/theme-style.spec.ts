@@ -85,15 +85,6 @@ test.describe('REQ-03 visual style system', () => {
             .toBe(false);
     });
 
-    test('a style in the URL wins over the stored preference', async ({ page }) => {
-        await gotoApp(page, {
-            hash: '#s=contrast',
-            storage: { [STORAGE_KEYS.style]: 'toon' },
-        });
-
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'contrast');
-    });
-
     test('remembers the chosen style for the next visit', async ({ page }) => {
         await gotoApp(page);
         await openHeaderMenu(page, 'btn-style');

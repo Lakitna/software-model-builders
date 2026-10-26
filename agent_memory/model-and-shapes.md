@@ -11,7 +11,7 @@ Index and rules: `model-builders.md`.
 - Pyramid state = base64url JSON in URL hash `#p=`. Style = `#s=` param (omitted for classic) +
   localStorage `model-builders:style`; precedence URL > stored > default; URL style never overwrites
   the stored preference. Theme key: `model-builders:theme`.
-- Invalid hash → notice message + default pyramid (INVALID_HASH_MESSAGE in index.ts).
+- Invalid hash → notice message + default pyramid (INVALID_HASH_MESSAGE in builder.ts).
 - The `#p=` codec is **shared by both builders**: `#p=` is URL-safe base64 of DEFLATE'd JSON
   (`encodeHashPayload` / `decodeHashPayload` in `@repo/builder`). Compression is a stream, so both
   codecs are async and `Builder.encodeModel` / `decodeModel` return promises — always `await`.

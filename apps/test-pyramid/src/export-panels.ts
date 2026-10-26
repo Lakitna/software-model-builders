@@ -11,6 +11,8 @@ import {
     createExportPanel,
     mustFind,
     PNG_DEFAULT_WIDTH,
+    pngExportSize,
+    pngScaleForWidth,
     pngWidthOr,
     validateExportSettings,
     type ExportPanel,
@@ -101,17 +103,14 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
     Rasterization scale that makes the sheet exactly `width` pixels wide.
     */
     function pngExportScale(width: number): number {
-        return Math.min(10, Math.max(0.1, width / currentPngSheet().width));
+        return pngScaleForWidth(currentPngSheet().width, width);
     }
 
     function updatePngSizeHint(): void {
-        const sheet = currentPngSheet();
-        // The raster is capped at 10×, so a very large request can produce less than it asks for.
-        // Mirror `rasterizeSheet()` exactly: the file is `round(sheet * scale)` on both axes.
-        const scale = pngExportScale(clampPngWidth(Number(pngWidthInput.value)));
-        const width = Math.round(sheet.width * scale);
-        const height = Math.round(sheet.height * scale);
-        pngSizeHint.textContent = `Exports at about ${String(width)} × ${String(height)} px`;
+        // The hint mirrors `rasterizeSheet()` exactly, including its 10× cap, so it cannot promise
+        // a size the download will not deliver.
+        const size = pngExportSize(currentPngSheet(), clampPngWidth(Number(pngWidthInput.value)));
+        pngSizeHint.textContent = `Exports at about ${String(size.width)} × ${String(size.height)} px`;
     }
 
     const png = createExportPanel<PngSettings>({

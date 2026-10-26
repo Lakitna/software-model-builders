@@ -24,6 +24,7 @@ import {
 } from './chrome';
 import { createModelHistory } from './model-history';
 import { createShareMenu } from './share-menu';
+import { pickStyleId } from './style-state';
 import { createThemeToggle } from './theme-toggle';
 import { mustFind } from './ui';
 import { createUrlSync } from './url-sync';
@@ -310,15 +311,14 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
     }
 
     /**
-    Which style a page shows, as a pure function of the URL and the viewer's storage: an explicit
-    `s` wins, otherwise the stored preference, otherwise the default. Deriving it (rather than
-    keeping whatever happened to be active) is what makes two identical URLs render identically,
-    no matter how the viewer got there.
+    Which style a page shows: an explicit `s` in the link wins, then the viewer's stored
+    preference, then the default. Applied without persisting, so a link never overwrites the
+    preference.
     */
     function resolveStyle(linkStyleId: string | undefined): {
         readonly fonts: readonly FontFaceKey[];
     } {
-        const id = linkStyleId ?? options.styles.storedId() ?? options.styles.defaultId;
+        const id = pickStyleId(linkStyleId, options.styles.storedId(), options.styles.defaultId);
         // A link's style wins for this page load but never overwrites the stored preference.
         return options.styles.apply(id, false);
     }

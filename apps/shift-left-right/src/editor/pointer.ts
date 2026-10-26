@@ -11,6 +11,8 @@
  */
 
 import { startGesture } from '@repo/ui';
+import type { EditorHost } from '../editor';
+import type { CurvePoint, GraphModel } from '../model';
 import {
     addEvent,
     clampCoord,
@@ -27,8 +29,6 @@ import {
     nearestBoundaryX,
     nearestPhaseX,
 } from '../model';
-import type { CurvePoint, GraphModel } from '../model';
-import type { EditorHost } from '../editor';
 import type { InlineEditor } from './editing';
 import type { EditorContext } from './state';
 import type { SwatchPicker } from './swatch-picker';

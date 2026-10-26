@@ -28,15 +28,6 @@ test.describe('REQ-10 PNG dialog', () => {
         await expect(page.locator('#png-preview-img')).toBeVisible();
     });
 
-    test('updates the size hint as the width changes', async ({ page }) => {
-        await gotoApp(page);
-        await openPngDialog(page);
-
-        await page.locator('#png-width').fill('600');
-
-        await expect(page.locator('#png-size-hint')).toHaveText(/^Exports at about 600 × \d+ px$/);
-    });
-
     test('colour mode is independent of the app theme', async ({ page }) => {
         await gotoApp(page, { storage: { 'model-builders:theme': 'light' } });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

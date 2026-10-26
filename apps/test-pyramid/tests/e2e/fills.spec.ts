@@ -26,36 +26,6 @@ async function setColor(page: Page, value: string): Promise<void> {
         }, value);
 }
 
-test.describe('REQ-07 fill options', () => {
-    test('offers style default and custom colour in a solid style', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-
-        await expect(fillSelect(page).locator('option')).toHaveText([
-            'Style default',
-            'Custom color',
-        ]);
-    });
-
-    test('offers hatch patterns in a pattern style', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=draftsman' });
-        await selectLayer(page, 0);
-
-        await expect(fillSelect(page).locator('option')).toContainText([
-            'Style default',
-            'Custom color',
-            'Diagonal hatch',
-        ]);
-    });
-
-    test('offers a custom gradient in a gradient style', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=unicorn' });
-        await selectLayer(page, 0);
-
-        await expect(fillSelect(page).locator('option')).toContainText(['Custom gradient']);
-    });
-});
-
 test.describe('REQ-07 overrides', () => {
     test('a custom colour paints the layer and becomes data', async ({ page }) => {
         await gotoApp(page);

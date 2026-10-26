@@ -1,11 +1,21 @@
 /**
  * Contract tests for the settings helpers (backs the apps' REQ-10/12 "settings persist"
- * requirements; the localStorage round-trip itself is covered by the apps' e2e suites, which
- * seed and read real storage).
+ * requirements). The store is a JSON round-trip over a guarded localStorage: validation must reject
+ * stored junk one field at a time and never throw, which the GUI suite can only show for the values
+ * a user can type.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { clampPngWidth, isStoredBoolean, textOr, themeOr } from '../src/index';
+import {
+    clampPngWidth,
+    createExportSettingsStore,
+    isStoredBoolean,
+    pngWidthOr,
+    textOr,
+    themeOr,
+    validateExportSettings,
+    type ExportSettingsBase,
+} from '../src/index';
 
 describe('clampPngWidth', () => {
     it('falls back for non-finite input', () => {
@@ -34,5 +44,117 @@ describe('stored-value guards', () => {
     it('isStoredBoolean accepts real booleans only', () => {
         expect(isStoredBoolean(false)).toBe(true);
         expect(isStoredBoolean('true')).toBe(false);
+    });
+});
+
+const fallback: ExportSettingsBase = {
+    filename: 'model.png',
+    isTransparent: false,
+    theme: 'light',
+};
+
+describe('validateExportSettings', () => {
+    it('keeps every valid field', () => {
+        expect(
+            validateExportSettings(
+                { filename: 'mine.png', isTransparent: true, theme: 'dark' },
+                fallback
+            )
+        ).toEqual({ filename: 'mine.png', isTransparent: true, theme: 'dark' });
+    });
+
+    it('replaces junk field by field, keeping the valid ones', () => {
+        // A partially corrupted entry must not cost the settings a user did not corrupt.
+        expect(
+            validateExportSettings({ filename: 42, isTransparent: true, theme: 'neon' }, fallback)
+        ).toEqual({ filename: 'model.png', isTransparent: true, theme: 'light' });
+    });
+});
+
+describe('pngWidthOr', () => {
+    it('accepts a stored number inside the dialog range', () => {
+        expect(pngWidthOr(600, 1500)).toBe(600);
+        expect(pngWidthOr(799.6, 1500)).toBe(800);
+    });
+
+    it('falls back for anything outside it', () => {
+        expect(pngWidthOr(50, 1500)).toBe(1500);
+        expect(pngWidthOr(99_999, 1500)).toBe(1500);
+        expect(pngWidthOr('600', 1500)).toBe(1500);
+        expect(pngWidthOr(undefined, 1500)).toBe(1500);
+    });
+});
+
+interface StorageHarness {
+    readonly entries: Map<string, string>;
+}
+
+function installStorage(seed?: Record<string, string>): StorageHarness {
+    const entries = new Map<string, string>(Object.entries(seed ?? {}));
+    vi.stubGlobal('localStorage', {
+        getItem: (key: string) => entries.get(key),
+        setItem: (key: string, value: string) => {
+            entries.set(key, value);
+        },
+    });
+    return { entries };
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+function makeStore() {
+    return createExportSettingsStore({
+        key: 'png-export',
+        defaults: () => ({ ...fallback, theme: 'dark' as const }),
+        validate: (stored, current) => validateExportSettings(stored, current),
+    });
+}
+
+describe('createExportSettingsStore', () => {
+    it('returns fresh defaults when nothing is stored', () => {
+        installStorage();
+        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+    });
+
+    it('round-trips what it writes', () => {
+        const { entries } = installStorage();
+        makeStore().write({ filename: 'x.png', isTransparent: true, theme: 'light' });
+
+        expect(entries.get('png-export')).toBe(
+            JSON.stringify({ filename: 'x.png', isTransparent: true, theme: 'light' })
+        );
+        expect(makeStore().read()).toEqual({
+            filename: 'x.png',
+            isTransparent: true,
+            theme: 'light',
+        });
+    });
+
+    it('survives corrupt JSON and non-object payloads', () => {
+        // A truncated write or a foreign value must cost the preference, not the dialog.
+        installStorage({ 'png-export': '{"filename":' });
+        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+
+        installStorage({ 'png-export': '"just a string"' });
+        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+    });
+
+    it('keeps working when storage throws', () => {
+        // Private mode: reading and writing both raise, and the dialog must still open.
+        vi.stubGlobal('localStorage', {
+            getItem: () => {
+                throw new Error('denied');
+            },
+            setItem: () => {
+                throw new Error('denied');
+            },
+        });
+
+        expect(() => {
+            makeStore().write({ ...fallback });
+        }).not.toThrow();
+        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
     });
 });

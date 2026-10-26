@@ -5,9 +5,10 @@ Index and rules: `model-builders.md`.
 - Pipeline: static hashed woff2 files, not inlined in the JS bundle.
 - LAZY per-style injection: `ensureFontFaces(keys)` adds @font-face rules (url('fonts/…woff2')) only
   for styles in use; `loadStyleFonts` calls it first. GOTCHA: Chrome eagerly fetches the src of
-  EVERY @font-face rule in the document — injecting all 19 at boot downloads all 19. index.ts
-  injects only the active style's faces at boot; loadFromHash is async and gates render on the
-  applied style's fonts. First render is gated on loadStyleFonts (canvas metrics!).
+  EVERY @font-face rule in the document — injecting all 19 at boot downloads all 19. The shell
+  (`@repo/ui` `createBuilderApp`) injects only the active style's faces at boot; `loadFromHash` is
+  async and gates render on the applied style's fonts. First render is gated on loadStyleFonts
+  (canvas metrics!).
 - `embeddedFontFaceCss()` fetches the same URLs on demand → base64 data URIs for exports (in-memory
   cache, offline-faithful SVG/PNG). Export fns are async: `buildSvgString` / `exportSvg` /
   `buildPngSheet`; `measurePngSheet` stays sync (viewBox only, no fonts).

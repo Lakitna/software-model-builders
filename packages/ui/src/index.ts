@@ -37,7 +37,7 @@ export type { UrlSync } from './url-sync';
 export { createBuilderStyles } from './builder-styles';
 export type { BuilderStylesSource, RegistryStyle } from './builder-styles';
 
-export { createStyleState } from './style-state';
+export { createStyleState, pickStyleId } from './style-state';
 export type { StyleState, StyleStateOptions, ThemedStyle } from './style-state';
 
 export { createExportPanel } from './export-panel';
@@ -73,6 +73,9 @@ export type { GestureOptions, GestureState } from './gesture';
 
 export { rasterizeSheet, triggerDownload } from './export';
 export type { PngSheet, RasterizeOptions } from './export';
+
+export { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from './png-size';
+export type { PixelSize } from './png-size';
 
 export { collectDialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
 export type {

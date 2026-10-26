@@ -19,7 +19,7 @@ Ships **Schematic + Detailed + Empty** presets.
 - **Curves:** start with 3 (Shift-left, Traditional, Shift-right); add/remove freely; drawn in order
   (later on top) with `fill-opacity` so overlaps blend; per-curve opacity slider; z-order buttons;
   whole-curve horizontal drag via the top line; label at peak (clamped inside plot).
-- **Model (`src/model.ts`):** `CurvePoint {x,y}` (0..100),
+- **Model (`src/model/`):** `CurvePoint {x,y}` (0..100),
   `Curve {label,color,notes,points,smooth, opacity}`, `Phase {label}`,
   `GraphModel {version,title?,yAxisTitle?,numericAxis,phases,curves}`. `PALETTE`, `PRESETS`,
   `cloneModel`, `parseModel` + ops (add/remove curve/point/phase, reorder, `snapPointToPhase`,

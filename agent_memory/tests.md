@@ -2,18 +2,25 @@
 
 Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 
-- **Two tiers per app:** `tests/unit` (vitest, `node` environment) and `tests/e2e` (Playwright,
-  chromium + firefox). Contract and REQ→spec matrix: `tests/REQUIREMENTS.md`.
-- **Boundary rule:** unit holds module contracts (types, invariants, parsing, geometry); e2e drives
-  the BUILT app for user-visible behaviour. `editor.ts`, `index.ts` and the DOM half of `theme.ts` /
-  `style-state.ts` / `fonts.ts` are Playwright-only — do not test them twice. Test hooks in `src/`
-  are `data-*` attributes; a unit `describe` may cite the `REQ-xx` it covers.
+- **Three tiers.** `packages/*/tests` and `apps/*/tests/unit` are the component tier (vitest, `node`
+  environment). `apps/*/tests/e2e` is the GUI tier (Playwright, chromium + firefox). `tests/site` is
+  the assembled-site tier. Contract and REQ→spec matrix: `tests/REQUIREMENTS.md`.
+- **Boundary rule (owner's, standing):** if an assertion is pure logic, it is a **unit** test — and
+  when an existing e2e test can be expressed as one, convert it and delete the e2e test. A browser
+  is only for what a browser uniquely proves: painting, pointer input, real storage, real blobs.
+  That is why geometry, the fill menu's contents, style precedence, URL writing and export sizing
+  are units now; the app suites keep one interaction test each to prove the wiring still reaches
+  those modules. Test hooks in `src/` are `data-*` attributes; a unit `describe` may cite the
+  `REQ-xx` it covers.
 - **Scripts:** `test` = unit then e2e; `test:unit:watch`; `test:e2e:update` (re-seeds baselines);
   `typecheck:tests`; `typecheck:config`. Site suite: `pnpm test:site` (assembles `dist/` first).
-- **`tests/unit/setup.ts` must stay** in `vitest.config.ts` (never per-test): `node` has no
-  `document`, and `@repo/svg`'s `textWidth` needs the null-context stub to take its `length * 8`
-  branch, which keeps geometry assertions exact. `style-state.ts` keeps module state — reset modules
-  between tests if DOM tests are added.
+- **`tests/unit/setup.ts` must stay** in each app's `vitest.config.ts` (never per-test): `node` has
+  no `document`, and `@repo/svg`'s `textWidth` needs the null-context stub to take its `length * 8`
+  branch, which keeps geometry assertions exact. The stub throws for any element but `<canvas>`: if
+  a module under test starts needing real DOM, that module belongs in the GUI tier instead.
+- **`packages/ui` tests stub their own globals per test** (`vi.stubGlobal` + `vi.unstubAllGlobals`
+  in `afterEach`) and keep the stub state inside a factory function — a module-level `let` assigned
+  from a function trips `unicorn/no-top-level-assignment-in-function`.
 - **Playwright** builds and serves through `node ../../scripts/serve.mjs dist/web <port>`; first
   paint is gated on fonts, so `gotoApp` waits for `document.fonts.status === 'loaded'` plus painted
   paths. Every suite pins DPI to 1 — `deviceScaleFactor`, plus the chromium

@@ -7,8 +7,8 @@
  * through `ctx` is a write to the editor's own binding.
  */
 
-import type { GraphGeom } from '../render';
 import type { CurvePoint } from '../model';
+import type { GraphGeom } from '../render';
 
 export interface EditorContext {
     selectedCurve: number | undefined;

@@ -145,20 +145,6 @@ test.describe('REQ-03 visual styles', () => {
         expect(hashParameter(await currentHash(page), 'p')).toBe(beforePayload);
     });
 
-    test('a shared style wins for that load without overwriting the stored one', async ({
-        page,
-    }) => {
-        await gotoApp(page, {
-            hash: '#s=toon',
-            storage: { [STORAGE_KEYS.style]: 'classic' },
-        });
-
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
-
-        await gotoApp(page);
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'classic');
-    });
-
     test('restores the stored style when the style parameter is removed', async ({ page }) => {
         await gotoApp(page, {
             hash: '#s=toon',

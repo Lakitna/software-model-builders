@@ -52,6 +52,20 @@ export interface StyleStateOptions<TStyle extends ThemedStyle> {
     isValidId(id: string | null | undefined): id is string;
 }
 
+/**
+Which style id a page shows, as a pure function of what it was told: an explicit link's `s`
+parameter wins, then the viewer's stored preference, then the default. Deriving it (rather than
+keeping whatever happened to be active) is what makes two identical URLs render identically, no
+matter how the viewer got there.
+*/
+export function pickStyleId(
+    linkStyleId: string | undefined,
+    storedId: string | undefined,
+    defaultId: string
+): string {
+    return linkStyleId ?? storedId ?? defaultId;
+}
+
 export interface StyleState<TStyle extends ThemedStyle> {
     getActiveStyleId(): string;
     getActiveStyle(): TStyle;

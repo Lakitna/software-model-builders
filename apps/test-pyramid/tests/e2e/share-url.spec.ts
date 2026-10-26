@@ -3,27 +3,9 @@
  */
 import { expect, test } from '@playwright/test';
 
-import {
-    applyPreset,
-    gotoApp,
-    layerFills,
-    spyOnClipboardWrites,
-    waitForHashContaining,
-} from './helpers';
+import { applyPreset, gotoApp, layerFills, spyOnClipboardWrites } from './helpers';
 
 test.describe('REQ-09 URL sharing', () => {
-    test('replaces the history entry instead of pushing new ones', async ({ page }) => {
-        await gotoApp(page);
-        await waitForHashContaining(page, '#p=');
-        const before = await page.evaluate(() => globalThis.history.length);
-
-        await applyPreset(page, 'Original trophy');
-        await applyPreset(page, 'Empty');
-        await expect(layerFills(page)).toHaveCount(3);
-
-        expect(await page.evaluate(() => globalThis.history.length)).toBe(before);
-    });
-
     test('copies a link that reproduces the current pyramid', async ({ page }) => {
         const readClipboardWrites = await spyOnClipboardWrites(page);
         await gotoApp(page);

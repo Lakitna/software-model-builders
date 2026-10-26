@@ -31,6 +31,6 @@ Index and rules: `model-builders.md`.
   immune to canvas-vs-SVG width drift; affects all chip styles. Chip rect stays sized
   textWidth+2\*padX.
 - Text rendering: SVG `<text>` collapses newlines to spaces, so multi-line fields (notes,
-  descriptor) are split via `wrapText()` in render.ts into one `<text>` per line inside a
+  descriptor) are split via `wrapText()` in `render/labels.ts` into one `<text>` per line inside a
   `<g data-edit-field>` (group = click target). `wrapText` treats `\n` as explicit breaks, keeps
   blank lines, returns [] for ''.

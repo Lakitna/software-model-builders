@@ -52,7 +52,7 @@ fix, so a workaround leaves it in place.
 | ----------------------- | -------------------------------------------------------------- | ------------ |
 | `monorepo.md`           | layout, catalog, scripts, packages, ports, boundaries          | site-wide    |
 | `build.md`              | tsdown, tsconfig/TS version, lint, serve, font build           | site-wide    |
-| `tests.md`              | unit/e2e tiers, helpers, Playwright config, gotchas            | site-wide    |
+| `tests.md`              | component/GUI/site tiers, helpers, Playwright config, gotchas  | site-wide    |
 | `licensing.md`          | dual licence (code MIT, content CC BY 4.0), fonts              | site-wide    |
 | `design-constraints.md` | owner preferences (dyslexia, accents, simplest implementation) | site-wide    |
 | `fonts.md`              | hashed woff2 pipeline, lazy injection, export data URIs        | both apps    |

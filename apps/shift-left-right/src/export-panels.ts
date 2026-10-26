@@ -11,6 +11,8 @@ import {
     isStoredBoolean,
     mustFind,
     PNG_DEFAULT_WIDTH,
+    pngExportSize,
+    pngScaleForWidth,
     pngWidthOr,
     validateExportSettings,
     type ExportPanel,
@@ -79,17 +81,15 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
     }
 
     function updatePngSizeHint(): void {
-        const sheet = currentPngSheet();
-        const width = clampPngWidth(Number(pngWidthInput.value));
-        const height = Math.round((width * sheet.height) / sheet.width);
-        pngSizeHint.textContent = `Exports at about ${String(width)} × ${String(height)} px`;
+        const size = pngExportSize(currentPngSheet(), clampPngWidth(Number(pngWidthInput.value)));
+        pngSizeHint.textContent = `Exports at about ${String(size.width)} × ${String(size.height)} px`;
     }
 
     /**
     Rasterization scale that makes the sheet exactly `width` pixels wide.
     */
     function pngExportScale(width: number): number {
-        return Math.min(10, Math.max(0.1, width / currentPngSheet().width));
+        return pngScaleForWidth(currentPngSheet().width, width);
     }
 
     const png = createExportPanel<GraphPngSettings>({

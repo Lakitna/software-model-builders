@@ -55,7 +55,10 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 ## Layout
 
 - `apps/test-pyramid/`, `apps/shift-left-right/` — the two builders (tests, visual baselines and
-  all).
+  all). Inside each app, the three big concerns are directory modules with a barrel, so `./model`,
+  `./render` and `./editor` are imported unchanged: `model/` (wire format, parsing, operations),
+  `render/` (geometry + SVG assembly) and `editor/` (toolbar, pointer gestures, inline editing). No
+  hand-written source file is over 500 lines.
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).
@@ -63,7 +66,7 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   `packages/builder/` — the runtime shared packages: chrome theme with site-wide keys, the woff2
   pipeline, style primitives/registry/contrast/recipes, DOM/dialog/settings/gesture utilities, the
   domain-free SVG primitives, and the `Builder<TModel>` contract. Style data, layout math and label
-  rendering stay per app.
+  rendering stay per app. Each package explains itself in its own `README.md`.
 - `scripts/template-builder/` — the `pnpm create builder` template (`.tmpl` files with
   placeholders).
 - `.changeset/` — versioning config (private packages; changelog is the record).
@@ -73,7 +76,24 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   `verify-build.mjs` (enforces the output contract).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.cjs` — the module-boundary rules behind `pnpm boundaries`.
-- `.github/workflows/ci.yml` — the full gate on Windows runners, headless.
+- `.github/workflows/ci.yml` — the full gate on Windows runners, headless (format, types, lint, dead
+  code, boundaries, build, the deployable-output contract, then every test tier).
+
+## Testing
+
+Three tiers, and a rule about which one a test belongs in: **if the assertion is pure logic, it is a
+unit test** — a browser is only used for what a browser uniquely proves (paint, pointer input, real
+storage, real blobs).
+
+- **Component tier** (`packages/*/tests`, `apps/*/tests/unit`, Vitest, `node` environment): model
+  operations, URL encode/decode, style registry and contrast maths, renderer geometry, export maths,
+  settings validation, the style state machine and the debounced URL writer. The one DOM call the
+  renderer makes (canvas text metrics) is stubbed by `apps/*/tests/unit/setup.ts`, which is what
+  keeps the layout numbers exact.
+- **GUI tier** (`apps/*/tests/e2e`, Playwright, Chromium + Firefox): interaction, painting, the
+  export dialogs and the visual baselines.
+- **Site tier** (`tests/site`): the assembled deployable site — landing page, both builders,
+  relative URLs.
 
 ## TODO(owner)
 

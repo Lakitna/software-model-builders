@@ -1,4 +1,11 @@
 import { isDarkMode } from '@repo/theme';
+import { createCanvasEvents } from './editor/canvas-events';
+import { createInlineEdit } from './editor/editing';
+import { createSelectionUi } from './editor/selection-ui';
+import type { EditorContext } from './editor/state';
+import { divider, toolButton } from './editor/toolbar-kit';
+import { createWidthField } from './editor/width-field';
+import { fillOptionsFor, fillSelectionFor } from './fill-options';
 import {
     applyShape,
     canRemoveLayer,
@@ -13,12 +20,6 @@ import {
     type ShapeName,
 } from './model';
 import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
-import { createCanvasEvents } from './editor/canvas-events';
-import { createSelectionUi } from './editor/selection-ui';
-import { divider, toolButton } from './editor/toolbar-kit';
-import { createInlineEdit } from './editor/editing';
-import { createWidthField } from './editor/width-field';
-import type { EditorContext } from './editor/state';
 import { getActiveStyle } from './style-state';
 import type { PatternName } from './styles/types';
 
@@ -46,15 +47,6 @@ export interface PyramidEditor {
     didDeleteSelected(): boolean;
     clearSelection(): void;
 }
-
-const PATTERN_LABELS: Record<PatternName, string> = {
-    none: 'Plain (no fill)',
-    diag45: 'Diagonal hatch',
-    'diag-45': 'Reverse diagonal hatch',
-    cross: 'Cross hatch',
-    dots: 'Dots',
-    horizontal: 'Horizontal lines',
-};
 
 /**
  * The WYSIWYG editor: a formatting toolbar directly above the pyramid canvas, click-to-select
@@ -275,56 +267,20 @@ export function createEditor(
             const layer = m.layers[selected];
             const style = getActiveStyle();
 
-            // Fill-mode select: styles whose layers are not plain colors (hatch patterns,
-            // candy gradients) get per-layer options; 'Custom color' reveals the picker.
+            // Fill-mode select: which fills this style offers, and which one the layer is showing —
+            // both pure functions, so the menu cannot disagree with the renderer's precedence.
             const fillSelect = document.createElement('select');
             fillSelect.className = 'tool-select';
             fillSelect.title = 'How this layer is filled';
             fillSelect.setAttribute('aria-label', 'Layer fill');
-            const fillOptions: { value: string; label: string }[] = [
-                { value: '', label: 'Style default' },
-                { value: 'color', label: 'Custom color' },
-            ];
-            if (style.fills.mode === 'pattern') {
-                const patternNames = new Set(style.fills.patterns.map((pattern) => pattern.name));
-                for (const name of patternNames) {
-                    fillOptions.push({ value: `pat:${name}`, label: PATTERN_LABELS[name] });
-                }
-            }
-            // The style's predefined gradients stay as the default cycle per layer
-            // position; instead of picking a different preset, the user authors their own
-            // stops from the currently shown gradient.
-            if ((style.fills.gradients ?? []).length > 0 || layer.gradientColors !== undefined) {
-                fillOptions.push({ value: 'grad:custom', label: 'Custom gradient' });
-            }
-            // An override travels with the layer across styles (a hatched layer stays
-            // hatched in Cartoon) — keep it visible and resettable even when the current
-            // style's own option list doesn't include it.
-            const existingPattern = layer.fillPattern;
-            if (
-                existingPattern !== undefined &&
-                fillOptions.every((option) => option.value !== `pat:${existingPattern}`)
-            ) {
-                fillOptions.push({
-                    value: `pat:${existingPattern}`,
-                    label: PATTERN_LABELS[existingPattern],
-                });
-            }
+            const fillOptions = fillOptionsFor(style, layer);
             for (const option of fillOptions) {
                 const element = document.createElement('option');
                 element.value = option.value;
                 element.textContent = option.label;
                 fillSelect.append(element);
             }
-            let selectedFill = '';
-            if (layer.colorCustom === true) {
-                selectedFill = 'color';
-            } else if (layer.fillPattern !== undefined) {
-                selectedFill = `pat:${layer.fillPattern}`;
-            } else if (layer.gradientColors !== undefined) {
-                selectedFill = 'grad:custom';
-            }
-            fillSelect.value = selectedFill;
+            fillSelect.value = fillSelectionFor(layer);
             const selectedIndex = selected;
             fillSelect.addEventListener('change', () => {
                 const value = fillSelect.value;

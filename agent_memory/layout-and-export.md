@@ -39,10 +39,10 @@ Index and rules: `model-builders.md`.
   Filename via `normalizeFilename(raw,fallback,ext)`. Keydown guard: early-return when either dialog
   open.
 - Preview strips are height-reserved at open: inline `min-height` before `showModal()`
-  (`reservePreviewHeight` + `pngPreviewHeight` / `svgPreviewHeight` in index.ts), computed from
-  `measurePngSheet`. Reason: the preview img is `hidden` until the async render lands, the strip's
-  150px placeholder then grows, and because the dialog is vertically centred every control moves — a
-  click aimed at Cancel in that window landed above the button (Playwright caught it as #png-dialog
-  never closing). The constants (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px
-  border / floor 150) mirror `.modal-preview` and its `img` rule in styles.css — change them
-  together.
+  (`reservePreviewHeight` + `pngPreviewHeight` / `svgPreviewHeight` in `export-panels.ts`; the PNG
+  scale and pixel size come from `@repo/ui`'s `png-size.ts`), computed from `measurePngSheet`.
+  Reason: the preview img is `hidden` until the async render lands, the strip's 150px placeholder
+  then grows, and because the dialog is vertically centred every control moves — a click aimed at
+  Cancel in that window landed above the button (Playwright caught it as #png-dialog never closing).
+  The constants (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px border /
+  floor 150) mirror `.modal-preview` and its `img` rule in styles.css — change them together.
