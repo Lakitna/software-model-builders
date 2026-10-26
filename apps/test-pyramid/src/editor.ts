@@ -1,33 +1,24 @@
 import { isDarkMode } from '@repo/theme';
 import {
     applyShape,
-    canAddLayer,
     canRemoveLayer,
-    clampWidth,
     cloneModel,
-    insertLayer,
-    MAX_WIDTH,
     MIN_LAYERS,
-    MIN_WIDTH,
     moveLayer,
     PRESETS,
     removeLayer,
-    reorderLayer,
     SHAPE_LABELS,
     SHAPES,
     type PyramidModel,
     type ShapeName,
 } from './model';
-import {
-    edgeGeometry,
-    effectiveLayerGradient,
-    effectiveLayerPattern,
-    layerHeightFor,
-    layerPolygonPoints,
-    layerShapePath,
-    renderPyramidSvg,
-    unitFor,
-} from './render';
+import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
+import { createCanvasEvents } from './editor/canvas-events';
+import { createSelectionUi } from './editor/selection-ui';
+import { divider, toolButton } from './editor/toolbar-kit';
+import { createInlineEdit } from './editor/editing';
+import { createWidthField } from './editor/width-field';
+import type { EditorContext } from './editor/state';
 import { getActiveStyle } from './style-state';
 import type { PatternName } from './styles/types';
 
@@ -56,8 +47,6 @@ export interface PyramidEditor {
     clearSelection(): void;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 const PATTERN_LABELS: Record<PatternName, string> = {
     none: 'Plain (no fill)',
     diag45: 'Diagonal hatch',
@@ -66,30 +55,6 @@ const PATTERN_LABELS: Record<PatternName, string> = {
     dots: 'Dots',
     horizontal: 'Horizontal lines',
 };
-
-function hitElement(event: MouseEvent): Element | null {
-    return document.elementFromPoint(event.clientX, event.clientY);
-}
-
-function dataValue(element: Element, key: string): string | undefined {
-    return (element as HTMLElement | SVGElement).dataset[key];
-}
-
-function toolButton(text: string, title: string, onClick: () => void): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'tool';
-    button.textContent = text;
-    button.title = title;
-    button.addEventListener('click', onClick);
-    return button;
-}
-
-function divider(): HTMLSpanElement {
-    const span = document.createElement('span');
-    span.className = 'divider';
-    return span;
-}
 
 /**
  * The WYSIWYG editor: a formatting toolbar directly above the pyramid canvas, click-to-select
@@ -109,460 +74,100 @@ export function createEditor(
     let activeInline: { commit: () => void } | undefined;
     let layerDrag: { from: number; insertAt: number; startY: number; started: boolean } | undefined;
 
-    // --- Canvas event delegation (attached once; canvas content is rebuilt per render) ---
-    canvasElement.addEventListener('dblclick', onCanvasDoubleClick);
-    canvasElement.addEventListener('pointerdown', onPointerDown);
-    canvasElement.addEventListener('pointerover', onCanvasPointerOver);
+    /**
+    The editor's mutable state, shared with the extracted modules. A write through `context` is a
+    write to this closure's own binding.
+    */
+    const context: EditorContext = {
+        get selected() {
+            return selected;
+        },
+        set selected(value) {
+            selected = value;
+        },
+        get svg() {
+            return svg;
+        },
+        set svg(value) {
+            svg = value;
+        },
+        get widthDrag() {
+            return widthDrag;
+        },
+        set widthDrag(value) {
+            widthDrag = value;
+        },
+        get hoveredLayer() {
+            return hoveredLayer;
+        },
+        set hoveredLayer(value) {
+            hoveredLayer = value;
+        },
+        get activeInline() {
+            return activeInline;
+        },
+        set activeInline(value) {
+            activeInline = value;
+        },
+        get layerDrag() {
+            return layerDrag;
+        },
+        set layerDrag(value) {
+            layerDrag = value;
+        },
+    };
 
+    /**
+    The live model. The editor never holds a copy — every read goes through the host.
+    */
     function model(): PyramidModel {
         return host.getModel();
     }
 
     /**
-     * Resolve the element under the cursor from coordinates. The DOM is rebuilt whenever an
-     * edit commits, so the original event target may already be detached.
-     */
-    function onCanvasDoubleClick(event: MouseEvent): void {
-        if (widthDrag !== undefined || activeInline !== undefined || layerDrag !== undefined)
-            return;
-        const target = hitElement(event);
-        const polygon = target?.closest('path[data-layer-index]');
-        if (polygon !== null && polygon !== undefined) {
-            startInlineEdit('label', Number(dataValue(polygon, 'layerIndex')));
-        }
-    }
+    Inline text editing: one input at a time, over the clicked text. See `editor/editing.ts`.
+    */
+    const inlineEdit = createInlineEdit({
+        context,
+        host,
+        model: () => model(),
+        render: () => {
+            render();
+        },
+        canvas: canvasElement,
+    });
 
     /**
-     * Track which layer the pointer is over (layer body, chip, label or legend notes row).
-     * The hover outline is drawn inside the editing-UI group, which always sits above every
-     * layer — no reordering needed, no occlusion by neighboring layers.
-     */
-    function onCanvasPointerOver(event: PointerEvent): void {
-        if (svg === undefined) return;
-        const target = event.target as Element;
-        let index: number | undefined;
-        const hit = target.closest('[data-layer-index]');
-        if (
-            hit !== null &&
-            hit.closest('.editing-ui') === null &&
-            (hit.matches('polygon, path') ||
-                hit.matches('[data-edit-field]') ||
-                hit.matches('rect[data-label-chip]'))
-        ) {
-            index = Number(dataValue(hit, 'layerIndex'));
-        }
-        if (index === hoveredLayer) return;
-        hoveredLayer = index;
-        updateHoverOutline();
-    }
-
-    function updateHoverOutline(): void {
-        if (svg === undefined) return;
-        const ui = svg.querySelector('.editing-ui');
-        if (ui === null) return;
-        const m = model();
-        let group = ui.querySelector('g.hover-ui');
-        if (
-            hoveredLayer === selected ||
-            hoveredLayer === undefined ||
-            hoveredLayer >= m.layers.length
-        ) {
-            group?.remove();
-            return;
-        }
-        if (group === null) {
-            group = document.createElementNS(SVG_NS, 'g');
-            group.setAttribute('class', 'hover-ui');
-            // Below the selection handles/tint but above all layer polygons.
-            ui.insertBefore(group, ui.firstChild);
-        }
-        group.textContent = '';
-        const points = layerPolygonPoints(m, hoveredLayer, getActiveStyle());
-        for (const cls of ['hover-inner', 'hover-outline']) {
-            const polygon = document.createElementNS(SVG_NS, 'polygon');
-            polygon.setAttribute('class', cls);
-            polygon.setAttribute('points', points);
-            group.append(polygon);
-        }
-    }
-
-    // --- Pointer down: selection, inline editing, insert, drag start ----------
-    function onPointerDown(event: PointerEvent): void {
-        const rawTarget = event.target as Element;
-
-        // 1. Width resize handle drag
-        const handle = rawTarget.closest('.width-handle');
-        if (handle !== null) {
-            event.preventDefault();
-            widthDrag = {
-                edge: Number(dataValue(handle, 'edge')),
-                side: dataValue(handle, 'side') === 'left' ? 'left' : 'right',
-            };
-            updateDragBadge();
-            // Capture on the persistent canvas so re-renders during the drag are safe.
-            canvasElement.setPointerCapture(event.pointerId);
-            canvasElement.addEventListener('pointermove', onDragMove);
-            canvasElement.addEventListener('pointerup', onDragEnd);
-            canvasElement.addEventListener('pointercancel', onDragEnd);
-            return;
-        }
-
-        // 2. Interactions inside the inline editor itself are the browser's business
-        if (rawTarget.closest('.inline-edit') !== null) {
-            return;
-        }
-
-        // 3. A pending inline edit is committed first, so this same pointer press can open
-        //    the next editor / tool in one click.
-        if (activeInline !== undefined) {
-            activeInline.commit();
-        }
-
-        const target = hitElement(event);
-        if (target === null) return;
-
-        // 4. Inline "+" handles: insert a layer at this edge and select it.
-        const layerAddHandle = target.closest('.add-layer');
-        if (layerAddHandle !== null) {
-            event.preventDefault();
-            const edge = Number(dataValue(layerAddHandle, 'addEdge'));
-            if (canAddLayer(model())) {
-                insertLayer(model(), edge);
-                selected = edge;
-                host.onCommit();
-            }
-            return;
-        }
-
-        // 4b. Model-level editable text: title (above) and descriptor (below) the pyramid.
-        const modelFieldElement = target.closest(
-            '[data-edit-field="title"], [data-edit-field="descriptor"]'
-        );
-        if (modelFieldElement !== null) {
-            startInlineEdit(dataValue(modelFieldElement, 'editField') as 'title' | 'descriptor');
-            return;
-        }
-
-        const hit = target.closest('[data-layer-index]');
-        const next = hit === null ? undefined : Number(dataValue(hit, 'layerIndex'));
-
-        // 5. Editable text: single click selects the layer and opens the inline editor.
-        const fieldElement = hit?.closest('[data-edit-field]') ?? undefined;
-        if (fieldElement !== undefined && next !== undefined) {
-            if (next !== selected) {
-                selected = next;
-                render();
-            }
-            startInlineEdit(dataValue(fieldElement, 'editField') as 'label' | 'notes', next);
-            return;
-        }
-
-        // 6. Layer body: select, and start a potential reorder drag.
-        const polygon = target.closest('path[data-layer-index]');
-        if (polygon !== null) {
-            if (next !== selected) {
-                selected = next;
-                render();
-            }
-            const from = Number(dataValue(polygon, 'layerIndex'));
-            layerDrag = { from, insertAt: from, startY: event.clientY, started: false };
-            canvasElement.setPointerCapture(event.pointerId);
-            canvasElement.addEventListener('pointermove', onLayerDragMove);
-            canvasElement.addEventListener('pointerup', onLayerDragEnd);
-            canvasElement.addEventListener('pointercancel', onLayerDragEnd);
-            return;
-        }
-
-        // 7. Empty canvas: deselect.
-        if (selected === undefined) {
-            return;
-        }
-
-        selected = undefined;
-        render();
-    }
-
-    function onLayerDragMove(event: PointerEvent): void {
-        if (layerDrag === undefined || svg === undefined) return;
-        if (!layerDrag.started) {
-            if (Math.abs(event.clientY - layerDrag.startY) < 6) return;
-            layerDrag.started = true;
-            // Dim the dragged layer in place: a pointermove never rebuilds the SVG.
-            svg.querySelectorAll(
-                `path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`
-            ).forEach((shape) => {
-                shape.setAttribute('opacity', '0.45');
-            });
-        }
-        const ctm = svg.getScreenCTM();
-        if (ctm === null) return;
-        const point = svg.createSVGPoint();
-        point.x = event.clientX;
-        point.y = event.clientY;
-        const svgY = point.matrixTransform(ctm.inverse()).y;
-        const m = model();
-        const style = getActiveStyle();
-        const layerHeight = layerHeightFor(m, style);
-        // Rows start below the title band (see edgeGeometry), not at the raw padding.
-        const bandsTop = edgeGeometry(m, 0, style).y;
-        const band = Math.floor((svgY - bandsTop) / layerHeight);
-        let insertAt: number;
-        if (band < 0) {
-            insertAt = 0;
-        } else if (band >= m.layers.length) {
-            insertAt = m.layers.length;
-        } else {
-            const within = svgY - (bandsTop + band * layerHeight);
-            insertAt = within < layerHeight / 2 ? band : band + 1;
-        }
-        layerDrag.insertAt = insertAt;
-        updateDropIndicator();
-    }
-
-    function onLayerDragEnd(): void {
-        canvasElement.removeEventListener('pointermove', onLayerDragMove);
-        canvasElement.removeEventListener('pointerup', onLayerDragEnd);
-        canvasElement.removeEventListener('pointercancel', onLayerDragEnd);
-        if (layerDrag === undefined) return;
-        const drag = layerDrag;
-        layerDrag = undefined;
-        if (!drag.started) {
-            return; // plain press without movement; selection was handled on pointerdown
-        }
-        const m = model();
-        const to = drag.insertAt > drag.from ? drag.insertAt - 1 : drag.insertAt;
-        if (drag.from >= 0 && drag.from < m.layers.length && drag.from !== to) {
-            reorderLayer(m, drag.from, to);
-            selected = to;
-        }
-        host.onCommit();
-    }
-
-    function onDragMove(event: PointerEvent): void {
-        if (widthDrag === undefined || svg === undefined) return;
-        const ctm = svg.getScreenCTM();
-        if (ctm === null) return;
-        const point = svg.createSVGPoint();
-        point.x = event.clientX;
-        point.y = event.clientY;
-        const svgPoint = point.matrixTransform(ctm.inverse());
-        const style = getActiveStyle();
-        const { centerX } = edgeGeometry(model(), widthDrag.edge, style);
-        // Signed distance per dragged side: past the horizontal middle the width sticks at 0,
-        // mirroring the 100 cap at the other end.
-        const distance = widthDrag.side === 'right' ? svgPoint.x - centerX : centerX - svgPoint.x;
-        const width = clampWidth((distance * 2) / unitFor(model(), style));
-        if (width === model().widths[widthDrag.edge]) return;
-        model().widths[widthDrag.edge] = width;
-        updateGeometryLive();
-        host.onLive();
-    }
-
-    function onDragEnd(): void {
-        if (widthDrag === undefined) return;
-        widthDrag = undefined;
-        canvasElement.removeEventListener('pointermove', onDragMove);
-        canvasElement.removeEventListener('pointerup', onDragEnd);
-        canvasElement.removeEventListener('pointercancel', onDragEnd);
-        host.onCommit();
-    }
+    Canvas events and the drags. See `editor/canvas-events.ts`.
+    */
+    const canvasEvents = createCanvasEvents({
+        context,
+        host,
+        inlineEdit,
+        canvas: canvasElement,
+        toolbar: toolbarElement,
+        model: () => model(),
+        render: () => {
+            render();
+        },
+        renderSelectionUi: () => {
+            selectionUi.render();
+        },
+    });
+    canvasEvents.attach();
 
     /**
-     * Update geometry attributes in place (polygons, outline, handles, toolbar numbers)
-     * without rebuilding the toolbar DOM — keeps focused inputs alive.
-     */
-    function updateGeometryLive(): void {
-        if (svg === undefined) return;
-        const m = model();
-        const style = getActiveStyle();
-        for (const index of m.layers.keys()) {
-            // Both the fill path and the overlay stroke path share the same geometry.
-            const d = layerShapePath(m, index, style);
-            svg.querySelectorAll(`path[data-layer-index="${CSS.escape(String(index))}"]`).forEach(
-                (shape) => {
-                    shape.setAttribute('d', d);
-                }
-            );
-        }
-        if (selected !== undefined && selected < m.layers.length) {
-            const outline = svg.querySelector('.selection-outline');
-            if (outline !== null) {
-                outline.setAttribute('points', layerPolygonPoints(m, selected, style));
-            }
-            const inner = svg.querySelector('.selection-inner');
-            if (inner !== null) {
-                inner.setAttribute('points', layerPolygonPoints(m, selected, style));
-            }
-        }
-        updateHoverOutline();
-        svg.querySelectorAll('.width-handle').forEach((handle) => {
-            const element = handle as SVGCircleElement;
-            const edge = Number(element.dataset.edge);
-            const geometry = edgeGeometry(m, edge, style);
-            element.setAttribute(
-                'cx',
-                String(element.dataset.side === 'left' ? geometry.leftX : geometry.rightX)
-            );
-            element.setAttribute('cy', String(geometry.y));
-        });
-        toolbarElement
-            .querySelectorAll<HTMLInputElement>('input[data-width-edge]')
-            .forEach((input) => {
-                const edge = Number(input.dataset.widthEdge);
-                if (document.activeElement !== input) {
-                    input.value = String(m.widths[edge] ?? 0);
-                }
-            });
-        updateDragBadge();
-    }
-
-    /**
-     * Create or move the live width badge in place — a drag pointermove must not rebuild the SVG.
-     * `renderSelectionUi` draws the same badge for full renders.
-     */
-    function updateDragBadge(): void {
-        if (svg === undefined) return;
-        const existing = svg.querySelector<SVGTextElement>('.drag-badge');
-        if (widthDrag === undefined) {
-            existing?.remove();
-            return;
-        }
-        const m = model();
-        const style = getActiveStyle();
-        const geometry = edgeGeometry(m, widthDrag.edge, style);
-        let badge = existing;
-        if (badge === null) {
-            badge = document.createElementNS(SVG_NS, 'text');
-            badge.setAttribute('text-anchor', 'middle');
-            badge.setAttribute('class', 'drag-badge');
-            (svg.querySelector('.editing-ui') ?? svg).append(badge);
-        }
-        badge.setAttribute('x', String(geometry.rightX));
-        badge.setAttribute('y', String(geometry.y - 12));
-        badge.textContent = String(m.widths[widthDrag.edge] ?? 0);
-    }
-
-    /**
-     * Create or move the reorder drop line in place. `renderSelectionUi` calls this too, so a full
-     * render and a pointermove cannot disagree about where the line goes.
-     */
-    function updateDropIndicator(): void {
-        if (svg === undefined) return;
-        const existing = svg.querySelector<SVGLineElement>('.drop-indicator');
-        if (layerDrag?.started !== true) {
-            existing?.remove();
-            return;
-        }
-        const m = model();
-        const style = getActiveStyle();
-        const indicatorY =
-            edgeGeometry(m, 0, style).y + layerDrag.insertAt * layerHeightFor(m, style);
-        let indicator = existing;
-        if (indicator === null) {
-            const pyramidWidth = edgeGeometry(m, 0, style).centerX * 2;
-            indicator = document.createElementNS(SVG_NS, 'line');
-            indicator.setAttribute('class', 'drop-indicator');
-            indicator.setAttribute('x1', '8');
-            indicator.setAttribute('x2', String(pyramidWidth - 8));
-            (svg.querySelector('.editing-ui') ?? svg).append(indicator);
-        }
-        indicator.setAttribute('y1', String(indicatorY));
-        indicator.setAttribute('y2', String(indicatorY));
-    }
-
-    // --- Inline text editing (WYSIWYG: edit where you see) ------------------
-    function startInlineEdit(
-        field: 'label' | 'notes' | 'title' | 'descriptor',
-        index?: number
-    ): void {
-        if (svg === undefined || activeInline !== undefined) return;
-        const m = model();
-        if (index !== undefined && m.layers.at(index) === undefined) return;
-        const target = svg.querySelector(
-            index === undefined
-                ? `[data-edit-field="${field}"]`
-                : `[data-edit-field="${field}"][data-layer-index="${String(index)}"]`
-        );
-        if (target === null) return;
-
-        const targetRect = target.getBoundingClientRect();
-        const canvasRect = canvasElement.getBoundingClientRect();
-        // Where the value lives: on the model (title/descriptor) or on a layer (label/notes).
-        const store: { get(): string; set(value: string): void } =
-            index === undefined
-                ? {
-                      get: () => m[field as 'title' | 'descriptor'] ?? '',
-                      set: (value: string) => {
-                          m[field as 'title' | 'descriptor'] = value;
-                      },
-                  }
-                : {
-                      get: () => m.layers[index][field as 'label' | 'notes'],
-                      set: (value: string) => {
-                          m.layers[index][field as 'label' | 'notes'] = value;
-                      },
-                  };
-        const current = store.get();
-        const isMultiline = field === 'notes' || field === 'descriptor';
-
-        const input = document.createElement(isMultiline ? 'textarea' : 'input');
-        input.className = 'inline-edit';
-        input.value = current;
-        const width = Math.max(isMultiline ? 240 : 160, targetRect.width + 60);
-        input.style.width = `${String(width)}px`;
-        // Center the editor on the target text (CSS translate(-50%,-50%) completes the centering).
-        input.style.left = `${String(targetRect.left + targetRect.width / 2 - canvasRect.left + canvasElement.scrollLeft)}px`;
-        input.style.top = `${String(targetRect.top + targetRect.height / 2 - canvasRect.top + canvasElement.scrollTop)}px`;
-        if (isMultiline) {
-            (input as HTMLTextAreaElement).rows = Math.max(
-                2,
-                Math.min(8, current.split('\n').length + 1)
-            );
-        }
-
-        let isDone = false;
-        const finish = (isCommit: boolean): void => {
-            if (isDone) return;
-            isDone = true;
-            activeInline = undefined;
-            const value = input.value;
-            input.remove();
-            if (isCommit) {
-                store.set(value);
-                host.onCommit();
-            } else {
-                render();
-            }
-        };
-        activeInline = {
-            commit: () => {
-                finish(true);
-            },
-        };
-
-        input.addEventListener('blur', () => {
-            finish(true);
-        });
-        input.addEventListener('keydown', (event: Event) => {
-            const keyboardEvent = event as KeyboardEvent;
-            keyboardEvent.stopPropagation();
-            if (keyboardEvent.key === 'Escape') {
-                keyboardEvent.preventDefault();
-                finish(false);
-            } else if (keyboardEvent.key === 'Enter' && (!isMultiline || !keyboardEvent.shiftKey)) {
-                keyboardEvent.preventDefault();
-                finish(true);
-            }
-        });
-
-        canvasElement.append(input);
-        // Defer focus: the mousedown default action (moving focus away) must not immediately
-        // blur the just-opened editor. Caret at end — clicking to edit should not select all.
-        globalThis.setTimeout(() => {
-            input.focus();
-            input.setSelectionRange(input.value.length, input.value.length);
-        }, 0);
-    }
+    The selection outline, width handles and insert buttons. See `editor/selection-ui.ts`.
+    */
+    const selectionUi = createSelectionUi({
+        context,
+        host,
+        canvas: canvasElement,
+        model: () => model(),
+        style: () => getActiveStyle(),
+        isDark: () => isDarkMode(),
+        canvasEvents,
+    });
 
     // --- Toolbar -------------------------------------------------------------
     function renderToolbar(): void {
@@ -834,34 +439,7 @@ export function createEditor(
                 fillControls.push(colorInput);
             }
 
-            const widthField = (edgeIndex: number, labelText: string): HTMLSpanElement => {
-                const wrap = document.createElement('span');
-                wrap.className = 'width-field';
-                const label = document.createElement('label');
-                label.textContent = labelText;
-                const number = document.createElement('input');
-                // Explicit association: the label is a sibling of the input, so clicking it
-                // must be told which control it names.
-                number.id = `width-edge-${String(edgeIndex)}`;
-                label.htmlFor = number.id;
-                number.type = 'number';
-                number.min = String(MIN_WIDTH);
-                number.max = String(MAX_WIDTH);
-                number.value = String(m.widths[edgeIndex] ?? 0);
-                number.dataset.widthEdge = String(edgeIndex);
-                number.title = `Width of ${labelText.toLowerCase()} edge of the selected layer (0–${String(MAX_WIDTH)})`;
-                number.addEventListener('input', () => {
-                    m.widths[edgeIndex] = clampWidth(Number(number.value));
-                    updateGeometryLive();
-                    host.onLive();
-                });
-                number.addEventListener('change', () => {
-                    number.value = String(m.widths[edgeIndex]);
-                    host.onCommit();
-                });
-                wrap.append(label, number);
-                return wrap;
-            };
+            const widthField = createWidthField(m, { canvasEvents, host });
 
             toolbarElement.append(
                 fillSelect,
@@ -870,109 +448,6 @@ export function createEditor(
                 widthField(selected + 1, 'Bottom')
             );
         }
-    }
-
-    // --- Selection outline, handles, insert buttons --------------------------
-    function renderSelectionUi(): void {
-        if (svg === undefined) return;
-        const m = model();
-        const style = getActiveStyle();
-        if (selected !== undefined && selected >= m.layers.length) selected = undefined;
-        const group = document.createElementNS(SVG_NS, 'g');
-        group.setAttribute('class', 'editing-ui');
-
-        if (selected !== undefined) {
-            const tint = document.createElementNS(SVG_NS, 'polygon');
-            tint.setAttribute('class', 'selection-tint');
-            tint.setAttribute('points', layerPolygonPoints(m, selected, style));
-            tint.setAttribute('opacity', '0.12');
-            tint.setAttribute('pointer-events', 'none');
-            group.append(tint);
-
-            const inner = document.createElementNS(SVG_NS, 'polygon');
-            inner.setAttribute('class', 'selection-inner');
-            inner.setAttribute('points', layerPolygonPoints(m, selected, style));
-            inner.setAttribute('fill', 'none');
-            inner.setAttribute('pointer-events', 'none');
-            group.append(inner);
-
-            const outline = document.createElementNS(SVG_NS, 'polygon');
-            outline.setAttribute('class', 'selection-outline');
-            outline.setAttribute('points', layerPolygonPoints(m, selected, style));
-            outline.setAttribute('fill', 'none');
-            outline.setAttribute('pointer-events', 'none');
-            group.append(outline);
-        }
-
-        // Inline "+" insert handles: only on the selected layer's top and bottom edges,
-        // centered horizontally — keeps the pyramid clean when nothing is selected.
-        if (selected !== undefined && canAddLayer(m)) {
-            for (const edge of [selected, selected + 1]) {
-                const geometry = edgeGeometry(m, edge, style);
-                const insertButton = document.createElementNS(SVG_NS, 'g');
-                insertButton.setAttribute('class', 'add-layer');
-                insertButton.dataset.addEdge = String(edge);
-                const insertTitle = document.createElementNS(SVG_NS, 'title');
-                insertTitle.textContent =
-                    edge === selected ? 'Add a layer above' : 'Add a layer below';
-                insertButton.append(insertTitle);
-                const insertCircle = document.createElementNS(SVG_NS, 'circle');
-                insertCircle.setAttribute('cx', String(geometry.centerX));
-                insertCircle.setAttribute('cy', String(geometry.y));
-                insertCircle.setAttribute('r', '10');
-                insertButton.append(insertCircle);
-                const plus = document.createElementNS(SVG_NS, 'text');
-                plus.setAttribute('x', String(geometry.centerX));
-                plus.setAttribute('y', String(geometry.y - 1.5));
-                plus.setAttribute('text-anchor', 'middle');
-                plus.setAttribute('dominant-baseline', 'central');
-                plus.setAttribute('class', 'add-layer-plus');
-                plus.textContent = '+';
-                insertButton.append(plus);
-                group.append(insertButton);
-            }
-        }
-
-        if (selected !== undefined) {
-            for (const edge of [selected, selected + 1]) {
-                const geometry = edgeGeometry(m, edge, style);
-                for (const side of ['left', 'right'] as const) {
-                    const handle = document.createElementNS(SVG_NS, 'circle');
-                    handle.setAttribute('class', 'width-handle');
-                    handle.dataset.edge = String(edge);
-                    handle.dataset.side = side;
-                    handle.setAttribute(
-                        'cx',
-                        String(side === 'left' ? geometry.leftX : geometry.rightX)
-                    );
-                    handle.setAttribute('cy', String(geometry.y));
-                    handle.setAttribute('r', '7');
-                    const handleTitle = document.createElementNS(SVG_NS, 'title');
-                    handleTitle.textContent = 'Drag to resize this edge';
-                    handle.append(handleTitle);
-                    group.append(handle);
-                }
-                if (widthDrag?.edge !== edge) continue;
-                const badge = document.createElementNS(SVG_NS, 'text');
-                badge.setAttribute('x', String(edgeGeometry(m, edge, style).rightX));
-                badge.setAttribute('y', String(edgeGeometry(m, edge, style).y - 12));
-                badge.setAttribute('text-anchor', 'middle');
-                badge.setAttribute('class', 'drag-badge');
-                badge.textContent = String(m.widths[edge]);
-                group.append(badge);
-            }
-        }
-
-        svg.append(group);
-        // Full renders and drag pointermoves share one code path for the drop line.
-        updateDropIndicator();
-        // Layer labels always paint above everything, including the editing-UI overlays.
-        for (const element of svg.querySelectorAll(
-            'rect[data-label-chip], [data-edit-field="label"]'
-        )) {
-            svg.append(element);
-        }
-        updateHoverOutline();
     }
 
     function render(): void {
@@ -989,7 +464,7 @@ export function createEditor(
             style: getActiveStyle(),
         });
         canvasElement.append(svg);
-        renderSelectionUi();
+        selectionUi.render();
         if (layerDrag?.started) {
             svg.querySelectorAll(
                 `path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`
