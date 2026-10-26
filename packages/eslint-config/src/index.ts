@@ -181,6 +181,42 @@ export function strictConfig(options: StrictConfigOptions) {
                     window: 'readonly',
                 },
             },
+        },
+
+        // Extra strictness on top of the published presets: rules with teeth that no preset ships.
+        // The presets' `all` variants were measured rather than assumed — 9 207 findings, nearly all
+        // of it cosmetic or hostile to this domain (`one-var` merging declarations, `id-length`
+        // rejecting `x`/`y` in geometry code, `sort-keys` reordering style objects that are ordered by
+        // CSS meaning, `prefer-readonly-parameter-types` rewriting every signature), so `all` is
+        // deliberately NOT used. Unicorn stays on its published recommended set.
+        {
+            files: ['**/*.{js,mjs,ts}'],
+            rules: {
+                // The complexity guard: no function above 20 branches, no nesting deeper than 4, no
+                // more than 4 positional parameters. All three are green today, so the first
+                // violation is always new code.
+                complexity: ['error', 20],
+                'consistent-return': 'error',
+                'max-depth': ['error', 4],
+                'max-params': ['error', 4],
+                'no-implicit-coercion': 'error',
+                'object-shorthand': 'error',
+                'prefer-named-capture-group': 'error',
+                'prefer-template': 'error',
+                'require-unicode-regexp': 'error',
+            },
+        },
+        {
+            files: ['**/*.ts'],
+            rules: {
+                '@typescript-eslint/consistent-return': 'error',
+                '@typescript-eslint/no-import-type-side-effects': 'error',
+                '@typescript-eslint/promise-function-async': 'error',
+                '@typescript-eslint/strict-boolean-expressions': 'error',
+                '@typescript-eslint/strict-void-return': 'error',
+                // The type-aware rule above supersedes the core one for TypeScript.
+                'consistent-return': 'off',
+            },
         }
     );
 }
