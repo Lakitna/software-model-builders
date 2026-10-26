@@ -1,0 +1,154 @@
+/**
+Layout: every coordinate the renderer paints at, in one place.
+
+`computeLayout` measures text (so it needs the style's real fonts), places the plot rect, the phase
+bands, the event callout band and the legend rows, and returns a `GraphGeom`. Nothing here paints.
+*/
+
+import { wrapToWidth as wrapText, type Pt } from '@repo/svg';
+import { phasePositions, type GraphEvent, type GraphModel } from '../model';
+import { fontSpec } from './text';
+import {
+    calloutAnchor,
+    type EventCallout,
+    type GraphGeom,
+    type LegendRow,
+    type RenderOptions,
+} from './types';
+import { getActiveStyle } from '../style-state';
+
+export function computeLayout(model: GraphModel, options: RenderOptions): GraphGeom {
+    const style = options.style ?? getActiveStyle();
+    const palette = options.isDark ? style.canvas.dark : style.canvas.light;
+    const L = style.layout;
+    const R = style.typography.roles;
+
+    const hasTitle = (model.title ?? '').trim() !== '';
+    // The editing canvas always reserves the title band so the layout does not jump while the
+    // title is being typed; exports collapse it when empty.
+    const titleBand = hasTitle || options.isEditing ? L.titleSpace + L.titleGap : 0;
+
+    const plotX0 = L.margin.left;
+    const plotWidth = L.plotWidth;
+    const plotX1 = plotX0 + plotWidth;
+
+    // Event callout band above the plot: the tallest callout (label line + wrapped note lines)
+    // sets its height and pushes the plot down. Empty when there are no events; in edit mode a
+    // band with at least one event reserves a single line so the plot does not jump when a note is
+    // first typed. Notes are wrapped once here and reused by the renderer.
+    const eventNoteFont = fontSpec(style, 'eventNote');
+    const eventLabelLineH = R.eventLabel.size + 6;
+    const eventCallouts: EventCallout[] = model.events.map((event: GraphEvent) => {
+        // Use the raw horizontal map, NOT `toPx` — `toPx` is declared further down (it closes over
+        // `baselineY`, which the band height below has not fixed yet), so calling it there is a TDZ
+        // error. Horizontally toPx(x,0).x is just plotX0 + (x/100)*plotWidth.
+        const gateX = plotX0 + (event.x / 100) * plotWidth;
+        const { anchor, textX } = calloutAnchor(gateX, plotX0, plotX1, L.eventCalloutMaxWidth);
+        return {
+            x: event.x,
+            anchor,
+            textX,
+            label: event.label,
+            noteLines: wrapText(event.note, L.eventCalloutMaxWidth, eventNoteFont),
+        };
+    });
+    let eventBand = 0;
+    if (model.events.length > 0) {
+        const tallest = Math.max(
+            ...eventCallouts.map(
+                (callout) => eventLabelLineH + callout.noteLines.length * R.eventNote.lineHeight
+            )
+        );
+        const reserved = options.isEditing ? Math.max(tallest, eventLabelLineH) : tallest;
+        eventBand = L.eventLabelGap + reserved + L.eventBandPad;
+    }
+
+    const plotY0 = L.margin.top + titleBand + eventBand;
+    const plotHeight = L.plotHeight;
+    const plotY1 = plotY0 + plotHeight;
+    const baselineY = plotY1;
+
+    const toPx = (x: number, y: number): Pt => ({
+        x: plotX0 + (x / 100) * plotWidth,
+        y: baselineY - (y / 100) * plotHeight,
+    });
+    const fromPx = (px: number, py: number): Pt => ({
+        x: ((px - plotX0) / plotWidth) * 100,
+        y: ((baselineY - py) / plotHeight) * 100,
+    });
+
+    const phaseXs = phasePositions(model.phases.length).map((position) => toPx(position, 0).x);
+    const phaseLabelY = plotY1 + L.phaseLabelGap;
+
+    // Event geometry: gate x per event, plus the label/note baselines inside the band above the
+    // plot. The leader tick runs from the callout block's bottom down toward the plot top.
+    const eventXs = model.events.map((event) => toPx(event.x, 0).x);
+    const eventLabelY = L.margin.top + titleBand + L.eventLabelGap;
+    const eventNoteTop = eventLabelY + 6;
+
+    // Legend block below the phase labels. Rows are laid out in DISPLAY order (front-most curve
+    // first), matching how renderGraphSvg paints them; consumers index this array by display slot.
+    // Exports can drop the whole block (includeLegend false); the editor always keeps it.
+    const legendX = plotX0;
+    const legendWidth = plotWidth - (L.legendSwatch + L.legendSwatchGap) - L.legendRemoveZone;
+    const noteFont = fontSpec(style, 'legendNote');
+    const labelLineH = R.legendLabel.size + 6;
+    const noteLineH = R.legendNote.lineHeight;
+    const phaseBottom = phaseLabelY + (R.phaseLabel.size + 6);
+    const isIncludeLegend = options.shouldIncludeLegend ?? true;
+    const legendTop = isIncludeLegend ? phaseBottom + L.legendGap : phaseBottom;
+
+    let cursor = legendTop;
+    const legendRows: LegendRow[] = isIncludeLegend
+        ? model.curves
+              .keys()
+              .toArray()
+              .toReversed()
+              .map((curveIndex) => {
+                  const curve = model.curves[curveIndex];
+                  const noteLines = wrapText(curve.notes, legendWidth, noteFont);
+                  const height = labelLineH + noteLines.length * noteLineH + L.legendRowGap;
+                  const row: LegendRow = { top: cursor, height, label: curve.label, noteLines };
+                  cursor += height;
+                  return row;
+              })
+        : [];
+
+    const legendBottom = legendRows.length > 0 ? cursor : legendTop;
+    // In the editor the legend reserves one extra row for the "+ Add curve" affordance.
+    const legendRowH = labelLineH + noteLineH + 8;
+    const contentBottom = options.isEditing ? legendBottom + legendRowH : legendBottom;
+    const width = L.margin.left + plotWidth + L.margin.right;
+    // The frame hugs the artwork; exports reserve a small strip below its bottom border for the
+    // attribution notice.
+    const frameBottom = contentBottom + L.margin.bottom;
+    const height = options.shouldDrawAttribution ? frameBottom + 18 : frameBottom;
+
+    return {
+        width,
+        height,
+        frameBottom,
+        plotX0,
+        plotY0,
+        plotX1,
+        plotY1,
+        plotWidth,
+        plotHeight,
+        baselineY,
+        phaseXs,
+        phaseLabelY,
+        eventXs,
+        eventCallouts,
+        eventLabelY,
+        eventNoteTop,
+        legendX,
+        legendWidth,
+        legendRows,
+        legendBottom,
+        style,
+        palette,
+        isDark: options.isDark,
+        toPx,
+        fromPx,
+    };
+}
