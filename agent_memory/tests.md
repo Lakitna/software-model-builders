@@ -52,14 +52,16 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   write never happened", which is what made the GUI tier intermittently red on a full gate run.
 - **Storage keys are site-wide:** `model-builders:theme`, `model-builders:style`,
   `model-builders:png-export`, `model-builders:svg-export`.
-- **Site suite** (`tests/site/`, port 8090) guards the seams: landing links, subpaths, nav
-  round-trips, a cold share link (a fresh boot writes no `#p=`), `#s=` on cold load, 404, subpath
-  asset loading, and cross-builder preference persistence. A style in the **URL** deliberately does
-  not overwrite the stored preference — only a menu choice persists.
+- **Site suite** (`tests/site/`, port 8090) guards the seams: landing links, subpaths, each
+  builder's single back link to the landing page, a cold share link (a fresh boot writes no `#p=`),
+  `#s=` on cold load, 404, subpath asset loading, and cross-builder preference persistence. A style
+  in the **URL** deliberately does not overwrite the stored preference — only a menu choice
+  persists.
 - **Visual baselines** live in `tests/e2e/__screenshots__/<project>/`. The pyramid captures its
-  intrinsic-size `<svg>`; the graph captures the fluid `#graph-container`, so the graph spec hides
-  `.app-nav` before each shot to keep the crop independent of chrome height. Never reseed to make a
-  red test green — only for an intentional visual change, in its own commit.
+  intrinsic-size `<svg>`; the graph captures the fluid `#graph-container`, whose height is whatever
+  the chrome above it leaves, so any header change moves that crop (the old nav-bar workaround is
+  gone — the nav was removed and the baselines match again). Never reseed to make a red test green —
+  only for an intentional visual change, in its own commit.
 - All seven styles run through the functional specs (parameterised). Not covered by design:
   load/performance, coverage thresholds. `typography.roles[].family` is a _quoted_ CSS token while
   `typography.fonts` holds bare names — unquote before comparing.

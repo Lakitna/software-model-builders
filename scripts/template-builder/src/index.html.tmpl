@@ -8,11 +8,27 @@
         <link rel="stylesheet" href="styles.css" />
     </head>
     <body>
-        <nav class="app-nav" aria-label="Model builders">
-            <a href="../">All builders</a>
-        </nav>
         <header class="app-header">
-            <h1 class="app-title">__APP_TITLE__ Builder</h1>
+            <div class="app-heading">
+                <a
+                    class="app-back"
+                    href="../"
+                    aria-label="Back to all builders"
+                    title="Back to all builders"
+                >
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                        <path
+                            d="M13 8H3m4.5-4.5L3 8l4.5 4.5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </a>
+                <h1 class="app-title">__APP_TITLE__ Builder</h1>
+            </div>
             <div class="controls">
                 <!--
                     These ids are the shell's DOM contract (`createBuilderApp`); it looks them up

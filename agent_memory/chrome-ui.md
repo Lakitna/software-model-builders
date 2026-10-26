@@ -2,6 +2,10 @@
 
 Index and rules: `model-builders.md`.
 
+- Header chrome is one row: `.app-heading` = `.app-back` (icon-only link to `../`, `aria-label` +
+  `title` "Back to all builders", 32px hit box) then the `h1.app-title`; `.controls` sits opposite.
+  The old cross-builder `<nav class="app-nav">` was removed — do not bring it back: it pushed the
+  fluid graph canvas down and cost the site suite a "switch to sibling" case.
 - `styleState.applyChromeVars` writes CSS vars (--font-ui etc.) on :root and
   `documentElement.dataset.style = style.id` (enables style-keyed chrome CSS); re-apply on theme
   toggle. Style selector dropdown beside theme button (#btn-style / #style-menu, .style-wrap).

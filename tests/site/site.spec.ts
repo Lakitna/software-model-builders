@@ -36,18 +36,16 @@ test.describe('landing page', () => {
         }
     });
 
-    test('each builder links back to the landing page and its sibling', async ({ page }) => {
+    test('each builder has one way back to the landing page', async ({ page }) => {
         for (const builder of BUILDERS) {
             await page.goto(`/${builder.path}/`);
             await expect(page.locator(builder.canvas)).toBeVisible();
-            await expect(page.getByRole('navigation', { name: 'Model builders' })).toBeVisible();
-            await page.getByRole('link', { name: 'All builders' }).click();
+            // One back arrow beside the builder's name replaced the cross-builder nav bar.
+            await expect(page.getByRole('navigation', { name: 'Model builders' })).toHaveCount(0);
+            const back = page.getByRole('link', { name: 'Back to all builders' });
+            await expect(back).toHaveAttribute('title', 'Back to all builders');
+            await back.click();
             await expect(page).toHaveURL(/\/$/);
-
-            await page.goto(`/${builder.path}/`);
-            const sibling = builder.path === 'test-pyramid' ? 'shift-left-right' : 'test-pyramid';
-            await page.getByRole('link', { name: /^Switch to / }).click();
-            await expect(page).toHaveURL(new RegExp(`/${sibling}/$`));
         }
     });
 });
