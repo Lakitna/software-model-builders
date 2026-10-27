@@ -265,9 +265,6 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@repo/fonts':
-        specifier: workspace:*
-        version: link:../../packages/fonts
       '@repo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
@@ -542,6 +539,9 @@ importers:
       '@repo/styles':
         specifier: workspace:*
         version: link:../styles
+      '@repo/svg':
+        specifier: workspace:*
+        version: link:../svg
       '@repo/theme':
         specifier: workspace:*
         version: link:../theme

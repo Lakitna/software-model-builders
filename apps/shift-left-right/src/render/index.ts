@@ -565,13 +565,6 @@ function appendCurveLabels(sheet: Sheet): void {
     }
     svg.append(labelsGroup);
 }
-
-/**
-Serialize the SVG element into a standalone document string, optionally embedding font CSS.
-*/
-// Serialization is shared (`@repo/svg`); re-exported so `./render` stays the one import site
-// for everything the export module needs from the renderer.
-export { serializeSvg } from '@repo/svg';
 // The public surface, re-exported so consumers keep importing './render' unchanged.
 export { curveAreaPath, curveLinePath, pointPx, segmentMidpoint } from './curves';
 export { effectiveCurveSwatchColor } from './fills';

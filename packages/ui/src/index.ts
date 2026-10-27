@@ -77,6 +77,23 @@ export type { GestureOptions, GestureState } from './gesture';
 export { rasterizeSheet, triggerDownload } from './export';
 export type { PngSheet, RasterizeOptions } from './export';
 
+export { createSheetExporter } from './sheet-export';
+export type {
+    ExportFormat,
+    RenderedSheet,
+    SheetExporter,
+    SheetExporterOptions,
+    SheetRenderRequest,
+} from './sheet-export';
+
+export { createSheetExportPanels, PNG_SETTINGS_KEY, SVG_SETTINGS_KEY } from './sheet-export-panels';
+export type {
+    PngPanelSettings,
+    SheetExportPanels,
+    SheetExportPanelsOptions,
+    SheetExportSettings,
+} from './sheet-export-panels';
+
 export { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from './png-size';
 export type { PixelSize } from './png-size';
 

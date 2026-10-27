@@ -28,7 +28,6 @@
     "@repo/build-config": "workspace:*",
     "@repo/builder": "workspace:*",
     "@repo/eslint-config": "workspace:*",
-    "@repo/fonts": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/svg": "workspace:*",
     "@repo/theme": "workspace:*",

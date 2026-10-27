@@ -2,7 +2,7 @@
   "name": "@repo/ui",
   "version": "0.0.0",
   "private": true,
-  "description": "Chrome/behavior utilities: DOM helpers, controls, history, settings, gestures, export plumbing and dialogs.",
+  "description": "Chrome/behavior utilities: DOM helpers, controls, history, settings, gestures, export plumbing (sheet exports, dialogs) and storage.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -21,6 +21,7 @@
     "@repo/eslint-config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/styles": "workspace:*",
+    "@repo/svg": "workspace:*",
     "@repo/theme": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",

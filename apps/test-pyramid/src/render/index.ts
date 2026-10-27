@@ -615,7 +615,6 @@ function appendAttribution(sheet: PyramidSheet, svg: SVGSVGElement): void {
 }
 
 // The public surface, re-exported so consumers keep importing './render' unchanged.
-export { serializeSvg } from '@repo/svg';
 export { effectiveLayerFill, effectiveLayerGradient, effectiveLayerPattern } from './fills';
 export {
     edgeGeometry,
