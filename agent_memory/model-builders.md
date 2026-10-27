@@ -5,6 +5,9 @@ WYSIWYG model builders (test pyramid, shift-left-right graph) shipped as one sta
 pnpm workspace; every builder is three files plus its `fonts/` folder, and shared code is bundled at
 build time.
 
+Open refactoring work is planned in `PLAN.md` at the repo root: batched items R1–R14, each with its
+own gate. It is the backlog, not a rule — the rules below still win.
+
 ## Working rule: commits belong to the owner
 
 **Never run `git commit` (or any commit-producing command).** When a change is complete and

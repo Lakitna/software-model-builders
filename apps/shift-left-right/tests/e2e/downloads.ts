@@ -26,9 +26,11 @@ Record the synthetic `<a download>` clicks the app makes, so a test can read bac
 
 The suite deliberately does not wait for Playwright's `download` event: Firefox drops it often enough
 to red a full run, and the app is provably not at fault — the anchor click is dispatched inside the
-live user gesture and the object URL stays alive for a minute (see `ISSUES.md`). What the app owes
-the browser is a filename and a blob, and that is what the tests assert. The click still runs for
-real; only the *notification* is replaced by direct observation.
+live user gesture and the object URL stays alive for a minute. What the app owes the browser is a
+filename and a blob, and that is what the tests assert. The click still runs for real; only the
+*notification* is replaced by direct observation. The revoke delay is measured, not guessed:
+`triggerDownload` in `@repo/ui` carries the numbers, and shortening it silently cancelled Firefox
+downloads.
 
 Install before the first navigation: an init script only applies to documents created after it, so
 the wrapper has to be in place before `gotoApp`. The page is reused, which makes later calls no-ops.

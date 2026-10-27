@@ -53,7 +53,7 @@ export function createLiveUpdates(dependencies: LiveUpdateDependencies): LiveUpd
         if (group === null) {
             return undefined;
         }
-        // Query by class, not by child order: live repaints must not break if render.ts ever
+        // Query by class, not by child order: live repaints must not break if the renderer ever
         // adds or reorders a path inside the curve group.
         const fill = group.querySelector<SVGPathElement>('.curve-fill');
         const line = group.querySelector<SVGPathElement>('.curve-line');

@@ -22,20 +22,21 @@ Index and rules: `model-builders.md`. Site-wide.
   never configures an individual rule (no option objects, no hand-picked rule lists); the only
   per-rule entries are plain `'off'` switches, each with a one-line reason. Current exceptions: the
   core defaults that fight this domain (`no-magic-numbers`, `sort-keys`, `one-var`, `id-length`,
-  `func-style`, `no-undefined`, `capitalized-comments`, `no-ternary`, the `max-*` ceilings,
-  `no-await-in-loop`, `no-bitwise`, `no-plusplus`, `no-continue`, `no-inline-comments`, `no-void`,
-  `no-use-before-define`, `no-duplicate-imports`, `consistent-return`, `init-declarations`,
-  `no-underscore-dangle`, `sort-imports`, `complexity`, `max-params`), the tseslint equivalents plus
-  `prefer-readonly-parameter-types`, `naming-convention`, `method-signature-style`,
+  `func-style`, `no-undefined`, `capitalized-comments`, `no-ternary`, the `max-statements` /
+  `max-lines-per-function` / `max-lines` ceilings, `no-await-in-loop`, `no-bitwise`, `no-plusplus`,
+  `no-continue`, `no-inline-comments`, `no-void`, `no-use-before-define`, `no-duplicate-imports`,
+  `consistent-return`, `init-declarations`, `no-underscore-dangle`, `sort-imports`, and core
+  `max-params` — the typed `@typescript-eslint/max-params` owns that limit instead), the tseslint
+  equivalents plus `prefer-readonly-parameter-types`, `naming-convention`, `method-signature-style`,
   `member-ordering`, the `explicit-*` family, and `no-console` for `scripts/**` + `src/index.ts`.
-  Climbing from `recommended` to `all` was 9 034 findings (48 rules); `complexity`/`max-params`
-  still carry tracked debt (ISSUE-1 in `ISSUES.md`; delete those `'off'` entries when the splits
-  land). `@typescript-eslint/no-unsafe-type-assertion` is **on** — the parsers narrow `unknown`
-  through exported guards (`isRecord`, `isHexColor`, `isPatternName`, `isHexColorList`) instead of
-  asserting; only two inline exemptions remain (the DOM placeholder in `packages/builder/tests`, and
-  the native `prototype.click` read in the graph download spy, where the rewritten version changed
-  Playwright's init-script behaviour), each with its reason. Keep the IDE and CLI on the same
-  TypeScript version; if the Problems panel disagrees with the CLI, run
+  Climbing from `recommended` to `all` was 9 034 findings (48 rules), all fixed for real:
+  `complexity` (20) and typed `max-params` (5) are **on** with zero findings, so no exception is
+  left carrying tracked debt. `@typescript-eslint/no-unsafe-type-assertion` is **on** — the parsers
+  narrow `unknown` through exported guards (`isRecord`, `isHexColor`, `isPatternName`,
+  `isHexColorList`) instead of asserting; only two inline exemptions remain (the DOM placeholder in
+  `packages/builder/tests`, and the native `prototype.click` read in the graph download spy, where
+  the rewritten version changed Playwright's init-script behaviour), each with its reason. Keep the
+  IDE and CLI on the same TypeScript version; if the Problems panel disagrees with the CLI, run
   `ESLint: Restart ESLint Server`.
 - **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps). **`pnpm serve:web`** serves
   one app's `dist/web` on 8080 through `scripts/serve.mjs`; **`pnpm serve`** serves the assembled

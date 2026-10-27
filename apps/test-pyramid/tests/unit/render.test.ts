@@ -1,9 +1,9 @@
 /**
  * Component tests for geometry and fill resolution (REQ-05, REQ-07, REQ-10).
  *
- * `render.ts` grabs a canvas 2D context at module load; `tests/unit/setup.ts` makes that
- * resolve to `null`, which the module already handles by falling back to `length * 8`.
- * That is why every number below is exact rather than font-dependent.
+ * Text measurement (`@repo/svg`'s `text.ts`) creates a canvas 2D context on the first call;
+ * `tests/unit/setup.ts` makes that resolve to `null`, which the module already handles by falling
+ * back to `length * 8`. That is why every number below is exact rather than font-dependent.
  */
 import { describe, expect, it } from 'vitest';
 

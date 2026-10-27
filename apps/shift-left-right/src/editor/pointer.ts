@@ -402,7 +402,7 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
     /**
      * Click-vs-drag on a phase label: releasing without dragging opens the inline text editor;
      * dragging follows the pointer and, on release, reorders the phase to the nearest tick. The
-     * ✕ revealed on hover (see render.ts) is the single way to remove a phase.
+     * ✕ revealed on hover (see `src/render/`) is the single way to remove a phase.
      */
     function startPhaseInteraction(index: number, element: SVGElement, event: PointerEvent): void {
         if (context.svg === undefined || context.geom === undefined) {
@@ -461,7 +461,7 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
      * Click-vs-drag on an event label: releasing without dragging opens the inline text editor;
      * dragging moves the event along the timeline (snapping to the nearest phase BOUNDARY while
      * Shift is held or "Snap to phases" is on) and commits on release. The ✕ revealed on hover
-     * (see render.ts) is the single way to remove an event.
+     * (see `src/render/`) is the single way to remove an event.
      */
     function startEventInteraction(index: number, element: SVGElement, event: PointerEvent): void {
         const target = itemAt(dependencies.model().events, index);

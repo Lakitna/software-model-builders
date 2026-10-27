@@ -66,7 +66,8 @@ export function layerPolygonPoints(
 }
 
 // --- Hand-drawn jitter -------------------------------------------------------
-// The seed hash is app-local (see `./hash`), deliberately not shared with the graph builder.
+// Seeded by `hashNumbers` from `@repo/svg`: one FNV-1a stream shared with the graph builder, salted
+// per style so each visual language wobbles differently but deterministically.
 
 interface SideFrame {
     pts: Pt[];

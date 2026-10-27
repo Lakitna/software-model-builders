@@ -249,8 +249,9 @@ export function strictConfig(options: StrictConfigOptions) {
                 // TypeScript hoists, and helpers are declared below their entry point by design.
                 '@typescript-eslint/no-use-before-define': 'off',
                 // The default of 3 is too low for a renderer: it flagged 26 functions, ~15 of them
-                // distinct-typed context arguments the rule cannot reason about. 5 flags only the
-                // genuinely wide ones (see ISSUES.md ISSUE-1).
+                // distinct-typed context arguments the rule cannot reason about. Measured across
+                // this repo: limit 4 flagged 10, limit 5 flagged 3 — all genuinely wide, all since
+                // split into option objects, so the limit earns its place at 5.
                 '@typescript-eslint/max-params': ['error', { max: 5 }],
                 // Conflicts with `unicorn/no-useless-undefined` and duplicates a TypeScript check.
                 '@typescript-eslint/consistent-return': 'off',

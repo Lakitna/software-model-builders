@@ -1,10 +1,10 @@
 /**
  * Runs before every component spec.
  *
- * `src/render.ts` grabs a 2D canvas context at module scope to measure text, which the
- * `node` test environment cannot provide. Its `textWidth()` already handles a `null`
- * context by returning `text.length * 8`, so installing exactly that keeps the geometry
- * tests deterministic — no DOM implementation, no real font metrics, no snapshots of
+ * Text measurement lives in `@repo/svg` (`text.ts`), which creates a canvas 2D context on the first
+ * `textWidth()` call — something the `node` test environment cannot provide. `textWidth()` already
+ * handles a `null` context by returning `text.length * 8`, so installing exactly that keeps the
+ * geometry tests deterministic — no DOM implementation, no real font metrics, no snapshots of
  * browser-specific pixel widths.
  */
 interface CanvasStub {
@@ -20,7 +20,7 @@ if (typeof document === 'undefined') {
                 );
             }
             // The real DOM returns null when a canvas has no 2D context; mirror it exactly.
-            // eslint-disable-next-line unicorn/no-null -- render.ts branches on a null context
+            // eslint-disable-next-line unicorn/no-null -- textWidth() branches on a null context
             return { getContext: () => null };
         },
     };
