@@ -28,13 +28,14 @@ Index and rules: `model-builders.md`. Site-wide.
   `no-underscore-dangle`, `sort-imports`, `complexity`, `max-params`), the tseslint equivalents plus
   `prefer-readonly-parameter-types`, `naming-convention`, `method-signature-style`,
   `member-ordering`, the `explicit-*` family, and `no-console` for `scripts/**` + `src/index.ts`.
-  Climbing from `recommended` to `all` was 9 034 findings (48 rules); `complexity`/`max-params` still
-  carry tracked debt (ISSUE-1 in `ISSUES.md`; delete those `'off'` entries when the splits land).
-  `@typescript-eslint/no-unsafe-type-assertion` is **on** — the parsers narrow `unknown` through
-  exported guards (`isRecord`, `isHexColor`, `isPatternName`, `isHexColorList`) instead of asserting;
-  only two inline exemptions remain (the DOM placeholder in `packages/builder/tests`, and the native
-  `prototype.click` read in the graph download spy, where the rewritten version changed Playwright's
-  init-script behaviour), each with its reason. Keep the IDE and CLI on the same TypeScript version; if the Problems panel disagrees with the CLI, run
+  Climbing from `recommended` to `all` was 9 034 findings (48 rules); `complexity`/`max-params`
+  still carry tracked debt (ISSUE-1 in `ISSUES.md`; delete those `'off'` entries when the splits
+  land). `@typescript-eslint/no-unsafe-type-assertion` is **on** — the parsers narrow `unknown`
+  through exported guards (`isRecord`, `isHexColor`, `isPatternName`, `isHexColorList`) instead of
+  asserting; only two inline exemptions remain (the DOM placeholder in `packages/builder/tests`, and
+  the native `prototype.click` read in the graph download spy, where the rewritten version changed
+  Playwright's init-script behaviour), each with its reason. Keep the IDE and CLI on the same
+  TypeScript version; if the Problems panel disagrees with the CLI, run
   `ESLint: Restart ESLint Server`.
 - **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps). **`pnpm serve:web`** serves
   one app's `dist/web` on 8080 through `scripts/serve.mjs`; **`pnpm serve`** serves the assembled

@@ -6,16 +6,16 @@ Consumers import `./model` and see one surface; the implementation is split by c
  */
 
 export {
+    clampWidth,
+    isPatternName,
     MAX_LAYERS,
     MAX_WIDTH,
     MIN_LAYERS,
     MIN_WIDTH,
     MODEL_VERSION,
     PALETTE,
-    clampWidth,
 } from './types';
 export type { GeneratorLayer, PyramidModel } from './types';
-export { isPatternName } from './types';
 
 export { PRESETS } from './presets';
 
@@ -29,7 +29,7 @@ export {
     reorderLayer,
 } from './layers';
 
-export { SHAPES, SHAPE_LABELS, applyShape } from './shapes';
+export { applyShape, SHAPE_LABELS, SHAPES } from './shapes';
 export type { ShapeName } from './shapes';
 
 export { parseModel } from './parse';

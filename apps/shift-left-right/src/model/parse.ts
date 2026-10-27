@@ -6,6 +6,7 @@ field out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
+import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
     COLOR_PATTERN,
     DEFAULT_OPACITY,
@@ -20,7 +21,6 @@ import {
     clampCoord,
     clampOpacity,
 } from './types';
-import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 
 /**
 Narrow `unknown` to a plain object: arrays and `null` are not records.

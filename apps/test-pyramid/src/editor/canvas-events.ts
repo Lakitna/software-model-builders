@@ -8,6 +8,9 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
+import { SVG_NS } from '@repo/svg';
+import type { EditorHost } from '../editor';
+import type { PyramidModel } from '../model';
 import { canAddLayer, clampWidth, insertLayer, reorderLayer } from '../model';
 import {
     edgeGeometry,
@@ -16,13 +19,18 @@ import {
     layerShapePath,
     unitFor,
 } from '../render';
-import { SVG_NS } from '@repo/svg';
 import { getActiveStyle } from '../style-state';
-import type { PyramidModel } from '../model';
-import type { EditorHost } from '../editor';
 import type { InlineEdit } from './editing';
 import type { EditorContext } from './state';
 import { dataValue, hitElement } from './utility';
+
+/**
+The `data-layer-index` of the element or its nearest ancestor, when it has one.
+*/
+function layerIndexOf(target: Element): number | undefined {
+    const element = target.closest('[data-layer-index]');
+    return element === null ? undefined : Number(dataValue(element, 'layerIndex'));
+}
 
 export interface CanvasEventDependencies {
     readonly context: EditorContext;
@@ -140,106 +148,134 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     // --- Pointer down: selection, inline editing, insert, drag start ----------
     function onPointerDown(event: PointerEvent): void {
         const rawTarget = event.target instanceof Element ? event.target : undefined;
-        if (rawTarget === undefined) {
+        if (rawTarget === undefined || didConsumePointerDown(event, rawTarget)) {
             return;
         }
+        clearSelection();
+    }
 
-        // 1. Width resize handle drag
-        const handle = rawTarget.closest('.width-handle');
-        if (handle !== null) {
-            event.preventDefault();
-            context.widthDrag = {
-                edge: Number(dataValue(handle, 'edge')),
-                side: dataValue(handle, 'side') === 'left' ? 'left' : 'right',
-            };
-            updateDragBadge();
-            // Capture on the persistent canvas so re-renders during the drag are safe.
-            dependencies.canvas.setPointerCapture(event.pointerId);
-            dependencies.canvas.addEventListener('pointermove', onDragMove);
-            dependencies.canvas.addEventListener('pointerup', onDragEnd);
-            dependencies.canvas.addEventListener('pointercancel', onDragEnd);
-            return;
+    /**
+    Every specific press target, in priority order. Returns true when one of them consumed the
+    press, so the caller knows not to fall through to "empty canvas".
+    */
+    function didConsumePointerDown(event: PointerEvent, rawTarget: Element): boolean {
+        // 1. Width resize handle drag, or 2. a click inside the inline editor itself (the browser's
+        // business, not ours).
+        if (didStartWidthDrag(event, rawTarget) || rawTarget.closest('.inline-edit') !== null) {
+            return true;
         }
-
-        // 2. Interactions inside the inline editor itself are the browser's business
-        if (rawTarget.closest('.inline-edit') !== null) {
-            return;
-        }
-
-        // 3. A pending inline edit is committed first, so this same pointer press can open
-        //    the next editor / tool in one click.
-        if (context.activeInline !== undefined) {
-            context.activeInline.commit();
-        }
+        // 3. A pending inline edit is committed first, so this same pointer press can open the next
+        // editor / tool in one click.
+        context.activeInline?.commit();
 
         const target = hitElement(event);
         if (target === null) {
-            return;
+            return true;
         }
-
-        // 4. Inline "+" handles: insert a layer at this edge and select it.
-        const layerAddHandle = target.closest('.add-layer');
-        if (layerAddHandle !== null) {
-            event.preventDefault();
-            const edge = Number(dataValue(layerAddHandle, 'addEdge'));
-            if (canAddLayer(dependencies.model())) {
-                insertLayer(dependencies.model(), edge);
-                context.selected = edge;
-                dependencies.host.onCommit();
-            }
-            return;
-        }
-
-        // 4b. Model-level editable text: title (above) and descriptor (below) the pyramid.
-        const modelFieldElement = target.closest(
-            '[data-edit-field="title"], [data-edit-field="descriptor"]'
+        const index = layerIndexOf(target);
+        // 4. Inline "+" handles, 4b. model-level editable text, 5. layer text, 6. layer body.
+        return (
+            didInsertLayerAt(event, target) ||
+            didOpenModelFieldEditor(target) ||
+            didOpenLayerFieldEditor(index, target) ||
+            didStartLayerDrag(event, target, index)
         );
-        if (modelFieldElement !== null) {
-            const field = dataValue(modelFieldElement, 'editField');
-            if (field === 'title' || field === 'descriptor') {
-                dependencies.inlineEdit.start(field);
-            }
-            return;
+    }
+
+    function didStartWidthDrag(event: PointerEvent, rawTarget: Element): boolean {
+        const handle = rawTarget.closest('.width-handle');
+        if (handle === null) {
+            return false;
         }
+        event.preventDefault();
+        context.widthDrag = {
+            edge: Number(dataValue(handle, 'edge')),
+            side: dataValue(handle, 'side') === 'left' ? 'left' : 'right',
+        };
+        updateDragBadge();
+        // Capture on the persistent canvas so re-renders during the drag are safe.
+        dependencies.canvas.setPointerCapture(event.pointerId);
+        dependencies.canvas.addEventListener('pointermove', onDragMove);
+        dependencies.canvas.addEventListener('pointerup', onDragEnd);
+        dependencies.canvas.addEventListener('pointercancel', onDragEnd);
+        return true;
+    }
 
-        const hit = target.closest('[data-layer-index]');
-        const next = hit === null ? undefined : Number(dataValue(hit, 'layerIndex'));
-
-        // 5. Editable text: single click selects the layer and opens the inline editor.
-        const fieldElement = hit?.closest('[data-edit-field]') ?? undefined;
-        if (fieldElement !== undefined && next !== undefined) {
-            if (next !== context.selected) {
-                context.selected = next;
-                dependencies.render();
-            }
-            const field = dataValue(fieldElement, 'editField');
-            if (field === 'label' || field === 'notes') {
-                dependencies.inlineEdit.start(field, next);
-            }
-            return;
+    function didInsertLayerAt(event: PointerEvent, target: Element): boolean {
+        const handle = target.closest('.add-layer');
+        if (handle === null) {
+            return false;
         }
+        event.preventDefault();
+        const edge = Number(dataValue(handle, 'addEdge'));
+        if (canAddLayer(dependencies.model())) {
+            insertLayer(dependencies.model(), edge);
+            context.selected = edge;
+            dependencies.host.onCommit();
+        }
+        return true;
+    }
 
-        // 6. Layer body: select, and start a potential reorder drag.
+    function didOpenModelFieldEditor(target: Element): boolean {
+        const element = target.closest('[data-edit-field="title"], [data-edit-field="descriptor"]');
+        const field = element === null ? undefined : dataValue(element, 'editField');
+        if (field !== 'title' && field !== 'descriptor') {
+            return false;
+        }
+        dependencies.inlineEdit.start(field);
+        return true;
+    }
+
+    function didOpenLayerFieldEditor(index: number | undefined, target: Element): boolean {
+        const element = target.closest('[data-layer-index]');
+        const fieldElement = element?.closest('[data-edit-field]') ?? undefined;
+        const field = fieldElement === undefined ? undefined : dataValue(fieldElement, 'editField');
+        const isLayerField = field === 'label' || field === 'notes';
+        if (index === undefined || !isLayerField) {
+            return false;
+        }
+        selectLayer(index);
+        dependencies.inlineEdit.start(field, index);
+        return true;
+    }
+
+    function didStartLayerDrag(
+        event: PointerEvent,
+        target: Element,
+        index: number | undefined
+    ): boolean {
         const polygon = target.closest('path[data-layer-index]');
-        if (polygon !== null) {
-            if (next !== context.selected) {
-                context.selected = next;
-                dependencies.render();
-            }
-            const from = Number(dataValue(polygon, 'layerIndex'));
-            context.layerDrag = { from, insertAt: from, startY: event.clientY, started: false };
-            dependencies.canvas.setPointerCapture(event.pointerId);
-            dependencies.canvas.addEventListener('pointermove', onLayerDragMove);
-            dependencies.canvas.addEventListener('pointerup', onLayerDragEnd);
-            dependencies.canvas.addEventListener('pointercancel', onLayerDragEnd);
+        const from = polygon === null ? undefined : Number(dataValue(polygon, 'layerIndex'));
+        if (from === undefined) {
+            return false;
+        }
+        if (index !== undefined) {
+            selectLayer(index);
+        }
+        context.layerDrag = { from, insertAt: from, startY: event.clientY, started: false };
+        dependencies.canvas.setPointerCapture(event.pointerId);
+        dependencies.canvas.addEventListener('pointermove', onLayerDragMove);
+        dependencies.canvas.addEventListener('pointerup', onLayerDragEnd);
+        dependencies.canvas.addEventListener('pointercancel', onLayerDragEnd);
+        return true;
+    }
+
+    /**
+    Select a layer and re-render, unless it is already the selection.
+    */
+    function selectLayer(index: number): void {
+        if (index === context.selected) {
             return;
         }
+        context.selected = index;
+        dependencies.render();
+    }
 
-        // 7. Empty canvas: deselect.
+    // 7. Empty canvas: deselect.
+    function clearSelection(): void {
         if (context.selected === undefined) {
             return;
         }
-
         context.selected = undefined;
         dependencies.render();
     }

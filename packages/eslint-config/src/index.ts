@@ -213,10 +213,7 @@ export function strictConfig(options: StrictConfigOptions) {
                 'init-declarations': 'off',
                 // A `_` prefix marks an intentionally unused parameter — the established convention.
                 'no-underscore-dangle': 'off',
-                // Four functions exceed the default of 20; splitting them is a rendering refactor
-                // with its own review — see ISSUES.md ISSUE-1.
-                complexity: 'off',
-                // The default of 3 is below what a drawing API needs (x, y, palette, options); the
+                // The default of 3 is below what this drawing API needs (x, y, palette, options); the
                 // options-object refactor is tracked in ISSUES.md ISSUE-1.
                 'max-params': 'off',
             },

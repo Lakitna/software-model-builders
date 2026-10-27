@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { MODEL_VERSION, cloneModel } from '../../src/model';
 import { PRESETS } from '../../src/presets';
 import { decodeModel, encodeModel } from '../../src/url-state';
-import { makeCurve, makeModel, firstRecord, isRecord } from './fixtures';
+import { firstRecord, isRecord, makeCurve, makeModel } from './fixtures';
 
 function inflateWire(encoded: string): Record<string, unknown> {
     const json = inflateRawSync(Buffer.from(encoded, 'base64url')).toString('utf8');

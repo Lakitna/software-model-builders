@@ -8,8 +8,8 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
-import type { PyramidModel } from '../model';
 import type { EditorHost } from '../editor';
+import type { PyramidModel } from '../model';
 import type { EditorContext } from './state';
 
 type InlineField = 'label' | 'notes' | 'title' | 'descriptor';

@@ -12,11 +12,11 @@ import {
     type PyramidModel,
     SHAPES,
     SHAPE_LABELS,
-    isPatternName,
     type ShapeName,
     applyShape,
     canRemoveLayer,
     cloneModel,
+    isPatternName,
     moveLayer,
     removeLayer,
 } from './model';
