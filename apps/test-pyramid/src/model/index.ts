@@ -15,6 +15,7 @@ export {
     clampWidth,
 } from './types';
 export type { GeneratorLayer, PyramidModel } from './types';
+export { isPatternName } from './types';
 
 export { PRESETS } from './presets';
 

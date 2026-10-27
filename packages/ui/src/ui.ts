@@ -3,6 +3,21 @@
  * utilities. `mustFind` keeps the pyramid's `CSS.escape` variant — strictly more defensive.
  */
 
+interface ButtonOptions {
+    label: string;
+    title?: string;
+    onClick?: () => void;
+}
+
+function isButtonOptions(value: unknown): value is ButtonOptions {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'label' in value &&
+        typeof value.label === 'string'
+    );
+}
+
 export function makeElement(tag: 'div', className?: string): HTMLDivElement;
 export function makeElement(tag: 'label', className?: string): HTMLLabelElement;
 export function makeElement(tag: 'span', className?: string): HTMLSpanElement;
@@ -14,7 +29,10 @@ export function makeElement(
 export function makeElement(tag: string, argument?: unknown, text?: string): HTMLElement {
     const element = document.createElement(tag);
     if (tag === 'button' && argument !== undefined) {
-        const options = argument as { label: string; title?: string; onClick?: () => void };
+        if (!isButtonOptions(argument)) {
+            throw new TypeError('makeElement("button") expects a { label } object');
+        }
+        const options = argument;
         element.textContent = options.label;
         if (options.title !== undefined) {
             element.title = options.title;

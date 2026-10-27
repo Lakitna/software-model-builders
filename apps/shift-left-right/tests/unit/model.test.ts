@@ -52,7 +52,7 @@ import {
     phaseBoundaries,
     phasePositions,
 } from '../../src/model';
-import { makeCurve, makeEvent, makeModel, makePhase, makeRawModel } from './fixtures';
+import { firstRecord, makeCurve, makeEvent, makeModel, makePhase, makeRawModel } from './fixtures';
 
 describe('REQ-01 model contract: clampCoord', () => {
     it('rounds to the nearest integer', () => {
@@ -181,11 +181,11 @@ describe('REQ-01 model contract: parseModel is strict', () => {
 
     it('enforces the curve point count bounds', () => {
         const tooFew = makeRawModel();
-        (tooFew.curves as Record<string, unknown>[])[0].points = [{ x: 0, y: 0 }];
+        firstRecord(tooFew, 'curves').points = [{ x: 0, y: 0 }];
         expect(parseModel(tooFew)).toBeUndefined();
 
         const tooMany = makeRawModel();
-        (tooMany.curves as Record<string, unknown>[])[0].points = Array.from(
+        firstRecord(tooMany, 'curves').points = Array.from(
             { length: MAX_POINTS + 1 },
             (_, index) => ({ x: index, y: 0 })
         );
@@ -194,23 +194,23 @@ describe('REQ-01 model contract: parseModel is strict', () => {
 
     it('rejects a curve color that is not #rrggbb and lower-cases a valid one', () => {
         const bad = makeRawModel();
-        (bad.curves as Record<string, unknown>[])[0].color = 'red';
+        firstRecord(bad, 'curves').color = 'red';
         expect(parseModel(bad)).toBeUndefined();
 
         const upper = makeRawModel();
-        (upper.curves as Record<string, unknown>[])[0].color = '#ABC123';
+        firstRecord(upper, 'curves').color = '#ABC123';
         expect(parseModel(upper)?.curves[0].color).toBe('#abc123');
     });
 
     it('rejects a present-but-non-boolean colorCustom', () => {
         const raw = makeRawModel();
-        (raw.curves as Record<string, unknown>[])[0].colorCustom = 'yes';
+        firstRecord(raw, 'curves').colorCustom = 'yes';
         expect(parseModel(raw)).toBeUndefined();
     });
 
     it('clamps coordinates and re-sorts points by ascending x', () => {
         const raw = makeRawModel();
-        (raw.curves as Record<string, unknown>[])[0].points = [
+        firstRecord(raw, 'curves').points = [
             { x: 90, y: 140 },
             { x: -5, y: -20 },
         ];
@@ -237,7 +237,7 @@ describe('REQ-01 model contract: parseModel is strict', () => {
     // DEFAULT_OPACITY instead of rejecting the payload.
     it('rejects a present-but-non-numeric opacity', () => {
         const raw = makeRawModel();
-        (raw.curves as Record<string, unknown>[])[0].opacity = '0.5';
+        firstRecord(raw, 'curves').opacity = '0.5';
         expect(parseModel(raw)).toBeUndefined();
     });
 });

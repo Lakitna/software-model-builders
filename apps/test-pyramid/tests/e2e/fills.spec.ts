@@ -19,10 +19,12 @@ async function setColor(page: Page, value: string): Promise<void> {
         .locator('#editor-toolbar input[type="color"]')
         .first()
         .evaluate((element, color) => {
-            const input = element as HTMLInputElement;
-            input.value = color;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+            if (!(element instanceof HTMLInputElement)) {
+                throw new TypeError('the toolbar colour control is not an input');
+            }
+            element.value = color;
+            element.dispatchEvent(new Event('input', { bubbles: true }));
+            element.dispatchEvent(new Event('change', { bubbles: true }));
         }, value);
 }
 

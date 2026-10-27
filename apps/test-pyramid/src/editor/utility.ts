@@ -16,5 +16,7 @@ export function hitElement(event: MouseEvent): Element | null {
 The `data-*` value on an element, or undefined when the attribute is absent.
 */
 export function dataValue(element: Element, key: string): string | undefined {
-    return (element as HTMLElement | SVGElement).dataset[key];
+    return element instanceof HTMLElement || element instanceof SVGElement
+        ? element.dataset[key]
+        : undefined;
 }

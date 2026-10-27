@@ -114,7 +114,12 @@ export async function spyOnRevokedBlobs(page: Page): Promise<() => Promise<strin
     }
 
     return async () =>
-        page.evaluate(() => (globalThis as unknown as { __revokedBlobs: string[] }).__revokedBlobs);
+        page.evaluate(() => {
+            const blobs: unknown = Reflect.get(globalThis, '__revokedBlobs');
+            return Array.isArray(blobs)
+                ? blobs.filter((url): url is string => typeof url === 'string')
+                : [];
+        });
 }
 
 /**
@@ -144,9 +149,12 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
     }
 
     return async () =>
-        page.evaluate(
-            () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
-        );
+        page.evaluate(() => {
+            const writes: unknown = Reflect.get(globalThis, '__clipboardWrites');
+            return Array.isArray(writes)
+                ? writes.filter((text): text is string => typeof text === 'string')
+                : [];
+        });
 }
 
 /**

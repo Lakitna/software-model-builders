@@ -87,9 +87,12 @@ const clipboardSpies = new WeakSet<Page>();
 
 export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<string[]>> {
     const read = async () =>
-        page.evaluate(
-            () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
-        );
+        page.evaluate(() => {
+            const writes: unknown = Reflect.get(globalThis, '__clipboardWrites');
+            return Array.isArray(writes)
+                ? writes.filter((text): text is string => typeof text === 'string')
+                : [];
+        });
     if (clipboardSpies.has(page)) {
         return read;
     }

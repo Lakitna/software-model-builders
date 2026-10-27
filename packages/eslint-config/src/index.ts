@@ -141,9 +141,15 @@ export function strictConfig(options: StrictConfigOptions) {
                 globals: {
                     CSS: 'readonly',
                     document: 'readonly',
+                    Element: 'readonly',
                     getComputedStyle: 'readonly',
+                    HTMLInputElement: 'readonly',
+                    HTMLTextAreaElement: 'readonly',
+                    HTMLElement: 'readonly',
+                    KeyboardEvent: 'readonly',
                     localStorage: 'readonly',
                     navigator: 'readonly',
+                    SVGSVGElement: 'readonly',
                     window: 'readonly',
                 },
             },
@@ -257,9 +263,6 @@ export function strictConfig(options: StrictConfigOptions) {
                 // signatures and drifts from them.
                 '@typescript-eslint/explicit-function-return-type': 'off',
                 '@typescript-eslint/explicit-module-boundary-types': 'off',
-                // `parse.ts` narrows `unknown` through explicit shape checks, then asserts; replacing
-                // those with type guards is real work — ISSUES.md ISSUE-2.
-                '@typescript-eslint/no-unsafe-type-assertion': 'off',
             },
         }
     );

@@ -5,8 +5,8 @@ A phase is a labelled band; its position is derived from the count, so the posit
 functions of the model rather than stored coordinates.
 */
 
-import { MAX_PHASES, MIN_PHASES, clampCoord } from './types';
 import type { GraphModel } from './types';
+import { MAX_PHASES, MIN_PHASES, clampCoord } from './types';
 
 // --- Phase positions ---------------------------------------------------------
 

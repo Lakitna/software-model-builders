@@ -12,6 +12,7 @@ import {
     type PyramidModel,
     SHAPES,
     SHAPE_LABELS,
+    isPatternName,
     type ShapeName,
     applyShape,
     canRemoveLayer,
@@ -21,7 +22,13 @@ import {
 } from './model';
 import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
-import type { PatternName } from './styles/types';
+
+/**
+Narrow a `<select>` value to a shape name: the select is built from the same table.
+*/
+function isShapeName(value: string): value is ShapeName {
+    return Object.hasOwn(SHAPE_LABELS, value);
+}
 
 export interface EditorHost {
     getModel(): PyramidModel;
@@ -227,7 +234,9 @@ export function createEditor(
             if (value === '') {
                 return;
             }
-            applyShape(m, value as ShapeName);
+            if (isShapeName(value)) {
+                applyShape(m, value);
+            }
             shapeSelect.value = '';
             host.onCommit();
         });
@@ -297,7 +306,10 @@ export function createEditor(
                 } else if (value === 'color') {
                     layer.colorCustom = true;
                 } else if (value.startsWith('pat:')) {
-                    layer.fillPattern = value.slice(4) as PatternName;
+                    const pattern = value.slice(4);
+                    if (isPatternName(pattern)) {
+                        layer.fillPattern = pattern;
+                    }
                     delete layer.colorCustom;
                 } else if (value === 'grad:custom') {
                     // Seed the custom gradient with the stops the layer currently shows,

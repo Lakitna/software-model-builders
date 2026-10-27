@@ -7,6 +7,22 @@ separate wire form here.
 
 import type { PatternName } from '../styles/types';
 
+const PATTERN_NAMES: ReadonlySet<string> = new Set([
+    'none',
+    'diag45',
+    'diag-45',
+    'cross',
+    'dots',
+    'horizontal',
+]);
+
+/**
+Narrow an untrusted value to a hatch-pattern name (they travel in the URL as data).
+*/
+export function isPatternName(value: unknown): value is PatternName {
+    return typeof value === 'string' && PATTERN_NAMES.has(value);
+}
+
 export interface GeneratorLayer {
     label: string;
     notes: string;

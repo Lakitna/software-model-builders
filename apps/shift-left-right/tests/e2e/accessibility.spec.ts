@@ -15,8 +15,9 @@ Identifies the focused element in a way that reads well in an assertion failure.
 */
 async function focusedLabel(page: Page): Promise<string> {
     return page.evaluate(() => {
-        const element = document.activeElement as HTMLElement | null;
-        return element === null
+        const active = document.activeElement;
+        const element = active instanceof HTMLElement ? active : undefined;
+        return element === undefined
             ? ''
             : element.id ||
                   (element.getAttribute('aria-label') ?? '') ||
@@ -62,10 +63,11 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
         for (let step = 0; step < 10; step += 1) {
             await page.keyboard.press('Tab');
             const result = await page.evaluate(() => {
-                const element = document.activeElement as HTMLElement | null;
+                const active = document.activeElement;
+                const element = active instanceof HTMLElement ? active : undefined;
                 // The body is not a control — focus lands there when the browser moves focus out of
                 // the page, and it carries no indicator by design.
-                if (element === null || element.tagName === 'BODY') {
+                if (element === undefined || element.tagName === 'BODY') {
                     return;
                 }
                 const style = getComputedStyle(element);

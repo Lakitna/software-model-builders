@@ -14,9 +14,17 @@ interface Numbered {
 The value 9999 stands in for a corrupt snapshot: parse rejects it. (Deliberately outside the
 0..104 range the cap test pushes.)
 */
+function isNumbered(value: unknown): value is Numbered {
+    return (
+        typeof value === 'object' && value !== null && 'v' in value && typeof value.v === 'number'
+    );
+}
+
 function parse(raw: unknown): Numbered | undefined {
-    const candidate = raw as Numbered;
-    return candidate.v === 9999 ? undefined : candidate;
+    if (!isNumbered(raw)) {
+        return undefined;
+    }
+    return raw.v === 9999 ? undefined : raw;
 }
 
 describe('SnapshotHistory', () => {

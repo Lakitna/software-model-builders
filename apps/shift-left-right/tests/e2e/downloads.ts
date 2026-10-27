@@ -46,6 +46,9 @@ export async function captureDownloads(page: Page): Promise<void> {
         // The descriptor read keeps this a plain value: taking `prototype.click` directly would be an
         // unbound method, and the replacement has to call the real one or every export stops working.
         const descriptor = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
+        // The assertion only names the receiver type of the native method; the function itself is
+        // already correct, and replacing this read changed how Playwright's init script behaved.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         const originalClick = descriptor?.value as (this: HTMLAnchorElement) => void;
 
         HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement): void {
@@ -59,11 +62,19 @@ export async function captureDownloads(page: Page): Promise<void> {
 }
 
 async function capturedAnchors(page: Page): Promise<CapturedAnchor[]> {
-    return page.evaluate(
-        () =>
-            (globalThis as unknown as { __capturedDownloads?: CapturedAnchor[] })
-                .__capturedDownloads ?? []
-    );
+    return page.evaluate(() => {
+        const captured: unknown = Reflect.get(globalThis, '__capturedDownloads');
+        const entries: readonly unknown[] = Array.isArray(captured) ? captured : [];
+        return entries.filter(
+            (entry): entry is CapturedAnchor =>
+                typeof entry === 'object' &&
+                entry !== null &&
+                'name' in entry &&
+                typeof entry.name === 'string' &&
+                'href' in entry &&
+                typeof entry.href === 'string'
+        );
+    });
 }
 
 /**

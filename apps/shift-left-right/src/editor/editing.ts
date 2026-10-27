@@ -146,9 +146,7 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
     ): void {
         const canvasRect = options.canvas.getBoundingClientRect();
         const elementRect = element.getBoundingClientRect();
-        const input = document.createElement(
-            isMultiline ? 'textarea' : 'input'
-        ) as HTMLTextAreaElement;
+        const input = document.createElement(isMultiline ? 'textarea' : 'input');
         input.className = `inline-editor${isMultiline ? ' multiline' : ''}`;
         input.value = value;
         input.style.position = 'absolute';
@@ -186,7 +184,11 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
         };
         active = { commit };
         input.addEventListener('blur', commit);
-        input.addEventListener('keydown', (keyEvent: KeyboardEvent) => {
+        input.addEventListener('keydown', (event) => {
+            if (!(event instanceof KeyboardEvent)) {
+                return;
+            }
+            const keyEvent = event;
             keyEvent.stopPropagation();
             if (keyEvent.key === 'Escape') {
                 keyEvent.preventDefault();

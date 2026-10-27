@@ -71,8 +71,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
 
     function onPointerDown(event: PointerEvent): void {
         if (dependencies.inlineEditor.hasActive()) {
+            const eventTarget = event.target instanceof Element ? event.target : undefined;
             // Clicks inside the open editor (caret placement, text selection) must not commit it.
-            if ((event.target as Element).closest('.inline-editor') !== null) {
+            if (eventTarget !== undefined && eventTarget.closest('.inline-editor') !== null) {
                 return;
             }
             dependencies.inlineEditor.commitActive();
@@ -84,7 +85,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
             }
             return;
         }
-        routePointer(event.target as Element, event);
+        if (event.target instanceof Element) {
+            routePointer(event.target, event);
+        }
     }
 
     function routePointer(target: Element, event: PointerEvent): void {
@@ -438,7 +441,7 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
             return;
         }
         const currentSvg = context.svg;
-        const blocks = [...currentSvg.querySelectorAll('.legend-block')] as SVGGElement[];
+        const blocks = [...currentSvg.querySelectorAll<SVGGElement>('.legend-block')];
         // Display slot of the dragged curve (blocks are rendered front-most first).
         const index = blocks.findIndex((b) => Number(b.dataset.curveIndex) === curveIndex);
         const dragged = itemAt(blocks, index);

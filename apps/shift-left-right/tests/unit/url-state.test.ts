@@ -15,11 +15,15 @@ import { describe, expect, it } from 'vitest';
 import { MODEL_VERSION, cloneModel } from '../../src/model';
 import { PRESETS } from '../../src/presets';
 import { decodeModel, encodeModel } from '../../src/url-state';
-import { makeCurve, makeModel } from './fixtures';
+import { makeCurve, makeModel, firstRecord, isRecord } from './fixtures';
 
 function inflateWire(encoded: string): Record<string, unknown> {
     const json = inflateRawSync(Buffer.from(encoded, 'base64url')).toString('utf8');
-    return JSON.parse(json) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(json);
+    if (!isRecord(parsed)) {
+        throw new Error('fixture: the URL payload is not an object');
+    }
+    return parsed;
 }
 
 function deflateAsHash(value: unknown): string {
@@ -78,7 +82,7 @@ describe('REQ-01 / REQ-11 URL encoding', () => {
 
         // Defaults are left out entirely.
         expect(wire.numericAxis).toBeUndefined();
-        const [curve] = wire.curves as Record<string, unknown>[];
+        const [curve] = [firstRecord(wire, 'curves')];
         expect(curve.smooth).toBeUndefined();
         expect(curve.opacity).toBeUndefined();
         expect(curve.notes).toBeUndefined();

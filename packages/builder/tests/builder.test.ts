@@ -17,15 +17,29 @@ const builder: Builder<Model> = {
     createDefaultModel: () => ({ version: 1, title: 'New' }),
     cloneModel: (model) => ({ ...model }),
     parseModel: (raw) =>
-        typeof raw === 'object' && raw !== null && 'title' in raw ? (raw as Model) : undefined,
+        typeof raw === 'object' && raw !== null && 'title' in raw && typeof raw.title === 'string'
+            ? { version: 1, title: raw.title }
+            : undefined,
     encodeModel: async (model) => {
         await Promise.resolve();
         return btoa(JSON.stringify(model));
     },
     decodeModel: async (encoded) => {
         await Promise.resolve();
-        return JSON.parse(atob(encoded)) as Model;
+        const parsed: unknown = JSON.parse(atob(encoded));
+        if (
+            typeof parsed !== 'object' ||
+            parsed === null ||
+            !('title' in parsed) ||
+            typeof parsed.title !== 'string'
+        ) {
+            throw new Error('the encoded payload is not a model');
+        }
+        return { version: 1, title: parsed.title };
     },
+    // No DOM exists in a Node unit test, and `render` is never called here — the stub only has to
+    // satisfy the contract, so the placeholder needs one explicit cast.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     render: () => ({ svg: undefined as unknown as SVGSVGElement, width: 1, height: 1 }),
 };
 

@@ -23,16 +23,21 @@ export function clampPngWidth(value: number): number {
         : PNG_DEFAULT_WIDTH;
 }
 
+/**
+Narrow `unknown` to a plain object: arrays and `null` are not records.
+*/
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function readJson(key: string): Record<string, unknown> | undefined {
     try {
         const raw = globalThis.localStorage.getItem(key);
         if (raw === null) {
             return undefined;
         }
-        const parsed = JSON.parse(raw) as unknown;
-        return typeof parsed === 'object' && parsed !== null
-            ? (parsed as Record<string, unknown>)
-            : undefined;
+        const parsed: unknown = JSON.parse(raw);
+        return isRecord(parsed) ? parsed : undefined;
     } catch {
         return undefined;
     }

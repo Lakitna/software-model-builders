@@ -5,8 +5,8 @@ The `did*` helpers report whether the model actually changed, so the editor only
 snapshot and repaints when something happened.
 */
 
-import { DEFAULT_OPACITY, MAX_CURVES, MIN_CURVES, PALETTE } from './types';
 import type { Curve, CurvePoint, GraphModel } from './types';
+import { DEFAULT_OPACITY, MAX_CURVES, MIN_CURVES, PALETTE } from './types';
 
 // --- Curve operations --------------------------------------------------------
 

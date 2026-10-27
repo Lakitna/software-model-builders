@@ -50,10 +50,22 @@ export interface SerializeOptions {
 }
 
 /**
+True for an `<svg>` root node in any document (a realm-independent structural check).
+*/
+function isSvgRoot(node: Node): node is SVGSVGElement {
+    // 1 === Node.ELEMENT_NODE, spelled out so the check does not depend on a global. `nodeName`
+    // is lowercase for SVG elements in an HTML document and in a standalone SVG document alike.
+    return node.nodeType === 1 && node.nodeName.toLowerCase() === 'svg';
+}
+
+/**
 Serialize an SVG element into a standalone SVG document string.
 */
 export function serializeSvg(svg: SVGSVGElement, options: SerializeOptions = {}): string {
-    const clone = svg.cloneNode(true) as SVGSVGElement;
+    const clone = svg.cloneNode(true);
+    if (!isSvgRoot(clone)) {
+        throw new TypeError('serializeSvg expects an SVG document element');
+    }
     clone.setAttribute('xmlns', SVG_NS);
     const viewBox = clone.getAttribute('viewBox')?.trim().split(/\s+/u).map(Number) ?? [];
     if (viewBox.length === 4 && viewBox[2] > 0) {

@@ -54,18 +54,27 @@ export function createInlineEdit(dependencies: InlineEditDependencies): InlineEd
         const targetRect = target.getBoundingClientRect();
         const canvasRect = dependencies.canvas.getBoundingClientRect();
         // Where the value lives: on the model (title/descriptor) or on a layer (label/notes).
+        const layer = index === undefined ? undefined : m.layers[index];
         const store: { get(): string; set(value: string): void } =
-            index === undefined
+            layer === undefined
                 ? {
-                      get: () => m[field as 'title' | 'descriptor'] ?? '',
+                      get: () => (field === 'title' ? (m.title ?? '') : (m.descriptor ?? '')),
                       set: (value: string) => {
-                          m[field as 'title' | 'descriptor'] = value;
+                          if (field === 'title') {
+                              m.title = value;
+                          } else if (field === 'descriptor') {
+                              m.descriptor = value;
+                          }
                       },
                   }
                 : {
-                      get: () => m.layers[index][field as 'label' | 'notes'],
+                      get: () => (field === 'label' ? layer.label : layer.notes),
                       set: (value: string) => {
-                          m.layers[index][field as 'label' | 'notes'] = value;
+                          if (field === 'label') {
+                              layer.label = value;
+                          } else if (field === 'notes') {
+                              layer.notes = value;
+                          }
                       },
                   };
         const current = store.get();
@@ -79,11 +88,8 @@ export function createInlineEdit(dependencies: InlineEditDependencies): InlineEd
         // Center the editor on the target text (CSS translate(-50%,-50%) completes the centering).
         input.style.left = `${String(targetRect.left + targetRect.width / 2 - canvasRect.left + dependencies.canvas.scrollLeft)}px`;
         input.style.top = `${String(targetRect.top + targetRect.height / 2 - canvasRect.top + dependencies.canvas.scrollTop)}px`;
-        if (isMultiline) {
-            (input as HTMLTextAreaElement).rows = Math.max(
-                2,
-                Math.min(8, current.split('\n').length + 1)
-            );
+        if (isMultiline && input instanceof HTMLTextAreaElement) {
+            input.rows = Math.max(2, Math.min(8, current.split('\n').length + 1));
         }
 
         let isDone = false;
@@ -111,8 +117,11 @@ export function createInlineEdit(dependencies: InlineEditDependencies): InlineEd
         input.addEventListener('blur', () => {
             finish(true);
         });
-        input.addEventListener('keydown', (event: Event) => {
-            const keyboardEvent = event as KeyboardEvent;
+        input.addEventListener('keydown', (event) => {
+            if (!(event instanceof KeyboardEvent)) {
+                return;
+            }
+            const keyboardEvent = event;
             keyboardEvent.stopPropagation();
             if (keyboardEvent.key === 'Escape') {
                 keyboardEvent.preventDefault();

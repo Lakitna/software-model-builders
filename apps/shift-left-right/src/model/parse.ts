@@ -22,10 +22,15 @@ import {
 } from './types';
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 
+/**
+Narrow `unknown` to a plain object: arrays and `null` are not records.
+*/
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function record(input: unknown): Record<string, unknown> | undefined {
-    return typeof input === 'object' && input !== null
-        ? (input as Record<string, unknown>)
-        : undefined;
+    return isRecord(input) ? input : undefined;
 }
 
 function parsePoint(input: unknown): CurvePoint | undefined {

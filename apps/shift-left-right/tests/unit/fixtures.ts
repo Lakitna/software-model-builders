@@ -52,8 +52,31 @@ export function makeModel(overrides: Partial<GraphModel> = {}): GraphModel {
 }
 
 /**
+Narrow `unknown` to a plain object: arrays and `null` are not records.
+*/
+export function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
 A detached copy of a `makeModel` result, for feeding deliberately-broken payloads into parseModel.
 */
 export function makeRawModel(): Record<string, unknown> {
-    return structuredClone(makeModel()) as unknown as Record<string, unknown>;
+    return { ...structuredClone(makeModel()) };
+}
+
+/**
+The first entry of a wire array field as a mutable record, so a test can corrupt one field.
+*/
+export function firstRecord(
+    payload: Record<string, unknown>,
+    key: string
+): Record<string, unknown> {
+    const value = payload[key];
+    const entries: readonly unknown[] = Array.isArray(value) ? value : [];
+    const [first] = entries;
+    if (!isRecord(first)) {
+        throw new TypeError(`fixture: "${key}" is not an array of objects`);
+    }
+    return first;
 }

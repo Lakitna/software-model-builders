@@ -98,9 +98,10 @@ test.describe('REQ-01 boot, default pyramid and URL restore', () => {
         );
 
         expect(
-            await page.evaluate(
-                () => (globalThis as unknown as { __noReload?: boolean }).__noReload
-            )
+            await page.evaluate(() => {
+                const noReload: unknown = Reflect.get(globalThis, '__noReload');
+                return noReload === true;
+            })
         ).toBe(true);
     });
 });

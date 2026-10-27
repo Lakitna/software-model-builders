@@ -19,7 +19,12 @@ const PUBLIC_STYLE_IDS = [
 
 // A `null` style id is what untyped URL / localStorage data can hand these functions, so it is
 // exercised explicitly. It is produced from JSON rather than written as a bare literal.
-const nullStyleId = JSON.parse('null') as string | null | undefined;
+function styleIdFromJson(): string | null | undefined {
+    const parsed: unknown = JSON.parse('null');
+    return typeof parsed === 'string' ? parsed : undefined;
+}
+
+const nullStyleId = styleIdFromJson();
 
 describe('REQ-03 style registry', () => {
     it('keeps the seven public style ids in a stable order', () => {

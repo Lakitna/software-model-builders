@@ -81,7 +81,10 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         if (context.svg === undefined) {
             return;
         }
-        const target = event.target as Element;
+        const target = event.target instanceof Element ? event.target : undefined;
+        if (target === undefined) {
+            return;
+        }
         let index: number | undefined;
         const hit = target.closest('[data-layer-index]');
         if (
@@ -136,7 +139,10 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
 
     // --- Pointer down: selection, inline editing, insert, drag start ----------
     function onPointerDown(event: PointerEvent): void {
-        const rawTarget = event.target as Element;
+        const rawTarget = event.target instanceof Element ? event.target : undefined;
+        if (rawTarget === undefined) {
+            return;
+        }
 
         // 1. Width resize handle drag
         const handle = rawTarget.closest('.width-handle');
@@ -189,9 +195,10 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             '[data-edit-field="title"], [data-edit-field="descriptor"]'
         );
         if (modelFieldElement !== null) {
-            dependencies.inlineEdit.start(
-                dataValue(modelFieldElement, 'editField') as 'title' | 'descriptor'
-            );
+            const field = dataValue(modelFieldElement, 'editField');
+            if (field === 'title' || field === 'descriptor') {
+                dependencies.inlineEdit.start(field);
+            }
             return;
         }
 
@@ -205,10 +212,10 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
                 context.selected = next;
                 dependencies.render();
             }
-            dependencies.inlineEdit.start(
-                dataValue(fieldElement, 'editField') as 'label' | 'notes',
-                next
-            );
+            const field = dataValue(fieldElement, 'editField');
+            if (field === 'label' || field === 'notes') {
+                dependencies.inlineEdit.start(field, next);
+            }
             return;
         }
 
@@ -371,15 +378,14 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             }
         }
         updateHoverOutline();
-        context.svg.querySelectorAll('.width-handle').forEach((handle) => {
-            const element = handle as SVGCircleElement;
-            const edge = Number(element.dataset.edge);
+        context.svg.querySelectorAll<SVGCircleElement>('.width-handle').forEach((handle) => {
+            const edge = Number(handle.dataset.edge);
             const geometry = edgeGeometry(m, edge, style);
-            element.setAttribute(
+            handle.setAttribute(
                 'cx',
-                String(element.dataset.side === 'left' ? geometry.leftX : geometry.rightX)
+                String(handle.dataset.side === 'left' ? geometry.leftX : geometry.rightX)
             );
-            element.setAttribute('cy', String(geometry.y));
+            handle.setAttribute('cy', String(geometry.y));
         });
         dependencies.toolbar
             .querySelectorAll<HTMLInputElement>('input[data-width-edge]')

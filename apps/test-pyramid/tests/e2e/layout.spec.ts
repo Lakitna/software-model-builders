@@ -16,7 +16,7 @@ test.describe('REQ-14 canvas sizing', () => {
         const svg = page.locator('#pyramid-container svg');
         const size = await svg.evaluate((element) => ({
             rendered: element.getBoundingClientRect().width,
-            viewBox: (element as SVGSVGElement).viewBox.baseVal.width,
+            viewBox: element instanceof SVGSVGElement ? element.viewBox.baseVal.width : 0,
         }));
 
         // The sheet is wider than the column here, which is exactly the case that used to scale.

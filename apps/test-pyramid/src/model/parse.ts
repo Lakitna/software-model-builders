@@ -6,30 +6,41 @@ width out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
-import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth } from './types';
+import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth, isPatternName } from './types';
 
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/u;
-const PATTERN_NAMES: ReadonlySet<string> = new Set([
-    'none',
-    'diag45',
-    'diag-45',
-    'cross',
-    'dots',
-    'horizontal',
-]);
+
+/**
+Narrow `unknown` to a plain object: arrays and `null` are not records.
+*/
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isHexColor(value: unknown): value is string {
+    return typeof value === 'string' && COLOR_PATTERN.test(value);
+}
+
+function isHexColorList(value: unknown): value is string[] {
+    return (
+        Array.isArray(value) &&
+        value.length >= 2 &&
+        value.length <= 6 &&
+        value.every((entry) => isHexColor(entry))
+    );
+}
 
 /**
  * Validate and sanitize unknown data (e.g. JSON decoded from the URL) into a PyramidModel.
  * Returns undefined when the data cannot be interpreted as a model of the current version.
  */
 export function parseModel(input: unknown): PyramidModel | undefined {
-    if (typeof input !== 'object' || input === null) {
+    if (!isRecord(input)) {
         return undefined;
     }
 
-    const object = input as Record<string, unknown>;
+    const object = input;
     if (
         object.version !== MODEL_VERSION ||
         !Array.isArray(object.layers) ||
@@ -49,37 +60,27 @@ export function parseModel(input: unknown): PyramidModel | undefined {
 
     const layers: GeneratorLayer[] = [];
     for (const rawLayer of object.layers) {
-        if (typeof rawLayer !== 'object' || rawLayer === null) {
+        if (!isRecord(rawLayer)) {
             return undefined;
         }
-        const layer = rawLayer as Record<string, unknown>;
+        const layer = rawLayer;
         if (
             typeof layer.label !== 'string' ||
             typeof layer.notes !== 'string' ||
-            typeof layer.color !== 'string' ||
-            !COLOR_PATTERN.test(layer.color)
+            !isHexColor(layer.color)
         ) {
             return undefined;
         }
         if (layer.colorCustom !== undefined && typeof layer.colorCustom !== 'boolean') {
             return undefined;
         }
-        if (layer.fillPattern !== undefined && !PATTERN_NAMES.has(layer.fillPattern as string)) {
+        if (layer.fillPattern !== undefined && !isPatternName(layer.fillPattern)) {
             return undefined;
         }
-        if (
-            layer.patternColor !== undefined &&
-            (typeof layer.patternColor !== 'string' || !COLOR_PATTERN.test(layer.patternColor))
-        ) {
+        if (layer.patternColor !== undefined && !isHexColor(layer.patternColor)) {
             return undefined;
         }
-        if (
-            layer.gradientColors !== undefined &&
-            (!Array.isArray(layer.gradientColors) ||
-                layer.gradientColors.length < 2 ||
-                layer.gradientColors.length > 6 ||
-                layer.gradientColors.some((c) => !(typeof c === 'string' && COLOR_PATTERN.test(c))))
-        ) {
+        if (layer.gradientColors !== undefined && !isHexColorList(layer.gradientColors)) {
             return undefined;
         }
         layers.push({
@@ -88,14 +89,12 @@ export function parseModel(input: unknown): PyramidModel | undefined {
             color: layer.color.toLowerCase(),
             // Only serialize the flag when set, to keep URL payloads small.
             ...(layer.colorCustom === true && { colorCustom: true }),
-            ...(typeof layer.fillPattern === 'string' && {
-                fillPattern: layer.fillPattern as PatternName,
-            }),
-            ...(typeof layer.patternColor === 'string' && {
+            ...(layer.fillPattern !== undefined && { fillPattern: layer.fillPattern }),
+            ...(layer.patternColor !== undefined && {
                 patternColor: layer.patternColor.toLowerCase(),
             }),
-            ...(Array.isArray(layer.gradientColors) && {
-                gradientColors: (layer.gradientColors as string[]).map((c) => c.toLowerCase()),
+            ...(layer.gradientColors !== undefined && {
+                gradientColors: layer.gradientColors.map((c) => c.toLowerCase()),
             }),
         });
     }
