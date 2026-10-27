@@ -131,7 +131,7 @@ Drag handles, curve move handles, and the "+" that inserts a control point.
         const x = Number(insert.dataset.insertX);
         const yAttribute = insert.dataset.insertY;
         const y = yAttribute === undefined ? undefined : Number(yAttribute);
-        if (didInsertPoint(dependencies.model(), curveIndex, x, y)) {
+        if (didInsertPoint(dependencies.model(), curveIndex, { x, y })) {
             context.selectedCurve = curveIndex;
             context.selectedPoint = undefined;
             dependencies.host.onCommit();
@@ -345,13 +345,11 @@ Empty canvas: drop the selection.
                     context.isSnapEnabled || state.event.shiftKey
                         ? nearestPhaseX(mapped.x, dependencies.model().phases.length)
                         : mapped.x;
-                didSetPoint(
-                    dependencies.model(),
-                    curveIndex,
+                didSetPoint(dependencies.model(), curveIndex, {
                     point,
-                    clampCoord(x),
-                    clampCoord(mapped.y)
-                );
+                    x: clampCoord(x),
+                    y: clampCoord(mapped.y),
+                });
                 dependencies.updateCurve(curveIndex);
                 dependencies.repositionHandles();
                 dependencies.host.onLive();

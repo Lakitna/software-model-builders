@@ -56,13 +56,18 @@ export async function exportSvg(model: GraphModel, options: SvgExportOptions): P
     triggerDownload(URL.createObjectURL(blob), options.filename);
 }
 
-async function buildPngSheet(
-    model: GraphModel,
-    isDark: boolean,
-    isTransparent: boolean,
-    shouldIncludeLegend: boolean
-): Promise<PngSheet> {
+/**
+The three export toggles every sheet build needs.
+*/
+interface PngSheetOptions {
+    readonly isDark: boolean;
+    readonly isTransparent: boolean;
+    readonly shouldIncludeLegend: boolean;
+}
+
+async function buildPngSheet(model: GraphModel, options: PngSheetOptions): Promise<PngSheet> {
     const style = getActiveStyle();
+    const { isDark, isTransparent, shouldIncludeLegend } = options;
     const { svg, geom } = renderGraphSvg(model, {
         style,
         isDark,
@@ -80,12 +85,7 @@ async function buildPngSheet(
 }
 
 export async function exportPng(model: GraphModel, options: PngExportOptions): Promise<void> {
-    const sheet = await buildPngSheet(
-        model,
-        options.isDark,
-        options.isTransparent,
-        options.shouldIncludeLegend
-    );
+    const sheet = await buildPngSheet(model, options);
     const blob = await rasterizeSheet(sheet, {
         scale: options.scale,
         backgroundFill: options.isTransparent
@@ -124,12 +124,7 @@ export async function renderPngPreview(
     options: { isDark: boolean; isTransparent: boolean; shouldIncludeLegend: boolean },
     maxWidth = 320
 ): Promise<Blob> {
-    const sheet = await buildPngSheet(
-        model,
-        options.isDark,
-        options.isTransparent,
-        options.shouldIncludeLegend
-    );
+    const sheet = await buildPngSheet(model, options);
     const scale = Math.min(1, maxWidth / sheet.width);
     return rasterizeSheet(sheet, {
         scale,

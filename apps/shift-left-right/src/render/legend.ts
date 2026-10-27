@@ -128,7 +128,9 @@ export function renderLegend(
                 })
             );
         } else if (options.isEditing === true) {
-            block.append(dashedHintLine(textX, textX + 120, row.top + labelLineH - 6, palette));
+            block.append(
+                dashedHintLine({ x1: textX, x2: textX + 120, y: row.top + labelLineH - 6 }, palette)
+            );
         }
         // Notes get no placeholder: the wrapped note lines would otherwise show a long dash rule.
         if (row.noteLines.length > 0) {

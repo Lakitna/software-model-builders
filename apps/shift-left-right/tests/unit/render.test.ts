@@ -195,31 +195,23 @@ describe('calloutAnchor', () => {
     const plotX0 = 64;
     const plotX1 = 984;
     const maxWidth = 200;
+    const at = (gateX: number) => calloutAnchor({ gateX, plotX0, plotX1, maxWidth });
 
     it('centres a callout that has room on both sides', () => {
-        expect(calloutAnchor(500, plotX0, plotX1, maxWidth)).toEqual({
-            anchor: 'middle',
-            textX: 500,
-        });
+        expect(at(500)).toEqual({ anchor: 'middle', textX: 500 });
     });
 
     it('hugs the gate on the left edge instead of overflowing the plot', () => {
         // Anything closer than half the callout's width to the plot edge flips to start-anchored.
-        expect(calloutAnchor(plotX0 + 10, plotX0, plotX1, maxWidth)).toEqual({
-            anchor: 'start',
-            textX: plotX0 + 10 + 4,
-        });
-        expect(calloutAnchor(plotX0 + 99, plotX0, plotX1, maxWidth).anchor).toBe('start');
-        expect(calloutAnchor(plotX0 + 100, plotX0, plotX1, maxWidth).anchor).toBe('middle');
+        expect(at(plotX0 + 10)).toEqual({ anchor: 'start', textX: plotX0 + 10 + 4 });
+        expect(at(plotX0 + 99).anchor).toBe('start');
+        expect(at(plotX0 + 100).anchor).toBe('middle');
     });
 
     it('hugs the gate on the right edge', () => {
-        expect(calloutAnchor(plotX1 - 10, plotX0, plotX1, maxWidth)).toEqual({
-            anchor: 'end',
-            textX: plotX1 - 10 - 4,
-        });
-        expect(calloutAnchor(plotX1 - 99, plotX0, plotX1, maxWidth).anchor).toBe('end');
-        expect(calloutAnchor(plotX1 - 100, plotX0, plotX1, maxWidth).anchor).toBe('middle');
+        expect(at(plotX1 - 10)).toEqual({ anchor: 'end', textX: plotX1 - 10 - 4 });
+        expect(at(plotX1 - 99).anchor).toBe('end');
+        expect(at(plotX1 - 100).anchor).toBe('middle');
     });
 });
 

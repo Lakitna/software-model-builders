@@ -8,9 +8,9 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
-import { calloutAnchor, curveAreaPath, curveLinePath, pointPx } from '../render';
-import type { GraphModel } from '../model';
 import type { EditorHost } from '../editor';
+import type { GraphModel } from '../model';
+import { calloutAnchor, curveAreaPath, curveLinePath, pointPx } from '../render';
 import type { EditorContext } from './state';
 import { itemAt } from './utility';
 
@@ -136,12 +136,12 @@ Repaint a curve's geometry after a live point drag.
             return;
         }
         const px = g.toPx(event.x, 0).x;
-        const { anchor, textX } = calloutAnchor(
-            px,
-            g.plotX0,
-            g.plotX1,
-            g.style.layout.eventCalloutMaxWidth
-        );
+        const { anchor, textX } = calloutAnchor({
+            gateX: px,
+            plotX0: g.plotX0,
+            plotX1: g.plotX1,
+            maxWidth: g.style.layout.eventCalloutMaxWidth,
+        });
         const dm = 5;
         const byY = g.baselineY;
         const line = context.svg.querySelector(`[data-event-line="${CSS.escape(String(index))}"]`);

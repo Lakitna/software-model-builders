@@ -390,7 +390,7 @@ describe('REQ-05 point operations', () => {
 
     it('didInsertPoint interpolates y from the neighbouring points when no y is given', () => {
         const model = makeModel();
-        expect(didInsertPoint(model, 0, 25)).toBe(true);
+        expect(didInsertPoint(model, 0, { x: 25 })).toBe(true);
         expect(model.curves[0].points).toEqual([
             { x: 0, y: 0 },
             { x: 25, y: 25 },
@@ -401,14 +401,14 @@ describe('REQ-05 point operations', () => {
 
     it('didInsertPoint respects an explicit y and clamps x', () => {
         const model = makeModel();
-        expect(didInsertPoint(model, 0, -40, 300)).toBe(true);
+        expect(didInsertPoint(model, 0, { x: -40, y: 300 })).toBe(true);
         expect(model.curves[0].points).toContainEqual({ x: 0, y: 100 });
         expect(model.curves[0].points).toHaveLength(4);
     });
 
     it('didInsertPoint refuses a missing curve or a full curve', () => {
         const model = makeModel();
-        expect(didInsertPoint(model, 9, 10)).toBe(false);
+        expect(didInsertPoint(model, 9, { x: 10 })).toBe(false);
 
         const full = makeModel({
             curves: [
@@ -420,7 +420,7 @@ describe('REQ-05 point operations', () => {
                 }),
             ],
         });
-        expect(didInsertPoint(full, 0, 10)).toBe(false);
+        expect(didInsertPoint(full, 0, { x: 10 })).toBe(false);
     });
 
     it('didRemovePoint refuses to drop below the minimum and rejects bad indexes', () => {
@@ -449,7 +449,7 @@ describe('REQ-05 point operations', () => {
         const model = makeModel();
         const [, dragged] = model.curves[0].points;
 
-        expect(didSetPoint(model, 0, dragged, 90, 10)).toBe(true);
+        expect(didSetPoint(model, 0, { point: dragged, x: 90, y: 10 })).toBe(true);
         expect(dragged.x).toBe(90);
         expect(dragged.y).toBe(10);
         // Identity survives the re-sort, so an in-flight drag keeps tracking the same point.
@@ -460,12 +460,12 @@ describe('REQ-05 point operations', () => {
     it('didSetPoint clamps out-of-range coordinates and rejects a foreign point', () => {
         const model = makeModel();
         const [dragged] = model.curves[0].points;
-        expect(didSetPoint(model, 0, dragged, -10, 500)).toBe(true);
+        expect(didSetPoint(model, 0, { point: dragged, x: -10, y: 500 })).toBe(true);
         expect(dragged).toEqual({ x: 0, y: 100 });
 
         const stranger = { x: 1, y: 1 };
-        expect(didSetPoint(model, 0, stranger, 10, 10)).toBe(false);
-        expect(didSetPoint(model, 9, dragged, 10, 10)).toBe(false);
+        expect(didSetPoint(model, 0, { point: stranger, x: 10, y: 10 })).toBe(false);
+        expect(didSetPoint(model, 9, { point: dragged, x: 10, y: 10 })).toBe(false);
     });
 });
 

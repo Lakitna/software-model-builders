@@ -495,13 +495,11 @@ export function createEditor(
         if (curve?.points.includes(selectedPoint) !== true) {
             return false;
         }
-        didSetPoint(
-            model(),
-            selectedCurve,
-            selectedPoint,
-            selectedPoint.x + dx,
-            selectedPoint.y + dy
-        );
+        didSetPoint(model(), selectedCurve, {
+            point: selectedPoint,
+            x: selectedPoint.x + dx,
+            y: selectedPoint.y + dy,
+        });
         host.onCommit();
         return true;
     }

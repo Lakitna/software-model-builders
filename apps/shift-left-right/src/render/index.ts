@@ -466,7 +466,12 @@ function appendYAxisTitle(sheet: Sheet, axes: SVGGElement): void {
             'pointer-events': 'all',
         })
     );
-    hint.append(hintLine(hintBaseline, yTitleY - 90, hintBaseline, yTitleY + 90, palette));
+    hint.append(
+        hintLine(
+            { x1: hintBaseline, y1: yTitleY - 90, x2: hintBaseline, y2: yTitleY + 90 },
+            palette
+        )
+    );
     axes.append(hint);
 }
 

@@ -45,7 +45,18 @@ function topLineCommands(pts: Pt[], isSmooth: boolean): string {
     return d;
 }
 
-function cubicAt(a: Pt, c1: Pt, c2: Pt, b: Pt, t: number): Pt {
+/**
+The four control points of one cubic Bézier segment.
+*/
+interface CubicSegment {
+    readonly a: Pt;
+    readonly c1: Pt;
+    readonly c2: Pt;
+    readonly b: Pt;
+}
+
+function cubicAt(segment: CubicSegment, t: number): Pt {
+    const { a, c1, c2, b } = segment;
     const mt = 1 - t;
     return {
         x: mt * mt * mt * a.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * b.x,
@@ -81,7 +92,7 @@ function denseTopPoints(pts: Pt[], isSmooth: boolean, segmentLength: number): Pt
         const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
         const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
         for (let k = 1; k <= steps; k++) {
-            out.push(cubicAt(p1, c1, c2, p2, k / steps));
+            out.push(cubicAt({ a: p1, c1, c2, b: p2 }, k / steps));
         }
     }
     return out;

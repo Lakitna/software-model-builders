@@ -43,7 +43,12 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
         // `baselineY`, which the band height below has not fixed yet), so calling it there is a TDZ
         // error. Horizontally toPx(x,0).x is just plotX0 + (x/100)*plotWidth.
         const gateX = plotX0 + (event.x / 100) * plotWidth;
-        const { anchor, textX } = calloutAnchor(gateX, plotX0, plotX1, L.eventCalloutMaxWidth);
+        const { anchor, textX } = calloutAnchor({
+            gateX,
+            plotX0,
+            plotX1,
+            maxWidth: L.eventCalloutMaxWidth,
+        });
         return {
             x: event.x,
             anchor,

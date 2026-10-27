@@ -36,17 +36,24 @@ How a callout's text is anchored to its gate line, depending on how close the ga
 export type CalloutAnchor = 'start' | 'middle' | 'end';
 
 /**
+Where a callout sits horizontally: the gate it labels, the plot it must stay inside, and the text
+width that decides whether centring would overflow.
+*/
+export interface CalloutRequest {
+    readonly gateX: number;
+    readonly plotX0: number;
+    readonly plotX1: number;
+    readonly maxWidth: number;
+}
+
+/**
  * Decide where an event callout's text sits relative to its gate line. A callout centred on the
  * gate would overflow the plot near the left/right edges (and drift away from the line), so there
  * it flips to hug the gate: left-aligned just right of the line on the left edge, right-aligned
  * just left of the line on the right edge. Returns the SVG `text-anchor` and the x to draw at.
  */
-export function calloutAnchor(
-    gateX: number,
-    plotX0: number,
-    plotX1: number,
-    maxWidth: number
-): { anchor: CalloutAnchor; textX: number } {
+export function calloutAnchor(request: CalloutRequest): { anchor: CalloutAnchor; textX: number } {
+    const { gateX, plotX0, plotX1, maxWidth } = request;
     const half = maxWidth / 2;
     const pad = 4;
     if (gateX < plotX0 + half) {

@@ -9,15 +9,20 @@ import { fontSpec } from './text';
 import type { GraphGeom } from './types';
 
 /**
+A dashed hint rule in px: the two endpoints it runs between.
+*/
+export interface HintRule {
+    readonly x1: number;
+    readonly y1: number;
+    readonly x2: number;
+    readonly y2: number;
+}
+
+/**
 A dashed rule used as the "click to edit" placeholder for an empty field.
 */
-export function hintLine(
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    palette: CanvasPalette
-): SVGLineElement {
+export function hintLine(rule: HintRule, palette: CanvasPalette): SVGLineElement {
+    const { x1, y1, x2, y2 } = rule;
     return svgElement('line', {
         x1: round(x1),
         y1: round(y1),
@@ -31,15 +36,19 @@ export function hintLine(
 }
 
 /**
+A horizontal hint rule: from `x1` to `x2`, at `y`.
+*/
+export interface HorizontalHint {
+    readonly x1: number;
+    readonly x2: number;
+    readonly y: number;
+}
+
+/**
 Bare dashed horizontal hint line for empty fields inside an already-clickable group.
 */
-export function dashedHintLine(
-    x1: number,
-    x2: number,
-    y: number,
-    palette: CanvasPalette
-): SVGLineElement {
-    return hintLine(x1, y, x2, y, palette);
+export function dashedHintLine(hint: HorizontalHint, palette: CanvasPalette): SVGLineElement {
+    return hintLine({ x1: hint.x1, y1: hint.y, x2: hint.x2, y2: hint.y }, palette);
 }
 
 /**
@@ -65,7 +74,7 @@ export function hintPlaceholder(
             'pointer-events': 'all',
         })
     );
-    group.append(hintLine(cx - halfWidth, y, cx + halfWidth, y, palette));
+    group.append(hintLine({ x1: cx - halfWidth, y1: y, x2: cx + halfWidth, y2: y }, palette));
     return group;
 }
 
