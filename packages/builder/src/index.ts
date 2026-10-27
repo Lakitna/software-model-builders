@@ -22,6 +22,13 @@ back to the pre-compression one, so no builder reimplements the legacy path.
 */
 export { decodeHashPayload, encodeHashPayload } from './hash';
 
+/**
+The JSON guard vocabulary both model parsers narrow untrusted payloads with. Shared so a builder never
+re-derives "is this a record" or "is this a colour" for itself, and so the `unknown` -> typed-model
+narrowing that `no-unsafe-type-assertion` demands has one implementation.
+*/
+export { isHexColor, isHexColorList, isOptionalString, isRecord } from './guards';
+
 export interface Builder<TModel> {
     /**
     Stable builder id: the URL path segment (`/<id>/`) and the site's identity for it.

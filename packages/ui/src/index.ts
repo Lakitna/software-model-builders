@@ -34,6 +34,9 @@ export type { ThemeToggle } from './theme-toggle';
 export { createUrlSync } from './url-sync';
 export type { UrlSync } from './url-sync';
 
+export { createHashState } from './hash-state';
+export type { HashReadResult, HashState, HashStateOptions } from './hash-state';
+
 export { createBuilderStyles } from './builder-styles';
 export type { BuilderStylesSource, RegistryStyle } from './builder-styles';
 

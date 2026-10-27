@@ -6,31 +6,11 @@ width out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
+import { isHexColor, isHexColorList, isOptionalString, isRecord } from '@repo/builder';
+
 import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
 import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth, isPatternName } from './types';
-
-const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/u;
-
-/**
-Narrow `unknown` to a plain object: arrays and `null` are not records.
-*/
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isHexColor(value: unknown): value is string {
-    return typeof value === 'string' && COLOR_PATTERN.test(value);
-}
-
-function isHexColorList(value: unknown): value is string[] {
-    return (
-        Array.isArray(value) &&
-        value.length >= 2 &&
-        value.length <= 6 &&
-        value.every((entry) => isHexColor(entry))
-    );
-}
 
 /**
  * Validate and sanitize unknown data (e.g. JSON decoded from the URL) into a PyramidModel.
@@ -76,10 +56,6 @@ function hasModelEnvelope(
         isOptionalString(object.title) &&
         isOptionalString(object.descriptor)
     );
-}
-
-function isOptionalString(value: unknown): value is string | undefined {
-    return value === undefined || typeof value === 'string';
 }
 
 /**

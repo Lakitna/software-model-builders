@@ -1,11 +1,10 @@
 /**
  * URL state: the whole pyramid model travels in the page URL as base64url DEFLATE of its JSON in
- * the `#p=` hash parameter, so any model can be shared by copying the link. Written with
- * `history.replaceState` (no history entries) and read back + validated on load.
+ * the `#p=` hash parameter, so any model can be shared by copying the link.
  *
- * The DEFLATE + base64url envelope is shared with the graph builder (`@repo/builder`); this file
- * owns only the pyramid's JSON shape, which is the model verbatim — unlike the graph, the pyramid
- * has no compact wire form.
+ * Both the DEFLATE + base64url envelope and the `#p=`/`#s=` handling are shared (`@repo/builder`,
+ * `@repo/ui`); this file owns only the pyramid's JSON shape, which is the model verbatim — unlike
+ * the graph, the pyramid has no compact wire form.
  *
  * Older links carry base64url JSON *without* the DEFLATE step (the pyramid encoded that way before
  * the envelope was shared). `decodeModel` tries the compressed form first and falls back, so those
@@ -16,16 +15,10 @@
  */
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
+import { type HashReadResult, createHashState } from '@repo/ui';
 
 import { type PyramidModel, parseModel } from './model';
 import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
-
-const HASH_PARAM = 'p';
-const STYLE_PARAM = 's';
-
-function toUndefined<T>(value: T | null): T | undefined {
-    return value ?? undefined;
-}
 
 /**
 Encode a model as URL-safe base64 of the DEFLATE'd JSON (UTF-8 safe).
@@ -48,34 +41,27 @@ export async function decodeModel(encoded: string): Promise<PyramidModel | undef
     }
 }
 
-export interface HashReadResult {
-    model: PyramidModel | undefined;
-    isPresent: boolean;
-    styleId: string | undefined;
-}
+/**
+The URL binding for this builder: `#p=` carries the pyramid, `#s=` its style. `createHashState` owns
+the presence check, the style validation and the default-style omission.
+*/
+const hashState = createHashState<PyramidModel>({
+    encodeModel,
+    decodeModel,
+    isValidStyleId,
+    defaultStyleId: DEFAULT_STYLE_ID,
+});
 
-export async function readHash(): Promise<HashReadResult> {
-    const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/u, ''));
-    const value = toUndefined(parameters.get(HASH_PARAM));
-    const styleParameter = toUndefined(parameters.get(STYLE_PARAM));
-    const styleId = isValidStyleId(styleParameter) ? styleParameter : undefined;
-    return value === undefined || value === ''
-        ? { model: undefined, isPresent: false, styleId }
-        : { model: await decodeModel(value), isPresent: true, styleId };
+/**
+Read `#p=`/`#s=` for boot and for `hashchange`.
+*/
+export async function readHash(): Promise<HashReadResult<PyramidModel>> {
+    return hashState.read();
 }
 
 /**
- * Write the model + active style into the URL hash without adding a history entry. The `s` param
- * is omitted for the default style so classic links stay as short as they were before styles
- * existed. Callers that must read the fresh URL back (copy-link) await this; the debounced sync
- * fires and forgets.
- */
+Write the model + active style into the URL without a history entry.
+*/
 export async function writeStateToHash(model: PyramidModel, styleId: string): Promise<void> {
-    const encoded = await encodeModel(model);
-    const parameters = new URLSearchParams();
-    parameters.set(HASH_PARAM, encoded);
-    if (styleId !== DEFAULT_STYLE_ID) {
-        parameters.set(STYLE_PARAM, styleId);
-    }
-    globalThis.history.replaceState(undefined, '', `#${parameters.toString()}`);
+    return hashState.write(model, styleId);
 }

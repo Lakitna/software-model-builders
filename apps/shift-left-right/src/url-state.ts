@@ -3,8 +3,8 @@
  * wire JSON in the `#p=` hash parameter, so any model can be shared by copying the link.
  * Written with `history.replaceState` (no history entries) and read back + validated on load.
  *
- * The DEFLATE + base64url envelope is shared with the pyramid builder (`@repo/builder`); this file
- * owns only the graph's wire shape.
+ * Both the DEFLATE + base64url envelope and the `#p=`/`#s=` handling are shared (`@repo/builder`,
+ * `@repo/ui`); this file owns only the graph's wire shape.
  *
  * Wire format (version 1) is compact but still readable JSON:
  * - phases are plain strings ("Pre-merge"), not {label} objects;
@@ -21,6 +21,7 @@
  */
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
+import { type HashReadResult, createHashState } from '@repo/ui';
 
 import {
     type CurvePoint,
@@ -30,9 +31,6 @@ import {
     parseModel,
 } from './model';
 import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
-
-const HASH_PARAM = 'p';
-const STYLE_PARAM = 's';
 
 interface WireCurve {
     label: string;
@@ -155,43 +153,27 @@ export async function decodeModel(encoded: string): Promise<GraphModel | undefin
     }
 }
 
-export interface HashReadResult {
-    /**
-    The decoded model, or undefined when absent/invalid.
-    */
-    model: GraphModel | undefined;
-    /**
-    Whether the hash contained model data at all (even if invalid).
-    */
-    isPresent: boolean;
-    /**
-    The shared style id, or undefined when absent/unknown (the viewer's own preference applies).
-    */
-    styleId: string | undefined;
-}
+/**
+The URL binding for this builder: `#p=` carries the graph's compact wire form, `#s=` its style.
+`createHashState` owns the presence check, the style validation and the default-style omission.
+*/
+const hashState = createHashState<GraphModel>({
+    encodeModel,
+    decodeModel,
+    isValidStyleId,
+    defaultStyleId: DEFAULT_STYLE_ID,
+});
 
-export async function readHash(): Promise<HashReadResult> {
-    const parameters = new URLSearchParams(globalThis.location.hash.replace(/^#/u, ''));
-    const styleParameter = parameters.get(STYLE_PARAM);
-    const styleId =
-        styleParameter !== null && isValidStyleId(styleParameter) ? styleParameter : undefined;
-    const value = parameters.get(HASH_PARAM);
-    return value === null || value === ''
-        ? { model: undefined, isPresent: false, styleId }
-        : { model: await decodeModel(value), isPresent: true, styleId };
+/**
+Read `#p=`/`#s=` for boot and for `hashchange`.
+*/
+export async function readHash(): Promise<HashReadResult<GraphModel>> {
+    return hashState.read();
 }
 
 /**
- * Write the model + active style into the URL hash without adding a history entry. Callers that
- * must read the fresh URL back (copy-link) await this; the debounced sync fires and forgets.
- * `s=` is omitted for the default style so pre-style links stay short.
- */
+Write the model + active style into the URL without a history entry.
+*/
 export async function writeStateToHash(model: GraphModel, styleId: string): Promise<void> {
-    const encoded = await encodeModel(model);
-    const parameters = new URLSearchParams();
-    parameters.set(HASH_PARAM, encoded);
-    if (styleId !== DEFAULT_STYLE_ID) {
-        parameters.set(STYLE_PARAM, styleId);
-    }
-    globalThis.history.replaceState(undefined, '', `#${parameters.toString()}`);
+    return hashState.write(model, styleId);
 }

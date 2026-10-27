@@ -6,9 +6,10 @@ field out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
+import { isHexColor, isRecord } from '@repo/builder';
+
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
-    COLOR_PATTERN,
     DEFAULT_OPACITY,
     MAX_CURVES,
     MAX_EVENTS,
@@ -21,13 +22,6 @@ import {
     clampCoord,
     clampOpacity,
 } from './types';
-
-/**
-Narrow `unknown` to a plain object: arrays and `null` are not records.
-*/
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function record(input: unknown): Record<string, unknown> | undefined {
     return isRecord(input) ? input : undefined;
@@ -60,7 +54,7 @@ function parseCurve(input: unknown): Curve | undefined {
         typeof color !== 'string' ||
         typeof smooth !== 'boolean' ||
         !Array.isArray(object.points) ||
-        !COLOR_PATTERN.test(color) ||
+        !isHexColor(color) ||
         object.points.length < MIN_POINTS ||
         object.points.length > MAX_POINTS
     ) {
