@@ -16,8 +16,8 @@
 
 import type { StyleLabelTreatment } from '@repo/styles';
 
-import { type FontRole, fontSpec, textWidth } from './text';
 import { svgElement, textElement } from './svg';
+import { type FontRole, fontSpec, textWidth } from './text';
 
 function identity(value: number): number {
     return value;
@@ -183,9 +183,9 @@ export function createHintPlaceholder(options: HintPlaceholderOptions): SVGGElem
             y2: round(y),
             stroke: color,
             'stroke-width': 1.5,
-            // `5 4` is the dash the committed baselines pin (it came from the graph); the pyramid's
-            // `4 4` was never captured, so unifying on the pinned one keeps every baseline untouched.
-            'stroke-dasharray': '5 4',
+            // One dash for every dashed hint in both builders. The baselines that show hints are
+            // regenerated from this value, not the other way round.
+            'stroke-dasharray': '4 4',
             'pointer-events': 'none',
         })
     );

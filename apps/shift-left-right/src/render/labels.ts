@@ -40,7 +40,7 @@ export function hintLine(rule: HintRule, palette: CanvasPalette): SVGLineElement
         y2: round(y2),
         stroke: palette.hint,
         'stroke-width': 1.5,
-        'stroke-dasharray': '5 4',
+        'stroke-dasharray': '4 4',
         'pointer-events': 'none',
     });
 }

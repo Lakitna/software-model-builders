@@ -12,8 +12,8 @@
  * height and the image's caps are CSS, so they arrive as `metrics` rather than being guessed here.
  */
 
-import type { ExportFormat } from './sheet-export';
 import type { PixelSize } from './png-size';
+import type { ExportFormat } from './sheet-export';
 
 /**
 The strip's CSS geometry: the height it never goes below, the vertical space its padding/borders add
