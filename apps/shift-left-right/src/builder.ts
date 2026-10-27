@@ -5,7 +5,7 @@ discover this builder without guessing at its modules.
 */
 import { defineBuilder } from '@repo/builder';
 
-import { cloneModel, parseModel, type GraphModel } from './model';
+import { type GraphModel, cloneModel, parseModel } from './model';
 import { PRESETS } from './presets';
 import { renderGraphSvg } from './render';
 import { getActiveStyle } from './style-state';

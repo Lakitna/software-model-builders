@@ -21,7 +21,7 @@ export function createThemeToggle(options: {
     */
     onChange(): void;
 }): ThemeToggle {
-    const button = options.button;
+    const { button } = options;
 
     const render = (): void => {
         const isDark = isDarkMode();

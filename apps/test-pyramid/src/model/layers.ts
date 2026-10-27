@@ -31,7 +31,9 @@ function newLayer(model: PyramidModel, index: number): GeneratorLayer {
  * the current bottom layer). The new border gets the average width of its neighbors.
  */
 export function insertLayer(model: PyramidModel, at: number): void {
-    if (model.layers.length >= MAX_LAYERS) return;
+    if (model.layers.length >= MAX_LAYERS) {
+        return;
+    }
 
     const position = Math.max(0, Math.min(model.layers.length, at));
     model.layers.splice(position, 0, newLayer(model, position));
@@ -39,18 +41,18 @@ export function insertLayer(model: PyramidModel, at: number): void {
     const top = model.widths[position];
     const bottom = model.widths[position + 1] ?? top;
     model.widths.splice(position + 1, 0, Math.round((top + bottom) / 2));
-    return;
 }
 
 /**
 Remove the layer at `index`, collapsing the border below it.
 */
 export function removeLayer(model: PyramidModel, index: number): void {
-    if (model.layers.length <= MIN_LAYERS || index < 0 || index >= model.layers.length) return;
+    if (model.layers.length <= MIN_LAYERS || index < 0 || index >= model.layers.length) {
+        return;
+    }
 
     model.layers.splice(index, 1);
     model.widths.splice(index + 1, 1);
-    return;
 }
 
 /**
@@ -59,12 +61,13 @@ export function removeLayer(model: PyramidModel, index: number): void {
  */
 export function moveLayer(model: PyramidModel, index: number, offset: -1 | 1): void {
     const target = index + offset;
-    if (target < 0 || target >= model.layers.length) return;
+    if (target < 0 || target >= model.layers.length) {
+        return;
+    }
 
     const swapped = model.layers[target];
     model.layers[target] = model.layers[index];
     model.layers[index] = swapped;
-    return;
 }
 
 /**
@@ -72,13 +75,16 @@ export function moveLayer(model: PyramidModel, index: number, offset: -1 | 1): v
  * The silhouette (widths) is positional and stays untouched.
  */
 export function reorderLayer(model: PyramidModel, from: number, to: number): void {
-    if (from < 0 || from >= model.layers.length) return;
+    if (from < 0 || from >= model.layers.length) {
+        return;
+    }
     const target = Math.max(0, Math.min(model.layers.length - 1, to));
-    if (target === from) return;
+    if (target === from) {
+        return;
+    }
 
     const [layer] = model.layers.splice(from, 1);
     model.layers.splice(target, 0, layer);
-    return;
 }
 
 export function canAddLayer(model: PyramidModel): boolean {

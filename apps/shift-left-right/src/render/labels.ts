@@ -3,7 +3,7 @@ Label drawing: the in-plot curve labels, and the dashed placeholders shown for e
 editing. `renderCurveLabel` is the one place a label's box, text and halo are drawn.
 */
 
-import { round2 as round, textWidth, svgElement, textElement } from '@repo/svg';
+import { round2 as round, svgElement, textElement, textWidth } from '@repo/svg';
 import type { CanvasPalette } from '../styles/types';
 import { fontSpec } from './text';
 import type { GraphGeom } from './types';
@@ -80,8 +80,8 @@ export function renderCurveLabel(
     cx: number,
     textY: number
 ): void {
-    const style = geom.style;
-    const palette = geom.palette;
+    const { style } = geom;
+    const { palette } = geom;
     const t = style.label;
     const role = style.typography.roles.curveLabel;
     const fieldAttributes = { 'data-curve-index': index, 'data-edit-field': 'curve-label' };

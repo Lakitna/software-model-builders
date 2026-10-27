@@ -1,7 +1,7 @@
 /**
  * REQ-10 — export dialogs (behaviour); `downloads.spec.ts` covers the produced files.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import { gotoApp, spyOnRevokedBlobs } from './helpers';
 
@@ -85,7 +85,9 @@ test.describe('REQ-10 PNG dialog', () => {
         const preview = page.locator('#png-preview-img');
         await expect(preview).toBeVisible();
         const blobUrl = await preview.getAttribute('src');
-        if (blobUrl === null) throw new Error('The preview has no blob URL');
+        if (blobUrl === null) {
+            throw new Error('The preview has no blob URL');
+        }
 
         await page.locator('#png-cancel').click();
         await expect(page.locator('#png-dialog')).toBeHidden();
@@ -124,7 +126,9 @@ test.describe('REQ-10 SVG dialog', () => {
         const preview = page.locator('#svg-preview-img');
         await expect(preview).toBeVisible();
         const blobUrl = await preview.getAttribute('src');
-        if (blobUrl === null) throw new Error('The preview has no blob URL');
+        if (blobUrl === null) {
+            throw new Error('The preview has no blob URL');
+        }
 
         await page.mouse.click(5, 5);
         await expect(page.locator('#svg-dialog')).toBeHidden();

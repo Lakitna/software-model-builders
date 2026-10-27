@@ -21,7 +21,9 @@ export function canRemoveEvent(model: GraphModel): boolean {
 /** Append an event at the centre of the timeline; the caller drags it into place. Returns the
  *  new event (so the editor can locate it after the re-render) or undefined when the cap is reached. */
 export function addEvent(model: GraphModel): GraphEvent | undefined {
-    if (!canAddEvent(model)) return undefined;
+    if (!canAddEvent(model)) {
+        return undefined;
+    }
     const event: GraphEvent = {
         label: `Event ${String(model.events.length + 1)}`,
         note: '',
@@ -33,7 +35,9 @@ export function addEvent(model: GraphModel): GraphEvent | undefined {
 }
 
 export function didRemoveEvent(model: GraphModel, index: number): boolean {
-    if (!canRemoveEvent(model) || index < 0 || index >= model.events.length) return false;
+    if (!canRemoveEvent(model) || index < 0 || index >= model.events.length) {
+        return false;
+    }
     model.events.splice(index, 1);
     return true;
 }
@@ -43,7 +47,9 @@ export function didRemoveEvent(model: GraphModel, index: number): boolean {
  * re-sort, so a drag keeps tracking the same event by reference (mirrors `setPoint`).
  */
 export function didSetEventX(model: GraphModel, event: GraphEvent, x: number): boolean {
-    if (!model.events.includes(event)) return false;
+    if (!model.events.includes(event)) {
+        return false;
+    }
     event.x = clampCoord(x);
     model.events.sort((a, b) => a.x - b.x);
     return true;

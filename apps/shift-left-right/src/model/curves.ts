@@ -21,9 +21,13 @@ export function sortPoints(points: CurvePoint[]): void {
 Linear y between the points bracketing `x` (points must be sorted by x).
 */
 export function interpolateY(points: CurvePoint[], x: number): number {
-    if (points.length === 0) return 0;
-    let left = points[0];
-    if (x <= left.x) return left.y;
+    if (points.length === 0) {
+        return 0;
+    }
+    let [left] = points;
+    if (x <= left.x) {
+        return left.y;
+    }
     for (const right of points) {
         if (x <= right.x) {
             const span = right.x - left.x;
@@ -88,13 +92,17 @@ export function canRemoveCurve(model: GraphModel): boolean {
 Append a new curve at the top of the stack.
 */
 export function didAddCurve(model: GraphModel): boolean {
-    if (!canAddCurve(model)) return false;
+    if (!canAddCurve(model)) {
+        return false;
+    }
     model.curves.push(newCurve(model, model.curves.length));
     return true;
 }
 
 export function didRemoveCurve(model: GraphModel, index: number): boolean {
-    if (!canRemoveCurve(model) || index < 0 || index >= model.curves.length) return false;
+    if (!canRemoveCurve(model) || index < 0 || index >= model.curves.length) {
+        return false;
+    }
     model.curves.splice(index, 1);
     return true;
 }
@@ -103,9 +111,13 @@ export function didRemoveCurve(model: GraphModel, index: number): boolean {
 Move the curve at `from` to index `to` (changes paint order).
 */
 export function didReorderCurve(model: GraphModel, from: number, to: number): boolean {
-    if (from < 0 || from >= model.curves.length) return false;
+    if (from < 0 || from >= model.curves.length) {
+        return false;
+    }
     const target = Math.max(0, Math.min(model.curves.length - 1, to));
-    if (target === from) return false;
+    if (target === from) {
+        return false;
+    }
     const [curve] = model.curves.splice(from, 1);
     model.curves.splice(target, 0, curve);
     return true;

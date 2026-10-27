@@ -51,7 +51,7 @@ export interface CanvasEvents {
 }
 
 export function createCanvasEvents(dependencies: CanvasEventDependencies): CanvasEvents {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     /**
      * Resolve the element under the cursor from coordinates. The DOM is rebuilt whenever an
@@ -62,8 +62,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             context.widthDrag !== undefined ||
             context.activeInline !== undefined ||
             context.layerDrag !== undefined
-        )
+        ) {
             return;
+        }
         const target = hitElement(event);
         const polygon = target?.closest('path[data-layer-index]');
         if (polygon !== null && polygon !== undefined) {
@@ -77,7 +78,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
      * layer — no reordering needed, no occlusion by neighboring layers.
      */
     function onCanvasPointerOver(event: PointerEvent): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const target = event.target as Element;
         let index: number | undefined;
         const hit = target.closest('[data-layer-index]');
@@ -90,15 +93,21 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         ) {
             index = Number(dataValue(hit, 'layerIndex'));
         }
-        if (index === context.hoveredLayer) return;
+        if (index === context.hoveredLayer) {
+            return;
+        }
         context.hoveredLayer = index;
         updateHoverOutline();
     }
 
     function updateHoverOutline(): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const ui = context.svg.querySelector('.editing-ui');
-        if (ui === null) return;
+        if (ui === null) {
+            return;
+        }
         const m = dependencies.model();
         let group = ui.querySelector('g.hover-ui');
         if (
@@ -158,7 +167,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         }
 
         const target = hitElement(event);
-        if (target === null) return;
+        if (target === null) {
+            return;
+        }
 
         // 4. Inline "+" handles: insert a layer at this edge and select it.
         const layerAddHandle = target.closest('.add-layer');
@@ -227,9 +238,13 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     }
 
     function onLayerDragMove(event: PointerEvent): void {
-        if (context.layerDrag === undefined || context.svg === undefined) return;
+        if (context.layerDrag === undefined || context.svg === undefined) {
+            return;
+        }
         if (!context.layerDrag.started) {
-            if (Math.abs(event.clientY - context.layerDrag.startY) < 6) return;
+            if (Math.abs(event.clientY - context.layerDrag.startY) < 6) {
+                return;
+            }
             context.layerDrag.started = true;
             // Dim the dragged layer in place: a pointermove never rebuilds the SVG.
             context.svg
@@ -241,7 +256,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
                 });
         }
         const ctm = context.svg.getScreenCTM();
-        if (ctm === null) return;
+        if (ctm === null) {
+            return;
+        }
         const point = context.svg.createSVGPoint();
         point.x = event.clientX;
         point.y = event.clientY;
@@ -269,7 +286,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         dependencies.canvas.removeEventListener('pointermove', onLayerDragMove);
         dependencies.canvas.removeEventListener('pointerup', onLayerDragEnd);
         dependencies.canvas.removeEventListener('pointercancel', onLayerDragEnd);
-        if (context.layerDrag === undefined) return;
+        if (context.layerDrag === undefined) {
+            return;
+        }
         const drag = context.layerDrag;
         context.layerDrag = undefined;
         if (!drag.started) {
@@ -285,9 +304,13 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     }
 
     function onDragMove(event: PointerEvent): void {
-        if (context.widthDrag === undefined || context.svg === undefined) return;
+        if (context.widthDrag === undefined || context.svg === undefined) {
+            return;
+        }
         const ctm = context.svg.getScreenCTM();
-        if (ctm === null) return;
+        if (ctm === null) {
+            return;
+        }
         const point = context.svg.createSVGPoint();
         point.x = event.clientX;
         point.y = event.clientY;
@@ -299,14 +322,18 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         const distance =
             context.widthDrag.side === 'right' ? svgPoint.x - centerX : centerX - svgPoint.x;
         const width = clampWidth((distance * 2) / unitFor(dependencies.model(), style));
-        if (width === dependencies.model().widths[context.widthDrag.edge]) return;
+        if (width === dependencies.model().widths[context.widthDrag.edge]) {
+            return;
+        }
         dependencies.model().widths[context.widthDrag.edge] = width;
         updateGeometryLive();
         dependencies.host.onLive();
     }
 
     function onDragEnd(): void {
-        if (context.widthDrag === undefined) return;
+        if (context.widthDrag === undefined) {
+            return;
+        }
         context.widthDrag = undefined;
         dependencies.canvas.removeEventListener('pointermove', onDragMove);
         dependencies.canvas.removeEventListener('pointerup', onDragEnd);
@@ -319,7 +346,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
      * without rebuilding the toolbar DOM — keeps focused inputs alive.
      */
     function updateGeometryLive(): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const m = dependencies.model();
         const style = getActiveStyle();
         for (const index of m.layers.keys()) {
@@ -368,7 +397,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
      * `renderSelectionUi` draws the same badge for full renders.
      */
     function updateDragBadge(): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const existing = context.svg.querySelector<SVGTextElement>('.drag-badge');
         if (context.widthDrag === undefined) {
             existing?.remove();
@@ -394,7 +425,9 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
      * render and a pointermove cannot disagree about where the line goes.
      */
     function updateDropIndicator(): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const existing = context.svg.querySelector<SVGLineElement>('.drop-indicator');
         if (context.layerDrag?.started !== true) {
             existing?.remove();

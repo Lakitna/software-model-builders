@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { validateStyleAgainst, type ValidationConfig } from '../src/index';
+import { type ValidationConfig, validateStyleAgainst } from '../src/index';
 
 interface FakeStyle {
     id: string;
@@ -18,7 +18,9 @@ interface FakeStyle {
  */
 const config: ValidationConfig<FakeStyle> = {
     fills(style, theme) {
-        if (style.id === 'outlined') return;
+        if (style.id === 'outlined') {
+            return;
+        }
         return {
             label: 'layer fill',
             ground: theme === 'light' ? '#ffffff' : '#000000',

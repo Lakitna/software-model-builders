@@ -1,6 +1,6 @@
 import { createBuilderStyles, createStyleState } from '@repo/ui';
 
-import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type PyramidStyle } from './styles';
+import { DEFAULT_STYLE_ID, type PyramidStyle, STYLES, getStyle, isValidStyleId } from './styles';
 
 /**
  * Active style for the pyramid builder. The state machine — current id, stored preference, chrome

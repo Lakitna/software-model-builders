@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    type ExportSettingsBase,
     clampPngWidth,
     createExportSettingsStore,
     isStoredBoolean,
@@ -14,7 +15,6 @@ import {
     textOr,
     themeOr,
     validateExportSettings,
-    type ExportSettingsBase,
 } from '../src/index';
 
 describe('clampPngWidth', () => {

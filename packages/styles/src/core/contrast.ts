@@ -4,12 +4,14 @@
 
 export function channelLuminance(value8bit: number): number {
     const c = value8bit / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 export function relativeLuminance(hex: string): number {
     const m = /^#?(?<hex>[0-9a-fA-F]{6})$/u.exec(hex);
-    if (m === null) return 0;
+    if (m === null) {
+        return 0;
+    }
     const n = Number.parseInt(m[1], 16);
     return (
         0.2126 * channelLuminance((n >> 16) & 255) +

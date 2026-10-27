@@ -59,7 +59,9 @@ async function pipeBytes(
     stream: CompressionStream | DecompressionStream
 ): Promise<Uint8Array> {
     const source = new Response(bytes).body;
-    if (source === null) throw new Error('Response body stream is unavailable');
+    if (source === null) {
+        throw new Error('Response body stream is unavailable');
+    }
     return new Uint8Array(await new Response(source.pipeThrough(stream)).arrayBuffer());
 }
 

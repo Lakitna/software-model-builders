@@ -88,7 +88,11 @@ export function fillOptionsFor(style: PyramidStyle, layer: GeneratorLayer): Fill
  * renderer resolves fills with.
  */
 export function fillSelectionFor(layer: GeneratorLayer): string {
-    if (layer.colorCustom === true) return FILL_VALUE.color;
-    if (layer.fillPattern !== undefined) return `${PATTERN_PREFIX}${layer.fillPattern}`;
+    if (layer.colorCustom === true) {
+        return FILL_VALUE.color;
+    }
+    if (layer.fillPattern !== undefined) {
+        return `${PATTERN_PREFIX}${layer.fillPattern}`;
+    }
     return layer.gradientColors === undefined ? FILL_VALUE.styleDefault : FILL_VALUE.customGradient;
 }

@@ -12,7 +12,7 @@ Lakitna
 import { createBuilderApp } from '@repo/ui';
 
 import { builder } from './builder';
-import { createEditor, type GraphEditor } from './editor';
+import { type GraphEditor, createEditor } from './editor';
 import { createExportPanels } from './export-panels';
 import type { GraphModel } from './model';
 import { builderStyles } from './style-state';
@@ -58,7 +58,9 @@ app.bindShortcuts({
         const delta = arrowDelta[event.key];
         if (delta !== undefined) {
             const step = event.shiftKey ? 5 : 1;
-            if (app.editor().nudge(delta[0] * step, delta[1] * step)) event.preventDefault();
+            if (app.editor().nudge(delta[0] * step, delta[1] * step)) {
+                event.preventDefault();
+            }
             return true;
         }
         if (event.key === 'Delete' || event.key === 'Backspace') {

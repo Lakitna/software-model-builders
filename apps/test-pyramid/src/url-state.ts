@@ -17,7 +17,7 @@
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 
-import { parseModel, type PyramidModel } from './model';
+import { type PyramidModel, parseModel } from './model';
 import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
 
 const HASH_PARAM = 'p';

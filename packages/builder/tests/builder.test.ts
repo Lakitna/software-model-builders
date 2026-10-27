@@ -4,7 +4,7 @@
 */
 import { describe, expect, it } from 'vitest';
 
-import { defineBuilder, type Builder } from '../src/index';
+import { type Builder, defineBuilder } from '../src/index';
 
 interface Model {
     version: 1;

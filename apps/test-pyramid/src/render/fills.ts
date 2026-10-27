@@ -27,7 +27,9 @@ export function fillDefs(
             );
         }
         const gradient = effectiveLayerGradient(style, layer, index);
-        if (gradient === undefined) continue;
+        if (gradient === undefined) {
+            continue;
+        }
         isAny = true;
         const grad = svgElement('linearGradient', {
             id: `pyr-grad-${String(index)}`,
@@ -72,12 +74,16 @@ export function effectiveLayerGradient(
     layer: GeneratorLayer,
     index: number
 ): LayerGradient | undefined {
-    if (layer.colorCustom === true || layer.fillPattern !== undefined) return undefined;
+    if (layer.colorCustom === true || layer.fillPattern !== undefined) {
+        return undefined;
+    }
     if (layer.gradientColors !== undefined && layer.gradientColors.length >= 2) {
         return { stops: layer.gradientColors };
     }
     const gradients = style.fills.gradients ?? [];
-    if (gradients.length === 0) return undefined;
+    if (gradients.length === 0) {
+        return undefined;
+    }
     return style.fills.mode === 'gradient'
         ? { stops: gradients[index % gradients.length].stops }
         : undefined;
@@ -95,7 +101,9 @@ export function effectiveLayerPattern(
     index: number,
     ink: string
 ): LayerPattern | undefined {
-    if (layer.colorCustom === true) return undefined;
+    if (layer.colorCustom === true) {
+        return undefined;
+    }
     if (layer.fillPattern !== undefined) {
         return { name: layer.fillPattern, color: layer.patternColor ?? ink };
     }
@@ -117,8 +125,10 @@ export function effectiveLayerFill(
     index: number,
     isDark: boolean
 ): string {
-    if (layer.colorCustom === true) return layer.color;
-    const ink = (isDark ? style.canvas.dark : style.canvas.light).ink;
+    if (layer.colorCustom === true) {
+        return layer.color;
+    }
+    const { ink } = isDark ? style.canvas.dark : style.canvas.light;
     const pattern = effectiveLayerPattern(style, layer, index, ink);
     if (pattern !== undefined) {
         return pattern.name === 'none' ? 'none' : `url(#pyr-pat-${String(index)})`;

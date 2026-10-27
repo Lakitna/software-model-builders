@@ -7,7 +7,7 @@
  * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
  * wrapper supplies the graph-specific fill lists and text pairs.
  */
-import { validateStyleAgainst, type StyleIssue } from '@repo/styles';
+import { type StyleIssue, validateStyleAgainst } from '@repo/styles';
 
 import { STYLES } from './index';
 import type { GraphStyle } from './types';
@@ -29,7 +29,9 @@ export function validateStyle(style: GraphStyle, isStrictText: boolean): StyleIs
             fills(s, theme) {
                 const hasUnoutlinedSolidFills =
                     s.stroke.curveOutline === 0 && s.fills.mode === 'solid';
-                if (!hasUnoutlinedSolidFills || s.curves.colorSource !== 'palette') return;
+                if (!hasUnoutlinedSolidFills || s.curves.colorSource !== 'palette') {
+                    return;
+                }
                 return {
                     label: 'curve fill',
                     ground: s.canvas[theme].background,

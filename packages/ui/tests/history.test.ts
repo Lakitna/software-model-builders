@@ -81,7 +81,9 @@ describe('SnapshotHistory', () => {
             history.push({ v: value });
         }
         let steps = 0;
-        while (history.step(-1) !== undefined) steps++;
+        while (history.step(-1) !== undefined) {
+            steps++;
+        }
         expect(steps).toBe(HISTORY_LIMIT - 1);
     });
 });

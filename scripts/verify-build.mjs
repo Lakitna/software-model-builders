@@ -14,7 +14,7 @@ Usage: node scripts/verify-build.mjs   (after `pnpm build`). Named `verify-build
 linter rejects `dist` in identifiers, where it demands the full word `distribution`.
 */
 import { createHash } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -50,7 +50,7 @@ async function readIfExists(filePath) {
     try {
         return await readFile(filePath, 'utf8');
     } catch {
-        return;
+        // Missing dist/ is reported per app below.
     }
 }
 
@@ -102,7 +102,9 @@ async function verifyBuilder(app) {
         fail(`dist/${app}/ has unexpected files: ${unexpectedFiles.join(', ')}`);
     }
     for (const required of ['index.html', 'styles.css']) {
-        if (!files.includes(required)) fail(`dist/${app}/${required} is missing.`);
+        if (!files.includes(required)) {
+            fail(`dist/${app}/${required} is missing.`);
+        }
     }
 
     // The bundle must ask for the one shared folder, never a copy of its own.
@@ -113,7 +115,7 @@ async function verifyBuilder(app) {
     }
 
     const html = (await readIfExists(path.join(appDirectory, 'index.html'))) ?? '';
-    const bundle = scripts[0];
+    const [bundle] = scripts;
     if (bundle !== undefined && !html.includes(bundle)) {
         fail(`dist/${app}/index.html does not reference its bundle ${bundle}.`);
     }
@@ -161,8 +163,11 @@ async function verifySharedFonts() {
             .update(await readFile(path.join(fontsDirectory, name)))
             .digest('hex');
         const duplicate = seen.get(hash);
-        if (duplicate === undefined) seen.set(hash, name);
-        else fail(`dist/fonts/${name} is byte-identical to dist/fonts/${duplicate}.`);
+        if (duplicate === undefined) {
+            seen.set(hash, name);
+        } else {
+            fail(`dist/fonts/${name} is byte-identical to dist/fonts/${duplicate}.`);
+        }
     }
     return { count: fontFiles.length };
 }
@@ -178,7 +183,9 @@ const sharedFonts = await verifySharedFonts();
 let shippedJs = '';
 for (const app of APPS) {
     const bundle = bundles[app]?.bundle;
-    if (bundle === undefined) continue;
+    if (bundle === undefined) {
+        continue;
+    }
     shippedJs += (await readIfExists(path.join(outputDirectory, app, bundle))) ?? '';
 }
 const specifierMatches = shippedJs.matchAll(/["'][^"']*@repo\/[^"']*["']/gu).toArray();
@@ -193,7 +200,9 @@ await verifyLandingPage();
 
 if (problems.length > 0) {
     console.error('verify-build: the assembled site violates the output contract:\n');
-    for (const problem of problems) console.error(`  ✗ ${problem}`);
+    for (const problem of problems) {
+        console.error(`  ✗ ${problem}`);
+    }
     process.exitCode = 1;
 } else {
     console.log(

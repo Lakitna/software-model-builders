@@ -47,7 +47,9 @@ test.describe('REQ-05 selection', () => {
         await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
 
         const canvas = await page.locator('#pyramid-container').boundingBox();
-        if (canvas === null) throw new Error('The pyramid container has no box');
+        if (canvas === null) {
+            throw new Error('The pyramid container has no box');
+        }
         // Far left of the sheet, vertically centred: outside every layer.
         await page.mouse.click(canvas.x + 4, canvas.y + canvas.height / 2);
 
@@ -58,7 +60,9 @@ test.describe('REQ-05 selection', () => {
     test('highlights the layer under the pointer', async ({ page }) => {
         await gotoApp(page);
         const box = await layerBody(page, 1).boundingBox();
-        if (box === null) throw new Error('Layer 1 has no box');
+        if (box === null) {
+            throw new Error('Layer 1 has no box');
+        }
 
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 
@@ -78,7 +82,9 @@ test.describe('REQ-05 resizing', () => {
             '#pyramid-container .width-handle[data-edge="0"][data-side="right"]'
         );
         const box = await handle.boundingBox();
-        if (box === null) throw new Error('The width handle has no box');
+        if (box === null) {
+            throw new Error('The width handle has no box');
+        }
 
         const startX = box.x + box.width / 2;
         const startY = box.y + box.height / 2;
@@ -103,7 +109,9 @@ test.describe('REQ-05 reordering', () => {
 
         const from = await layerBody(page, 0).boundingBox();
         const to = await layerBody(page, 1).boundingBox();
-        if (from === null || to === null) throw new Error('Layers have no boxes');
+        if (from === null || to === null) {
+            throw new Error('Layers have no boxes');
+        }
 
         const x = from.x + from.width / 2;
         // The insertion point is a boundary, so the drag has to cross the midpoint of the next
@@ -130,7 +138,9 @@ test.describe('REQ-05 reordering', () => {
     test('draws the drop indicator on a layer boundary', async ({ page }) => {
         await gotoApp(page);
         const from = await layerBody(page, 2).boundingBox();
-        if (from === null) throw new Error('Layer 2 has no box');
+        if (from === null) {
+            throw new Error('Layer 2 has no box');
+        }
         const x = from.x + from.width / 2;
         const y = from.y + from.height * 0.25;
 
@@ -160,7 +170,9 @@ test.describe('REQ-05 reordering', () => {
 
         const above = await layerBody(page, 4).boundingBox();
         const from = await layerBody(page, 5).boundingBox();
-        if (above === null || from === null) throw new Error('Layers have no boxes');
+        if (above === null || from === null) {
+            throw new Error('Layers have no boxes');
+        }
 
         const x = from.x + from.width / 2;
         await page.mouse.move(x, from.y + from.height * 0.25);
@@ -193,7 +205,9 @@ test.describe('REQ-05 drag updates', () => {
             '#pyramid-container .width-handle[data-edge="0"][data-side="right"]'
         );
         const handleBox = await handle.boundingBox();
-        if (handleBox === null) throw new Error('The width handle has no box');
+        if (handleBox === null) {
+            throw new Error('The width handle has no box');
+        }
         const startX = handleBox.x + handleBox.width / 2;
         const startY = handleBox.y + handleBox.height / 2;
 
@@ -207,7 +221,9 @@ test.describe('REQ-05 drag updates', () => {
 
         // Layer drag: same element, and the drop line is created where it is needed.
         const from = await layerBody(page, 2).boundingBox();
-        if (from === null) throw new Error('Layer 2 has no box');
+        if (from === null) {
+            throw new Error('Layer 2 has no box');
+        }
         const x = from.x + from.width / 2;
         await page.mouse.move(x, from.y + from.height * 0.25);
         await page.mouse.down();
@@ -228,7 +244,9 @@ test.describe('REQ-05 inserting', () => {
         const insert = page.locator('#pyramid-container .add-layer').first();
         await expect(page.locator('#pyramid-container .add-layer')).toHaveCount(2);
         const box = await insert.boundingBox();
-        if (box === null) throw new Error('The insert handle has no box');
+        if (box === null) {
+            throw new Error('The insert handle has no box');
+        }
 
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import { applyPreset, gotoApp } from './helpers';
 
@@ -40,7 +40,9 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
         for (let step = 0; step < 16; step += 1) {
             await page.keyboard.press('Tab');
             const label = await focusedLabel(page);
-            if (label !== '') reached.push(label);
+            if (label !== '') {
+                reached.push(label);
+            }
         }
 
         // Header controls, the history buttons, the preset picker and the axis toggles are all
@@ -63,7 +65,9 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
                 const element = document.activeElement as HTMLElement | null;
                 // The body is not a control — focus lands there when the browser moves focus out of
                 // the page, and it carries no indicator by design.
-                if (element === null || element.tagName === 'BODY') return;
+                if (element === null || element.tagName === 'BODY') {
+                    return;
+                }
                 const style = getComputedStyle(element);
                 // Computed `outline-width` is always a px length (`'2px'`, `'0px'`), and
                 // `Number('2px')` is `NaN` — so the unit comes off before the value is coerced.
@@ -73,7 +77,9 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
                     visible: style.outlineStyle !== 'none' && outlineWidth > 0,
                 };
             });
-            if (result !== undefined && !result.visible) withoutIndicator.push(result.label);
+            if (result !== undefined && !result.visible) {
+                withoutIndicator.push(result.label);
+            }
         }
 
         expect(withoutIndicator).toEqual([]);
@@ -225,12 +231,16 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
                 for (const element of document.querySelectorAll(selector)) {
                     const text = element.textContent.trim();
                     // Casing is only a problem when there are letters to case.
-                    if (text === '' || !/[a-z]/iu.test(text)) continue;
-                    if (text === text.toUpperCase())
+                    if (text === '' || !/[a-z]/iu.test(text)) {
+                        continue;
+                    }
+                    if (text === text.toUpperCase()) {
                         found.push(`${selector}: ${text.slice(0, 40)}`);
+                    }
                     const transform = getComputedStyle(element).textTransform;
-                    if (transform === 'uppercase')
+                    if (transform === 'uppercase') {
                         found.push(`${selector}: text-transform uppercase`);
+                    }
                 }
             }
             return found;

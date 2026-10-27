@@ -10,26 +10,26 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    MAX_LAYERS,
+    MAX_WIDTH,
+    MIN_LAYERS,
+    MIN_WIDTH,
+    MODEL_VERSION,
+    PRESETS,
+    type PyramidModel,
+    SHAPES,
+    SHAPE_LABELS,
+    type ShapeName,
     applyShape,
     canAddLayer,
     canRemoveLayer,
     clampWidth,
     cloneModel,
     insertLayer,
-    MAX_LAYERS,
-    MAX_WIDTH,
-    MIN_LAYERS,
-    MIN_WIDTH,
-    MODEL_VERSION,
     moveLayer,
     parseModel,
-    PRESETS,
     removeLayer,
     reorderLayer,
-    SHAPE_LABELS,
-    SHAPES,
-    type PyramidModel,
-    type ShapeName,
 } from '../../src/model';
 
 import { fourLayerModel, modelWithLayers } from './fixtures';

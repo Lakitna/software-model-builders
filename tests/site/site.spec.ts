@@ -116,7 +116,9 @@ test.describe('hosting contract', () => {
         baseURL,
     }) => {
         // Playwright rejects destructuring defaults, so the config's baseURL is asserted instead.
-        if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
+        if (baseURL === undefined) {
+            throw new Error('playwright.config.ts must set use.baseURL');
+        }
         const siteOrigin = new URL(baseURL).origin;
         const requested: string[] = [];
         // A private context, not the suite's reused one: woff2 files are served `immutable`, so a
@@ -130,7 +132,9 @@ test.describe('hosting contract', () => {
                 // live on mirrors.creativecommons.org (a third-party request per page view —
                 // relevant to CSP and offline use, and the 3-file output contract blocks
                 // self-hosting them).
-                if (target.origin === siteOrigin) requested.push(target.pathname);
+                if (target.origin === siteOrigin) {
+                    requested.push(target.pathname);
+                }
             });
 
             // A style that actually uses bundled faces: the default `classic` is system-font only

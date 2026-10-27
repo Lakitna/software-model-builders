@@ -19,7 +19,9 @@ test.describe('REQ-07 events (moments in time)', () => {
         await mouseClick(page, '[data-event-add]');
         // The add opens the new event's label for typing; Escape keeps the default name.
         const editor = page.locator('.inline-editor');
-        if (await editor.isVisible()) await editor.press('Escape');
+        if (await editor.isVisible()) {
+            await editor.press('Escape');
+        }
 
         await expect(page.locator('.event-label')).toHaveCount(2);
         // Sorted by position: the new event at x=50 lands left of "Release" at x=75.
@@ -53,7 +55,9 @@ test.describe('REQ-07 events (moments in time)', () => {
                 .map((line) => Number(line.getAttribute('x1')))
                 .filter((value) => Number.isFinite(value))
                 .toSorted((a, b) => a - b);
-            if (xs.length < 2) return xs;
+            if (xs.length < 2) {
+                return xs;
+            }
             const step = xs[1] - xs[0];
             const last = xs.at(-1);
             return last === undefined ? xs : [xs[0] - step, ...xs, last + step];

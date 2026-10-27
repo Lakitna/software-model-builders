@@ -7,17 +7,17 @@ import { divider, toolButton } from './editor/toolbar-kit';
 import { createWidthField } from './editor/width-field';
 import { fillOptionsFor, fillSelectionFor } from './fill-options';
 import {
+    MIN_LAYERS,
+    PRESETS,
+    type PyramidModel,
+    SHAPES,
+    SHAPE_LABELS,
+    type ShapeName,
     applyShape,
     canRemoveLayer,
     cloneModel,
-    MIN_LAYERS,
     moveLayer,
-    PRESETS,
     removeLayer,
-    SHAPE_LABELS,
-    SHAPES,
-    type PyramidModel,
-    type ShapeName,
 } from './model';
 import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
@@ -193,7 +193,9 @@ export function createEditor(
             presetSelect.append(option);
         }
         presetSelect.addEventListener('change', () => {
-            if (presetSelect.value === '') return;
+            if (presetSelect.value === '') {
+                return;
+            }
             // Clone: presets hold static data and the editor mutates models in place.
             const fresh = cloneModel(PRESETS[Number(presetSelect.value)].data);
             m.version = fresh.version;
@@ -221,8 +223,10 @@ export function createEditor(
             shapeSelect.append(option);
         }
         shapeSelect.addEventListener('change', () => {
-            const value = shapeSelect.value;
-            if (value === '') return;
+            const { value } = shapeSelect;
+            if (value === '') {
+                return;
+            }
             applyShape(m, value as ShapeName);
             shapeSelect.value = '';
             host.onCommit();
@@ -230,7 +234,9 @@ export function createEditor(
 
         toolbarElement.append(presetSelect, shapeSelect);
 
-        if (!hasSelection || selected === undefined) return;
+        if (!hasSelection || selected === undefined) {
+            return;
+        }
         {
             const upButton = toolButton('↑', 'Move the selected layer up', () => {
                 if (selected === undefined || selected === 0) {
@@ -283,7 +289,7 @@ export function createEditor(
             fillSelect.value = fillSelectionFor(layer);
             const selectedIndex = selected;
             fillSelect.addEventListener('change', () => {
-                const value = fillSelect.value;
+                const { value } = fillSelect;
                 delete layer.fillPattern;
                 delete layer.gradientColors;
                 if (value === '') {
@@ -308,7 +314,7 @@ export function createEditor(
             // For hatched layers the picker tints the pattern (keeping the hatch style);
             // for custom-gradient layers one picker per stop edits the gradient itself;
             // for solid layers it sets the layer's own color as before.
-            const ink = (isDarkMode() ? style.canvas.dark : style.canvas.light).ink;
+            const { ink } = isDarkMode() ? style.canvas.dark : style.canvas.light;
             const layerPattern = effectiveLayerPattern(style, layer, selected, ink);
             const isTintingPattern = layerPattern !== undefined && layerPattern.name !== 'none';
             const patternColor = layerPattern?.color ?? layer.color;
@@ -329,12 +335,7 @@ export function createEditor(
                 } else {
                     stopLabels = stops.map((_, index) => `color ${String(index + 1)}`);
                 }
-                for (const [stopIndex, stop] of stops.entries()) {
-                    const stopInput = document.createElement('input');
-                    stopInput.type = 'color';
-                    stopInput.className = 'tool-color';
-                    stopInput.value = stop;
-                    stopInput.title = `Gradient ${stopLabels[stopIndex]}`;
+                const bindStopInput = (stopInput: HTMLInputElement, stopIndex: number): void => {
                     stopInput.addEventListener('input', () => {
                         stops[stopIndex] = stopInput.value;
                         // Surgical update of this layer's own gradient def (per-layer ids
@@ -350,6 +351,14 @@ export function createEditor(
                     stopInput.addEventListener('change', () => {
                         host.onCommit();
                     });
+                };
+                for (const [stopIndex, stop] of stops.entries()) {
+                    const stopInput = document.createElement('input');
+                    stopInput.type = 'color';
+                    stopInput.className = 'tool-color';
+                    stopInput.value = stop;
+                    stopInput.title = `Gradient ${stopLabels[stopIndex]}`;
+                    bindStopInput(stopInput, stopIndex);
                     fillControls.push(stopInput);
                 }
             } else {
@@ -432,12 +441,17 @@ export function createEditor(
     }
 
     function didDeleteSelected(): boolean {
-        if (selected === undefined) return false;
-        const m = model();
-        if (selected < 0 || selected >= m.layers.length || m.layers.length <= MIN_LAYERS)
+        if (selected === undefined) {
             return false;
+        }
+        const m = model();
+        if (selected < 0 || selected >= m.layers.length || m.layers.length <= MIN_LAYERS) {
+            return false;
+        }
         removeLayer(m, selected);
-        if (selected >= m.layers.length) selected = m.layers.length - 1;
+        if (selected >= m.layers.length) {
+            selected = m.layers.length - 1;
+        }
         host.onCommit();
         return true;
     }

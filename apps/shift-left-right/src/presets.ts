@@ -5,7 +5,7 @@
  * editor mutates models in place, so every application must go through `cloneModel()`.
  */
 
-import { MODEL_VERSION, PALETTE, type GraphModel } from './model';
+import { type GraphModel, MODEL_VERSION, PALETTE } from './model';
 
 /**
 A named, complete model applied in one step.

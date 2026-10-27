@@ -56,9 +56,13 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
         const svg = options.svg();
         const geom = options.geometry();
         const swatch = svg?.querySelector(`rect[data-swatch-index="${CSS.escape(String(index))}"]`);
-        if (geom === undefined || !(swatch instanceof SVGRectElement)) return;
+        if (geom === undefined || !(swatch instanceof SVGRectElement)) {
+            return;
+        }
         const curve = itemAt(options.model().curves, index);
-        if (curve === undefined) return;
+        if (curve === undefined) {
+            return;
+        }
 
         // Opening any swatch closes a previously stuck-open picker (programmatic clicks don't
         // toggle); clicking the *same* swatch again just closes it rather than reopening.
@@ -67,7 +71,9 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
             const stale = activePicker.input;
             activePicker = undefined;
             stale.remove();
-            if (isSameSwatch) return;
+            if (isSameSwatch) {
+                return;
+            }
         }
 
         const canvasRect = options.canvas.getBoundingClientRect();
@@ -94,14 +100,20 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
 
         let isDone = false;
         const finish = (): void => {
-            if (isDone) return;
+            if (isDone) {
+                return;
+            }
             isDone = true;
             options.canvas.removeEventListener('pointerdown', canvasGuard);
-            if (activePicker?.input === input) activePicker = undefined;
+            if (activePicker?.input === input) {
+                activePicker = undefined;
+            }
             input.remove();
         };
         const commit = (): void => {
-            if (isDone) return;
+            if (isDone) {
+                return;
+            }
             finish();
             options.onCommit();
         };

@@ -61,7 +61,9 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
     */
     function fieldBinding(element: SVGElement): FieldBinding | undefined {
         const field = element.dataset.editField;
-        if (field === undefined) return undefined;
+        if (field === undefined) {
+            return undefined;
+        }
         const m = options.model();
         switch (field) {
             case 'title': {
@@ -88,7 +90,9 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
             case 'event': {
                 const index = Number(element.dataset.eventIndex);
                 const event = itemAt(m.events, index);
-                if (event === undefined) return undefined;
+                if (event === undefined) {
+                    return undefined;
+                }
                 // One block for the whole callout: first line is the label, the rest are the note.
                 return {
                     value: event.note === '' ? event.label : `${event.label}\n${event.note}`,
@@ -114,7 +118,9 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
             case 'legend-block': {
                 const index = Number(element.dataset.curveIndex);
                 const curve = itemAt(m.curves, index);
-                if (curve === undefined) return undefined;
+                if (curve === undefined) {
+                    return undefined;
+                }
                 // One block for the whole legend row: first line is the label, the rest are notes.
                 return {
                     value: curve.notes === '' ? curve.label : `${curve.label}\n${curve.notes}`,
@@ -154,11 +160,15 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
         }
         options.canvas.append(input);
         input.focus();
-        if (!isMultiline) input.select();
+        if (!isMultiline) {
+            input.select();
+        }
 
         let isDone = false;
         const commit = (): void => {
-            if (isDone) return;
+            if (isDone) {
+                return;
+            }
             isDone = true;
             write(input.value);
             active = undefined;
@@ -166,7 +176,9 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
             options.onCommit();
         };
         const cancel = (): void => {
-            if (isDone) return;
+            if (isDone) {
+                return;
+            }
             isDone = true;
             active = undefined;
             input.remove();
@@ -194,7 +206,9 @@ export function createInlineEditor(options: InlineEditorOptions): InlineEditor {
     return {
         start(element: SVGElement): void {
             const binding = fieldBinding(element);
-            if (binding === undefined) return;
+            if (binding === undefined) {
+                return;
+            }
             open(element, binding.value, binding.multiline, binding.write);
         },
         commitActive(): void {

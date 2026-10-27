@@ -10,15 +10,15 @@
  */
 
 import {
+    type Pt,
+    SVG_NS,
     mulberry32,
     round2,
     smoothNoise,
     sparkleStar,
-    SVG_NS,
     svgElement,
     textWidth,
     wrapToWidth,
-    type Pt,
 } from '@repo/svg';
 import { hashNumbers } from '../hash';
 import type { PyramidModel } from '../model';
@@ -37,7 +37,7 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     const title = model.title ?? '';
     const descriptor = model.descriptor ?? '';
     const isEditing = options.isEditing === true;
-    const layout = style.layout;
+    const { layout } = style;
     const unit = unitFor(model, style);
     const layerHeight = layerHeightFor(model, style);
 
@@ -122,7 +122,9 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     });
 
     const defs = fillDefs(style, palette.ink, model);
-    if (defs !== undefined) svg.append(defs);
+    if (defs !== undefined) {
+        svg.append(defs);
+    }
 
     if (options.isTransparentBackground !== true) {
         svg.append(
@@ -298,7 +300,9 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     if (hasLegend && style.legendLeaders !== undefined) {
         const amp = Math.min(style.jitter.amplitude, 2.5);
         for (const row of rowLayouts) {
-            if (row.notesLines.length === 0) continue;
+            if (row.notesLines.length === 0) {
+                continue;
+            }
             const bandTop = edgeGeometry(model, row.index, style, bandsTop);
             const bandBottom = edgeGeometry(model, row.index + 1, style, bandsTop);
             const y = row.blockTop + row.blockHeight / 2;
@@ -306,7 +310,9 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
             const edgeX = bandTop.rightX + (bandBottom.rightX - bandTop.rightX) * yFrac;
             const startX = edgeX + 10;
             const endX = legendX - 10;
-            if (endX - startX < 10) continue;
+            if (endX - startX < 10) {
+                continue;
+            }
             const noise = smoothNoise(
                 hashNumbers([style.jitter.salt, 91, row.index, Math.round(y)])
             );

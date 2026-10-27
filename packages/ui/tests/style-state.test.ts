@@ -75,7 +75,9 @@ function installHarness(stored?: string): Harness {
         dataset: {},
     };
     const storage = new Map<string, string>();
-    if (stored !== undefined) storage.set('style-key', stored);
+    if (stored !== undefined) {
+        storage.set('style-key', stored);
+    }
 
     root.style = {
         setProperty(name: string, value: string) {

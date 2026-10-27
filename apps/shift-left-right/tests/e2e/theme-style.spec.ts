@@ -39,7 +39,9 @@ test.describe('REQ-02 light/dark theme', () => {
         await gotoApp(page);
         await page.locator('#btn-theme').click();
         const chosen = await page.locator('html').getAttribute('data-theme');
-        if (chosen === null) throw new Error('the theme toggle recorded no theme');
+        if (chosen === null) {
+            throw new Error('the theme toggle recorded no theme');
+        }
 
         await page.reload();
         await waitForGraph(page);

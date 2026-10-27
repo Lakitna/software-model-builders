@@ -5,16 +5,16 @@ Layout: every coordinate the renderer paints at, in one place.
 bands, the event callout band and the legend rows, and returns a `GraphGeom`. Nothing here paints.
 */
 
-import { wrapToWidth as wrapText, type Pt } from '@repo/svg';
-import { phasePositions, type GraphEvent, type GraphModel } from '../model';
+import { type Pt, wrapToWidth as wrapText } from '@repo/svg';
+import { type GraphEvent, type GraphModel, phasePositions } from '../model';
 import { getActiveStyle } from '../style-state';
 import { fontSpec } from './text';
 import {
-    calloutAnchor,
     type EventCallout,
     type GraphGeom,
     type LegendRow,
     type RenderOptions,
+    calloutAnchor,
 } from './types';
 
 export function computeLayout(model: GraphModel, options: RenderOptions): GraphGeom {
@@ -29,7 +29,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const titleBand = hasTitle || options.isEditing === true ? L.titleSpace + L.titleGap : 0;
 
     const plotX0 = L.margin.left;
-    const plotWidth = L.plotWidth;
+    const { plotWidth } = L;
     const plotX1 = plotX0 + plotWidth;
 
     // Event callout band above the plot: the tallest callout (label line + wrapped note lines)
@@ -64,7 +64,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     }
 
     const plotY0 = L.margin.top + titleBand + eventBand;
-    const plotHeight = L.plotHeight;
+    const { plotHeight } = L;
     const plotY1 = plotY0 + plotHeight;
     const baselineY = plotY1;
 

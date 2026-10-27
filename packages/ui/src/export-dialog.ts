@@ -221,10 +221,14 @@ export function createPreviewRefresher(
         const my = ++token;
         try {
             const blob = await build();
-            if (my !== token || !dialog.isOpen()) return;
+            if (my !== token || !dialog.isOpen()) {
+                return;
+            }
             dialog.setPreviewUrl(URL.createObjectURL(blob));
         } catch {
-            if (my === token) onError?.();
+            if (my === token) {
+                onError?.();
+            }
         }
     }
 

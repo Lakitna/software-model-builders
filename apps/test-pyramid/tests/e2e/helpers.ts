@@ -18,7 +18,7 @@
  *    therefore happen after boot, never through an init script — a page-level init script outlives
  *    the test that registered it.
  */
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 /**
 Wait until the element has a box and return it.
@@ -35,7 +35,9 @@ async function visibleBox(locator: Locator, label: string) {
         .toBe(true);
 
     const box = await locator.boundingBox();
-    if (box === null) throw new Error(`${label} has no bounding box`);
+    if (box === null) {
+        throw new Error(`${label} has no bounding box`);
+    }
     return box;
 }
 
@@ -128,8 +130,10 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
             const written: string[] = [];
             Object.defineProperty(globalThis, '__clipboardWrites', { value: written });
 
-            const clipboard = (navigator as { clipboard?: Clipboard }).clipboard;
-            if (clipboard === undefined) return;
+            const { clipboard } = navigator as { clipboard?: Clipboard };
+            if (clipboard === undefined) {
+                return;
+            }
 
             const original = clipboard.writeText.bind(clipboard);
             clipboard.writeText = async (text: string) => {
@@ -255,9 +259,13 @@ export async function waitForHash(page: Page, isMatch: (hash: string) => boolean
     await expect
         .poll(
             async () => {
-                if (!(await isUrlCurrent(page))) return false;
+                if (!(await isUrlCurrent(page))) {
+                    return false;
+                }
                 const hash = await currentHash(page);
-                if (!isMatch(hash)) return false;
+                if (!isMatch(hash)) {
+                    return false;
+                }
                 matched = hash;
                 return true;
             },

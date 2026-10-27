@@ -12,7 +12,7 @@ Lakitna
 import { createBuilderApp } from '@repo/ui';
 
 import { builder } from './builder';
-import { createEditor, type PyramidEditor } from './editor';
+import { type PyramidEditor, createEditor } from './editor';
 import { createExportPanels } from './export-panels';
 import type { PyramidModel } from './model';
 import { builderStyles } from './style-state';
@@ -48,8 +48,12 @@ const app = createBuilderApp<PyramidModel, PyramidEditor>({
 app.bindShortcuts({
     isModalOpen: () => panels.png.isOpen() || panels.svg.isOpen(),
     onKey: (event) => {
-        if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
-        if (app.editor().didDeleteSelected()) event.preventDefault();
+        if (event.key !== 'Delete' && event.key !== 'Backspace') {
+            return false;
+        }
+        if (app.editor().didDeleteSelected()) {
+            event.preventDefault();
+        }
         // The key is ours either way: never let it fall through to Escape handling.
         return true;
     },

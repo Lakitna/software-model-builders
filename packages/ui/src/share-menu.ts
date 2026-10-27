@@ -6,7 +6,7 @@
  * the app: both builders flush their debounced hash write, which is a `urlSync.flush()` away.
  */
 
-import { createDropdownMenu, type DropdownMenu } from './chrome';
+import { type DropdownMenu, createDropdownMenu } from './chrome';
 import { flashButton } from './ui';
 
 export interface ShareMenuOptions {

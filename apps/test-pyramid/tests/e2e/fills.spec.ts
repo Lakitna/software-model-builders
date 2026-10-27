@@ -1,7 +1,7 @@
 /**
  * REQ-07 — per-layer fill overrides.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import { chooseStyle, gotoApp, layerFills, selectLayer, toolbar } from './helpers';
 

@@ -48,7 +48,9 @@ test.describe('REQ-08 legend', () => {
         const firstRow = rows.first();
         const index = await firstRow.locator('[data-curve-drag]').getAttribute('data-curve-drag');
         expect(index).not.toBeNull();
-        if (index === null) throw new Error('the legend drag handle carries no curve index');
+        if (index === null) {
+            throw new Error('the legend drag handle carries no curve index');
+        }
         const handleSelector = `[data-curve-drag="${index}"]`;
 
         // Bring the handle into view *before* hovering: scrolling later would move the row out from
@@ -60,7 +62,9 @@ test.describe('REQ-08 legend', () => {
         // *crossed* boundary, and the row pitch depends on how the notes happened to wrap.
         const handleBox = await page.locator(handleSelector).boundingBox();
         const lastBox = await rows.last().boundingBox();
-        if (handleBox === null || lastBox === null) throw new Error('legend rows are not rendered');
+        if (handleBox === null || lastBox === null) {
+            throw new Error('legend rows are not rendered');
+        }
         const deltaY = lastBox.y + lastBox.height / 2 - (handleBox.y + handleBox.height / 2) + 8;
 
         await dragElement(page, handleSelector, { x: 0, y: deltaY });

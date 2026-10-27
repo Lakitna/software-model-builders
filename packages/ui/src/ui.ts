@@ -16,11 +16,17 @@ export function makeElement(tag: string, argument?: unknown, text?: string): HTM
     if (tag === 'button' && argument !== undefined) {
         const options = argument as { label: string; title?: string; onClick?: () => void };
         element.textContent = options.label;
-        if (options.title !== undefined) element.title = options.title;
-        if (options.onClick !== undefined) element.addEventListener('click', options.onClick);
+        if (options.title !== undefined) {
+            element.title = options.title;
+        }
+        if (options.onClick !== undefined) {
+            element.addEventListener('click', options.onClick);
+        }
     } else if (tag === 'option' && typeof argument === 'string') {
         element.setAttribute('value', argument);
-        if (text !== undefined) element.textContent = text;
+        if (text !== undefined) {
+            element.textContent = text;
+        }
     } else if (typeof argument === 'string') {
         element.className = argument;
     }
@@ -63,7 +69,9 @@ Strip path characters from a typed file name and ensure it carries the given ext
 */
 export function normalizeFilename(raw: string, fallback: string, extension: string): string {
     const cleaned = raw.trim().replaceAll(/[\\/:*?"<>|]/gu, '');
-    if (cleaned === '') return fallback;
+    if (cleaned === '') {
+        return fallback;
+    }
     const suffix = `.${extension}`;
     return cleaned.toLowerCase().endsWith(suffix) ? cleaned : cleaned + suffix;
 }
@@ -73,7 +81,9 @@ Close a `<dialog>` when its backdrop is clicked.
 */
 export function closeOnBackdrop(dialog: HTMLDialogElement): void {
     dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target === dialog) {
+            dialog.close();
+        }
     });
 }
 

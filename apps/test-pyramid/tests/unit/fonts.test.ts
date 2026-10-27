@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FONT_FACES } from '@repo/fonts';
 
-import { getStyle, STYLES } from '../../src/styles';
+import { STYLES, getStyle } from '../../src/styles';
 
 describe('style fonts vs the bundled manifest', () => {
     it('resolves every face a style declares', () => {
@@ -30,7 +30,9 @@ describe('style fonts vs the bundled manifest', () => {
 
     it('gives every non-classic style at least one bundled face', () => {
         for (const style of STYLES) {
-            if (style.id === 'classic') continue;
+            if (style.id === 'classic') {
+                continue;
+            }
             expect(style.typography.fonts.length, style.id).toBeGreaterThan(0);
         }
     });

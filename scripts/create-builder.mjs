@@ -102,7 +102,9 @@ async function nextFreePort() {
     let highest = 8099;
     for (const appName of appNames) {
         const config = await readIfExists(path.join(APPS_DIR, appName, 'playwright.config.ts'));
-        if (config === undefined) continue;
+        if (config === undefined) {
+            continue;
+        }
         for (const match of config.matchAll(/const PORT = (?<port>\d+);/gu)) {
             highest = Math.max(highest, Number(match[1]));
         }
@@ -114,7 +116,7 @@ async function readIfExists(filePath) {
     try {
         return await readFile(filePath, 'utf8');
     } catch {
-        return;
+        // The path does not exist — the caller treats that as `false`.
     }
 }
 
@@ -127,7 +129,9 @@ function toTitle(appName) {
 
 async function addLandingCard(appName, title) {
     const html = await readFile(SITE_INDEX, 'utf8');
-    if (html.includes(`./${appName}/`)) return;
+    if (html.includes(`./${appName}/`)) {
+        return;
+    }
     if (!html.includes(CARD_MARKER)) {
         throw new Error(`${SITE_INDEX} is missing the ${CARD_MARKER} insertion marker`);
     }

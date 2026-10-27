@@ -1,4 +1,4 @@
-import { MODEL_VERSION, PALETTE, type GeneratorLayer, type PyramidModel } from '../../src/model';
+import { type GeneratorLayer, MODEL_VERSION, PALETTE, type PyramidModel } from '../../src/model';
 
 /**
 A four-layer model with a straight silhouette (`widths` 0/25/50/75/100).

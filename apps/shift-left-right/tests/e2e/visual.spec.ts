@@ -123,7 +123,9 @@ test.describe('REQ-14 cross-browser visual comparison', () => {
                     canvas.width = chromium.width;
                     canvas.height = chromium.height;
                     const context = canvas.getContext('2d');
-                    if (context === null) throw new Error('Canvas 2D context is unavailable.');
+                    if (context === null) {
+                        throw new Error('Canvas 2D context is unavailable.');
+                    }
                     context.drawImage(chromium, 0, 0);
                     const chromiumPixels = context.getImageData(
                         0,
@@ -149,7 +151,9 @@ test.describe('REQ-14 cross-browser visual comparison', () => {
                                         firefoxPixels[offset + channel]
                                 ) > channelThreshold
                         );
-                        if (isDifferent) differentPixels += 1;
+                        if (isDifferent) {
+                            differentPixels += 1;
+                        }
                     }
 
                     return {

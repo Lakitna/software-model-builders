@@ -50,7 +50,9 @@ export function createModelHistory<TModel>(
 
     const step = (offset: -1 | 1): void => {
         const restored = snapshots.step(offset);
-        if (restored === undefined) return;
+        if (restored === undefined) {
+            return;
+        }
         options.setModel(restored);
         options.onChange();
     };

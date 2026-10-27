@@ -1,7 +1,7 @@
 /**
  * REQ-06 — inline WYSIWYG text editing.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import {
     applyPreset,
@@ -16,7 +16,9 @@ const INLINE_EDITOR = '#pyramid-container .inline-edit';
 
 async function clickElement(page: Page, selector: string): Promise<void> {
     const box = await page.locator(selector).first().boundingBox();
-    if (box === null) throw new Error(`${selector} has no box`);
+    if (box === null) {
+        throw new Error(`${selector} has no box`);
+    }
     await page.mouse.click(box.x + 5, box.y + box.height / 2);
 }
 
@@ -127,7 +129,9 @@ test.describe('REQ-06 inline editing', () => {
         await expect(layerBody(page, 1)).toBeVisible();
 
         const body = await layerBody(page, 1).boundingBox();
-        if (body === null) throw new Error('Layer 1 has no box');
+        if (body === null) {
+            throw new Error('Layer 1 has no box');
+        }
         await page.mouse.dblclick(body.x + body.width / 2, body.y + body.height / 2);
 
         await expect(page.locator(INLINE_EDITOR)).toHaveCount(1);

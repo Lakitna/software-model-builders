@@ -4,7 +4,7 @@ Geometry: layer heights, edge positions, the hand-drawn sketch of one side, and 
 paths those produce. Nothing here paints.
 */
 
-import { round2, smoothNoise, type Pt } from '@repo/svg';
+import { type Pt, round2, smoothNoise } from '@repo/svg';
 import { hashNumbers } from '../hash';
 import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
@@ -12,7 +12,7 @@ import type { PyramidStyle } from '../styles/types';
 import type { EdgeGeometry } from './types';
 
 export function layerHeightFor(model: PyramidModel, style: PyramidStyle = classicStyle): number {
-    const layout = style.layout;
+    const { layout } = style;
     return Math.min(
         layout.maxLayerHeight,
         Math.max(layout.minLayerHeight, Math.round(layout.heightAnchor / model.layers.length))
@@ -23,7 +23,7 @@ export function layerHeightFor(model: PyramidModel, style: PyramidStyle = classi
 Pixels per width unit for the current model — shrinks the pyramid for few layers.
 */
 export function unitFor(model: PyramidModel, style: PyramidStyle = classicStyle): number {
-    const layout = style.layout;
+    const { layout } = style;
     const target = (model.layers.length * layerHeightFor(model, style) * layout.targetAspect) / 100;
     return Math.min(layout.baseUnit, target);
 }
@@ -39,7 +39,7 @@ export function edgeGeometry(
     style: PyramidStyle = classicStyle,
     bandsTop: number = style.layout.padding + style.layout.titleSpace
 ): EdgeGeometry {
-    const layout = style.layout;
+    const { layout } = style;
     const unit = unitFor(model, style);
     const layerHeight = layerHeightFor(model, style);
     const maxUnitWidth = Math.max(1, ...model.widths);
@@ -108,8 +108,9 @@ function sketchGeometry(
 ): SketchGeometry {
     const count = model.layers.length;
     const rawEdges: EdgeGeometry[] = [];
-    for (let index = 0; index <= count; index++)
+    for (let index = 0; index <= count; index++) {
         rawEdges.push(edgeGeometry(model, index, style, bandsTop));
+    }
 
     const { amplitude, segmentLength, salt } = style.jitter;
     const cornersL = rawEdges.map((edge) => ({ x: edge.leftX, y: edge.y }));

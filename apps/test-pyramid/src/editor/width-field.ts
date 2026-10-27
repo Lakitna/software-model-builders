@@ -4,7 +4,7 @@
  * Extracted verbatim from the editor because it is self-contained apart from the live
  * model, the repaint it triggers, and the host's live/commit notifications.
  */
-import { clampWidth, MAX_WIDTH, MIN_WIDTH, type PyramidModel } from '../model';
+import { MAX_WIDTH, MIN_WIDTH, type PyramidModel, clampWidth } from '../model';
 
 export interface WidthFieldDependencies {
     canvasEvents: { updateGeometryLive(): void };

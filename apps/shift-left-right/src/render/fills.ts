@@ -25,7 +25,9 @@ function effectiveCurvePattern(
     index: number,
     ink: string
 ): CurvePattern | undefined {
-    if (curve.colorCustom === true) return undefined;
+    if (curve.colorCustom === true) {
+        return undefined;
+    }
     if (style.fills.mode === 'pattern') {
         const entry = style.fills.patterns[index % style.fills.patterns.length];
         return { name: entry.name, color: entry.color ?? ink };
@@ -41,7 +43,9 @@ function effectiveCurveGradient(
     curve: Curve,
     index: number
 ): StyleGradient | undefined {
-    if (curve.colorCustom === true) return undefined;
+    if (curve.colorCustom === true) {
+        return undefined;
+    }
     if (style.fills.mode === 'gradient') {
         const gradients = style.fills.gradients ?? [];
         return gradients.length === 0 ? undefined : gradients[index % gradients.length];
@@ -61,8 +65,10 @@ export function effectiveCurveFill(
     index: number,
     isDark: boolean
 ): string {
-    if (curve.colorCustom === true || style.curves.colorSource === 'data') return curve.color;
-    const ink = (isDark ? style.canvas.dark : style.canvas.light).ink;
+    if (curve.colorCustom === true || style.curves.colorSource === 'data') {
+        return curve.color;
+    }
+    const { ink } = isDark ? style.canvas.dark : style.canvas.light;
     const pattern = effectiveCurvePattern(style, curve, index, ink);
     if (pattern !== undefined) {
         return pattern.name === 'none' ? 'none' : `url(#graph-pat-${String(index)})`;
@@ -84,7 +90,9 @@ export function effectiveCurveSwatchColor(
     index: number,
     isDark: boolean
 ): string {
-    if (curve.colorCustom === true || style.curves.colorSource === 'data') return curve.color;
+    if (curve.colorCustom === true || style.curves.colorSource === 'data') {
+        return curve.color;
+    }
     const palette = isDark ? style.curves.palette.dark : style.curves.palette.light;
     return palette[index % palette.length] ?? curve.color;
 }
@@ -116,7 +124,9 @@ export function fillDefs(
             );
         }
         const gradient = effectiveCurveGradient(style, curve, index);
-        if (gradient === undefined) continue;
+        if (gradient === undefined) {
+            continue;
+        }
         isAny = true;
         const grad = svgElement('linearGradient', {
             id: `graph-grad-${String(index)}`,

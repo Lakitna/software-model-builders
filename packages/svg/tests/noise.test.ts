@@ -46,7 +46,9 @@ describe('smoothNoise', () => {
     it('actually moves', () => {
         const noise = smoothNoise(5);
         const seen = new Set<number>();
-        for (let t = 0; t < 20; t++) seen.add(noise(t));
+        for (let t = 0; t < 20; t++) {
+            seen.add(noise(t));
+        }
         expect(seen.size).toBeGreaterThan(1);
     });
 });

@@ -17,9 +17,22 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Root `*.config.ts` are their own Node project:** `tsconfig.node.json` adds `types: ["node"]`,
   `composite`, and a throwaway declaration output under `node_modules/.cache/tsconfig-node`;
   `tsconfig.json` references it so the editor stops guessing an inferred project.
-- **Lint** (`eslint .`) is one strict, type-aware factory per package: `@eslint/js` + unicorn +
-  tseslint strict/stylistic, presets as published. Keep the IDE and CLI on the same TypeScript
-  version; if the Problems panel disagrees with the CLI, run `ESLint: Restart ESLint Server`.
+- **Lint** (`eslint .`) is one strict, type-aware factory per package. It enables **rulesets only**
+  — `@eslint/js` **all**, `eslint-plugin-unicorn` recommended and typescript-eslint's **all** — and
+  never configures an individual rule (no option objects, no hand-picked rule lists); the only
+  per-rule entries are plain `'off'` switches, each with a one-line reason. Current exceptions: the
+  core defaults that fight this domain (`no-magic-numbers`, `sort-keys`, `one-var`, `id-length`,
+  `func-style`, `no-undefined`, `capitalized-comments`, `no-ternary`, the `max-*` ceilings,
+  `no-await-in-loop`, `no-bitwise`, `no-plusplus`, `no-continue`, `no-inline-comments`, `no-void`,
+  `no-use-before-define`, `no-duplicate-imports`, `consistent-return`, `init-declarations`,
+  `no-underscore-dangle`, `sort-imports`, `complexity`, `max-params`), the tseslint equivalents plus
+  `prefer-readonly-parameter-types`, `naming-convention`, `method-signature-style`,
+  `member-ordering`, the `explicit-*` family and `no-unsafe-type-assertion`, and `no-console` for
+  `scripts/**` + `src/index.ts`. Climbing from `recommended` to `all` was 9 034 findings (48 rules);
+  `complexity`/`max-params` and `no-unsafe-type-assertion` carry tracked debt — ISSUE-1 and ISSUE-2
+  in `ISSUES.md`, delete the `'off'` entries when that work lands. Keep the IDE and CLI on the same
+  TypeScript version; if the Problems panel disagrees with the CLI, run
+  `ESLint: Restart ESLint Server`.
 - **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps). **`pnpm serve:web`** serves
   one app's `dist/web` on 8080 through `scripts/serve.mjs`; **`pnpm serve`** serves the assembled
   site. Both resolve their root argument relative to the CWD.

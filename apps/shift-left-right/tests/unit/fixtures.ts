@@ -6,11 +6,11 @@
  * can use it both as a valid input and as a known-good baseline to mutate.
  */
 import {
-    DEFAULT_OPACITY,
-    MODEL_VERSION,
     type Curve,
+    DEFAULT_OPACITY,
     type GraphEvent,
     type GraphModel,
+    MODEL_VERSION,
     type Phase,
 } from '../../src/model';
 

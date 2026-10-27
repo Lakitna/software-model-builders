@@ -118,8 +118,13 @@ export function patternElement(
         const d45 = `M0 ${spacing} L${spacing} 0 M${halfNeg} ${halfPos} L${halfPos} ${halfNeg} M${halfPos} ${oneAndHalf} L${oneAndHalf} ${halfPos}`;
         const d135 = `M0 0 L${spacing} ${spacing} M${halfNeg} ${halfPos} L${halfPos} ${oneAndHalf} M${halfPos} ${halfNeg} L${oneAndHalf} ${halfPos}`;
         const dH = `M0 ${halfPos} L${spacing} ${halfPos}`;
-        let d = dH;
+        let d: string;
         switch (name) {
+            case 'none': {
+                // No pattern: an empty path renders nothing, which is what `none` means.
+                d = '';
+                break;
+            }
             case 'diag45': {
                 d = d45;
                 break;
@@ -131,6 +136,15 @@ export function patternElement(
             case 'cross': {
                 d = `${d45} ${d135}`;
                 break;
+            }
+            case 'horizontal': {
+                d = dH;
+                break;
+            }
+            default: {
+                // Unreachable: the switch covers every pattern name. Kept so a new pattern fails
+                // loudly here instead of silently drawing nothing.
+                throw new Error('Unhandled pattern');
             }
         }
         pattern.append(

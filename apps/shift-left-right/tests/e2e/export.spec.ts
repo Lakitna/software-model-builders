@@ -1,13 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import {
+    type CapturedDownload,
     STORAGE_KEYS,
     captureDownloads,
     capturedDownloadCount,
     downloadTriggered,
     gotoApp,
     openHeaderMenu,
-    type CapturedDownload,
 } from './helpers';
 
 /**
@@ -44,7 +44,9 @@ The two numbers the PNG dialog promises, e.g. from "Exports at about 1500 × 875
 */
 function parseSizeHint(text: string): { width: number; height: number } {
     const match = /(?<width>\d+)\s*×\s*(?<height>\d+)/u.exec(text);
-    if (match === null) throw new Error(`Could not read a size out of ${JSON.stringify(text)}`);
+    if (match === null) {
+        throw new Error(`Could not read a size out of ${JSON.stringify(text)}`);
+    }
     return { width: Number(match[1]), height: Number(match[2]) };
 }
 

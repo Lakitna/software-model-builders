@@ -26,7 +26,9 @@ export function clampPngWidth(value: number): number {
 function readJson(key: string): Record<string, unknown> | undefined {
     try {
         const raw = globalThis.localStorage.getItem(key);
-        if (raw === null) return undefined;
+        if (raw === null) {
+            return undefined;
+        }
         const parsed = JSON.parse(raw) as unknown;
         return typeof parsed === 'object' && parsed !== null
             ? (parsed as Record<string, unknown>)

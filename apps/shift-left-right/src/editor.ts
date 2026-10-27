@@ -28,20 +28,20 @@ import { createSwatchPicker } from './editor/swatch-picker';
 import { createToolbarKit } from './editor/toolbar-kit';
 import { afterMove, itemAt } from './editor/utility';
 import {
+    type Curve,
+    type CurvePoint,
+    DEFAULT_OPACITY,
+    type GraphModel,
+    MAX_OPACITY,
+    MIN_OPACITY,
     canRemoveCurve,
     canRemovePoint,
     clampOpacity,
     cloneModel,
-    DEFAULT_OPACITY,
     didMoveCurve,
     didRemoveCurve,
     didRemovePoint,
     didSetPoint,
-    MAX_OPACITY,
-    MIN_OPACITY,
-    type Curve,
-    type CurvePoint,
-    type GraphModel,
 } from './model';
 import { PRESETS } from './presets';
 import type { GraphGeom } from './render';
@@ -81,7 +81,7 @@ export interface GraphEditor {
 The editor accent (selection rings, handles, "+" badges) follows the style's canvas accent.
 */
 function accent(): string {
-    const canvas = getActiveStyle().canvas;
+    const { canvas } = getActiveStyle();
     return (isDarkMode() ? canvas.dark : canvas.light).eventLabel;
 }
 
@@ -323,8 +323,10 @@ export function createEditor(
             ...PRESETS.map((preset, index) => makeElement('option', String(index), preset.name))
         );
         presetSelect.addEventListener('change', () => {
-            const value = presetSelect.value;
-            if (value === '') return;
+            const { value } = presetSelect;
+            if (value === '') {
+                return;
+            }
             selectedCurve = undefined;
             selectedPoint = undefined;
             host.replaceModel(cloneModel(PRESETS[Number(value)].data));
@@ -374,7 +376,9 @@ export function createEditor(
             get: () => selected()?.opacity ?? DEFAULT_OPACITY,
             setLive: (value) => {
                 const curve = selected();
-                if (curve === undefined || selectedCurve === undefined) return;
+                if (curve === undefined || selectedCurve === undefined) {
+                    return;
+                }
                 curve.opacity = clampOpacity(value);
                 liveUpdates.updateCurveOpacity(selectedCurve);
                 host.onLive();
@@ -447,7 +451,9 @@ export function createEditor(
                 segment.divider.style.display = isVisible ? '' : 'none';
             }
         }
-        for (const sync of toolbarSyncs) sync();
+        for (const sync of toolbarSyncs) {
+            sync();
+        }
     }
 
     // --- Public actions ------------------------------------------------------
@@ -473,16 +479,22 @@ export function createEditor(
     }
 
     function clearSelection(): void {
-        if (selectedCurve === undefined && selectedPoint === undefined) return;
+        if (selectedCurve === undefined && selectedPoint === undefined) {
+            return;
+        }
         selectedCurve = undefined;
         selectedPoint = undefined;
         render();
     }
 
     function didNudge(dx: number, dy: number): boolean {
-        if (selectedPoint === undefined || selectedCurve === undefined) return false;
+        if (selectedPoint === undefined || selectedCurve === undefined) {
+            return false;
+        }
         const curve = itemAt(model().curves, selectedCurve);
-        if (curve?.points.includes(selectedPoint) !== true) return false;
+        if (curve?.points.includes(selectedPoint) !== true) {
+            return false;
+        }
         didSetPoint(
             model(),
             selectedCurve,

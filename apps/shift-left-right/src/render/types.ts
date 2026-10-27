@@ -49,7 +49,9 @@ export function calloutAnchor(
 ): { anchor: CalloutAnchor; textX: number } {
     const half = maxWidth / 2;
     const pad = 4;
-    if (gateX < plotX0 + half) return { anchor: 'start', textX: gateX + pad };
+    if (gateX < plotX0 + half) {
+        return { anchor: 'start', textX: gateX + pad };
+    }
     return gateX > plotX1 - half
         ? { anchor: 'end', textX: gateX - pad }
         : { anchor: 'middle', textX: gateX };

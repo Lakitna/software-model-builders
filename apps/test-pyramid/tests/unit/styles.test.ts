@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES } from '../../src/styles';
+import { DEFAULT_STYLE_ID, STYLES, getStyle, isValidStyleId } from '../../src/styles';
 import type { PyramidStyle } from '../../src/styles/types';
 import { contrastRatio } from '../../src/styles/validate';
 
@@ -106,7 +106,7 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
     'style "%s" structure',
     (id: string, style: PyramidStyle) => {
         it('has every typography role with a positive size and weight', () => {
-            const roles = style.typography.roles;
+            const { roles } = style.typography;
             const roleNames = Object.keys(roles);
 
             expect(roleNames).toHaveLength(ROLE_NAMES.length);
@@ -128,7 +128,9 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
 
             for (const roleName of ROLE_NAMES) {
                 const role = style.typography.roles[roleName];
-                if (role.family === '') continue;
+                if (role.family === '') {
+                    continue;
+                }
                 expect(
                     declared.has(`${unquote(role.family)}@${String(role.weight)}`),
                     `${id}: ${role.family} ${String(role.weight)} is not in typography.fonts`
@@ -146,7 +148,7 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
         });
 
         it('has a coherent layout', () => {
-            const layout = style.layout;
+            const { layout } = style;
 
             expect(layout.padding).toBeGreaterThan(0);
             expect(layout.minLayerHeight).toBeGreaterThan(0);
@@ -177,8 +179,13 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
                     expect(gradients.length).toBeGreaterThan(0);
                     for (const gradient of gradients) {
                         expect(gradient.stops.length).toBeGreaterThanOrEqual(2);
-                        for (const stop of gradient.stops) expect(stop).toMatch(HEX_COLOR);
+                        for (const stop of gradient.stops) {
+                            expect(stop).toMatch(HEX_COLOR);
+                        }
                     }
+                    break;
+                }
+                case 'solid': {
                     break;
                 }
                 default: {
@@ -196,7 +203,9 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
             }
         });
 
-        if (id === 'contrast') return; // High contrast inverts its primary button (21:1).
+        if (id === 'contrast') {
+            return;
+        } // High contrast inverts its primary button (21:1).
 
         for (const theme of THEMES) {
             const key = `${id}:${theme}`;

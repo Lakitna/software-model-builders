@@ -57,10 +57,13 @@ function shapeProfile(shape: ShapeName, t: number): number {
             return 0.4 + ((t - 0.8) / 0.2) * 0.35;
         }
         case 'eiffel-tower': {
-            return Math.pow(t, 2);
+            return t ** 2;
         }
         case 'inverted-eiffel-tower': {
-            return 1 - (-Math.pow(t, 2) + 2 * t);
+            return 1 - (-(t ** 2) + 2 * t);
+        }
+        default: {
+            throw new Error(`Unhandled shape: ${String(shape)}`);
         }
     }
 }

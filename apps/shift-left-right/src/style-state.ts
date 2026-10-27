@@ -1,6 +1,6 @@
 import { createBuilderStyles, createStyleState } from '@repo/ui';
 
-import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type GraphStyle } from './styles';
+import { DEFAULT_STYLE_ID, type GraphStyle, STYLES, getStyle, isValidStyleId } from './styles';
 
 /**
  * Active style for the graph builder. The state machine — current id, stored preference, chrome

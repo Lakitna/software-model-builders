@@ -9,8 +9,8 @@
  * than detached, so they keep their binding (`@typescript-eslint/unbound-method`).
  */
 
-import { createExportDialog, createPreviewRefresher, type DialogElements } from './export-dialog';
-import { createExportSettingsStore, type ExportSettingsBase } from './settings';
+import { type DialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
+import { type ExportSettingsBase, createExportSettingsStore } from './settings';
 
 /**
 What the panel hands to an app's render/export functions. `shouldIncludeLegend` is always present
@@ -89,7 +89,7 @@ export interface ExportPanel {
 export function createExportPanel<TValues extends PanelSettings>(
     options: ExportPanelOptions<TValues>
 ): ExportPanel {
-    const dom = options.dom;
+    const { dom } = options;
 
     const store = createExportSettingsStore<TValues>({
         key: options.storageKey,

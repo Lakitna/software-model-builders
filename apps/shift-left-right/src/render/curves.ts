@@ -5,7 +5,7 @@ Points are sorted by x, densified through the curve's own segments, then jittere
 from the model — the same seed always draws the same wobble.
 */
 
-import { round2 as round, smoothNoise, type Pt } from '@repo/svg';
+import { type Pt, round2 as round, smoothNoise } from '@repo/svg';
 import { hashNumbers } from '../hash';
 import type { Curve, CurvePoint } from '../model';
 import type { StyleJitter } from '../styles/types';
@@ -19,7 +19,9 @@ function sortedPoints(curve: Curve): CurvePoint[] {
 The top-line commands (after the initial M) for points already in pixel space.
 */
 function topLineCommands(pts: Pt[], isSmooth: boolean): string {
-    if (pts.length < 2) return '';
+    if (pts.length < 2) {
+        return '';
+    }
     if (!isSmooth) {
         let d = '';
         for (let index = 1; index < pts.length; index++) {
@@ -58,7 +60,9 @@ function cubicAt(a: Pt, c1: Pt, c2: Pt, b: Pt, t: number): Pt {
  * along their chords.
  */
 function denseTopPoints(pts: Pt[], isSmooth: boolean, segmentLength: number): Pt[] {
-    if (pts.length < 2) return pts;
+    if (pts.length < 2) {
+        return pts;
+    }
     const out: Pt[] = [pts[0]];
     for (let index = 0; index < pts.length - 1; index++) {
         const p0 = pts[Math.max(index - 1, 0)];
@@ -90,7 +94,9 @@ function denseTopPoints(pts: Pt[], isSmooth: boolean, segmentLength: number): Pt
  */
 function jitterPoints(pts: Pt[], jitter: StyleJitter, saltExtra: number): Pt[] {
     const last = pts.at(-1);
-    if (last === undefined || pts.length < 2) return pts;
+    if (last === undefined || pts.length < 2) {
+        return pts;
+    }
     const cum: number[] = [0];
     for (let index = 1; index < pts.length; index++) {
         cum.push(
@@ -102,7 +108,7 @@ function jitterPoints(pts: Pt[], jitter: StyleJitter, saltExtra: number): Pt[] {
     // Treat a missing or zero-length total (every point at the same spot) as 1 so the ratio below
     // never divides by zero.
     const total = lastCum === undefined || lastCum === 0 ? 1 : lastCum;
-    const first = pts[0];
+    const [first] = pts;
     const seed = hashNumbers([
         jitter.salt,
         saltExtra,
@@ -131,10 +137,12 @@ function curveTopEdge(
     curve: Curve,
     geom: GraphGeom
 ): { start: Pt; end: Pt; commands: string } | undefined {
-    const style = geom.style;
+    const { style } = geom;
     const pts = sortedPoints(curve).map((p) => geom.toPx(p.x, p.y));
     const last = pts.at(-1);
-    if (last === undefined) return undefined;
+    if (last === undefined) {
+        return undefined;
+    }
     if (style.jitter.amplitude <= 0) {
         return {
             start: pts[0],
@@ -145,7 +153,9 @@ function curveTopEdge(
     const dense = denseTopPoints(pts, curve.smooth, style.jitter.segmentLength);
     const wob = jitterPoints(dense, style.jitter, pts.length);
     const wobLast = wob.at(-1);
-    if (wobLast === undefined) return undefined;
+    if (wobLast === undefined) {
+        return undefined;
+    }
     return {
         start: wob[0],
         end: wobLast,
@@ -172,7 +182,9 @@ export function segmentMidpoint(curve: Curve, index: number): CurvePoint {
     const pts = sortedPoints(curve);
     const a = pts[index];
     const b = pts[index + 1];
-    if (!curve.smooth) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (!curve.smooth) {
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
     const p0 = pts[Math.max(index - 1, 0)];
     const p3 = pts[Math.min(index + 2, pts.length - 1)];
     return {
@@ -210,7 +222,9 @@ export function pointPx(point: CurvePoint, geom: GraphGeom): Pt {
 export function peakPoint(curve: Curve): CurvePoint | undefined {
     let best: CurvePoint | undefined;
     for (const point of curve.points) {
-        if (best === undefined || point.y > best.y) best = point;
+        if (best === undefined || point.y > best.y) {
+            best = point;
+        }
     }
     return best;
 }

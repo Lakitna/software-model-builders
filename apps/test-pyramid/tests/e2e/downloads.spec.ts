@@ -3,7 +3,7 @@
  */
 import { readFile } from 'node:fs/promises';
 
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import { applyPreset, chooseStyle, gotoApp } from './helpers';
 
@@ -21,7 +21,9 @@ function pngHeight(buffer: Buffer): number {
 
 async function readDownload(download: { path(): Promise<string | null> }): Promise<Buffer> {
     const downloadPath = await download.path();
-    if (downloadPath === null) throw new Error('Playwright kept no file for this download');
+    if (downloadPath === null) {
+        throw new Error('Playwright kept no file for this download');
+    }
     return readFile(downloadPath);
 }
 
@@ -92,7 +94,9 @@ test.describe('REQ-10 downloads', () => {
 
         const hint = await page.locator('#png-size-hint').textContent();
         const match = /(?<width>\d+) × (?<height>\d+) px/u.exec(hint ?? '');
-        if (match === null) throw new Error(`No dimensions in the hint: ${String(hint)}`);
+        if (match === null) {
+            throw new Error(`No dimensions in the hint: ${String(hint)}`);
+        }
         const hintWidth = Number(match[1]);
         const hintHeight = Number(match[2]);
         // The sheet is only ~600 px wide, so the 10× raster cap bites at the top of the range.

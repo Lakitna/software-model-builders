@@ -20,7 +20,7 @@
  * followed by a reload, never through an init script, because an init script outlives the test that
  * registered it and would win for every later test.
  */
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 export const STORAGE_KEYS = {
     theme: 'model-builders:theme',
@@ -90,7 +90,9 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
         page.evaluate(
             () => (globalThis as unknown as { __clipboardWrites: string[] }).__clipboardWrites
         );
-    if (clipboardSpies.has(page)) return read;
+    if (clipboardSpies.has(page)) {
+        return read;
+    }
     clipboardSpies.add(page);
 
     await page.addInitScript(() => {
@@ -102,8 +104,10 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
 
         // `navigator.clipboard` is typed as always present, but an insecure origin really has none —
         // the widened type is restored here so the guard below stays meaningful.
-        const clipboard = (navigator as { clipboard?: Clipboard }).clipboard;
-        if (clipboard === undefined) return;
+        const { clipboard } = navigator as { clipboard?: Clipboard };
+        if (clipboard === undefined) {
+            return;
+        }
 
         const original = clipboard.writeText.bind(clipboard);
         clipboard.writeText = async (text: string) => {
@@ -209,9 +213,13 @@ export async function waitForHashContaining(page: Page, needle: string): Promise
     await expect
         .poll(
             async () => {
-                if (!(await isUrlCurrent(page))) return false;
+                if (!(await isUrlCurrent(page))) {
+                    return false;
+                }
                 const hash = await currentHash(page);
-                if (!hash.includes(needle)) return false;
+                if (!hash.includes(needle)) {
+                    return false;
+                }
                 matched = hash;
                 return true;
             },
@@ -234,9 +242,13 @@ export async function waitForHashChange(page: Page, previous: string): Promise<s
     await expect
         .poll(
             async () => {
-                if (!(await isUrlCurrent(page))) return false;
+                if (!(await isUrlCurrent(page))) {
+                    return false;
+                }
                 const hash = await currentHash(page);
-                if (hash === '' || hash === previous) return false;
+                if (hash === '' || hash === previous) {
+                    return false;
+                }
                 changed = hash;
                 return true;
             },
@@ -251,9 +263,13 @@ Read a numeric SVG attribute off an element.
 */
 async function numberAttribute(page: Page, selector: string, name: string): Promise<number> {
     const raw = await page.locator(selector).first().getAttribute(name);
-    if (raw === null) throw new Error(`${selector} has no attribute ${name}`);
+    if (raw === null) {
+        throw new Error(`${selector} has no attribute ${name}`);
+    }
     const value = Number(raw);
-    if (!Number.isFinite(value)) throw new TypeError(`${selector}@${name} is not a number: ${raw}`);
+    if (!Number.isFinite(value)) {
+        throw new TypeError(`${selector}@${name} is not a number: ${raw}`);
+    }
     return value;
 }
 
@@ -307,7 +323,9 @@ export async function isDragCurveBody(
         const body = document.querySelector<SVGPathElement>(
             `[data-curve-move="${CSS.escape(String(index))}"]`
         );
-        if (svg === null || body === null) return;
+        if (svg === null || body === null) {
+            return;
+        }
 
         const box = svg.getBoundingClientRect();
         const viewBox = svg.viewBox.baseVal;
@@ -320,12 +338,15 @@ export async function isDragCurveBody(
             const x = box.left + (at.x - viewBox.x) * scaleX;
             const y = box.top + (at.y - viewBox.y) * scaleY;
             const hit = document.elementFromPoint(x, y);
-            if (hit !== null && hit.closest('[data-curve-move]') !== null) return { x, y };
+            if (hit !== null && hit.closest('[data-curve-move]') !== null) {
+                return { x, y };
+            }
         }
-        return;
     }, curveIndex);
 
-    if (start === undefined) return false;
+    if (start === undefined) {
+        return false;
+    }
     await mouseDrag(page, start, delta);
     return true;
 }
@@ -353,7 +374,9 @@ export async function phaseLabelX(page: Page, index: number): Promise<number> {
  */
 function assertInsideViewport(page: Page, point: { x: number; y: number }, what: string): void {
     const viewport = page.viewportSize();
-    if (viewport === null) return;
+    if (viewport === null) {
+        return;
+    }
     if (point.x < 0 || point.y < 0 || point.x > viewport.width || point.y > viewport.height) {
         throw new Error(
             `${what} (${String(Math.round(point.x))}, ${String(Math.round(point.y))}) is outside the ` +
@@ -391,8 +414,12 @@ async function stableBox(
     let box = (await locator.boundingBox()) ?? undefined;
     for (let attempt = 0; attempt < 20; attempt += 1) {
         const next = (await locator.boundingBox()) ?? undefined;
-        if (next === undefined) return;
-        if (box?.x === next.x && box.y === next.y) return next;
+        if (next === undefined) {
+            return;
+        }
+        if (box?.x === next.x && box.y === next.y) {
+            return next;
+        }
         box = next;
         await page.waitForTimeout(50);
     }
@@ -411,17 +438,23 @@ async function stableBox(
  */
 async function scrollIntoViewport(page: Page, locator: Locator): Promise<void> {
     const viewport = page.viewportSize();
-    if (viewport === null) return;
+    if (viewport === null) {
+        return;
+    }
 
     for (let attempt = 0; attempt < 6; attempt += 1) {
         const box = await locator.boundingBox();
-        if (box === null) return;
+        if (box === null) {
+            return;
+        }
 
         const centreX = box.x + box.width / 2;
         const centreY = box.y + box.height / 2;
         const dx = centreX < 0 || centreX > viewport.width ? centreX - viewport.width / 2 : 0;
         const dy = centreY < 0 || centreY > viewport.height ? centreY - viewport.height / 2 : 0;
-        if (dx === 0 && dy === 0) return;
+        if (dx === 0 && dy === 0) {
+            return;
+        }
 
         await page.evaluate(
             (delta) => {
@@ -450,7 +483,9 @@ export async function elementCentre(
     await scrollIntoViewport(page, locator);
 
     const box = await stableBox(page, locator);
-    if (box === undefined) throw new Error(`No bounding box for ${selector}`);
+    if (box === undefined) {
+        throw new Error(`No bounding box for ${selector}`);
+    }
 
     const nudge = offset ?? { x: 0, y: 0 };
     const point = {
@@ -487,16 +522,22 @@ async function curvePeakPoint(page: Page, index: number): Promise<{ x: number; y
             `#graph-container g.curves > g[data-curve-index="${CSS.escape(String(curveIndex))}"] .curve-line`
         );
         const svg = path?.ownerSVGElement ?? undefined;
-        if (path === null || svg === undefined) return;
+        if (path === null || svg === undefined) {
+            return;
+        }
 
         const total = path.getTotalLength();
         let peak: { x: number; y: number } | undefined;
         for (let step = 0; step <= 60; step += 1) {
             const at = path.getPointAtLength((total * step) / 60);
             // Smallest y is highest on screen.
-            if (peak === undefined || at.y < peak.y) peak = { x: at.x, y: at.y };
+            if (peak === undefined || at.y < peak.y) {
+                peak = { x: at.x, y: at.y };
+            }
         }
-        if (peak === undefined) return;
+        if (peak === undefined) {
+            return;
+        }
 
         const box = svg.getBoundingClientRect();
         const viewBox = svg.viewBox.baseVal;
@@ -509,7 +550,9 @@ async function curvePeakPoint(page: Page, index: number): Promise<{ x: number; y
         };
     }, index);
 
-    if (point === undefined) throw new Error(`Curve ${String(index)} is not rendered`);
+    if (point === undefined) {
+        throw new Error(`Curve ${String(index)} is not rendered`);
+    }
     return point;
 }
 

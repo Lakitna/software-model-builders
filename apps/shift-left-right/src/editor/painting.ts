@@ -38,7 +38,7 @@ export interface Painting {
 }
 
 export function createPainting(dependencies: PaintingDependencies): Painting {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     function render(): void {
         const m = dependencies.model();
@@ -63,7 +63,9 @@ export function createPainting(dependencies: PaintingDependencies): Painting {
     }
 
     function buildOverlay(m: GraphModel): void {
-        if (context.svg === undefined || context.geom === undefined) return;
+        if (context.svg === undefined || context.geom === undefined) {
+            return;
+        }
         const g = context.geom; // capture the non-null geometry for use inside callbacks
         const overlay = svgElement('g', { class: 'editing-ui' });
         const accumulator = dependencies.accent();

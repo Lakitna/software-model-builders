@@ -1,7 +1,7 @@
 /**
  * REQ-04 — toolbar: history, presets, shapes, layer tools, width fields.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import {
     applyPreset,
@@ -121,7 +121,9 @@ test.describe('REQ-04 shapes', () => {
         const rectangle = await Promise.all(
             [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
         );
-        for (const width of rectangle) expect(width).toBeCloseTo(rectangle[0], 1);
+        for (const width of rectangle) {
+            expect(width).toBeCloseTo(rectangle[0], 1);
+        }
 
         await applyShape(page, 'Inverted pyramid');
         const top = await layerWidth(page, 0);

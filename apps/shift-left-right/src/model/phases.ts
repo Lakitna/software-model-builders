@@ -30,9 +30,11 @@ The phase tick x (0..100) nearest to `x`.
 */
 export function nearestPhaseX(x: number, count: number): number {
     // No phases means no tick to snap to; the clamped coordinate is the honest answer.
-    if (count <= 0) return clampCoord(x);
+    if (count <= 0) {
+        return clampCoord(x);
+    }
     const positions = phasePositions(count);
-    let best = positions[0];
+    let [best] = positions;
     let bestDistance = Math.abs(x - best);
     for (const position of positions) {
         const distance = Math.abs(x - position);
@@ -54,7 +56,9 @@ export function nearestPhaseX(x: number, count: number): number {
  */
 export function phaseBoundaries(count: number): number[] {
     // No phases means no boundaries. Without this guard the single boundary is `0 / 0` → NaN.
-    if (count <= 0) return [];
+    if (count <= 0) {
+        return [];
+    }
     const boundaries: number[] = [];
     for (let index = 0; index <= count; index++) {
         boundaries.push(Math.round((index / count) * 100));
@@ -67,9 +71,11 @@ The phase-boundary x (0..100) nearest to `x`.
 */
 export function nearestBoundaryX(x: number, count: number): number {
     // Same zero-phase case as `nearestPhaseX`: there is no edge to snap to.
-    if (count <= 0) return clampCoord(x);
+    if (count <= 0) {
+        return clampCoord(x);
+    }
     const boundaries = phaseBoundaries(count);
-    let best = boundaries[0];
+    let [best] = boundaries;
     let bestDistance = Math.abs(x - best);
     for (const boundary of boundaries) {
         const distance = Math.abs(x - boundary);
@@ -97,13 +103,17 @@ export function canRemovePhase(model: GraphModel): boolean {
 Append a phase at the right end of the axis.
 */
 export function didAddPhase(model: GraphModel): boolean {
-    if (!canAddPhase(model)) return false;
+    if (!canAddPhase(model)) {
+        return false;
+    }
     model.phases.push({ label: `Phase ${String(model.phases.length + 1)}` });
     return true;
 }
 
 export function didRemovePhase(model: GraphModel, index: number): boolean {
-    if (!canRemovePhase(model) || index < 0 || index >= model.phases.length) return false;
+    if (!canRemovePhase(model) || index < 0 || index >= model.phases.length) {
+        return false;
+    }
     model.phases.splice(index, 1);
     return true;
 }
@@ -113,9 +123,13 @@ export function didRemovePhase(model: GraphModel, index: number): boolean {
  * index), so reordering swaps the labels only — curves are untouched.
  */
 export function didReorderPhase(model: GraphModel, from: number, to: number): boolean {
-    if (from < 0 || from >= model.phases.length) return false;
+    if (from < 0 || from >= model.phases.length) {
+        return false;
+    }
     const target = Math.max(0, Math.min(model.phases.length - 1, to));
-    if (target === from) return false;
+    if (target === from) {
+        return false;
+    }
     const [phase] = model.phases.splice(from, 1);
     model.phases.splice(target, 0, phase);
     return true;

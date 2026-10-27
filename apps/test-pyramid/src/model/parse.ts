@@ -25,7 +25,9 @@ const PATTERN_NAMES: ReadonlySet<string> = new Set([
  * Returns undefined when the data cannot be interpreted as a model of the current version.
  */
 export function parseModel(input: unknown): PyramidModel | undefined {
-    if (typeof input !== 'object' || input === null) return undefined;
+    if (typeof input !== 'object' || input === null) {
+        return undefined;
+    }
 
     const object = input as Record<string, unknown>;
     if (
@@ -35,22 +37,30 @@ export function parseModel(input: unknown): PyramidModel | undefined {
         object.layers.length < MIN_LAYERS ||
         object.layers.length > MAX_LAYERS ||
         object.widths.length !== object.layers.length + 1
-    )
+    ) {
         return undefined;
-    if (object.title !== undefined && typeof object.title !== 'string') return undefined;
-    if (object.descriptor !== undefined && typeof object.descriptor !== 'string') return undefined;
+    }
+    if (object.title !== undefined && typeof object.title !== 'string') {
+        return undefined;
+    }
+    if (object.descriptor !== undefined && typeof object.descriptor !== 'string') {
+        return undefined;
+    }
 
     const layers: GeneratorLayer[] = [];
     for (const rawLayer of object.layers) {
-        if (typeof rawLayer !== 'object' || rawLayer === null) return undefined;
+        if (typeof rawLayer !== 'object' || rawLayer === null) {
+            return undefined;
+        }
         const layer = rawLayer as Record<string, unknown>;
         if (
             typeof layer.label !== 'string' ||
             typeof layer.notes !== 'string' ||
             typeof layer.color !== 'string' ||
             !COLOR_PATTERN.test(layer.color)
-        )
+        ) {
             return undefined;
+        }
         if (layer.colorCustom !== undefined && typeof layer.colorCustom !== 'boolean') {
             return undefined;
         }
@@ -92,7 +102,9 @@ export function parseModel(input: unknown): PyramidModel | undefined {
 
     const widths: number[] = [];
     for (const rawWidth of object.widths) {
-        if (typeof rawWidth !== 'number' || !Number.isFinite(rawWidth)) return undefined;
+        if (typeof rawWidth !== 'number' || !Number.isFinite(rawWidth)) {
+            return undefined;
+        }
         widths.push(clampWidth(rawWidth));
     }
 

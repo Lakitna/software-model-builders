@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Inline text editing: click a title, layer label or notes block and type on top of it.
  *
  * The input is positioned over the text it edits and centred on it, so the value never appears to
@@ -32,18 +32,24 @@ export interface InlineEdit {
 }
 
 export function createInlineEdit(dependencies: InlineEditDependencies): InlineEdit {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     function start(field: 'label' | 'notes' | 'title' | 'descriptor', index?: number): void {
-        if (context.svg === undefined || context.activeInline !== undefined) return;
+        if (context.svg === undefined || context.activeInline !== undefined) {
+            return;
+        }
         const m = dependencies.model();
-        if (index !== undefined && m.layers.at(index) === undefined) return;
+        if (index !== undefined && m.layers.at(index) === undefined) {
+            return;
+        }
         const target = context.svg.querySelector(
             index === undefined
                 ? `[data-edit-field="${field}"]`
                 : `[data-edit-field="${field}"][data-layer-index="${String(index)}"]`
         );
-        if (target === null) return;
+        if (target === null) {
+            return;
+        }
 
         const targetRect = target.getBoundingClientRect();
         const canvasRect = dependencies.canvas.getBoundingClientRect();
@@ -82,10 +88,12 @@ export function createInlineEdit(dependencies: InlineEditDependencies): InlineEd
 
         let isDone = false;
         const finish = (isCommit: boolean): void => {
-            if (isDone) return;
+            if (isDone) {
+                return;
+            }
             isDone = true;
             context.activeInline = undefined;
-            const value = input.value;
+            const { value } = input;
             input.remove();
             if (isCommit) {
                 store.set(value);

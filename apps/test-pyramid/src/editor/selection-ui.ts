@@ -37,14 +37,17 @@ export interface SelectionUi {
 }
 
 export function createSelectionUi(dependencies: SelectionUiDependencies): SelectionUi {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     function renderSelectionUi(): void {
-        if (context.svg === undefined) return;
+        if (context.svg === undefined) {
+            return;
+        }
         const m = dependencies.model();
         const style = dependencies.style();
-        if (context.selected !== undefined && context.selected >= m.layers.length)
+        if (context.selected !== undefined && context.selected >= m.layers.length) {
             context.selected = undefined;
+        }
         const group = document.createElementNS(SVG_NS, 'g');
         group.setAttribute('class', 'editing-ui');
 
@@ -119,7 +122,9 @@ export function createSelectionUi(dependencies: SelectionUiDependencies): Select
                     handle.append(handleTitle);
                     group.append(handle);
                 }
-                if (context.widthDrag?.edge !== edge) continue;
+                if (context.widthDrag?.edge !== edge) {
+                    continue;
+                }
                 const badge = document.createElementNS(SVG_NS, 'text');
                 badge.setAttribute('x', String(edgeGeometry(m, edge, style).rightX));
                 badge.setAttribute('y', String(edgeGeometry(m, edge, style).y - 12));

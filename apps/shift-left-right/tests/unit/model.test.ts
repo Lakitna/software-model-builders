@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     DEFAULT_OPACITY,
+    type GraphModel,
     MAX_CURVES,
     MAX_EVENTS,
     MAX_PHASES,
@@ -50,7 +51,6 @@ import {
     parseModel,
     phaseBoundaries,
     phasePositions,
-    type GraphModel,
 } from '../../src/model';
 import { makeCurve, makeEvent, makeModel, makePhase, makeRawModel } from './fixtures';
 
@@ -447,7 +447,7 @@ describe('REQ-05 point operations', () => {
 
     it('didSetPoint clamps, re-sorts and keeps the dragged identity', () => {
         const model = makeModel();
-        const dragged = model.curves[0].points[1];
+        const [, dragged] = model.curves[0].points;
 
         expect(didSetPoint(model, 0, dragged, 90, 10)).toBe(true);
         expect(dragged.x).toBe(90);
@@ -459,7 +459,7 @@ describe('REQ-05 point operations', () => {
 
     it('didSetPoint clamps out-of-range coordinates and rejects a foreign point', () => {
         const model = makeModel();
-        const dragged = model.curves[0].points[0];
+        const [dragged] = model.curves[0].points;
         expect(didSetPoint(model, 0, dragged, -10, 500)).toBe(true);
         expect(dragged).toEqual({ x: 0, y: 100 });
 
@@ -543,7 +543,7 @@ describe('REQ-07 event operations', () => {
         const model = makeModel({
             events: [makeEvent({ label: 'a', x: 10 }), makeEvent({ label: 'b', x: 80 })],
         });
-        const dragged = model.events[0];
+        const [dragged] = model.events;
 
         expect(didSetEventX(model, dragged, 200)).toBe(true);
         expect(dragged.x).toBe(100);

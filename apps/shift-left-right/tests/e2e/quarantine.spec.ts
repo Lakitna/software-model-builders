@@ -31,7 +31,9 @@ test.describe('REQ-Q quarantined interactions', () => {
         await mouseClick(page, '[data-event-add]');
         // The add opens the new label for typing; Escape keeps the default name.
         const editor = page.locator('.inline-editor');
-        if (await editor.isVisible()) await editor.press('Escape');
+        if (await editor.isVisible()) {
+            await editor.press('Escape');
+        }
 
         // Exactly one, not two: a real click is also immune to the double-fire the element click
         // suffers when it retries.

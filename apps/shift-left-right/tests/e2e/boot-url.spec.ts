@@ -133,7 +133,7 @@ test.describe('REQ-11 sharing via URL', () => {
             copied = await page.evaluate(async () => navigator.clipboard.readText());
         } else {
             const writes = await readClipboardWrites();
-            copied = writes[0];
+            [copied] = writes;
         }
 
         expect(copied, 'copy link wrote nothing to the clipboard').toBeDefined();

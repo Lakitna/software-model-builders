@@ -41,14 +41,18 @@ export interface LiveUpdates {
 }
 
 export function createLiveUpdates(dependencies: LiveUpdateDependencies): LiveUpdates {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     function updateCurvePaths(index: number): CurvePaths | undefined {
-        if (context.svg === undefined) return undefined;
+        if (context.svg === undefined) {
+            return undefined;
+        }
         const group = context.svg.querySelector(
             `.curves g[data-curve-index="${CSS.escape(String(index))}"]`
         );
-        if (group === null) return undefined;
+        if (group === null) {
+            return undefined;
+        }
         // Query by class, not by child order: live repaints must not break if render.ts ever
         // adds or reorders a path inside the curve group.
         const fill = group.querySelector<SVGPathElement>('.curve-fill');
@@ -61,10 +65,14 @@ export function createLiveUpdates(dependencies: LiveUpdateDependencies): LiveUpd
 Repaint a curve's geometry after a live point drag.
 */
     function updateCurve(index: number): void {
-        if (context.geom === undefined) return;
+        if (context.geom === undefined) {
+            return;
+        }
         const curve = itemAt(dependencies.model().curves, index);
         const paths = updateCurvePaths(index);
-        if (curve === undefined || paths === undefined) return;
+        if (curve === undefined || paths === undefined) {
+            return;
+        }
         paths.fill.setAttribute('d', curveAreaPath(curve, context.geom));
         paths.line.setAttribute('d', curveLinePath(curve, context.geom));
     }
@@ -72,7 +80,9 @@ Repaint a curve's geometry after a live point drag.
     function updateCurveColor(index: number): void {
         const curve = itemAt(dependencies.model().curves, index);
         const paths = updateCurvePaths(index);
-        if (curve === undefined || paths === undefined || context.geom === undefined) return;
+        if (curve === undefined || paths === undefined || context.geom === undefined) {
+            return;
+        }
         paths.fill.setAttribute('fill', curve.color);
         // A picked color is a custom SOLID fill; styles with an ink outline keep their
         // stroked top edge in ink regardless of the fill.
@@ -87,17 +97,23 @@ Repaint a curve's geometry after a live point drag.
     function updateCurveOpacity(index: number): void {
         const curve = itemAt(dependencies.model().curves, index);
         const paths = updateCurvePaths(index);
-        if (curve === undefined || paths === undefined) return;
+        if (curve === undefined || paths === undefined) {
+            return;
+        }
         paths.fill.setAttribute('fill-opacity', String(curve.opacity));
     }
 
     function repositionHandles(): void {
-        if (context.svg === undefined || context.geom === undefined) return;
+        if (context.svg === undefined || context.geom === undefined) {
+            return;
+        }
         const g = context.geom;
         context.svg.querySelectorAll<SVGCircleElement>('circle.point-handle').forEach((circle) => {
             const index = Number(circle.dataset.handleIndex);
             const point = itemAt(context.handlePoints, index);
-            if (point === undefined) return;
+            if (point === undefined) {
+                return;
+            }
             const p = pointPx(point, g);
             circle.setAttribute('cx', String(p.x));
             circle.setAttribute('cy', String(p.y));
@@ -111,10 +127,14 @@ Repaint a curve's geometry after a live point drag.
      * instead of drifting away from it.
      */
     function updateEvent(index: number): void {
-        if (context.svg === undefined || context.geom === undefined) return;
+        if (context.svg === undefined || context.geom === undefined) {
+            return;
+        }
         const g = context.geom;
         const event = itemAt(dependencies.model().events, index);
-        if (event === undefined) return;
+        if (event === undefined) {
+            return;
+        }
         const px = g.toPx(event.x, 0).x;
         const { anchor, textX } = calloutAnchor(
             px,

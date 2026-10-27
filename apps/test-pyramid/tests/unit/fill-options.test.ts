@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { fillOptionsFor, fillSelectionFor, PATTERN_LABELS } from '../../src/fill-options';
+import { PATTERN_LABELS, fillOptionsFor, fillSelectionFor } from '../../src/fill-options';
 import type { GeneratorLayer } from '../../src/model';
 import { getStyle } from '../../src/styles';
 

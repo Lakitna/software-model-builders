@@ -5,7 +5,7 @@ discover this builder without guessing at its modules.
 */
 import { defineBuilder } from '@repo/builder';
 
-import { cloneModel, parseModel, PRESETS, type PyramidModel } from './model';
+import { PRESETS, type PyramidModel, cloneModel, parseModel } from './model';
 import { renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
 import { decodeModel, encodeModel } from './url-state';

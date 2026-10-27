@@ -51,7 +51,9 @@ export function createUrlSync(options: {
         // A scheduled write counts as pending before it starts, and an in-flight one keeps the URL
         // stale until it resolves — so `current` only when both are done.
         const shouldReportPending = isScheduled || inFlight > 0;
-        if (shouldReportPending === isPending) return;
+        if (shouldReportPending === isPending) {
+            return;
+        }
         isPending = shouldReportPending;
         options.onPendingChange?.(shouldReportPending);
     };
@@ -59,7 +61,9 @@ export function createUrlSync(options: {
     // Clears the timer only. The caller decides what that means for the reported state: `schedule`
     // immediately schedules again (still pending), `flush` immediately writes (still pending).
     const cancel = (): void => {
-        if (timer === undefined) return;
+        if (timer === undefined) {
+            return;
+        }
         globalThis.clearTimeout(timer);
         timer = undefined;
         isScheduled = false;

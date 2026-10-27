@@ -80,7 +80,9 @@ test.describe('REQ-05 curve editing', () => {
         expect(await isDragCurveBody(page, 2, { x: -30, y: 0 })).toBe(true);
 
         const after = await page.locator(`${curveGroup(2)} .curve-line`).boundingBox();
-        if (before === null || after === null) throw new Error('a curve path has no bounding box');
+        if (before === null || after === null) {
+            throw new Error('a curve path has no bounding box');
+        }
         expect(Math.abs(after.x - before.x + 30)).toBeLessThan(5);
     });
 
@@ -91,7 +93,9 @@ test.describe('REQ-05 curve editing', () => {
         await mouseClick(page, '[data-curve-add]');
         // Adding a curve opens its label for typing; Escape keeps the default name.
         const editor = page.locator('.inline-editor');
-        if (await editor.isVisible()) await editor.press('Escape');
+        if (await editor.isVisible()) {
+            await editor.press('Escape');
+        }
         await expect(page.locator('#graph-container .curve-fill')).toHaveCount(4);
         await expect(page.locator('.legend-block')).toHaveCount(4);
 

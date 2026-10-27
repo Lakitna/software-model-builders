@@ -30,7 +30,9 @@ export function didInsertPoint(
     atY?: number
 ): boolean {
     const curve = curveAt(model, curveIndex);
-    if (curve === undefined || !canAddPoint(curve)) return false;
+    if (curve === undefined || !canAddPoint(curve)) {
+        return false;
+    }
     const x = clampCoord(atX);
     const y = clampCoord(atY ?? interpolateY(curve.points, x));
     curve.points.push({ x, y });
@@ -45,8 +47,9 @@ export function didRemovePoint(model: GraphModel, curveIndex: number, pointIndex
         !canRemovePoint(curve) ||
         pointIndex < 0 ||
         pointIndex >= curve.points.length
-    )
+    ) {
         return false;
+    }
     curve.points.splice(pointIndex, 1);
     return true;
 }
@@ -63,7 +66,9 @@ export function didSetPoint(
     y: number
 ): boolean {
     const curve = curveAt(model, curveIndex);
-    if (curve?.points.includes(point) !== true) return false;
+    if (curve?.points.includes(point) !== true) {
+        return false;
+    }
     point.x = clampCoord(x);
     point.y = clampCoord(y);
     sortPoints(curve.points);

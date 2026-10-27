@@ -13,11 +13,11 @@
 
 import { mulberry32, round2 as round, sparkleStar } from '@repo/svg';
 
-import { removeBadge, SVG_NS, svgElement, textElement } from '../dom';
+import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
 
 import { hashNumbers } from '../hash';
 
-import { phaseBoundaries, type GraphModel } from '../model';
+import { type GraphModel, phaseBoundaries } from '../model';
 
 import { computeLayout } from './layout';
 
@@ -59,7 +59,9 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     svg.setAttribute('font-family', style.typography.fallback);
 
     const defs = fillDefs(style, palette.ink, model);
-    if (defs !== undefined) svg.append(defs);
+    if (defs !== undefined) {
+        svg.append(defs);
+    }
 
     if (options.isTransparentBackground !== true) {
         svg.append(
@@ -398,10 +400,14 @@ export function renderGraphSvg(model: GraphModel, options: RenderOptions): Rende
     for (const [index, curve] of model.curves.entries()) {
         const label = curve.label.trim();
         const peak = peakPoint(curve);
-        if (peak === undefined) continue;
+        if (peak === undefined) {
+            continue;
+        }
         const p = geom.toPx(peak.x, peak.y);
         let ty = p.y - 12;
-        if (ty < geom.plotY0 + 14) ty = p.y + 20;
+        if (ty < geom.plotY0 + 14) {
+            ty = p.y + 20;
+        }
         if (label !== '') {
             renderCurveLabel(labelsGroup, geom, label, index, p.x, ty);
         } else if (options.isEditing === true) {

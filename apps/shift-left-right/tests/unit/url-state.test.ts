@@ -78,7 +78,7 @@ describe('REQ-01 / REQ-11 URL encoding', () => {
 
         // Defaults are left out entirely.
         expect(wire.numericAxis).toBeUndefined();
-        const curve = (wire.curves as Record<string, unknown>[])[0];
+        const [curve] = wire.curves as Record<string, unknown>[];
         expect(curve.smooth).toBeUndefined();
         expect(curve.opacity).toBeUndefined();
         expect(curve.notes).toBeUndefined();

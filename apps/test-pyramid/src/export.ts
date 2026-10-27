@@ -1,5 +1,5 @@
 import { embeddedFontFaceCss } from '@repo/fonts';
-import { rasterizeSheet, triggerDownload, type PngSheet } from '@repo/ui';
+import { type PngSheet, rasterizeSheet, triggerDownload } from '@repo/ui';
 import type { PyramidModel } from './model';
 import { renderPyramidSvg, serializeSvg } from './render';
 import { getActiveStyle } from './style-state';

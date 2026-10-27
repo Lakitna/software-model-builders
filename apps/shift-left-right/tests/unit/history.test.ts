@@ -59,7 +59,9 @@ describe('REQ-04 undo/redo history', () => {
         }
 
         let steps = 0;
-        while (history.step(-1) !== undefined) steps += 1;
+        while (history.step(-1) !== undefined) {
+            steps += 1;
+        }
 
         // 100 retained states means 99 steps back before the boundary.
         expect(steps).toBe(99);
@@ -85,8 +87,9 @@ describe('REQ-04 undo/redo history', () => {
 
         const restored = history.step(-1);
         expect(restored).not.toBe(original);
-        if (restored === undefined)
+        if (restored === undefined) {
             throw new Error('history.step(-1) should have returned a model');
+        }
         restored.curves[0].points[0].y = 42;
         expect(original.curves[0].points[0].y).toBe(0);
     });

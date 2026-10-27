@@ -17,10 +17,10 @@ import { ensureFontFaces, loadStyleFonts } from '@repo/fonts';
 import { initTheme, isDarkMode } from '@repo/theme';
 
 import {
+    type MenuEntry,
     createDropdownMenu,
     dismissMenusOnOutsidePointer,
     renderMenuEntries,
-    type MenuEntry,
 } from './chrome';
 import { createModelHistory } from './model-history';
 import { createShareMenu } from './share-menu';
@@ -374,18 +374,22 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         }
     }
 
-    function bindShortcuts(options: ShortcutOptions = {}): void {
+    function bindShortcuts(shortcutOptions: ShortcutOptions = {}): void {
         globalThis.addEventListener('keydown', (event) => {
-            if (options.isModalOpen?.() === true) return;
+            if (shortcutOptions.isModalOpen?.() === true) {
+                return;
+            }
             // Typing wins over every shortcut: Ctrl+Z in a field belongs to the field, not the model.
-            const target = event.target;
+            const { target } = event;
             const isTyping =
                 target instanceof HTMLElement &&
                 (target.tagName === 'INPUT' ||
                     target.tagName === 'TEXTAREA' ||
                     target.tagName === 'SELECT' ||
                     target.isContentEditable);
-            if (isTyping) return;
+            if (isTyping) {
+                return;
+            }
             const key = event.key.toLowerCase();
             if (key === 'z' && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
@@ -401,8 +405,12 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
                 history.redo();
                 return;
             }
-            if (options.onKey?.(event) === true) return;
-            if (event.key === 'Escape') handleEscape();
+            if (shortcutOptions.onKey?.(event) === true) {
+                return;
+            }
+            if (event.key === 'Escape') {
+                handleEscape();
+            }
         });
     }
 

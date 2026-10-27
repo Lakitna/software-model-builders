@@ -46,9 +46,13 @@ export function ensureFontFaces(keys: readonly (readonly [string, number])[]): v
     }
     for (const [family, weight] of keys) {
         const face = findFace(family, weight);
-        if (face === undefined) continue;
+        if (face === undefined) {
+            continue;
+        }
         const key = `${family}:${String(weight)}`;
-        if (injectedFaces.has(key)) continue;
+        if (injectedFaces.has(key)) {
+            continue;
+        }
         injectedFaces.add(key);
         element.textContent +=
             (element.textContent === '' ? '' : '\n') + faceRule(family, weight, `'${face.url}'`);
@@ -73,7 +77,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 async function fontDataUri(url: string): Promise<string> {
     const cached = dataUriCache.get(url);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+        return cached;
+    }
     const pending = (async (): Promise<string> => {
         const response = await fetch(url);
         if (!response.ok) {
@@ -103,7 +109,9 @@ export async function embeddedFontFaceCss(
     const parts: string[] = [];
     for (const [family, weight] of keys) {
         const face = findFace(family, weight);
-        if (face === undefined) continue;
+        if (face === undefined) {
+            continue;
+        }
         parts.push(faceRule(family, weight, `"${await fontDataUri(face.url)}"`));
     }
     return parts.join('\n');

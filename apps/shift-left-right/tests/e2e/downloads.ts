@@ -4,7 +4,7 @@
  * Split out of `helpers.ts` to keep that module inside the repo's file-size budget; the rules it
  * encodes are unchanged and documented on `captureDownloads` below.
  */
-import { expect, type Page } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
 
 /**
 The filename and bytes the app handed to the browser for one export.
@@ -34,7 +34,9 @@ Install before the first navigation: an init script only applies to documents cr
 the wrapper has to be in place before `gotoApp`. The page is reused, which makes later calls no-ops.
 */
 export async function captureDownloads(page: Page): Promise<void> {
-    if (downloadCaptures.has(page)) return;
+    if (downloadCaptures.has(page)) {
+        return;
+    }
     downloadCaptures.add(page);
 
     await page.addInitScript(() => {
@@ -46,9 +48,11 @@ export async function captureDownloads(page: Page): Promise<void> {
         const descriptor = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
         const originalClick = descriptor?.value as (this: HTMLAnchorElement) => void;
 
-        HTMLAnchorElement.prototype.click = function capture(this: HTMLAnchorElement): void {
+        HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement): void {
             // Only the app's export anchors carry `download`; every other link is untouched.
-            if (this.download !== '') captured.push({ name: this.download, href: this.href });
+            if (this.download !== '') {
+                captured.push({ name: this.download, href: this.href });
+            }
             originalClick.call(this);
         };
     });
@@ -88,7 +92,9 @@ export async function downloadTriggered(
 
     const captured = await capturedAnchors(page);
     const entry = captured.at(-1);
-    if (entry === undefined) throw new Error('the app handed the browser no file');
+    if (entry === undefined) {
+        throw new Error('the app handed the browser no file');
+    }
 
     // The object URL stays live for a minute, so this reads the exact bytes the browser was handed.
     const base64 = await page.evaluate(async (href) => {

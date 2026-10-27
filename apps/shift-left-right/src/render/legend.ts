@@ -22,7 +22,7 @@ export function renderLegend(
     options: RenderOptions,
     geom: GraphGeom
 ): void {
-    const style = geom.style;
+    const { style } = geom;
     const { palette } = geom;
     const R = style.typography.roles;
     const L = style.layout;

@@ -30,7 +30,9 @@ describe('font manifest', () => {
             const match = FILE_NAME.exec(face.url);
 
             expect(match, face.url).not.toBeNull();
-            if (match?.groups === undefined) continue;
+            if (match?.groups === undefined) {
+                continue;
+            }
             expect(match.groups.slug, face.url).toBe(slug(face.family));
             expect(Number(match.groups.weight), face.url).toBe(face.weight);
         }

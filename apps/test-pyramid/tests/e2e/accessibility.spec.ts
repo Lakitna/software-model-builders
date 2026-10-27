@@ -73,7 +73,9 @@ test.describe('REQ-11 keyboard and focus', () => {
         for (const selector of ['#btn-theme', '#btn-style', '#btn-share']) {
             const box = await page.locator(selector).boundingBox();
             expect(box, selector).not.toBeNull();
-            if (box === null) continue;
+            if (box === null) {
+                continue;
+            }
             expect(box.width, `${selector} width`).toBeGreaterThanOrEqual(24);
             expect(box.height, `${selector} height`).toBeGreaterThanOrEqual(24);
         }
@@ -88,7 +90,9 @@ test.describe('REQ-11 contrast and house rules', () => {
             const issues: string[] = [];
             for (const element of document.querySelectorAll('body *')) {
                 const style = getComputedStyle(element);
-                if (style.display === 'none' || style.visibility === 'hidden') continue;
+                if (style.display === 'none' || style.visibility === 'hidden') {
+                    continue;
+                }
                 if (style.textTransform === 'uppercase') {
                     issues.push(`uppercase:${element.tagName}`);
                 }
@@ -107,13 +111,18 @@ test.describe('REQ-11 contrast and house rules', () => {
         await gotoApp(page);
 
         for (const theme of ['light', 'dark']) {
-            if (theme === 'dark') await page.locator('#btn-theme').click();
+            if (theme === 'dark') {
+                await page.locator('#btn-theme').click();
+            }
 
             const ratio = await page.evaluate(() => {
                 const root = getComputedStyle(document.documentElement);
+                // Stays inside the evaluate callback on purpose: this function is serialised and
+                // executed in the browser, so hoisting it out would lose it.
+                // eslint-disable-next-line unicorn/consistent-function-scoping
                 const channel = (value: number): number => {
                     const c = value / 255;
-                    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+                    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
                 };
                 const luminance = (hex: string): number => {
                     const n = Number.parseInt(hex.slice(1, 7), 16);

@@ -23,11 +23,11 @@
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 
 import {
+    type CurvePoint,
     DEFAULT_OPACITY,
+    type GraphModel,
     MODEL_VERSION,
     parseModel,
-    type CurvePoint,
-    type GraphModel,
 } from './model';
 import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
 
@@ -75,10 +75,18 @@ function toWire(model: GraphModel): WireModel {
                 color: curve.color,
                 points: curve.points.map((point): [number, number] => [point.x, point.y]),
             };
-            if (curve.colorCustom === true) entry.colorCustom = true;
-            if (curve.notes !== '') entry.notes = curve.notes;
-            if (!curve.smooth) entry.smooth = false;
-            if (curve.opacity !== DEFAULT_OPACITY) entry.opacity = curve.opacity;
+            if (curve.colorCustom === true) {
+                entry.colorCustom = true;
+            }
+            if (curve.notes !== '') {
+                entry.notes = curve.notes;
+            }
+            if (!curve.smooth) {
+                entry.smooth = false;
+            }
+            if (curve.opacity !== DEFAULT_OPACITY) {
+                entry.opacity = curve.opacity;
+            }
             return entry;
         }),
     };
@@ -121,8 +129,10 @@ Whether a decoded payload is the compact wire shape rather than the explicit mod
 difference that matters here, and it saves carrying an encoding flag through the shared decoder.
 */
 function isWireModel(value: unknown): value is WireModel {
-    if (typeof value !== 'object' || value === null) return false;
-    const phases = (value as { phases?: unknown }).phases;
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+    const { phases } = value as { phases?: unknown };
     return Array.isArray(phases) && phases.every((phase: unknown) => typeof phase === 'string');
 }
 
@@ -180,6 +190,8 @@ export async function writeStateToHash(model: GraphModel, styleId: string): Prom
     const encoded = await encodeModel(model);
     const parameters = new URLSearchParams();
     parameters.set(HASH_PARAM, encoded);
-    if (styleId !== DEFAULT_STYLE_ID) parameters.set(STYLE_PARAM, styleId);
+    if (styleId !== DEFAULT_STYLE_ID) {
+        parameters.set(STYLE_PARAM, styleId);
+    }
     globalThis.history.replaceState(undefined, '', `#${parameters.toString()}`);
 }

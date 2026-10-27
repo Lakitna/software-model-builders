@@ -30,7 +30,9 @@ function record(input: unknown): Record<string, unknown> | undefined {
 
 function parsePoint(input: unknown): CurvePoint | undefined {
     const object = record(input);
-    if (object === undefined) return undefined;
+    if (object === undefined) {
+        return undefined;
+    }
     const { x, y } = object;
     return typeof x === 'number' &&
         typeof y === 'number' &&
@@ -42,7 +44,9 @@ function parsePoint(input: unknown): CurvePoint | undefined {
 
 function parseCurve(input: unknown): Curve | undefined {
     const object = record(input);
-    if (object === undefined) return undefined;
+    if (object === undefined) {
+        return undefined;
+    }
     const { label, notes, color, smooth } = object;
     // The cheap `typeof` guards run first; the call/member checks follow once they are known safe.
     if (
@@ -54,13 +58,16 @@ function parseCurve(input: unknown): Curve | undefined {
         !COLOR_PATTERN.test(color) ||
         object.points.length < MIN_POINTS ||
         object.points.length > MAX_POINTS
-    )
+    ) {
         return undefined;
+    }
 
     const points: CurvePoint[] = [];
     for (const rawPoint of object.points) {
         const point = parsePoint(rawPoint);
-        if (point === undefined) return undefined;
+        if (point === undefined) {
+            return undefined;
+        }
         points.push(point);
     }
     // Keep the invariant that points are sorted by ascending x.
@@ -69,10 +76,13 @@ function parseCurve(input: unknown): Curve | undefined {
     // Strict like every other field: an absent opacity is the documented default, but a present
     // one of the wrong type rejects the payload instead of being silently repaired.
     const rawOpacity = object.opacity;
-    if (rawOpacity !== undefined && typeof rawOpacity !== 'number') return undefined;
-    const opacity = rawOpacity === undefined ? DEFAULT_OPACITY : clampOpacity(rawOpacity);
-    if (object.colorCustom !== undefined && typeof object.colorCustom !== 'boolean')
+    if (rawOpacity !== undefined && typeof rawOpacity !== 'number') {
         return undefined;
+    }
+    const opacity = rawOpacity === undefined ? DEFAULT_OPACITY : clampOpacity(rawOpacity);
+    if (object.colorCustom !== undefined && typeof object.colorCustom !== 'boolean') {
+        return undefined;
+    }
     return {
         label,
         color: color.toLowerCase(),
@@ -93,7 +103,9 @@ function parsePhase(input: unknown): Phase | undefined {
 
 function parseEvent(input: unknown): GraphEvent | undefined {
     const object = record(input);
-    if (object === undefined) return undefined;
+    if (object === undefined) {
+        return undefined;
+    }
     const { label, note, x } = object;
     return typeof label === 'string' &&
         typeof note === 'string' &&
@@ -111,7 +123,9 @@ function parseEvent(input: unknown): GraphEvent | undefined {
  */
 export function parseModel(input: unknown): GraphModel | undefined {
     const object = record(input);
-    if (object === undefined) return undefined;
+    if (object === undefined) {
+        return undefined;
+    }
 
     const { title, yAxisTitle, numericAxis, phases, events, curves } = object;
     // Cheap `typeof` guards first, then the version and array checks. `MIN_EVENTS` is 0, so an
@@ -129,20 +143,25 @@ export function parseModel(input: unknown): GraphModel | undefined {
         events.length > MAX_EVENTS ||
         curves.length < MIN_CURVES ||
         curves.length > MAX_CURVES
-    )
+    ) {
         return undefined;
+    }
 
     const parsedPhases: Phase[] = [];
     for (const rawPhase of phases) {
         const phase = parsePhase(rawPhase);
-        if (phase === undefined) return undefined;
+        if (phase === undefined) {
+            return undefined;
+        }
         parsedPhases.push(phase);
     }
 
     const parsedEvents: GraphEvent[] = [];
     for (const rawEvent of events) {
         const event = parseEvent(rawEvent);
-        if (event === undefined) return undefined;
+        if (event === undefined) {
+            return undefined;
+        }
         parsedEvents.push(event);
     }
     parsedEvents.sort((a, b) => a.x - b.x);
@@ -150,7 +169,9 @@ export function parseModel(input: unknown): GraphModel | undefined {
     const parsedCurves: Curve[] = [];
     for (const rawCurve of curves) {
         const curve = parseCurve(rawCurve);
-        if (curve === undefined) return undefined;
+        if (curve === undefined) {
+            return undefined;
+        }
         parsedCurves.push(curve);
     }
 

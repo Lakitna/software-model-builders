@@ -62,7 +62,9 @@ export function fontSpec(role: FontRole, fallback: string): string {
  */
 export function wrapToWidth(text: string, maxWidth: number, font: string): string[] {
     const lines: string[] = [];
-    if (text === '') return lines;
+    if (text === '') {
+        return lines;
+    }
     for (const paragraph of text.split('\n')) {
         if (paragraph === '') {
             lines.push('');

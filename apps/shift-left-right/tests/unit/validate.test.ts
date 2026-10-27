@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { STYLES, classicStyle, type GraphStyle } from '../../src/styles';
+import { type GraphStyle, STYLES, classicStyle } from '../../src/styles';
 import {
     contrastRatio,
     relativeLuminance,

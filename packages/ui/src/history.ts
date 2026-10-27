@@ -27,10 +27,14 @@ export class SnapshotHistory<TModel> {
     */
     push(model: TModel): void {
         const snapshot = JSON.stringify(model);
-        if (this.snapshots[this.index] === snapshot) return;
+        if (this.snapshots[this.index] === snapshot) {
+            return;
+        }
         this.snapshots.splice(this.index + 1);
         this.snapshots.push(snapshot);
-        if (this.snapshots.length > HISTORY_LIMIT) this.snapshots.shift();
+        if (this.snapshots.length > HISTORY_LIMIT) {
+            this.snapshots.shift();
+        }
         this.index = this.snapshots.length - 1;
     }
 
@@ -47,9 +51,13 @@ export class SnapshotHistory<TModel> {
     */
     step(offset: -1 | 1): TModel | undefined {
         const target = this.index + offset;
-        if (target < 0 || target >= this.snapshots.length) return undefined;
+        if (target < 0 || target >= this.snapshots.length) {
+            return undefined;
+        }
         const parsed = this.parse(JSON.parse(this.snapshots[target]));
-        if (parsed === undefined) return undefined;
+        if (parsed === undefined) {
+            return undefined;
+        }
         this.index = target;
         return parsed;
     }

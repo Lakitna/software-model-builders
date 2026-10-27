@@ -52,7 +52,9 @@ export function validateStyleAgainst<TStyle extends { id: string }>(
         if (fills !== undefined) {
             for (const [index, color] of fills.colors.entries()) {
                 const ratio = contrastRatio(color, fills.ground);
-                if (ratio >= 3) continue;
+                if (ratio >= 3) {
+                    continue;
+                }
                 issues.push({
                     style: style.id,
                     theme,
@@ -62,10 +64,14 @@ export function validateStyleAgainst<TStyle extends { id: string }>(
                 });
             }
         }
-        if (!options.strictText) continue;
+        if (!options.strictText) {
+            continue;
+        }
         for (const [what, foreground, background] of config.textPairs(style, theme)) {
             const ratio = contrastRatio(foreground, background);
-            if (ratio >= 7) continue;
+            if (ratio >= 7) {
+                continue;
+            }
             issues.push({
                 style: style.id,
                 theme,

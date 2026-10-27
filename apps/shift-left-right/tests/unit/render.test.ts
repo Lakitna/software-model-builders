@@ -12,14 +12,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    type GraphGeom,
+    type RenderOptions,
     calloutAnchor,
     computeLayout,
     curveAreaPath,
     curveLinePath,
     pointPx,
     segmentMidpoint,
-    type GraphGeom,
-    type RenderOptions,
 } from '../../src/render';
 // Not in the renderer's public barrel: the editor reads it through `render/curves` directly.
 import type { Curve, CurvePoint } from '../../src/model';
@@ -141,7 +141,9 @@ describe('computeLayout', () => {
             expect(geom.legendRows[index].top).toBeGreaterThan(geom.legendRows[index - 1].top);
         }
         const last = geom.legendRows.at(-1);
-        if (last === undefined) throw new Error('no legend rows');
+        if (last === undefined) {
+            throw new Error('no legend rows');
+        }
         // A note wraps into at least one line and makes its row taller than a bare one.
         expect(geom.legendRows[1].noteLines.length).toBeGreaterThan(0);
         expect(geom.legendRows[1].height).toBeGreaterThan(geom.legendRows[0].height);
@@ -182,7 +184,7 @@ describe('computeLayout', () => {
         const geom = layoutOf(makeModel({ events: [makeEvent({ x: 50, note: long })] }), {
             isEditing: true,
         });
-        const callout = geom.eventCallouts[0];
+        const [callout] = geom.eventCallouts;
 
         expect(callout.noteLines.length).toBeGreaterThan(1);
         expect(callout.noteLines.join(' ').length).toBeGreaterThan(0);

@@ -50,13 +50,17 @@ export function startGesture(down: PointerEvent, options: GestureOptions): void 
     const state = (event: PointerEvent): GestureState => {
         const dx = event.clientX - down.clientX;
         const dy = event.clientY - down.clientY;
-        if (!isMoved && Math.hypot(dx, dy) >= threshold) isMoved = true;
+        if (!isMoved && Math.hypot(dx, dy) >= threshold) {
+            isMoved = true;
+        }
         return { dx, dy, hasMoved: isMoved, event };
     };
 
     const onPointerMove = (event: PointerEvent): void => {
         const current = state(event);
-        if (current.hasMoved && options.onMove !== undefined) options.onMove(current);
+        if (current.hasMoved && options.onMove !== undefined) {
+            options.onMove(current);
+        }
     };
 
     const finish = (event: PointerEvent): void => {

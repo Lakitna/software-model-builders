@@ -50,12 +50,16 @@ wrapper closes it, and an open menu never survives a click elsewhere on the page
 */
 export function dismissMenusOnOutsidePointer(menus: readonly DropdownMenu[]): void {
     document.addEventListener('pointerdown', (event: PointerEvent) => {
-        const target = event.target;
+        const { target } = event;
         for (const menu of menus) {
-            if (!menu.isOpen()) continue;
+            if (!menu.isOpen()) {
+                continue;
+            }
             const isInside =
                 target instanceof Element && target.closest(menu.wrapperSelector) !== null;
-            if (!isInside) menu.setOpen(false);
+            if (!isInside) {
+                menu.setOpen(false);
+            }
         }
     });
 }
@@ -88,7 +92,9 @@ export function renderMenuEntries(
     for (const entry of entries) {
         const button = document.createElement('button');
         button.type = 'button';
-        if (entry.id === activeId) button.classList.add('active');
+        if (entry.id === activeId) {
+            button.classList.add('active');
+        }
         if (entry.swatches.length > 0) {
             const swatches = document.createElement('span');
             swatches.className = 'style-swatches';

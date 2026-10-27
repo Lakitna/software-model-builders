@@ -54,12 +54,16 @@ export interface PointerHandling {
 }
 
 export function createPointerHandling(dependencies: PointerDependencies): PointerHandling {
-    const context = dependencies.context;
+    const { context } = dependencies;
 
     function svgPointToModel(clientX: number, clientY: number): CurvePoint | undefined {
-        if (context.svg === undefined || context.geom === undefined) return undefined;
+        if (context.svg === undefined || context.geom === undefined) {
+            return undefined;
+        }
         const rect = context.svg.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return undefined;
+        if (rect.width === 0 || rect.height === 0) {
+            return undefined;
+        }
         const ux = (clientX - rect.left) * (context.geom.width / rect.width);
         const uy = (clientY - rect.top) * (context.geom.height / rect.height);
         return context.geom.fromPx(ux, uy);
@@ -68,12 +72,16 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
     function onPointerDown(event: PointerEvent): void {
         if (dependencies.inlineEditor.hasActive()) {
             // Clicks inside the open editor (caret placement, text selection) must not commit it.
-            if ((event.target as Element).closest('.inline-editor') !== null) return;
+            if ((event.target as Element).closest('.inline-editor') !== null) {
+                return;
+            }
             dependencies.inlineEditor.commitActive();
             // Route the same click to whatever is now under the pointer (the DOM was re-rendered),
             // so clicking another label while editing commits the first and opens the second.
             const fresh = document.elementFromPoint(event.clientX, event.clientY);
-            if (fresh !== null) routePointer(fresh, event);
+            if (fresh !== null) {
+                routePointer(fresh, event);
+            }
             return;
         }
         routePointer(event.target as Element, event);
@@ -109,19 +117,25 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
         const phaseRemove = target.closest<SVGElement>('[data-phase-remove]');
         if (phaseRemove !== null) {
             const index = Number(phaseRemove.dataset.phaseRemove);
-            if (didRemovePhase(dependencies.model(), index)) dependencies.host.onCommit();
+            if (didRemovePhase(dependencies.model(), index)) {
+                dependencies.host.onCommit();
+            }
             return;
         }
 
         if (target.closest('[data-phase-add]') !== null) {
-            if (didAddPhase(dependencies.model())) dependencies.host.onCommit();
+            if (didAddPhase(dependencies.model())) {
+                dependencies.host.onCommit();
+            }
             return;
         }
 
         const eventRemove = target.closest<SVGElement>('[data-event-remove]');
         if (eventRemove !== null) {
             const index = Number(eventRemove.dataset.eventRemove);
-            if (didRemoveEvent(dependencies.model(), index)) dependencies.host.onCommit();
+            if (didRemoveEvent(dependencies.model(), index)) {
+                dependencies.host.onCommit();
+            }
             return;
         }
 
@@ -135,7 +149,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
                 const label = context.svg?.querySelector(
                     `text[data-event-index="${CSS.escape(String(index))}"]`
                 );
-                if (label instanceof SVGElement) dependencies.inlineEditor.start(label);
+                if (label instanceof SVGElement) {
+                    dependencies.inlineEditor.start(label);
+                }
             }
             return;
         }
@@ -151,7 +167,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
                 const block = context.svg?.querySelector(
                     `.legend-block[data-curve-index="${CSS.escape(String(index))}"]`
                 );
-                if (block instanceof SVGElement) dependencies.inlineEditor.start(block);
+                if (block instanceof SVGElement) {
+                    dependencies.inlineEditor.start(block);
+                }
             }
             return;
         }
@@ -185,7 +203,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
             const index = Number(curveRemove.dataset.curveRemove);
             if (didRemoveCurve(dependencies.model(), index)) {
                 context.selectedCurve = afterRemove(context.selectedCurve, index);
-                if (context.selectedCurve === undefined) context.selectedPoint = undefined;
+                if (context.selectedCurve === undefined) {
+                    context.selectedPoint = undefined;
+                }
                 dependencies.host.onCommit();
             }
             return;
@@ -233,16 +253,22 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
     }
 
     function startDrag(handleIndex: number, event: PointerEvent): void {
-        if (context.selectedCurve === undefined || context.geom === undefined) return;
+        if (context.selectedCurve === undefined || context.geom === undefined) {
+            return;
+        }
         const point = itemAt(context.handlePoints, handleIndex);
-        if (point === undefined) return;
+        if (point === undefined) {
+            return;
+        }
         context.selectedPoint = point;
         const curveIndex = context.selectedCurve;
 
         startGesture(event, {
             onMove: (state) => {
                 const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) return;
+                if (mapped === undefined) {
+                    return;
+                }
                 const x =
                     context.isSnapEnabled || state.event.shiftKey
                         ? nearestPhaseX(mapped.x, dependencies.model().phases.length)
@@ -270,9 +296,13 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
 */
     function startMoveCurve(curveIndex: number, event: PointerEvent): void {
         const curve = itemAt(dependencies.model().curves, curveIndex);
-        if (curve === undefined) return;
+        if (curve === undefined) {
+            return;
+        }
         const start = svgPointToModel(event.clientX, event.clientY);
-        if (start === undefined) return;
+        if (start === undefined) {
+            return;
+        }
         const snapshot = curve.points.map((point) => ({ point, x0: point.x }));
         const minX = Math.min(...snapshot.map((s) => s.x0));
         const maxX = Math.max(...snapshot.map((s) => s.x0));
@@ -280,9 +310,13 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
         startGesture(event, {
             onMove: (state) => {
                 const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) return;
+                if (mapped === undefined) {
+                    return;
+                }
                 const dx = Math.max(-minX, Math.min(100 - maxX, mapped.x - start.x));
-                for (const s of snapshot) s.point.x = clampCoord(s.x0 + dx);
+                for (const s of snapshot) {
+                    s.point.x = clampCoord(s.x0 + dx);
+                }
                 curve.points.sort((a, b) => a.x - b.x);
                 dependencies.updateCurve(curveIndex);
                 dependencies.repositionHandles();
@@ -301,7 +335,9 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
      * ✕ revealed on hover (see render.ts) is the single way to remove a phase.
      */
     function startPhaseInteraction(index: number, element: SVGElement, event: PointerEvent): void {
-        if (context.svg === undefined || context.geom === undefined) return;
+        if (context.svg === undefined || context.geom === undefined) {
+            return;
+        }
         const g = context.geom;
         const currentSvg = context.svg;
 
@@ -339,9 +375,11 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
                     best = distance;
                     targetIndex = index_;
                 }
-                if (didReorderPhase(dependencies.model(), index, targetIndex))
+                if (didReorderPhase(dependencies.model(), index, targetIndex)) {
                     dependencies.host.onCommit();
-                else dependencies.render();
+                } else {
+                    dependencies.render();
+                }
             },
         });
         // Without preventDefault the browser's default focus handling blurs the inline editor
@@ -357,14 +395,20 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
      */
     function startEventInteraction(index: number, element: SVGElement, event: PointerEvent): void {
         const target = itemAt(dependencies.model().events, index);
-        if (target === undefined) return;
+        if (target === undefined) {
+            return;
+        }
 
         startGesture(event, {
             threshold: 6,
             onMove: (state) => {
-                if (!state.hasMoved) return;
+                if (!state.hasMoved) {
+                    return;
+                }
                 const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) return;
+                if (mapped === undefined) {
+                    return;
+                }
                 const x =
                     context.isSnapEnabled || state.event.shiftKey
                         ? nearestBoundaryX(mapped.x, dependencies.model().phases.length)
@@ -390,13 +434,17 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
     }
 
     function startLegendDrag(curveIndex: number, event: PointerEvent): void {
-        if (context.svg === undefined || context.geom === undefined) return;
+        if (context.svg === undefined || context.geom === undefined) {
+            return;
+        }
         const currentSvg = context.svg;
         const blocks = [...currentSvg.querySelectorAll('.legend-block')] as SVGGElement[];
         // Display slot of the dragged curve (blocks are rendered front-most first).
         const index = blocks.findIndex((b) => Number(b.dataset.curveIndex) === curveIndex);
         const dragged = itemAt(blocks, index);
-        if (dragged === undefined) return;
+        if (dragged === undefined) {
+            return;
+        }
         // Only the row being dragged keeps its hover affordances; others stop reacting mid-drag.
         currentSvg.classList.add('legend-dragging');
 
@@ -414,22 +462,34 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
             const dy = clientY - startY;
             let t = index;
             if (dy > 0) {
-                while (t < tops.length - 1 && dy >= tops[t + 1] - tops[index]) t += 1;
+                while (t < tops.length - 1 && dy >= tops[t + 1] - tops[index]) {
+                    t += 1;
+                }
             } else if (dy < 0) {
-                while (t > 0 && -dy >= tops[index] - tops[t - 1]) t -= 1;
+                while (t > 0 && -dy >= tops[index] - tops[t - 1]) {
+                    t -= 1;
+                }
             }
             return t;
         };
 
         // Shift the untouched rows out of the dragged row's slot while the pointer is over it.
         const applyPreview = (targetIndex: number): void => {
-            if (targetIndex === currentTarget) return;
+            if (targetIndex === currentTarget) {
+                return;
+            }
             currentTarget = targetIndex;
             for (const [index_, block] of blocks.entries()) {
-                if (index_ === index) continue;
+                if (index_ === index) {
+                    continue;
+                }
                 let shift = 0;
-                if (index < targetIndex && index_ > index && index_ <= targetIndex) shift = -1;
-                if (index > targetIndex && index_ >= targetIndex && index_ < index) shift = 1;
+                if (index < targetIndex && index_ > index && index_ <= targetIndex) {
+                    shift = -1;
+                }
+                if (index > targetIndex && index_ >= targetIndex && index_ < index) {
+                    shift = 1;
+                }
                 block.style.transform =
                     shift === 0 ? '' : `translateY(${String(shift * shiftPx)}px)`;
             }
@@ -439,7 +499,9 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
             dragged.style.transform = '';
             dragged.classList.remove('dragging');
             for (const block of blocks) {
-                if (block !== dragged) block.style.transform = '';
+                if (block !== dragged) {
+                    block.style.transform = '';
+                }
             }
             currentSvg.classList.remove('legend-dragging');
         };
@@ -453,9 +515,13 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
             },
             onEnd: (state) => {
                 resetPreview();
-                if (!state.hasMoved) return;
+                if (!state.hasMoved) {
+                    return;
+                }
                 const targetSlot = targetFor(state.event.clientY);
-                if (targetSlot === index) return;
+                if (targetSlot === index) {
+                    return;
+                }
                 // Display slots run front-to-back; the model array runs back-to-front, so moving a
                 // curve to display slot `targetSlot` is an insert-before in reversed coordinates.
                 const n = blocks.length;
