@@ -11,11 +11,9 @@
  * own module, and the public surface is re-exported here so consumers keep importing `./render`.
  */
 
-import { mulberry32, round2 as round, sparkleStar } from '@repo/svg';
+import { hashNumbers, mulberry32, round2 as round, sparkleStar } from '@repo/svg';
 
 import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
-
-import { hashNumbers } from '../hash';
 
 import { type GraphModel, phaseBoundaries } from '../model';
 

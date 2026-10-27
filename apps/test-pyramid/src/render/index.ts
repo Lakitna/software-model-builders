@@ -12,6 +12,7 @@
 import {
     type Pt,
     SVG_NS,
+    hashNumbers,
     mulberry32,
     round2,
     smoothNoise,
@@ -20,7 +21,6 @@ import {
     textWidth,
     wrapToWidth,
 } from '@repo/svg';
-import { hashNumbers } from '../hash';
 import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
 import type { PyramidStyle } from '../styles/types';

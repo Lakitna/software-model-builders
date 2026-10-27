@@ -1,21 +1,20 @@
 /**
- * Pins the graph builder's seed hash. `hashNumbers` is deliberately *not* shared with the pyramid
- * builder — the two hash differently (XOR-multiply here, multiply-XOR there) and each builder's
- * hand-drawn jitter is tuned to its own stream. These exact values are the drawing's seed: if one
- * of them changes, every jittered edge on the canvas and in every baseline moves.
+ * Pins the seed hash. These values are the *drawing's* seed: both builders' jitter, sparkle and
+ * leader positions derive from them, so a change here moves every wobble on the canvas and in
+ * every visual baseline.
  *
- * Do not update these numbers to make a "deduplicated" hash pass. Restore the implementation.
+ * Do not update these numbers to make a refactor pass. Restore the implementation.
  */
 import { describe, expect, it } from 'vitest';
 
-import { hashNumbers } from '../../src/hash';
+import { hashNumbers } from '../src/hash';
 
-describe('hashNumbers (shift-left-right stream)', () => {
+describe('hashNumbers', () => {
     it('hashes the empty seed to the FNV offset basis', () => {
         expect(hashNumbers([])).toBe(2_166_136_261);
     });
 
-    it('pins the seeded values the jitter is tuned to', () => {
+    it('pins the seeded values both builders draw with', () => {
         expect(hashNumbers([0])).toBe(84_696_351);
         expect(hashNumbers([1])).toBe(67_918_732);
         expect(hashNumbers([1, 2, 3])).toBe(1_456_420_779);

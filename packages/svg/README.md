@@ -4,7 +4,8 @@ The domain-free SVG primitives both renderers build on. Nothing here knows about
 or a style registry.
 
 **Exports.** Element builders and `serializeSvg()`, text measurement (`textWidth`), `wrapToWidth`,
-`fontStack`/`fontSpec`, the seeded noise helpers (`mulberry32`, `smoothNoise`) and the hatch-pattern
+`fontStack`/`fontSpec`, the seeded noise helpers (`mulberry32`, `smoothNoise`), the seed hash
+(`hashNumbers`, FNV-1a — one implementation, shared by both builders) and the hatch-pattern
 builders.
 
 **Invariants.** Text is measured through a 2D canvas context and falls back to `length * 8` when

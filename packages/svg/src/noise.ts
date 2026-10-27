@@ -1,8 +1,8 @@
 /**
  * Deterministic noise core: the hand-drawn jitter and sparkle placement both
  * builders use. `mulberry32` is the seeded PRNG, `smoothNoise` the band-limited 1D noise built
- * on it. The seed *hashing* stays per-app — the two repos' `hashNumbers` diverged deliberately
- * (multiply-XOR vs XOR-multiply), and each app's jitter patterns are tuned to its baselines.
+ * on it. Seed *hashing* lives next door in `./hash` — one FNV-1a implementation shared by both
+ * builders.
  */
 
 export function mulberry32(seed: number): () => number {

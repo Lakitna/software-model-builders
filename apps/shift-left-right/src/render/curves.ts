@@ -5,8 +5,7 @@ Points are sorted by x, densified through the curve's own segments, then jittere
 from the model — the same seed always draws the same wobble.
 */
 
-import { type Pt, round2 as round, smoothNoise } from '@repo/svg';
-import { hashNumbers } from '../hash';
+import { type Pt, hashNumbers, round2 as round, smoothNoise } from '@repo/svg';
 import type { Curve, CurvePoint } from '../model';
 import type { StyleJitter } from '../styles/types';
 import type { GraphGeom } from './types';

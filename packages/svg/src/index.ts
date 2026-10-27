@@ -1,6 +1,6 @@
 /**
  * `@repo/svg` public surface. Domain-free primitives only: each app's `render.ts` keeps its layout
- * math, sketch geometry, label treatments and its own `hashNumbers` seed.
+ * math, sketch geometry and label treatments, and seeds its jitter from `hashNumbers` here.
  */
 export {
     patternElement,
@@ -17,3 +17,5 @@ export { fontSpec, fontStack, textWidth, wrapToWidth } from './text';
 export type { FontRole } from './text';
 
 export { mulberry32, smoothNoise } from './noise';
+
+export { hashNumbers } from './hash';

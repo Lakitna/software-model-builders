@@ -4,8 +4,7 @@ Geometry: layer heights, edge positions, the hand-drawn sketch of one side, and 
 paths those produce. Nothing here paints.
 */
 
-import { type Pt, round2, smoothNoise } from '@repo/svg';
-import { hashNumbers } from '../hash';
+import { type Pt, hashNumbers, round2, smoothNoise } from '@repo/svg';
 import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
 import type { PyramidStyle } from '../styles/types';
