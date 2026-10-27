@@ -97,6 +97,9 @@ export type {
 export { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from './png-size';
 export type { PixelSize } from './png-size';
 
+export { rasterPreviewHeight, reservePreviewHeight, vectorPreviewHeight } from './preview-strip';
+export type { PreviewStripMetrics } from './preview-strip';
+
 export { collectDialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
 export type {
     CommonExportValues,

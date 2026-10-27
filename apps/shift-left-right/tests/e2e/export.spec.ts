@@ -201,4 +201,21 @@ test.describe('REQ-12 export dialogs', () => {
         await expect(page.locator('#png-filename')).toHaveValue('my model.png');
         await expect(page.locator('#png-width')).toHaveValue('800');
     });
+
+    test('keeps the dialog still while the preview arrives', async ({ page }) => {
+        await gotoApp(page);
+
+        await openDialog(page, 'png');
+        // The button's position at open is the position a click would be aimed at; the preview is
+        // debounced and rasterised, so it lands after the dialog is already interactive.
+        const buttonAtOpen = await page.locator('#png-download').boundingBox();
+        const stripAtOpen = await page.locator('#png-preview').boundingBox();
+
+        await expect(page.locator('#png-preview-img')).toBeVisible({ timeout: 15_000 });
+
+        // A dialog that grows here moves Download and Cancel under the pointer, so the ongoing click
+        // hits the backdrop — which dismisses the dialog and silently loses the export (ISSUES D1).
+        expect(await page.locator('#png-preview').boundingBox()).toEqual(stripAtOpen);
+        expect(await page.locator('#png-download').boundingBox()).toEqual(buttonAtOpen);
+    });
 });

@@ -45,13 +45,15 @@ export async function captureDownloads(page: Page): Promise<void> {
         const captured: { name: string; href: string }[] = [];
         Object.defineProperty(globalThis, '__capturedDownloads', { value: captured });
 
-        // The descriptor read keeps this a plain value: taking `prototype.click` directly would be an
-        // unbound method, and the replacement has to call the real one or every export stops working.
-        const descriptor = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
+        // `click` is NOT an own property of `HTMLAnchorElement.prototype` in any engine — it comes
+        // from `HTMLElement.prototype`. Reading it off the anchor prototype yielded `undefined`, so
+        // the wrapper threw on every export: the app reported "export failed" while the test happily
+        // read its capture. Read the method that actually exists.
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'click');
         // The assertion only names the receiver type of the native method; the function itself is
-        // already correct, and replacing this read changed how Playwright's init script behaved.
+        // already correct, and a direct `prototype.click` read is an unbound method.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const originalClick = descriptor?.value as (this: HTMLAnchorElement) => void;
+        const originalClick = descriptor?.value as (this: HTMLElement) => void;
 
         HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement): void {
             // Only the app's export anchors carry `download`; every other link is untouched.

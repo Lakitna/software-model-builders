@@ -546,18 +546,30 @@ footer a:hover {
     border-bottom: 1px solid var(--border);
 }
 
+/* Checkerboard strip: the preview sits on it so transparent exports read as such. The tiles are
+   MID-GREY, not black: a black tint disappears on the dark surface, which is exactly the theme
+   where a transparency cue matters most. Same pattern as the pyramid's. */
 .modal-preview {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 120px;
     padding: 16px 20px;
-    background: repeating-conic-gradient(rgb(0 0 0 / 6%) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
+    background-color: var(--background);
+    background-image: conic-gradient(
+        rgb(127 127 127 / 18%) 0 25%,
+        transparent 0 50%,
+        rgb(127 127 127 / 18%) 0 75%,
+        transparent 0
+    );
+    background-size: 16px 16px;
 }
 
 .modal-preview img {
-    max-width: 100%;
-    max-height: 220px;
+    /* Capped like the pyramid's: a bounded preview is what lets the strip's height be predicted
+       exactly, so the dialog cannot reflow while the image is loading. */
+    max-width: 320px;
+    max-height: 240px;
     border-radius: 6px;
 }
 
