@@ -1,11 +1,21 @@
 /**
-Label drawing: the in-plot curve labels, and the dashed placeholders shown for empty fields while
-editing. `renderCurveLabel` is the one place a label's box, text and halo are drawn.
-*/
+ * Label drawing for the graph: the in-plot curve labels, and the dashed placeholders shown for
+ * empty fields while editing.
+ *
+ * The drawing itself — halo, shadow, box, centred text — is shared with the pyramid (`@repo/svg`);
+ * what stays here is which role and palette slice this builder uses, its `data-*` attributes, and
+ * that it rounds its coordinates to two decimals.
+ */
 
-import { round2 as round, svgElement, textElement, textWidth } from '@repo/svg';
+import {
+    createHintPlaceholder,
+    drawLabel,
+    type HintPlaceholderOptions,
+    round2 as round,
+    svgElement,
+} from '@repo/svg';
+
 import type { CanvasPalette } from '../styles/types';
-import { fontSpec } from './text';
 import type { GraphGeom } from './types';
 
 /**
@@ -52,9 +62,9 @@ export function dashedHintLine(hint: HorizontalHint, palette: CanvasPalette): SV
 }
 
 /**
- * Dashed blank-line placeholder for an empty editable field (edit mode only — exports never
- * show hints). The group carries the field's data-edit attributes and holds a transparent hit
- * rect sized to the visual hint, so the click target matches what the user sees.
+ * Dashed blank-line placeholder for an empty editable field (edit mode only — exports never show
+ * hints). The group carries the field's data-edit attributes and holds a transparent hit rect sized
+ * to the visual hint, so the click target matches what the user sees.
  */
 export function hintPlaceholder(
     cx: number,
@@ -63,19 +73,16 @@ export function hintPlaceholder(
     palette: CanvasPalette,
     attributes: Record<string, string | number>
 ): SVGGElement {
-    const group = svgElement('g', { ...attributes, class: 'empty-hint' });
-    group.append(
-        svgElement('rect', {
-            x: round(cx - halfWidth),
-            y: round(y - 13),
-            width: round(halfWidth * 2),
-            height: 26,
-            fill: 'transparent',
-            'pointer-events': 'all',
-        })
-    );
-    group.append(hintLine({ x1: cx - halfWidth, y1: y, x2: cx + halfWidth, y2: y }, palette));
-    return group;
+    const options: HintPlaceholderOptions = {
+        centerX: cx,
+        y,
+        halfWidth,
+        color: palette.hint,
+        className: 'empty-hint',
+        attributes,
+        round,
+    };
+    return createHintPlaceholder(options);
 }
 
 /**
@@ -95,69 +102,23 @@ Draw the in-plot curve label according to the style's label treatment.
 export function renderCurveLabel(container: SVGElement, options: CurveLabelOptions): void {
     const { geom, label, index, cx, textY } = options;
     const { style, palette } = geom;
-    const t = style.label;
-    const role = style.typography.roles.curveLabel;
-    const fieldAttributes = { 'data-curve-index': index, 'data-edit-field': 'curve-label' };
-
-    if (t.mode === 'plain-halo') {
-        // Ink text with a ground-colored halo (paint-order) instead of a box.
-        container.append(
-            textElement(label, {
-                x: round(cx),
-                y: round(textY),
-                'text-anchor': 'middle',
-                'font-size': role.size,
-                'font-weight': role.weight,
-                fill: palette.curveLabel,
-                stroke: palette.curveLabelHalo,
-                'stroke-width': Math.max(3, t.haloWidth),
-                'paint-order': 'stroke',
-                'stroke-linejoin': 'round',
-                ...fieldAttributes,
-            })
-        );
-        return;
-    }
-
-    const boxWidth = textWidth(label, fontSpec(style, 'curveLabel')) + t.padX * 2;
-    const boxX = cx - boxWidth / 2;
-    const boxY = textY - (t.height - 10);
-    if (t.shadowOffset > 0) {
-        container.append(
-            svgElement('rect', {
-                x: round(boxX + t.shadowOffset),
-                y: round(boxY + t.shadowOffset),
-                width: round(boxWidth),
-                height: t.height,
-                rx: t.rx,
-                fill: palette.ink,
-                'pointer-events': 'none',
-            })
-        );
-    }
-    container.append(
-        svgElement('rect', {
-            x: round(boxX),
-            y: round(boxY),
-            width: round(boxWidth),
-            height: t.height,
-            rx: t.rx,
-            'data-label-chip': index,
-            fill: palette.chip,
-            stroke: t.mode === 'chip' ? palette.chipStroke : palette.ink,
-            'stroke-width': t.borderWidth,
-            'pointer-events': 'none',
-        })
-    );
-    container.append(
-        textElement(label, {
-            x: round(cx),
-            y: round(textY),
-            'text-anchor': 'middle',
-            'font-size': role.size,
-            'font-weight': role.weight,
-            fill: palette.chipText,
-            ...fieldAttributes,
-        })
-    );
+    drawLabel(container, {
+        text: label,
+        centerX: cx,
+        textY,
+        role: style.typography.roles.curveLabel,
+        fallback: style.typography.fallback,
+        treatment: style.label,
+        colors: {
+            haloText: palette.curveLabel,
+            halo: palette.curveLabelHalo,
+            chip: palette.chip,
+            chipStroke: palette.chipStroke,
+            chipText: palette.chipText,
+            ink: palette.ink,
+        },
+        textAttributes: { 'data-curve-index': index, 'data-edit-field': 'curve-label' },
+        boxAttributes: { 'data-label-chip': index },
+        round,
+    });
 }

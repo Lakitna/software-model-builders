@@ -11,7 +11,7 @@
  * own module, and the public surface is re-exported here so consumers keep importing `./render`.
  */
 
-import { hashNumbers, mulberry32, round2 as round, sparkleStar } from '@repo/svg';
+import { appendFrame, appendSparkles, round2 as round } from '@repo/svg';
 
 import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
 
@@ -40,6 +40,11 @@ export interface RenderResult {
     */
     geom: GraphGeom;
 }
+
+/**
+Margin the sparkles keep from the sheet edge, in px.
+*/
+const SPARKLE_INSET = 12;
 
 /**
 The sheet being built: the SVG root, its layout, the model and the render options. Threading one
@@ -123,77 +128,29 @@ function appendSheetChrome(sheet: Sheet): void {
         );
     }
 
-    appendSparkles(sheet);
-    appendFrame(sheet);
+    appendBackdropChrome(sheet);
     appendTitle(sheet);
 }
 
 /**
-Glitter under everything, deterministic per model+style.
+Glitter and the wall-art border. The drawing itself is shared (`@repo/svg`); what differs is the
+area it covers and the stroke colour — this app frames in the AXIS colour, not ink, because a style
+whose ink is a "seam" black (toon dark) still needs its border visible on a dark ground.
 */
-function appendSparkles(sheet: Sheet): void {
+function appendBackdropChrome(sheet: Sheet): void {
     const { svg, geom } = sheet;
-    const { sparkles } = geom.style;
-    if (sparkles === undefined) {
-        return;
-    }
-    const { count, colors, opacity, minSize, maxSize } = sparkles;
-    const rand = mulberry32(
-        hashNumbers([geom.style.jitter.salt + 991, count, geom.width, geom.height])
-    );
-    const inset = 12;
-    for (let index = 0; index < count; index++) {
-        const x = inset + rand() * Math.max(1, geom.width - 2 * inset);
-        const y = inset + rand() * Math.max(1, geom.height - 2 * inset);
-        const size = minSize + rand() * (maxSize - minSize);
-        const color = colors[Math.floor(rand() * colors.length)];
-        svg.append(
-            svgElement('path', {
-                d: sparkleStar(x, y, size),
-                fill: color,
-                opacity,
-                'pointer-events': 'none',
-            })
-        );
-    }
-}
-
-/**
-Wall-art border around the whole sheet.
-*/
-function appendFrame(sheet: Sheet): void {
-    const { svg, geom } = sheet;
-    const { style, palette } = geom;
-    if (style.frame === 'none') {
-        return;
-    }
-    // Stroked in the axis color, not ink: styles whose ink is a "seam" black (toon dark)
-    // still need their border visible on a dark ground.
-    svg.append(
-        svgElement('rect', {
-            x: 4,
-            y: 4,
-            width: round(geom.width - 8),
-            height: round(geom.frameBottom - 8),
-            fill: 'none',
-            stroke: palette.axis,
-            'stroke-width': 1.5,
-        })
-    );
-    if (style.frame !== 'double') {
-        return;
-    }
-    svg.append(
-        svgElement('rect', {
-            x: 8,
-            y: 8,
-            width: round(geom.width - 16),
-            height: round(geom.frameBottom - 16),
-            fill: 'none',
-            stroke: palette.axis,
-            'stroke-width': 0.75,
-        })
-    );
+    appendSparkles(svg, {
+        bounds: { width: geom.width, height: geom.height },
+        inset: SPARKLE_INSET,
+        salt: geom.style.jitter.salt,
+        sparkles: geom.style.sparkles,
+    });
+    appendFrame(svg, {
+        bounds: { width: geom.width, height: geom.frameBottom },
+        frame: geom.style.frame,
+        stroke: geom.palette.axis,
+        round,
+    });
 }
 
 function appendTitle(sheet: Sheet): void {

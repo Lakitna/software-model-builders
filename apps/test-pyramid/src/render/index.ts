@@ -12,11 +12,11 @@
 import {
     type Pt,
     SVG_NS,
+    appendFrame,
+    appendSparkles,
     hashNumbers,
-    mulberry32,
     round2,
     smoothNoise,
-    sparkleStar,
     svgElement,
     textWidth,
     wrapToWidth,
@@ -235,73 +235,22 @@ function appendBackdrop(sheet: PyramidSheet, svg: SVGSVGElement): void {
             })
         );
     }
-    appendSparkles(sheet, svg);
-    appendFrame(sheet, svg);
+    appendSheetChrome(sheet, svg);
 }
 
 /**
-Glitter under everything, deterministic per model+style.
+Glitter and the wall-art border. The drawing itself is shared (`@repo/svg`); what differs is the
+area it covers — this app excludes the export caption band — and the stroke colour.
 */
-function appendSparkles(sheet: PyramidSheet, svg: SVGSVGElement): void {
-    const { sparkles } = sheet.style;
-    if (sparkles === undefined) {
-        return;
-    }
-    const { totalWidth, contentHeight } = sheet;
-    const inset = sheet.style.layout.padding;
-    const { count, colors, opacity, minSize, maxSize } = sparkles;
-    const rand = mulberry32(
-        hashNumbers([sheet.style.jitter.salt + 991, count, totalWidth, contentHeight])
-    );
-    for (let index = 0; index < count; index++) {
-        const x = inset + rand() * Math.max(1, totalWidth - 2 * inset);
-        const y = inset + rand() * Math.max(1, contentHeight - 2 * inset);
-        const size = minSize + rand() * (maxSize - minSize);
-        const color = colors[Math.floor(rand() * colors.length)];
-        svg.append(
-            svgElement('path', {
-                d: sparkleStar(x, y, size),
-                fill: color,
-                opacity,
-                'pointer-events': 'none',
-            })
-        );
-    }
-}
-
-/**
-Wall-art border around the sheet — not the caption band.
-*/
-function appendFrame(sheet: PyramidSheet, svg: SVGSVGElement): void {
-    const { style, palette, totalWidth, contentHeight } = sheet;
-    if (style.frame === 'none') {
-        return;
-    }
-    svg.append(
-        svgElement('rect', {
-            x: 4,
-            y: 4,
-            width: totalWidth - 8,
-            height: contentHeight - 8,
-            fill: 'none',
-            stroke: palette.ink,
-            'stroke-width': 1.5,
-        })
-    );
-    if (style.frame !== 'double') {
-        return;
-    }
-    svg.append(
-        svgElement('rect', {
-            x: 8,
-            y: 8,
-            width: totalWidth - 16,
-            height: contentHeight - 16,
-            fill: 'none',
-            stroke: palette.ink,
-            'stroke-width': 0.75,
-        })
-    );
+function appendSheetChrome(sheet: PyramidSheet, svg: SVGSVGElement): void {
+    const bounds = { width: sheet.totalWidth, height: sheet.contentHeight };
+    appendSparkles(svg, {
+        bounds,
+        inset: sheet.style.layout.padding,
+        salt: sheet.style.jitter.salt,
+        sparkles: sheet.style.sparkles,
+    });
+    appendFrame(svg, { bounds, frame: sheet.style.frame, stroke: sheet.palette.ink });
 }
 
 function appendTitle(sheet: PyramidSheet, svg: SVGSVGElement): void {
