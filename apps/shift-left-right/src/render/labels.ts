@@ -70,18 +70,22 @@ export function hintPlaceholder(
 }
 
 /**
+What the in-plot curve label needs: the layout it sits in, its text and its anchor point.
+*/
+export interface CurveLabelOptions {
+    readonly geom: GraphGeom;
+    readonly label: string;
+    readonly index: number;
+    readonly cx: number;
+    readonly textY: number;
+}
+
+/**
 Draw the in-plot curve label according to the style's label treatment.
 */
-export function renderCurveLabel(
-    container: SVGElement,
-    geom: GraphGeom,
-    label: string,
-    index: number,
-    cx: number,
-    textY: number
-): void {
-    const { style } = geom;
-    const { palette } = geom;
+export function renderCurveLabel(container: SVGElement, options: CurveLabelOptions): void {
+    const { geom, label, index, cx, textY } = options;
+    const { style, palette } = geom;
     const t = style.label;
     const role = style.typography.roles.curveLabel;
     const fieldAttributes = { 'data-curve-index': index, 'data-edit-field': 'curve-label' };

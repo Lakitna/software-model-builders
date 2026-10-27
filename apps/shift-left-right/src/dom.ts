@@ -8,20 +8,26 @@ import { svgElement, textElement } from '@repo/svg';
 export { SVG_NS, svgElement, textElement } from '@repo/svg';
 
 /**
-A hover-revealed circular "✕" button group (used to remove a phase or a legend curve).
+Every part of a ✕ badge: its circle, the glyph size and the palette it borrows.
 */
-export function removeBadge(
-    cx: number,
-    cy: number,
-    radius: number,
-    fontSize: number,
+export interface RemoveBadgeOptions {
+    readonly cx: number;
+    readonly cy: number;
+    readonly radius: number;
+    readonly fontSize: number;
     /**
     Baseline offset below `cy` for the glyph (kept per-badge so sizes match the old layout).
     */
-    textOffset: number,
-    palette: { background: string; legendSwatchStroke: string; phaseLabel: string },
-    attributes: Record<string, string | number>
-): SVGGElement {
+    readonly textOffset: number;
+    readonly palette: { background: string; legendSwatchStroke: string; phaseLabel: string };
+    readonly attributes: Record<string, string | number>;
+}
+
+/**
+A hover-revealed circular "✕" button group (used to remove a phase or a legend curve).
+*/
+export function removeBadge(options: RemoveBadgeOptions): SVGGElement {
+    const { cx, cy, radius, fontSize, textOffset, palette, attributes } = options;
     const group = svgElement('g', attributes);
     group.append(
         svgElement('circle', {

@@ -400,9 +400,14 @@ function appendPhaseLabels(sheet: Sheet, axes: SVGGElement): void {
         }
         if (options.isEditing === true) {
             group.append(
-                removeBadge(px, geom.phaseLabelY + 24, 9, 11, 4, palette, {
-                    class: 'phase-remove',
-                    'data-phase-remove': index,
+                removeBadge({
+                    cx: px,
+                    cy: geom.phaseLabelY + 24,
+                    radius: 9,
+                    fontSize: 11,
+                    textOffset: 4,
+                    palette,
+                    attributes: { class: 'phase-remove', 'data-phase-remove': index },
                 })
             );
         }
@@ -545,7 +550,7 @@ function appendCurveLabels(sheet: Sheet): void {
             ty = p.y + 20;
         }
         if (label !== '') {
-            renderCurveLabel(labelsGroup, geom, label, index, p.x, ty);
+            renderCurveLabel(labelsGroup, { geom, label, index, cx: p.x, textY: ty });
         } else if (options.isEditing === true) {
             labelsGroup.append(
                 hintPlaceholder(p.x, ty - 5, 60, geom.palette, {

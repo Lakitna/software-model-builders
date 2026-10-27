@@ -124,9 +124,14 @@ export function renderEvents(
         }
         if (options.isEditing === true) {
             group.append(
-                removeBadge(px, blockBottom + 12, 9, 11, 4, palette, {
-                    class: 'event-remove',
-                    'data-event-remove': index,
+                removeBadge({
+                    cx: px,
+                    cy: blockBottom + 12,
+                    radius: 9,
+                    fontSize: 11,
+                    textOffset: 4,
+                    palette,
+                    attributes: { class: 'event-remove', 'data-event-remove': index },
                 })
             );
         }

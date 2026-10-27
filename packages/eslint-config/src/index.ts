@@ -213,8 +213,8 @@ export function strictConfig(options: StrictConfigOptions) {
                 'init-declarations': 'off',
                 // A `_` prefix marks an intentionally unused parameter — the established convention.
                 'no-underscore-dangle': 'off',
-                // The default of 3 is below what this drawing API needs (x, y, palette, options); the
-                // options-object refactor is tracked in ISSUES.md ISSUE-1.
+                // The typed rule owns this limit (see the `**/*.ts` block): it also counts constructor
+                // parameters, and this is the swap tseslint's own `all` preset makes.
                 'max-params': 'off',
             },
         },
@@ -248,8 +248,10 @@ export function strictConfig(options: StrictConfigOptions) {
                 '@typescript-eslint/method-signature-style': 'off',
                 // TypeScript hoists, and helpers are declared below their entry point by design.
                 '@typescript-eslint/no-use-before-define': 'off',
-                // Same ceiling problem as the core rule; refactor tracked in ISSUES.md ISSUE-1.
-                '@typescript-eslint/max-params': 'off',
+                // The default of 3 is too low for a renderer: it flagged 26 functions, ~15 of them
+                // distinct-typed context arguments the rule cannot reason about. 5 flags only the
+                // genuinely wide ones (see ISSUES.md ISSUE-1).
+                '@typescript-eslint/max-params': ['error', { max: 5 }],
                 // Conflicts with `unicorn/no-useless-undefined` and duplicates a TypeScript check.
                 '@typescript-eslint/consistent-return': 'off',
                 // Member order follows the reading flow of each class, not accessibility/kind order.

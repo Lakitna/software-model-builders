@@ -396,16 +396,15 @@ function appendLayerLabels(sheet: PyramidSheet, svg: SVGSVGElement): void {
     for (const [index, layer] of model.layers.entries()) {
         const yTop = bandsTop + index * layerHeight;
         if (layer.label !== '') {
-            renderLabel(
-                svg,
+            renderLabel(svg, {
                 style,
                 palette,
                 layer,
-                index,
+                layerIndex: index,
                 centerX,
-                yTop + layerHeight / 2 + 7,
-                isEditing
-            );
+                textY: yTop + layerHeight / 2 + 7,
+                isEditing,
+            });
         } else if (isEditing) {
             // Dashed blank-line hint: shows where a label can be added (clickable, no text).
             svg.append(

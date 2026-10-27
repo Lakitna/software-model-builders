@@ -44,18 +44,23 @@ export function hintPlaceholder(
 }
 
 /**
+Everything the layer label needs: the style, its palette, the layer and where to draw it.
+*/
+export interface LayerLabelOptions {
+    readonly style: PyramidStyle;
+    readonly palette: PyramidStyle['canvas']['light'];
+    readonly layer: GeneratorLayer;
+    readonly layerIndex: number;
+    readonly centerX: number;
+    readonly textY: number;
+    readonly isEditing: boolean;
+}
+
+/**
 Draw the layer label according to the style's label treatment.
 */
-export function renderLabel(
-    svg: SVGSVGElement,
-    style: PyramidStyle,
-    palette: PyramidStyle['canvas']['light'],
-    layer: GeneratorLayer,
-    layerIndex: number,
-    centerX: number,
-    textY: number,
-    isEditing: boolean
-): void {
+export function renderLabel(svg: SVGSVGElement, options: LayerLabelOptions): void {
+    const { style, palette, layer, layerIndex, centerX, textY, isEditing } = options;
     const role = style.typography.roles.label;
     const t = style.label;
 

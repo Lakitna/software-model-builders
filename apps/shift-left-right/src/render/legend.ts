@@ -86,9 +86,14 @@ export function renderLegend(
             block.append(handle);
 
             block.append(
-                removeBadge(geom.legendX + 30, rowMidY, 8, 10, 4, palette, {
-                    class: 'legend-remove',
-                    'data-curve-remove': curveIndex,
+                removeBadge({
+                    cx: geom.legendX + 30,
+                    cy: rowMidY,
+                    radius: 8,
+                    fontSize: 10,
+                    textOffset: 4,
+                    palette,
+                    attributes: { class: 'legend-remove', 'data-curve-remove': curveIndex },
                 })
             );
         }
