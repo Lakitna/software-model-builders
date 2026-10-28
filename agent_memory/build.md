@@ -55,7 +55,9 @@ Index and rules: `model-builders.md`. Site-wide.
   Prettier and `unicorn/number-literal-case` disagree about hex case (unicorn wants uppercase,
   Prettier lowercases), so the two affected lines carry a justified `eslint-disable` — do not
   disable the rule globally. `.prettierrc` has the OS "hidden" attribute, so it is listed in
-  `.prettierignore` rather than being rewritten by the format pass.
+  `.prettierignore` rather than being rewritten by the format pass. `.vscode/` is ignored for the
+  same "not ours to own" reason: extensions (Peacock) rewrite `settings.json` on activation, so
+  formatting it only means the gate goes red again on the next colour change.
 - **Dead code is a gate.** `pnpm deadcode` = `knip` with `knip.jsonc`, also part of `pnpm verify`. A
   red gate is worse than no gate: either delete the export or add a reason-documented suppression to
   `knip.jsonc`. Two exist and are legitimate — `@fontsource/*` is resolved by path arithmetic in
