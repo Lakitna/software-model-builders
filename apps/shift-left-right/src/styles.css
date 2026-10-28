@@ -399,23 +399,7 @@ button.primary {
     text-underline-offset: 3px;
 }
 
-.inline-editor {
-    position: absolute;
-    z-index: 20;
-    font-family: var(--font-ui);
-    font-size: 14px;
-    color: var(--text);
-    background: var(--surface);
-    border: 2px solid var(--accent);
-    border-radius: 6px;
-    padding: 4px 6px;
-    outline: none;
-}
-
-.inline-editor.multiline {
-    resize: vertical;
-    line-height: 1.4;
-}
+/* `.inline-editor` is styled by the shared chrome sheet — one look in every builder. */
 
 /* Export dialogs */
 
@@ -451,12 +435,10 @@ button.primary {
     min-height: 120px;
     padding: 16px 20px;
     background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size: 16px 16px;
 }
 

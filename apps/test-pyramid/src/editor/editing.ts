@@ -1,151 +1,98 @@
 /**
  * Inline text editing: click a title, layer label or notes block and type on top of it.
  *
- * The input is positioned over the text it edits and centred on it, so the value never appears to
- * jump. Focus is deferred by a timeout on purpose: the mousedown that opened the editor is still
- * dispatching, and a synchronous `focus()` would be blurred immediately by the default action.
- *
- * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
+ * The editor itself — positioning, focus timing, Escape/blur, and one keyboard contract shared by
+ * every builder — is `@repo/ui`'s `createInlineTextEditor`. This file only says where a pyramid
+ * field's text lives: on the model (title, descriptor) or on a layer (label, notes), both addressed
+ * by the `data-edit-field` / `data-layer-index` attributes the renderer already emits.
  */
+
+import type { InlineTextEditor, InlineTextField } from '@repo/ui';
+import { createInlineTextEditor } from '@repo/ui';
 
 import type { EditorHost } from '../editor';
 import type { PyramidModel } from '../model';
-import type { EditorContext } from './state';
-
-type InlineField = 'label' | 'notes' | 'title' | 'descriptor';
 
 export interface InlineEditDependencies {
-    readonly context: EditorContext;
     readonly host: EditorHost;
     model(): PyramidModel;
     render(): void;
     readonly canvas: HTMLElement;
 }
 
-export interface InlineEdit {
-    start(field: InlineField, index?: number): void;
-    /**
-    Commit the open editor, if any. Called before anything that rebuilds the canvas.
-    */
-    commitActive(): void;
-    hasActive(): boolean;
-}
+/**
+ * Committing, cancelling and the "one at a time" rule are the shared editor's; this alias keeps the
+ * app's call sites reading in its own vocabulary.
+ */
+export type InlineEdit = InlineTextEditor;
 
 export function createInlineEdit(dependencies: InlineEditDependencies): InlineEdit {
-    const { context } = dependencies;
+    return createInlineTextEditor({
+        canvas: dependencies.canvas,
+        resolve: (element) => fieldBinding(element, dependencies.model()),
+        // A commit repaints through `host.onCommit`, so a cancel is the only path that needs a repaint.
+        render: () => {
+            dependencies.render();
+        },
+        onCommit: () => {
+            dependencies.host.onCommit();
+        },
+    });
+}
 
-    function start(field: 'label' | 'notes' | 'title' | 'descriptor', index?: number): void {
-        if (context.svg === undefined || context.activeInline !== undefined) {
-            return;
+/**
+ * Resolve a `data-edit-field` element to its current text and a writer for new text.
+ */
+function fieldBinding(element: SVGElement, model: PyramidModel): InlineTextField | undefined {
+    const field = element.dataset.editField;
+    if (field === undefined) {
+        return undefined;
+    }
+    const index = element.dataset.layerIndex;
+    const layer = index === undefined ? undefined : model.layers.at(Number(index));
+    switch (field) {
+        case 'title': {
+            return {
+                value: model.title ?? '',
+                multiline: false,
+                write: (next) => {
+                    model.title = next;
+                },
+            };
         }
-        const m = dependencies.model();
-        if (index !== undefined && m.layers.at(index) === undefined) {
-            return;
+        case 'descriptor': {
+            return {
+                value: model.descriptor ?? '',
+                multiline: true,
+                write: (next) => {
+                    model.descriptor = next;
+                },
+            };
         }
-        const target = context.svg.querySelector(
-            index === undefined
-                ? `[data-edit-field="${field}"]`
-                : `[data-edit-field="${field}"][data-layer-index="${String(index)}"]`
-        );
-        if (target === null) {
-            return;
-        }
-
-        const targetRect = target.getBoundingClientRect();
-        const canvasRect = dependencies.canvas.getBoundingClientRect();
-        // Where the value lives: on the model (title/descriptor) or on a layer (label/notes).
-        const layer = index === undefined ? undefined : m.layers[index];
-        const store: { get(): string; set(value: string): void } =
-            layer === undefined
-                ? {
-                      get: () => (field === 'title' ? (m.title ?? '') : (m.descriptor ?? '')),
-                      set: (value: string) => {
-                          if (field === 'title') {
-                              m.title = value;
-                          } else if (field === 'descriptor') {
-                              m.descriptor = value;
-                          }
-                      },
-                  }
+        case 'label': {
+            return layer === undefined
+                ? undefined
                 : {
-                      get: () => (field === 'label' ? layer.label : layer.notes),
-                      set: (value: string) => {
-                          if (field === 'label') {
-                              layer.label = value;
-                          } else if (field === 'notes') {
-                              layer.notes = value;
-                          }
+                      value: layer.label,
+                      multiline: false,
+                      write: (next) => {
+                          layer.label = next;
                       },
                   };
-        const current = store.get();
-        const isMultiline = field === 'notes' || field === 'descriptor';
-
-        const input = document.createElement(isMultiline ? 'textarea' : 'input');
-        input.className = 'inline-edit';
-        input.value = current;
-        const width = Math.max(isMultiline ? 240 : 160, targetRect.width + 60);
-        input.style.width = `${String(width)}px`;
-        // Center the editor on the target text (CSS translate(-50%,-50%) completes the centering).
-        input.style.left = `${String(targetRect.left + targetRect.width / 2 - canvasRect.left + dependencies.canvas.scrollLeft)}px`;
-        input.style.top = `${String(targetRect.top + targetRect.height / 2 - canvasRect.top + dependencies.canvas.scrollTop)}px`;
-        if (isMultiline && input instanceof HTMLTextAreaElement) {
-            input.rows = Math.max(2, Math.min(8, current.split('\n').length + 1));
         }
-
-        let isDone = false;
-        const finish = (isCommit: boolean): void => {
-            if (isDone) {
-                return;
-            }
-            isDone = true;
-            context.activeInline = undefined;
-            const { value } = input;
-            input.remove();
-            if (isCommit) {
-                store.set(value);
-                dependencies.host.onCommit();
-            } else {
-                dependencies.render();
-            }
-        };
-        context.activeInline = {
-            commit: () => {
-                finish(true);
-            },
-        };
-
-        input.addEventListener('blur', () => {
-            finish(true);
-        });
-        input.addEventListener('keydown', (event) => {
-            if (!(event instanceof KeyboardEvent)) {
-                return;
-            }
-            const keyboardEvent = event;
-            keyboardEvent.stopPropagation();
-            if (keyboardEvent.key === 'Escape') {
-                keyboardEvent.preventDefault();
-                finish(false);
-            } else if (keyboardEvent.key === 'Enter' && (!isMultiline || !keyboardEvent.shiftKey)) {
-                keyboardEvent.preventDefault();
-                finish(true);
-            }
-        });
-
-        dependencies.canvas.append(input);
-        // Defer focus: the mousedown default action (moving focus away) must not immediately
-        // blur the just-opened editor. Caret at end â€” clicking to edit should not select all.
-        globalThis.setTimeout(() => {
-            input.focus();
-            input.setSelectionRange(input.value.length, input.value.length);
-        }, 0);
+        case 'notes': {
+            return layer === undefined
+                ? undefined
+                : {
+                      value: layer.notes,
+                      multiline: true,
+                      write: (next) => {
+                          layer.notes = next;
+                      },
+                  };
+        }
+        default: {
+            return undefined;
+        }
     }
-
-    return {
-        start,
-        commitActive(): void {
-            context.activeInline?.commit();
-        },
-        hasActive: () => context.activeInline !== undefined,
-    };
 }

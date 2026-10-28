@@ -1,5 +1,9 @@
 /**
  * REQ-06 — inline WYSIWYG text editing.
+ *
+ * The overlay is `input.inline-editor` (or a `textarea` for multi-line fields), the same class and
+ * the same keyboard contract as the graph's: `Enter` commits a single line, `Enter` is a line break
+ * in a multi-line field and `Ctrl`/`Cmd` + `Enter` commits it, `Escape` cancels, blur commits.
  */
 import { type Page, expect, test } from '@playwright/test';
 
@@ -12,7 +16,7 @@ import {
     waitForHashContaining,
 } from './helpers';
 
-const INLINE_EDITOR = '#pyramid-container .inline-edit';
+const INLINE_EDITOR = '#pyramid-container .inline-editor';
 
 async function clickElement(page: Page, selector: string): Promise<void> {
     const box = await page.locator(selector).first().boundingBox();
@@ -77,7 +81,7 @@ test.describe('REQ-06 inline editing', () => {
         ).toHaveText('Blurred');
     });
 
-    test('Shift+Enter keeps a line break that survives a reload', async ({ page }) => {
+    test('Enter inserts a line and Ctrl+Enter commits', async ({ page }) => {
         await gotoApp(page);
         await waitForHashContaining(page, '#p=');
 
@@ -85,9 +89,11 @@ test.describe('REQ-06 inline editing', () => {
         const editor = page.locator(INLINE_EDITOR);
         await expect(editor).toHaveCount(1);
         await editor.fill('first');
-        await editor.press('Shift+Enter');
-        await editor.pressSequentially('second');
+        // A plain Enter is a line break in a multi-line field, not a commit.
         await editor.press('Enter');
+        await expect(editor).toBeVisible();
+        await editor.pressSequentially('second');
+        await editor.press('Control+Enter');
         await expect(editor).toHaveCount(0);
 
         const hash = await waitForHashContaining(page, '#p=');
@@ -116,7 +122,8 @@ test.describe('REQ-06 inline editing', () => {
 
         await clickElement(page, '[data-edit-field="descriptor"]');
         await page.locator(INLINE_EDITOR).fill('Credited to nobody');
-        await page.locator(INLINE_EDITOR).press('Enter');
+        // The descriptor is multi-line, so committing takes Ctrl/Cmd + Enter.
+        await page.locator(INLINE_EDITOR).press('Control+Enter');
 
         await expect(
             page.locator('#pyramid-container [data-edit-field="descriptor"]').first()

@@ -73,7 +73,6 @@ export function createEditor(
     let svg: SVGSVGElement | undefined;
     let widthDrag: { edge: number; side: 'left' | 'right' } | undefined;
     let hoveredLayer: number | undefined;
-    let activeInline: { commit: () => void } | undefined;
     let layerDrag: { from: number; insertAt: number; startY: number; started: boolean } | undefined;
 
     /**
@@ -105,12 +104,6 @@ export function createEditor(
         set hoveredLayer(value) {
             hoveredLayer = value;
         },
-        get activeInline() {
-            return activeInline;
-        },
-        set activeInline(value) {
-            activeInline = value;
-        },
         get layerDrag() {
             return layerDrag;
         },
@@ -130,7 +123,6 @@ export function createEditor(
     Inline text editing: one input at a time, over the clicked text. See `editor/editing.ts`.
     */
     const inlineEdit = createInlineEdit({
-        context,
         host,
         model: () => model(),
         render: () => {
@@ -455,8 +447,8 @@ export function createEditor(
 
     function render(): void {
         // A pending inline edit is committed before the DOM it lives in is replaced.
-        if (activeInline !== undefined) {
-            activeInline.commit();
+        if (inlineEdit.hasActive()) {
+            inlineEdit.commitActive();
             return; // onCommit already triggered a re-render via the host
         }
         canvasElement.textContent = '';

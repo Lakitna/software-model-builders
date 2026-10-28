@@ -7,7 +7,10 @@ small DOM helpers. No domain rendering and no style data.
 menu, share menu), `createExportPanel()` / `createExportDialog()` and the settings store,
 `createStyleState()` + `pickStyleId()`, `createUrlSync()`, `SnapshotHistory` /
 `createModelHistory()`, `startGesture()`, `rasterizeSheet()` / `triggerDownload()`, the PNG sizing
-maths, and the DOM helpers (`mustFind`, `makeElement`, `normalizeFilename`, …).
+maths, `createInlineTextEditor()` (the in-place text editor: placement, focus timing, and one
+keyboard contract — `Enter` commits a single line, `Enter` is a line break in a multi-line field and
+`Ctrl`/`Cmd` + `Enter` commits it, `Escape` cancels, blur commits), and the DOM helpers (`mustFind`,
+`makeElement`, `normalizeFilename`, …).
 
 **`src/app-shell.html` is markup, not an export.** It is the page around the canvas — header, both
 export dialogs, warning banner, footer — with 13 `{{TOKEN}}` placeholders for the things that are an

@@ -28,8 +28,10 @@ Ships **Schematic + Detailed + Empty** presets.
   tick labels).
 - **Legend:** below the graph, one row per curve (swatch + name + wrapped notes).
 - **Editing:** inline single-click text editing for chart title, Y-axis title, phase labels, curve
-  labels, notes. Keyboard `Ctrl+Z`/`Ctrl+Shift+Z`/`Ctrl+Y`, `Del`/`Backspace`, `Esc` (suppressed
-  while typing). JSON-snapshot undo/redo, cap 100 (`history.ts`).
+  labels, notes — the editor itself is `@repo/ui`'s `createInlineTextEditor` (see `chrome-ui.md`);
+  this app only maps `data-edit-field` to a writer. Keyboard `Ctrl+Z`/`Ctrl+Shift+Z`/`Ctrl+Y`,
+  `Del`/`Backspace`, `Esc` (suppressed while typing). JSON-snapshot undo/redo, cap 100
+  (`history.ts`).
 - **URL wire format (`url-state.ts`):** versioned compact wire — phases as plain strings, points as
   `[x,y]` tuples, default-valued fields omitted — **DEFLATE-compressed** via
   `CompressionStream('deflate-raw')` then base64url. **Async** encode/decode (the pyramid's plain

@@ -24,10 +24,6 @@ export interface EditorContext {
     */
     hoveredLayer: number | undefined;
     /**
-    The one open inline editor, so a second edit commits the first.
-    */
-    activeInline: { commit: () => void } | undefined;
-    /**
     A layer being dragged to a new position in the stack.
     */
     layerDrag: { from: number; insertAt: number; startY: number; started: boolean } | undefined;

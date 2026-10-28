@@ -1,5 +1,5 @@
 /**
- * Canvas events: selection, inline-edit entry, inserts, and the three drags.
+ * Canvas events: selection, inline editing entry, inserts, and the three drags.
  *
  * The DOM under the canvas is rebuilt on every render, so a pointer event's original target may
  * already be detached — `hitElement` re-resolves it from coordinates. Delegation is attached once,
@@ -68,16 +68,31 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     function onCanvasDoubleClick(event: MouseEvent): void {
         if (
             context.widthDrag !== undefined ||
-            context.activeInline !== undefined ||
+            dependencies.inlineEdit.hasActive() ||
             context.layerDrag !== undefined
         ) {
             return;
         }
         const target = hitElement(event);
         const polygon = target?.closest('path[data-layer-index]');
-        if (polygon !== null && polygon !== undefined) {
-            dependencies.inlineEdit.start('label', Number(dataValue(polygon, 'layerIndex')));
+        if (polygon === null || polygon === undefined) {
+            return;
         }
+        const label = labelElement(Number(dataValue(polygon, 'layerIndex')));
+        if (label !== undefined) {
+            dependencies.inlineEdit.start(label);
+        }
+    }
+
+    /**
+     * The layer's label text element, which is what the inline editor is centred on — the polygon a
+     * double-click lands on is the whole layer body.
+     */
+    function labelElement(index: number): SVGElement | undefined {
+        const label = context.svg?.querySelector(
+            `[data-edit-field="label"][data-layer-index="${CSS.escape(String(index))}"]`
+        );
+        return label instanceof SVGElement ? label : undefined;
     }
 
     /**
@@ -161,12 +176,12 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     function didConsumePointerDown(event: PointerEvent, rawTarget: Element): boolean {
         // 1. Width resize handle drag, or 2. a click inside the inline editor itself (the browser's
         // business, not ours).
-        if (didStartWidthDrag(event, rawTarget) || rawTarget.closest('.inline-edit') !== null) {
+        if (didStartWidthDrag(event, rawTarget) || rawTarget.closest('.inline-editor') !== null) {
             return true;
         }
         // 3. A pending inline edit is committed first, so this same pointer press can open the next
         // editor / tool in one click.
-        context.activeInline?.commit();
+        dependencies.inlineEdit.commitActive();
 
         const target = hitElement(event);
         if (target === null) {
@@ -219,23 +234,22 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     function didOpenModelFieldEditor(target: Element): boolean {
         const element = target.closest('[data-edit-field="title"], [data-edit-field="descriptor"]');
         const field = element === null ? undefined : dataValue(element, 'editField');
-        if (field !== 'title' && field !== 'descriptor') {
+        if (!(element instanceof SVGElement) || (field !== 'title' && field !== 'descriptor')) {
             return false;
         }
-        dependencies.inlineEdit.start(field);
+        dependencies.inlineEdit.start(element);
         return true;
     }
 
     function didOpenLayerFieldEditor(index: number | undefined, target: Element): boolean {
-        const element = target.closest('[data-layer-index]');
-        const fieldElement = element?.closest('[data-edit-field]') ?? undefined;
-        const field = fieldElement === undefined ? undefined : dataValue(fieldElement, 'editField');
+        const fieldElement = target.closest('[data-layer-index][data-edit-field]');
+        const field = fieldElement === null ? undefined : dataValue(fieldElement, 'editField');
         const isLayerField = field === 'label' || field === 'notes';
-        if (index === undefined || !isLayerField) {
+        if (index === undefined || !isLayerField || !(fieldElement instanceof SVGElement)) {
             return false;
         }
         selectLayer(index);
-        dependencies.inlineEdit.start(field, index);
+        dependencies.inlineEdit.start(fieldElement);
         return true;
     }
 
