@@ -67,3 +67,18 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   `typography.fonts` holds bare names — unquote before comparing.
 - **A red test is either a regression or a requirement change** — decide which before touching it.
   REQ ids stay stable; retiring one deletes its entry and its tests together.
+- **Every boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s default.** A red of the
+  form `expect(locator).toBeVisible()` → "element(s) not found" inside `gotoApp`/`waitForGraph` is a
+  **boot** failure, not a mis-aimed click: it is raised before the test's own assertions run. That
+  mismatch is how a slow Firefox boot once surfaced as a bare "not found"; both apps now wait the
+  documented 15 s. If such a red returns, read the retained trace (document painted? fonts loading?
+  how long did the wait run?) before theorising — `trace: 'retain-on-failure'` is already on. Its
+  one historical appearance was never reproduced in 1,056 executions and its three hypotheses
+  (vacuous fonts gate, slow first paint, focus-dependent clipboard) were each refuted by
+  measurement; decide from the new artefact, not from that history.
+- **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` (encode +
+  `history.replaceState`, rate-limited in Firefox) inside the same `try` as the clipboard write, so
+  a rejected URL write flashes "Copy failed". Do not move that `await` back out: outside the `try`
+  it abandoned the handler silently and the button kept saying "Copy link", which is
+  indistinguishable from a copy still in progress. Pinned by a `boot-url` test that stubs
+  `replaceState` to throw.

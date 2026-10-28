@@ -120,7 +120,7 @@ test.describe('REQ-11 sharing via URL', () => {
 
         // Copying first flushes the pending URL write. A rate-limited history API makes that flush
         // reject, and the button used to give no feedback at all — a failed copy looked identical to
-        // one still in progress. See `ISSUES.md` D1.
+        // one still in progress. See `agent_memory/tests.md` ("A failed copy must look failed").
         await page.evaluate(() => {
             history.replaceState = () => {
                 throw new Error('simulated history rate limit');

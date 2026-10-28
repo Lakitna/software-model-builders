@@ -45,7 +45,7 @@ export async function waitForGraph(page: Page): Promise<void> {
     // `RENDER_TIMEOUT_MS`, not the 5 s assertion default: this is the load-sensitive wait of the
     // whole suite (fonts + first paint), and `waitForUrlCurrent` — the very next wait in `gotoApp` —
     // already uses the same budget. Mixing the two is what made a slow boot surface as a bare
-    // "element(s) not found". See `ISSUES.md` D1.
+    // "element(s) not found". See `agent_memory/tests.md` ("Every boot wait uses RENDER_TIMEOUT_MS").
     await expect(page.locator('#graph-container svg.graph-svg')).toBeVisible({
         timeout: RENDER_TIMEOUT_MS,
     });

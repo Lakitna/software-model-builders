@@ -18,8 +18,10 @@ verified, report the state and ask the owner to commit.
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
 `ISSUES.md` at the repo root, and delete that entry as part of the fix — when the last entry is
 gone, delete the file. Nothing may depend on `ISSUES.md` (no test, script, build step or doc reads
-it). A test that pins an expected-red defect states the observed value and the owning `REQ` so the
-fix can flip it green.
+it). What a resolved issue taught us belongs in the matching `agent_memory/` file, not in the log —
+the log is scratch, the memory is the record, which is why comments in code point at `agent_memory/`
+and never at `ISSUES.md`. A test that pins an expected-red defect states the observed value and the
+owning `REQ` so the fix can flip it green.
 
 ## Working rule: a workaround is not a fix
 
