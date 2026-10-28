@@ -8,4 +8,10 @@ import { defineConfig } from 'tsdown';
  * `@repo/build-config` factory — this file only names the output entry; `src/index.html` loads
  * the bundle by exactly this name.
  */
-export default defineConfig(defineWebBuild({ outName: 'model-test-pyramid' }));
+export default defineConfig(
+    defineWebBuild({
+        outName: 'model-test-pyramid',
+        // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
+        chromeStyles: '../../packages/styles/src/chrome.css',
+    })
+);

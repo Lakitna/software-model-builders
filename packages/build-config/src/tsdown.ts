@@ -16,6 +16,14 @@ export interface WebBuildOptions {
      * Each app's `src/index.html` loads the bundle by this name.
      */
     readonly outName?: string;
+    /**
+     * App-relative path to the shared chrome stylesheet, if this app uses one. It is concatenated
+     * **before** the app's own `styles.css`, so an app rule of equal specificity still wins.
+     *
+     * Watch-mode caveat: `tsdown -w` copies `src/` only, so a change to the shared sheet needs a
+     * restart. Every normal build picks it up.
+     */
+    readonly chromeStyles?: string;
 }
 
 /**
@@ -26,12 +34,16 @@ export interface WebBuildOptions {
  * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
  * `conservativeCollapse`, `removeComments`, `removeOptionalTags` for HTML; clean-css `level: 1`.
  */
-async function minifyStaticAssets(directory = 'dist/web'): Promise<void> {
+async function minifyStaticAssets(directory = 'dist/web', chromeStyles?: string): Promise<void> {
     const cssPath = `${directory}/styles.css`;
-    await writeFile(
-        cssPath,
-        new CleanCSS({ level: 1 }).minify(await readFile(cssPath, 'utf8')).styles
-    );
+    const appStyles = await readFile(cssPath, 'utf8');
+    // Shared chrome first, app rules second: a same-specificity app rule keeps winning, exactly as
+    // it did when both sheets were one file.
+    const css =
+        chromeStyles === undefined
+            ? appStyles
+            : `${await readFile(chromeStyles, 'utf8')}\n${appStyles}`;
+    await writeFile(cssPath, new CleanCSS({ level: 1 }).minify(css).styles);
     const htmlPath = `${directory}/index.html`;
     await writeFile(
         htmlPath,
@@ -75,7 +87,7 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
             { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {
-            'build:done': async () => minifyStaticAssets(outDirectory),
+            'build:done': async () => minifyStaticAssets(outDirectory, options.chromeStyles),
         },
     };
 }

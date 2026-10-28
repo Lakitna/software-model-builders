@@ -1,3 +1,9 @@
+/*
+ * The pyramid's own sheet. The app shell (header, controls, menus, dialogs, fields, footer) comes
+ * from `packages/styles/src/chrome.css`, which the build concatenates **before** this file — so a
+ * rule here of equal specificity still wins. Change shared chrome there, canvas/editor rules here.
+ */
+
 :root {
     color-scheme: light;
     --background: #f5f6f8;
@@ -31,10 +37,6 @@
     border-color: #6b5114;
 }
 
-* {
-    box-sizing: border-box;
-}
-
 body {
     margin: 0;
     font-family: var(--font-ui);
@@ -60,35 +62,6 @@ body {
 
 /* --- Header: back link + title ----------------------------------------- */
 
-.app-heading {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: -8px;
-    min-width: 0;
-}
-
-.app-back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    color: var(--text-muted);
-    text-decoration: none;
-}
-
-.app-back:hover {
-    color: var(--text);
-    background: var(--hover);
-}
-
-.app-back:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
 .app-title {
     margin: 0;
     font-size: 18px;
@@ -107,30 +80,6 @@ body {
     gap: 6px;
 }
 
-.github-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 12px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    text-decoration: none;
-}
-
-.github-link:hover {
-    background: var(--hover);
-}
-
-.share-wrap {
-    position: relative;
-}
-
-.style-wrap {
-    position: relative;
-}
-
 .share-menu {
     position: absolute;
     top: calc(100% + 6px);
@@ -144,10 +93,6 @@ body {
     border-radius: 10px;
     box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
     overflow: hidden;
-}
-
-.share-menu[hidden] {
-    display: none;
 }
 
 .share-menu button {
@@ -169,30 +114,6 @@ body {
 
 /* --- Style selector menu ----------------------------------------------------- */
 
-.style-menu button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.style-menu button.active {
-    font-weight: 700;
-    background: var(--hover);
-}
-
-.style-swatches {
-    display: inline-flex;
-    flex-shrink: 0;
-    gap: 2px;
-}
-
-.style-swatch {
-    width: 10px;
-    height: 16px;
-    border-radius: 2px;
-    border: 1px solid rgb(0 0 0 / 20%);
-}
-
 button {
     padding: 8px 14px;
     font: inherit;
@@ -202,10 +123,6 @@ button {
     border: 1px solid var(--border);
     border-radius: 8px;
     cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-    background: var(--hover);
 }
 
 button:disabled {
@@ -391,20 +308,6 @@ button.danger {
 }
 
 /* Opacity slider — same shape as the graph's, so the two toolbars read alike. */
-.tool-range {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--text-muted);
-    user-select: none;
-}
-
-.tool-range input[type='range'] {
-    accent-color: var(--accent);
-    width: 96px;
-    cursor: pointer;
-}
 
 .width-field {
     display: inline-flex;
@@ -483,29 +386,6 @@ textarea.inline-edit {
 
 /* --- License ------------------------------------------------------------------ */
 
-footer {
-    margin-top: 5em;
-    padding: 0 24px 6px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--text-muted);
-    opacity: 0.5;
-}
-
-footer:hover {
-    opacity: 1;
-}
-
-footer a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted currentColor;
-}
-
-footer a:hover {
-    color: var(--text);
-}
-
 /* --- PNG export dialog ------------------------------------------------------ */
 
 .modal {
@@ -538,12 +418,10 @@ footer a:hover {
     min-height: 150px;
     padding: 14px;
     background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size: 16px 16px;
     border-bottom: 1px solid var(--border);
 }
@@ -683,17 +561,6 @@ button.primary:hover:not(:disabled) {
 :root[data-style='contrast'] .segment,
 :root[data-style='contrast'] .modal-actions button {
     border-width: 2px;
-}
-
-:root[data-style='contrast'] button.primary {
-    color: var(--surface);
-    background: var(--text);
-    border-color: var(--text);
-}
-
-:root[data-style='contrast'] button.primary:hover:not(:disabled) {
-    background: var(--text);
-    filter: none;
 }
 
 /* --- Narrow screens -------------------------------------------------------- */

@@ -8,4 +8,10 @@ import { defineConfig } from 'tsdown';
  * `@repo/build-config` factory — this file only names the output entry; `src/index.html` loads
  * the bundle by exactly this name.
  */
-export default defineConfig(defineWebBuild({ outName: 'model-shift-left-right' }));
+export default defineConfig(
+    defineWebBuild({
+        outName: 'model-shift-left-right',
+        // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
+        chromeStyles: '../../packages/styles/src/chrome.css',
+    })
+);
