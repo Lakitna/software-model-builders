@@ -6,7 +6,9 @@ Consumers import `./model` and see one surface; the implementation is split by c
  */
 
 export {
+    clampOpacity,
     clampWidth,
+    DEFAULT_LAYER_OPACITY,
     isPatternName,
     MAX_LAYERS,
     MAX_WIDTH,

@@ -12,10 +12,12 @@
  */
 
 import { appendFrame, appendSparkles, round2 as round } from '@repo/svg';
+import { shapeOpacity } from '@repo/styles';
 
 import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
 
 import { type GraphModel, phaseBoundaries } from '../model';
+import { DEFAULT_OPACITY } from '../model';
 
 import { computeLayout } from './layout';
 
@@ -448,7 +450,7 @@ function appendCurvesLayer(sheet: Sheet): void {
             svgElement('path', {
                 d: curveAreaPath(curve, geom),
                 fill: fillValue,
-                'fill-opacity': curve.opacity,
+                'fill-opacity': shapeOpacity(curve, DEFAULT_OPACITY),
                 class: 'curve-fill',
                 'pointer-events': 'all',
             })
@@ -524,7 +526,7 @@ function appendCurveLabels(sheet: Sheet): void {
 }
 // The public surface, re-exported so consumers keep importing './render' unchanged.
 export { curveAreaPath, curveLinePath, pointPx, segmentMidpoint } from './curves';
-export { effectiveCurveSwatchColor } from './fills';
+export { effectiveCurveGradient, effectiveCurvePattern, effectiveCurveSwatchColor } from './fills';
 export { computeLayout } from './layout';
 export { calloutAnchor } from './types';
 export type { GraphGeom, RenderOptions } from './types';

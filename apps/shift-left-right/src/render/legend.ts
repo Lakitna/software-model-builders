@@ -7,10 +7,11 @@ an export drops the legend, `geom.legendRows` is empty and this paints nothing.
 */
 
 import { round2 as round, svgElement, textElement } from '@repo/svg';
+import { shapeOpacity } from '@repo/styles';
 
 import { removeBadge } from '../dom';
 import type { GraphModel } from '../model';
-import { MAX_CURVES } from '../model';
+import { DEFAULT_OPACITY, MAX_CURVES } from '../model';
 import { effectiveCurveSwatchColor } from './fills';
 import { dashedHintLine } from './labels';
 import { fontStack } from './text';
@@ -97,6 +98,9 @@ export function renderLegend(
                 })
             );
         }
+        // Hoisted so the swatch markup does not nest three calls deep; a swatch stays readable
+        // even for a very translucent curve.
+        const swatchOpacity = Math.max(0.85, shapeOpacity(curve, DEFAULT_OPACITY));
         block.append(
             svgElement('rect', {
                 x: round(swatchX),
@@ -107,7 +111,7 @@ export function renderLegend(
                 // Swatches show the curve's effective color; hatches/gradients are represented
                 // by the palette entry they stand in for.
                 fill: effectiveCurveSwatchColor(style, curve, curveIndex, geom.isDark),
-                'fill-opacity': Math.max(0.85, curve.opacity),
+                'fill-opacity': swatchOpacity,
                 stroke: palette.legendSwatchStroke,
                 'stroke-width': 1,
                 class: 'legend-swatch',

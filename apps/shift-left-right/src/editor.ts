@@ -18,6 +18,7 @@
  */
 
 import { isDarkMode } from '@repo/theme';
+import { fillChoiceOf, fillOptionsFor, fillSelectionFor } from '@repo/styles';
 import { makeElement } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';
@@ -45,6 +46,7 @@ import {
 } from './model';
 import { PRESETS } from './presets';
 import type { GraphGeom } from './render';
+import { effectiveCurveGradient, effectiveCurvePattern } from './render';
 import { getActiveStyle } from './style-state';
 
 export interface EditorHost {
@@ -84,6 +86,12 @@ function accent(): string {
     const { canvas } = getActiveStyle();
     return (isDarkMode() ? canvas.dark : canvas.light).eventLabel;
 }
+
+/**
+Gradient-stop inputs the toolbar keeps on hand. The model allows 2–6 stops, so this is the maximum;
+extra inputs stay hidden.
+*/
+const MAX_STOP_INPUTS = 6;
 
 export function createEditor(
     toolbarElement: HTMLElement,
@@ -203,6 +211,64 @@ export function createEditor(
     const selected = (): Curve | undefined =>
         selectedCurve === undefined ? undefined : model().curves[selectedCurve];
 
+    /**
+    The hatch the selected curve shows, or undefined when it paints no hatch (including a `none`
+    hatch, which is a deliberate "no fill" rather than something to tint).
+    */
+    function hatchOf(curve: Curve): { readonly color: string } | undefined {
+        if (selectedCurve === undefined) {
+            return undefined;
+        }
+        const style = getActiveStyle();
+        const ink = isDarkMode() ? style.canvas.dark.ink : style.canvas.light.ink;
+        const pattern = effectiveCurvePattern(style, curve, selectedCurve, ink);
+        return pattern === undefined || pattern.name === 'none' ? undefined : pattern;
+    }
+
+    /**
+    Apply one fill-menu choice to the selected curve. The vocabulary lives in `@repo/styles`, so this
+    is the same set of transitions the pyramid's toolbar performs.
+    */
+    function applyFillChoice(value: string): void {
+        const curve = selected();
+        if (curve === undefined || selectedCurve === undefined) {
+            return;
+        }
+        const style = getActiveStyle();
+        const choice = fillChoiceOf(value);
+        delete curve.fillPattern;
+        delete curve.gradientColors;
+        switch (choice?.kind) {
+            case 'styleDefault': {
+                delete curve.colorCustom;
+                break;
+            }
+            case 'customColor': {
+                curve.colorCustom = true;
+                break;
+            }
+            case 'pattern': {
+                curve.fillPattern = choice.name;
+                delete curve.colorCustom;
+                break;
+            }
+            case 'customGradient': {
+                // Seed from what the curve shows now, so switching to custom never changes the look.
+                const current = effectiveCurveGradient(style, curve, selectedCurve);
+                curve.gradientColors = current ? [...current.stops] : [curve.color, curve.color];
+                delete curve.colorCustom;
+                break;
+            }
+            case undefined: {
+                break;
+            }
+            default: {
+                break;
+            }
+        }
+        host.onCommit();
+    }
+
     buildToolbar();
 
     /**
@@ -318,6 +384,7 @@ export function createEditor(
         // handles on the new model's first curve.
         const presetSelect = document.createElement('select');
         presetSelect.title = 'Apply a preset';
+        presetSelect.setAttribute('aria-label', 'Use preset');
         presetSelect.append(
             makeElement('option', '', 'Preset…'),
             ...PRESETS.map((preset, index) => makeElement('option', String(index), preset.name))
@@ -351,6 +418,114 @@ export function createEditor(
             },
             () => selected() !== undefined && canRemoveCurve(model())
         );
+
+        /**
+        Fill controls, mirroring the pyramid's layer toolbar: one menu of the style's fills, one
+        colour input (the hatch tint when hatched, the curve colour otherwise) and up to six
+        gradient-stop inputs shown only while the curve paints a custom gradient.
+        */
+        const gFill = toolbar.group(segCurve);
+
+        const fillSelect = document.createElement('select');
+        fillSelect.className = 'tool-select';
+        fillSelect.title = 'How this curve is filled';
+        fillSelect.setAttribute('aria-label', 'Curve fill');
+        fillSelect.addEventListener('change', () => {
+            applyFillChoice(fillSelect.value);
+        });
+
+        const colorInput = document.createElement('input');
+        colorInput.type = 'color';
+        colorInput.className = 'tool-color';
+        colorInput.addEventListener('input', () => {
+            const curve = selected();
+            if (curve === undefined) {
+                return;
+            }
+            const hatch = hatchOf(curve);
+            if (hatch === undefined) {
+                curve.color = colorInput.value;
+                // A hand-picked colour is data now: it beats style defaults AND overrides.
+                curve.colorCustom = true;
+                delete curve.fillPattern;
+                delete curve.gradientColors;
+            } else {
+                curve.patternColor = colorInput.value;
+            }
+            host.onLive();
+        });
+        colorInput.addEventListener('change', () => {
+            host.onCommit();
+        });
+
+        const stopInputs = Array.from({ length: MAX_STOP_INPUTS }, (_, stopIndex) => {
+            const input = document.createElement('input');
+            input.type = 'color';
+            input.className = 'tool-color';
+            input.dataset.stopIndex = String(stopIndex);
+            input.addEventListener('input', () => {
+                const stops = selected()?.gradientColors;
+                if (stops?.at(stopIndex) === undefined) {
+                    return;
+                }
+                stops[stopIndex] = input.value;
+                host.onLive();
+            });
+            input.addEventListener('change', () => {
+                host.onCommit();
+            });
+            return input;
+        });
+
+        gFill.append(fillSelect, colorInput, ...stopInputs);
+
+        toolbarSyncs.push(() => {
+            const curve = selected();
+            if (curve === undefined) {
+                colorInput.hidden = true;
+                for (const input of stopInputs) {
+                    input.hidden = true;
+                }
+                return;
+            }
+            const style = getActiveStyle();
+
+            // The menu depends on the style, so rebuild it only when its contents change.
+            const options = fillOptionsFor(style.fills, curve);
+            const signature = options.map((option) => `${option.value}|${option.label}`).join('~');
+            if (fillSelect.dataset.signature !== signature) {
+                fillSelect.dataset.signature = signature;
+                fillSelect.textContent = '';
+                for (const option of options) {
+                    const element = document.createElement('option');
+                    element.value = option.value;
+                    element.textContent = option.label;
+                    fillSelect.append(element);
+                }
+            }
+            fillSelect.value = fillSelectionFor(curve);
+
+            const hatch = hatchOf(curve);
+            const stops = curve.gradientColors;
+            const isCustomGradient =
+                stops !== undefined &&
+                curve.colorCustom !== true &&
+                curve.fillPattern === undefined;
+
+            colorInput.hidden = isCustomGradient;
+            colorInput.value = hatch === undefined ? curve.color : hatch.color;
+            colorInput.title = hatch === undefined ? 'Curve color' : 'Pattern color';
+
+            for (const [stopIndex, input] of stopInputs.entries()) {
+                const stop = isCustomGradient ? stops.at(stopIndex) : undefined;
+                input.hidden = stop === undefined;
+                if (stop === undefined) {
+                    continue;
+                }
+                input.value = stop;
+                input.title = `Gradient color ${String(stopIndex + 1)}`;
+            }
+        });
 
         const gStyle = toolbar.group(segCurve);
         toolbar.check(

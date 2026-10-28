@@ -5,6 +5,10 @@ The in-memory model is explicit (`{x, y}` points, `{label}` phases). The compact
 the URL codec lives in `url-state.ts` — only that encoding is condensed.
 */
 
+import { clampOpacity as clampOpacityShared } from '@repo/styles';
+
+import type { PatternName } from '@repo/styles';
+
 export interface CurvePoint {
     /**
     Horizontal position, 0..100 (% of the plot width).
@@ -36,6 +40,19 @@ export interface Curve {
     */
     notes: string;
     /**
+     * Hatch this curve shows regardless of the style's cycle. Mirrors a pyramid layer, so both
+     * builders offer the same fill vocabulary.
+     */
+    fillPattern?: PatternName;
+    /**
+    Colour the curve's hatch is stroked in; falls back to the style's pattern colour, then ink.
+    */
+    patternColor?: string;
+    /**
+    The curve's own gradient stops (2–6 colours). Beats the style's gradient cycle.
+    */
+    gradientColors?: string[];
+    /**
     Control points, kept sorted by ascending x. Between MIN_POINTS and MAX_POINTS entries.
     */
     points: CurvePoint[];
@@ -44,9 +61,9 @@ export interface Curve {
     */
     smooth: boolean;
     /**
-    Fill opacity for translucent overlap, 0..1.
+    Fill opacity for translucent overlap, 0.05–1. Absent means this builder's default.
     */
-    opacity: number;
+    opacity?: number;
 }
 
 export interface Phase {
@@ -119,8 +136,7 @@ export const MAX_EVENTS = 12;
 const MIN_COORD = 0;
 const MAX_COORD = 100;
 
-export const MIN_OPACITY = 0.05;
-export const MAX_OPACITY = 1;
+export { MAX_OPACITY, MIN_OPACITY } from '@repo/styles';
 export const DEFAULT_OPACITY = 0.5;
 
 /**
@@ -154,7 +170,5 @@ export function clampCoord(value: number): number {
 Clamp an arbitrary number into the valid fill-opacity range.
 */
 export function clampOpacity(value: number): number {
-    return Number.isFinite(value)
-        ? Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, Math.round(value * 100) / 100))
-        : DEFAULT_OPACITY;
+    return clampOpacityShared(value, DEFAULT_OPACITY);
 }

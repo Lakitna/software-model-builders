@@ -1,144 +1,92 @@
 /**
-Layer fills: solid colour, hatch patterns and gradients, plus the `<defs>` they need.
+Layer fills: what each layer is painted with, and the `<defs>` those paints need.
+ *
+ * The rule itself is shared with the graph (`@repo/styles`' `fillForShape`), so a layer and a curve
+ * resolve in exactly the same way. What stays here is this builder's naming: the id prefix, the
+ * style's palette location, and the wrappers the renderer and editor already speak in.
+ */
 
-A layer's fill resolves through the style, then the layer's own override, then the palette.
-*/
+import {
+    type FillGradient,
+    type FillPattern,
+    fillForShape,
+    gradientForShape,
+    paletteForSource,
+    patternForShape,
+} from '@repo/styles';
+import { fillDefsElement } from '@repo/svg';
 
-import { patternElement, svgElement } from '@repo/svg';
 import type { GeneratorLayer, PyramidModel } from '../model';
-import type { PatternName, PyramidStyle } from '../styles/types';
+import type { PyramidStyle } from '../styles/types';
+
+/**
+Id prefix for this builder's defs. Every fill string must use the same one.
+*/
+const FILL_PREFIX = 'pyr';
+
+function paletteFor(style: PyramidStyle, isDark: boolean): readonly string[] | undefined {
+    return paletteForSource(style.layers.colorSource, style.layers.palette, isDark);
+}
+
+function inkFor(style: PyramidStyle, isDark: boolean): string {
+    return isDark ? style.canvas.dark.ink : style.canvas.light.ink;
+}
 
 export function fillDefs(
     style: PyramidStyle,
     ink: string,
     model: PyramidModel
 ): SVGDefsElement | undefined {
-    const defs = svgElement('defs', {});
-    let isAny = false;
-    // Pattern AND gradient defs are PER LAYER (ids pyr-pat-{i} / pyr-grad-{i}) so each
-    // layer can carry its own pencil tint or custom gradient stops, editable live from
-    // the toolbar without touching other layers.
-    for (const [index, layer] of model.layers.entries()) {
-        const pattern = effectiveLayerPattern(style, layer, index, ink);
-        if (pattern !== undefined && pattern.name !== 'none') {
-            isAny = true;
-            defs.append(
-                patternElement(`pyr-pat-${String(index)}`, pattern.name, pattern.color, style.fills)
-            );
-        }
-        const gradient = effectiveLayerGradient(style, layer, index);
-        if (gradient === undefined) {
-            continue;
-        }
-        isAny = true;
-        const grad = svgElement('linearGradient', {
-            id: `pyr-grad-${String(index)}`,
-            x1: '0%',
-            y1: '0%',
-            x2: '100%',
-            y2: '100%',
-        });
-        for (const [stopIndex, color] of gradient.stops.entries()) {
-            const stopPercent = Math.round(
-                gradient.stops.length === 1 ? 0 : (stopIndex / (gradient.stops.length - 1)) * 100
-            );
-            grad.append(
-                svgElement('stop', {
-                    offset: `${String(stopPercent)}%`,
-                    'stop-color': color,
-                })
-            );
-        }
-        defs.append(grad);
-    }
-    return isAny ? defs : undefined;
-}
-
-export interface LayerPattern {
-    name: PatternName;
-    color: string;
-}
-
-export interface LayerGradient {
-    stops: string[];
+    return fillDefsElement({
+        count: model.layers.length,
+        prefix: FILL_PREFIX,
+        fills: style.fills,
+        patternAt: (index) => patternForShape(style.fills, model.layers[index], index, ink),
+        gradientAt: (index) => gradientForShape(style.fills, model.layers[index], index),
+    });
 }
 
 /**
- * The gradient this layer shows, or null when the layer is not a gradient fill. Priority:
- * the layer's own picked `gradientColors` (custom gradient) > the style's gradient cycle
- * (by layer position). Exported so the editor can seed a custom gradient from the stops
- * the layer currently shows, and know when to show per-stop pickers.
- */
+The gradient this layer shows. Exported so the editor can seed a custom gradient from the stops the
+layer currently shows, and know when to show per-stop pickers.
+*/
 export function effectiveLayerGradient(
     style: PyramidStyle,
     layer: GeneratorLayer,
     index: number
-): LayerGradient | undefined {
-    if (layer.colorCustom === true || layer.fillPattern !== undefined) {
-        return undefined;
-    }
-    if (layer.gradientColors !== undefined && layer.gradientColors.length >= 2) {
-        return { stops: layer.gradientColors };
-    }
-    const gradients = style.fills.gradients ?? [];
-    if (gradients.length === 0) {
-        return undefined;
-    }
-    return style.fills.mode === 'gradient'
-        ? { stops: gradients[index % gradients.length].stops }
-        : undefined;
+): FillGradient | undefined {
+    return gradientForShape(style.fills, layer, index);
 }
 
 /**
- * The hatch this layer shows (name + effective color), or null when the layer is a solid
- * fill. Color priority: the layer's picked `patternColor` > the style pattern's pencil
- * color > ink. Exported so the editor knows whether the color picker tints a pattern or
- * sets a solid color.
- */
+The hatch this layer shows (name + effective colour). Exported so the editor knows whether the colour
+picker tints a pattern or sets a solid colour.
+*/
 export function effectiveLayerPattern(
     style: PyramidStyle,
     layer: GeneratorLayer,
     index: number,
     ink: string
-): LayerPattern | undefined {
-    if (layer.colorCustom === true) {
-        return undefined;
-    }
-    if (layer.fillPattern !== undefined) {
-        return { name: layer.fillPattern, color: layer.patternColor ?? ink };
-    }
-    if (style.fills.mode === 'pattern') {
-        const entry = style.fills.patterns[index % style.fills.patterns.length];
-        return { name: entry.name, color: layer.patternColor ?? entry.color ?? ink };
-    }
-    return undefined;
+): FillPattern | undefined {
+    return patternForShape(style.fills, layer, index, ink);
 }
 
 /**
- * Effective fill for a layer. Priority: custom solid color > hatch (per-layer def, own
- * pencil color) > gradient (per-layer def: custom stops or style cycle) > style palette >
- * stored data color. Exported so the editor can update fills surgically without a re-render.
- */
+Effective fill for a layer — a hex colour, a `url(#…)` reference, or `'none'`. Exported so the editor
+can update fills surgically without a re-render.
+*/
 export function effectiveLayerFill(
     style: PyramidStyle,
     layer: GeneratorLayer,
     index: number,
     isDark: boolean
 ): string {
-    if (layer.colorCustom === true) {
-        return layer.color;
-    }
-    const { ink } = isDark ? style.canvas.dark : style.canvas.light;
-    const pattern = effectiveLayerPattern(style, layer, index, ink);
-    if (pattern !== undefined) {
-        return pattern.name === 'none' ? 'none' : `url(#pyr-pat-${String(index)})`;
-    }
-    if (effectiveLayerGradient(style, layer, index) !== undefined) {
-        return `url(#pyr-grad-${String(index)})`;
-    }
-    if (style.layers.colorSource === 'palette') {
-        const palette = isDark ? style.layers.palette.dark : style.layers.palette.light;
-        return palette[index % palette.length] ?? layer.color;
-    }
-    return layer.color;
+    return fillForShape({
+        fills: style.fills,
+        shape: layer,
+        index,
+        ink: inkFor(style, isDark),
+        palette: paletteFor(style, isDark),
+        prefix: FILL_PREFIX,
+    });
 }

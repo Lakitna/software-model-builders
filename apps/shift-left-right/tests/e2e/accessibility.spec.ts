@@ -34,7 +34,7 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
         // two edits, then one undo leaves both undo *and* redo available.
         await applyPreset(page, 'Detailed');
         await applyPreset(page, 'Empty');
-        await page.locator('#editor-toolbar select').blur();
+        await page.locator('#editor-toolbar select[aria-label="Use preset"]').blur();
         await page.keyboard.press('Control+z');
 
         const reached: string[] = [];
@@ -47,13 +47,14 @@ test.describe('REQ-13 accessibility: WCAG 2.2 Level AA', () => {
         }
 
         // Header controls, the history buttons, the preset picker and the axis toggles are all
-        // reachable in a sensible order.
+        // reachable in a sensible order. The preset picker carries the same accessible name as
+        // the pyramid's, so the two builders offer the same vocabulary to a screen reader.
         expect(reached).toContain('btn-style');
         expect(reached).toContain('btn-theme');
         expect(reached).toContain('btn-share');
         expect(reached).toContain('Undo (Ctrl+Z)');
         expect(reached).toContain('Redo (Ctrl+Y)');
-        expect(reached).toContain('Apply a preset');
+        expect(reached).toContain('Use preset');
     });
 
     test('AA: the focus indicator is visible', async ({ page }) => {

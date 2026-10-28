@@ -5,22 +5,26 @@ The in-memory model is explicit; the URL codec in `url-state.ts` serialises it v
 separate wire form here.
 */
 
+import { clampOpacity as clampOpacityShared } from '@repo/styles';
+
 import type { PatternName } from '../styles/types';
 
-const PATTERN_NAMES: ReadonlySet<string> = new Set([
-    'none',
-    'diag45',
-    'diag-45',
-    'cross',
-    'dots',
-    'horizontal',
-]);
+/**
+Narrow an untrusted value to a hatch-pattern name. Defined once in `@repo/styles` alongside the
+labels, so the pyramid, the graph and the fill menu agree on what exists.
+*/
+export { isPatternName } from '@repo/styles';
 
 /**
-Narrow an untrusted value to a hatch-pattern name (they travel in the URL as data).
+This builder's default fill opacity: layers are opaque until the user says otherwise.
 */
-export function isPatternName(value: unknown): value is PatternName {
-    return typeof value === 'string' && PATTERN_NAMES.has(value);
+export const DEFAULT_LAYER_OPACITY = 1;
+
+/**
+Clamp to the shared opacity bounds, falling back to this builder's default.
+*/
+export function clampOpacity(value: number): number {
+    return clampOpacityShared(value, DEFAULT_LAYER_OPACITY);
 }
 
 export interface GeneratorLayer {
@@ -54,6 +58,10 @@ export interface GeneratorLayer {
      * pattern; ignored for solid fills.
      */
     patternColor?: string;
+    /**
+    Fill opacity, 0.05–1. Absent means fully opaque, so old links keep parsing unchanged.
+    */
+    opacity?: number;
 }
 
 export interface PyramidModel {

@@ -5,7 +5,7 @@ import { applyPreset, gotoApp, selectCurve, toolbarButton, toolbarCheck } from '
 test.describe('REQ-04 toolbar, presets and history', () => {
     test('applies each preset in one step and resets the picker', async ({ page }) => {
         await gotoApp(page);
-        const picker = page.locator('#editor-toolbar select');
+        const picker = page.locator('#editor-toolbar select[aria-label="Use preset"]');
 
         await picker.selectOption({ label: 'Detailed' });
         await expect(page.locator('.phase-label')).toHaveCount(6);

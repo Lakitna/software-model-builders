@@ -21,7 +21,9 @@ import {
     textWidth,
     wrapToWidth,
 } from '@repo/svg';
+import { shapeOpacity } from '@repo/styles';
 import type { PyramidModel } from '../model';
+import { DEFAULT_LAYER_OPACITY } from '../model';
 import { classicStyle } from '../styles/classic';
 import type { PyramidStyle } from '../styles/types';
 import { effectiveLayerFill, fillDefs } from './fills';
@@ -305,6 +307,7 @@ function appendLayerFills(sheet: PyramidSheet, svg: SVGSVGElement, shapePaths: s
             'data-layer-index': index,
             class: `layer-fill${isEditing ? ' editable' : ''}`,
             fill: effectiveLayerFill(style, layer, index, isDark),
+            'fill-opacity': shapeOpacity(layer, DEFAULT_LAYER_OPACITY),
             'pointer-events': 'all',
         });
         const tip = svgElement('title', {});

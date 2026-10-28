@@ -10,7 +10,14 @@ import { isHexColor, isHexColorList, isOptionalString, isRecord } from '@repo/bu
 
 import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
-import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampWidth, isPatternName } from './types';
+import {
+    MAX_LAYERS,
+    MIN_LAYERS,
+    MODEL_VERSION,
+    clampOpacity,
+    clampWidth,
+    isPatternName,
+} from './types';
 
 /**
  * Validate and sanitize unknown data (e.g. JSON decoded from the URL) into a PyramidModel.
@@ -84,6 +91,7 @@ interface LayerFields {
     readonly fillPattern?: PatternName;
     readonly patternColor?: string;
     readonly gradientColors?: string[];
+    readonly opacity?: number;
 }
 
 /**
@@ -99,7 +107,9 @@ function isWellFormedLayer(
         (layer.colorCustom === undefined || typeof layer.colorCustom === 'boolean') &&
         (layer.fillPattern === undefined || isPatternName(layer.fillPattern)) &&
         (layer.patternColor === undefined || isHexColor(layer.patternColor)) &&
-        (layer.gradientColors === undefined || isHexColorList(layer.gradientColors))
+        (layer.gradientColors === undefined || isHexColorList(layer.gradientColors)) &&
+        (layer.opacity === undefined ||
+            (typeof layer.opacity === 'number' && Number.isFinite(layer.opacity)))
     );
 }
 
@@ -121,6 +131,7 @@ function buildLayer(layer: LayerFields): GeneratorLayer {
         ...(layer.gradientColors !== undefined && {
             gradientColors: layer.gradientColors.map((c) => c.toLowerCase()),
         }),
+        ...(layer.opacity !== undefined && { opacity: clampOpacity(layer.opacity) }),
     };
 }
 

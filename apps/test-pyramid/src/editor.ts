@@ -1,3 +1,4 @@
+import { MAX_OPACITY, MIN_OPACITY, shapeOpacity } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
 import { createCanvasEvents } from './editor/canvas-events';
 import { createInlineEdit } from './editor/editing';
@@ -7,6 +8,7 @@ import { divider, toolButton } from './editor/toolbar-kit';
 import { createWidthField } from './editor/width-field';
 import { fillOptionsFor, fillSelectionFor } from './fill-options';
 import {
+    DEFAULT_LAYER_OPACITY,
     MIN_LAYERS,
     PRESETS,
     type PyramidModel,
@@ -15,6 +17,7 @@ import {
     type ShapeName,
     applyShape,
     canRemoveLayer,
+    clampOpacity,
     cloneModel,
     isPatternName,
     moveLayer,
@@ -418,9 +421,32 @@ export function createEditor(
 
             const widthField = createWidthField(m, { canvasEvents, host });
 
+            // Opacity: same control, same bounds and same default as the graph's curve opacity.
+            const opacityWrap = document.createElement('label');
+            opacityWrap.className = 'tool-range';
+            const opacityCaption = document.createElement('span');
+            opacityCaption.textContent = 'Opacity';
+            const opacityInput = document.createElement('input');
+            opacityInput.type = 'range';
+            opacityInput.min = String(MIN_OPACITY);
+            opacityInput.max = String(MAX_OPACITY);
+            opacityInput.step = '0.05';
+            opacityInput.value = String(shapeOpacity(layer, DEFAULT_LAYER_OPACITY));
+            opacityInput.title = 'Layer opacity';
+            opacityInput.setAttribute('aria-label', 'Layer opacity');
+            opacityInput.addEventListener('input', () => {
+                layer.opacity = clampOpacity(Number(opacityInput.value));
+                host.onLive();
+            });
+            opacityInput.addEventListener('change', () => {
+                host.onCommit();
+            });
+            opacityWrap.append(opacityCaption, opacityInput);
+
             toolbarElement.append(
                 fillSelect,
                 ...fillControls,
+                opacityWrap,
                 widthField(selected, 'Top'),
                 widthField(selected + 1, 'Bottom')
             );

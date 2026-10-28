@@ -22,6 +22,7 @@
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 import { type HashReadResult, createHashState } from '@repo/ui';
+import { type PatternName, shapeOpacity } from '@repo/styles';
 
 import {
     type CurvePoint,
@@ -39,6 +40,12 @@ interface WireCurve {
     Only present when true — the default (style palette / stored color) is omitted.
     */
     colorCustom?: true;
+    /**
+    Per-curve fill overrides, same vocabulary as a pyramid layer. Omitted when unset.
+    */
+    fillPattern?: PatternName;
+    patternColor?: string;
+    gradientColors?: string[];
     notes?: string;
     smooth?: boolean;
     opacity?: number;
@@ -76,14 +83,24 @@ function toWire(model: GraphModel): WireModel {
             if (curve.colorCustom === true) {
                 entry.colorCustom = true;
             }
+            if (curve.fillPattern !== undefined) {
+                entry.fillPattern = curve.fillPattern;
+            }
+            if (curve.patternColor !== undefined) {
+                entry.patternColor = curve.patternColor;
+            }
+            if (curve.gradientColors !== undefined) {
+                entry.gradientColors = [...curve.gradientColors];
+            }
             if (curve.notes !== '') {
                 entry.notes = curve.notes;
             }
             if (!curve.smooth) {
                 entry.smooth = false;
             }
-            if (curve.opacity !== DEFAULT_OPACITY) {
-                entry.opacity = curve.opacity;
+            const opacity = shapeOpacity(curve, DEFAULT_OPACITY);
+            if (opacity !== DEFAULT_OPACITY) {
+                entry.opacity = opacity;
             }
             return entry;
         }),
@@ -105,6 +122,11 @@ function fromWire(wire: WireModel): unknown {
             label: curve.label,
             color: curve.color,
             ...(curve.colorCustom === true && { colorCustom: true }),
+            ...(curve.fillPattern !== undefined && { fillPattern: curve.fillPattern }),
+            ...(curve.patternColor !== undefined && { patternColor: curve.patternColor }),
+            ...(curve.gradientColors !== undefined && {
+                gradientColors: [...curve.gradientColors],
+            }),
             notes: curve.notes ?? '',
             smooth: curve.smooth ?? true,
             opacity: curve.opacity ?? DEFAULT_OPACITY,

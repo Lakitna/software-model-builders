@@ -157,7 +157,9 @@ export async function applyPreset(
     page: Page,
     name: 'Schematic' | 'Detailed' | 'Empty'
 ): Promise<void> {
-    await page.locator('#editor-toolbar select').selectOption({ label: name });
+    await page
+        .locator('#editor-toolbar select[aria-label="Use preset"]')
+        .selectOption({ label: name });
 }
 
 /**

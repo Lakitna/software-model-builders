@@ -23,7 +23,9 @@ test.describe('REQ-01 boot, default model and URL restore', () => {
         await expect(page.locator('.legend-block')).toHaveCount(3);
         await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Pre-merge');
         await expect(page.locator('text[data-event-index="0"]')).toHaveText('Release');
-        await expect(page.locator('#editor-toolbar select')).toHaveValue('');
+        await expect(page.locator('#editor-toolbar select[aria-label="Use preset"]')).toHaveValue(
+            ''
+        );
     });
 
     test('restores a shared model from #p=', async ({ page }) => {

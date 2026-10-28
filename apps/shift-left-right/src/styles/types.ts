@@ -20,7 +20,7 @@
  */
 import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
 
-export type { PatternName, StyleGradient, StyleJitter } from '@repo/styles';
+export type { StyleJitter } from '@repo/styles';
 
 export type StyleRole =
     | 'title'

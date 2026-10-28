@@ -6,7 +6,9 @@ field out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import { isHexColor, isRecord } from '@repo/builder';
+import { isHexColor, isHexColorList, isRecord } from '@repo/builder';
+import { isPatternName } from '@repo/styles';
+import type { PatternName } from '@repo/styles';
 
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
@@ -27,6 +29,10 @@ function record(input: unknown): Record<string, unknown> | undefined {
     return isRecord(input) ? input : undefined;
 }
 
+function lowercaseAll(values: readonly string[]): string[] {
+    return values.map((value) => value.toLowerCase());
+}
+
 function parsePoint(input: unknown): CurvePoint | undefined {
     const object = record(input);
     if (object === undefined) {
@@ -39,6 +45,27 @@ function parsePoint(input: unknown): CurvePoint | undefined {
         Number.isFinite(y)
         ? { x: clampCoord(x), y: clampCoord(y) }
         : undefined;
+}
+
+/**
+The optional fill overrides a curve may carry — the same vocabulary as a pyramid layer: a hatch
+name, a hex tint and 2–6 hex gradient stops. Undefined when any present value is malformed.
+*/
+interface WireFillFields {
+    readonly colorCustom?: boolean;
+    readonly fillPattern?: PatternName;
+    readonly patternColor?: string;
+    readonly gradientColors?: string[];
+}
+
+function readFillFields(object: Record<string, unknown>): WireFillFields | undefined {
+    const { colorCustom, fillPattern, patternColor, gradientColors } = object;
+    const isInvalid =
+        (colorCustom !== undefined && typeof colorCustom !== 'boolean') ||
+        (fillPattern !== undefined && !isPatternName(fillPattern)) ||
+        (patternColor !== undefined && !isHexColor(patternColor)) ||
+        (gradientColors !== undefined && !isHexColorList(gradientColors));
+    return isInvalid ? undefined : { colorCustom, fillPattern, patternColor, gradientColors };
 }
 
 function parseCurve(input: unknown): Curve | undefined {
@@ -79,13 +106,21 @@ function parseCurve(input: unknown): Curve | undefined {
         return undefined;
     }
     const opacity = rawOpacity === undefined ? DEFAULT_OPACITY : clampOpacity(rawOpacity);
-    if (object.colorCustom !== undefined && typeof object.colorCustom !== 'boolean') {
+    const fills = readFillFields(object);
+    if (fills === undefined) {
         return undefined;
     }
     return {
         label,
         color: color.toLowerCase(),
-        ...(object.colorCustom === true && { colorCustom: true }),
+        ...(fills.colorCustom === true && { colorCustom: true }),
+        ...(fills.fillPattern !== undefined && { fillPattern: fills.fillPattern }),
+        ...(fills.patternColor !== undefined && {
+            patternColor: fills.patternColor.toLowerCase(),
+        }),
+        ...(fills.gradientColors !== undefined && {
+            gradientColors: lowercaseAll(fills.gradientColors),
+        }),
         notes,
         points,
         smooth,
@@ -205,6 +240,11 @@ export function cloneModel(source: GraphModel): GraphModel {
             label: curve.label,
             color: curve.color,
             ...(curve.colorCustom === true && { colorCustom: true }),
+            ...(curve.fillPattern !== undefined && { fillPattern: curve.fillPattern }),
+            ...(curve.patternColor !== undefined && { patternColor: curve.patternColor }),
+            ...(curve.gradientColors !== undefined && {
+                gradientColors: [...curve.gradientColors],
+            }),
             notes: curve.notes,
             smooth: curve.smooth,
             opacity: curve.opacity,

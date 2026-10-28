@@ -390,6 +390,22 @@ button.danger {
     cursor: pointer;
 }
 
+/* Opacity slider — same shape as the graph's, so the two toolbars read alike. */
+.tool-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-muted);
+    user-select: none;
+}
+
+.tool-range input[type='range'] {
+    accent-color: var(--accent);
+    width: 96px;
+    cursor: pointer;
+}
+
 .width-field {
     display: inline-flex;
     align-items: center;
