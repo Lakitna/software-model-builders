@@ -262,6 +262,9 @@ importers:
       '@repo/builder':
         specifier: workspace:*
         version: link:../../packages/builder
+      '@repo/e2e-support':
+        specifier: workspace:*
+        version: link:../../packages/e2e-support
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
@@ -304,6 +307,9 @@ importers:
       '@repo/builder':
         specifier: workspace:*
         version: link:../../packages/builder
+      '@repo/e2e-support':
+        specifier: workspace:*
+        version: link:../../packages/e2e-support
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
@@ -392,6 +398,21 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/e2e-support:
+    devDependencies:
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.64.1
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
 
   packages/eslint-config:
     dependencies:

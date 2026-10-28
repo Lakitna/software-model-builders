@@ -10,5 +10,5 @@ import { strictConfig } from '@repo/eslint-config';
  */
 export default strictConfig({
     rootDir: import.meta.dirname,
-    ignores: ['.baseline/**', 'apps/**', 'packages/**'],
+    ignores: ['apps/**', 'packages/**'],
 });

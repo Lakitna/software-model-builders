@@ -1,0 +1,21 @@
+{
+  "name": "@repo/e2e-support",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Playwright helpers shared by the builder apps' GUI suites: boot, URL settling and clipboard capture.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

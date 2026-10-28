@@ -27,6 +27,7 @@
     "@playwright/test": "catalog:",
     "@repo/build-config": "workspace:*",
     "@repo/builder": "workspace:*",
+    "@repo/e2e-support": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/svg": "workspace:*",
