@@ -33,11 +33,15 @@ export function createShareMenu(options: ShareMenuOptions): DropdownMenu {
 
     options.copyButton.addEventListener('click', () => {
         void (async () => {
-            await options.prepare();
             try {
+                await options.prepare();
                 await navigator.clipboard.writeText(globalThis.location.href);
                 flashButton(options.copyButton, 'Copied!');
             } catch {
+                // `prepare()` is inside the try on purpose: flushing the URL can reject before the
+                // clipboard is ever reached (a rate-limited `history.replaceState`, for instance),
+                // and the button used to give no feedback at all in that case — a copy that failed
+                // looked exactly like one that was still in progress.
                 flashButton(options.copyButton, 'Copy failed');
             }
             dropdown.setOpen(false);

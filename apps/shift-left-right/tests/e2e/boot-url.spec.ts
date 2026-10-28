@@ -114,6 +114,25 @@ test.describe('REQ-11 sharing via URL', () => {
         await expect(page.locator('#btn-copy-link')).toHaveText('Copied!');
     });
 
+    test('reports a failed copy when the URL write rejects', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Detailed');
+
+        // Copying first flushes the pending URL write. A rate-limited history API makes that flush
+        // reject, and the button used to give no feedback at all — a failed copy looked identical to
+        // one still in progress. See `ISSUES.md` D1.
+        await page.evaluate(() => {
+            history.replaceState = () => {
+                throw new Error('simulated history rate limit');
+            };
+        });
+
+        await openHeaderMenu(page, 'btn-share');
+        await page.locator('#btn-copy-link').click();
+
+        await expect(page.locator('#btn-copy-link')).toHaveText('Copy failed');
+    });
+
     test('copy link reproduces the current model', async ({ page, browserName }) => {
         // Capture what the app writes, so this check works where clipboard *read* cannot be granted.
         const readClipboardWrites = await spyOnClipboardWrites(page);

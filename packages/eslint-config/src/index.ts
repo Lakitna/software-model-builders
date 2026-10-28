@@ -143,6 +143,7 @@ export function strictConfig(options: StrictConfigOptions) {
                     document: 'readonly',
                     Element: 'readonly',
                     getComputedStyle: 'readonly',
+                    history: 'readonly',
                     HTMLInputElement: 'readonly',
                     HTMLTextAreaElement: 'readonly',
                     HTMLElement: 'readonly',

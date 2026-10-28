@@ -20,7 +20,7 @@
  */
 import { type Locator, type Page, expect } from '@playwright/test';
 
-import { createGotoApp } from '@repo/e2e-support';
+import { RENDER_TIMEOUT_MS, createGotoApp } from '@repo/e2e-support';
 
 export {
     RENDER_TIMEOUT_MS,
@@ -98,7 +98,12 @@ export const gotoApp = createGotoApp(waitForGraph);
 
 async function waitForGraph(page: Page): Promise<void> {
     await page.waitForFunction(() => document.fonts.status === 'loaded');
-    await expect(page.locator('#pyramid-container svg')).toBeVisible();
+    // `RENDER_TIMEOUT_MS`, not the 5 s assertion default: this is the load-sensitive wait of the
+    // whole suite (fonts + first paint), and the URL wait right after it already uses the same
+    // budget. Mixing the two made a slow boot surface as a bare "element(s) not found".
+    await expect(page.locator('#pyramid-container svg')).toBeVisible({
+        timeout: RENDER_TIMEOUT_MS,
+    });
     await expect(page.locator('#pyramid-container path.layer-fill').first()).toBeAttached();
 }
 
