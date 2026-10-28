@@ -78,21 +78,22 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         if (polygon === null || polygon === undefined) {
             return;
         }
-        const label = labelElement(Number(dataValue(polygon, 'layerIndex')));
+        const label = layerFieldElement('label', Number(dataValue(polygon, 'layerIndex')));
         if (label !== undefined) {
             dependencies.inlineEdit.start(label);
         }
     }
 
     /**
-     * The layer's label text element, which is what the inline editor is centred on — the polygon a
-     * double-click lands on is the whole layer body.
+     * A layer's label or notes element in the CURRENT svg. Everything that opens an inline editor on
+     * a layer goes through here, because anything that repaints first (selecting does) detaches the
+     * element the press matched.
      */
-    function labelElement(index: number): SVGElement | undefined {
-        const label = context.svg?.querySelector(
-            `[data-edit-field="label"][data-layer-index="${CSS.escape(String(index))}"]`
+    function layerFieldElement(field: string, index: number): SVGElement | undefined {
+        const element = context.svg?.querySelector(
+            `[data-edit-field="${CSS.escape(field)}"][data-layer-index="${CSS.escape(String(index))}"]`
         );
-        return label instanceof SVGElement ? label : undefined;
+        return element instanceof SVGElement ? element : undefined;
     }
 
     /**
@@ -244,12 +245,17 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
     function didOpenLayerFieldEditor(index: number | undefined, target: Element): boolean {
         const fieldElement = target.closest('[data-layer-index][data-edit-field]');
         const field = fieldElement === null ? undefined : dataValue(fieldElement, 'editField');
-        const isLayerField = field === 'label' || field === 'notes';
-        if (index === undefined || !isLayerField || !(fieldElement instanceof SVGElement)) {
+        if (index === undefined || (field !== 'label' && field !== 'notes')) {
             return false;
         }
+        // Selecting REPAINTS, which replaces the whole SVG — so the element this press matched is
+        // detached by the next line. Re-resolve it afterwards or the editor is centred on a node with
+        // a 0×0 rect and the user has to click twice to get one they can type into.
         selectLayer(index);
-        dependencies.inlineEdit.start(fieldElement);
+        const live = layerFieldElement(field, index);
+        if (live !== undefined) {
+            dependencies.inlineEdit.start(live);
+        }
         return true;
     }
 

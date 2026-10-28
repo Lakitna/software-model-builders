@@ -37,6 +37,51 @@ test.describe('REQ-06 inline editing', () => {
         await expect(editor).toHaveValue('Single application');
     });
 
+    /**
+     * A click that also changes the selection repaints the canvas, so the element the editor was
+     * told to sit on can already be detached. Existence cannot see that: the input is in the DOM
+     * either way, and off-canvas it is still "visible" to Playwright. It has to be *centred on the
+     * text* (a detached node measures 0×0, which parks the input at the canvas origin) and focused
+     * (a usable editor takes keystrokes straight away, without the second click).
+     */
+    for (const field of ['label', 'notes']) {
+        test(`one click on a layer ${field} opens a usable editor`, async ({ page }) => {
+            await gotoApp(page);
+            const fieldSelector = `[data-edit-field="${field}"][data-layer-index="0"]`;
+            const fieldBox = await page.locator(fieldSelector).boundingBox();
+            if (fieldBox === null) {
+                throw new Error(`${fieldSelector} has no box`);
+            }
+
+            // Nothing is selected on boot, so this click both selects layer 0 and opens the editor.
+            await clickElement(page, fieldSelector);
+
+            const editor = page.locator(INLINE_EDITOR);
+            await expect(editor).toBeVisible();
+            await expect(editor).toBeFocused();
+            const editorBox = await editor.boundingBox();
+            if (editorBox === null) {
+                throw new Error('the editor has no box');
+            }
+            // Centred on the text it edits, so the value never appears to jump.
+            expect(
+                Math.abs(editorBox.x + editorBox.width / 2 - (fieldBox.x + fieldBox.width / 2))
+            ).toBeLessThan(3);
+            expect(
+                Math.abs(editorBox.y + editorBox.height / 2 - (fieldBox.y + fieldBox.height / 2))
+            ).toBeLessThan(3);
+
+            await editor.press('ControlOrMeta+a');
+            await editor.pressSequentially('Typed straight away');
+            await editor.press('Control+Enter');
+
+            await expect(editor).toHaveCount(0);
+            await expect(
+                page.locator(`#pyramid-container [data-edit-field="${field}"]`).first()
+            ).toContainText('Typed straight away');
+        });
+    }
+
     test('commits on Enter and updates the URL', async ({ page }) => {
         await gotoApp(page);
         await waitForHashContaining(page, '#p=');

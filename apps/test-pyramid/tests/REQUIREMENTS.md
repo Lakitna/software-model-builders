@@ -116,7 +116,11 @@ tests in one commit.
 ### REQ-06 — Inline WYSIWYG text editing
 
 - A single click on a layer's label or notes, or on the title or descriptor, opens an editor in
-  place. The click must not be swallowed: the editor opens on the first click, caret at the end.
+  place. The click must not be swallowed: the editor opens on the first click, caret at the end. "In
+  place" is literal — the editor is centred on the text it edits, including when that same click
+  changes the selection (which repaints the canvas first). "In place" is literal — the editor is
+  centred on the text it edits, including when that same click changes the selection (which repaints
+  the canvas first).
 - Labels and the title use a single-line input; notes and the descriptor use a multiline textarea.
 - `Enter` commits a single-line field. In a multiline field `Enter` inserts a line break and
   `Ctrl`/`Cmd` + `Enter` commits — a notes block that submitted on `Enter` could not hold a
@@ -249,7 +253,7 @@ renames a test.
 | 03  | `theme-style.spec.ts`   | `lists seven styles in order` · `refreshes the palette swatches when the theme changes` · `applies a style from the menu` · `a shared style wins without overwriting the stored one` · `restores the stored style when the style parameter is removed` · `omits s for classic` · `every style keeps its signature` |
 | 04  | `toolbar.spec.ts`       | `undo and redo reflect availability` · `applies each preset and resets the select` · `applies each shape` · `width fields clamp`                                                                                                                                                                                   |
 | 05  | `layers.spec.ts`        | `selects and deselects` · `resizes symmetrically` · `reorders without moving the silhouette` · `moves a layer up one row when the rows hit the height floor` · `updates the canvas in place instead of rebuilding it` · `inserts at an edge` · `respects 1–20`                                                     |
-| 06  | `inline-edit.spec.ts`   | `opens on a single click` · `Enter commits and Escape cancels` · `Enter inserts a line and Ctrl+Enter commits` · `blur commits` · `blank text disappears`                                                                                                                                                          |
+| 06  | `inline-edit.spec.ts`   | `opens on a single click` · `Enter commits and Escape cancels` · `Enter inserts a line and Ctrl+Enter commits` · `blur commits` · `blank text disappears` · `one click on a layer label opens a usable editor` · `one click on a layer notes opens a usable editor`                                                |
 | 07  | `fills.spec.ts`         | `custom colour wins in every style` · `tinting a pattern` · `custom gradient seeds from current stops` · `override travels across styles`                                                                                                                                                                          |
 | 08  | `keyboard.spec.ts`      | `undo/redo keys` · `delete removes the layer` · `Escape order: style menu, share menu, selection` · `inert while typing and in dialogs`                                                                                                                                                                            |
 | 09  | `share-url.spec.ts`     | `tracks edits without history entries` · `copy link flashes and reproduces` · `falls back on a corrupt link`                                                                                                                                                                                                       |

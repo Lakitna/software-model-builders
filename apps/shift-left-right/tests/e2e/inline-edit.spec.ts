@@ -94,4 +94,36 @@ test.describe('REQ-09 inline WYSIWYG text editing', () => {
         await editor.press('Control+Enter');
         await expect(page.locator('.inline-editor')).toHaveCount(0);
     });
+
+    /**
+     * The editor is centred on the text it edits, whatever else the click did first. This is the
+     * assertion that catches a stale element: clicking a curve label also selects the curve, and if
+     * that repaints before the editor measures its target, the node it holds is detached — 0×0, so
+     * the input is parked at the canvas origin. Existence and visibility cannot see that.
+     */
+    for (const field of ['curve-label', 'title']) {
+        test(`centres the ${field} editor on its text`, async ({ page }) => {
+            await gotoApp(page);
+            const selector = `[data-edit-field="${field}"]`;
+            const fieldBox = await page.locator(selector).first().boundingBox();
+            if (fieldBox === null) {
+                throw new Error(`${selector} has no box`);
+            }
+
+            await mouseClick(page, selector);
+
+            const editor = page.locator('.inline-editor');
+            await expect(editor).toBeVisible();
+            const editorBox = await editor.boundingBox();
+            if (editorBox === null) {
+                throw new Error('the editor has no box');
+            }
+            expect(
+                Math.abs(editorBox.x + editorBox.width / 2 - (fieldBox.x + fieldBox.width / 2))
+            ).toBeLessThan(3);
+            expect(
+                Math.abs(editorBox.y + editorBox.height / 2 - (fieldBox.y + fieldBox.height / 2))
+            ).toBeLessThan(3);
+        });
+    }
 });
