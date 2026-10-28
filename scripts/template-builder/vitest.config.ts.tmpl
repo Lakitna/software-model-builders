@@ -1,16 +1,8 @@
-import { defineConfig } from 'vitest/config';
+import { defineUnitTestConfig } from '@repo/test-config';
 
 /**
- * Component tier: the module contracts that need no browser — the model's parse/clone and the
- * URL codec. Add a `tests/unit/setup.ts` (and `setupFiles`) only if a module needs a DOM stub.
- */
-export default defineConfig({
-    test: {
-        environment: 'node',
-        include: ['tests/unit/**/*.test.ts'],
-        globals: false,
-        restoreMocks: true,
-        reporters: ['default'],
-        sequence: { shuffle: { files: true, tests: true } },
-    },
-});
+Component tier: pure logic only, in the plain `node` environment. The environment, the include
+pattern, the shuffle rule and the canvas stub all come from the shared factory — add
+`defineUnitTestConfig({ setupFiles: [...] })` only if this app needs its own DOM stub.
+*/
+export default defineUnitTestConfig();

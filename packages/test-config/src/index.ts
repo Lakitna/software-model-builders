@@ -1,0 +1,142 @@
+/**
+ * `@repo/test-config` — the test-config factories every builder app composes.
+ *
+ * One file, deliberately: `vitest.config.ts` and `playwright.config.ts` are loaded by those tools'
+ * own config loaders, which resolve the package entry with plain Node ESM and cannot follow an
+ * extensionless relative import. Keeping the entry self-contained is what makes it loadable.
+ *
+ * Also separate from `@repo/build-config`: that package is loaded by tsdown during a build, and
+ * pulling `vitest/config` into that graph breaks the loader.
+ */
+
+import type { PlaywrightTestConfig } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { defineConfig } from 'vitest/config';
+
+// ---------------------------------------------------------------- component tier
+
+export interface UnitTestConfigOptions {
+    /**
+    Setup files relative to the app root. Defaults to the repo's canvas stub.
+    */
+    readonly setupFiles?: readonly string[];
+}
+
+const DEFAULT_SETUP_FILES = ['tests/unit/setup.ts'];
+
+/**
+ * Pure logic only: model, URL codecs, style registry and its contrast maths, renderer geometry.
+ * The plain `node` environment is deliberate — DOM-driven behaviour is the GUI suite's job — and the
+ * setup file stubs the single DOM call the renderer makes (`canvas.getContext`), which `textWidth()`
+ * already handles by falling back to `length * 8`.
+ */
+export function defineUnitTestConfig(options: UnitTestConfigOptions = {}) {
+    return defineConfig({
+        test: {
+            environment: 'node',
+            include: ['tests/unit/**/*.test.ts'],
+            // Each spec imports explicitly from 'vitest', matching the repo's `"types": []`
+            // philosophy for `src/`.
+            globals: false,
+            restoreMocks: true,
+            reporters: ['default'],
+            setupFiles: [...(options.setupFiles ?? DEFAULT_SETUP_FILES)],
+            // Shuffle file *and* test order on every run: a test that only passes because another
+            // ran first is coupled, not isolated. Set `sequence.seed` to reproduce a run.
+            sequence: { shuffle: { files: true, tests: true } },
+        },
+    });
+}
+
+// ---------------------------------------------------------------- GUI tier
+
+export interface BrowserTestConfigOptions {
+    /**
+    Port the shared static server listens on. Each app gets its own so suites can run side by side.
+    */
+    readonly port: number;
+    /**
+    Emulated viewport. Omitted leaves each engine's device default.
+    */
+    readonly viewport?: { readonly width: number; readonly height: number };
+}
+
+/**
+ * Two things here are load-bearing and must not be "tidied" away:
+ *
+ * - `snapshotPathTemplate` keeps baselines next to the spec that owns them, one folder per spec
+ *   *and* browser: Chromium and Firefox rasterise text and shapes differently.
+ * - `deviceScaleFactor: 1` plus each engine's own scale pref pin the raster at 1x, for the emulated
+ *   context *and* the browser process. A scaled monitor would otherwise rescale every screenshot
+ *   instead of failing at the assertion.
+ *
+ * `reuseContext: true` gives one context per worker rather than one per test: the per-test teardown
+ * is what reds a Firefox run on Windows. Playwright still clears the reused page's storage between
+ * tests, which is what makes the suites' "seed after boot, then reload" rule safe.
+ */
+export function defineBrowserTestConfig(options: BrowserTestConfigOptions): PlaywrightTestConfig {
+    const { port, viewport } = options;
+    const portText = String(port);
+    const baseUrl = `http://localhost:${portText}`;
+
+    return {
+        testDir: './tests/e2e',
+        fullyParallel: true,
+        forbidOnly: process.env.CI !== undefined,
+        retries: 0,
+        // `workers` is global to the run — every project shares the pool — so the local default is
+        // half the logical cores. Firefox is the slow half of the suite and sets the wall clock.
+        workers: process.env.CI === undefined ? undefined : 2,
+        reporter: [['list']],
+        snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}{ext}',
+        expect: {
+            toHaveScreenshot: {
+                // Web fonts, hatch patterns and gradients make pixel-exact comparison unrealistic.
+                maxDiffPixels: 150,
+                animations: 'disabled',
+            },
+        },
+        use: {
+            baseURL: baseUrl,
+            trace: 'retain-on-failure',
+            screenshot: 'only-on-failure',
+            deviceScaleFactor: 1,
+            reuseContext: true,
+        },
+        projects: [
+            {
+                name: 'chromium',
+                use: {
+                    ...devices['Desktop Chrome'],
+                    ...(viewport !== undefined && { viewport }),
+                    headless: process.env.IS_HEADLESS !== 'false',
+                    permissions: ['clipboard-read', 'clipboard-write'],
+                    launchOptions: { args: ['--force-device-scale-factor=1'] },
+                },
+            },
+            {
+                name: 'firefox',
+                use: {
+                    ...devices['Desktop Firefox'],
+                    ...(viewport !== undefined && { viewport }),
+                    headless: process.env.IS_HEADLESS !== 'false',
+                    launchOptions: {
+                        firefoxUserPrefs: {
+                            'layout.css.devPixelsPerPx': '1',
+                            // Windows occlusion tracking starves background windows of paints.
+                            'widget.windows.window_occlusion_tracking.enabled': false,
+                        },
+                    },
+                },
+            },
+        ],
+        webServer: {
+            command: `npm run build && node ../../scripts/serve.mjs dist/web ${portText}`,
+            url: baseUrl,
+            reuseExistingServer: process.env.CI === undefined,
+            timeout: 120_000,
+            stdout: 'ignore',
+            stderr: 'pipe',
+        },
+    };
+}

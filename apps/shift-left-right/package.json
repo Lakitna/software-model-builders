@@ -31,6 +31,7 @@
     "@repo/eslint-config": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/svg": "workspace:*",
+    "@repo/test-config": "workspace:*",
     "@repo/theme": "workspace:*",
     "@repo/ui": "workspace:*",
     "@types/node": "catalog:",

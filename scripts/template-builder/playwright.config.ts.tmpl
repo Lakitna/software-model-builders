@@ -1,76 +1,9 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineBrowserTestConfig } from '@repo/test-config';
 
 /**
- * E2E: the built app served by the shared zero-dependency server, on this app's own port.
- * Headless unless IS_HEADLESS=false; headless in CI.
- *
- * Both engines run: an app here leans on SVG and canvas text metrics, which differ between them, so
- * a single-engine suite hides exactly the bugs this tier exists to catch.
+ * GUI tier: the built app served by the shared zero-dependency server on this app's own port.
+ * Both engines run, baselines stay per-browser, the raster is pinned at 1x and the web server is
+ * build-then-serve — all of it from the shared factory. This file only adds what is this app's:
+ * its port, and a viewport only if it needs something other than the engine default.
  */
-const PORT = '__PORT__';
-const BASE_URL = `http://localhost:${PORT}`;
-
-export default defineConfig({
-    testDir: './tests/e2e',
-    fullyParallel: true,
-    forbidOnly: !!process.env.CI,
-    retries: 0,
-    workers: process.env.CI ? 2 : undefined,
-    reporter: [['list']],
-    // Baselines live next to the spec that owns them, one folder per browser: engines rasterise text
-    // and shapes differently and must not share a baseline.
-    snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}{ext}',
-    expect: {
-        toHaveScreenshot: {
-            // Web fonts and pattern fills make pixel-exact comparison unrealistic; a small tolerance
-            // keeps the check meaningful without being flaky.
-            maxDiffPixels: 150,
-            animations: 'disabled',
-        },
-    },
-    use: {
-        baseURL: BASE_URL,
-        headless: process.env.IS_HEADLESS !== 'false',
-        // Baselines are 1x, so pin the scale factor for the emulated context *and* for the browser
-        // process (each project's launch options) — a scaled monitor would otherwise rescale every
-        // screenshot instead of failing at the assertion.
-        deviceScaleFactor: 1,
-        trace: 'retain-on-failure',
-        screenshot: 'only-on-failure',
-        // One context per worker, not per test: the per-test teardown is what reds a Firefox run on
-        // Windows. Playwright still clears the reused page's storage between tests — see
-        // `agent_memory/tests.md`.
-        reuseContext: true,
-    },
-    projects: [
-        {
-            name: 'chromium',
-            use: {
-                ...devices['Desktop Chrome'],
-                permissions: ['clipboard-read', 'clipboard-write'],
-                launchOptions: { args: ['--force-device-scale-factor=1'] },
-            },
-        },
-        {
-            name: 'firefox',
-            use: {
-                ...devices['Desktop Firefox'],
-                launchOptions: {
-                    firefoxUserPrefs: {
-                        'layout.css.devPixelsPerPx': '1',
-                        // Windows occlusion tracking starves background windows of paints.
-                        'widget.windows.window_occlusion_tracking.enabled': false,
-                    },
-                },
-            },
-        },
-    ],
-    webServer: {
-        command: `npm run build && node ../../scripts/serve.mjs dist/web ${PORT}`,
-        url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-        stdout: 'ignore',
-        stderr: 'pipe',
-    },
-});
+export default defineBrowserTestConfig({ port: __PORT__ });
