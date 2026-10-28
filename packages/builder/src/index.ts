@@ -19,8 +19,11 @@ export interface RenderResult {
 The shared URL envelope: `#p=` is URL-safe base64 of DEFLATE'd JSON. Builders serialise to their
 own wire shape and hand it to `encodeHashPayload`; `decodeHashPayload` reads that form and falls
 back to the pre-compression one, so no builder reimplements the legacy path.
+
+The module is `payload.ts`, not `hash.ts`: `@repo/svg` has a seed hash of its own, and one name for
+two different things is what produced a stale comment once already.
 */
-export { decodeHashPayload, encodeHashPayload } from './hash';
+export { decodeHashPayload, encodeHashPayload } from './payload';
 
 /**
 The JSON guard vocabulary both model parsers narrow untrusted payloads with. Shared so a builder never

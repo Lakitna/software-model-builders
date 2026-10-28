@@ -51,6 +51,32 @@ fix, so a workaround leaves it in place.
 - **The footer states CC BY 4.0 while the code is MIT.** Dual licensing: code MIT, model content CC
   BY 4.0. See `licensing.md`; do not rewrite the footer or drop the CC marks.
 
+## Settled by the shared-package refactor (R1–R14) — do not reopen without asking
+
+The refactor plan is finished and deleted; these are its standing conclusions, not open work.
+
+- **Do not merge the two renderers, editors or models.** Pyramid geometry (layered trapezoids, one
+  wobble per side) and graph geometry (Catmull-Rom, densify-then-jitter) share an idea, not a
+  computation. The editors' interaction models differ (layer drag/width handles vs
+  curve/point/phase/ legend). Only the _vocabulary_ is shared (`@repo/styles`) and the inline text
+  input is one implementation (`@repo/ui`'s `createInlineTextEditor`).
+- **Do not share `PALETTE`.** The two arrays are seeded differently on purpose — the graph needs
+  cyan/pink/violet first for shift-left/traditional/shift-right. Sharing changes default colours.
+- **Do not rename public identifiers:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
+  bundle names, `data-*` editor attributes.
+- **Do not touch the e2e worker count, timeouts, retries or `maxDiffPixels`.** All are measured,
+  none is a refactoring lever (see the "a workaround is not a fix" rule above).
+- **Never reseed a visual baseline as part of a refactor.** Only for an intentional visual change,
+  in its own change, with the owner's agreement.
+- **Payoff is one implementation, not fewer lines.** Earlier batches moved ~1,000 shared lines and
+  barely moved app line counts; that is the expected shape of plumbing work.
+- **`packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope**; the FNV-1a seed hash
+  in `@repo/svg` is the other one. Two different things called `hash.ts` once produced a stale
+  comment — keep the names apart.
+- **The `_`-prefix unused-parameter convention is enforced by the compiler,** not by convention:
+  with `noUnusedParameters` on, an unused parameter that is not `_`-prefixed fails `typecheck`. No
+  audit is needed to keep it honest.
+
 ## Topic files
 
 | File                    | Covers                                                         | Scope        |
