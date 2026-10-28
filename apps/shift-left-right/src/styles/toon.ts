@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const BALOO = "'Baloo 2'";
@@ -111,30 +111,7 @@ export const toonStyle: GraphStyle = {
         legendSwatchGap: 10,
         legendRemoveZone: 42,
     },
-    chrome: {
-        light: {
-            '--background': '#ffefdb',
-            '--surface': '#fff7ea',
-            '--border': '#d9c8ab',
-            '--text': '#16130e',
-            '--text-muted': '#8a7a63',
-            '--accent': '#4d96ff',
-            '--danger': '#e03131',
-            '--hover': '#f7e8d2',
-            '--font-ui': `${BALOO}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#12151f',
-            '--surface': '#191d2a',
-            '--border': '#2c3450',
-            '--text': '#fff9ef',
-            '--text-muted': '#9aa4b8',
-            '--accent': '#6daaff',
-            '--danger': '#ff6b6b',
-            '--hover': '#232a3d',
-            '--font-ui': `${BALOO}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE.toon, `${BALOO}, ${STACK}`),
     curveStrokeWidth: 2,
     pointRadius: 6,
 };

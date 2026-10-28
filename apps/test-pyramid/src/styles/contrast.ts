@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const HYPER = "'Atkinson Hyperlegible'";
@@ -77,28 +77,5 @@ export const contrastStyle: PyramidStyle = {
         legendWidth: 400,
         legendGap: 24,
     },
-    chrome: {
-        light: {
-            '--background': '#f2f2f2',
-            '--surface': '#ffffff',
-            '--border': '#000000',
-            '--text': '#000000',
-            '--text-muted': '#595959',
-            '--accent': '#002fa7',
-            '--danger': '#b1000f',
-            '--hover': '#e6e6e6',
-            '--font-ui': `${HYPER}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#0a0a0a',
-            '--surface': '#000000',
-            '--border': '#ffffff',
-            '--text': '#ffffff',
-            '--text-muted': '#a6a6a6',
-            '--accent': '#6c8cff',
-            '--danger': '#ff6b6b',
-            '--hover': '#1a1a1a',
-            '--font-ui': `${HYPER}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE.contrast, `${HYPER}, ${STACK}`),
 };

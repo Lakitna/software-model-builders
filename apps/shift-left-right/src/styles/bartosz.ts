@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const MONTSERRAT = "'Montserrat'";
@@ -116,34 +116,7 @@ export const bartoszStyle: GraphStyle = {
         legendSwatchGap: 10,
         legendRemoveZone: 42,
     },
-    chrome: {
-        light: {
-            // Purple ink on white; the mint accent lives here as a pale wash behind
-            // the app chrome (the site's own header-band mint, muted).
-            '--background': '#eef6f5',
-            '--surface': '#ffffff',
-            '--border': '#cdeae5',
-            '--text': '#5a2cbc',
-            '--text-muted': '#6f5aa8',
-            '--accent': '#5a2cbc',
-            '--danger': '#d81b60',
-            '--hover': '#e0f2ef',
-            '--font-ui': `${MONTSERRAT}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#120a26',
-            '--surface': '#1b1038',
-            '--border': '#43336e',
-            '--text': '#efeafb',
-            '--text-muted': '#b4a8d6',
-            '--accent': '#9f7bea',
-            // The accent is a light lilac â€” white-on-lilac would fall short, so ink it dark.
-            '--accent-ink': '#1b0e3f',
-            '--danger': '#ff8080',
-            '--hover': '#241645',
-            '--font-ui': `${MONTSERRAT}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE.bartosz, `${MONTSERRAT}, ${STACK}`),
     curveStrokeWidth: 2.5,
     pointRadius: 6,
 };

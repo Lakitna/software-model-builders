@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const HAND = "'Patrick Hand'";
@@ -77,32 +77,5 @@ export const draftsmanStyle: PyramidStyle = {
         legendWidth: 400,
         legendGap: 24,
     },
-    chrome: {
-        light: {
-            '--background': '#efece3',
-            '--surface': '#fbfaf6',
-            '--border': '#d5d0c2',
-            '--text': '#1c1c1a',
-            '--text-muted': '#6b6a64',
-            '--accent': '#1c1c1a',
-            // The accent is graphite ink â€” accent-filled surfaces need paper text.
-            '--accent-ink': '#fbfaf6',
-            '--danger': '#a4161a',
-            '--hover': '#e7e2d5',
-            '--font-ui': `${MONO}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#101113',
-            '--surface': '#17181a',
-            '--border': '#3a3a38',
-            '--text': '#f2efe6',
-            '--text-muted': '#a8a49a',
-            '--accent': '#f2efe6',
-            // The accent is paper itself â€” white-on-paper would vanish, so use ink.
-            '--accent-ink': '#17181a',
-            '--danger': '#e06060',
-            '--hover': '#222326',
-            '--font-ui': `${MONO}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE.draftsman, `${MONO}, ${STACK}`),
 };

@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const FREDOKA = "'Fredoka'";
@@ -116,30 +116,7 @@ export const unicornStyle: GraphStyle = {
         legendSwatchGap: 10,
         legendRemoveZone: 42,
     },
-    chrome: {
-        light: {
-            '--background': '#ffdff5',
-            '--surface': '#fff0fb',
-            '--border': '#f2b8e5',
-            '--text': '#5b2a72',
-            '--text-muted': '#9a6cae',
-            '--accent': '#d6187c',
-            '--danger': '#e03131',
-            '--hover': '#ffe4f6',
-            '--font-ui': `${FREDOKA}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#180a24',
-            '--surface': '#241033',
-            '--border': '#4a2a66',
-            '--text': '#f5e6ff',
-            '--text-muted': '#b795d1',
-            '--accent': '#ff7ac6',
-            '--danger': '#ff8787',
-            '--hover': '#301646',
-            '--font-ui': `${FREDOKA}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE.unicorn, `${FREDOKA}, ${STACK}`),
     curveStrokeWidth: 2,
     pointRadius: 6,
 };

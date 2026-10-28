@@ -1,3 +1,4 @@
+import { CHROME_BASE, withFontUi } from '@repo/styles';
 import { PALETTE } from '../model';
 import type { GraphStyle } from './types';
 
@@ -113,32 +114,15 @@ export const classicStyle: GraphStyle = {
         legendSwatchGap: 10,
         legendRemoveZone: 42,
     },
-    chrome: {
+    chrome: withFontUi(CHROME_BASE.classic, SYSTEM_STACK, {
         light: {
-            '--background': '#f5f6f8',
-            '--surface': '#ffffff',
-            '--border': '#dfe3e8',
-            '--text': '#1c1c1c',
-            '--text-muted': '#5f6b7a',
             '--accent': '#002fa7',
             '--accent-ink': '#ffffff',
-            '--danger': '#c0392b',
-            '--hover': '#eef1f5',
-            '--font-ui': SYSTEM_STACK,
         },
         dark: {
-            '--background': '#14171d',
-            '--surface': '#1e232b',
-            '--border': '#3a4250',
-            '--text': '#e6e9ee',
-            '--text-muted': '#9aa4b2',
             '--accent': '#6c8cff',
-            '--accent-ink': '#0b1220',
-            '--danger': '#ff7b72',
-            '--hover': '#2a313c',
-            '--font-ui': SYSTEM_STACK,
         },
-    },
+    }),
     curveStrokeWidth: 2.5,
     pointRadius: 6,
 };

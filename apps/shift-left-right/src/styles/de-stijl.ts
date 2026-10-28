@@ -1,4 +1,4 @@
-import { RECIPES } from '@repo/styles';
+import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const JOST = "'Jost'";
@@ -109,30 +109,7 @@ export const deStijlStyle: GraphStyle = {
         legendSwatchGap: 10,
         legendRemoveZone: 42,
     },
-    chrome: {
-        light: {
-            '--background': '#eae6da',
-            '--surface': '#f4f1e8',
-            '--border': '#c9c4b5',
-            '--text': '#111111',
-            '--text-muted': '#55524a',
-            '--accent': '#002fa7',
-            '--danger': '#dd0100',
-            '--hover': '#e0dbcc',
-            '--font-ui': `${JOST}, ${STACK}`,
-        },
-        dark: {
-            '--background': '#050505',
-            '--surface': '#0b0b0b',
-            '--border': '#3a3833',
-            '--text': '#f4f1e8',
-            '--text-muted': '#9a958a',
-            '--accent': '#6c8cff',
-            '--danger': '#ff5d5d',
-            '--hover': '#1a1a17',
-            '--font-ui': `${JOST}, ${STACK}`,
-        },
-    },
+    chrome: withFontUi(CHROME_BASE['de-stijl'], `${JOST}, ${STACK}`),
     curveStrokeWidth: 2,
     pointRadius: 6,
 };
