@@ -3,7 +3,8 @@
 The single list of user-facing requirements this suite encodes, plus the map from each requirement
 to the spec and test names that cover it.
 
-**Sources.** `README.md`, `agent_memory/` (index: `builder-facts.md`), `src/index.html` and the
+**Sources.** `README.md`, `agent_memory/` (index: `builder-facts.md`), the shared app shell
+(`packages/ui/src/app-shell.html`) plus this app's `shell.values` in `tsdown.config.ts`, and the
 persisted project notes provide the explicit requirements. Anything an ordinary user would expect
 from a WYSIWYG pyramid builder but that was never written down is captured here as an implicit
 requirement. The repo owner is the final authority on any conflict.

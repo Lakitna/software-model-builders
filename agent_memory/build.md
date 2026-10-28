@@ -4,10 +4,15 @@ Index and rules: `model-builders.md`. Site-wide.
 
 - **`pnpm build`** = `tsc --noEmit && tsdown` per app, then `scripts/assemble-site.mjs`. tsdown does
   not typecheck, hence the explicit `tsc`.
-- **`@repo/build-config` `defineWebBuild({ outName })`** owns the pipeline: ESM, browser, esnext,
-  minify, copy `index.html` + `styles.css` + the app's dev-only copy of the fonts, and a
-  `build:done` hook that minifies the copied HTML/CSS. The bundle keeps its descriptive name
-  (`model-test-pyramid.js` / `model-shift-left-right.js`) — `src/index.html` must use that name.
+- **`@repo/build-config` `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
+  ESM, browser, esnext, minify, copy `styles.css` + the app's dev-only copy of the fonts, and a
+  `build:done` hook that concatenates the shared chrome sheet, renders the shared app shell
+  (`packages/ui/src/app-shell.html` + the app's `shell.values`) into `dist/web/index.html`, then
+  minifies both. The bundle keeps its descriptive name (`model-test-pyramid.js` /
+  `model-shift-left-right.js`) — that name is the `BUNDLE` value in the app's `tsdown.config.ts`,
+  which is the only place the page's words and ids are written. An app with no shared shell (none
+  today) falls back to copying its own `src/index.html`, and `renderShell` throws on a `{{TOKEN}}`
+  left unfilled rather than shipping it.
 - **tsconfig:** `moduleResolution: bundler`, `lib: [ESNext, DOM, DOM.Iterable]`, `types: []` (src
   uses no Node APIs), strict + `verbatimModuleSyntax` + `erasableSyntaxOnly` +
   `noUnusedLocals/Parameters` + `skipLibCheck`, `include: ["src"]`.

@@ -3,11 +3,8 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Test Pyramid Builder</title>
-        <meta
-            name="description"
-            content="Generate, edit and share your own test pyramid. The full pyramid lives in the page URL."
-        />
+        <title>{{TITLE}}</title>
+        <meta name="description" content="{{DESCRIPTION}}" />
         <link rel="stylesheet" href="styles.css" />
     </head>
     <body>
@@ -30,7 +27,7 @@
                         />
                     </svg>
                 </a>
-                <h1 class="app-title">Test Pyramid Builder</h1>
+                <h1 class="app-title">{{TITLE}}</h1>
             </div>
             <div class="controls">
                 <div class="actions">
@@ -60,7 +57,7 @@
                             type="button"
                             aria-expanded="false"
                             aria-controls="style-menu"
-                            title="Choose the visual style of the pyramid and the app"
+                            title="{{STYLE_BUTTON_TITLE}}"
                         >
                             Style: Classic ▾
                         </button>
@@ -72,16 +69,14 @@
                             hidden
                         ></div>
                     </div>
-                    <button id="btn-theme" type="button" aria-label="Switch to dark mode">
-                        🌙
-                    </button>
+                    <button id="btn-theme" type="button" aria-label="{{THEME_LABEL}}">🌙</button>
                     <div class="share-wrap">
                         <button
                             id="btn-share"
                             type="button"
                             aria-expanded="false"
                             aria-controls="share-menu"
-                            title="Copy a link to this pyramid or download it as an image"
+                            title="{{SHARE_BUTTON_TITLE}}"
                         >
                             Share ▾
                         </button>
@@ -109,9 +104,9 @@
                     id="editor-toolbar"
                     class="toolbar"
                     role="toolbar"
-                    aria-label="Pyramid editing tools"
+                    aria-label="{{TOOLBAR_LABEL}}"
                 ></div>
-                <section id="pyramid-container" aria-label="Pyramid canvas"></section>
+                <section id="{{CANVAS_ID}}" aria-label="{{CANVAS_LABEL}}"></section>
             </div>
         </main>
 
@@ -157,6 +152,7 @@
                     <input id="png-transparent" type="checkbox" />
                     <span>Transparent background</span>
                 </label>
+                {{PNG_LEGEND}}
                 <label class="field">
                     <span class="field-label">Width in pixels</span>
                     <input
@@ -174,7 +170,7 @@
                     <input
                         id="png-filename"
                         type="text"
-                        value="test-pyramid.png"
+                        value="{{PNG_FILE}}"
                         spellcheck="false"
                         autocomplete="off"
                     />
@@ -214,12 +210,13 @@
                     <input id="svg-transparent" type="checkbox" />
                     <span>Transparent background</span>
                 </label>
+                {{SVG_LEGEND}}
                 <label class="field">
                     <span class="field-label">File name</span>
                     <input
                         id="svg-filename"
                         type="text"
-                        value="test-pyramid.svg"
+                        value="{{SVG_FILE}}"
                         spellcheck="false"
                         autocomplete="off"
                     />
@@ -231,6 +228,6 @@
             </div>
         </dialog>
 
-        <script type="module" src="model-test-pyramid.js"></script>
+        <script type="module" src="{{BUNDLE}}"></script>
     </body>
 </html>

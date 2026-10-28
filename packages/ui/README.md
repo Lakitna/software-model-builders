@@ -9,6 +9,14 @@ menu, share menu), `createExportPanel()` / `createExportDialog()` and the settin
 `createModelHistory()`, `startGesture()`, `rasterizeSheet()` / `triggerDownload()`, the PNG sizing
 maths, and the DOM helpers (`mustFind`, `makeElement`, `normalizeFilename`, …).
 
+**`src/app-shell.html` is markup, not an export.** It is the page around the canvas — header, both
+export dialogs, warning banner, footer — with 13 `{{TOKEN}}` placeholders for the things that are an
+app's own: its words, its canvas id, its default file names, its bundle name, and the two optional
+legend toggles. `defineWebBuild` in `@repo/build-config` renders it into `dist/web/index.html` from
+the app's `shell.values` and fails the build on a token nobody filled in. So a change here changes
+every builder at once: the ids it declares are the contract the dialogs look up by name, and the
+attribute set is the one both suites' accessibility specs read.
+
 **Invariants.** The boot order in `createBuilderApp` is load-bearing: theme → stored style →
 `@font-face` injection → read the URL → load the style's fonts → first render. A link's style is
 applied with `shouldPersist: false`, so a shared URL never overwrites the viewer's preference.

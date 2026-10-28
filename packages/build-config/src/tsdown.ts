@@ -24,6 +24,24 @@ export interface WebBuildOptions {
      * restart. Every normal build picks it up.
      */
     readonly chromeStyles?: string;
+    /**
+     * The shared app shell. When given, `dist/web/index.html` is generated from this template
+     * instead of being copied from `src/`, so the markup around the canvas exists once.
+     */
+    readonly shell?: ShellOptions;
+}
+
+export interface ShellOptions {
+    /**
+     * App-relative path to the shared template, e.g.
+     * `'../../packages/ui/src/app-shell.html'`.
+     */
+    readonly template: string;
+    /**
+     * Values for the template's `{{TOKEN}}` placeholders. A token left unreplaced is an error, not a
+     * silent empty string — a typo here would otherwise ship a page with no title.
+     */
+    readonly values: Readonly<Record<string, string>>;
 }
 
 /**
@@ -34,7 +52,11 @@ export interface WebBuildOptions {
  * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
  * `conservativeCollapse`, `removeComments`, `removeOptionalTags` for HTML; clean-css `level: 1`.
  */
-async function minifyStaticAssets(directory = 'dist/web', chromeStyles?: string): Promise<void> {
+async function minifyStaticAssets(
+    directory = 'dist/web',
+    chromeStyles?: string,
+    shell?: ShellOptions
+): Promise<void> {
     const cssPath = `${directory}/styles.css`;
     const appStyles = await readFile(cssPath, 'utf8');
     // Shared chrome first, app rules second: a same-specificity app rule keeps winning, exactly as
@@ -44,6 +66,11 @@ async function minifyStaticAssets(directory = 'dist/web', chromeStyles?: string)
             ? appStyles
             : `${await readFile(chromeStyles, 'utf8')}\n${appStyles}`;
     await writeFile(cssPath, new CleanCSS({ level: 1 }).minify(css).styles);
+
+    if (shell !== undefined) {
+        await writeFile(`${directory}/index.html`, await renderShell(shell));
+    }
+
     const htmlPath = `${directory}/index.html`;
     await writeFile(
         htmlPath,
@@ -54,6 +81,26 @@ async function minifyStaticAssets(directory = 'dist/web', chromeStyles?: string)
             removeOptionalTags: true,
         })
     );
+}
+
+/**
+ * Substitute the shell's `{{TOKEN}}` placeholders. Throws on anything left over, because a typo in
+ * `values` would otherwise ship a page with an empty `<title>` and nobody would notice.
+ */
+async function renderShell(shell: ShellOptions): Promise<string> {
+    const template = await readFile(shell.template, 'utf8');
+    let rendered = template;
+    for (const [token, value] of Object.entries(shell.values)) {
+        // A function replacement, not a string: `$&` or `$1` in a value must stay literal text.
+        rendered = rendered.replaceAll(`{{${token}}}`, () => value);
+    }
+    const unreplaced = /\{\{(?<token>[A-Z0-9_]+)\}\}/u.exec(rendered);
+    if (unreplaced !== null) {
+        throw new Error(
+            `The app shell still contains ${unreplaced[0]} — add ${unreplaced.groups?.token} to \`shell.values\` in this app's tsdown config.`
+        );
+    }
+    return rendered;
 }
 
 /**
@@ -77,7 +124,8 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
         minify: true,
         // clean: true is the default and empties dist/web before each build
         copy: [
-            { from: 'src/index.html', to: outDirectory },
+            // `src/index.html` is only a source when there is no shared shell to generate it from.
+            ...(options.shell === undefined ? [{ from: 'src/index.html', to: outDirectory }] : []),
             { from: 'src/styles.css', to: outDirectory },
             // Fonts are owned by @repo/fonts; every app sits at the same workspace depth, so this
             // site-relative glob is stable. This copy exists for the standalone dev server
@@ -87,7 +135,8 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
             { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
         ],
         hooks: {
-            'build:done': async () => minifyStaticAssets(outDirectory, options.chromeStyles),
+            'build:done': async () =>
+                minifyStaticAssets(outDirectory, options.chromeStyles, options.shell),
         },
     };
 }
