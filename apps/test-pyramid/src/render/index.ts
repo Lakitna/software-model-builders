@@ -9,6 +9,7 @@
  * their own module, and the public surface is re-exported here so consumers keep importing './render'.
  */
 
+import { shapeOpacity } from '@repo/styles';
 import {
     type Pt,
     SVG_NS,
@@ -21,7 +22,6 @@ import {
     textWidth,
     wrapToWidth,
 } from '@repo/svg';
-import { shapeOpacity } from '@repo/styles';
 import type { PyramidModel } from '../model';
 import { DEFAULT_LAYER_OPACITY } from '../model';
 import { classicStyle } from '../styles/classic';

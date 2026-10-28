@@ -139,3 +139,7 @@ blob-report/
 
 # local tool output
 .eslint-out.json
+
+# Temporary agent files
+PLAN.md
+ISSUES.md

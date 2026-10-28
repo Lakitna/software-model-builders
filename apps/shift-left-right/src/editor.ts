@@ -17,8 +17,8 @@
  * commit (history + full re-render) or just sync the URL (live drag).
  */
 
-import { isDarkMode } from '@repo/theme';
 import { fillChoiceOf, fillOptionsFor, fillSelectionFor } from '@repo/styles';
+import { isDarkMode } from '@repo/theme';
 import { makeElement } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';

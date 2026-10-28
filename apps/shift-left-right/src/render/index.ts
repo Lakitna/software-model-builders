@@ -11,13 +11,12 @@
  * own module, and the public surface is re-exported here so consumers keep importing `./render`.
  */
 
-import { appendFrame, appendSparkles, round2 as round } from '@repo/svg';
 import { shapeOpacity } from '@repo/styles';
+import { appendFrame, appendSparkles, round2 as round } from '@repo/svg';
 
 import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
 
-import { type GraphModel, phaseBoundaries } from '../model';
-import { DEFAULT_OPACITY } from '../model';
+import { DEFAULT_OPACITY, type GraphModel, phaseBoundaries } from '../model';
 
 import { computeLayout } from './layout';
 

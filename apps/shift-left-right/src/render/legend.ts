@@ -6,8 +6,8 @@ block carries its swatch, label and notes, plus the drag handle and remove badge
 an export drops the legend, `geom.legendRows` is empty and this paints nothing.
 */
 
-import { round2 as round, svgElement, textElement } from '@repo/svg';
 import { shapeOpacity } from '@repo/styles';
+import { round2 as round, svgElement, textElement } from '@repo/svg';
 
 import { removeBadge } from '../dom';
 import type { GraphModel } from '../model';

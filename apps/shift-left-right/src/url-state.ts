@@ -21,8 +21,8 @@
  */
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
-import { type HashReadResult, createHashState } from '@repo/ui';
 import { type PatternName, shapeOpacity } from '@repo/styles';
+import { type HashReadResult, createHashState } from '@repo/ui';
 
 import {
     type CurvePoint,

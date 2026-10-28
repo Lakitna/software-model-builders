@@ -7,8 +7,8 @@ snapshots.
 */
 
 import { isHexColor, isHexColorList, isRecord } from '@repo/builder';
-import { isPatternName } from '@repo/styles';
 import type { PatternName } from '@repo/styles';
+import { isPatternName } from '@repo/styles';
 
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {

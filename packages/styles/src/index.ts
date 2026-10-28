@@ -22,12 +22,12 @@ export { RECIPES } from './core/recipes';
 export type { RecipeId, StyleRecipe } from './core/recipes';
 
 export {
-    MAX_OPACITY,
-    MIN_OPACITY,
     clampOpacity,
     fillForShape,
     gradientForShape,
     gradientReference,
+    MAX_OPACITY,
+    MIN_OPACITY,
     paletteForSource,
     patternForShape,
     patternReference,
@@ -39,11 +39,11 @@ export {
 export type { FillContext, FillGradient, FillPattern, ShapeFill } from './core/fills';
 
 export {
-    PATTERN_LABELS,
     fillChoiceOf,
     fillOptionsFor,
     fillSelectionFor,
     isPatternName,
+    PATTERN_LABELS,
 } from './core/fill-options';
 export type { FillChoice, FillOption } from './core/fill-options';
 

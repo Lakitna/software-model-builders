@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import type { ShapeFill, StyleFills } from '../src/index';
 import {
     fillForShape,
     gradientForShape,
@@ -16,7 +17,6 @@ import {
     stylePatternAt,
     swatchColorFor,
 } from '../src/index';
-import type { ShapeFill, StyleFills } from '../src/index';
 
 const PATTERN_FILLS: StyleFills = {
     mode: 'pattern',
