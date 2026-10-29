@@ -46,6 +46,18 @@ function storedPatternScale(patternScale: number): unknown {
     })?.layers[0]?.patternScale;
 }
 
+/**
+Parse a one-layer model with the given extra fields and report the stored gradient direction:
+clamped, elided at the default and dropped without stops.
+*/
+function storedAngle(overrides: Record<string, unknown>): unknown {
+    return parseModel({
+        version: MODEL_VERSION,
+        layers: [{ label: 'A', notes: '', color: '#123456', ...overrides }],
+        widths: [0, 100],
+    })?.layers[0]?.gradientAngle;
+}
+
 function expectValidModel(model: PyramidModel): void {
     expect(model.widths).toHaveLength(model.layers.length + 1);
     expect(model.layers.length).toBeGreaterThanOrEqual(MIN_LAYERS);
@@ -125,6 +137,20 @@ describe('parseModel', () => {
         expect(storedPatternScale(1.234)).toBe(1.23);
         // One is the style's own density, so it is dropped instead of stored.
         expect(storedPatternScale(1)).toBeUndefined();
+    });
+
+    it('stores a gradient direction, eliding the default and dropping it without stops', () => {
+        expect(storedAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: 90 })).toBe(90);
+        // Wrapped like every other angle.
+        expect(storedAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: -90 })).toBe(
+            270
+        );
+        // The default diagonal is never stored.
+        expect(
+            storedAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: 135 })
+        ).toBeUndefined();
+        // An angle with no stops means nothing.
+        expect(storedAngle({ gradientAngle: 90 })).toBeUndefined();
     });
 
     it('drops fields it does not know about', () => {
@@ -210,6 +236,16 @@ describe('parseModel', () => {
                 ...oneLayer,
                 layers: [{ ...layer, patternColor: 'red' }],
             },
+            'a string gradientAngle': {
+                ...oneLayer,
+                layers: [
+                    {
+                        ...layer,
+                        gradientColors: ['#111111', '#222222'],
+                        gradientAngle: '90',
+                    },
+                ],
+            },
             'a non-numeric patternScale': {
                 ...oneLayer,
                 layers: [{ ...layer, patternScale: 'big' }],
@@ -222,12 +258,12 @@ describe('parseModel', () => {
                 ...oneLayer,
                 layers: [{ ...layer, gradientColors: ['#123456'] }],
             },
-            'a gradient with seven stops': {
+            'a gradient with nine stops': {
                 ...oneLayer,
                 layers: [
                     {
                         ...layer,
-                        gradientColors: Array.from({ length: 7 }, () => '#123456'),
+                        gradientColors: Array.from({ length: 9 }, () => '#123456'),
                     },
                 ],
             },

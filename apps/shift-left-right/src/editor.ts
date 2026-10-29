@@ -23,8 +23,11 @@ import {
     fillChipsFor,
     fillChoiceOf,
     fillSelectionFor,
+    insertGradientStop,
+    normalizeGradientAngle,
     type PresetSwatch,
     presetSwatchesFor,
+    removeGradientStop,
     shapeOpacity,
 } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
@@ -645,6 +648,61 @@ export function createEditor(
                         target.patternScale = clampPatternScale(scale);
                         // `render()` re-syncs this toolbar, so the picker survives (it is created
                         // once) and the defs are rebuilt at the new tile size.
+                        render();
+                        return fillChipsFor({
+                            fills: style.fills,
+                            shape: target,
+                            color: target.color,
+                            index: selectedCurve ?? 0,
+                            ink: patternInk(style),
+                        });
+                    },
+                },
+                gradient: {
+                    setAngle: (angle) => {
+                        const target = selected();
+                        if (target === undefined) {
+                            return;
+                        }
+                        target.gradientAngle = normalizeGradientAngle(angle);
+                        render();
+                        return fillChipsFor({
+                            fills: style.fills,
+                            shape: target,
+                            color: target.color,
+                            index: selectedCurve ?? 0,
+                            ink: patternInk(style),
+                        });
+                    },
+                    addStop: () => {
+                        const target = selected();
+                        if (target === undefined) {
+                            return;
+                        }
+                        // `activeStop` is the picker's, told through `selectStop`: the new stop sits
+                        // right after the one being edited, coloured by its neighbours.
+                        target.gradientColors = insertGradientStop(
+                            target.gradientColors ?? [],
+                            activeStop
+                        );
+                        render();
+                        return fillChipsFor({
+                            fills: style.fills,
+                            shape: target,
+                            color: target.color,
+                            index: selectedCurve ?? 0,
+                            ink: patternInk(style),
+                        });
+                    },
+                    removeStop: () => {
+                        const target = selected();
+                        if (target === undefined) {
+                            return;
+                        }
+                        target.gradientColors = removeGradientStop(
+                            target.gradientColors ?? [],
+                            activeStop
+                        );
                         render();
                         return fillChipsFor({
                             fills: style.fills,

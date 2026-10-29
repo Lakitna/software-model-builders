@@ -29,15 +29,29 @@ export function isHexColor(value: unknown): value is string {
 }
 
 /**
-Narrow `unknown` to a list of 2–6 hex colours: the gradient-stops shape a model may carry.
+Narrow `unknown` to a list of hex colours within `bounds`. The bounds are the caller's rule — a
+model's own limit for one field — so they travel in: this package depends on no other, and the numbers
+live beside the rule that defines them (`GRADIENT_STOP_BOUNDS` in `@repo/styles`).
 */
-export function isHexColorList(value: unknown): value is string[] {
+export function isHexColorList(
+    value: unknown,
+    bounds: { readonly min: number; readonly max: number }
+): value is string[] {
     return (
         Array.isArray(value) &&
-        value.length >= 2 &&
-        value.length <= 6 &&
+        value.length >= bounds.min &&
+        value.length <= bounds.max &&
         value.every((entry) => isHexColor(entry))
     );
+}
+
+/**
+Narrow `unknown` to a finite number — the shape of a stored angle, opacity or width. Range wrapping and
+clamping stay with the caller, because an out-of-range number is data to normalise, not a malformed
+field to reject.
+*/
+export function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value);
 }
 
 /**

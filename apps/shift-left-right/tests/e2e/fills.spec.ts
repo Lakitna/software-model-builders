@@ -219,6 +219,35 @@ test.describe('REQ-05 curve fills', () => {
         );
     });
 
+    test('a gradient can be given more stops and a direction', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectCurve(page, 0);
+        await chooseFill(page, 'Gradient', 'Custom gradient');
+
+        const ramp = page.locator('#graph-grad-0');
+        const stops = page.locator('#graph-grad-0 stop');
+        await expect(stops).toHaveCount(3);
+        await expect(ramp).toHaveAttribute('x1', '0');
+        await expect(ramp).toHaveAttribute('y2', '1');
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+        await popover.getByRole('button', { name: 'Add a stop after the selected one' }).click();
+        await expect(stops).toHaveCount(4);
+
+        await popover.locator('input[aria-label="Gradient angle value"]').fill('90');
+        await expect(ramp).toHaveAttribute('y1', '0.5');
+        await expect(ramp).toHaveAttribute('y2', '0.5');
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+
+        const hash = await settledHash(page);
+        await gotoApp(page, { hash });
+        await expect(page.locator('#graph-grad-0 stop')).toHaveCount(4);
+        await expect(page.locator('#graph-grad-0')).toHaveAttribute('y2', '0.5');
+    });
+
     test('a hand-picked hatch travels in the URL', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectCurve(page, 0);

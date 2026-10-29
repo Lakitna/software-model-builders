@@ -9,12 +9,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { ShapeFill, StyleFills } from '../src/index';
 import {
+    DEFAULT_GRADIENT_ANGLE,
+    MAX_GRADIENT_STOPS,
     MAX_PATTERN_SCALE,
     MIN_PATTERN_SCALE,
     clampPatternScale,
     fillForShape,
     gradientForShape,
+    insertGradientStop,
+    normalizeGradientAngle,
     patternForShape,
+    removeGradientStop,
     shapeOpacity,
     styleGradientAt,
     stylePatternAt,
@@ -186,7 +191,23 @@ describe('gradientForShape', () => {
     it("uses the shape's own stops over the style cycle", () => {
         expect(
             gradientForShape(GRADIENT_FILLS, shape({ gradientColors: ['#111111', '#222222'] }), 0)
-        ).toStrictEqual({ stops: ['#111111', '#222222'] });
+        ).toStrictEqual({ stops: ['#111111', '#222222'], angle: DEFAULT_GRADIENT_ANGLE });
+    });
+
+    it('takes the direction from the shape, then the style, then the default', () => {
+        const stops = ['#111111', '#222222'];
+        expect(
+            gradientForShape(GRADIENT_FILLS, shape({ gradientColors: stops, gradientAngle: 90 }), 0)
+                ?.angle
+        ).toBe(90);
+        // A style gradient can carry its own direction...
+        const angled: StyleFills = {
+            ...GRADIENT_FILLS,
+            gradients: [{ stops, angle: 300 }],
+        };
+        expect(gradientForShape(angled, shape(), 0)?.angle).toBe(300);
+        // ...and the shape's own still beats it.
+        expect(gradientForShape(angled, shape({ gradientAngle: 45 }), 0)?.angle).toBe(45);
     });
 
     it('falls back to the style cycle', () => {
@@ -264,6 +285,53 @@ describe('fillForShape', () => {
         expect(resolve(SOLID_FILLS, {}, {})).toBe('#abcdef');
         // …and a hatch still applies under such a style, which is the behaviour both builders share.
         expect(resolve(PATTERN_FILLS, {}, {})).toBe(`url(#${PREFIX}-pat-0)`);
+    });
+});
+
+describe('normalizeGradientAngle', () => {
+    it('wraps into [0, 360) and rounds', () => {
+        expect(normalizeGradientAngle(-10)).toBe(350);
+        expect(normalizeGradientAngle(370)).toBe(10);
+        expect(normalizeGradientAngle(360)).toBe(0);
+        expect(normalizeGradientAngle(44.6)).toBe(45);
+    });
+
+    it('falls back to the default for a missing or non-finite angle', () => {
+        expect(normalizeGradientAngle(undefined)).toBe(DEFAULT_GRADIENT_ANGLE);
+        expect(normalizeGradientAngle(NaN)).toBe(DEFAULT_GRADIENT_ANGLE);
+        expect(normalizeGradientAngle(Infinity)).toBe(DEFAULT_GRADIENT_ANGLE);
+    });
+});
+
+describe('insertGradientStop', () => {
+    it('adds the midpoint of the neighbours after the given index', () => {
+        expect(insertGradientStop(['#000000', '#ffffff'], 0)).toEqual([
+            '#000000',
+            '#808080',
+            '#ffffff',
+        ]);
+    });
+
+    it('never passes the maximum stop count', () => {
+        const full = Array.from({ length: MAX_GRADIENT_STOPS }, () => '#000000');
+        expect(insertGradientStop(full, 0)).toHaveLength(MAX_GRADIENT_STOPS);
+    });
+
+    it('clamps an out-of-range index instead of throwing', () => {
+        expect(insertGradientStop(['#000000', '#ffffff'], 99)).toHaveLength(3);
+    });
+});
+
+describe('removeGradientStop', () => {
+    it('drops the stop at the index', () => {
+        expect(removeGradientStop(['#000000', '#808080', '#ffffff'], 1)).toEqual([
+            '#000000',
+            '#ffffff',
+        ]);
+    });
+
+    it('never goes below two stops', () => {
+        expect(removeGradientStop(['#000000', '#ffffff'], 0)).toEqual(['#000000', '#ffffff']);
     });
 });
 

@@ -88,6 +88,17 @@ export interface ColorPickerFills {
         setScale(scale: number): FillChipGroups | undefined;
     };
     /**
+    Gradient authoring beside the shared editor: the direction and the stop count both live on the
+    shape, so the app stores them and hands the chips back. Current values come from
+    `chips.gradientAngle` / `chips.canAddStop` / `chips.canRemoveStop`, never from a copy taken when
+    the picker was built.
+    */
+    readonly gradient?: {
+        setAngle(angle: number): FillChipGroups | undefined;
+        addStop(): FillChipGroups | undefined;
+        removeStop(): FillChipGroups | undefined;
+    };
+    /**
     Which gradient stop the colour editor is editing, told to the app so `onInput` writes the colour
     to that stop. Called whenever the picker's own active stop changes — including on every fill
     change, so the app's idea of "the stop being edited" cannot drift from the picker's.
@@ -705,11 +716,42 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     gradientStops.className = 'color-fill-chips';
     gradientStops.setAttribute('role', 'group');
     gradientStops.setAttribute('aria-label', 'Gradient stops');
+    // Stop actions and the direction row: the whole gradient is authored in this panel, so the toolbar
+    // keeps one swatch and the popover needs no companion control.
+    const stopActions = document.createElement('div');
+    stopActions.className = 'color-fill-chips';
+    stopActions.setAttribute('role', 'group');
+    stopActions.setAttribute('aria-label', 'Gradient stop actions');
+    const stopAdd = fillAction('＋ Add stop', 'Add a stop after the selected one', () => {
+        applyGradientAction(
+            (gradient) => gradient.addStop(),
+            () => activeStop + 1
+        );
+    });
+    const stopRemove = fillAction('－ Remove stop', 'Remove the selected stop', () => {
+        applyGradientAction(
+            (gradient) => gradient.removeStop(),
+            () => activeStop
+        );
+    });
+    stopActions.append(stopAdd, stopRemove);
+    const gradientAngleRow = createChannelRow(
+        { label: 'Angle', name: 'Gradient angle', min: 0, max: 360, step: 1, unit: '°' },
+        (value) => {
+            applyGradientAction(
+                (gradient) => gradient.setAngle(value),
+                () => activeStop
+            );
+        },
+        commit
+    );
+    // Not a colour either: a plain track with a neutral thumb, like the hatch density.
+    gradientAngleRow.slider.dataset.flat = '';
     const gradientPanel = document.createElement('div');
     gradientPanel.className = 'color-fill-panel';
     gradientPanel.setAttribute('role', 'tabpanel');
     gradientPanel.hidden = true;
-    gradientPanel.append(gradientChips, gradientStops);
+    gradientPanel.append(gradientChips, gradientStops, stopActions, gradientAngleRow.element);
 
     const defaultButton = document.createElement('button');
     defaultButton.type = 'button';
@@ -863,8 +905,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             model.alpha * 100,
             `linear-gradient(to right, rgb(${red} ${green} ${blue} / 0), rgb(${red} ${green} ${blue}))`
         );
-        // The hatch row is not a colour channel, so it follows the chips with a flat track and a
-        // neutral thumb: a fill change can reset the density while the popover is open.
+        // The hatch row and the angle row are not colour channels, so they follow the chips with a
+        // flat track and a neutral thumb: a fill change can reset either while the popover is open.
         if (view.fills !== undefined) {
             syncRow(
                 patternScaleRow,
@@ -872,6 +914,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
                 'none',
                 'var(--text-muted)'
             );
+            syncRow(gradientAngleRow, view.fills.chips.gradientAngle, 'none', 'var(--text-muted)');
         }
 
         // The two text forms always describe the same colour; neither is rewritten under the cursor
@@ -1197,6 +1240,45 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     /**
+    A quiet button for a fill panel — the same shape as the style-default reset, so a stop action reads
+    as part of the panel rather than as another control row.
+    */
+    function fillAction(label: string, title: string, onClick: () => void): HTMLButtonElement {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'color-fill-action';
+        button.textContent = label;
+        button.title = title;
+        button.setAttribute('aria-label', title);
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
+    /**
+    A gradient mutation: the app stores it and hands the chips back, the picker merges them in and
+    repaints from the fresh data. `nextStop` says where the editor should point afterwards, because
+    adding or removing a stop moves it — and the app is told, or `onInput` would write the wrong stop.
+    */
+    function applyGradientAction(
+        mutate: (gradient: NonNullable<ColorPickerFills['gradient']>) => FillChipGroups | undefined,
+        nextStop: () => number
+    ): void {
+        const { fills } = view;
+        if (fills?.gradient === undefined) {
+            return;
+        }
+        const chips = mutate(fills.gradient);
+        const current = view.fills ?? fills;
+        view.fills = { ...current, chips: chips ?? current.chips };
+        stopColours = view.fills.chips.gradientStops.map((chip) => chip.background);
+        const lastStop = Math.max(0, stopColours.length - 1);
+        activeStop = Math.min(Math.max(nextStop(), 0), lastStop);
+        renderStops();
+        selectStop(activeStop, true);
+        paint();
+    }
+
+    /**
     The Gradient tab's stop row: one chip per stop, in painting order, each showing its own colour.
     Clicking one points the shared editor at it, so the whole gradient is authored here.
     */
@@ -1205,6 +1287,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         stopButtons.length = 0;
         gradientStops.textContent = '';
         gradientStops.hidden = stops.length === 0;
+        // The bounds belong to the chips, not the picker: a stop is added or removed only where the
+        // app can actually store the result. `!== true` states the nullish case explicitly.
+        stopAdd.disabled = view.fills?.chips.canAddStop !== true;
+        stopRemove.disabled = view.fills?.chips.canRemoveStop !== true;
         for (const [index, stop] of stops.entries()) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -1296,8 +1382,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         fillTabs.hidden = fills === undefined;
         defaultButton.hidden = true;
         // The Scale row exists only where an app can store a density; a colour-only picker has no
-        // business showing a disabled control.
+        // business showing a disabled control. Same rule for the gradient's stop actions and angle.
         patternScaleRow.element.hidden = fills?.pattern === undefined;
+        stopActions.hidden = fills?.gradient === undefined;
+        gradientAngleRow.element.hidden = fills?.gradient === undefined;
         if (fills === undefined) {
             stopColours = [];
             activeStop = 0;
@@ -1422,9 +1510,12 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         if (hatch !== undefined) {
             return { mask: hatch.mask, maskSize: hatch.maskSize };
         }
-        // A gradient paints its live stops, so the swatch tracks every stop edit.
+        // A gradient paints its live stops, at the angle the chips carry, so the swatch tracks both
+        // a stop edit and a direction change.
         if (isGradientValue() && stopColours.length >= 2) {
-            return { background: `linear-gradient(135deg, ${stopColours.join(', ')})` };
+            return {
+                background: `linear-gradient(${String(fills.chips.gradientAngle)}deg, ${stopColours.join(', ')})`,
+            };
         }
         const gradient = fills.chips.gradients.find((chip) => chip.value === fills.value);
         return gradient === undefined ? {} : { background: gradient.background };

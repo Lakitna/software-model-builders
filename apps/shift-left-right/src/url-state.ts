@@ -48,6 +48,8 @@ interface WireCurve {
     // Hatch density multiplier (0.5–3); omitted at the style's own density.
     patternScale?: number;
     gradientColors?: string[];
+    // Gradient direction in CSS degrees; omitted at the default diagonal.
+    gradientAngle?: number;
     notes?: string;
     smooth?: boolean;
     opacity?: number;
@@ -97,6 +99,9 @@ function toWire(model: GraphModel): WireModel {
             if (curve.gradientColors !== undefined) {
                 entry.gradientColors = [...curve.gradientColors];
             }
+            if (curve.gradientAngle !== undefined) {
+                entry.gradientAngle = curve.gradientAngle;
+            }
             if (curve.notes !== '') {
                 entry.notes = curve.notes;
             }
@@ -133,6 +138,7 @@ function fromWire(wire: WireModel): unknown {
             ...(curve.gradientColors !== undefined && {
                 gradientColors: [...curve.gradientColors],
             }),
+            ...(curve.gradientAngle !== undefined && { gradientAngle: curve.gradientAngle }),
             notes: curve.notes ?? '',
             smooth: curve.smooth ?? true,
             opacity: curve.opacity ?? DEFAULT_OPACITY,

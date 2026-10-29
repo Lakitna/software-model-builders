@@ -23,7 +23,7 @@ export { hashNumbers } from './hash';
 export { appendFrame, appendSparkles } from './sheet-chrome';
 export type { FrameOptions, SheetBounds, SparkleOptions } from './sheet-chrome';
 
-export { fillDefsElement } from './fills';
+export { fillDefsElement, gradientVector } from './fills';
 export type { FillDefsOptions } from './fills';
 
 export { createHintPlaceholder, drawLabel } from './label';

@@ -7,7 +7,13 @@ red here instead of silently accepting a payload the model's own writers never p
 */
 import { describe, expect, it } from 'vitest';
 
-import { isHexColor, isHexColorList, isOptionalString, isRecord } from '../src/index';
+import {
+    isFiniteNumber,
+    isHexColor,
+    isHexColorList,
+    isOptionalString,
+    isRecord,
+} from '../src/index';
 
 describe('isRecord', () => {
     it('accepts plain objects', () => {
@@ -38,26 +44,53 @@ describe('isHexColor', () => {
 });
 
 describe('isHexColorList', () => {
-    it('accepts 2 to 6 stops', () => {
-        expect(isHexColorList(['#000000', '#ffffff'])).toBe(true);
+    const bounds = { min: 2, max: 8 };
+
+    it('accepts a list inside the bounds the caller passes in', () => {
+        expect(isHexColorList(['#000000', '#ffffff'], bounds)).toBe(true);
         expect(
-            isHexColorList(['#000000', '#111111', '#222222', '#333333', '#444444', '#555555'])
+            isHexColorList(
+                ['#000000', '#111111', '#222222', '#333333', '#444444', '#555555'],
+                bounds
+            )
         ).toBe(true);
+        // The bounds are the caller's rule, not the guard's: the same list fails a tighter range.
+        expect(
+            isHexColorList(
+                Array.from({ length: 7 }, () => '#000000'),
+                { min: 2, max: 6 }
+            )
+        ).toBe(false);
     });
 
-    it('rejects lists outside the gradient-stops bounds', () => {
-        expect(isHexColorList(['#000000'])).toBe(false);
-        expect(isHexColorList(Array.from({ length: 7 }, () => '#000000'))).toBe(false);
+    it('rejects lists outside the bounds', () => {
+        expect(isHexColorList(['#000000'], bounds)).toBe(false);
+        expect(
+            isHexColorList(
+                Array.from({ length: 9 }, () => '#000000'),
+                bounds
+            )
+        ).toBe(false);
     });
 
     it('rejects a list with one bad entry', () => {
-        expect(isHexColorList(['#000000', 'not-a-colour'])).toBe(false);
+        expect(isHexColorList(['#000000', 'not-a-colour'], bounds)).toBe(false);
     });
 
     it('rejects non-arrays', () => {
         for (const value of [null, undefined, '#000000', 0]) {
-            expect(isHexColorList(value)).toBe(false);
+            expect(isHexColorList(value, bounds)).toBe(false);
         }
+    });
+});
+
+describe('isFiniteNumber', () => {
+    it('accepts finite numbers and rejects everything else', () => {
+        expect(isFiniteNumber(0)).toBe(true);
+        expect(isFiniteNumber(-12.5)).toBe(true);
+        expect(isFiniteNumber(NaN)).toBe(false);
+        expect(isFiniteNumber(Infinity)).toBe(false);
+        expect(isFiniteNumber('5')).toBe(false);
     });
 });
 

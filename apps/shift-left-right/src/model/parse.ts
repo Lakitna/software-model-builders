@@ -6,9 +6,15 @@ field out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import { isHexColor, isHexColorList, isRecord } from '@repo/builder';
+import { isFiniteNumber, isHexColor, isHexColorList, isRecord } from '@repo/builder';
 import type { PatternName } from '@repo/styles';
-import { clampPatternScale, isPatternName } from '@repo/styles';
+import {
+    DEFAULT_GRADIENT_ANGLE,
+    GRADIENT_STOP_BOUNDS,
+    clampPatternScale,
+    isPatternName,
+    normalizeGradientAngle,
+} from '@repo/styles';
 
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
@@ -49,7 +55,8 @@ function parsePoint(input: unknown): CurvePoint | undefined {
 
 /**
 The optional fill overrides a curve may carry — the same vocabulary as a pyramid layer: a hatch
-name, a hex tint and 2–6 hex gradient stops. Undefined when any present value is malformed.
+name, a hex tint, a scale and 2–8 hex gradient stops plus their direction. Undefined when any present
+value is malformed.
 */
 interface WireFillFields {
     readonly colorCustom?: boolean;
@@ -57,20 +64,22 @@ interface WireFillFields {
     readonly patternColor?: string;
     readonly patternScale?: number;
     readonly gradientColors?: string[];
+    readonly gradientAngle?: number;
 }
 
 function readFillFields(object: Record<string, unknown>): WireFillFields | undefined {
-    const { colorCustom, fillPattern, patternColor, patternScale, gradientColors } = object;
+    const { colorCustom, fillPattern, patternColor, patternScale, gradientColors, gradientAngle } =
+        object;
     const isInvalid =
         (colorCustom !== undefined && typeof colorCustom !== 'boolean') ||
         (fillPattern !== undefined && !isPatternName(fillPattern)) ||
         (patternColor !== undefined && !isHexColor(patternColor)) ||
-        (patternScale !== undefined &&
-            (typeof patternScale !== 'number' || !Number.isFinite(patternScale))) ||
-        (gradientColors !== undefined && !isHexColorList(gradientColors));
+        (patternScale !== undefined && !isFiniteNumber(patternScale)) ||
+        (gradientColors !== undefined && !isHexColorList(gradientColors, GRADIENT_STOP_BOUNDS)) ||
+        (gradientAngle !== undefined && !isFiniteNumber(gradientAngle));
     return isInvalid
         ? undefined
-        : { colorCustom, fillPattern, patternColor, patternScale, gradientColors };
+        : { colorCustom, fillPattern, patternColor, patternScale, gradientColors, gradientAngle };
 }
 
 /**
@@ -80,6 +89,13 @@ style's own density. Kept out of `parseCurve` so that function stays inside its 
 function fillOverrides(fills: WireFillFields): Partial<Curve> {
     const patternScale =
         fills.patternScale === undefined ? undefined : clampPatternScale(fills.patternScale);
+    const gradientColors =
+        fills.gradientColors === undefined ? undefined : lowercaseAll(fills.gradientColors);
+    // The direction only means anything with stops, and the default diagonal is never stored.
+    const gradientAngle =
+        gradientColors === undefined || fills.gradientAngle === undefined
+            ? undefined
+            : normalizeGradientAngle(fills.gradientAngle);
     return {
         ...(fills.colorCustom === true && { colorCustom: true }),
         ...(fills.fillPattern !== undefined && { fillPattern: fills.fillPattern }),
@@ -88,9 +104,9 @@ function fillOverrides(fills: WireFillFields): Partial<Curve> {
         }),
         // One is the style's own density, so it is never stored.
         ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
-        ...(fills.gradientColors !== undefined && {
-            gradientColors: lowercaseAll(fills.gradientColors),
-        }),
+        ...(gradientColors !== undefined && { gradientColors }),
+        ...(gradientAngle !== undefined &&
+            gradientAngle !== DEFAULT_GRADIENT_ANGLE && { gradientAngle }),
     };
 }
 

@@ -2,7 +2,10 @@ import {
     MAX_OPACITY,
     MIN_OPACITY,
     clampPatternScale,
+    insertGradientStop,
+    normalizeGradientAngle,
     presetSwatchesFor,
+    removeGradientStop,
     shapeOpacity,
 } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
@@ -374,6 +377,10 @@ export function createEditor(
                 if (choice.kind !== 'pattern') {
                     delete layer.patternScale;
                 }
+                // An angle belongs to the ramp it describes: leaving Gradient drops it.
+                if (choice.kind !== 'customGradient' && choice.kind !== 'styleGradient') {
+                    delete layer.gradientAngle;
+                }
                 // Repaint the canvas alone: `renderCanvas` leaves the toolbar (and the open picker)
                 // intact and keeps the selection, unlike `host.onLive`, which re-renders the whole
                 // editor and drops it. History is written when the picker closes.
@@ -451,6 +458,31 @@ export function createEditor(
                         setScale: (scale) => {
                             layer.patternScale = clampPatternScale(scale);
                             // Canvas only: the toolbar, the popover and the selection survive.
+                            renderCanvas();
+                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
+                        },
+                    },
+                    gradient: {
+                        setAngle: (angle) => {
+                            layer.gradientAngle = normalizeGradientAngle(angle);
+                            renderCanvas();
+                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
+                        },
+                        addStop: () => {
+                            // `activeStop` is the picker's, told through `selectStop`: the new stop goes
+                            // right after the one being edited, coloured by its neighbours.
+                            layer.gradientColors = insertGradientStop(
+                                layer.gradientColors ?? [],
+                                activeStop
+                            );
+                            renderCanvas();
+                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
+                        },
+                        removeStop: () => {
+                            layer.gradientColors = removeGradientStop(
+                                layer.gradientColors ?? [],
+                                activeStop
+                            );
                             renderCanvas();
                             return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
                         },

@@ -54,9 +54,14 @@ export interface Curve {
     */
     patternScale?: number;
     /**
-    The curve's own gradient stops (2–6 colours). Beats the style's gradient cycle.
+    The curve's own gradient stops (2–8 colours). Beats the style's gradient cycle.
     */
     gradientColors?: string[];
+    /**
+    Direction of the curve's own gradient, in CSS degrees (0 = to top, 90 = to right). Absent means
+    the style's direction, which absent means the default diagonal.
+    */
+    gradientAngle?: number;
     /**
     Control points, kept sorted by ascending x. Between MIN_POINTS and MAX_POINTS entries.
     */

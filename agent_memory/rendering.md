@@ -50,6 +50,14 @@ Index and rules: `model-builders.md`.
   (draftsman = colored-pencil tin). `effectiveLayerPattern` / `effectiveLayerGradient` (both
   exported) resolve per-layer {name,color} / {stops}; fillDefs emits per-layer ids `pyr-pat-{i}` /
   `pyr-grad-{i}`.
+- GRADIENT DIRECTION (2026-10-30): a gradient carries an `angle` in CSS degrees (0 = to top, 90 = to
+  right). `gradientForShape` resolves shape → style gradient → `DEFAULT_GRADIENT_ANGLE` (135, the
+  diagonal every gradient had before angles existed), so a stored model without the field renders
+  exactly as it did. `fillDefsElement` turns the angle into an objectBoundingBox vector through the
+  pure `gradientVector` helper (`packages/svg/tests/gradient.test.ts`): `d = (sin θ, −cos θ)`,
+  `t = 0.5·(|sin θ| + |cos θ|)`, stretched to the corners; stops stay evenly spaced. A stored
+  `gradientAngle` is elided at 135 and dropped when the shape has no stops (2–8,
+  `GRADIENT_STOP_BOUNDS`).
 - TWO-PASS layer rendering: pass 1 `<path class="layer-fill" pointer-events=all>` (hit target +
   tooltip; unfilled 'none' layers stay clickable), pass 2
   `<path class="layer-stroke" pointer-events=none>` (all strokes above all fills; round join+cap

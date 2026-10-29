@@ -28,6 +28,34 @@ export interface FillDefsOptions {
 }
 
 /**
+The gradient vector for `angle` CSS degrees (`0` = to top, `90` = to right), in
+`objectBoundingBox` units. The vector is stretched to the corners —
+`t = 0.5 · (|sin θ| + |cos θ|)` — so a diagonal ramp covers the whole shape instead of stopping short
+of its corners. Pure maths on purpose: the direction is the one part of a gradient that can be
+unit-tested without a DOM.
+*/
+export function gradientVector(angle: number): {
+    readonly x1: number;
+    readonly y1: number;
+    readonly x2: number;
+    readonly y2: number;
+} {
+    const radians = (angle * Math.PI) / 180;
+    const dx = Math.sin(radians);
+    const dy = -Math.cos(radians);
+    const half = 0.5 * (Math.abs(dx) + Math.abs(dy));
+    // Four decimals keeps the markup diffable without a visible quantisation at any sane size.
+    // `+ 0` folds the `-0` that trigonometry produces into a plain `0`, so the markup never says `-0`.
+    const round = (value: number): number => Math.round(value * 10_000) / 10_000 + 0;
+    return {
+        x1: round(0.5 - dx * half),
+        y1: round(0.5 - dy * half),
+        x2: round(0.5 + dx * half),
+        y2: round(0.5 + dy * half),
+    };
+}
+
+/**
 Every pattern and gradient element the sheet needs, or `undefined` when it needs none (a solid-only
 style), so callers can skip appending an empty `<defs>`.
 */
@@ -57,12 +85,13 @@ export function fillDefsElement(options: FillDefsOptions): SVGDefsElement | unde
             continue;
         }
         isAny = true;
+        const vector = gradientVector(gradient.angle);
         const element = svgElement('linearGradient', {
             id: `${prefix}-grad-${String(index)}`,
-            x1: '0%',
-            y1: '0%',
-            x2: '100%',
-            y2: '100%',
+            x1: String(vector.x1),
+            y1: String(vector.y1),
+            x2: String(vector.x2),
+            y2: String(vector.y2),
         });
         for (const [stopIndex, color] of gradient.stops.entries()) {
             const percent = Math.round(

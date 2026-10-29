@@ -53,6 +53,12 @@ export interface GeneratorLayer {
      */
     gradientColors?: string[];
     /**
+     * Direction of this layer's own gradient, in CSS degrees (0 = to top, 90 = to right). Absent
+     * means the style's direction, which is absent the default diagonal. Only meaningful with
+     * `gradientColors`.
+     */
+    gradientAngle?: number;
+    /**
      * Tint picked for this layer's hatch pattern (draftsman et al.) — recolors the pattern
      * WITHOUT flattening it to a solid fill. Only meaningful while the layer renders a
      * pattern; ignored for solid fills.

@@ -254,6 +254,46 @@ test.describe('REQ-07 overrides', () => {
         );
     });
 
+    test('a gradient can be given more stops and a direction', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectLayer(page, 0);
+        // Start from a custom gradient, seeded from the stops the layer already shows.
+        await chooseFill(page, 'Gradient', 'Custom gradient');
+
+        const ramp = page.locator('#pyr-grad-0');
+        const stops = page.locator('#pyr-grad-0 stop');
+        await expect(stops).toHaveCount(3);
+        // The default direction is the historical diagonal.
+        await expect(ramp).toHaveAttribute('x1', '0');
+        await expect(ramp).toHaveAttribute('y2', '1');
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+
+        // A stop is inserted after the selected one, in the midpoint of its neighbours.
+        await popover.getByRole('button', { name: 'Add a stop after the selected one' }).click();
+        await expect(stops).toHaveCount(4);
+
+        // The direction is a normal channel row.
+        await popover.locator('input[aria-label="Gradient angle value"]').fill('90');
+        await expect(ramp).toHaveAttribute('x1', '0');
+        await expect(ramp).toHaveAttribute('y1', '0.5');
+        await expect(ramp).toHaveAttribute('y2', '0.5');
+        await expect(popover).toBeVisible();
+
+        await popover.getByRole('button', { name: 'Remove the selected stop' }).click();
+        await expect(stops).toHaveCount(3);
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+
+        // Stops and direction both travel in the URL.
+        const hash = await settledHash(page);
+        await gotoApp(page, { hash });
+        await expect(page.locator('#pyr-grad-0 stop')).toHaveCount(3);
+        await expect(page.locator('#pyr-grad-0')).toHaveAttribute('y2', '0.5');
+    });
+
     test("the gradient tab offers the style's own gradients", async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);

@@ -117,7 +117,14 @@ Index and rules: `model-builders.md`.
   (`#pyr-grad-<i> stop`, `#graph-grad-<i> stop`), because `host.onLive()` only syncs the URL and
   never repaints. `fills.select(value)` therefore **returns the chips**, so a pick that rewrites the
   stops re-seeds the row at once instead of showing the previous gradient, and `renderFills` hands
-  the app back the clamped `activeStop` on every sync.
+  the app back the clamped `activeStop` on every sync. **Stop count and direction live here too**
+  (2026-10-30): `＋ Add stop` inserts after the active stop in the midpoint of its neighbours and
+  `－ Remove stop` drops it, both disabled at the shared bounds (`GRADIENT_STOP_BOUNDS`, 2–8); the
+  Angle row (0–360°, plain track) sets the direction. They write through
+  `fills.gradient.setAngle/addStop/removeStop`, which hand the chips back like every other mutation;
+  the picker re-points `activeStop` (add → +1, remove → clamped) and tells the app through
+  `selectStop`, and its preview ramp uses `chips.gradientAngle` so the swatch rotates with the
+  slider.
 - NO FILL KIND IS EVER REFUSED (settled 2026-10-29): `Custom gradient` is offered in **every**
   style, including one that ships no gradients at all (classic is solid-only). The Gradient tab then
   seeds two _different_ stops — the shape's colour plus a shade of it (`gradientSeedStops`) —

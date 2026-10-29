@@ -6,8 +6,19 @@ width out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import { isHexColor, isHexColorList, isOptionalString, isRecord } from '@repo/builder';
-import { clampPatternScale } from '@repo/styles';
+import {
+    isFiniteNumber,
+    isHexColor,
+    isHexColorList,
+    isOptionalString,
+    isRecord,
+} from '@repo/builder';
+import {
+    DEFAULT_GRADIENT_ANGLE,
+    GRADIENT_STOP_BOUNDS,
+    clampPatternScale,
+    normalizeGradientAngle,
+} from '@repo/styles';
 
 import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
@@ -93,6 +104,7 @@ interface LayerFields {
     readonly patternColor?: string;
     readonly patternScale?: number;
     readonly gradientColors?: string[];
+    readonly gradientAngle?: number;
     readonly opacity?: number;
 }
 
@@ -111,7 +123,9 @@ function isWellFormedLayer(
         (layer.patternColor === undefined || isHexColor(layer.patternColor)) &&
         (layer.patternScale === undefined ||
             (typeof layer.patternScale === 'number' && Number.isFinite(layer.patternScale))) &&
-        (layer.gradientColors === undefined || isHexColorList(layer.gradientColors)) &&
+        (layer.gradientColors === undefined ||
+            isHexColorList(layer.gradientColors, GRADIENT_STOP_BOUNDS)) &&
+        (layer.gradientAngle === undefined || isFiniteNumber(layer.gradientAngle)) &&
         (layer.opacity === undefined ||
             (typeof layer.opacity === 'number' && Number.isFinite(layer.opacity)))
     );
@@ -124,6 +138,15 @@ function parseLayer(rawLayer: unknown): GeneratorLayer | undefined {
 function buildLayer(layer: LayerFields): GeneratorLayer {
     const patternScale =
         layer.patternScale === undefined ? undefined : clampPatternScale(layer.patternScale);
+    const gradientColors =
+        layer.gradientColors === undefined
+            ? undefined
+            : layer.gradientColors.map((colour) => colour.toLowerCase());
+    // The direction only means anything with stops, and the default diagonal is never stored.
+    const gradientAngle =
+        gradientColors === undefined || layer.gradientAngle === undefined
+            ? undefined
+            : normalizeGradientAngle(layer.gradientAngle);
     return {
         label: layer.label,
         notes: layer.notes,
@@ -136,9 +159,9 @@ function buildLayer(layer: LayerFields): GeneratorLayer {
         }),
         // One is the style's own density, so it is never stored.
         ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
-        ...(layer.gradientColors !== undefined && {
-            gradientColors: layer.gradientColors.map((c) => c.toLowerCase()),
-        }),
+        ...(gradientColors !== undefined && { gradientColors }),
+        ...(gradientAngle !== undefined &&
+            gradientAngle !== DEFAULT_GRADIENT_ANGLE && { gradientAngle }),
         ...(layer.opacity !== undefined && { opacity: clampOpacity(layer.opacity) }),
     };
 }

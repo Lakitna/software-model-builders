@@ -224,6 +224,28 @@ describe('REQ-01 model contract: parseModel is strict', () => {
         expect(parseModel(bad)).toBeUndefined();
     });
 
+    it('stores a gradient direction, eliding the default and dropping it without stops', () => {
+        const stored = (fields: Record<string, unknown>): unknown => {
+            const raw = makeRawModel();
+            Object.assign(firstRecord(raw, 'curves'), fields);
+            return parseModel(raw)?.curves[0].gradientAngle;
+        };
+
+        expect(stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 90 })).toBe(90);
+        expect(stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 400 })).toBe(40);
+        expect(
+            stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 135 })
+        ).toBeUndefined();
+        expect(stored({ gradientAngle: 90 })).toBeUndefined();
+
+        const bad = makeRawModel();
+        Object.assign(firstRecord(bad, 'curves'), {
+            gradientColors: ['#111111', '#222222'],
+            gradientAngle: '90',
+        });
+        expect(parseModel(bad)).toBeUndefined();
+    });
+
     it('clamps coordinates and re-sorts points by ascending x', () => {
         const raw = makeRawModel();
         firstRecord(raw, 'curves').points = [

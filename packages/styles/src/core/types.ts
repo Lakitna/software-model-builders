@@ -27,9 +27,13 @@ export type PatternName = 'none' | 'diag45' | 'diag-45' | 'cross' | 'dots' | 'ho
 
 export interface StyleGradient {
     /**
-    Evenly spaced color stops, drawn along the shape's diagonal (the barf angle).
+    Evenly spaced color stops, drawn along the gradient's direction.
     */
     stops: string[];
+    /**
+    Direction in CSS degrees (0 = to top, 90 = to right). Absent means the default diagonal.
+    */
+    angle?: number;
 }
 
 export interface PatternDefinition {

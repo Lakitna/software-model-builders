@@ -10,7 +10,13 @@
 
 import { normalizeHex, parseHex, toHex } from './color';
 import type { FillPattern, ShapeFill } from './fills';
-import { gradientForShape, patternForShape } from './fills';
+import {
+    MAX_GRADIENT_STOPS,
+    MIN_GRADIENT_STOPS,
+    gradientForShape,
+    normalizeGradientAngle,
+    patternForShape,
+} from './fills';
 import type { PatternName, StyleFills } from './types';
 
 /**
@@ -207,6 +213,16 @@ export interface FillChipGroups {
     */
     readonly gradientStops: readonly FillChip[];
     /**
+    The gradient's direction in CSS degrees (`0` = to top, `90` = to right), resolved — never
+    undefined, so the picker's Angle row and its preview share one number with the renderer.
+    */
+    readonly gradientAngle: number;
+    /**
+    Whether the Gradient tab may add or remove a stop. The bounds live here, not in the picker.
+    */
+    readonly canAddStop: boolean;
+    readonly canRemoveStop: boolean;
+    /**
     CSS `background` for the preview swatch: the fill as it will actually paint (hatch, gradient or
     solid), so the preview never lies about a shape that is not solid.
     */
@@ -310,8 +326,10 @@ function patternMaskSize(fills: StyleFills, scale = 1): string {
 const NO_PATTERN_BACKGROUND =
     'repeating-conic-gradient(rgb(127 127 127 / 22%) 0 25%, transparent 0 50%) 0 0 / 8px 8px';
 
-function gradientBackground(stops: readonly string[]): string {
-    return stops.length === 0 ? 'transparent' : `linear-gradient(135deg, ${stops.join(', ')})`;
+function gradientBackground(stops: readonly string[], angle: number): string {
+    return stops.length === 0
+        ? 'transparent'
+        : `linear-gradient(${String(angle)}deg, ${stops.join(', ')})`;
 }
 
 /**
@@ -393,19 +411,31 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
     const styleGradients = (context.fills.gradients ?? []).map((gradient, index) => ({
         value: `${GRADIENT_PREFIX}${String(index)}`,
         label: `Gradient ${String(index + 1)}`,
-        background: gradientBackground(gradient.stops),
+        background: gradientBackground(
+            gradient.stops,
+            normalizeGradientAngle(gradient.angle ?? context.shape.gradientAngle)
+        ),
     }));
     const customStops =
         context.shape.gradientColors ??
         context.fills.gradients?.[0]?.stops ??
         gradientSeedStops(context.color);
+    // One direction for the whole tab: the shape's own, else the style's first gradient, else the
+    // default diagonal. Everything below (chips, preview, the picker's Angle row) uses this number.
+    const gradientAngle = normalizeGradientAngle(
+        context.shape.gradientAngle ?? context.fills.gradients?.[0]?.angle
+    );
     /**
     `Custom gradient` leads: it is the one entry every style offers, and the stops it seeds are the
     first thing the Gradient tab shows.
     */
     const customLabel = options.find((option) => option.value === CUSTOM_GRADIENT)?.label ?? '';
     const gradients: FillChip[] = [
-        { value: CUSTOM_GRADIENT, label: customLabel, background: gradientBackground(customStops) },
+        {
+            value: CUSTOM_GRADIENT,
+            label: customLabel,
+            background: gradientBackground(customStops, gradientAngle),
+        },
         ...styleGradients,
     ];
     // Resolved exactly as the renderer resolves it, position included: a style-default shape in a
@@ -425,6 +455,9 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
         patternScale: scale,
         gradients,
         gradientStops: gradientStopChips(customStops),
+        gradientAngle,
+        canAddStop: customStops.length < MAX_GRADIENT_STOPS,
+        canRemoveStop: customStops.length > MIN_GRADIENT_STOPS,
         preview: previewBackground(context, shown),
         previewMask:
             shown === undefined || shown.name === 'none'
@@ -455,7 +488,9 @@ function previewBackground(context: FillChipContext, pattern: FillPattern | unde
         return context.color;
     }
     const gradient = gradientForShape(context.fills, context.shape, context.index);
-    return gradient === undefined ? context.color : gradientBackground(gradient.stops);
+    return gradient === undefined
+        ? context.color
+        : gradientBackground(gradient.stops, gradient.angle);
 }
 
 /**

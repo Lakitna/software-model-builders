@@ -111,12 +111,10 @@ button:hover:not(:disabled) {
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size: 8px 8px;
     cursor: pointer;
 }
@@ -283,12 +281,10 @@ button:hover:not(:disabled) {
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size: 16px 16px;
 }
 
@@ -321,6 +317,11 @@ button:hover:not(:disabled) {
     color: var(--text-muted);
 }
 
+/* A row the picker has nothing to say about (the hatch scale on a colour-only picker). */
+.color-channel[hidden] {
+    display: none;
+}
+
 .color-channel-label {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -336,12 +337,10 @@ button:hover:not(:disabled) {
     background-color: var(--background);
     background-image:
         var(--track, none),
-        conic-gradient(
-            rgb(127 127 127 / 18%) 0 25%,
+        conic-gradient(rgb(127 127 127 / 18%) 0 25%,
             transparent 0 50%,
             rgb(127 127 127 / 18%) 0 75%,
-            transparent 0
-        );
+            transparent 0);
     background-size:
         auto,
         8px 8px;
@@ -491,6 +490,28 @@ button:hover:not(:disabled) {
 .color-fill-default:hover {
     color: var(--text);
     background: var(--hover);
+}
+
+/* The Gradient tab's stop actions: the same quiet button as the reset, sitting beside the stop row. */
+.color-fill-action {
+    padding: 2px 7px;
+    font: inherit;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.color-fill-action:hover:enabled {
+    color: var(--text);
+    background: var(--hover);
+}
+
+.color-fill-action:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .color-tabs {
