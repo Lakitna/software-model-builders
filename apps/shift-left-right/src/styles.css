@@ -363,20 +363,10 @@ button.primary {
     opacity: 1;
 }
 
-/* Legend swatches are the curve color selectors. */
+/* Legend swatches are the curve color selectors; the picker's popover is anchored on them. */
 #graph-container rect.legend-swatch:hover {
     stroke: var(--accent);
     stroke-width: 2;
-}
-
-/* Transparent native color input dropped over a legend swatch by the editor. */
-#graph-container .inline-color {
-    z-index: 25;
-    padding: 0;
-    border: none;
-    background: none;
-    opacity: 0;
-    cursor: pointer;
 }
 
 /* Legend "+ Add curve" row — same affordance as the phase "+". */

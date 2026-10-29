@@ -71,9 +71,13 @@ those cases are listed under each requirement as `(expected red)` with the curre
 - Grabbing the curve body slides the whole curve horizontally, clamped to the plot.
 - Curves can be added and removed, and the graph always keeps at least one.
 - A curve's fill can be made smooth (spline) or straight (polyline).
-- A curve's fill opacity is adjustable and curves stay translucent so overlaps blend.
+- A curve's fill opacity is adjustable — through the colour picker's alpha row, which is the app's
+  only opacity control — and curves stay translucent so overlaps blend.
 - A curve can be sent backward / brought forward, and the selection follows the moved curve.
-- A curve's color can be changed.
+- A curve's colour can be changed, from the toolbar or from its legend swatch, with the app's own
+  picker: `rgb()`/`hsl()` text, numeric RGBA/HSLA entry, and the active style's colours as presets.
+  A custom-gradient curve shows one picker per stop and, because a stop cannot carry alpha, no
+  opacity control at all until it leaves `Custom gradient`.
 
 ### REQ-06 — Phase editing
 
@@ -97,7 +101,7 @@ those cases are listed under each requirement as `(expected red)` with the curre
 ### REQ-08 — Legend
 
 - The legend sits below the graph with one row per curve: colour swatch, name and wrapped notes.
-- A legend row's swatch opens a colour picker for that curve.
+- A legend row's swatch opens a colour picker for that curve, anchored on the swatch.
 - Legend rows can be dragged to change the curve paint order.
 - The legend is omitted from the graph when the export setting asks for no legend.
 
@@ -213,6 +217,8 @@ allowed to use synthetic events.
 | REQ-03 | `tests/unit/styles.test.ts`         | `keeps the seven public style ids in a stable order`, `isValidStyleId accepts exactly the registered ids`, `getStyle resolves a known id and falls back to Classic otherwise`                                                                                                                                                                                                                                                                                                                                  |
 | REQ-04 | `tests/e2e/toolbar-presets.spec.ts` | `applies each preset in one step`, `clears the selection when a preset is applied`, `undo and redo reflect availability`, `snap-to-phases constrains dragging`, `numeric axis adds gridlines`                                                                                                                                                                                                                                                                                                                  |
 | REQ-05 | `tests/e2e/curves.spec.ts`          | `selecting a curve reveals its handles`, `drags a point freely`, `snaps a point to the nearest phase with Shift`, `adds a point from the insert handle`, `deletes the selected point`, `slides the whole curve horizontally`, `adds and removes curves`, `toggles smooth and straight fills`, `changes fill opacity`, `reorders the paint order`, `picks a curve colour`                                                                                                                                       |
+| REQ-05 | `tests/e2e/fills.spec.ts`           | `offers the same fill menu the pyramid does`, `a hatch fills the curve band`, `the colour control tints the hatch instead of flattening it`, `a custom gradient unlocks one picker per stop`, `a hand-picked colour wins over a hatch and travels in the URL`                                                                                                                                                                                                                                                  |
+| REQ-05 | `tests/e2e/color-picker.spec.ts`    | `opens a themed popover`, `accepts rgb() and hsl() text`, `a preset swatch applies that colour`, `the alpha row is the only opacity control`, `Escape reverts the live preview`, `an outside click commits`, `a legend swatch opens the picker`, `a gradient stop picker says alpha is unavailable`, `closes when the selection is cleared`                                                                                                                                                                    |
 | REQ-05 | `tests/unit/model.test.ts`          | `didAddCurve appends while below the cap and refuses at it`, `didRemoveCurve rejects an out-of-range index`, `didReorderCurve moves a curve and refuses no-op or out-of-range moves`, `didMoveCurve delegates to didReorderCurve and reports a no-op at the edge`, `didInsertPoint interpolates y from the neighbouring points when no y is given`, `didSetPoint clamps, re-sorts and keeps the dragged identity`, `cannot remove the last curve`                                                              |
 | REQ-06 | `tests/e2e/phases.spec.ts`          | `adds a phase at the end of the axis`, `removes a phase from its hover badge`, `never removes the last phase`, `renames a phase in place`, `reorders phases by dragging a label onto another tick`, `draws a separator on each internal phase boundary only`                                                                                                                                                                                                                                                   |
 | REQ-06 | `tests/unit/model.test.ts`          | `phasePositions returns the centre of each equal band`, `nearestPhaseX snaps to the closest band centre`, `phaseBoundaries spans the whole axis, edges included`, `nearestBoundaryX snaps an event to the closest phase edge`                                                                                                                                                                                                                                                                                  |

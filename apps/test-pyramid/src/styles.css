@@ -297,18 +297,6 @@ button.danger {
     margin-left: 2px;
 }
 
-.toolbar input[type='color'].tool-color {
-    width: 36px;
-    height: 30px;
-    padding: 2px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    cursor: pointer;
-}
-
-/* Opacity slider — same shape as the graph's, so the two toolbars read alike. */
-
 .width-field {
     display: inline-flex;
     align-items: center;

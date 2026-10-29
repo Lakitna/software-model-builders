@@ -1,7 +1,12 @@
 /**
  * REQ-07 — per-layer fill overrides.
+ *
+ * Colours are picked with the app's own picker (`@repo/ui`), whose trigger carries the accessible
+ * name the flow needs: `Layer colour` for a solid layer, `Pattern colour` once it hatches, and one
+ * `Gradient …` trigger per stop of a custom gradient.
  */
 import { type Page, expect, test } from '@playwright/test';
+import { pickColor } from '@repo/e2e-support';
 
 import { chooseStyle, gotoApp, layerFills, selectLayer, toolbar } from './helpers';
 
@@ -10,22 +15,8 @@ function fillSelect(page: Page) {
     return toolbar(page).locator('select').nth(2);
 }
 
-/**
-Set a native colour input. `fill()` support for `input[type="color"]` differs between engines,
-so set the value and dispatch the same events the browser would.
-*/
-async function setColor(page: Page, value: string): Promise<void> {
-    await page
-        .locator('#editor-toolbar input[type="color"]')
-        .first()
-        .evaluate((element, color) => {
-            if (!(element instanceof HTMLInputElement)) {
-                throw new TypeError('the toolbar colour control is not an input');
-            }
-            element.value = color;
-            element.dispatchEvent(new Event('input', { bubbles: true }));
-            element.dispatchEvent(new Event('change', { bubbles: true }));
-        }, value);
+function colorTriggers(page: Page) {
+    return toolbar(page).locator('.color-trigger');
 }
 
 test.describe('REQ-07 overrides', () => {
@@ -34,8 +25,8 @@ test.describe('REQ-07 overrides', () => {
         await selectLayer(page, 0);
 
         await fillSelect(page).selectOption({ label: 'Custom color' });
-        await expect(page.locator('#editor-toolbar input[type="color"]')).toHaveCount(1);
-        await setColor(page, '#00ff00');
+        await expect(colorTriggers(page)).toHaveCount(1);
+        await pickColor(page, 'Layer colour', '#00ff00');
 
         await expect(layerFills(page).first()).toHaveAttribute('fill', '#00ff00');
 
@@ -52,7 +43,7 @@ test.describe('REQ-07 overrides', () => {
         await fillSelect(page).selectOption({ label: 'Diagonal hatch' });
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
 
-        await setColor(page, '#123456');
+        await pickColor(page, 'Pattern colour', '#123456');
 
         await expect(page.locator('#pyramid-container #pyr-pat-0 path')).toHaveAttribute(
             'stroke',
@@ -69,10 +60,10 @@ test.describe('REQ-07 overrides', () => {
         await fillSelect(page).selectOption({ label: 'Custom gradient' });
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
 
-        const stops = page.locator('#editor-toolbar input[type="color"]');
-        await expect(stops).toHaveCount(3);
+        // One picker per stop, and no solid-colour picker while the gradient is in play.
+        await expect(colorTriggers(page)).toHaveCount(3);
 
-        await setColor(page, '#010203');
+        await pickColor(page, 'Gradient start', '#010203');
         await expect(page.locator('#pyramid-container #pyr-grad-0 stop').first()).toHaveAttribute(
             'stop-color',
             '#010203'
@@ -85,7 +76,7 @@ test.describe('REQ-07 overrides', () => {
         const paletteFill = await layerFills(page).first().getAttribute('fill');
 
         await fillSelect(page).selectOption({ label: 'Custom color' });
-        await setColor(page, '#00ff00');
+        await pickColor(page, 'Layer colour', '#00ff00');
         await expect(layerFills(page).first()).toHaveAttribute('fill', '#00ff00');
 
         await fillSelect(page).selectOption({ label: 'Style default' });

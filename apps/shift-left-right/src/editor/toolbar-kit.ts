@@ -35,18 +35,6 @@ export interface ToolbarKitOptions {
     readonly syncs: (() => void)[];
 }
 
-interface RangeSpec {
-    readonly caption: string;
-    readonly title: string;
-    readonly min: number;
-    readonly max: number;
-    readonly step: string;
-    get(): number;
-    setLive(value: number): void;
-    commit(): void;
-    enabled(): boolean;
-}
-
 export interface ToolbarKit {
     segment(isVisible?: () => boolean): HTMLElement;
     group(parent: HTMLElement): HTMLElement;
@@ -57,7 +45,6 @@ export interface ToolbarKit {
         onClick: () => void,
         isEnabled?: () => boolean
     ): void;
-    range(parent: HTMLElement, spec: RangeSpec): void;
     check(
         parent: HTMLElement,
         caption: string,
@@ -106,30 +93,6 @@ export function createToolbarKit(options: ToolbarKitOptions): ToolbarKit {
         });
     };
 
-    const range = (parent: HTMLElement, spec: RangeSpec): void => {
-        const wrap = makeElement('label', 'tool-range');
-        const span = makeElement('span');
-        span.textContent = spec.caption;
-        const input = document.createElement('input');
-        input.type = 'range';
-        input.min = String(spec.min);
-        input.max = String(spec.max);
-        input.step = spec.step;
-        input.title = spec.title;
-        input.addEventListener('input', () => {
-            spec.setLive(Number(input.value));
-        });
-        input.addEventListener('change', () => {
-            spec.commit();
-        });
-        wrap.append(span, input);
-        parent.append(wrap);
-        syncs.push(() => {
-            input.value = String(spec.get());
-            input.disabled = !spec.enabled();
-        });
-    };
-
     /**
     A toolbar checkbox: `makeCheck` owns the label/input pair and the registered sync keeps the
     input's checked state in step with the model.
@@ -147,5 +110,5 @@ export function createToolbarKit(options: ToolbarKitOptions): ToolbarKit {
         });
     };
 
-    return { segment, group, button, range, check };
+    return { segment, group, button, check };
 }

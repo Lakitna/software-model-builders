@@ -17,9 +17,17 @@
  * commit (history + full re-render) or just sync the URL (live drag).
  */
 
-import { fillChoiceOf, fillOptionsFor, fillSelectionFor } from '@repo/styles';
+import {
+    fillChoiceOf,
+    fillOptionsFor,
+    fillSelectionFor,
+    paletteForSource,
+    type PresetSwatch,
+    presetSwatchesFor,
+    shapeOpacity,
+} from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
-import { makeElement } from '@repo/ui';
+import { createColorPicker, makeElement } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';
 import { createPainting } from './editor/painting';
@@ -48,6 +56,19 @@ import { PRESETS } from './presets';
 import type { GraphGeom } from './render';
 import { effectiveCurveGradient, effectiveCurvePattern } from './render';
 import { getActiveStyle } from './style-state';
+
+/**
+The active style's own colours — palette, hatch colours and gradient stops — for the picker's preset
+row. Same rule the renderer paints with (`@repo/styles`), so a preset is always a colour this style
+would have used. Module-level because it reads nothing from the editor's closure.
+*/
+function presetsForStyle(): PresetSwatch[] {
+    const style = getActiveStyle();
+    const isDark = isDarkMode();
+    const palette = paletteForSource(style.curves.colorSource, style.curves.palette, isDark);
+    const ink = isDark ? style.canvas.dark.ink : style.canvas.light.ink;
+    return presetSwatchesFor({ fills: style.fills, palette, ink });
+}
 
 export interface EditorHost {
     getModel(): GraphModel;
@@ -133,10 +154,10 @@ export function createEditor(
     The legend swatch colour picker. See `editor/swatch-picker.ts`.
     */
     const swatchPicker = createSwatchPicker({
-        canvas: canvasElement,
         svg: () => svg,
         geometry: () => geom,
         model: () => host.getModel(),
+        presets: () => presetsForStyle(),
         updateCurveColor: (index) => {
             liveUpdates.updateCurveColor(index);
         },
@@ -147,6 +168,12 @@ export function createEditor(
             host.onLive();
         },
     });
+
+    /**
+    Signature of the preset row last handed to the pickers, so a sync only rebuilds them when the
+    style or the theme actually changed the colours.
+    */
+    let presetsSignature = '';
 
     /**
     Inline text editing: one input at a time, over the clicked label. See `editor/editing.ts`.
@@ -434,57 +461,91 @@ export function createEditor(
             applyFillChoice(fillSelect.value);
         });
 
-        const colorInput = document.createElement('input');
-        colorInput.type = 'color';
-        colorInput.className = 'tool-color';
-        colorInput.addEventListener('input', () => {
-            const curve = selected();
-            if (curve === undefined) {
-                return;
-            }
-            const hatch = hatchOf(curve);
-            if (hatch === undefined) {
-                curve.color = colorInput.value;
-                // A hand-picked colour is data now: it beats style defaults AND overrides.
-                curve.colorCustom = true;
-                delete curve.fillPattern;
-                delete curve.gradientColors;
-            } else {
-                curve.patternColor = colorInput.value;
-            }
-            host.onLive();
-        });
-        colorInput.addEventListener('change', () => {
-            host.onCommit();
-        });
-
-        const stopInputs = Array.from({ length: MAX_STOP_INPUTS }, (_, stopIndex) => {
-            const input = document.createElement('input');
-            input.type = 'color';
-            input.className = 'tool-color';
-            input.dataset.stopIndex = String(stopIndex);
-            input.addEventListener('input', () => {
-                const stops = selected()?.gradientColors;
-                if (stops?.at(stopIndex) === undefined) {
+        const colorPicker = createColorPicker({
+            ariaLabel: 'Curve colour',
+            value: '#000000',
+            // The picker's alpha row is this app's only opacity control (PLAN2.md §0): the separate
+            // range slider is gone, so this reads the selected curve at open time.
+            alpha: {
+                min: MIN_OPACITY,
+                max: MAX_OPACITY,
+                read: () => {
+                    const curve = selected();
+                    return curve === undefined
+                        ? DEFAULT_OPACITY
+                        : shapeOpacity(curve, DEFAULT_OPACITY);
+                },
+            },
+            presets: presetsForStyle(),
+            onInput: (hex, alpha) => {
+                const curve = selected();
+                if (curve === undefined) {
                     return;
                 }
-                stops[stopIndex] = input.value;
+                if (alpha !== undefined) {
+                    curve.opacity = clampOpacity(alpha);
+                    if (selectedCurve !== undefined) {
+                        liveUpdates.updateCurveOpacity(selectedCurve);
+                    }
+                }
+                const hatch = hatchOf(curve);
+                if (hatch === undefined) {
+                    curve.color = hex;
+                    // A hand-picked colour is data now: it beats style defaults AND overrides.
+                    curve.colorCustom = true;
+                    delete curve.fillPattern;
+                    delete curve.gradientColors;
+                    if (selectedCurve !== undefined) {
+                        liveUpdates.updateCurveColor(selectedCurve);
+                    }
+                } else {
+                    curve.patternColor = hex;
+                }
                 host.onLive();
-            });
-            input.addEventListener('change', () => {
+            },
+            onChange: () => {
+                const curve = selected();
+                // Store opacity only when it differs from the default, so the URL stays minimal.
+                if (curve?.opacity === DEFAULT_OPACITY) {
+                    delete curve.opacity;
+                }
                 host.onCommit();
-            });
-            return input;
+            },
         });
 
-        gFill.append(fillSelect, colorInput, ...stopInputs);
+        const stopPickers = Array.from({ length: MAX_STOP_INPUTS }, (_, stopIndex) =>
+            createColorPicker({
+                ariaLabel: `Gradient colour ${String(stopIndex + 1)}`,
+                value: '#000000',
+                presets: presetsForStyle(),
+                onInput: (hex) => {
+                    const stops = selected()?.gradientColors;
+                    if (stops?.at(stopIndex) === undefined) {
+                        return;
+                    }
+                    stops[stopIndex] = hex;
+                    host.onLive();
+                },
+                onChange: () => {
+                    host.onCommit();
+                },
+            })
+        );
+
+        gFill.append(
+            fillSelect,
+            colorPicker.element,
+            ...stopPickers.map((picker) => picker.element)
+        );
 
         toolbarSyncs.push(() => {
             const curve = selected();
             if (curve === undefined) {
-                colorInput.hidden = true;
-                for (const input of stopInputs) {
-                    input.hidden = true;
+                colorPicker.close();
+                colorPicker.element.hidden = true;
+                for (const picker of stopPickers) {
+                    picker.close();
+                    picker.element.hidden = true;
                 }
                 return;
             }
@@ -512,18 +573,30 @@ export function createEditor(
                 curve.colorCustom !== true &&
                 curve.fillPattern === undefined;
 
-            colorInput.hidden = isCustomGradient;
-            colorInput.value = hatch === undefined ? curve.color : hatch.color;
-            colorInput.title = hatch === undefined ? 'Curve color' : 'Pattern color';
+            colorPicker.setValue(hatch === undefined ? curve.color : hatch.color);
+            colorPicker.element.hidden = isCustomGradient;
+            colorPicker.element.setAttribute(
+                'aria-label',
+                hatch === undefined ? 'Curve colour' : 'Pattern colour'
+            );
 
-            for (const [stopIndex, input] of stopInputs.entries()) {
-                const stop = isCustomGradient ? stops.at(stopIndex) : undefined;
-                input.hidden = stop === undefined;
-                if (stop === undefined) {
-                    continue;
+            // Presets depend on the style and the theme, so refresh them only when they change.
+            const presets = presetsForStyle();
+            const presetSignature = presets.map((swatch) => swatch.color).join(',');
+            if (presetSignature !== presetsSignature) {
+                presetsSignature = presetSignature;
+                colorPicker.setPresets(presets);
+                for (const picker of stopPickers) {
+                    picker.setPresets(presets);
                 }
-                input.value = stop;
-                input.title = `Gradient color ${String(stopIndex + 1)}`;
+            }
+
+            for (const [stopIndex, picker] of stopPickers.entries()) {
+                const stop = isCustomGradient ? stops.at(stopIndex) : undefined;
+                picker.element.hidden = stop === undefined;
+                if (stop !== undefined) {
+                    picker.setValue(stop);
+                }
             }
         });
 
@@ -542,27 +615,6 @@ export function createEditor(
                 host.onCommit();
             }
         );
-        toolbar.range(gStyle, {
-            caption: 'Opacity',
-            title: 'Selected curve opacity',
-            min: MIN_OPACITY,
-            max: MAX_OPACITY,
-            step: '0.05',
-            get: () => selected()?.opacity ?? DEFAULT_OPACITY,
-            setLive: (value) => {
-                const curve = selected();
-                if (curve === undefined || selectedCurve === undefined) {
-                    return;
-                }
-                curve.opacity = clampOpacity(value);
-                liveUpdates.updateCurveOpacity(selectedCurve);
-                host.onLive();
-            },
-            commit: () => {
-                host.onCommit();
-            },
-            enabled: () => selected() !== undefined,
-        });
 
         const gOrder = toolbar.group(segCurve);
         toolbar.button(

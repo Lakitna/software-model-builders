@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pickAlpha } from '@repo/e2e-support';
 
 import {
     clickRevealedBadge,
@@ -123,11 +124,14 @@ test.describe('REQ-05 curve editing', () => {
         await selectCurve(page);
         const before = await page.locator(curveGroup(0)).evaluate((node) => node.outerHTML);
 
-        await page.locator('#editor-toolbar input[type="range"]').fill('0.9');
+        await pickAlpha(page, 'Curve colour', 90);
 
         await expect
             .poll(async () => page.locator(curveGroup(0)).evaluate((node) => node.outerHTML))
             .not.toBe(before);
+
+        // The picker's alpha row replaced the range slider entirely.
+        await expect(page.locator('#editor-toolbar input[type="range"]')).toHaveCount(0);
     });
 
     test('reorders the paint order and keeps the selection on the moved curve', async ({
@@ -152,18 +156,19 @@ test.describe('REQ-05 curve editing', () => {
         const before = await swatch.getAttribute('fill');
 
         await mouseClick(page, '.legend-swatch[data-swatch-index="0"]');
-        const picker = page.locator('.inline-color');
-        await expect(picker).toBeVisible();
+        const popover = page.locator('.color-popover');
+        await expect(popover).toBeVisible();
 
-        await picker.evaluate((input: HTMLInputElement) => {
-            input.value = '#123456';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-        });
+        await popover.locator('.color-text').fill('#123456');
+        await popover.locator('.color-done').click();
 
         await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).not.toHaveAttribute(
             'fill',
             before ?? ''
+        );
+        await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).toHaveAttribute(
+            'fill',
+            '#123456'
         );
     });
 });

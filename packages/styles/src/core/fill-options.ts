@@ -9,6 +9,7 @@
  */
 
 import type { ShapeFill } from './fills';
+import { normalizeHex } from './color';
 import type { PatternName, StyleFills } from './types';
 
 /**
@@ -130,4 +131,80 @@ export function fillChoiceOf(value: string): FillChoice | undefined {
     }
     const name: unknown = value.slice(PATTERN_PREFIX.length);
     return isPatternName(name) ? { kind: 'pattern', name } : undefined;
+}
+
+/**
+One clickable preset in the colour picker: a colour the active style would itself have painted.
+*/
+export interface PresetSwatch {
+    readonly color: string;
+    readonly label: string;
+}
+
+/**
+How many presets the picker shows. Resolved by the owner at 24 (2026-10-29) — "may change later
+depending on how it looks" — so this is the one place to change it; nothing else assumes a count.
+*/
+export const PRESET_SWATCH_LIMIT = 24;
+
+export interface PresetSwatchContext {
+    readonly fills: StyleFills;
+    /**
+    The style's positional palette for the current theme, or `undefined` when it is not palette-driven.
+    */
+    readonly palette: readonly string[] | undefined;
+    /**
+    Ink for the current theme. Never mixed in with the palette — it is the fallback a hatch reaches
+    — but it *is* the last resort when a style offers no colour of its own, so the row is never empty.
+    */
+    readonly ink: string;
+}
+
+/**
+ * The colours the active style paints with, flattened into one pickable row.
+ *
+ * Palette first, then the hatch colours, then the gradient stops — the order in which a shape under
+ * this style would actually be painted, so "the style's colour" is always near the top. A picked
+ * preset is a *route into* `Custom color`: it locks in what the style was already doing, which is
+ * why the picker offers presets at all and why the fill menu itself is unchanged.
+ *
+ * De-duplicated case-insensitively, validated with `normalizeHex` (so a malformed style colour can
+ * never reach a model), and capped at `PRESET_SWATCH_LIMIT` so the row stays one wrap on a laptop. A
+ * style that offers no colour at all still yields the theme's ink, so the row is never empty.
+ */
+export function presetSwatchesFor(context: PresetSwatchContext): PresetSwatch[] {
+    const swatches: PresetSwatch[] = [];
+    const seen = new Set<string>();
+
+    const push = (color: string, label: string): void => {
+        const normalized = normalizeHex(color);
+        if (normalized === undefined || seen.has(normalized)) {
+            return;
+        }
+        seen.add(normalized);
+        swatches.push({ color: normalized, label });
+    };
+
+    const palette = context.palette ?? [];
+    const gradients = context.fills.gradients ?? [];
+
+    for (const [index, color] of palette.entries()) {
+        push(color, `Palette ${String(index + 1)}`);
+    }
+    for (const pattern of context.fills.patterns) {
+        // `none` draws nothing, so its colour (when a style supplies one) is not a paint.
+        if (pattern.color !== undefined && pattern.name !== 'none') {
+            push(pattern.color, PATTERN_LABELS[pattern.name]);
+        }
+    }
+    for (const gradient of gradients) {
+        for (const [index, stop] of gradient.stops.entries()) {
+            push(stop, `Gradient stop ${String(index + 1)}`);
+        }
+    }
+    if (swatches.length === 0) {
+        push(context.ink, 'Ink');
+    }
+
+    return swatches.slice(0, PRESET_SWATCH_LIMIT);
 }

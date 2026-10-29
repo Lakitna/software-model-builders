@@ -36,7 +36,7 @@ test.describe('REQ-08 legend', () => {
     test('opens a colour picker from a legend swatch', async ({ page }) => {
         await gotoApp(page);
         await mouseClick(page, '.legend-swatch[data-swatch-index="1"]');
-        await expect(page.locator('.inline-color')).toBeVisible();
+        await expect(page.locator('.color-popover')).toBeVisible();
     });
 
     test('reorders the curves by dragging a legend row handle', async ({ page }) => {

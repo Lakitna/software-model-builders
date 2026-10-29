@@ -8,10 +8,13 @@ Index and rules: `model-builders.md`.
   styles (hatched layer stays hatched in Cartoon); edited via the toolbar "How this layer is filled"
   select (Style default / Custom color / patterns / gradients; the layer's own override is always
   listed even when the current style lacks it). Color picker tints patterns when the layer hatches
-  (patternColor), else sets solid color + colorCustom (clearing overrides). The predefined "Gradient
-  1..N" cycle pickers and the `fillGradient` model field were REMOVED — style cycle is default-only;
-  users customize via 'Custom gradient' (seeds layer.gradientColors, 2–6 validated #rrggbb, one
-  picker per stop with live stop-color updates).
+  (patternColor), else sets solid color + colorCustom (clearing overrides). The same picker's alpha
+  row writes the shape's `opacity` (it replaced the separate opacity slider in 2026-10-29);
+  `presetSwatchesFor` (`@repo/styles`) supplies the picker's presets from this same fill data, so a
+  preset is always a colour the style would have painted. The predefined "Gradient 1..N" cycle
+  pickers and the `fillGradient` model field were REMOVED — style cycle is default-only; users
+  customize via 'Custom gradient' (seeds layer.gradientColors, 2–6 validated #rrggbb, one picker per
+  stop with live stop-color updates).
 - Patterns AND gradients are colored per layer: `StyleFills.patterns: PatternDef[] {name, color?}`
   (draftsman = colored-pencil tin). `effectiveLayerPattern` / `effectiveLayerGradient` (both
   exported) resolve per-layer {name,color} / {stops}; fillDefs emits per-layer ids `pyr-pat-{i}` /

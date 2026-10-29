@@ -97,18 +97,240 @@ button:hover:not(:disabled) {
     background: var(--hover);
 }
 
-.tool-range {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--text-muted);
-    user-select: none;
+/* --- Colour picker --------------------------------------------------------
+   The trigger sits in a toolbar; the popover is appended to <body> and positioned fixed by
+   `@repo/ui`'s `color-picker.ts`, so no rule here depends on the toolbar's layout. The transparency
+   checkerboard is the reviewed recipe from the export previews (a light grey tint over
+   `--background`, never a black tint, never `repeating-conic-gradient`). */
+
+.color-trigger {
+    position: relative;
+    width: 40px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--background);
+    background-image: conic-gradient(
+        rgb(127 127 127 / 18%) 0 25%,
+        transparent 0 50%,
+        rgb(127 127 127 / 18%) 0 75%,
+        transparent 0
+    );
+    background-size: 8px 8px;
+    cursor: pointer;
 }
 
-.tool-range input[type='range'] {
-    accent-color: var(--accent);
-    width: 96px;
+.color-trigger-swatch {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+}
+
+.color-popover {
+    position: fixed;
+    z-index: 40;
+    display: grid;
+    gap: 8px;
+    width: 260px;
+    padding: 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+}
+
+.color-popover[hidden],
+.color-presets[hidden],
+.color-fields[hidden],
+.color-recents[hidden] {
+    display: none;
+}
+
+.color-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.color-preset {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid rgb(0 0 0 / 20%);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.color-preset:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.color-recents {
+    display: grid;
+    gap: 4px;
+}
+
+.color-recent-label,
+.color-note {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.color-square {
+    position: relative;
+    height: 150px;
+    border-radius: 6px;
+    cursor: crosshair;
+    background-color: hsl(var(--picker-hue, 0deg) 100% 50%);
+    background-image:
+        linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+}
+
+.color-square-thumb {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 45%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.color-hue,
+.color-alpha-slider {
+    width: 100%;
+    height: 14px;
+    appearance: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.color-hue {
+    background: linear-gradient(
+        to right,
+        #f00 0%,
+        #ff0 17%,
+        #0f0 33%,
+        #0ff 50%,
+        #00f 67%,
+        #f0f 83%,
+        #f00 100%
+    );
+}
+
+.color-alpha-slider {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--background);
+    background-image:
+        linear-gradient(to right, transparent, var(--picker-color, var(--accent))),
+        conic-gradient(
+            rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0
+        );
+    background-size:
+        auto,
+        8px 8px;
+}
+
+.color-hue::-webkit-slider-thumb,
+.color-alpha-slider::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    appearance: none;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+}
+
+.color-hue::-moz-range-thumb,
+.color-alpha-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+}
+
+.color-alpha {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.color-tabs {
+    display: flex;
+    gap: 4px;
+}
+
+.color-tabs button {
+    flex: 1;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.color-tabs button.is-active {
+    font-weight: 700;
+    background: var(--hover);
+}
+
+.color-fields {
+    display: flex;
+    gap: 6px;
+}
+
+.color-field {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.color-syntax {
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.color-text {
+    padding: 6px 8px;
+    font-family: var(--font-mono, monospace);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.color-text.is-invalid {
+    border-color: var(--danger);
+}
+
+.color-done {
+    padding: 6px 10px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
     cursor: pointer;
 }
 

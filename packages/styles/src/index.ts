@@ -47,8 +47,29 @@ export {
     fillSelectionFor,
     isPatternName,
     PATTERN_LABELS,
+    PRESET_SWATCH_LIMIT,
+    presetSwatchesFor,
 } from './core/fill-options';
-export type { FillChoice, FillOption } from './core/fill-options';
+export type {
+    FillChoice,
+    FillOption,
+    PresetSwatch,
+    PresetSwatchContext,
+} from './core/fill-options';
+
+export {
+    formatHsl,
+    formatRgb,
+    hslToRgb,
+    hsvToRgb,
+    normalizeHex,
+    parseColorString,
+    parseHex,
+    rgbToHsl,
+    rgbToHsv,
+    toHex,
+} from './core/color';
+export type { Hsla, Hsva, Rgba } from './core/color';
 
 export { createStyleRegistry, DEFAULT_STYLE_ID } from './core/registry';
 export type { StyleRegistry } from './core/registry';

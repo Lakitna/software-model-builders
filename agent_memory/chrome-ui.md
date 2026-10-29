@@ -29,7 +29,29 @@ Index and rules: `model-builders.md`.
   opening mousedown is still dispatching. Two traps: the cancel path must remove its listeners
   BEFORE `input.remove()` (removing a focused element fires `blur`, which would commit the cancel),
   and `createElement(multiline ? 'textarea' : 'input')` types as a union, so `addEventListener`
-  needs an `(event: Event)` handler narrowed with `instanceof KeyboardEvent`.- Drag performance: the
-  SVG, ~17 ms). Width drags call `updateGeometryLive()` (paths, outline, handles, toolbar,
-  `updateDragBadge()`); layer drags dim the dragged layer once and move the line via
-  `updateDropIndicator()`. Only pointerup commits and rebuilds.
+  needs an `(event: Event)` handler narrowed with `instanceof KeyboardEvent`.- Colour picker (ONE
+  implementation, `@repo/ui`'s `createColorPicker`, styled in the chrome sheet): the native
+  `<input type="color">` is GONE from both apps — it has no alpha channel, cannot show `hsla()`,
+  cannot show our presets, and its popup is the one untestable, unthemed piece of UI. Contract: a
+  `.color-trigger` button (accessible name is the stable test hook: `Layer colour`,
+  `Pattern colour`, `Curve colour`, `Gradient start`, …), a popover appended to `<body>` (never to
+  the toolbar — the pyramid rebuilds its toolbar with `textContent = ''`), removed on close so only
+  one popover exists, `fixed`-positioned from the trigger or a supplied `anchor()` (the graph's
+  legend swatch). Live edits coalesce to one `onInput` per animation frame; `onChange` fires once
+  (Done, outside pointerdown, Escape = revert, Enter in the text field). `setValue` is ignored while
+  open so a background sync cannot fight a drag. Presets come from `presetSwatchesFor` (the style's
+  palette → hatch colours → gradient stops, cap `PRESET_SWATCH_LIMIT` = 24), plus a session-only
+  `Recently used` row (max 8, in memory, never localStorage).
+- The picker's alpha row IS the only opacity control (owner decision 2026-10-29): the range sliders
+  were deleted from both toolbars (and `range()`/`RangeSpec` from the graph's toolbar kit, plus the
+  `.tool-range` block from the chrome sheet). Alpha writes the shape's `opacity`; `alpha.read()`
+  re-seeds it on open. Stop pickers pass no `alpha`, so a custom-gradient shape has no opacity
+  control at all — a stated limitation in both REQUIREMENTS files, asserted by a test.
+- TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
+  (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
+  number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit
+  entry); the saturation/value square is pointer-only and everything it sets is reachable from a
+  slider or field.
+- Drag performance: the SVG, ~17 ms). Width drags call `updateGeometryLive()` (paths, outline,
+  handles, toolbar, `updateDragBadge()`); layer drags dim the dragged layer once and move the line
+  via `updateDropIndicator()`. Only pointerup commits and rebuilds.

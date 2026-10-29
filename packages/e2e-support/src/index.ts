@@ -12,7 +12,7 @@
  * Nothing under any app's `src/` may import this package: it is a devDependency of the suites only.
  */
 
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 export const STORAGE_KEYS = {
     theme: 'model-builders:theme',
@@ -20,6 +20,50 @@ export const STORAGE_KEYS = {
     pngExport: 'model-builders:png-export',
     svgExport: 'model-builders:svg-export',
 } as const;
+
+/**
+The colour picker's trigger inside the editor toolbar, by its accessible name — `Layer colour`,
+`Pattern colour`, `Gradient start`, `Curve colour`, ….
+
+The label is the stable contract (`@repo/ui`'s picker never changes it, only its `title`); both apps
+put their toolbar on `#editor-toolbar`.
+*/
+export function colorTrigger(page: Page, label: string): Locator {
+    return page.locator(`#editor-toolbar .color-trigger[aria-label="${label}"]`);
+}
+
+/**
+Open a picker and wait for its popover. Only one popover exists at a time — it is appended to
+`<body>` on open and removed on close — so this locator is unambiguous by construction.
+*/
+export async function openColorPicker(page: Page, label: string): Promise<Locator> {
+    await colorTrigger(page, label).click();
+    const popover = page.locator('.color-popover');
+    await expect(popover).toBeVisible();
+    return popover;
+}
+
+/**
+Type a colour into the open picker and commit. `value` is anything the picker accepts: `#rrggbb`,
+`rgb(...)` or `hsl(...)`.
+*/
+export async function pickColor(page: Page, label: string, value: string): Promise<void> {
+    const popover = await openColorPicker(page, label);
+    await popover.locator('.color-text').fill(value);
+    await popover.locator('.color-done').click();
+    await expect(popover).toBeHidden();
+}
+
+/**
+Set the alpha percentage in the open picker and commit. This is the only opacity control the apps
+have, so the helpers name it plainly.
+*/
+export async function pickAlpha(page: Page, label: string, percent: number): Promise<void> {
+    const popover = await openColorPicker(page, label);
+    await popover.locator('input[aria-label="Alpha percent"]').fill(String(percent));
+    await popover.locator('.color-done').click();
+    await expect(popover).toBeHidden();
+}
 
 /**
 Fonts + layout can take a while under parallel workers; every wait here is "wait for something to

@@ -1,5 +1,12 @@
-import { MAX_OPACITY, MIN_OPACITY, shapeOpacity } from '@repo/styles';
+import {
+    MAX_OPACITY,
+    MIN_OPACITY,
+    paletteForSource,
+    presetSwatchesFor,
+    shapeOpacity,
+} from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
+import { type ColorPicker, createColorPicker } from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
 import { createInlineEdit } from './editor/editing';
 import { createSelectionUi } from './editor/selection-ui';
@@ -25,7 +32,6 @@ import {
 } from './model';
 import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
-
 /**
 Narrow a `<select>` value to a shape name: the select is built from the same table.
 */
@@ -164,7 +170,22 @@ export function createEditor(
     });
 
     // --- Toolbar -------------------------------------------------------------
+
+    /**
+    The colour pickers mounted in the toolbar. `renderToolbar` destroys them before it rebuilds,
+    because each picker owns a popover parked in `document.body` (never in the toolbar itself).
+    */
+    let activePickers: ColorPicker[] = [];
+
+    function disposePickers(): void {
+        for (const picker of activePickers) {
+            picker.destroy();
+        }
+        activePickers = [];
+    }
+
     function renderToolbar(): void {
+        disposePickers();
         toolbarElement.textContent = '';
 
         const m = model();
@@ -320,8 +341,16 @@ export function createEditor(
 
             // For hatched layers the picker tints the pattern (keeping the hatch style);
             // for custom-gradient layers one picker per stop edits the gradient itself;
-            // for solid layers it sets the layer's own color as before.
-            const { ink } = isDarkMode() ? style.canvas.dark : style.canvas.light;
+            // for solid layers it sets the layer's own colour. The solid/tint picker is also this
+            // layer's only opacity control: its alpha row writes `layer.opacity` (PLAN2.md §3).
+            const isDark = isDarkMode();
+            const { ink } = isDark ? style.canvas.dark : style.canvas.light;
+            const palette = paletteForSource(
+                style.layers.colorSource,
+                style.layers.palette,
+                isDark
+            );
+            const presets = presetSwatchesFor({ fills: style.fills, palette, ink });
             const layerPattern = effectiveLayerPattern(style, layer, selected, ink);
             const isTintingPattern = layerPattern !== undefined && layerPattern.name !== 'none';
             const patternColor = layerPattern?.color ?? layer.color;
@@ -340,105 +369,93 @@ export function createEditor(
                 } else if (stops.length === 3) {
                     stopLabels = ['start', 'middle', 'end'];
                 } else {
-                    stopLabels = stops.map((_, index) => `color ${String(index + 1)}`);
+                    stopLabels = stops.map((_, index) => `colour ${String(index + 1)}`);
                 }
-                const bindStopInput = (stopInput: HTMLInputElement, stopIndex: number): void => {
-                    stopInput.addEventListener('input', () => {
-                        stops[stopIndex] = stopInput.value;
-                        // Surgical update of this layer's own gradient def (per-layer ids
-                        // make live editing possible without touching other layers).
-                        if (svg !== undefined) {
-                            const stopElement = svg.querySelectorAll(
+                for (const [stopIndex, stop] of stops.entries()) {
+                    // No alpha: a stop cannot carry one, and the toolbar says so on hover.
+                    const picker = createColorPicker({
+                        ariaLabel: `Gradient ${stopLabels[stopIndex]}`,
+                        value: stop,
+                        presets,
+                        onInput: (hex) => {
+                            stops[stopIndex] = hex;
+                            // Surgical update of this layer's own gradient def (per-layer ids
+                            // make live editing possible without touching other layers).
+                            const stopElement = context.svg?.querySelectorAll(
                                 `#pyr-grad-${String(selectedIndex)} stop`
                             )[stopIndex];
-                            stopElement.setAttribute('stop-color', stopInput.value);
-                        }
-                        host.onLive();
+                            stopElement?.setAttribute('stop-color', hex);
+                            host.onLive();
+                        },
+                        onChange: () => {
+                            host.onCommit();
+                        },
                     });
-                    stopInput.addEventListener('change', () => {
-                        host.onCommit();
-                    });
-                };
-                for (const [stopIndex, stop] of stops.entries()) {
-                    const stopInput = document.createElement('input');
-                    stopInput.type = 'color';
-                    stopInput.className = 'tool-color';
-                    stopInput.value = stop;
-                    stopInput.title = `Gradient ${stopLabels[stopIndex]}`;
-                    bindStopInput(stopInput, stopIndex);
-                    fillControls.push(stopInput);
+                    activePickers.push(picker);
+                    fillControls.push(picker.element);
                 }
             } else {
-                const colorInput = document.createElement('input');
-                colorInput.type = 'color';
-                colorInput.className = 'tool-color';
-                colorInput.value = isTintingPattern
-                    ? (layer.patternColor ?? patternColor)
-                    : layer.color;
-                colorInput.title = isTintingPattern ? 'Pattern color' : 'Layer color';
-                colorInput.addEventListener('input', () => {
-                    if (isTintingPattern) {
-                        layer.patternColor = colorInput.value;
-                        // Surgical update of this layer's own pattern def — per-layer ids make
-                        // live tinting possible without touching other layers.
+                const picker = createColorPicker({
+                    ariaLabel: isTintingPattern ? 'Pattern colour' : 'Layer colour',
+                    value: isTintingPattern ? (layer.patternColor ?? patternColor) : layer.color,
+                    alpha: {
+                        min: MIN_OPACITY,
+                        max: MAX_OPACITY,
+                        read: () => shapeOpacity(layer, DEFAULT_LAYER_OPACITY),
+                    },
+                    presets,
+                    onInput: (hex, alpha) => {
+                        if (alpha !== undefined) {
+                            layer.opacity = clampOpacity(alpha);
+                        }
+                        if (isTintingPattern) {
+                            layer.patternColor = hex;
+                            // Surgical update of this layer's own pattern def — per-layer ids make
+                            // live tinting possible without touching other layers.
+                            if (svg && selected !== undefined) {
+                                const line = svg.querySelector(`#pyr-pat-${String(selected)} path`);
+                                line?.setAttribute('stroke', hex);
+                                const dot = svg.querySelector(
+                                    `#pyr-pat-${String(selected)} circle`
+                                );
+                                dot?.setAttribute('fill', hex);
+                            }
+                            host.onLive();
+                            return;
+                        }
+                        layer.color = hex;
+                        // A hand-picked colour is data now: it beats style defaults AND overrides.
+                        layer.colorCustom = true;
+                        delete layer.fillPattern;
+                        delete layer.gradientColors;
+                        fillSelect.value = 'color';
+                        // Surgical fill update: rebuilding the toolbar would close the picker.
                         if (svg && selected !== undefined) {
-                            const line = svg.querySelector(`#pyr-pat-${String(selected)} path`);
-                            line?.setAttribute('stroke', colorInput.value);
-                            const dot = svg.querySelector(`#pyr-pat-${String(selected)} circle`);
-                            dot?.setAttribute('fill', colorInput.value);
+                            const poly = svg.querySelector(
+                                `path.layer-fill[data-layer-index="${CSS.escape(String(selected))}"]`
+                            );
+                            poly?.setAttribute('fill', hex);
                         }
                         host.onLive();
-                        return;
-                    }
-                    layer.color = colorInput.value;
-                    // A hand-picked color is data now: it beats style defaults AND overrides.
-                    layer.colorCustom = true;
-                    delete layer.fillPattern;
-                    delete layer.gradientColors;
-                    fillSelect.value = 'color';
-                    // Surgical fill update: rebuilding the toolbar would close the color picker.
-                    if (svg && selected !== undefined) {
-                        const poly = svg.querySelector(
-                            `path.layer-fill[data-layer-index="${CSS.escape(String(selected))}"]`
-                        );
-                        poly?.setAttribute('fill', colorInput.value);
-                    }
-                    host.onLive();
+                    },
+                    onChange: () => {
+                        // Store opacity only when it differs from the default, so the payload and
+                        // the URL stay as small as they were before the picker owned alpha.
+                        if (layer.opacity === DEFAULT_LAYER_OPACITY) {
+                            delete layer.opacity;
+                        }
+                        host.onCommit();
+                    },
                 });
-                colorInput.addEventListener('change', () => {
-                    host.onCommit();
-                });
-                fillControls.push(colorInput);
+                activePickers.push(picker);
+                fillControls.push(picker.element);
             }
 
             const widthField = createWidthField(m, { canvasEvents, host });
 
-            // Opacity: same control, same bounds and same default as the graph's curve opacity.
-            const opacityWrap = document.createElement('label');
-            opacityWrap.className = 'tool-range';
-            const opacityCaption = document.createElement('span');
-            opacityCaption.textContent = 'Opacity';
-            const opacityInput = document.createElement('input');
-            opacityInput.type = 'range';
-            opacityInput.min = String(MIN_OPACITY);
-            opacityInput.max = String(MAX_OPACITY);
-            opacityInput.step = '0.05';
-            opacityInput.value = String(shapeOpacity(layer, DEFAULT_LAYER_OPACITY));
-            opacityInput.title = 'Layer opacity';
-            opacityInput.setAttribute('aria-label', 'Layer opacity');
-            opacityInput.addEventListener('input', () => {
-                layer.opacity = clampOpacity(Number(opacityInput.value));
-                host.onLive();
-            });
-            opacityInput.addEventListener('change', () => {
-                host.onCommit();
-            });
-            opacityWrap.append(opacityCaption, opacityInput);
-
             toolbarElement.append(
                 fillSelect,
                 ...fillControls,
-                opacityWrap,
                 widthField(selected, 'Top'),
                 widthField(selected + 1, 'Bottom')
             );
