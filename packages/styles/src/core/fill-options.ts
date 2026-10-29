@@ -36,6 +36,8 @@ const FILL_VALUE = {
 } as const;
 
 const PATTERN_PREFIX = 'pat:';
+const GRADIENT_PREFIX = 'grad:';
+const CUSTOM_GRADIENT = `${GRADIENT_PREFIX}custom`;
 
 /**
 Narrow `unknown` to a hatch name. The labels are the register of what exists, so a name that is not
@@ -114,7 +116,8 @@ export type FillChoice =
     | { readonly kind: 'styleDefault' }
     | { readonly kind: 'customColor' }
     | { readonly kind: 'pattern'; readonly name: PatternName }
-    | { readonly kind: 'customGradient' };
+    | { readonly kind: 'customGradient' }
+    | { readonly kind: 'styleGradient'; readonly index: number };
 
 export function fillChoiceOf(value: string): FillChoice | undefined {
     if (value === FILL_VALUE.styleDefault) {
@@ -123,14 +126,234 @@ export function fillChoiceOf(value: string): FillChoice | undefined {
     if (value === FILL_VALUE.color) {
         return { kind: 'customColor' };
     }
-    if (value === FILL_VALUE.customGradient) {
+    if (value === CUSTOM_GRADIENT) {
         return { kind: 'customGradient' };
     }
-    if (!value.startsWith(PATTERN_PREFIX)) {
-        return undefined;
+    if (value.startsWith(PATTERN_PREFIX)) {
+        const name: unknown = value.slice(PATTERN_PREFIX.length);
+        return isPatternName(name) ? { kind: 'pattern', name } : undefined;
     }
-    const name: unknown = value.slice(PATTERN_PREFIX.length);
-    return isPatternName(name) ? { kind: 'pattern', name } : undefined;
+    if (value.startsWith(GRADIENT_PREFIX)) {
+        // `grad:<index>` picks one of the style's own gradients; anything else is not a fill.
+        const index = Number(value.slice(GRADIENT_PREFIX.length));
+        return Number.isSafeInteger(index) && index >= 0
+            ? { kind: 'styleGradient', index }
+            : undefined;
+    }
+    return undefined;
+}
+
+/**
+One swatch in the picker's fill tabs: the value the editor understands, a label, and a CSS
+`background` that previews it. Backgrounds are built here, not in the picker, so a hatch preview and
+the hatch itself cannot drift apart by accident.
+*/
+export interface FillChip {
+    readonly value: string;
+    readonly label: string;
+    readonly background: string;
+    /**
+    SVG mask for a hatch chip: the tile is drawn as a mask so the chip's ink can be `currentColor`.
+    */
+    readonly mask?: string;
+    readonly maskSize?: string;
+}
+
+export interface FillChipGroups {
+    /**
+    Clears every override — the shape follows the style again.
+    */
+    readonly styleDefault: FillChip;
+    /**
+    The custom-colour entry — how a hatched or gradient shape gets back to a solid fill.
+    */
+    readonly color: FillChip;
+    readonly patterns: readonly FillChip[];
+    /**
+    `Custom gradient` first, then one chip per gradient the style ships.
+    */
+    readonly gradients: readonly FillChip[];
+    /**
+    CSS `background` for the preview swatch: the fill as it will actually paint (hatch, gradient or
+    solid), so the preview never lies about a shape that is not solid.
+    */
+    readonly preview: string;
+    /**
+    When the shape is hatched, the preview paints `preview` through this mask instead of showing a
+    solid block.
+    */
+    readonly previewMask?: string;
+    readonly previewMaskSize?: string;
+}
+
+export interface FillChipContext {
+    readonly fills: StyleFills;
+    readonly shape: ShapeFill;
+    /**
+    The colour the shape paints now, used as the `Custom color` swatch.
+    */
+    readonly color: string;
+}
+
+/**
+The order the picker lists hatches in. `none` last: it is the "off" switch, not a look.
+*/
+const PATTERN_ORDER: readonly PatternName[] = [
+    'diag45',
+    'diag-45',
+    'cross',
+    'horizontal',
+    'dots',
+    'none',
+];
+
+/**
+ * A hatch as an *SVG mask*, built from the very path data the renderer uses (`@repo/svg`'s
+ * `patternElement`), so a 30px chip and a 400px shape tile identically and cannot drift apart.
+ *
+ * A mask rather than a background image because the pattern's ink must follow a CSS colour: the chip
+ * paints `currentColor` through the mask, which a `background-image` data URI cannot do.
+ */
+function patternMask(name: PatternName, fills: StyleFills): string {
+    const s = Math.max(2, fills.patternSpacing);
+    const w = Math.max(1, fills.patternStroke);
+    const halfNeg = String(-s / 2);
+    const halfPos = String(s / 2);
+    const oneAndHalf = String(s * 1.5);
+    const spacing = String(s);
+    // Same three paths as the renderer's defs: `diag45` climbs left-to-right (y grows downward).
+    const d45 = `M0 ${spacing}L${spacing} 0M${halfNeg} ${halfPos}L${halfPos} ${halfNeg}M${halfPos} ${oneAndHalf}L${oneAndHalf} ${halfPos}`;
+    const d135 = `M0 0L${spacing} ${spacing}M${halfNeg} ${halfPos}L${halfPos} ${oneAndHalf}M${halfPos} ${halfNeg}L${oneAndHalf} ${halfPos}`;
+    const dH = `M0 ${halfPos}L${spacing} ${halfPos}`;
+    const ink = `fill="none" stroke="#fff" stroke-width="${String(w)}"`;
+    let body: string;
+    switch (name) {
+        case 'none': {
+            return '';
+        }
+        case 'dots': {
+            body = `<circle cx="${String(s / 2)}" cy="${String(s / 2)}" r="${String(Math.max(1, w * 1.1))}" fill="#fff"/>`;
+            break;
+        }
+        case 'horizontal': {
+            body = `<path d="${dH}" ${ink}/>`;
+            break;
+        }
+        case 'cross': {
+            body = `<path d="${d45} ${d135}" ${ink}/>`;
+            break;
+        }
+        case 'diag45': {
+            body = `<path d="${d45}" ${ink}/>`;
+            break;
+        }
+        case 'diag-45': {
+            body = `<path d="${d135}" ${ink}/>`;
+            break;
+        }
+        default: {
+            body = '';
+            break;
+        }
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${spacing}" height="${spacing}">${body}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/**
+The mask's tile size in CSS pixels — the mask repeats at the defs' spacing, exactly like the shape.
+*/
+function patternMaskSize(fills: StyleFills): string {
+    const s = Math.max(2, fills.patternSpacing);
+    return `${String(s)}px ${String(s)}px`;
+}
+
+/**
+"No fill" has to be visible: a checkerboard reads as "nothing" without a colour.
+*/
+const NO_PATTERN_BACKGROUND =
+    'repeating-conic-gradient(rgb(127 127 127 / 22%) 0 25%, transparent 0 50%) 0 0 / 8px 8px';
+
+function gradientBackground(stops: readonly string[]): string {
+    return stops.length === 0 ? 'transparent' : `linear-gradient(135deg, ${stops.join(', ')})`;
+}
+
+/**
+ * The fill tabs' contents: every way this shape can be filled under this style, grouped by kind.
+ *
+ * Pattern chips come from `fillOptionsFor`, so a shape that carries a hatch the current style does not
+ * ship still shows it (and can be reset). Gradient chips are `Custom gradient` plus the style's own
+ * gradients, which is the one thing the old `<select>` could not offer.
+ */
+export function fillChipsFor(context: FillChipContext): FillChipGroups {
+    const options = fillOptionsFor(context.fills, context.shape);
+    // Every hatch, in every style: the tab is a palette of looks, not a list of what this style
+    // happens to ship. `currentColor` lets each chip follow the tint the user has chosen.
+    const patterns = PATTERN_ORDER.map((name) => ({
+        value: `${PATTERN_PREFIX}${name}`,
+        label: PATTERN_LABELS[name],
+        background: name === 'none' ? NO_PATTERN_BACKGROUND : 'currentColor',
+        mask: patternMask(name, context.fills) || undefined,
+        maskSize: patternMaskSize(context.fills),
+    }));
+
+    const styleGradients = (context.fills.gradients ?? []).map((gradient, index) => ({
+        value: `${GRADIENT_PREFIX}${String(index)}`,
+        label: `Gradient ${String(index + 1)}`,
+        background: gradientBackground(gradient.stops),
+    }));
+    const customStops = context.shape.gradientColors ??
+        context.fills.gradients?.[0]?.stops ?? [context.color, context.color];
+    const customOption = options.find((option) => option.value === CUSTOM_GRADIENT);
+    const gradients: FillChip[] =
+        customOption === undefined
+            ? styleGradients
+            : [
+                  {
+                      value: CUSTOM_GRADIENT,
+                      label: customOption.label,
+                      background: gradientBackground(customStops),
+                  },
+                  ...styleGradients,
+              ];
+
+    return {
+        styleDefault: {
+            value: FILL_VALUE.styleDefault,
+            label: 'Style default',
+            background: 'transparent',
+        },
+        color: { value: FILL_VALUE.color, label: 'Custom color', background: context.color },
+        patterns,
+        gradients,
+        preview: previewBackground(context),
+        previewMask:
+            context.shape.fillPattern === undefined
+                ? undefined
+                : patternMask(context.shape.fillPattern, context.fills) || undefined,
+        previewMaskSize: patternMaskSize(context.fills),
+    };
+}
+
+/**
+What the shape paints, as one CSS background — the preview swatch's content. A hatch is supplied
+separately as `previewMask`, so this is the ink it is painted in.
+*/
+function previewBackground(context: FillChipContext): string {
+    const { shape } = context;
+    if (shape.fillPattern !== undefined) {
+        const styleColor = context.fills.patterns.find(
+            (pattern) => pattern.name === shape.fillPattern
+        )?.color;
+        return shape.patternColor ?? styleColor ?? context.color;
+    }
+    if (shape.colorCustom === true) {
+        return context.color;
+    }
+
+    return shape.gradientColors === undefined
+        ? context.color
+        : gradientBackground(shape.gradientColors);
 }
 
 /**

@@ -9,7 +9,6 @@ export {
     clampOpacity,
     clampWidth,
     DEFAULT_LAYER_OPACITY,
-    isPatternName,
     MAX_LAYERS,
     MAX_WIDTH,
     MIN_LAYERS,

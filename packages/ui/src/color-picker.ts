@@ -21,6 +21,8 @@
  */
 
 import {
+    type FillChip,
+    type FillChipGroups,
     type Hsla,
     type PresetSwatch,
     type Rgba,
@@ -58,6 +60,19 @@ export interface ColorPickerAnchor {
     readonly bottom: number;
 }
 
+/**
+What the shape is filled with, as data the picker only renders. The app owns the vocabulary and the
+mutation; the picker owns the tabs and the chips.
+*/
+export interface ColorPickerFills {
+    /**
+    The fill the shape shows now (`fillSelectionFor`) — decides the active chip and first tab.
+    */
+    readonly value: string;
+    readonly chips: FillChipGroups;
+    select(value: string): void;
+}
+
 export interface ColorPickerOptions {
     /**
     Accessible name of the trigger, e.g. `Layer colour`.
@@ -69,6 +84,11 @@ export interface ColorPickerOptions {
     readonly value: string;
     readonly alpha?: ColorPickerAlpha;
     readonly presets: readonly PresetSwatch[];
+    /**
+    When supplied, the popover leads with `Colour` / `Pattern` / `Gradient` tabs. Without it the
+    picker is colour-only.
+    */
+    readonly fills?: ColorPickerFills;
     /**
     Anchor the popover somewhere other than the trigger (the legend swatch). Read on every open.
     */
@@ -98,6 +118,11 @@ export interface ColorPicker {
     readonly element: HTMLButtonElement;
     setValue(hex: string, alpha?: number): void;
     setPresets(presets: readonly PresetSwatch[]): void;
+    /**
+    Refresh the fill tabs (the style or the selection changed behind an open popover), or clear them
+    with `undefined` when nothing is selected.
+    */
+    setFills(fills: ColorPickerFills | undefined): void;
     /**
     Open it without a click on the trigger — the graph's legend swatch opens the picker itself.
     */
@@ -134,6 +159,28 @@ const DEFAULT_MODEL_TAB: ColorModelTab = 'hsv';
 Chrome preference, not model data: it never touches the URL. One key for every picker on the page.
 */
 const MODEL_STORAGE_KEY = 'model-builders:color-model';
+
+/**
+Kinds of fill the picker can offer. `colour` is the custom-colour tab; the other two come from the
+style, so they only exist when the app supplies fill data.
+*/
+const FILL_TABS = ['color', 'pattern', 'gradient'] as const;
+type FillTab = (typeof FILL_TABS)[number];
+const FILL_TAB_LABELS: Record<FillTab, string> = {
+    color: 'Colour',
+    pattern: 'Pattern',
+    gradient: 'Gradient',
+};
+
+/**
+What the shared editor below the tabs is editing — the heading that makes it obvious that the
+channels tint a hatch rather than the shape behind it.
+*/
+const FILL_TAB_HEADINGS: Record<FillTab, string> = {
+    color: 'Colour',
+    pattern: 'Pattern colour',
+    gradient: 'Gradient colour',
+};
 
 function readStoredTab(): ColorModelTab {
     try {
@@ -358,7 +405,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     Held in one mutable holder rather than a `let`, because `options` is readonly and
     `setPresets` has to swap the list in place.
     */
-    const view: { presets: readonly PresetSwatch[] } = { presets: options.presets };
+    const view: { presets: readonly PresetSwatch[]; fills: ColorPickerFills | undefined } = {
+        presets: options.presets,
+        fills: options.fills,
+    };
 
     // --- Trigger -------------------------------------------------------------
     const trigger = document.createElement('button');
@@ -417,9 +467,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     dragHandle.setAttribute('aria-label', 'Move the colour picker');
     dragHandle.title = 'Drag to move';
     dragHandle.append(grip);
+    const headSpacer = document.createElement('span');
+    headSpacer.className = 'color-popover-spacer';
     const head = document.createElement('div');
     head.className = 'color-popover-head';
-    head.append(dragHandle);
+    head.append(headSpacer, dragHandle);
 
     // Preview: the colour at its real alpha over a checkerboard, then the same colour written both
     // ways — side by side, both editable, either one driving everything else.
@@ -522,8 +574,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     for (const tab of MODEL_TABS) {
         const button = document.createElement('button');
         button.type = 'button';
+        button.setAttribute('role', 'tab');
         button.textContent = tab.toUpperCase();
-        button.setAttribute('aria-pressed', String(tab === activeTab));
+        button.setAttribute('aria-selected', String(tab === activeTab));
         button.addEventListener('click', () => {
             applyTab(tab);
             storeTab(tab);
@@ -534,15 +587,18 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
 
     const rgbPanel = document.createElement('div');
     rgbPanel.className = 'color-panel';
+    rgbPanel.setAttribute('role', 'tabpanel');
     rgbPanel.append(redRow.element, greenRow.element, blueRow.element);
     // HSL leads with hue; HSV is the square plus the same hue row (moved in, never duplicated);
     // RGB has no hue at all. Alpha is shared and sits in the same group, so every row spaces alike.
     const hslPanel = document.createElement('div');
     hslPanel.className = 'color-panel';
+    hslPanel.setAttribute('role', 'tabpanel');
     hslPanel.hidden = true;
     hslPanel.append(hueRow.element, saturationRow.element, lightnessRow.element);
     const hsvPanel = document.createElement('div');
     hsvPanel.className = 'color-panel';
+    hsvPanel.setAttribute('role', 'tabpanel');
     hsvPanel.hidden = true;
     hsvPanel.append(square, hueRow.element);
 
@@ -550,7 +606,78 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     channels.className = 'color-channels';
     channels.append(hslPanel, rgbPanel, hsvPanel, alphaRow.element, alphaNote);
 
-    popover.append(head, preview, presetsRow, recentsWrap, tabs, channels);
+    const colorChips = document.createElement('div');
+    colorChips.className = 'color-fill-chips';
+    colorChips.setAttribute('role', 'group');
+    colorChips.setAttribute('aria-label', 'Solid fill');
+    const colorPanel = document.createElement('div');
+    colorPanel.className = 'color-fill-panel';
+    colorPanel.setAttribute('role', 'tabpanel');
+    colorPanel.append(colorChips);
+
+    // The colour editor is shared by every fill tab: it is what tints a hatch or writes a gradient
+    // stop, so it must not disappear when the fill kind changes.
+    const editorHeading = document.createElement('span');
+    editorHeading.className = 'color-editor-heading';
+    const editor = document.createElement('div');
+    editor.className = 'color-editor';
+    editor.append(editorHeading, presetsRow, recentsWrap, tabs, channels);
+
+    // Fill-kind tabs. They exist only when the app supplies fill data, so a colour-only picker has no
+    // dead controls; the alpha row travels into whichever panel is showing.
+    const fillTabs = document.createElement('div');
+    fillTabs.className = 'color-tabs color-fill-tabs';
+    fillTabs.setAttribute('role', 'tablist');
+    fillTabs.hidden = true;
+    const fillTabButtons = new Map<FillTab, HTMLButtonElement>();
+    for (const fillTab of FILL_TABS) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-selected', 'false');
+        button.textContent = FILL_TAB_LABELS[fillTab];
+        button.addEventListener('click', () => {
+            applyFillTab(fillTab);
+        });
+        fillTabButtons.set(fillTab, button);
+        fillTabs.append(button);
+    }
+
+    const patternChips = document.createElement('div');
+    patternChips.className = 'color-fill-chips';
+    patternChips.setAttribute('role', 'group');
+    patternChips.setAttribute('aria-label', 'Patterns');
+    const patternPanel = document.createElement('div');
+    patternPanel.className = 'color-fill-panel';
+    patternPanel.setAttribute('role', 'tabpanel');
+    patternPanel.hidden = true;
+    patternPanel.append(patternChips);
+
+    const gradientChips = document.createElement('div');
+    gradientChips.className = 'color-fill-chips';
+    gradientChips.setAttribute('role', 'group');
+    gradientChips.setAttribute('aria-label', 'Gradients');
+    const gradientPanel = document.createElement('div');
+    gradientPanel.className = 'color-fill-panel';
+    gradientPanel.setAttribute('role', 'tabpanel');
+    gradientPanel.hidden = true;
+    gradientPanel.append(gradientChips);
+
+    const defaultButton = document.createElement('button');
+    defaultButton.type = 'button';
+    defaultButton.className = 'color-fill-default';
+    defaultButton.textContent = 'Use style default';
+    defaultButton.hidden = true;
+    // Sits in the header row, left of the handle, so the whole strip is one control line.
+    head.prepend(defaultButton);
+    defaultButton.addEventListener('click', () => {
+        const { fills } = view;
+        if (fills !== undefined) {
+            chooseFill(fills.chips.styleDefault.value);
+        }
+    });
+
+    popover.append(head, preview, fillTabs, colorPanel, patternPanel, gradientPanel, editor);
 
     // --- Model ↔ DOM --------------------------------------------------------
     function currentRgba(): Rgba {
@@ -632,6 +759,20 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             '--preview-color',
             `rgb(${red} ${green} ${blue} / ${String(Math.round(model.alpha * 100) / 100)})`
         );
+        // The image layer carries gradients; a plain colour is ignored there and the colour shows.
+        // A hatch adds a mask, so the swatch is the same tile the shape paints.
+        previewSwatch.style.setProperty('--preview-fill', view.fills?.chips.preview ?? 'none');
+        previewSwatch.style.setProperty('--preview-mask', view.fills?.chips.previewMask ?? 'none');
+        previewSwatch.style.setProperty(
+            '--preview-mask-size',
+            view.fills?.chips.previewMaskSize ?? 'auto'
+        );
+        // Hatch chips are drawn in `currentColor`, so they follow a live tint change.
+        for (const chip of popover.querySelectorAll<HTMLElement>(
+            '.color-fill-chip[data-pattern]'
+        )) {
+            chip.style.color = hex;
+        }
 
         square.style.setProperty('--picker-hue', hue);
         squareThumb.style.left = `${String(model.saturation * 100)}%`;
@@ -860,7 +1001,107 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         recentsWrap.hidden = recentColours.length === 0;
     }
 
-    // --- Open / close -------------------------------------------------------
+    // --- Fill kinds ---------------------------------------------------------
+    function firstFillTab(value: string): FillTab {
+        if (value.startsWith('pat:')) {
+            return 'pattern';
+        }
+        return value.startsWith('grad:') ? 'gradient' : 'color';
+    }
+
+    /**
+     * Show one fill kind. The alpha row moves into the visible panel rather than being duplicated, so
+     * every channel row keeps the rows' 2px spacing and there is only ever one opacity control.
+     */
+    function applyFillTab(tab: FillTab): void {
+        for (const [id, button] of fillTabButtons) {
+            const isActive = id === tab;
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-selected', String(isActive));
+        }
+        colorPanel.hidden = tab !== 'color';
+        patternPanel.hidden = tab !== 'pattern';
+        gradientPanel.hidden = tab !== 'gradient';
+        editorHeading.textContent = FILL_TAB_HEADINGS[tab];
+        editorHeading.hidden = view.fills === undefined;
+        // Alpha keeps its place on every tab: one opacity control, always in the same spot.
+        channels.append(alphaRow.element, alphaNote);
+    }
+
+    /**
+     * A tab click is a promise: moving to Pattern always leaves a hatch applied, Colour a solid fill,
+     * Gradient a gradient. Otherwise the tab would show no active chip and the canvas would not match.
+     */
+    function renderChips(
+        container: HTMLElement,
+        chips: readonly FillChip[],
+        emptyNote: string
+    ): void {
+        container.textContent = '';
+        if (chips.length === 0) {
+            const note = document.createElement('span');
+            note.className = 'color-note';
+            note.textContent = emptyNote;
+            container.append(note);
+            return;
+        }
+        const active = view.fills?.value;
+        for (const chip of chips) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'color-fill-chip';
+            button.style.background = chip.background;
+            button.title = chip.label;
+            button.setAttribute('aria-label', chip.label);
+            button.classList.toggle('is-active', chip.value === active);
+            if (chip.mask !== undefined) {
+                // Hatch: the tile is a mask, the ink is `currentColor` (kept in step by `paint()`).
+                button.dataset.pattern = '';
+                button.style.setProperty('--pattern-mask', chip.mask);
+                button.style.setProperty('--pattern-size', chip.maskSize ?? 'auto');
+                button.style.color = currentHex();
+            }
+            button.addEventListener('click', () => {
+                chooseFill(chip.value);
+            });
+            container.append(button);
+        }
+    }
+
+    function renderFills(): void {
+        const { fills } = view;
+        fillTabs.hidden = fills === undefined;
+        defaultButton.hidden = true;
+        if (fills === undefined) {
+            applyFillTab('color');
+            patternPanel.hidden = true;
+            gradientPanel.hidden = true;
+            return;
+        }
+        // The Colour tab's one chip is how a hatched or gradient shape gets back to a solid fill.
+        renderChips(colorChips, [fills.chips.color], '');
+        renderChips(patternChips, fills.chips.patterns, 'This style offers no patterns.');
+        renderChips(gradientChips, fills.chips.gradients, 'This style offers no gradients.');
+        defaultButton.hidden = fills.value === fills.chips.styleDefault.value;
+        applyFillTab(firstFillTab(fills.value));
+    }
+
+    /**
+     * A fill choice rewrites the shape's fill fields, which invalidates the canvas — and in the pyramid
+     * that re-render rebuilds the very toolbar this picker hangs off, so the popover cannot survive it.
+     * Close first (without stealing focus), hand the value back, and commit once.
+     */
+    function chooseFill(value: string): void {
+        const { fills } = view;
+        if (fills === undefined || !isOpen) {
+            return;
+        }
+        view.fills = { ...fills, value };
+        close({ restoreFocus: false });
+        fills.select(value);
+        options.onChange();
+    }
+
     function onDocumentPointerDown(event: PointerEvent): void {
         const { target } = event;
         if (isNode(target) && (popover.contains(target) || trigger.contains(target))) {
@@ -901,6 +1142,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         // Re-read the shape's opacity on every open: it can change behind the picker (undo, URL).
         model.alpha = options.alpha?.read() ?? model.alpha;
         renderPresets();
+        renderFills();
         paint();
         popover.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
@@ -952,7 +1194,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         for (const [id, button] of tabButtons) {
             const isActive = id === tab;
             button.classList.toggle('is-active', isActive);
-            button.setAttribute('aria-pressed', String(isActive));
+            button.setAttribute('aria-selected', String(isActive));
         }
         hslPanel.hidden = tab !== 'hsl';
         rgbPanel.hidden = tab !== 'rgb';
@@ -1056,6 +1298,12 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             view.presets = next;
             if (isOpen) {
                 renderPresets();
+            }
+        },
+        setFills(next: ColorPickerFills | undefined): void {
+            view.fills = next;
+            if (isOpen) {
+                renderFills();
             }
         },
         close,

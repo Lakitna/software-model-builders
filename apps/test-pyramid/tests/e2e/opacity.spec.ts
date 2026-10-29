@@ -1,7 +1,8 @@
 /**
  * REQ-07 — per-layer fill overrides, opacity half.
  *
- * Opacity is now the colour picker's alpha row: the separate range slider was removed (PLAN2.md §0),
+ * Opacity is now the colour picker's alpha row: the separate range slider was removed (see
+ * `agent_memory/chrome-ui.md`),
  * so these tests assert both halves of that decision — the value reaches `fill-opacity` and the URL
  * exactly as before, and there is no range control left in the toolbar to do it another way.
  */

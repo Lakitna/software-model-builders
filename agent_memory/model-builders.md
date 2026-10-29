@@ -6,7 +6,10 @@ pnpm workspace; every builder is three files plus its `fonts/` folder, and share
 build time.
 
 Open refactoring work is planned in `PLAN.md` at the repo root: batched items R1–R14, each with its
-own gate. It is the backlog, not a rule — the rules below still win.
+own gate. It is the backlog, not a rule — the rules below still win. `PLAN*.md`, `TASKS.md` and
+`ISSUES.md` are all **scratch**: they carry current work and may be deleted, so nothing load-bearing
+(no test, script, build step, doc or code comment) may read them, and knowledge that must survive is
+written here in `agent_memory/`.
 
 ## Working rule: commits belong to the owner
 
@@ -22,6 +25,23 @@ it). What a resolved issue taught us belongs in the matching `agent_memory/` fil
 the log is scratch, the memory is the record, which is why comments in code point at `agent_memory/`
 and never at `ISSUES.md`. A test that pins an expected-red defect states the observed value and the
 owning `REQ` so the fix can flip it green.
+
+## Working rule: a batched request that partly cannot be done leaves an ID, not a shrug
+
+**When the owner sends several tasks or fixes in one request, anything you cannot do right away is
+analysed and filed in `TASKS.md` with an ID** (`T1`, `T2`, … — assigned in order, never reused). The
+reply must say a task was filed and name its ID, so it can be referred to in shorthand later. An
+entry records what was asked, why it was deferred, the analysis or a pointer to it, and what would
+unblock it; closing one sets `done` and keeps the row.
+
+`TASKS.md` is scratch (see above), so the ID is not the record: **the durable half of every deferred
+task — the blocker, the design, the lesson — goes into the matching `agent_memory/` file**, and the
+entry may point at a `PLAN*.md` for the long form. Deleting `TASKS.md` must cost nothing but the
+list.
+
+**Do not do this for a single-task request** — that one is either done or it is a question. And the
+rule is not licence to defer quietly: try first. If an attempt fails, say that it was attempted and
+reverted rather than presenting the plan as if the work had never been tried.
 
 ## Working rule: a workaround is not a fix
 

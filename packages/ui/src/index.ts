@@ -62,6 +62,7 @@ export type {
     ColorPicker,
     ColorPickerAlpha,
     ColorPickerAnchor,
+    ColorPickerFills,
     ColorPickerOptions,
 } from './color-picker';
 export { createInlineTextEditor } from './inline-text';

@@ -18,8 +18,8 @@
  */
 
 import {
+    fillChipsFor,
     fillChoiceOf,
-    fillOptionsFor,
     fillSelectionFor,
     type PresetSwatch,
     presetSwatchesFor,
@@ -286,6 +286,15 @@ export function createEditor(
                 delete curve.colorCustom;
                 break;
             }
+            case 'styleGradient': {
+                // `.at()` keeps "this style may not ship that many gradients" representable.
+                const gradient = (style.fills.gradients ?? []).at(choice.index);
+                if (gradient !== undefined) {
+                    curve.gradientColors = [...gradient.stops];
+                }
+                delete curve.colorCustom;
+                break;
+            }
             case undefined: {
                 break;
             }
@@ -293,7 +302,7 @@ export function createEditor(
                 break;
             }
         }
-        host.onCommit();
+        // No commit here: the picker stays open and writes history when it closes.
     }
 
     buildToolbar();
@@ -453,14 +462,6 @@ export function createEditor(
         */
         const gFill = toolbar.group(segCurve);
 
-        const fillSelect = document.createElement('select');
-        fillSelect.className = 'tool-select';
-        fillSelect.title = 'How this curve is filled';
-        fillSelect.setAttribute('aria-label', 'Curve fill');
-        fillSelect.addEventListener('change', () => {
-            applyFillChoice(fillSelect.value);
-        });
-
         const colorPicker = createColorPicker({
             ariaLabel: 'Curve colour',
             value: '#000000',
@@ -492,6 +493,8 @@ export function createEditor(
                         liveUpdates.updateCurveOpacity(selectedCurve);
                     }
                 }
+                // Read the hatch at input time: a pattern can be applied from the picker's Pattern tab
+                // while this popover is still open, and the colour must land on the hatch.
                 const hatch = hatchOf(curve);
                 if (hatch === undefined) {
                     curve.color = hex;
@@ -538,15 +541,12 @@ export function createEditor(
             })
         );
 
-        gFill.append(
-            fillSelect,
-            colorPicker.element,
-            ...stopPickers.map((picker) => picker.element)
-        );
+        gFill.append(colorPicker.element, ...stopPickers.map((picker) => picker.element));
 
         toolbarSyncs.push(() => {
             const curve = selected();
             if (curve === undefined) {
+                colorPicker.setFills(undefined);
                 colorPicker.close();
                 colorPicker.element.hidden = true;
                 for (const picker of stopPickers) {
@@ -556,21 +556,12 @@ export function createEditor(
                 return;
             }
             const style = getActiveStyle();
-
-            // The menu depends on the style, so rebuild it only when its contents change.
-            const options = fillOptionsFor(style.fills, curve);
-            const signature = options.map((option) => `${option.value}|${option.label}`).join('~');
-            if (fillSelect.dataset.signature !== signature) {
-                fillSelect.dataset.signature = signature;
-                fillSelect.textContent = '';
-                for (const option of options) {
-                    const element = document.createElement('option');
-                    element.value = option.value;
-                    element.textContent = option.label;
-                    fillSelect.append(element);
-                }
-            }
-            fillSelect.value = fillSelectionFor(curve);
+            // The fill tabs are the fill menu: the shape's value plus the chips the style offers.
+            colorPicker.setFills({
+                value: fillSelectionFor(curve),
+                chips: fillChipsFor({ fills: style.fills, shape: curve, color: curve.color }),
+                select: applyFillChoice,
+            });
 
             const hatch = hatchOf(curve);
             const stops = curve.gradientColors;

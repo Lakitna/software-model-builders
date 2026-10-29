@@ -133,18 +133,21 @@ tests in one commit.
 
 ### REQ-07 — Layer fills
 
-- The fill select offers `Style default`, `Custom color`, the current style's hatch patterns
-  (pattern styles), and `Custom gradient` (gradient styles, or a layer that already has custom
-  stops).
-- `Custom color` marks the layer `colorCustom` and wins over style defaults in every style.
+- How a layer is filled is chosen inside the colour picker, not the toolbar: its `Colour` /
+  `Pattern` / `Gradient` tabs replace the old fill `<select>` (PLAN2.md §17). `Pattern` offers the
+  current style's hatches, `Gradient` offers `Custom gradient` plus every gradient the style ships,
+  and a `Use style default` button clears the override. A tab with nothing to offer says so.
+- Typing or picking a colour in the `Colour` tab marks the layer `colorCustom`, which wins over
+  style defaults in every style.
 - Picking a colour on a hatched layer tints the pattern instead of flattening it to a solid fill.
 - `Custom gradient` seeds its stops from the gradient currently shown, so switching never changes
   the look, and offers one picker per stop (2–6 stops, each `#rrggbb`).
 - Overrides travel with the layer: a hatched or custom-coloured layer keeps that identity when the
   style changes.
-- A layer's own override is always listed in the select, even when the current style has no such
-  option, so it can be seen and reset.
-- Selecting `Style default` removes every override.
+- A layer's own override is always offered, even when the current style has no such option, so it
+  can be seen and reset.
+- `Use style default` removes every override.
+- Choosing a fill kind rewrites the layer, so it closes the picker; choosing a colour does not.
 - Colours are picked with the app's own picker, not the browser's: it accepts `rgb()`/`hsl()` text
   and numeric RGBA/HSLA entry, offers the active style's palette, hatch colours and gradient stops
   as presets, and its alpha row **is** the layer's opacity (`0.05`–`1`) — there is no separate

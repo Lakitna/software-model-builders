@@ -42,6 +42,7 @@ export {
 export type { FillContext, FillGradient, FillPattern, ShapeFill } from './core/fills';
 
 export {
+    fillChipsFor,
     fillChoiceOf,
     fillOptionsFor,
     fillSelectionFor,
@@ -51,6 +52,9 @@ export {
     presetSwatchesFor,
 } from './core/fill-options';
 export type {
+    FillChip,
+    FillChipContext,
+    FillChipGroups,
     FillChoice,
     FillOption,
     PresetSwatch,

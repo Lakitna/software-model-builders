@@ -7,7 +7,7 @@ import { createSelectionUi } from './editor/selection-ui';
 import type { EditorContext } from './editor/state';
 import { divider, toolButton } from './editor/toolbar-kit';
 import { createWidthField } from './editor/width-field';
-import { fillOptionsFor, fillSelectionFor } from './fill-options';
+import { fillChipsFor, fillChoiceOf, fillSelectionFor } from './fill-options';
 import {
     DEFAULT_LAYER_OPACITY,
     MIN_LAYERS,
@@ -20,7 +20,6 @@ import {
     canRemoveLayer,
     clampOpacity,
     cloneModel,
-    isPatternName,
     moveLayer,
     removeLayer,
 } from './model';
@@ -28,7 +27,7 @@ import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from 
 import { getActiveStyle } from './style-state';
 import type { PyramidStyle } from './styles/types';
 /**
-Narrow a `<select>` value to a shape name: the select is built from the same table.
+Narrow a shape name: the shape table is the register of what exists.
 */
 function isShapeName(value: string): value is ShapeName {
     return Object.hasOwn(SHAPE_LABELS, value);
@@ -300,47 +299,68 @@ export function createEditor(
 
             const layer = m.layers[selected];
             const style = getActiveStyle();
-
-            // Fill-mode select: which fills this style offers, and which one the layer is showing —
-            // both pure functions, so the menu cannot disagree with the renderer's precedence.
-            const fillSelect = document.createElement('select');
-            fillSelect.className = 'tool-select';
-            fillSelect.title = 'How this layer is filled';
-            fillSelect.setAttribute('aria-label', 'Layer fill');
-            const fillOptions = fillOptionsFor(style, layer);
-            for (const option of fillOptions) {
-                const element = document.createElement('option');
-                element.value = option.value;
-                element.textContent = option.label;
-                fillSelect.append(element);
-            }
-            fillSelect.value = fillSelectionFor(layer);
             const selectedIndex = selected;
-            fillSelect.addEventListener('change', () => {
-                const { value } = fillSelect;
+
+            /**
+            Apply one fill choice to this layer. The vocabulary lives in `@repo/styles`, so the two
+            builders cannot drift apart; the picker's chips hand back these same values. The picker
+            commits afterwards, so this only touches the model.
+            */
+            const applyFillChoice = (value: string): void => {
+                const choice = fillChoiceOf(value);
+                if (choice === undefined) {
+                    return;
+                }
                 delete layer.fillPattern;
                 delete layer.gradientColors;
-                if (value === '') {
-                    delete layer.colorCustom;
-                } else if (value === 'color') {
-                    layer.colorCustom = true;
-                } else if (value.startsWith('pat:')) {
-                    const pattern = value.slice(4);
-                    if (isPatternName(pattern)) {
-                        layer.fillPattern = pattern;
+                switch (choice.kind) {
+                    case 'styleDefault': {
+                        delete layer.colorCustom;
+                        break;
                     }
-                    delete layer.colorCustom;
-                } else if (value === 'grad:custom') {
-                    // Seed the custom gradient with the stops the layer currently shows,
-                    // so switching to custom never changes the look — it just unlocks it.
-                    const current = effectiveLayerGradient(style, layer, selectedIndex);
-                    layer.gradientColors = current
-                        ? [...current.stops]
-                        : [layer.color, layer.color];
-                    delete layer.colorCustom;
+                    case 'customColor': {
+                        layer.colorCustom = true;
+                        break;
+                    }
+                    case 'pattern': {
+                        layer.fillPattern = choice.name;
+                        delete layer.colorCustom;
+                        break;
+                    }
+                    case 'customGradient': {
+                        // Seed from what the layer shows now, so switching to custom never changes
+                        // the look — it just unlocks the stops.
+                        const current = effectiveLayerGradient(style, layer, selectedIndex);
+                        layer.gradientColors = current
+                            ? [...current.stops]
+                            : [layer.color, layer.color];
+                        delete layer.colorCustom;
+                        break;
+                    }
+                    case 'styleGradient': {
+                        // `.at()` keeps "this style may not ship that many gradients" representable.
+                        const gradient = (style.fills.gradients ?? []).at(choice.index);
+                        if (gradient !== undefined) {
+                            layer.gradientColors = [...gradient.stops];
+                        }
+                        delete layer.colorCustom;
+                        break;
+                    }
+                    default: {
+                        break;
+                    }
                 }
-                host.onCommit();
-            });
+                // No commit here: the picker stays open and writes history when it closes.
+            };
+
+            /**
+            Is this layer painted with a hatch *right now*? Checked per input rather than once, because
+            the picker can change the fill kind while it is still open.
+            */
+            const isTintingPatternNow = (): boolean => {
+                const pattern = effectiveLayerPattern(style, layer, selectedIndex, ink);
+                return pattern !== undefined && pattern.name !== 'none';
+            };
 
             // For hatched layers the picker tints the pattern (keeping the hatch style);
             // for custom-gradient layers one picker per stop edits the gradient itself;
@@ -403,6 +423,11 @@ export function createEditor(
                         read: () => shapeOpacity(layer, DEFAULT_LAYER_OPACITY),
                     },
                     presets,
+                    fills: {
+                        value: fillSelectionFor(layer),
+                        chips: fillChipsFor(style, layer, layer.color),
+                        select: applyFillChoice,
+                    },
                     isEditableTarget: (target) =>
                         target instanceof Element && target.closest('[data-edit-field]') !== null,
                     onInput: (hex, alpha) => {
@@ -420,7 +445,9 @@ export function createEditor(
                                 String(shapeOpacity(layer, DEFAULT_LAYER_OPACITY))
                             );
                         }
-                        if (isTintingPattern) {
+                        // Read the hatch at input time: the picker's Pattern tab can apply one while
+                        // this popover is still open, and the colour must land on the hatch.
+                        if (isTintingPatternNow()) {
                             layer.patternColor = hex;
                             // Surgical update of this layer's own pattern def — per-layer ids make
                             // live tinting possible without touching other layers.
@@ -440,7 +467,6 @@ export function createEditor(
                         layer.colorCustom = true;
                         delete layer.fillPattern;
                         delete layer.gradientColors;
-                        fillSelect.value = 'color';
                         // Surgical fill update: rebuilding the toolbar would close the picker.
                         if (svg && selected !== undefined) {
                             const poly = svg.querySelector(
@@ -466,7 +492,6 @@ export function createEditor(
             const widthField = createWidthField(m, { canvasEvents, host });
 
             toolbarElement.append(
-                fillSelect,
                 ...fillControls,
                 widthField(selected, 'Top'),
                 widthField(selected + 1, 'Bottom')
@@ -480,6 +505,16 @@ export function createEditor(
             inlineEdit.commitActive();
             return; // onCommit already triggered a re-render via the host
         }
+        renderCanvas();
+        renderToolbar();
+    }
+
+    /**
+    Rebuild the canvas and its overlay, leaving the toolbar — and any open picker — alone. The fill
+    tabs need this: they rewrite a layer's fill, which invalidates the SVG defs, but a toolbar rebuild
+    would destroy the picker the user is still working in.
+    */
+    function renderCanvas(): void {
         canvasElement.textContent = '';
         canvasElement.classList.add('editing');
         svg = renderPyramidSvg(model(), {
@@ -496,7 +531,6 @@ export function createEditor(
                 shape.setAttribute('opacity', '0.45');
             });
         }
-        renderToolbar();
     }
 
     function didDeleteSelected(): boolean {

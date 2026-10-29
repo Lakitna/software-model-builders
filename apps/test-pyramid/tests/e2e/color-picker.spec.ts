@@ -1,5 +1,6 @@
 /**
- * The app's own colour picker (PLAN2.md) — the pyramid's copy of the shared contract.
+ * The app's own colour picker (see `agent_memory/chrome-ui.md`) — the pyramid's copy of the shared
+ * contract.
  *
  * The graph runs the same flows (its pickers are wired to curves); these tests exist per app because
  * each one owns its own live-paint path, and the pyramid's is the one that rebuilds its toolbar.
@@ -88,9 +89,9 @@ test.describe('colour picker', () => {
 
         const popover = await openColorPicker(page, 'Layer colour');
         await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^rgb\(/u);
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
         // The colour survives the round trip through another model.
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^hsla?\(/u);
         await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue('#123456');
@@ -157,9 +158,10 @@ test.describe('colour picker', () => {
     test('a gradient stop picker says alpha is unavailable', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);
-        await page.locator('#editor-toolbar select').nth(2).selectOption({
-            label: 'Custom gradient',
-        });
+        const gradient = await openColorPicker(page, 'Layer colour');
+        await gradient.getByRole('tab', { name: 'Gradient' }).click();
+        await gradient.locator('.color-fill-chip[aria-label="Custom gradient"]').click();
+        await expect(page.locator('.color-popover')).toHaveCount(0);
 
         const popover = await openColorPicker(page, 'Gradient start');
 
@@ -211,7 +213,7 @@ test.describe('colour picker', () => {
         // HSV leads, and it has no CSS text of its own, so the code field shows rgb().
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^rgb\(/u);
 
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^hsla?\(/u);
     });
 
@@ -224,13 +226,13 @@ test.describe('colour picker', () => {
         await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
         await expect(popover.locator('input[aria-label="Alpha"]')).toBeVisible();
 
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
         for (const channel of ['Red', 'Green', 'Blue']) {
             await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
             await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
         }
 
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
         for (const channel of ['Hue', 'Saturation', 'Lightness']) {
             await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
             await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
@@ -245,11 +247,11 @@ test.describe('colour picker', () => {
         const popover = await openColorPicker(page, 'Layer colour');
 
         const labels = await popover
-            .locator('.color-tabs button')
+            .locator('.color-tabs:not(.color-fill-tabs) button')
             .evaluateAll((buttons) => buttons.map((button) => button.textContent));
         expect(labels).toEqual(['HSV', 'RGB', 'HSL']);
 
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
         const tops = await Promise.all(
             ['Hue', 'Saturation', 'Lightness', 'Alpha'].map(async (channel) => {
                 const box = await popover.locator(`input[aria-label="${channel}"]`).boundingBox();
@@ -262,7 +264,7 @@ test.describe('colour picker', () => {
         expect(tops).toEqual(tops.toSorted((left, right) => left - right));
 
         // RGB has no hue at all: it is the model's own three channels only.
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
         await expect(popover.locator('input[aria-label="Hue"]')).toBeHidden();
     });
 
@@ -275,7 +277,7 @@ test.describe('colour picker', () => {
         await expect(popover.locator('.color-square')).toBeVisible();
         await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
 
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
         await expect(popover.locator('.color-square')).toBeHidden();
         await expect(popover.locator('input[aria-label="Saturation"]')).toBeVisible();
     });
@@ -285,7 +287,7 @@ test.describe('colour picker', () => {
         await selectLayer(page, 0);
 
         let popover = await openColorPicker(page, 'Layer colour');
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
         await page.keyboard.press('Escape');
         await expect(popover).toBeHidden();
 
@@ -297,8 +299,8 @@ test.describe('colour picker', () => {
         await gotoApp(page);
         await selectLayer(page, 0);
         popover = await openColorPicker(page, 'Layer colour');
-        await expect(popover.getByRole('button', { name: 'RGB' })).toHaveAttribute(
-            'aria-pressed',
+        await expect(popover.getByRole('tab', { name: 'RGB' })).toHaveAttribute(
+            'aria-selected',
             'true'
         );
         await expect(popover.locator('input[aria-label="Red"]')).toBeVisible();
@@ -309,7 +311,7 @@ test.describe('colour picker', () => {
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
         // Four rows at once, so every gap between them can be compared.
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
 
         const tops = await Promise.all(
             ['Red', 'Green', 'Blue', 'Alpha'].map(async (channel) => {
@@ -424,7 +426,7 @@ test.describe('colour picker', () => {
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
-        await popover.getByRole('button', { name: 'RGB' }).click();
+        await popover.getByRole('tab', { name: 'RGB' }).click();
 
         const red = popover.locator('input[aria-label="Red"]');
         expect(await red.evaluate((element) => getComputedStyle(element).cursor)).toBe('ew-resize');
@@ -490,7 +492,7 @@ test.describe('colour picker', () => {
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        await popover.getByRole('tab', { name: 'HSL' }).click();
 
         const saturationTrack = async () =>
             popover

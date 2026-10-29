@@ -91,6 +91,17 @@ Index and rules: `model-builders.md`.
   Presets come from the style's palette even when `colorSource` is `data`, so classic has presets;
   `presetSwatchesFor` no longer takes `ink`. `.color-text` is quiet (transparent border/background,
   muted ink) until `:hover`/`:focus`.
+- KNOWN BLOCKER (2026-10-29): the pyramid **cannot keep a picker open across a fill change**. Its
+  `renderToolbar()` starts with `disposePickers()`, which `destroy()`s the colour picker and every
+  stop picker — `destroy()` closes the popover and removes it — so any app re-render while the
+  popover is open kills it. The graph has no such problem: it builds its toolbar once and only
+  _syncs_ (`setValue`/`setFills`/`hidden`). Consequences: choosing a fill still closes the popover,
+  and a fill-tab click cannot guarantee "that kind is applied" (applying closes the strip the user
+  just used). Two attempts were made and reverted rather than shipped broken. The fix is the graph's
+  shape: a picker **registry** (create once per slot, sync per render) instead of destroy/recreate,
+  plus `applyFillChoice` doing a canvas-only repaint (`renderCanvas()` already exists) and
+  `host.onLive()`, so the picker's own `commit()` on close stays the single history write. Tracked
+  as `T1`/`T2` in the scratch `TASKS.md`; long form in the scratch `PLAN3.md`.
 - TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
   (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
   number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit

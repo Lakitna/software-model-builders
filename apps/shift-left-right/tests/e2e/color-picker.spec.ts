@@ -1,5 +1,6 @@
 /**
- * The app's own colour picker (PLAN2.md) — the graph's copy of the shared contract.
+ * The app's own colour picker (see `agent_memory/chrome-ui.md`) — the graph's copy of the shared
+ * contract.
  *
  * The graph has two entry points the pyramid does not: the toolbar's curve picker and the legend
  * swatch, which opens the same popover anchored on the swatch itself.
@@ -120,9 +121,10 @@ test.describe('colour picker', () => {
     test('a gradient stop picker says alpha is unavailable', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectCurve(page, 0);
-        await page
-            .locator('#editor-toolbar select[aria-label="Curve fill"]')
-            .selectOption({ label: 'Custom gradient' });
+        const gradient = await openColorPicker(page, 'Curve colour');
+        await gradient.getByRole('tab', { name: 'Gradient' }).click();
+        await gradient.locator('.color-fill-chip[aria-label="Custom gradient"]').click();
+        await expect(page.locator('.color-popover')).toHaveCount(0);
 
         const popover = await openColorPicker(page, 'Gradient colour 1');
 
