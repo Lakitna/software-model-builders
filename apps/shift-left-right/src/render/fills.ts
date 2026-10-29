@@ -13,7 +13,6 @@ import {
     gradientForShape,
     paletteForSource,
     patternForShape,
-    swatchColorFor,
 } from '@repo/styles';
 import { fillDefsElement } from '@repo/svg';
 
@@ -91,17 +90,4 @@ export function effectiveCurveFill(
         palette: paletteFor(style, isDark),
         prefix: FILL_PREFIX,
     });
-}
-
-/**
-A plain hex standing in for the curve's fill — what a legend swatch (and the colour picker seed)
-shows, since a hatch or gradient cannot tint a 16px box meaningfully.
-*/
-export function effectiveCurveSwatchColor(
-    style: GraphStyle,
-    curve: Curve,
-    index: number,
-    isDark: boolean
-): string {
-    return swatchColorFor(curve, paletteFor(style, isDark), index);
 }

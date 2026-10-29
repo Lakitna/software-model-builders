@@ -252,20 +252,6 @@ export function fillForShape(context: FillContext): string {
 }
 
 /**
-A plain hex standing in for the shape's fill — what a swatch (and the colour picker seed) shows,
-since a hatch or gradient cannot tint a 16px box meaningfully.
-*/
-export function swatchColorFor(
-    shape: ShapeFill,
-    palette: readonly string[] | undefined,
-    index: number
-): string {
-    return shape.colorCustom === true
-        ? shape.color
-        : (palette?.[index % palette.length] ?? shape.color);
-}
-
-/**
 The style's positional palette for a theme, or `undefined` when the style is not palette-driven.
 */
 export function paletteForSource(

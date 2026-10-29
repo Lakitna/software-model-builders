@@ -174,6 +174,17 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
             expect(style.fills.patternSpacing).toBe(PATTERN_TILE);
         });
 
+        it('hatches at every position of its cycle', () => {
+            if (style.fills.mode !== 'pattern') {
+                return;
+            }
+            // A bare-paper entry would make every sixth layer paint nothing. "No fill" is the alpha
+            // row's job, not a pattern, so the cycle holds hatches only.
+            for (const pattern of style.fills.patterns) {
+                expect(pattern.name).not.toBe('none');
+            }
+        });
+
         it('ships the fills its mode requires', () => {
             const { fills } = style;
 

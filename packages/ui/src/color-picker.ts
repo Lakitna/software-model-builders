@@ -799,14 +799,12 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         const lightness = percent(hsla.l);
 
         // Trigger and preview show the colour at its real alpha, so translucency is visible here
-        // before it reaches the canvas.
-        triggerSwatch.style.backgroundColor = hex;
+        // before it reaches the canvas. The trigger carries the fill itself (mask or ramp) through
+        // the same variables the preview uses; only its base colour is the opaque hex, because the
+        // element's own opacity already holds the alpha.
         triggerSwatch.style.opacity = String(clampTo(model.alpha, 0.05, 1));
-        trigger.title = `${options.ariaLabel}: ${hex}`;
-        previewSwatch.style.setProperty(
-            '--preview-color',
-            `rgb(${red} ${green} ${blue} / ${String(Math.round(model.alpha * 100) / 100)})`
-        );
+        // The tooltip is the accessible name, nothing more: the fill itself is already on the button.
+        trigger.title = trigger.getAttribute('aria-label') ?? options.ariaLabel;
         // The image layer carries gradients; a plain colour is ignored there and the colour shows.
         // A hatch adds a mask, so the swatch is the same tile the shape paints — and it follows the
         // active tab, so the Pattern tab never shows a solid block.
@@ -816,7 +814,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             stopColours = stopColours.map((colour, index) => (index === activeStop ? hex : colour));
             syncStopChips();
         }
-        showFillPreview();
+        showFillPreview(
+            `rgb(${red} ${green} ${blue} / ${String(Math.round(model.alpha * 100) / 100)})`,
+            hex
+        );
         // Hatch chips are drawn in `currentColor`, so they follow a live tint change.
         for (const chip of popover.querySelectorAll<HTMLElement>(
             '.color-fill-chip[data-pattern]'
@@ -1148,7 +1149,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         const styleHatch = defaultPattern === undefined ? undefined : `pat:${defaultPattern}`;
         return (
             fills.chips.patterns.find((chip) => chip.value === styleHatch)?.value ??
-            fills.chips.patterns.find((chip) => chip.value !== 'pat:none')?.value
+            fills.chips.patterns.at(0)?.value
         );
     }
 
@@ -1366,12 +1367,42 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * including before one is applied and while its tint changes. Driven by the picker's own state
      * (active tab + current fill value), because the app's chip data only re-syncs on its next render.
      */
-    function showFillPreview(): void {
+    /**
+    What a fill looks like: a gradient image, a hatch mask, both, or neither (a solid colour shows
+    through the base colour underneath).
+    */
+    interface FillAppearance {
+        readonly background?: string;
+        readonly mask?: string;
+        readonly maskSize?: string;
+    }
+
+    /**
+    Paint one swatch with the fill. Shared by the popover's preview and by the trigger, so the button
+    that opens the picker shows what the shape is really filled with — a hatch tile or a ramp, not a
+    solid dot standing in for it.
+    */
+    function paintFillSwatch(swatch: HTMLElement, colour: string, fill: FillAppearance): void {
+        swatch.style.setProperty('--preview-color', colour);
+        swatch.style.setProperty('--preview-mask', fill.mask ?? 'none');
+        swatch.style.setProperty('--preview-mask-size', fill.maskSize ?? 'auto');
+        swatch.style.setProperty('--preview-fill', fill.background ?? 'none');
+    }
+
+    function showFillPreview(previewColour: string, triggerColour: string): void {
+        const fill = fillAppearance();
+        paintFillSwatch(previewSwatch, previewColour, fill);
+        paintFillSwatch(triggerSwatch, triggerColour, fill);
+    }
+
+    /**
+    The fill as it paints right now: the hatch tile when the shape hatches (including the one a style
+    paints by itself), the live ramp when it is a gradient, and nothing when it is solid.
+    */
+    function fillAppearance(): FillAppearance {
         const { fills } = view;
         if (fills === undefined) {
-            previewSwatch.style.setProperty('--preview-mask', 'none');
-            previewSwatch.style.setProperty('--preview-fill', 'none');
-            return;
+            return {};
         }
         const hatchOfValue = hatchChipFor(fills, fills.value);
         // "Style default" carries no prefix, so the hatch the style paints *here* is the honest
@@ -1381,28 +1412,22 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             fills.chips.defaultPattern !== undefined
                 ? hatchChipFor(fills, `pat:${fills.chips.defaultPattern}`)
                 : undefined;
-        const firstHatch = fills.chips.patterns.find(
-            (chip) => chip.value !== 'pat:none' && chip.mask !== undefined
-        );
+        const firstHatch = fills.chips.patterns.find((chip) => chip.mask !== undefined);
         let hatch = hatchOfValue ?? styleHatch;
-        if (hatch === undefined && activeFillTab === 'pattern') {
+        // The tab's own fallback is for shapes that are not hatched at all. A stored pattern value
+        // with no chip (a legacy "no hatch") must not borrow one: it paints nothing.
+        if (hatch === undefined && activeFillTab === 'pattern' && !fills.value.startsWith('pat:')) {
             hatch = firstHatch;
         }
-        const gradient = fills.chips.gradients.find((chip) => chip.value === fills.value);
-        previewSwatch.style.setProperty('--preview-mask', hatch?.mask ?? 'none');
-        previewSwatch.style.setProperty('--preview-mask-size', hatch?.maskSize ?? 'auto');
         if (hatch !== undefined) {
-            previewSwatch.style.setProperty('--preview-fill', currentHex());
-            return;
+            return { mask: hatch.mask, maskSize: hatch.maskSize };
         }
-        // A gradient paints its live stops, so the swatch tracks every stop edit; anything else is a
-        // plain colour, which the `--preview-color` layer already shows (the image layer ignores it).
-        previewSwatch.style.setProperty(
-            '--preview-fill',
-            isGradientValue() && stopColours.length >= 2
-                ? `linear-gradient(135deg, ${stopColours.join(', ')})`
-                : (gradient?.background ?? 'none')
-        );
+        // A gradient paints its live stops, so the swatch tracks every stop edit.
+        if (isGradientValue() && stopColours.length >= 2) {
+            return { background: `linear-gradient(135deg, ${stopColours.join(', ')})` };
+        }
+        const gradient = fills.chips.gradients.find((chip) => chip.value === fills.value);
+        return gradient === undefined ? {} : { background: gradient.background };
     }
 
     function onDocumentPointerDown(event: PointerEvent): void {
@@ -1487,9 +1512,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         if (options_?.restoreFocus === false) {
             return;
         }
-        // A pyramid repaint may have replaced the trigger; only restore focus to a live node.
+        // A pyramid repaint may have replaced the trigger; only restore focus to a live node. Never
+        // scroll: closing a popover the user opened while scrolled down must not jump the page.
         if (trigger.isConnected) {
-            trigger.focus();
+            trigger.focus({ preventScroll: true });
         }
     }
 

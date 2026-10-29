@@ -24,15 +24,15 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
         fills: {
             mode: 'pattern',
             // Colored-pencil hatching over engineering ink: muted, slightly chalky hues like a
-            // classic pencil tin. The bare-paper shape stays colorless; users can re-tint any
-            // hatch with the toolbar picker (it colors the pattern, never flattens it).
+            // classic pencil tin. Every position hatches — there is no bare-paper entry in the
+            // cycle, because "no fill" is the alpha row's job now — and users can re-tint any hatch
+            // with the picker (it colors the pattern, never flattens it).
             patterns: [
                 { name: 'diag45', color: '#b3455a' },
                 { name: 'diag-45', color: '#3f6fb5' },
                 { name: 'cross', color: '#7a5fae' },
                 { name: 'horizontal', color: '#c07a2e' },
                 { name: 'dots', color: '#4f8f5f' },
-                { name: 'none' },
             ],
             patternSpacing: PATTERN_TILE,
             patternStroke: PATTERN_STROKE,

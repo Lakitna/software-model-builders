@@ -153,6 +153,8 @@ describe('fill resolution', () => {
 
     it('resolves patterns to a per-layer paint server', () => {
         expect(effectiveLayerFill(draftsman, layer(), 2, false)).toBe('url(#pyr-pat-2)');
+        // The cycle wraps over the five hatches: a sixth layer hatches again rather than going blank.
+        expect(effectiveLayerFill(draftsman, layer(), 5, false)).toBe('url(#pyr-pat-5)');
         expect(effectiveLayerFill(draftsman, layer({ fillPattern: 'none' }), 2, false)).toBe(
             'none'
         );

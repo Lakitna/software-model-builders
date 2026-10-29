@@ -121,11 +121,32 @@ button:hover:not(:disabled) {
     cursor: pointer;
 }
 
+/*
+ * The swatch itself paints nothing: the fill layer below carries the colour, and a solid background
+ * here would show through a hatch's gaps and turn the tile back into a block.
+ */
 .color-trigger-swatch {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
+    overflow: hidden;
     border-radius: 4px;
+}
+
+/*
+ * The trigger shows the fill itself — the hatch tile or the gradient ramp — through the same variables
+ * the popover's preview writes. A solid fill writes neither, so the base colour alone shows.
+ */
+.color-trigger-swatch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--preview-color, transparent);
+    background-image: var(--preview-fill, none);
+    mask-image: var(--preview-mask, none);
+    mask-size: var(--preview-mask-size, auto);
+    mask-repeat: repeat;
 }
 
 .color-popover {

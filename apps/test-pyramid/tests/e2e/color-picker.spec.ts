@@ -181,6 +181,57 @@ test.describe('colour picker', () => {
         }
     });
 
+    test('the trigger shows the fill it opens with, hatch and gradient included', async ({
+        page,
+    }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectLayer(page, 0);
+
+        // The trigger's swatch paints through the same variables as the popover's preview, so a
+        // hatch shows as the tile the shape paints rather than a solid dot.
+        const swatch = page.locator('#editor-toolbar .color-trigger-swatch').first();
+        const after = async (property: string): Promise<string> =>
+            swatch.evaluate(
+                (element, name) => getComputedStyle(element, '::after').getPropertyValue(name),
+                property
+            );
+        expect(await after('mask-image')).toContain('data:image/svg');
+        // The swatch itself must paint nothing: a solid background behind the masked fill shows
+        // through the hatch's gaps and turns the tile back into a block.
+        expect(await swatch.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+            'rgba(0, 0, 0, 0)'
+        );
+
+        // A gradient swaps the tile for the ramp.
+        const popover = await openColorPicker(page, 'Pattern colour');
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+        await page.keyboard.press('Escape');
+
+        expect(await after('background-image')).toContain('linear-gradient');
+        expect(await after('mask-image')).not.toContain('data:image/svg');
+    });
+
+    test.describe('on a short viewport', () => {
+        test.use({ viewport: { width: 900, height: 380 } });
+
+        test('closing the popover does not scroll the page', async ({ page }) => {
+            await gotoApp(page);
+            await selectLayer(page, 0);
+
+            const popover = await openColorPicker(page, 'Layer colour');
+            // Scroll away from the trigger while the popover is open: closing must not chase it.
+            await page.evaluate(() => {
+                globalThis.scrollTo(0, 260);
+            });
+            const before = await page.evaluate(() => globalThis.scrollY);
+            expect(before).toBeGreaterThan(0);
+
+            await page.keyboard.press('Escape');
+            await expect(popover).toBeHidden();
+            await expect.poll(async () => page.evaluate(() => globalThis.scrollY)).toBe(before);
+        });
+    });
+
     test('a gradient keeps one swatch, and its alpha is the shape opacity', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);

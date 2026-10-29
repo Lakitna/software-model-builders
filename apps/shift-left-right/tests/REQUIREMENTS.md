@@ -82,15 +82,16 @@ those cases are listed under each requirement as `(expected red)` with the curre
   the gradient's stops as round chips and picking one makes the shared editor (and its heading) edit
   that stop, so the toolbar keeps **one** swatch and the alpha row still writes the curve's opacity.
 - How a curve is filled is chosen in that same picker: `Colour` / `Pattern` / `Gradient` tabs
-  replace the old toolbar fill `<select>`, with `Use style default` to clear the override. No style
-  may refuse a kind: `Custom gradient` is offered even where the style ships none, seeded with two
-  different stops so the change is visible at once. Choosing a fill kind rewrites the curve and
-  repaints it live; the picker stays open and the close commits. A hatch paints the colour the
-  picker was showing, its density is adjustable from the same tab's `Scale` row (50–300% of the
-  style's tile), every style uses that same tile size and weight, and a curve's own stops paint even
-  in a hatch style. The picker opens on the tab and chip matching what the curve paints,
-  `Style default` included. A hatched curve's top edge follows the hatch colour unless the style
-  draws ink outlines of its own (comic, de-stijl, draftsman, unicorn).
+  replace the old toolbar fill `<select>`, with `Use style default` to clear the override. `Pattern`
+  lists the five hatches — there is no plain/"no fill" pattern, because transparency is the alpha
+  row's job. No style may refuse a kind: `Custom gradient` is offered even where the style ships
+  none, seeded with two different stops so the change is visible at once. Choosing a fill kind
+  rewrites the curve and repaints it live; the picker stays open and the close commits. A hatch
+  paints the colour the picker was showing, its density is adjustable from the same tab's `Scale`
+  row (50–300% of the style's tile), every style uses that same tile size and weight, and a curve's
+  own stops paint even in a hatch style. The picker opens on the tab and chip matching what the
+  curve paints, `Style default` included. A hatched curve's top edge follows the hatch colour unless
+  the style draws ink outlines of its own (comic, de-stijl, draftsman, unicorn).
 - The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
   channel a slider beside its exact value. Three model tabs each own their controls, in the order
   `HSV` (the 2D saturation/brightness square with its hue track — the default), `RGB` (red, green,
@@ -133,7 +134,9 @@ those cases are listed under each requirement as `(expected red)` with the curre
 
 ### REQ-08 — Legend
 
-- The legend sits below the graph with one row per curve: colour swatch, name and wrapped notes.
+- The legend sits below the graph with one row per curve: a swatch, a name and wrapped notes. The
+  swatch wears the curve's real paint — colour, hatch or gradient — exactly as the band and the
+  toolbar trigger do.
 - A legend row's swatch opens a colour picker for that curve, anchored on the swatch.
 - Legend rows can be dragged to change the curve paint order.
 - The legend is omitted from the graph when the export setting asks for no legend.
@@ -251,7 +254,7 @@ allowed to use synthetic events.
 | REQ-04 | `tests/e2e/toolbar-presets.spec.ts` | `applies each preset in one step`, `clears the selection when a preset is applied`, `undo and redo reflect availability`, `snap-to-phases constrains dragging`, `numeric axis adds gridlines`                                                                                                                                                                                                                                                                                                                                         |
 | REQ-05 | `tests/e2e/curves.spec.ts`          | `selecting a curve reveals its handles`, `drags a point freely`, `snaps a point to the nearest phase with Shift`, `adds a point from the insert handle`, `deletes the selected point`, `slides the whole curve horizontally`, `adds and removes curves`, `toggles smooth and straight fills`, `changes fill opacity`, `reorders the paint order`, `picks a curve colour`                                                                                                                                                              |
 | REQ-05 | `tests/e2e/fills.spec.ts`           | `the picker offers the fill tabs once a curve is selected`, `a hatch fills the curve band and paints a per-curve def`, `the colour control tints the hatch instead of flattening it`, `a gradient keeps one swatch and is edited inside the popover`, `a hatch paints the colour the picker showed`, `a hatch tint repaints the def live, and the edge follows it`, `a style with an ink outline keeps its curve edge in ink`, `a hatch scale changes the tile size and travels in the URL`, `a hand-picked hatch travels in the URL` |
-| REQ-05 | `tests/e2e/color-picker.spec.ts`    | `opens a themed popover`, `accepts rgb() and hsl() text`, `a preset swatch applies that colour`, `the alpha row is the only opacity control`, `Escape applies the live preview`, `an outside click commits`, `a legend swatch opens the same picker as the toolbar`, `a legend swatch opens the picker`, `a gradient keeps one swatch, and its alpha is the shape opacity`, `closes when the selection is cleared`                                                                                                                    |
+| REQ-05 | `tests/e2e/color-picker.spec.ts`    | `opens a themed popover`, `accepts rgb() and hsl() text`, `a preset swatch applies that colour`, `the alpha row is the only opacity control`, `Escape applies the live preview`, `an outside click commits`, `a legend swatch opens the same picker as the toolbar`, `the legend swatch wears the same paint as the curve`, `a legend swatch opens the picker`, `a gradient keeps one swatch, and its alpha is the shape opacity`, `closes when the selection is cleared`                                                             |
 | REQ-05 | `tests/unit/model.test.ts`          | `didAddCurve appends while below the cap and refuses at it`, `didRemoveCurve rejects an out-of-range index`, `didReorderCurve moves a curve and refuses no-op or out-of-range moves`, `didMoveCurve delegates to didReorderCurve and reports a no-op at the edge`, `didInsertPoint interpolates y from the neighbouring points when no y is given`, `didSetPoint clamps, re-sorts and keeps the dragged identity`, `cannot remove the last curve`                                                                                     |
 | REQ-06 | `tests/e2e/phases.spec.ts`          | `adds a phase at the end of the axis`, `removes a phase from its hover badge`, `never removes the last phase`, `renames a phase in place`, `reorders phases by dragging a label onto another tick`, `draws a separator on each internal phase boundary only`                                                                                                                                                                                                                                                                          |
 | REQ-06 | `tests/unit/model.test.ts`          | `phasePositions returns the centre of each equal band`, `nearestPhaseX snaps to the closest band centre`, `phaseBoundaries spans the whole axis, edges included`, `nearestBoundaryX snaps an event to the closest phase edge`                                                                                                                                                                                                                                                                                                         |

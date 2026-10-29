@@ -12,7 +12,7 @@ import { round2 as round, svgElement, textElement } from '@repo/svg';
 import { removeBadge } from '../dom';
 import type { GraphModel } from '../model';
 import { DEFAULT_OPACITY, MAX_CURVES } from '../model';
-import { effectiveCurveSwatchColor } from './fills';
+import { effectiveCurveFill } from './fills';
 import { dashedHintLine } from './labels';
 import { fontStack } from './text';
 import type { GraphGeom, RenderOptions } from './types';
@@ -108,9 +108,9 @@ export function renderLegend(
                 width: L.legendSwatch,
                 height: L.legendSwatch,
                 rx: 3,
-                // Swatches show the curve's effective color; hatches/gradients are represented
-                // by the palette entry they stand in for.
-                fill: effectiveCurveSwatchColor(style, curve, curveIndex, geom.isDark),
+                // The swatch wears the curve's real paint — a colour, the hatch def or the gradient
+                // def — so the legend and the toolbar trigger show the same thing.
+                fill: effectiveCurveFill(style, curve, curveIndex, geom.isDark),
                 'fill-opacity': swatchOpacity,
                 stroke: palette.legendSwatchStroke,
                 'stroke-width': 1,

@@ -18,7 +18,6 @@ import {
     shapeOpacity,
     styleGradientAt,
     stylePatternAt,
-    swatchColorFor,
 } from '../src/index';
 
 const PATTERN_FILLS: StyleFills = {
@@ -265,14 +264,6 @@ describe('fillForShape', () => {
         expect(resolve(SOLID_FILLS, {}, {})).toBe('#abcdef');
         // …and a hatch still applies under such a style, which is the behaviour both builders share.
         expect(resolve(PATTERN_FILLS, {}, {})).toBe(`url(#${PREFIX}-pat-0)`);
-    });
-});
-
-describe('swatchColorFor', () => {
-    it('never shows a hatch or gradient, only a hex', () => {
-        expect(swatchColorFor(shape(), PALETTE, 0)).toBe('#111111');
-        expect(swatchColorFor(shape({ colorCustom: true }), PALETTE, 0)).toBe('#abcdef');
-        expect(swatchColorFor(shape(), undefined, 0)).toBe('#abcdef');
     });
 });
 

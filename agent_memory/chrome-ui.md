@@ -126,6 +126,14 @@ Index and rules: `model-builders.md`.
   consequently lost its one `Custom color` chip **and** its `Colour` heading (the tab applying its
   own kind is the way back to a solid fill; the editor is all that tab holds, so a chip row and a
   repeated label were noise).
+- NO "PLAIN (NO FILL)" PATTERN (settled 2026-10-29): `PATTERN_ORDER` lists the five hatches only,
+  and `fillOptionsFor` never offers a `none` pattern. Transparency is a first-class control now (the
+  alpha row), so "no fill" is not a look. `PatternName`'s `'none'` survives for two reasons and must
+  stay in `PATTERN_LABELS`: a style uses it to say "no hatch at this position", and stored
+  models/links may still carry `pat:none` — dropping it would make `isPatternName` reject those
+  whole payloads. A **pattern style's cycle holds hatches only**, too: draftsman used to end its
+  list on `{ name: 'none' }`, so every sixth layer painted nothing — the same complaint from the
+  other side ("the plain pattern still exists when I make new layers").
 - THE PICKER OPENS ON WHAT THE SHAPE PAINTS (settled 2026-10-29): `firstFillTab` reads the value's
   prefix (`pat:` / `grad:`) and, for `Style default`, falls back to `chips.defaultKind` — the kind
   the style itself paints (`pattern` when it ships any hatch other than `none`, `gradient` when it
@@ -135,6 +143,21 @@ Index and rules: `model-builders.md`.
   that a style-default shape marked no chip and previewed the style's _first_ hatch, so preview and
   model disagreed. Opening only _selects_ a tab: nothing is applied until a click, and a Pattern
   click keeps the hatch the style already paints.
+- THE TRIGGER SHOWS THE FILL (settled 2026-10-29): the button that opens the picker wears the fill,
+  not a solid dot — `paintFillSwatch` writes `--preview-color` / `--preview-fill` / `--preview-mask`
+  / `--preview-mask-size` on the trigger swatch and on the popover preview alike
+  (`.color-trigger-swatch::after` mirrors `.color-preview-swatch::after`), so a hatch shows as the
+  same tile the shape paints and a gradient as its ramp. The trigger's base colour is the opaque
+  hex, with the element's own `opacity` holding the alpha; the preview's is the alpha-composed
+  `rgb(...)`. **TRAP:** the swatch element itself must paint no background — only the masked
+  `::after` may carry the colour. A solid `background-color` behind it fills the hatch's gaps and
+  the tile renders as a block; gradients hide the bug because their image is opaque. That is exactly
+  what "patterns do not work on the trigger" looked like. Its `title` is the accessible name and
+  nothing more — the hex code that used to ride along in it was noise.
+- CLOSING NEVER SCROLLS (settled 2026-10-29): the focus restore in `close()` is
+  `trigger.focus({ preventScroll: true })`. That focus is what used to jump the page to the top when
+  a popover was closed while scrolled down; `open()` has always focused the popover with
+  `preventScroll` for the same reason.
 - ONE PICKER PER APP (settled 2026-10-29): the graph's legend swatch does **not** own a second
   picker. A swatch click selects its curve and re-anchors the toolbar's own popover on itself
   (`swatch-picker.ts` is a thin bridge; the anchor arrives through the picker's `anchor: () => …,`

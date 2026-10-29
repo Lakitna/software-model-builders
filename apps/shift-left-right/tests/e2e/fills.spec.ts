@@ -47,11 +47,12 @@ test.describe('REQ-05 curve fills', () => {
         expect(labels).toEqual(['Colour', 'Pattern', 'Gradient']);
 
         // Every hatch is offered in every style — the tab is a palette, not a list of what this style
-        // ships — so even classic, which is data-driven, has patterns to choose from.
+        // ships — so even classic, which is data-driven, has patterns to choose from. "Plain (no
+        // fill)" is gone: no hatch is expressed through the alpha row, not as a pattern.
         await popover.getByRole('tab', { name: 'Pattern' }).click();
         await expect(
             popover.locator('.color-fill-panel:not([hidden]) .color-fill-chip')
-        ).toHaveCount(6);
+        ).toHaveCount(5);
     });
 
     test('a hatch fills the curve band and paints a per-curve def', async ({ page }) => {

@@ -42,7 +42,6 @@ export {
     shapeOpacity,
     styleGradientAt,
     stylePatternAt,
-    swatchColorFor,
 } from './core/fills';
 export type { FillContext, FillGradient, FillPattern, ShapeFill } from './core/fills';
 

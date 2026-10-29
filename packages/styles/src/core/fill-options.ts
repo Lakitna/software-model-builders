@@ -15,7 +15,9 @@ import type { PatternName, StyleFills } from './types';
 
 /**
 Visible labels for the hatch patterns. Pattern names are data (they travel in the URL), so these
-labels are the only human wording the menu adds.
+labels are the only human wording the menu adds. `none` stays in the register because a style uses it
+to say "no hatch at this position" and because stored models may still carry it — it is never offered
+as a fill: transparency is a first-class control (the alpha row), so "no fill" is not a pattern.
 */
 export const PATTERN_LABELS: Record<PatternName, string> = {
     none: 'Plain (no fill)',
@@ -73,7 +75,10 @@ export function fillOptionsFor(fills: StyleFills, shape: ShapeFill): FillOption[
     if (fills.mode === 'pattern') {
         const patternNames = new Set(fills.patterns.map((pattern) => pattern.name));
         for (const name of patternNames) {
-            options.push({ value: `${PATTERN_PREFIX}${name}`, label: PATTERN_LABELS[name] });
+            // `none` is the style saying "no hatch here", not a look the user can pick.
+            if (name !== 'none') {
+                options.push({ value: `${PATTERN_PREFIX}${name}`, label: PATTERN_LABELS[name] });
+            }
         }
     }
 
@@ -84,6 +89,7 @@ export function fillOptionsFor(fills: StyleFills, shape: ShapeFill): FillOption[
     const existingPattern = shape.fillPattern;
     if (
         existingPattern !== undefined &&
+        existingPattern !== 'none' &&
         options.every((option) => option.value !== `${PATTERN_PREFIX}${existingPattern}`)
     ) {
         options.push({
@@ -232,16 +238,10 @@ export interface FillChipContext {
 }
 
 /**
-The order the picker lists hatches in. `none` last: it is the "off" switch, not a look.
+The order the picker lists hatches in. There is no `none` entry: a shape with no hatch is expressed
+with alpha, and a style's own `none` is not something to choose.
 */
-const PATTERN_ORDER: readonly PatternName[] = [
-    'diag45',
-    'diag-45',
-    'cross',
-    'horizontal',
-    'dots',
-    'none',
-];
+const PATTERN_ORDER: readonly PatternName[] = ['diag45', 'diag-45', 'cross', 'horizontal', 'dots'];
 
 /**
  * A hatch as an *SVG mask*, built from the very path data the renderer uses (`@repo/svg`'s

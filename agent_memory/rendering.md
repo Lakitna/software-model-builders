@@ -38,8 +38,10 @@ Index and rules: `model-builders.md`.
 - ONE TILE SIZE for every style (2026-10-29): `PATTERN_TILE` (10 user units — draftsman's old value)
   and `PATTERN_STROKE` (2) in `@repo/styles`, used by the shared `RECIPES` and by each builder's own
   `classic` fills block. A hatch has to read the same in every style; per-shape density is what
-  `patternScale` is for.
-- A HATCHED BAND'S EDGE follows the hatch (2026-10-29, graph): the top line is ink in styles that
+  `patternScale` is for.- The LEGEND SWATCH wears the curve's real paint: `effectiveCurveFill`, not
+  a stand-in hex, so it shows a colour, `url(#graph-pat-<i>)` or `url(#graph-grad-<i>)` exactly as
+  the band does. The old `swatchColorFor` / `effectiveCurveSwatchColor` pair is gone (2026-10-29).-
+  A HATCHED BAND'S EDGE follows the hatch (2026-10-29, graph): the top line is ink in styles that
   set `stroke.curveOutline > 0` (toon, de-stijl, draftsman, unicorn — the style's own override), and
   otherwise it takes the fill's colour, including a hatch's `pattern.color`, so tinting the hatch
   moves the edge with it. `live-updates.updateCurvePattern` patches the def and the edge during a

@@ -97,6 +97,24 @@ test.describe('colour picker', () => {
         await expect(curveFill(page)).toHaveAttribute('fill', '#00ff00');
     });
 
+    test('the legend swatch wears the same paint as the curve', async ({ page }) => {
+        // Draftsman hatches by default, so the swatch references the curve's own hatch def.
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectCurve(page, 0);
+        await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).toHaveAttribute(
+            'fill',
+            'url(#graph-pat-0)'
+        );
+
+        // Unicorn paints gradients: the swatch shows the ramp through its own def.
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectCurve(page, 0);
+        await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).toHaveAttribute(
+            'fill',
+            'url(#graph-grad-0)'
+        );
+    });
+
     test('a legend swatch opens the same picker as the toolbar', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
 
