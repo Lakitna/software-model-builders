@@ -57,8 +57,6 @@ export type { ShareMenuOptions } from './share-menu';
 export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } from './chrome';
 export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';
 
-export { createInlineTextEditor } from './inline-text';
-export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from './inline-text';
 export { createColorPicker } from './color-picker';
 export type {
     ColorPicker,
@@ -66,6 +64,8 @@ export type {
     ColorPickerAnchor,
     ColorPickerOptions,
 } from './color-picker';
+export { createInlineTextEditor } from './inline-text';
+export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from './inline-text';
 export {
     clampPngWidth,
     createExportSettingsStore,

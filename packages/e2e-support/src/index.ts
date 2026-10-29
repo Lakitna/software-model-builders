@@ -60,7 +60,7 @@ have, so the helpers name it plainly.
 */
 export async function pickAlpha(page: Page, label: string, percent: number): Promise<void> {
     const popover = await openColorPicker(page, label);
-    await popover.locator('input[aria-label="Alpha percent"]').fill(String(percent));
+    await popover.locator('input[aria-label="Alpha value"]').fill(String(percent));
     await popover.locator('.color-done').click();
     await expect(popover).toBeHidden();
 }

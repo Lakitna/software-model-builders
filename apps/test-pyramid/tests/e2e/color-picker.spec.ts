@@ -26,7 +26,7 @@ test.describe('colour picker', () => {
         await expect(popover.locator('.color-preset')).not.toHaveCount(0);
         await expect(popover.locator('.color-square')).toBeVisible();
         await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
-        await expect(popover.locator('input[aria-label="Alpha percent"]')).toBeVisible();
+        await expect(popover.locator('input[aria-label="Alpha value"]')).toBeVisible();
         await expect(popover.locator('.color-text')).toHaveValue(/^#[0-9a-f]{6}$/u);
         // The popover is parked in the body, never inside the toolbar it belongs to.
         await expect(page.locator('#editor-toolbar .color-popover')).toHaveCount(0);
@@ -138,9 +138,118 @@ test.describe('colour picker', () => {
 
         const popover = await openColorPicker(page, 'Gradient start');
 
-        await expect(popover.locator('input[aria-label="Alpha percent"]')).toBeDisabled();
+        await expect(popover.locator('input[aria-label="Alpha value"]')).toBeDisabled();
         await expect(popover.locator('.color-note')).toHaveText(
             'Opacity applies to the whole shape'
         );
+    });
+
+    test('the alpha slider is beside its number field, and a drag on it works', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        const sliderBox = await popover.locator('input[aria-label="Alpha"]').boundingBox();
+        const fieldBox = await popover.locator('input[aria-label="Alpha value"]').boundingBox();
+        if (sliderBox === null || fieldBox === null) {
+            throw new TypeError('the alpha row has no box');
+        }
+
+        // REGRESSION: the slider is `width: 100%`, so in a flex row its base size was the whole row
+        // and the number field was painted over its track. `toBeVisible()` cannot see that — the
+        // slider was in the DOM and unobstructed-looking — so assert the geometry: side by side,
+        // and a real pointer drag on the track moves the value.
+        expect(fieldBox.x).toBeGreaterThanOrEqual(sliderBox.x + sliderBox.width);
+        expect(fieldBox.y).toBeLessThan(sliderBox.y + sliderBox.height);
+
+        const midY = sliderBox.y + sliderBox.height / 2;
+        await page.mouse.move(sliderBox.x + sliderBox.width * 0.2, midY);
+        await page.mouse.down();
+        await page.mouse.move(sliderBox.x + sliderBox.width * 0.6, midY, { steps: 4 });
+        await page.mouse.up();
+
+        // The drag committed, so the popover is gone and the layer is no longer fully opaque.
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+        await expect(layerFills(page).first()).not.toHaveAttribute('fill-opacity', '1');
+    });
+
+    test('shows a preview of the colour with its exact CSS', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        await expect(popover.locator('.color-preview-swatch')).toBeVisible();
+        await expect(popover.locator('.color-syntax')).toHaveText(/^rgb\(/u);
+
+        // The readout follows the active model, so the same colour is also readable as HSL(A).
+        await popover.getByRole('button', { name: 'HSL' }).click();
+        await expect(popover.locator('.color-syntax')).toHaveText(/^hsla?\(/u);
+    });
+
+    test('every channel has a slider beside its exact value', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        // Hue and alpha are always on screen — every track is relative to them — and the tabs swap
+        // the remaining three channels.
+        for (const channel of ['Hue', 'Alpha']) {
+            await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
+            await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
+        }
+        for (const channel of ['Red', 'Green', 'Blue']) {
+            await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
+            await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
+        }
+
+        await popover.getByRole('button', { name: 'HSL' }).click();
+        for (const channel of ['Saturation', 'Lightness']) {
+            await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
+            await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
+        }
+        // Alpha stays put across tabs: HSLA is complete on the HSL tab.
+        await expect(popover.locator('input[aria-label="Alpha value"]')).toHaveValue('100');
+    });
+
+    test('a channel slider drag repaints the layer', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const before = await layerFill(page);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        const track = await popover.locator('input[aria-label="Red"]').boundingBox();
+        if (track === null) {
+            throw new TypeError('the red slider has no box');
+        }
+        const y = track.y + track.height / 2;
+        await page.mouse.move(track.x + track.width * 0.3, y);
+        await page.mouse.down();
+        await page.mouse.move(track.x + track.width * 0.1, y, { steps: 3 });
+        await page.mouse.up();
+
+        await expect(popover).toBeHidden();
+        expect(await layerFill(page)).not.toBe(before);
+    });
+
+    test('the other tracks recolour themselves when hue moves', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+        await popover.getByRole('button', { name: 'HSL' }).click();
+
+        const saturationTrack = async () =>
+            popover
+                .locator('input[aria-label="Saturation"]')
+                .evaluate((element) => getComputedStyle(element).getPropertyValue('--track'));
+
+        const before = await saturationTrack();
+        await popover.locator('input[aria-label="Hue value"]').fill('32');
+
+        // The saturation track is built from the CURRENT hue, so moving hue must recolour it — that
+        // is what makes a row answer "what happens if I move this?" before it is moved.
+        await expect.poll(saturationTrack).not.toBe(before);
+        await expect.poll(saturationTrack).toContain('32deg');
     });
 });

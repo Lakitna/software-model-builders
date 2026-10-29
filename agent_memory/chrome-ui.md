@@ -47,11 +47,24 @@ Index and rules: `model-builders.md`.
   `.tool-range` block from the chrome sheet). Alpha writes the shape's `opacity`; `alpha.read()`
   re-seeds it on open. Stop pickers pass no `alpha`, so a custom-gradient shape has no opacity
   control at all — a stated limitation in both REQUIREMENTS files, asserted by a test.
+- Shape of the popover after the 2026-10-29 UX pass (inspired by colorpicker.dev): a **preview
+  strip** (`.color-preview-swatch`, the colour at its real alpha over the standard checkerboard,
+  with the exact `rgb()`/`hsl()` readout beneath), then presets, recents, the SV square, then ONE
+  ROW PER CHANNEL: label · slider · exact value · unit. The Hue and Alpha rows are permanent (every
+  track is relative to them) and the `RGB`/`HSL` tabs swap the other three, so the HSL tab shows
+  Sat + Light beside the permanent Hue and Alpha — HSLA is complete rather than
+  alpha-as-an-afterthought. Each slider's track is a `--track` gradient written by `paint()` that
+  holds the other channels still; its thumb (`--thumb-color`) is the colour at its own position.
+  Names: slider `Red`, field `Red value` — never two controls sharing one accessible name.
 - TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
   (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
   number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit
   entry); the saturation/value square is pointer-only and everything it sets is reachable from a
-  slider or field.
+  slider or field. **The alpha row must be a GRID** (`auto minmax(0,1fr) auto` = caption · slider ·
+  58px percent field): as a flex row the slider (which is `width: 100%`) took the whole row as its
+  flex basis and its track — checkerboard and all — sat under the number field, so it looked present
+  but could not be grabbed. The e2e asserts the two boxes are side by side AND drags the track,
+  because `toBeVisible()`/`fill()` on the number field both pass with the slider unreachable.
 - Drag performance: the SVG, ~17 ms). Width drags call `updateGeometryLive()` (paths, outline,
   handles, toolbar, `updateDragBadge()`); layer drags dim the dragged layer once and move the line
   via `updateDropIndicator()`. Only pointerup commits and rebuilds.

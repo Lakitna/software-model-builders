@@ -22,7 +22,7 @@ test.describe('colour picker', () => {
 
         await expect(popover.locator('.color-preset')).not.toHaveCount(0);
         await expect(popover.locator('.color-square')).toBeVisible();
-        await expect(popover.locator('input[aria-label="Alpha percent"]')).toBeVisible();
+        await expect(popover.locator('input[aria-label="Alpha value"]')).toBeVisible();
         await expect(popover.locator('.color-text')).toHaveValue(/^#[0-9a-f]{6}$/u);
         await expect(page.locator('#editor-toolbar .color-popover')).toHaveCount(0);
     });
@@ -120,7 +120,7 @@ test.describe('colour picker', () => {
 
         const popover = await openColorPicker(page, 'Gradient colour 1');
 
-        await expect(popover.locator('input[aria-label="Alpha percent"]')).toBeDisabled();
+        await expect(popover.locator('input[aria-label="Alpha value"]')).toBeDisabled();
         await expect(popover.locator('.color-note')).toHaveText(
             'Opacity applies to the whole shape'
         );

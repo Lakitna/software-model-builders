@@ -150,6 +150,10 @@ tests in one commit.
   as presets, and its alpha row **is** the layer's opacity (`0.05`–`1`) — there is no separate
   opacity control. A layer painting a custom gradient therefore has no opacity control until it
   leaves `Custom gradient`.
+- The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
+  channel a slider beside its exact value: hue and alpha always, with `RGB` / `HSL` tabs switching
+  the other three. Each track is a live gradient of what moving that channel would do with the rest
+  of the colour held still, so changing hue visibly recolours the saturation and lightness tracks.
 
 ### REQ-08 — Keyboard shortcuts
 

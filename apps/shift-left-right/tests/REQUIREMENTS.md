@@ -78,6 +78,10 @@ those cases are listed under each requirement as `(expected red)` with the curre
   picker: `rgb()`/`hsl()` text, numeric RGBA/HSLA entry, and the active style's colours as presets.
   A custom-gradient curve shows one picker per stop and, because a stop cannot carry alpha, no
   opacity control at all until it leaves `Custom gradient`.
+- The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
+  channel a slider beside its exact value: hue and alpha always, and `RGB` / `HSL` tabs to switch
+  the other three. Each track is a live gradient of what moving that channel would do with the rest
+  of the colour held still.
 
 ### REQ-06 — Phase editing
 

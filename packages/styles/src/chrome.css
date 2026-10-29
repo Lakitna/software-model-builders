@@ -111,12 +111,10 @@ button:hover:not(:disabled) {
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size: 8px 8px;
     cursor: pointer;
 }
@@ -144,7 +142,7 @@ button:hover:not(:disabled) {
 
 .color-popover[hidden],
 .color-presets[hidden],
-.color-fields[hidden],
+.color-panel[hidden],
 .color-recents[hidden] {
     display: none;
 }
@@ -182,7 +180,7 @@ button:hover:not(:disabled) {
 
 .color-square {
     position: relative;
-    height: 150px;
+    height: 120px;
     border-radius: 6px;
     cursor: crosshair;
     background-color: hsl(var(--picker-hue, 0deg) 100% 50%);
@@ -201,70 +199,108 @@ button:hover:not(:disabled) {
     pointer-events: none;
 }
 
-.color-hue,
-.color-alpha-slider {
-    width: 100%;
-    height: 14px;
-    appearance: none;
-    border-radius: 7px;
-    cursor: pointer;
+/* Preview: the colour at its real alpha over the checkerboard, with its exact CSS beneath. */
+.color-preview {
+    display: grid;
+    gap: 4px;
 }
 
-.color-hue {
-    background: linear-gradient(
-        to right,
-        #f00 0%,
-        #ff0 17%,
-        #0f0 33%,
-        #0ff 50%,
-        #00f 67%,
-        #f0f 83%,
-        #f00 100%
-    );
-}
-
-.color-alpha-slider {
-    flex: 1;
-    min-width: 0;
+.color-preview-swatch {
+    position: relative;
+    height: 44px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 6px;
     background-color: var(--background);
-    background-image:
-        linear-gradient(to right, transparent, var(--picker-color, var(--accent))),
-        conic-gradient(
-            rgb(127 127 127 / 18%) 0 25%,
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
             transparent 0 50%,
             rgb(127 127 127 / 18%) 0 75%,
-            transparent 0
-        );
+            transparent 0);
+    background-size: 16px 16px;
+}
+
+.color-preview-swatch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--preview-color, transparent);
+}
+
+/*
+ * One row per channel: label · track · exact value · unit. The track is a live gradient written by
+ * the component (`--track`) that holds every OTHER channel still, and the thumb carries the colour
+ * the shape currently has — so a row shows what moving it would do before it is moved. The
+ * checkerboard layer underneath is only visible through a track that starts transparent (alpha).
+ */
+.color-channel {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 48px 10px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.color-channel-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.color-channel-slider {
+    width: 100%;
+    height: 12px;
+    appearance: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background-color: var(--background);
+    background-image:
+        var(--track, none),
+        conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
     background-size:
         auto,
         8px 8px;
 }
 
-.color-hue::-webkit-slider-thumb,
-.color-alpha-slider::-webkit-slider-thumb {
+.color-channel-slider:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.color-channel-slider::-webkit-slider-thumb {
     width: 16px;
     height: 16px;
     appearance: none;
-    background: var(--surface);
-    border: 2px solid var(--border);
+    background-color: var(--thumb-color, var(--surface));
+    border: 2px solid #fff;
     border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
 }
 
-.color-hue::-moz-range-thumb,
-.color-alpha-slider::-moz-range-thumb {
+.color-channel-slider::-moz-range-thumb {
     width: 12px;
     height: 12px;
-    background: var(--surface);
-    border: 2px solid var(--border);
+    background-color: var(--thumb-color, var(--surface));
+    border: 2px solid #fff;
     border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
 }
 
-.color-alpha {
-    display: flex;
-    align-items: center;
+.color-channel-unit {
+    font-size: 11px;
+    text-align: center;
+}
+
+.color-panel {
+    display: grid;
     gap: 6px;
-    font-size: 13px;
-    color: var(--text-muted);
+}
+
+.color-panel[hidden] {
+    display: none;
 }
 
 .color-tabs {
@@ -286,11 +322,6 @@ button:hover:not(:disabled) {
 .color-tabs button.is-active {
     font-weight: 700;
     background: var(--hover);
-}
-
-.color-fields {
-    display: flex;
-    gap: 6px;
 }
 
 .color-field {

@@ -15,7 +15,7 @@ The alpha number field of the open picker, as a percentage of full opacity.
 */
 async function alphaField(page: Page) {
     const popover = await openColorPicker(page, 'Layer colour');
-    return popover.locator('input[aria-label="Alpha percent"]');
+    return popover.locator('input[aria-label="Alpha value"]');
 }
 
 test.describe('REQ-07 layer opacity', () => {

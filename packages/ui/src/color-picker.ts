@@ -126,6 +126,13 @@ ask for it again a few events later (pointerdown → click), which would look li
 const DISMISS_GUARD_MS = 350;
 
 /**
+The hue track never changes: every position on it is a pure hue anyway. The other tracks are
+recomputed in `paint()` because they depend on the rest of the colour.
+*/
+const HUE_TRACK =
+    'linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)';
+
+/**
 Session-only "recently used" colours, shared by every picker on the page (one list is what a person
 means by "recent"). Never persisted: REQ-02's "theme is the only stored chrome" claim stays true.
 */
@@ -188,6 +195,67 @@ function slider(
     });
     input.addEventListener('change', onCommit);
     return input;
+}
+
+/**
+A channel as a whole percentage, for CSS track strings and field values.
+*/
+function percent(fraction: number): string {
+    return String(Math.round(clampTo(fraction, 0, 1) * 100));
+}
+
+interface ChannelSpec {
+    /**
+    Visible label in the row's first column — short, because the popover is 260px wide.
+    */
+    readonly label: string;
+    /**
+    Accessible name. The slider is `${name}` and the exact-value field is `${name} value`, so no two
+    controls share a name.
+    */
+    readonly name: string;
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+    /**
+    Unit shown after the number (`°`, `%`) or `''`.
+    */
+    readonly unit: string;
+}
+
+interface ChannelRow {
+    readonly element: HTMLDivElement;
+    readonly slider: HTMLInputElement;
+    readonly field: HTMLInputElement;
+}
+
+/**
+One channel: label · live-gradient track · exact value · unit.
+ *
+ * The track is not fixed in CSS. `paint()` writes it as a `--track` gradient that holds every *other*
+ * channel still, so dragging hue visibly recolours the saturation and lightness tracks — the slider
+ * answers "what happens if I move this?" before it is moved. The thumb is filled with the colour the
+ * shape currently has, so the row also reads as a swatch.
+*/
+function createChannelRow(
+    spec: ChannelSpec,
+    onValue: (value: number) => void,
+    onCommit: () => void
+): ChannelRow {
+    const element = document.createElement('div');
+    element.className = 'color-channel';
+    const label = document.createElement('span');
+    label.className = 'color-channel-label';
+    label.textContent = spec.label;
+    const range = { min: spec.min, max: spec.max, step: spec.step };
+    const sliderInput = slider(spec.name, range, 'color-channel-slider', onValue, onCommit);
+    const field = numberField(`${spec.name} value`, range, onValue);
+    field.inputMode = 'decimal';
+    const unit = document.createElement('span');
+    unit.className = 'color-channel-unit';
+    unit.textContent = spec.unit;
+    element.append(label, sliderInput, field, unit);
+    return { element, slider: sliderInput, field };
 }
 
 /**
@@ -264,6 +332,14 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     recentsWrap.hidden = true;
     recentsWrap.append(recentLabel, recentsRow);
 
+    // Preview: the current colour at its real alpha over a checkerboard, then the exact CSS. It is
+    // the one place translucency is visible before the colour reaches the canvas.
+    const previewSwatch = document.createElement('span');
+    previewSwatch.className = 'color-preview-swatch';
+    const preview = document.createElement('div');
+    preview.className = 'color-preview';
+    preview.append(previewSwatch);
+
     // Saturation/value square with the hue band behind it.
     const square = document.createElement('div');
     square.className = 'color-square';
@@ -272,59 +348,75 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     squareThumb.className = 'color-square-thumb';
     square.append(squareThumb);
 
-    const hueSlider = slider(
-        'Hue',
-        { min: 0, max: FULL_TURN, step: 1 },
-        'color-hue',
+    // One row per channel. Hue and alpha are always on screen — they are what the square and every
+    // track gradient are relative to — and the tabs swap the remaining three. Exact values live in
+    // the row itself, so HSLA is directly typeable rather than an afterthought.
+    const hueRow = createChannelRow(
+        { label: 'Hue', name: 'Hue', min: 0, max: FULL_TURN, step: 1, unit: '°' },
         (value) => {
             model.hue = value;
-            paint();
-            queueLive();
+            afterEdit();
         },
         commit
     );
-
-    const alphaSlider = slider(
-        'Alpha',
-        {
-            min: options.alpha?.min ?? 0.05,
-            max: options.alpha?.max ?? 1,
-            step: 0.01,
-        },
-        'color-alpha-slider',
+    const redRow = createChannelRow(
+        { label: 'Red', name: 'Red', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
-            model.alpha = value;
-            paint();
-            queueLive();
+            applyRgb({ r: value });
         },
         commit
     );
-    const alphaField = numberField(
-        'Alpha percent',
+    const greenRow = createChannelRow(
+        { label: 'Green', name: 'Green', min: 0, max: MAX_BYTE, step: 1, unit: '' },
+        (value) => {
+            applyRgb({ g: value });
+        },
+        commit
+    );
+    const blueRow = createChannelRow(
+        { label: 'Blue', name: 'Blue', min: 0, max: MAX_BYTE, step: 1, unit: '' },
+        (value) => {
+            applyRgb({ b: value });
+        },
+        commit
+    );
+    const saturationRow = createChannelRow(
+        { label: 'Sat', name: 'Saturation', min: 0, max: 100, step: 1, unit: '%' },
+        (value) => {
+            applyHsl({ s: value / 100 });
+        },
+        commit
+    );
+    const lightnessRow = createChannelRow(
+        { label: 'Light', name: 'Lightness', min: 0, max: 100, step: 1, unit: '%' },
+        (value) => {
+            applyHsl({ l: value / 100 });
+        },
+        commit
+    );
+    const alphaRow = createChannelRow(
         {
+            label: 'Alpha',
+            name: 'Alpha',
             min: Math.round((options.alpha?.min ?? 0.05) * 100),
             max: Math.round((options.alpha?.max ?? 1) * 100),
             step: 1,
+            unit: '%',
         },
         (value) => {
             model.alpha = value / 100;
-            paint();
-            queueLive();
-        }
+            afterEdit();
+        },
+        commit
     );
     const alphaNote = document.createElement('span');
     alphaNote.className = 'color-note';
     alphaNote.textContent = 'Opacity applies to the whole shape';
-    const alphaRow = document.createElement('div');
-    alphaRow.className = 'color-alpha';
-    const alphaCaption = document.createElement('span');
-    alphaCaption.textContent = 'Alpha';
-    alphaRow.append(alphaCaption, alphaSlider, alphaField);
     if (options.alpha === undefined) {
-        alphaCaption.textContent = 'Alpha (unavailable)';
-        alphaSlider.disabled = true;
-        alphaField.disabled = true;
-        alphaRow.append(alphaNote);
+        alphaRow.slider.disabled = true;
+        alphaRow.field.disabled = true;
+    } else {
+        alphaNote.hidden = true;
     }
 
     // Model tabs and their panels. Both panels are built once and only their values are synced, so
@@ -339,44 +431,21 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     hslTab.textContent = 'HSL';
     tabs.append(rgbTab, hslTab);
 
-    const redField = numberField('Red', { min: 0, max: MAX_BYTE, step: 1 }, (value) => {
-        applyRgb({ r: value });
-    });
-    const greenField = numberField('Green', { min: 0, max: MAX_BYTE, step: 1 }, (value) => {
-        applyRgb({ g: value });
-    });
-    const blueField = numberField('Blue', { min: 0, max: MAX_BYTE, step: 1 }, (value) => {
-        applyRgb({ b: value });
-    });
-    const hueField = numberField('Hue degrees', { min: 0, max: FULL_TURN, step: 1 }, (value) => {
-        applyHsl({ h: value });
-    });
-    const saturationField = numberField(
-        'Saturation percent',
-        { min: 0, max: 100, step: 1 },
-        (value) => {
-            applyHsl({ s: value / 100 });
-        }
-    );
-    const lightnessField = numberField(
-        'Lightness percent',
-        { min: 0, max: 100, step: 1 },
-        (value) => {
-            applyHsl({ l: value / 100 });
-        }
-    );
-
     const rgbPanel = document.createElement('div');
-    rgbPanel.className = 'color-fields';
-    rgbPanel.append(redField, greenField, blueField);
+    rgbPanel.className = 'color-panel';
+    rgbPanel.append(redRow.element, greenRow.element, blueRow.element);
+    // The HSL tab holds saturation and lightness only: hue is the permanent row above the tabs, so
+    // all three HSL channels are reachable without switching model.
     const hslPanel = document.createElement('div');
-    hslPanel.className = 'color-fields';
+    hslPanel.className = 'color-panel';
     hslPanel.hidden = true;
-    hslPanel.append(hueField, saturationField, lightnessField);
+    hslPanel.append(saturationRow.element, lightnessRow.element);
 
-    // Read-only CSS of the current colour, so a value can be copied into a document.
+    // Read-only CSS of the current colour, so a value can be copied into a document. It lives under
+    // the preview, where the colour it describes is.
     const syntax = document.createElement('code');
     syntax.className = 'color-syntax';
+    preview.append(syntax);
 
     const text = document.createElement('input');
     text.type = 'text';
@@ -400,15 +469,16 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     doneButton.addEventListener('click', commit);
 
     popover.append(
+        preview,
         presetsRow,
         recentsWrap,
         square,
-        hueSlider,
-        alphaRow,
+        hueRow.element,
         tabs,
         rgbPanel,
         hslPanel,
-        syntax,
+        alphaRow.element,
+        alphaNote,
         text,
         doneButton
     );
@@ -459,35 +529,79 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         input.value = String(Math.round(value));
     }
 
+    /**
+     * Keep one channel row in step with the model: slider position, exact value, and the two
+     * gradients that make the row self-explanatory — the track is "what moving this does", the thumb
+     * is the colour the shape currently has. The slider the user is dragging is never written to.
+     */
+    function syncRow(row: ChannelRow, value: number, track: string, thumb = currentHex()): void {
+        if (document.activeElement !== row.slider) {
+            row.slider.value = String(Math.round(value));
+        }
+        syncField(row.field, value);
+        row.slider.style.setProperty('--track', track);
+        row.slider.style.setProperty('--thumb-color', thumb);
+    }
+
     function paint(): void {
-        const hex = currentHex();
-        // The swatch shows the colour at its real alpha, over the trigger's checkerboard — that is
-        // the only place a translucent fill is visible before it reaches the canvas.
+        const rgba = currentRgba();
+        const hsla = currentHsl();
+        const hex = toHex(rgba);
+        const red = String(rgba.r);
+        const green = String(rgba.g);
+        const blue = String(rgba.b);
+        const hue = `${String(Math.round(model.hue))}deg`;
+        const saturation = percent(hsla.s);
+        const lightness = percent(hsla.l);
+
+        // Trigger and preview show the colour at its real alpha, so translucency is visible here
+        // before it reaches the canvas.
         triggerSwatch.style.backgroundColor = hex;
         triggerSwatch.style.opacity = String(clampTo(model.alpha, 0.05, 1));
         trigger.title = `${options.ariaLabel}: ${hex}`;
-        alphaSlider.style.setProperty('--picker-color', hex);
+        previewSwatch.style.setProperty(
+            '--preview-color',
+            `rgb(${red} ${green} ${blue} / ${String(Math.round(model.alpha * 100) / 100)})`
+        );
 
-        square.style.setProperty('--picker-hue', `${String(Math.round(model.hue))}deg`);
+        square.style.setProperty('--picker-hue', hue);
         squareThumb.style.left = `${String(model.saturation * 100)}%`;
         squareThumb.style.top = `${String((1 - model.value) * 100)}%`;
 
-        if (document.activeElement !== hueSlider) {
-            hueSlider.value = String(Math.round(model.hue));
-        }
-        if (document.activeElement !== alphaSlider && options.alpha !== undefined) {
-            alphaSlider.value = String(model.alpha);
-        }
-        syncField(alphaField, model.alpha * 100);
-
-        const rgba = currentRgba();
-        syncField(redField, rgba.r);
-        syncField(greenField, rgba.g);
-        syncField(blueField, rgba.b);
-        const hsla = currentHsl();
-        syncField(hueField, model.hue);
-        syncField(saturationField, hsla.s * 100);
-        syncField(lightnessField, hsla.l * 100);
+        // Every track holds the OTHER channels still, so it answers "what happens if I move this?"
+        // and recolours itself the moment one of those other channels changes. The thumb is the
+        // colour at its own position (the pure hue on the hue row, the shape's colour elsewhere).
+        syncRow(hueRow, model.hue, HUE_TRACK, `hsl(${hue} 100% 50%)`);
+        syncRow(
+            saturationRow,
+            hsla.s * 100,
+            `linear-gradient(to right, hsl(${hue} 0% ${lightness}%), hsl(${hue} 100% ${lightness}%))`
+        );
+        syncRow(
+            lightnessRow,
+            hsla.l * 100,
+            `linear-gradient(to right, #000, hsl(${hue} ${saturation}% 50%), #fff)`
+        );
+        syncRow(
+            redRow,
+            rgba.r,
+            `linear-gradient(to right, rgb(0 ${green} ${blue}), rgb(${String(MAX_BYTE)} ${green} ${blue}))`
+        );
+        syncRow(
+            greenRow,
+            rgba.g,
+            `linear-gradient(to right, rgb(${red} 0 ${blue}), rgb(${red} ${String(MAX_BYTE)} ${blue}))`
+        );
+        syncRow(
+            blueRow,
+            rgba.b,
+            `linear-gradient(to right, rgb(${red} ${green} 0), rgb(${red} ${green} ${String(MAX_BYTE)}))`
+        );
+        syncRow(
+            alphaRow,
+            model.alpha * 100,
+            `linear-gradient(to right, rgb(${red} ${green} ${blue} / 0), rgb(${red} ${green} ${blue}))`
+        );
 
         syntax.textContent = isRgbTab ? formatRgb(rgba) : formatHsl({ ...hsla, a: model.alpha });
         if (document.activeElement !== text) {

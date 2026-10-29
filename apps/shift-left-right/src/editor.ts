@@ -37,20 +37,20 @@ import { createSwatchPicker } from './editor/swatch-picker';
 import { createToolbarKit } from './editor/toolbar-kit';
 import { afterMove, itemAt } from './editor/utility';
 import {
-    type Curve,
-    type CurvePoint,
-    DEFAULT_OPACITY,
-    type GraphModel,
-    MAX_OPACITY,
-    MIN_OPACITY,
     canRemoveCurve,
     canRemovePoint,
     clampOpacity,
     cloneModel,
+    type Curve,
+    type CurvePoint,
+    DEFAULT_OPACITY,
     didMoveCurve,
     didRemoveCurve,
     didRemovePoint,
     didSetPoint,
+    type GraphModel,
+    MAX_OPACITY,
+    MIN_OPACITY,
 } from './model';
 import { PRESETS } from './presets';
 import type { GraphGeom } from './render';

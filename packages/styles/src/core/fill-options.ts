@@ -8,8 +8,8 @@
  * style with no hatches.
  */
 
-import type { ShapeFill } from './fills';
 import { normalizeHex } from './color';
+import type { ShapeFill } from './fills';
 import type { PatternName, StyleFills } from './types';
 
 /**
