@@ -49,7 +49,7 @@ Type a colour into the open picker and commit. `value` is anything the picker ac
 */
 export async function pickColor(page: Page, label: string, value: string): Promise<void> {
     const popover = await openColorPicker(page, label);
-    await popover.locator('.color-text').fill(value);
+    await popover.locator('input[aria-label="Hex colour"]').fill(value);
     await popover.locator('.color-done').click();
     await expect(popover).toBeHidden();
 }

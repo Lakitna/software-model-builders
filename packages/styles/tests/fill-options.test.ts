@@ -34,15 +34,10 @@ const GRADIENT: StyleFills = {
 };
 
 const PALETTE = ['#111111', '#222222'];
-const INK = '#094f5d';
 
 describe('presetSwatchesFor', () => {
     it('lists the palette first, then hatches, then gradient stops', () => {
-        const swatches = presetSwatchesFor({
-            fills: PATTERNED,
-            palette: PALETTE,
-            ink: INK,
-        });
+        const swatches = presetSwatchesFor({ fills: PATTERNED, palette: PALETTE });
 
         expect(swatches.map((swatch) => swatch.color)).toEqual(['#111111', '#222222', '#b3455a']);
         expect(swatches.at(0)?.label).toBe('Palette 1');
@@ -50,18 +45,14 @@ describe('presetSwatchesFor', () => {
     });
 
     it('skips the `none` hatch colour and hatches that have none', () => {
-        const swatches = presetSwatchesFor({
-            fills: PATTERNED,
-            palette: undefined,
-            ink: INK,
-        });
+        const swatches = presetSwatchesFor({ fills: PATTERNED, palette: undefined });
 
-        // Only `diag45` carries a colour; `cross` falls back to ink and `none` paints nothing.
+        // Only `diag45` carries a colour; `cross` has none and `none` paints nothing.
         expect(swatches).toEqual([{ color: '#b3455a', label: 'Diagonal hatch' }]);
     });
 
     it('lifts gradient stops out of every gradient', () => {
-        const swatches = presetSwatchesFor({ fills: GRADIENT, palette: undefined, ink: INK });
+        const swatches = presetSwatchesFor({ fills: GRADIENT, palette: undefined });
 
         expect(swatches.map((swatch) => swatch.color)).toEqual([
             '#ff9a9e',
@@ -76,7 +67,6 @@ describe('presetSwatchesFor', () => {
         const swatches = presetSwatchesFor({
             fills: { ...PATTERNED, patterns: [{ name: 'diag45', color: '#111111' }] },
             palette: ['#111111'],
-            ink: INK,
         });
 
         expect(swatches.map((swatch) => swatch.color)).toEqual(['#111111']);
@@ -86,7 +76,6 @@ describe('presetSwatchesFor', () => {
         const swatches = presetSwatchesFor({
             fills: { ...SOLID, gradients: [{ stops: ['rgb(0, 0, 255)', '#FFF'] }] },
             palette: ['#ABC'],
-            ink: INK,
         });
 
         expect(swatches.map((swatch) => swatch.color)).toEqual(['#aabbcc', '#0000ff', '#ffffff']);
@@ -97,14 +86,16 @@ describe('presetSwatchesFor', () => {
             { length: PRESET_SWATCH_LIMIT + 8 },
             (_, index) => `#${index.toString(16).padStart(6, '0')}`
         );
-        const swatches = presetSwatchesFor({ fills: PATTERNED, palette, ink: INK });
+        const swatches = presetSwatchesFor({ fills: PATTERNED, palette });
 
         expect(swatches).toHaveLength(PRESET_SWATCH_LIMIT);
     });
 
-    it('falls back to the theme ink when the style offers no colour', () => {
-        const swatches = presetSwatchesFor({ fills: SOLID, palette: undefined, ink: INK });
+    it('offers nothing when the style paints no colour of its own', () => {
+        // Classic is data-driven: no palette, no hatches, no gradient stops. The picker then hides
+        // the preset row entirely rather than inventing an entry.
+        const swatches = presetSwatchesFor({ fills: SOLID, palette: undefined });
 
-        expect(swatches).toEqual([{ color: '#094f5d', label: 'Ink' }]);
+        expect(swatches).toEqual([]);
     });
 });

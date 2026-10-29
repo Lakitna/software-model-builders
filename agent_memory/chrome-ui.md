@@ -56,6 +56,29 @@ Index and rules: `model-builders.md`.
   alpha-as-an-afterthought. Each slider's track is a `--track` gradient written by `paint()` that
   holds the other channels still; its thumb (`--thumb-color`) is the colour at its own position.
   Names: slider `Red`, field `Red value` — never two controls sharing one accessible name.
+- COMMIT RULE (owner, 2026-10-29): **a slider never commits.** `input` updates the model live and
+  that is all; the popover closes and the app commits only on `Done`, an outside press, or `Escape`
+  (which reverts). Committing on the slider's `change` used to dismiss the popover on every
+  mouse-up. Consequence: the app must paint live itself — the pyramid's `onInput` sets
+  `fill-opacity` surgically, the graph's calls `liveUpdates.updateCurveOpacity`.
+- An outside press on an editable field must NOT commit: `isEditableTarget` (each app supplies
+  `target.closest('[data-edit-field]')`) makes the picker close _silently_, because the app's commit
+  re-renders the canvas and `render()` closes an active inline editor — the very editor that press
+  is opening. That editor's own commit persists the colour. Other outside presses close immediately
+  and defer `onChange` by one task, for the same re-render reason.
+- Sizing (owner, 2026-10-29): popover 300px wide so the value column fits three digits plus the
+  spinner and the tracks keep useful range; channel rows are grid `40px · 1fr · 64px · 10px` with
+  `line-height: 1`, a 16px track, `gap: 2px` between rows, and `cursor: ew-resize` on the track.
+- Second pass (owner, 2026-10-29): the popover has a header drag handle (`.color-drag`) whose glyph
+  is the legend's 2×3 dot grip (`GRIP_COLUMNS`/`GRIP_ROWS` circles) — dragging moves the fixed
+  popover and `isMoved` stops a resize re-anchoring it until reopen. Each tab owns its own three
+  channels again (RGB = R/G/B, HSL = H/S/L, in that order) and alpha sits in the same
+  `.color-channels` group, so every row shares the 2px gap (the old alpha row inherited the
+  popover's 8px section gap). The two text forms are side-by-side `.color-codes` inputs —
+  `Colour code` (rgb/hsl, follows the tab) and `Hex colour` — both editable and both driving the
+  model. Presets paint but never commit, so the popover stays open; `presetSwatchesFor` no longer
+  falls back to ink, so a data-driven style (classic) shows no presets. Opening focuses the dialog,
+  never an input.
 - TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
   (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
   number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit

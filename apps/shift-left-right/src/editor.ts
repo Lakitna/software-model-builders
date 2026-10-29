@@ -66,8 +66,7 @@ function presetsForStyle(): PresetSwatch[] {
     const style = getActiveStyle();
     const isDark = isDarkMode();
     const palette = paletteForSource(style.curves.colorSource, style.curves.palette, isDark);
-    const ink = isDark ? style.canvas.dark.ink : style.canvas.light.ink;
-    return presetSwatchesFor({ fills: style.fills, palette, ink });
+    return presetSwatchesFor({ fills: style.fills, palette });
 }
 
 export interface EditorHost {
@@ -477,6 +476,10 @@ export function createEditor(
                 },
             },
             presets: presetsForStyle(),
+            // An outside press on an editable label opens the inline editor; committing here would
+            // re-render and close it again (see `ColorPickerOptions.isEditableTarget`).
+            isEditableTarget: (target) =>
+                target instanceof Element && target.closest('[data-edit-field]') !== null,
             onInput: (hex, alpha) => {
                 const curve = selected();
                 if (curve === undefined) {
@@ -518,6 +521,8 @@ export function createEditor(
                 ariaLabel: `Gradient colour ${String(stopIndex + 1)}`,
                 value: '#000000',
                 presets: presetsForStyle(),
+                isEditableTarget: (target) =>
+                    target instanceof Element && target.closest('[data-edit-field]') !== null,
                 onInput: (hex) => {
                     const stops = selected()?.gradientColors;
                     if (stops?.at(stopIndex) === undefined) {

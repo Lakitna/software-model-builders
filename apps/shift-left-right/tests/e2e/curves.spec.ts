@@ -159,7 +159,7 @@ test.describe('REQ-05 curve editing', () => {
         const popover = page.locator('.color-popover');
         await expect(popover).toBeVisible();
 
-        await popover.locator('.color-text').fill('#123456');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
         await popover.locator('.color-done').click();
 
         await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).not.toHaveAttribute(

@@ -15,7 +15,7 @@ function curveFill(page: Page) {
 
 test.describe('colour picker', () => {
     test('opens a themed popover with presets, alpha and a text field', async ({ page }) => {
-        await gotoApp(page);
+        await gotoApp(page, { hash: '#s=bartosz' });
         await selectCurve(page, 0);
 
         const popover = await openColorPicker(page, 'Curve colour');
@@ -23,7 +23,9 @@ test.describe('colour picker', () => {
         await expect(popover.locator('.color-preset')).not.toHaveCount(0);
         await expect(popover.locator('.color-square')).toBeVisible();
         await expect(popover.locator('input[aria-label="Alpha value"]')).toBeVisible();
-        await expect(popover.locator('.color-text')).toHaveValue(/^#[0-9a-f]{6}$/u);
+        await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue(
+            /^#[0-9a-f]{6}$/u
+        );
         await expect(page.locator('#editor-toolbar .color-popover')).toHaveCount(0);
     });
 
@@ -39,7 +41,7 @@ test.describe('colour picker', () => {
     });
 
     test('a preset swatch applies that colour to the curve', async ({ page }) => {
-        await gotoApp(page);
+        await gotoApp(page, { hash: '#s=bartosz' });
         await selectCurve(page, 0);
 
         const popover = await openColorPicker(page, 'Curve colour');
@@ -48,11 +50,14 @@ test.describe('colour picker', () => {
             (element) => getComputedStyle(element).backgroundColor
         );
         await preset.click();
-        await expect(popover).toBeHidden();
 
-        // The band is painted with the preset, which is what the swatch showed.
+        // A preset paints immediately and leaves the popover open for further exploration.
+        await expect(popover).toBeVisible();
         expect(presetColor).toMatch(/^rgb/u);
         await expect(curveFill(page)).toHaveAttribute('fill', /^#[0-9a-f]{6}$/u);
+
+        await popover.locator('.color-done').click();
+        await expect(popover).toBeHidden();
     });
 
     test('the alpha row is the only opacity control', async ({ page }) => {
@@ -70,7 +75,7 @@ test.describe('colour picker', () => {
         const before = await curveFill(page).getAttribute('fill');
 
         const popover = await openColorPicker(page, 'Curve colour');
-        await popover.locator('.color-text').fill('#ff0000');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#ff0000');
         await expect(curveFill(page)).toHaveAttribute('fill', '#ff0000');
 
         await page.keyboard.press('Escape');
@@ -83,7 +88,7 @@ test.describe('colour picker', () => {
         await selectCurve(page, 0);
 
         const popover = await openColorPicker(page, 'Curve colour');
-        await popover.locator('.color-text').fill('#00ff00');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#00ff00');
         await page.locator('.app-header').click({ position: { x: 4, y: 4 } });
 
         await expect(popover).toBeHidden();
@@ -97,7 +102,7 @@ test.describe('colour picker', () => {
         const popover = page.locator('.color-popover');
         await expect(popover).toBeVisible();
 
-        await popover.locator('.color-text').fill('#123456');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
         await popover.locator('.color-done').click();
         await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).toHaveAttribute(
             'fill',
@@ -134,6 +139,42 @@ test.describe('colour picker', () => {
         // Escape clears the selection only after the picker has handled it, so a blank-canvas click
         // is what leaves no curve selected — and the toolbar's picker has nothing left to edit.
         await page.locator('#graph-container').click({ position: { x: 6, y: 6 } });
+        await expect(popover).toBeHidden();
+    });
+
+    test('stays at the same viewport position when the page scrolls', async ({ page }) => {
+        await gotoApp(page);
+        await selectCurve(page, 0);
+        const popover = await openColorPicker(page, 'Curve colour');
+
+        const before = await popover.boundingBox();
+        await page.evaluate(() => {
+            globalThis.scrollBy(0, 150);
+        });
+        await page.waitForTimeout(150);
+        const after = await popover.boundingBox();
+
+        expect(Math.round(after?.y ?? -1)).toBe(Math.round(before?.y ?? -2));
+        await expect(popover).toBeVisible();
+    });
+
+    test('a slider drag leaves the popover open and only Done closes it', async ({ page }) => {
+        await gotoApp(page);
+        await selectCurve(page, 0);
+        const popover = await openColorPicker(page, 'Curve colour');
+
+        const track = await popover.locator('input[aria-label="Green"]').boundingBox();
+        if (track === null) {
+            throw new TypeError('the green slider has no box');
+        }
+        const y = track.y + track.height / 2;
+        await page.mouse.move(track.x + track.width * 0.4, y);
+        await page.mouse.down();
+        await page.mouse.move(track.x + track.width * 0.15, y, { steps: 3 });
+        await page.mouse.up();
+
+        await expect(popover).toBeVisible();
+        await popover.locator('.color-done').click();
         await expect(popover).toBeHidden();
     });
 });

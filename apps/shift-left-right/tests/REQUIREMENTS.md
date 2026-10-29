@@ -79,9 +79,22 @@ those cases are listed under each requirement as `(expected red)` with the curre
   A custom-gradient curve shows one picker per stop and, because a stop cannot carry alpha, no
   opacity control at all until it leaves `Custom gradient`.
 - The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
-  channel a slider beside its exact value: hue and alpha always, and `RGB` / `HSL` tabs to switch
-  the other three. Each track is a live gradient of what moving that channel would do with the rest
-  of the colour held still.
+  channel a slider beside its exact value. Each tab owns its own three — `RGB` shows red, green and
+  blue, `HSL` shows hue, saturation and lightness, in that order — and alpha is shared by both. Each
+  track is a live gradient of what moving that channel would do with the rest of the colour held
+  still.
+- Adjusting any slider or the square repaints the curve live and leaves the picker open; only
+  `Done`, a press outside the popover, or `Escape` closes it (Escape restoring the colour it opened
+  with). A press on an editable label closes the picker without a re-render, so the label's own
+  editor opens.
+- Picking a preset (or a recently used colour) does the same: it paints and stays open. A style that
+  paints no colours of its own (classic is data-driven) offers no preset row at all.
+- The colour is written twice, side by side: an `rgb()`/`hsl()` field that follows the active tab
+  and a hex field. Either can be typed or pasted into, and both follow the colour.
+- The picker opens with no field focused (focus rests on the dialog), and can be dragged by the dot
+  grip in its header — the same 2×3 grip the legend uses to reorder curves — so the model can be
+  inspected with the picker out of the way. A dragged picker keeps its position until it is
+  reopened.
 
 ### REQ-06 — Phase editing
 

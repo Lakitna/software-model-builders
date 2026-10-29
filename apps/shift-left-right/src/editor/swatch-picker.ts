@@ -69,6 +69,8 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
             },
         },
         presets: options.presets(),
+        isEditableTarget: (target) =>
+            target instanceof Element && target.closest('[data-edit-field]') !== null,
         onInput: (hex, alpha) => {
             if (activeIndex === undefined) {
                 return;

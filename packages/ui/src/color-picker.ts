@@ -74,6 +74,12 @@ export interface ColorPickerOptions {
     */
     readonly anchor?: () => ColorPickerAnchor | undefined;
     /**
+    True when pressing this target will open one of the app's own editors (an inline text field).
+    The picker then closes *without* committing: committing re-renders the canvas and would destroy
+    the editor the press is opening. The app persists the colour with that editor's own commit.
+    */
+    readonly isEditableTarget?: (target: EventTarget | null) => boolean;
+    /**
     Live edit, once per animation frame. `alpha` is `undefined` when this picker has no alpha row.
     */
     onInput(hex: string, alpha: number | undefined): void;
@@ -125,6 +131,15 @@ ask for it again a few events later (pointerdown → click), which would look li
 */
 const DISMISS_GUARD_MS = 350;
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/**
+The 2×3 dot grip the shift-left/right legend draws as its curve-reorder handle. The picker's drag
+handle reuses it verbatim so "grab the dots" means the same thing in both places.
+*/
+const GRIP_COLUMNS = [5, 13];
+const GRIP_ROWS = [5, 9, 13];
+const GRIP_DOT_RADIUS = '1.6';
+
 /**
 The hue track never changes: every position on it is a pure hue anyway. The other tracks are
 recomputed in `paint()` because they depend on the rest of the colour.
@@ -173,14 +188,15 @@ function numberField(
 }
 
 /**
-A labelled slider. `onValue` fires while dragging, `onCommit` once the drag ends.
+A labelled slider. `onValue` fires while dragging and nowhere else: a slider never commits, because
+closing the popover is what commits (Done, outside press, Escape). Committing on `change` made every
+drag dismiss the popover mid-interaction.
 */
 function slider(
     label: string,
     range: { readonly min: number; readonly max: number; readonly step: number },
     className: string,
-    onValue: (value: number) => void,
-    onCommit: () => void
+    onValue: (value: number) => void
 ): HTMLInputElement {
     const input = document.createElement('input');
     input.type = 'range';
@@ -193,7 +209,6 @@ function slider(
     input.addEventListener('input', () => {
         onValue(Number(input.value));
     });
-    input.addEventListener('change', onCommit);
     return input;
 }
 
@@ -237,18 +252,14 @@ One channel: label · live-gradient track · exact value · unit.
  * answers "what happens if I move this?" before it is moved. The thumb is filled with the colour the
  * shape currently has, so the row also reads as a swatch.
 */
-function createChannelRow(
-    spec: ChannelSpec,
-    onValue: (value: number) => void,
-    onCommit: () => void
-): ChannelRow {
+function createChannelRow(spec: ChannelSpec, onValue: (value: number) => void): ChannelRow {
     const element = document.createElement('div');
     element.className = 'color-channel';
     const label = document.createElement('span');
     label.className = 'color-channel-label';
     label.textContent = spec.label;
     const range = { min: spec.min, max: spec.max, step: spec.step };
-    const sliderInput = slider(spec.name, range, 'color-channel-slider', onValue, onCommit);
+    const sliderInput = slider(spec.name, range, 'color-channel-slider', onValue);
     const field = numberField(`${spec.name} value`, range, onValue);
     field.inputMode = 'decimal';
     const unit = document.createElement('span');
@@ -286,6 +297,12 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     let openedAlpha = 1;
     let isRgbTab = true;
     /**
+    The picker can be dragged away from its trigger. Once it has been, it stays where the user put it
+    (a resize no longer re-anchors it) until it is reopened.
+    */
+    let isMoved = false;
+    let dragOffset: { readonly x: number; readonly y: number } | undefined;
+    /**
     When the popover was last dismissed by an outside pointerdown. A legend swatch both commits the
     open picker (outside click) and asks for a new one in the same gesture, which must not reopen it.
     */
@@ -312,6 +329,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     const popover = document.createElement('div');
     popover.className = 'color-popover';
     popover.hidden = true;
+    popover.tabIndex = -1;
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', options.ariaLabel);
 
@@ -332,13 +350,43 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     recentsWrap.hidden = true;
     recentsWrap.append(recentLabel, recentsRow);
 
-    // Preview: the current colour at its real alpha over a checkerboard, then the exact CSS. It is
-    // the one place translucency is visible before the colour reaches the canvas.
+    // Head strip: the grip is the only affordance in it, and it is the same 2×3 dot handle the
+    // shift-left/right legend uses to reorder curves.
+    const grip = document.createElementNS(SVG_NS, 'svg');
+    grip.setAttribute('viewBox', '0 0 18 18');
+    grip.setAttribute('aria-hidden', 'true');
+    grip.classList.add('color-grip');
+    for (const cx of GRIP_COLUMNS) {
+        for (const cy of GRIP_ROWS) {
+            const dot = document.createElementNS(SVG_NS, 'circle');
+            dot.setAttribute('cx', String(cx));
+            dot.setAttribute('cy', String(cy));
+            dot.setAttribute('r', GRIP_DOT_RADIUS);
+            grip.append(dot);
+        }
+    }
+    const dragHandle = document.createElement('button');
+    dragHandle.type = 'button';
+    dragHandle.className = 'color-drag';
+    dragHandle.setAttribute('aria-label', 'Move the colour picker');
+    dragHandle.title = 'Drag to move';
+    dragHandle.append(grip);
+    const head = document.createElement('div');
+    head.className = 'color-popover-head';
+    head.append(dragHandle);
+
+    // Preview: the colour at its real alpha over a checkerboard, then the same colour written both
+    // ways — side by side, both editable, either one driving everything else.
     const previewSwatch = document.createElement('span');
     previewSwatch.className = 'color-preview-swatch';
+    const codeField = textField('Colour code', 'rgb(), hsl() or a hex value');
+    const hexField = textField('Hex colour', 'Hex colour, #rrggbb');
+    const codes = document.createElement('div');
+    codes.className = 'color-codes';
+    codes.append(codeField, hexField);
     const preview = document.createElement('div');
     preview.className = 'color-preview';
-    preview.append(previewSwatch);
+    preview.append(previewSwatch, codes);
 
     // Saturation/value square with the hue band behind it.
     const square = document.createElement('div');
@@ -356,43 +404,37 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         (value) => {
             model.hue = value;
             afterEdit();
-        },
-        commit
+        }
     );
     const redRow = createChannelRow(
         { label: 'Red', name: 'Red', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ r: value });
-        },
-        commit
+        }
     );
     const greenRow = createChannelRow(
         { label: 'Green', name: 'Green', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ g: value });
-        },
-        commit
+        }
     );
     const blueRow = createChannelRow(
         { label: 'Blue', name: 'Blue', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ b: value });
-        },
-        commit
+        }
     );
     const saturationRow = createChannelRow(
         { label: 'Sat', name: 'Saturation', min: 0, max: 100, step: 1, unit: '%' },
         (value) => {
             applyHsl({ s: value / 100 });
-        },
-        commit
+        }
     );
     const lightnessRow = createChannelRow(
         { label: 'Light', name: 'Lightness', min: 0, max: 100, step: 1, unit: '%' },
         (value) => {
             applyHsl({ l: value / 100 });
-        },
-        commit
+        }
     );
     const alphaRow = createChannelRow(
         {
@@ -406,8 +448,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         (value) => {
             model.alpha = value / 100;
             afterEdit();
-        },
-        commit
+        }
     );
     const alphaNote = document.createElement('span');
     alphaNote.className = 'color-note';
@@ -434,33 +475,16 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     const rgbPanel = document.createElement('div');
     rgbPanel.className = 'color-panel';
     rgbPanel.append(redRow.element, greenRow.element, blueRow.element);
-    // The HSL tab holds saturation and lightness only: hue is the permanent row above the tabs, so
-    // all three HSL channels are reachable without switching model.
+    // Each tab owns its own three channels: RGB shows R/G/B, HSL shows H/S/L. Alpha is shared and
+    // sits in the same group, so every channel row is spaced alike.
     const hslPanel = document.createElement('div');
     hslPanel.className = 'color-panel';
     hslPanel.hidden = true;
-    hslPanel.append(saturationRow.element, lightnessRow.element);
+    hslPanel.append(hueRow.element, saturationRow.element, lightnessRow.element);
 
-    // Read-only CSS of the current colour, so a value can be copied into a document. It lives under
-    // the preview, where the colour it describes is.
-    const syntax = document.createElement('code');
-    syntax.className = 'color-syntax';
-    preview.append(syntax);
-
-    const text = document.createElement('input');
-    text.type = 'text';
-    text.className = 'color-text';
-    text.setAttribute('aria-label', 'Colour value');
-    text.title = 'Hex, rgb() or hsl()';
-    text.spellcheck = false;
-    text.addEventListener('input', applyText);
-    text.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') {
-            return;
-        }
-        applyText();
-        commit();
-    });
+    const channels = document.createElement('div');
+    channels.className = 'color-channels';
+    channels.append(rgbPanel, hslPanel, alphaRow.element, alphaNote);
 
     const doneButton = document.createElement('button');
     doneButton.type = 'button';
@@ -468,20 +492,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     doneButton.textContent = 'Done';
     doneButton.addEventListener('click', commit);
 
-    popover.append(
-        preview,
-        presetsRow,
-        recentsWrap,
-        square,
-        hueRow.element,
-        tabs,
-        rgbPanel,
-        hslPanel,
-        alphaRow.element,
-        alphaNote,
-        text,
-        doneButton
-    );
+    popover.append(head, preview, presetsRow, recentsWrap, square, tabs, channels, doneButton);
 
     // --- Model ↔ DOM --------------------------------------------------------
     function currentRgba(): Rgba {
@@ -603,9 +614,13 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             `linear-gradient(to right, rgb(${red} ${green} ${blue} / 0), rgb(${red} ${green} ${blue}))`
         );
 
-        syntax.textContent = isRgbTab ? formatRgb(rgba) : formatHsl({ ...hsla, a: model.alpha });
-        if (document.activeElement !== text) {
-            text.value = hex;
+        // The two text forms always describe the same colour; neither is rewritten under the cursor
+        // of the field being typed in.
+        if (document.activeElement !== codeField) {
+            codeField.value = isRgbTab ? formatRgb(rgba) : formatHsl({ ...hsla, a: model.alpha });
+        }
+        if (document.activeElement !== hexField) {
+            hexField.value = hex;
         }
     }
 
@@ -630,14 +645,38 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         afterEdit();
     }
 
-    function applyText(): void {
-        const parsed = parseColorString(text.value);
+    /**
+     * One of the two text representations of the colour. Both accept any format `parseColorString`
+     * reads and drive the whole picker, so a pasted `hsl(...)` works in either field.
+     */
+    function textField(label: string, title: string): HTMLInputElement {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'color-text';
+        input.setAttribute('aria-label', label);
+        input.title = title;
+        input.spellcheck = false;
+        input.addEventListener('input', () => {
+            applyText(input);
+        });
+        input.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter') {
+                return;
+            }
+            applyText(input);
+            commit();
+        });
+        return input;
+    }
+
+    function applyText(input: HTMLInputElement): void {
+        const parsed = parseColorString(input.value);
         if (parsed === undefined) {
-            text.classList.add('is-invalid');
+            input.classList.add('is-invalid');
             return;
         }
-        text.classList.remove('is-invalid');
-        loadColour(text.value, undefined);
+        input.classList.remove('is-invalid');
+        loadColour(input.value, undefined);
         afterEdit();
     }
 
@@ -704,6 +743,31 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         options.onChange();
     }
 
+    /**
+     * Dismissal from an outside press. The popover closes immediately, but the app's commit — which
+     * re-renders the canvas — is deferred by one task: the press that dismissed us is still being
+     * handled, and replacing the canvas now would swap the label the user pressed out from under the
+     * inline editor that press is about to open (the editor would anchor to a detached node).
+     *
+     * When the press lands on one of the app's own editable fields, no commit is made at all — the
+     * editor it opens owns the next commit, and rendering now would close that editor.
+     */
+    function dismiss(target: EventTarget | null): void {
+        if (!isOpen) {
+            return;
+        }
+        flushLive();
+        remember();
+        close();
+        dismissedAt = Date.now();
+        if (options.isEditableTarget?.(target) === true) {
+            return;
+        }
+        globalThis.setTimeout(() => {
+            options.onChange();
+        }, 0);
+    }
+
     // --- Presets ------------------------------------------------------------
     function swatchButton(color: string, label: string): HTMLButtonElement {
         const button = document.createElement('button');
@@ -715,7 +779,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         button.addEventListener('click', () => {
             loadColour(color, undefined);
             afterEdit();
-            commit();
+            // Deliberately no commit: a preset is a starting point, not a decision. The popover
+            // stays open so the colour can be explored from there.
         });
         return button;
     }
@@ -740,8 +805,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         if (isNode(target) && (popover.contains(target) || trigger.contains(target))) {
             return;
         }
-        commit();
-        dismissedAt = Date.now();
+        dismiss(target);
     }
 
     function onDocumentKeyDown(event: KeyboardEvent): void {
@@ -753,6 +817,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     function onWindowResize(): void {
+        // A picker the user has dragged belongs where they put it, not where the trigger is.
+        if (isMoved) {
+            return;
+        }
         placePopover(popover, anchorRect());
     }
 
@@ -793,8 +861,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         document.addEventListener('pointerdown', onDocumentPointerDown, { capture: true });
         document.addEventListener('keydown', onDocumentKeyDown);
         window.addEventListener('resize', onWindowResize);
-        text.focus();
-        text.select();
+        isMoved = false;
+        // No input is focused: focusing the hex field on every open fought tab navigation, and the
+        // dialog itself takes focus so Escape/typing keeps a sensible starting point.
+        popover.focus({ preventScroll: true });
     }
 
     function close(): void {
@@ -824,10 +894,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         hslTab.setAttribute('aria-pressed', String(!isRgb));
         rgbPanel.hidden = !isRgb;
         hslPanel.hidden = isRgb;
-        const hsla = currentHsl();
-        syntax.textContent = isRgb
-            ? formatRgb(currentRgba())
-            : formatHsl({ ...hsla, a: model.alpha });
+        // The code field shows the active model, so switching tabs rewrites it.
+        paint();
     }
 
     rgbTab.addEventListener('click', () => {
@@ -856,7 +924,46 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             return;
         }
         square.releasePointerCapture(event.pointerId);
-        commit();
+        // Released, not committed: dragging the square must not dismiss the popover either.
+    });
+
+    // --- Dragging the popover -------------------------------------------------
+    dragHandle.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) {
+            return;
+        }
+        const box = popover.getBoundingClientRect();
+        dragOffset = { x: event.clientX - box.left, y: event.clientY - box.top };
+        dragHandle.setPointerCapture(event.pointerId);
+        popover.classList.add('is-dragging');
+    });
+    dragHandle.addEventListener('pointermove', (event) => {
+        if (dragOffset === undefined || !dragHandle.hasPointerCapture(event.pointerId)) {
+            return;
+        }
+        const box = popover.getBoundingClientRect();
+        const maxLeft = Math.max(
+            VIEWPORT_MARGIN,
+            globalThis.innerWidth - box.width - VIEWPORT_MARGIN
+        );
+        const maxTop = Math.max(
+            VIEWPORT_MARGIN,
+            globalThis.innerHeight - box.height - VIEWPORT_MARGIN
+        );
+        popover.style.left = `${String(
+            Math.round(clampTo(event.clientX - dragOffset.x, VIEWPORT_MARGIN, maxLeft))
+        )}px`;
+        popover.style.top = `${String(
+            Math.round(clampTo(event.clientY - dragOffset.y, VIEWPORT_MARGIN, maxTop))
+        )}px`;
+        isMoved = true;
+    });
+    dragHandle.addEventListener('pointerup', (event) => {
+        if (dragHandle.hasPointerCapture(event.pointerId)) {
+            dragHandle.releasePointerCapture(event.pointerId);
+        }
+        dragOffset = undefined;
+        popover.classList.remove('is-dragging');
     });
 
     trigger.addEventListener('click', () => {

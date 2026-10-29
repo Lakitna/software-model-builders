@@ -151,9 +151,23 @@ tests in one commit.
   opacity control. A layer painting a custom gradient therefore has no opacity control until it
   leaves `Custom gradient`.
 - The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
-  channel a slider beside its exact value: hue and alpha always, with `RGB` / `HSL` tabs switching
-  the other three. Each track is a live gradient of what moving that channel would do with the rest
-  of the colour held still, so changing hue visibly recolours the saturation and lightness tracks.
+  channel a slider beside its exact value. Each tab owns its own three — `RGB` shows red, green and
+  blue, `HSL` shows hue, saturation and lightness, in that order — and alpha is shared by both. Each
+  track is a live gradient of what moving that channel would do with the rest of the colour held
+  still, so changing hue visibly recolours the saturation and lightness tracks.
+- Adjusting any slider or the square repaints the layer live and leaves the picker open; only
+  `Done`, a press outside the popover, or `Escape` closes it (Escape restoring the colour it opened
+  with). A press on an editable label closes the picker without a re-render, so the label's own
+  editor opens.
+- Picking a preset (or a recently used colour) does the same: it paints and stays open, so a colour
+  can be explored from there. A style that paints no colours of its own (classic is data-driven)
+  offers no preset row at all.
+- The colour is written twice, side by side: an `rgb()`/`hsl()` field that follows the active tab
+  and a hex field. Either can be typed or pasted into, and both follow the colour.
+- The picker opens with no field focused (focus rests on the dialog), and can be dragged by the dot
+  grip in its header — the same 2×3 grip the shift-left/right legend uses to reorder curves — so the
+  model can be inspected with the picker out of the way. A dragged picker keeps its position until
+  it is reopened.
 
 ### REQ-08 — Keyboard shortcuts
 

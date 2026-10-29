@@ -350,7 +350,7 @@ export function createEditor(
                 style.layers.palette,
                 isDark
             );
-            const presets = presetSwatchesFor({ fills: style.fills, palette, ink });
+            const presets = presetSwatchesFor({ fills: style.fills, palette });
             const layerPattern = effectiveLayerPattern(style, layer, selected, ink);
             const isTintingPattern = layerPattern !== undefined && layerPattern.name !== 'none';
             const patternColor = layerPattern?.color ?? layer.color;
@@ -404,9 +404,22 @@ export function createEditor(
                         read: () => shapeOpacity(layer, DEFAULT_LAYER_OPACITY),
                     },
                     presets,
+                    isEditableTarget: (target) =>
+                        target instanceof Element && target.closest('[data-edit-field]') !== null,
                     onInput: (hex, alpha) => {
                         if (alpha !== undefined) {
                             layer.opacity = clampOpacity(alpha);
+                            // Paint the new opacity now: a slider no longer commits on release, so
+                            // nothing else would repaint until Done.
+                            const fill = context.svg?.querySelector(
+                                `path.layer-fill[data-layer-index="${CSS.escape(
+                                    String(selectedIndex)
+                                )}"]`
+                            );
+                            fill?.setAttribute(
+                                'fill-opacity',
+                                String(shapeOpacity(layer, DEFAULT_LAYER_OPACITY))
+                            );
                         }
                         if (isTintingPattern) {
                             layer.patternColor = hex;

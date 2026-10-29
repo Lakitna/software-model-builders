@@ -153,11 +153,6 @@ export interface PresetSwatchContext {
     The style's positional palette for the current theme, or `undefined` when it is not palette-driven.
     */
     readonly palette: readonly string[] | undefined;
-    /**
-    Ink for the current theme. Never mixed in with the palette — it is the fallback a hatch reaches
-    — but it *is* the last resort when a style offers no colour of its own, so the row is never empty.
-    */
-    readonly ink: string;
 }
 
 /**
@@ -170,7 +165,8 @@ export interface PresetSwatchContext {
  *
  * De-duplicated case-insensitively, validated with `normalizeHex` (so a malformed style colour can
  * never reach a model), and capped at `PRESET_SWATCH_LIMIT` so the row stays one wrap on a laptop. A
- * style that offers no colour at all still yields the theme's ink, so the row is never empty.
+ * style that paints no colour of its own — classic is data-driven, with no palette, hatches or
+ * gradients — yields an empty list, and the picker hides the row rather than inventing an entry.
  */
 export function presetSwatchesFor(context: PresetSwatchContext): PresetSwatch[] {
     const swatches: PresetSwatch[] = [];
@@ -201,9 +197,6 @@ export function presetSwatchesFor(context: PresetSwatchContext): PresetSwatch[] 
         for (const [index, stop] of gradient.stops.entries()) {
             push(stop, `Gradient stop ${String(index + 1)}`);
         }
-    }
-    if (swatches.length === 0) {
-        push(context.ink, 'Ink');
     }
 
     return swatches.slice(0, PRESET_SWATCH_LIMIT);
