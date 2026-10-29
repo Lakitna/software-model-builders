@@ -67,6 +67,13 @@ hatch in another, and the per-shape `patternScale` is the knob for "denser or lo
 export const PATTERN_TILE = 10;
 
 /**
+The hatch line weight, in user units, for **every** style (owner decision 2026-10-29). Paired with
+`PATTERN_TILE`: density is the per-shape `patternScale`, weight is the style's, and both are the same
+everywhere so a hatch reads alike no matter where it is picked.
+*/
+export const PATTERN_STROKE = 2;
+
+/**
 Hold a scale multiplier inside its bounds, rounded to two decimals. A non-finite value falls back to
 `fallback`, which is 1 — the style's own density — for every caller that stores the field.
 */

@@ -178,6 +178,46 @@ test.describe('REQ-05 curve fills', () => {
         );
     });
 
+    test('a hatch tint repaints the def live, and the edge follows it', async ({ page }) => {
+        // Classic has no ink outline, so its curve edge takes the fill's colour.
+        await gotoApp(page, { hash: '#s=classic' });
+        await selectCurve(page, 0);
+        await chooseFill(page, 'Pattern', 'Cross hatch');
+
+        const tile = page.locator('#graph-container pattern#graph-pat-0 path');
+        const edge = page.locator('#graph-container .curve-line').first();
+
+        const popover = await openPicker(page);
+        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
+
+        // Live: the popover is still open, and the hatch paint and the edge have both moved.
+        await expect(tile).toHaveAttribute('stroke', '#123456');
+        await expect(edge).toHaveAttribute('stroke', '#123456');
+        await expect(popover).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(tile).toHaveAttribute('stroke', '#123456');
+        await expect(edge).toHaveAttribute('stroke', '#123456');
+    });
+
+    test('a style with an ink outline keeps its curve edge in ink', async ({ page }) => {
+        // Cartoon and de-stijl draw structural edges; tinting the hatch must not repaint them.
+        await gotoApp(page, { hash: '#s=toon' });
+        await selectCurve(page, 0);
+        await chooseFill(page, 'Pattern', 'Cross hatch');
+
+        const popover = await openPicker(page);
+        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
+        await expect(page.locator('#graph-container pattern#graph-pat-0 path')).toHaveAttribute(
+            'stroke',
+            '#123456'
+        );
+        await expect(page.locator('#graph-container .curve-line').first()).not.toHaveAttribute(
+            'stroke',
+            '#123456'
+        );
+    });
+
     test('a hand-picked hatch travels in the URL', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectCurve(page, 0);

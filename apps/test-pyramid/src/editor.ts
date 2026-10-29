@@ -315,7 +315,7 @@ export function createEditor(
             const applyFillChoice = (value: string, colour: string): FillChipGroups => {
                 const choice = fillChoiceOf(value);
                 if (choice === undefined) {
-                    return fillChipsFor(style, layer, layer.color);
+                    return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
                 }
                 delete layer.fillPattern;
                 delete layer.gradientColors;
@@ -346,9 +346,13 @@ export function createEditor(
                         const current = effectiveLayerGradient(style, layer, selectedIndex);
                         layer.gradientColors = current
                             ? [...current.stops]
-                            : fillChipsFor(style, layer, layer.color).gradientStops.map(
-                                  (chip) => chip.background
-                              );
+                            : fillChipsFor(
+                                  style,
+                                  layer,
+                                  layer.color,
+                                  selectedIndex,
+                                  ink
+                              ).gradientStops.map((chip) => chip.background);
                         delete layer.colorCustom;
                         break;
                     }
@@ -376,7 +380,7 @@ export function createEditor(
                 renderCanvas();
                 // Hand the chips back: a gradient choice rewrites the stops, and the Gradient tab has
                 // to show the ones the layer now has rather than the ones it was holding.
-                return fillChipsFor(style, layer, layer.color);
+                return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
             };
 
             /**
@@ -438,7 +442,7 @@ export function createEditor(
                 presets,
                 fills: {
                     value: fillSelectionFor(layer),
-                    chips: fillChipsFor(style, layer, layer.color),
+                    chips: fillChipsFor(style, layer, layer.color, selectedIndex, ink),
                     select: applyFillChoice,
                     selectStop: (index) => {
                         activeStop = index;
@@ -448,7 +452,7 @@ export function createEditor(
                             layer.patternScale = clampPatternScale(scale);
                             // Canvas only: the toolbar, the popover and the selection survive.
                             renderCanvas();
-                            return fillChipsFor(style, layer, layer.color);
+                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
                         },
                     },
                 },

@@ -35,6 +35,7 @@ export {
     MIN_OPACITY,
     MIN_PATTERN_SCALE,
     paletteForSource,
+    PATTERN_STROKE,
     PATTERN_TILE,
     patternForShape,
     patternReference,

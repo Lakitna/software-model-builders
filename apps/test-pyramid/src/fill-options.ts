@@ -35,12 +35,16 @@ export function fillSelectionFor(layer: GeneratorLayer): string {
 }
 
 /**
-The picker's fill tabs: every way this layer can be filled under this style, grouped by kind.
+The picker's fill tabs: every way this layer can be filled under this style, grouped by kind. `index`
+and `ink` are what the style's positional cycle needs to resolve the hatch (or gradient) a
+style-default layer paints, so the preview matches the model.
 */
 export function fillChipsFor(
     style: PyramidStyle,
     layer: GeneratorLayer,
-    color: string
+    color: string,
+    index: number,
+    ink: string
 ): FillChipGroups {
-    return fillChipsForShape({ fills: style.fills, shape: layer, color });
+    return fillChipsForShape({ fills: style.fills, shape: layer, color, index, ink });
 }

@@ -331,6 +331,15 @@ button:hover:not(:disabled) {
     opacity: 0.5;
 }
 
+/*
+ * A row whose position is not a colour (the hatch density): a basic uncoloured track, with no
+ * gradient and none of the alpha checkerboard, because neither would mean anything there.
+ */
+.color-channel-slider[data-flat] {
+    background-image: none;
+    background-color: var(--border);
+}
+
 .color-channel-slider::-webkit-slider-thumb {
     width: 26px;
     height: 26px;

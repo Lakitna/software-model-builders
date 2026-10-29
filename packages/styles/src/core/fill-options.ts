@@ -9,7 +9,8 @@
  */
 
 import { normalizeHex, parseHex, toHex } from './color';
-import type { ShapeFill } from './fills';
+import type { FillPattern, ShapeFill } from './fills';
+import { gradientForShape, patternForShape } from './fills';
 import type { PatternName, StyleFills } from './types';
 
 /**
@@ -173,6 +174,12 @@ export interface FillChipGroups {
     */
     readonly defaultKind: 'color' | 'pattern' | 'gradient';
     /**
+    The hatch the style paints for **this** shape when it carries no override — the style's cycle is
+    positional, so layer 1 may hatch differently from layer 0. The picker marks this chip and
+    previews this tile, so a style-default shape opens on the pattern it actually has.
+    */
+    readonly defaultPattern?: PatternName;
+    /**
     The custom-colour entry — how a hatched or gradient shape gets back to a solid fill.
     */
     readonly color: FillChip;
@@ -213,6 +220,15 @@ export interface FillChipContext {
     The colour the shape paints now, used as the `Custom color` swatch.
     */
     readonly color: string;
+    /**
+    The shape's position in the style's cycle. Hatches and gradients cycle per shape, so what a
+    style-default shape paints — and therefore what the picker previews — depends on it.
+    */
+    readonly index: number;
+    /**
+    The active theme's ink: the last-resort hatch colour, exactly as the renderer resolves it.
+    */
+    readonly ink: string;
 }
 
 /**
@@ -392,6 +408,9 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
         { value: CUSTOM_GRADIENT, label: customLabel, background: gradientBackground(customStops) },
         ...styleGradients,
     ];
+    // Resolved exactly as the renderer resolves it, position included: a style-default shape in a
+    // pattern style hatches with *its* entry of the cycle, not the style's first one.
+    const shown = effectivePattern(context);
 
     return {
         styleDefault: {
@@ -400,39 +419,43 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
             background: 'transparent',
         },
         defaultKind: styleFillKind(context.fills),
+        ...(shown !== undefined && { defaultPattern: shown.name }),
         color: { value: FILL_VALUE.color, label: 'Custom color', background: context.color },
         patterns,
         patternScale: scale,
         gradients,
         gradientStops: gradientStopChips(customStops),
-        preview: previewBackground(context),
+        preview: previewBackground(context, shown),
         previewMask:
-            context.shape.fillPattern === undefined
+            shown === undefined || shown.name === 'none'
                 ? undefined
-                : patternMask(context.shape.fillPattern, context.fills, scale) || undefined,
+                : patternMask(shown.name, context.fills, scale) || undefined,
         previewMaskSize: patternMaskSize(context.fills, scale),
     };
+}
+
+/**
+The hatch the shape paints, style cycle and position included — `undefined` when it paints none, so
+callers never have to special-case the `none` pattern.
+*/
+function effectivePattern(context: FillChipContext): FillPattern | undefined {
+    const pattern = patternForShape(context.fills, context.shape, context.index, context.ink);
+    return pattern === undefined || pattern.name === 'none' ? undefined : pattern;
 }
 
 /**
 What the shape paints, as one CSS background — the preview swatch's content. A hatch is supplied
 separately as `previewMask`, so this is the ink it is painted in.
 */
-function previewBackground(context: FillChipContext): string {
-    const { shape } = context;
-    if (shape.fillPattern !== undefined) {
-        const styleColor = context.fills.patterns.find(
-            (pattern) => pattern.name === shape.fillPattern
-        )?.color;
-        return shape.patternColor ?? styleColor ?? context.color;
+function previewBackground(context: FillChipContext, pattern: FillPattern | undefined): string {
+    if (pattern !== undefined) {
+        return pattern.color;
     }
-    if (shape.colorCustom === true) {
+    if (context.shape.colorCustom === true) {
         return context.color;
     }
-
-    return shape.gradientColors === undefined
-        ? context.color
-        : gradientBackground(shape.gradientColors);
+    const gradient = gradientForShape(context.fills, context.shape, context.index);
+    return gradient === undefined ? context.color : gradientBackground(gradient.stops);
 }
 
 /**

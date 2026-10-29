@@ -36,8 +36,14 @@ Index and rules: `model-builders.md`.
   The picker's chip masks use the same scaled spacing (`patternMask(name, fills, scale)`), so a chip
   previews the density it will paint.
 - ONE TILE SIZE for every style (2026-10-29): `PATTERN_TILE` (10 user units — draftsman's old value)
-  in `@repo/styles`, used by the shared `RECIPES` and by each builder's own `classic` fills block. A
-  hatch has to read the same in every style; per-shape density is what `patternScale` is for.
+  and `PATTERN_STROKE` (2) in `@repo/styles`, used by the shared `RECIPES` and by each builder's own
+  `classic` fills block. A hatch has to read the same in every style; per-shape density is what
+  `patternScale` is for.
+- A HATCHED BAND'S EDGE follows the hatch (2026-10-29, graph): the top line is ink in styles that
+  set `stroke.curveOutline > 0` (toon, de-stijl, draftsman, unicorn — the style's own override), and
+  otherwise it takes the fill's colour, including a hatch's `pattern.color`, so tinting the hatch
+  moves the edge with it. `live-updates.updateCurvePattern` patches the def and the edge during a
+  tint: `onLive()` only syncs the URL, and the pyramid does the same with `#pyr-pat-<i> path`.
 - Patterns AND gradients are colored per layer: `StyleFills.patterns: PatternDef[] {name, color?}`
   (draftsman = colored-pencil tin). `effectiveLayerPattern` / `effectiveLayerGradient` (both
   exported) resolve per-layer {name,color} / {stops}; fillDefs emits per-layer ids `pyr-pat-{i}` /

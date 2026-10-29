@@ -33,6 +33,16 @@ function labels(style: Parameters<typeof fillOptionsFor>[0], subject = layer()):
     return fillOptionsFor(style, subject).map((option) => option.label);
 }
 
+const INK = '#000000';
+
+function chipsFor(
+    style: Parameters<typeof fillChipsFor>[0],
+    subject: GeneratorLayer = layer(),
+    index = 0
+): ReturnType<typeof fillChipsFor> {
+    return fillChipsFor(style, subject, subject.color, index, INK);
+}
+
 describe('fillOptionsFor', () => {
     it('always offers the style default, a custom colour and a custom gradient, in that order', () => {
         expect(labels(classic)).toEqual(['Style default', 'Custom color', 'Custom gradient']);
@@ -119,7 +129,7 @@ describe('fillSelectionFor', () => {
 
 describe('fillChipsFor', () => {
     it('offers a gradient in a style that ships none, seeded from the layer colour', () => {
-        const chips = fillChipsFor(classic, layer({ color: '#123456' }), '#123456');
+        const chips = chipsFor(classic);
 
         expect(chips.gradients.map((chip) => chip.label)).toContain('Custom gradient');
         // Two *different* stops: a flat seed would look solid, and the click would read as a no-op.
@@ -129,17 +139,23 @@ describe('fillChipsFor', () => {
     });
 
     it('reports the kind the style paints, so the picker can open on the right tab', () => {
-        expect(fillChipsFor(classic, layer(), '#123456').defaultKind).toBe('color');
-        expect(fillChipsFor(draftsman, layer(), '#123456').defaultKind).toBe('pattern');
-        expect(fillChipsFor(unicorn, layer(), '#123456').defaultKind).toBe('gradient');
+        expect(chipsFor(classic).defaultKind).toBe('color');
+        expect(chipsFor(draftsman).defaultKind).toBe('pattern');
+        expect(chipsFor(unicorn).defaultKind).toBe('gradient');
+    });
+
+    it("reports the hatch the style paints for the shape's position", () => {
+        // Draftsman cycles hatches: the same layer paints diag45 at 0 and diag-45 at 1.
+        expect(chipsFor(draftsman, layer(), 0).defaultPattern).toBe('diag45');
+        expect(chipsFor(draftsman, layer(), 1).defaultPattern).toBe('diag-45');
+        // A style-default hatch previews as the hatch, in the style's own colour.
+        expect(chipsFor(draftsman).preview).toBe('#b3455a');
+        // A solid style has no hatch to report.
+        expect(chipsFor(classic).defaultPattern).toBeUndefined();
     });
 
     it('hands the stops the gradient tab edits back as chips, with their own names', () => {
-        const chips = fillChipsFor(
-            unicorn,
-            layer({ gradientColors: ['#111111', '#222222'] }),
-            '#111111'
-        );
+        const chips = chipsFor(unicorn, layer({ gradientColors: ['#111111', '#222222'] }));
 
         expect(chips.gradientStops.map((chip) => chip.background)).toEqual(['#111111', '#222222']);
         expect(chips.gradientStops.map((chip) => chip.label)).toEqual([

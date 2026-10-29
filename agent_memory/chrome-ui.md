@@ -129,9 +129,18 @@ Index and rules: `model-builders.md`.
 - THE PICKER OPENS ON WHAT THE SHAPE PAINTS (settled 2026-10-29): `firstFillTab` reads the value's
   prefix (`pat:` / `grad:`) and, for `Style default`, falls back to `chips.defaultKind` — the kind
   the style itself paints (`pattern` when it ships any hatch other than `none`, `gradient` when it
-  ships gradients, else `color`). Before this, a style-default shape in a pattern style opened on
-  Colour and disagreed with its own preview. Opening only _selects_ a tab: nothing is applied until
-  a click.
+  ships gradients, else `color`). **And it opens on the right chip**: the style's cycles are
+  positional, so `chips.defaultPattern` (resolved by `patternForShape` from the shape's `index` and
+  the theme `ink`) is what the picker marks active and previews, in the hatch's own colour. Before
+  that a style-default shape marked no chip and previewed the style's _first_ hatch, so preview and
+  model disagreed. Opening only _selects_ a tab: nothing is applied until a click, and a Pattern
+  click keeps the hatch the style already paints.
+- ONE PICKER PER APP (settled 2026-10-29): the graph's legend swatch does **not** own a second
+  picker. A swatch click selects its curve and re-anchors the toolbar's own popover on itself
+  (`swatch-picker.ts` is a thin bridge; the anchor arrives through the picker's `anchor: () => …,`
+  option and the app clears it on close). It used to be a colour-only duplicate — no fill tabs, no
+  hatches, no gradients, and an `onInput` that flattened every fill — which read as "the legend
+  picker is broken". Never add a second picker instance: extend the shared one.
 - HATCH SCALE (settled 2026-10-29): the Pattern tab carries a `Scale` row (50–300%, i.e. the 0.5–3
   multiplier) writing through `fills.pattern.setScale`. Its **current value is read from
   `chips.patternScale`**, never from a copy taken when the picker was built: a fill choice can reset

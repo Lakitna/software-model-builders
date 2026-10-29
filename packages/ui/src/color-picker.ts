@@ -250,12 +250,6 @@ const HUE_TRACK =
     'linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)';
 
 /**
-The hatch-scale track says "denser to looser" without pretending to be a colour: it is the one row
-whose position is not a colour at all.
-*/
-const SCALE_TRACK = 'linear-gradient(to right, var(--border), var(--accent))';
-
-/**
 Session-only "recently used" colours, shared by every picker on the page (one list is what a person
 means by "recent"). Never persisted: REQ-02's "theme is the only stored chrome" claim stays true.
 */
@@ -692,6 +686,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         },
         commit
     );
+    // Not a colour: no gradient track, no alpha checkerboard, a neutral thumb. Marked here rather
+    // than by a class on the row so the styling stays one attribute wide.
+    patternScaleRow.slider.dataset.flat = '';
     const patternPanel = document.createElement('div');
     patternPanel.className = 'color-fill-panel';
     patternPanel.setAttribute('role', 'tabpanel');
@@ -865,10 +862,15 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             model.alpha * 100,
             `linear-gradient(to right, rgb(${red} ${green} ${blue} / 0), rgb(${red} ${green} ${blue}))`
         );
-        // The hatch row is not a colour channel, so it keeps a plain track and follows the chips: a
-        // fill change can reset the density while the popover is open.
+        // The hatch row is not a colour channel, so it follows the chips with a flat track and a
+        // neutral thumb: a fill change can reset the density while the popover is open.
         if (view.fills !== undefined) {
-            syncRow(patternScaleRow, view.fills.chips.patternScale * 100, SCALE_TRACK);
+            syncRow(
+                patternScaleRow,
+                view.fills.chips.patternScale * 100,
+                'none',
+                'var(--text-muted)'
+            );
         }
 
         // The two text forms always describe the same colour; neither is rewritten under the cursor
@@ -1137,9 +1139,17 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         if (tab === 'gradient') {
             return fills.chips.gradients.at(0)?.value;
         }
-        return tab === 'pattern'
-            ? fills.chips.patterns.find((chip) => chip.value !== 'pat:none')?.value
-            : fills.chips.color.value;
+        if (tab !== 'pattern') {
+            return fills.chips.color.value;
+        }
+        // Picking Pattern on a style-default shape keeps the hatch the style already paints, so the
+        // tab changes nothing on screen. Only a style with no hatch of its own needs a guess.
+        const { defaultPattern } = fills.chips;
+        const styleHatch = defaultPattern === undefined ? undefined : `pat:${defaultPattern}`;
+        return (
+            fills.chips.patterns.find((chip) => chip.value === styleHatch)?.value ??
+            fills.chips.patterns.find((chip) => chip.value !== 'pat:none')?.value
+        );
     }
 
     /**
@@ -1224,6 +1234,26 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         }
     }
 
+    /**
+    The value to mark as active. `Style default` has no chip of its own in the pattern row, so the
+    hatch the style paints for this shape stands in for it — otherwise a style-default shape opens
+    with no chip selected and a preview of some other pattern.
+    */
+    function activeChipValue(): string | undefined {
+        const { fills } = view;
+        if (fills === undefined) {
+            return undefined;
+        }
+        return fills.value === fills.chips.styleDefault.value &&
+            fills.chips.defaultPattern !== undefined
+            ? `pat:${fills.chips.defaultPattern}`
+            : fills.value;
+    }
+
+    function hatchChipFor(fills: ColorPickerFills, value: string): FillChip | undefined {
+        return fills.chips.patterns.find((chip) => chip.value === value && chip.mask !== undefined);
+    }
+
     function renderChips(
         container: HTMLElement,
         chips: readonly FillChip[],
@@ -1237,7 +1267,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             container.append(note);
             return;
         }
-        const active = view.fills?.value;
+        const active = activeChipValue();
         for (const chip of chips) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -1343,13 +1373,18 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             previewSwatch.style.setProperty('--preview-fill', 'none');
             return;
         }
-        const hatchOfValue = fills.chips.patterns.find(
-            (chip) => chip.value === fills.value && chip.mask !== undefined
-        );
+        const hatchOfValue = hatchChipFor(fills, fills.value);
+        // "Style default" carries no prefix, so the hatch the style paints *here* is the honest
+        // preview — the same one its chip marks as active.
+        const styleHatch =
+            fills.value === fills.chips.styleDefault.value &&
+            fills.chips.defaultPattern !== undefined
+                ? hatchChipFor(fills, `pat:${fills.chips.defaultPattern}`)
+                : undefined;
         const firstHatch = fills.chips.patterns.find(
             (chip) => chip.value !== 'pat:none' && chip.mask !== undefined
         );
-        let hatch = hatchOfValue;
+        let hatch = hatchOfValue ?? styleHatch;
         if (hatch === undefined && activeFillTab === 'pattern') {
             hatch = firstHatch;
         }

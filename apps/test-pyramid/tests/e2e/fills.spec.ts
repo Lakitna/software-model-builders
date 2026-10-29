@@ -178,6 +178,29 @@ test.describe('REQ-07 overrides', () => {
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
     });
 
+    test('a style-default hatch opens on the hatch the style paints', async ({ page }) => {
+        // Draftsman cycles hatches per layer: layer 1 paints the reverse diagonal, so the picker must
+        // mark that chip and preview that colour — it used to mark none and preview the first hatch.
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectLayer(page, 1);
+
+        const popover = await openPicker(page);
+        await expect(popover.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        await expect(
+            popover.locator('.color-fill-chip[aria-label="Reverse diagonal hatch"]')
+        ).toHaveClass(/is-active/u);
+
+        // The picker's colour is the one the hatch actually paints.
+        const shown = await popover.locator('input[aria-label="Hex colour"]').inputValue();
+        await expect(page.locator('#pyramid-container #pyr-pat-1 path')).toHaveAttribute(
+            'stroke',
+            shown
+        );
+    });
+
     test('every style tiles its hatches at the same size', async ({ page }) => {
         // Draftsman used to be the only style with a 10px tile. A hatch picked anywhere else now
         // matches it, including in the app's own classic fills block.

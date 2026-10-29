@@ -22,7 +22,7 @@ import { computeLayout } from './layout';
 
 import { curveAreaPath, curveLinePath, peakPoint } from './curves';
 
-import { effectiveCurveFill, fillDefs } from './fills';
+import { effectiveCurveFill, effectiveCurvePattern, fillDefs } from './fills';
 
 import { hintLine, hintPlaceholder, renderCurveLabel } from './labels';
 
@@ -455,12 +455,18 @@ function appendCurvesLayer(sheet: Sheet): void {
             })
         );
         // Styles with an ink outline draw the top edge in ink (toon seams, de-stijl rules,
-        // draftsman technical lines); otherwise the line follows the fill color.
+        // draftsman technical lines); otherwise the line follows the fill — a solid colour, or a
+        // hatch's own colour, so tinting a hatch moves the edge with it.
         let lineColor = curve.color;
         if (style.stroke.curveOutline > 0) {
             lineColor = palette.ink;
         } else if (fillValue.startsWith('#')) {
             lineColor = fillValue;
+        } else {
+            const pattern = effectiveCurvePattern(style, curve, index, palette.ink);
+            if (pattern !== undefined && pattern.name !== 'none') {
+                lineColor = pattern.color;
+            }
         }
         const lineWidth =
             style.stroke.curveOutline > 0 ? style.stroke.curveOutline : style.curveStrokeWidth;
@@ -525,7 +531,7 @@ function appendCurveLabels(sheet: Sheet): void {
 }
 // The public surface, re-exported so consumers keep importing './render' unchanged.
 export { curveAreaPath, curveLinePath, pointPx, segmentMidpoint } from './curves';
-export { effectiveCurveGradient, effectiveCurvePattern, effectiveCurveSwatchColor } from './fills';
+export { effectiveCurveGradient, effectiveCurvePattern } from './fills';
 export { computeLayout } from './layout';
 export { calloutAnchor } from './types';
 export type { GraphGeom, RenderOptions } from './types';

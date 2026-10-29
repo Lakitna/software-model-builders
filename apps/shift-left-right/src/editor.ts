@@ -28,7 +28,7 @@ import {
     shapeOpacity,
 } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
-import { createColorPicker, makeElement } from '@repo/ui';
+import { type ColorPicker, type ColorPickerAnchor, createColorPicker, makeElement } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';
 import { createPainting } from './editor/painting';
@@ -111,6 +111,14 @@ function accent(): string {
 }
 
 /**
+The theme's ink: the last-resort hatch colour. Shared by the picker's chips and the renderer, so a
+preview of a style-driven hatch cannot disagree with the canvas.
+*/
+function patternInk(style: ReturnType<typeof getActiveStyle>): string {
+    return isDarkMode() ? style.canvas.dark.ink : style.canvas.light.ink;
+}
+
+/**
 Where the curve's fill controls live in the toolbar. Gradients are authored inside the picker's
 Gradient tab (one swatch, not one per stop), so nothing here needs a per-stop input count.
 */
@@ -152,23 +160,12 @@ export function createEditor(
     });
 
     /**
-    The legend swatch colour picker. See `editor/swatch-picker.ts`.
+    The legend swatch is another way into the *same* picker: it selects that curve and re-anchors the
+    popover on the swatch. There used to be a second, colour-only picker here, which is why patterns
+    and gradients "did not work" from the legend. Cleared whenever the popover closes. See
+    `editor/swatch-picker.ts`.
     */
-    const swatchPicker = createSwatchPicker({
-        svg: () => svg,
-        geometry: () => geom,
-        model: () => host.getModel(),
-        presets: () => presetsForStyle(),
-        updateCurveColor: (index) => {
-            liveUpdates.updateCurveColor(index);
-        },
-        onCommit: () => {
-            host.onCommit();
-        },
-        onLive: () => {
-            host.onLive();
-        },
-    });
+    let swatchAnchor: ColorPickerAnchor | undefined;
 
     /**
     Signature of the preset row last handed to the pickers, so a sync only rebuilds them when the
@@ -298,6 +295,8 @@ export function createEditor(
                           fills: style.fills,
                           shape: curve,
                           color: curve.color,
+                          index: selectedCurve,
+                          ink: patternInk(style),
                       }).gradientStops.map((chip) => chip.background);
                 delete curve.colorCustom;
                 break;
@@ -328,10 +327,38 @@ export function createEditor(
         render();
         // Hand the chips back: a gradient choice rewrites the stops, and the Gradient tab has to show
         // the ones the curve now has rather than the ones it was holding.
-        return fillChipsFor({ fills: style.fills, shape: curve, color: curve.color });
+        return fillChipsFor({
+            fills: style.fills,
+            shape: curve,
+            color: curve.color,
+            index: selectedCurve,
+            ink: patternInk(style),
+        });
     }
 
-    buildToolbar();
+    const curvePicker = buildToolbar();
+
+    /**
+    The legend swatch, bridged onto that same picker: it selects the curve and re-anchors the popover
+    on the swatch. See `editor/swatch-picker.ts`.
+    */
+    const swatchPicker = createSwatchPicker({
+        svg: () => svg,
+        picker: curvePicker,
+        setAnchor: (anchor) => {
+            swatchAnchor = anchor;
+        },
+        select: (index) => {
+            if (selectedCurve === index) {
+                return;
+            }
+            selectedCurve = index;
+            context.selectedPoint = undefined;
+            // Re-render first: the overlay and the toolbar's fills must describe this curve before
+            // the popover reads them, and the swatch node is replaced by that render.
+            render();
+        },
+    });
 
     /**
     Pointer handling — hit-testing and the drag gestures. See `editor/pointer.ts`.
@@ -415,7 +442,7 @@ export function createEditor(
 
     // --- Toolbar -------------------------------------------------------------
 
-    function buildToolbar(): void {
+    function buildToolbar(): ColorPicker {
         toolbarElement.textContent = '';
         // Three segments separated by visual dividers: generic (always), curve (selection only),
         // graph (always). Within the curve segment, controls that cannot apply to the current
@@ -498,6 +525,9 @@ export function createEditor(
         const colorPicker = createColorPicker({
             ariaLabel: 'Curve colour',
             value: '#000000',
+            // The legend swatch re-anchors this same popover on itself; the toolbar trigger leaves
+            // this undefined so the popover sits under the button. Read on every open.
+            anchor: () => swatchAnchor,
             // The picker's alpha row is this app's only opacity control: the separate range slider
             // is gone, so this reads the selected curve at open time.
             alpha: {
@@ -561,6 +591,11 @@ export function createEditor(
                     }
                 } else {
                     curve.patternColor = hex;
+                    // The hatch is a def, and the band's edge follows it in styles without an ink
+                    // outline: patch both so the tint is visible while the popover is still open.
+                    if (selectedCurve !== undefined) {
+                        liveUpdates.updateCurvePattern(selectedCurve, hex);
+                    }
                 }
                 host.onLive();
             },
@@ -570,6 +605,8 @@ export function createEditor(
                 if (curve?.opacity === DEFAULT_OPACITY) {
                     delete curve.opacity;
                 }
+                // The popover is no longer anchored on a swatch: the toolbar trigger is next.
+                swatchAnchor = undefined;
                 host.onCommit();
             },
         });
@@ -588,7 +625,13 @@ export function createEditor(
             // The fill tabs are the fill menu: the shape's value plus the chips the style offers.
             colorPicker.setFills({
                 value: fillSelectionFor(curve),
-                chips: fillChipsFor({ fills: style.fills, shape: curve, color: curve.color }),
+                chips: fillChipsFor({
+                    fills: style.fills,
+                    shape: curve,
+                    color: curve.color,
+                    index: selectedCurve ?? 0,
+                    ink: patternInk(style),
+                }),
                 select: applyFillChoice,
                 selectStop: (index) => {
                     activeStop = index;
@@ -607,6 +650,8 @@ export function createEditor(
                             fills: style.fills,
                             shape: target,
                             color: target.color,
+                            index: selectedCurve ?? 0,
+                            ink: patternInk(style),
                         });
                     },
                 },
@@ -712,6 +757,8 @@ export function createEditor(
                 host.onCommit();
             }
         );
+
+        return colorPicker;
     }
 
     function updateToolbar(): void {

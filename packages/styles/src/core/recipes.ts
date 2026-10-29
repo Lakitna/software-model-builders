@@ -7,7 +7,7 @@
  * `classic` is deliberately absent: its label treatment genuinely diverged (a boxed `chip` in the
  * pyramid vs a haloed plain text in the graph), so each builder keeps its own.
  */
-import { PATTERN_TILE } from './fills';
+import { PATTERN_STROKE, PATTERN_TILE } from './fills';
 import type { FrameMode, StyleFills, StyleJitter, StyleLabelTreatment } from './types';
 
 export interface StyleRecipe {
@@ -35,7 +35,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
                 { name: 'none' },
             ],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 2,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 0.75,
         },
         jitter: { amplitude: 1, segmentLength: 26, salt: 11 },
@@ -55,7 +55,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
             mode: 'solid',
             patterns: [{ name: 'none' }],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 1,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 1,
         },
         jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
@@ -75,7 +75,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
             mode: 'solid',
             patterns: [{ name: 'none' }],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 1,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 1,
         },
         jitter: { amplitude: 5, segmentLength: 22, salt: 7 },
@@ -95,7 +95,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
             mode: 'solid',
             patterns: [{ name: 'none' }],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 1,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 1,
         },
         jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
@@ -123,7 +123,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
                 { stops: ['#ffecd2', '#fcb69f', '#ff9a9e'] },
             ],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 1,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 1,
         },
         jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
@@ -143,7 +143,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
             mode: 'solid',
             patterns: [{ name: 'none' }],
             patternSpacing: PATTERN_TILE,
-            patternStroke: 1,
+            patternStroke: PATTERN_STROKE,
             patternOpacity: 1,
         },
         jitter: { amplitude: 0, segmentLength: 24, salt: 21 },

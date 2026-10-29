@@ -97,6 +97,26 @@ test.describe('colour picker', () => {
         await expect(curveFill(page)).toHaveAttribute('fill', '#00ff00');
     });
 
+    test('a legend swatch opens the same picker as the toolbar', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+
+        await mouseClick(page, '.legend-swatch[data-swatch-index="0"]');
+        const popover = page.locator('.color-popover');
+        await expect(popover).toBeVisible();
+
+        // The legend is another way in, not another picker: the fill tabs and the hatch chips are all
+        // here, because it is literally the toolbar's popover re-anchored on the swatch.
+        await expect(popover.getByRole('tab', { name: 'Pattern' })).toBeVisible();
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+        await popover.locator('.color-fill-chip[aria-label="Cross hatch"]').click();
+        await page.keyboard.press('Escape');
+
+        await expect(
+            page.locator('#graph-container .curves g[data-curve-index="0"] .curve-fill')
+        ).toHaveAttribute('fill', 'url(#graph-pat-0)');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+    });
+
     test('a legend swatch opens the picker, and only ever one popover exists', async ({ page }) => {
         await gotoApp(page);
 

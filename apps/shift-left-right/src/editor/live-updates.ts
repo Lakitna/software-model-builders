@@ -35,6 +35,7 @@ export interface LiveUpdates {
     updateCurvePaths(index: number): CurvePaths | undefined;
     updateCurve(index: number): void;
     updateCurveColor(index: number): void;
+    updateCurvePattern(index: number, color: string): void;
     updateCurveOpacity(index: number): void;
     updateEvent(index: number): void;
     repositionHandles(): void;
@@ -92,6 +93,24 @@ Repaint a curve's geometry after a live point drag.
         // The invisible hit band is a wide stroke too — keep it transparent so the hover
         // highlight never paints through it.
         paths.hit.setAttribute('stroke', 'transparent');
+    }
+
+    /**
+    Repaint one curve's hatch after a live tint: the def's paint, plus the top edge in the styles that
+    let it follow the fill. `onLive()` only syncs the URL, so without this a tint would be invisible
+    until the popover closed — which is exactly what it looked like from the outside.
+    */
+    function updateCurvePattern(index: number, color: string): void {
+        const paths = updateCurvePaths(index);
+        if (paths === undefined || context.svg === undefined) {
+            return;
+        }
+        const tile = context.svg.querySelector(`pattern[id$="-pat-${CSS.escape(String(index))}"]`);
+        tile?.querySelector('path')?.setAttribute('stroke', color);
+        tile?.querySelector('circle')?.setAttribute('fill', color);
+        if (context.geom?.style.stroke.curveOutline === 0) {
+            paths.line.setAttribute('stroke', color);
+        }
     }
 
     function updateCurveOpacity(index: number): void {
@@ -177,6 +196,7 @@ Repaint a curve's geometry after a live point drag.
         updateCurvePaths,
         updateCurve,
         updateCurveColor,
+        updateCurvePattern,
         updateCurveOpacity,
         updateEvent,
         repositionHandles,
