@@ -151,19 +151,23 @@ tests in one commit.
   opacity control. A layer painting a custom gradient therefore has no opacity control until it
   leaves `Custom gradient`.
 - The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
-  channel a slider beside its exact value. Each tab owns its own three — `RGB` shows red, green and
-  blue, `HSL` shows hue, saturation and lightness, in that order — and alpha is shared by both. Each
-  track is a live gradient of what moving that channel would do with the rest of the colour held
-  still, so changing hue visibly recolours the saturation and lightness tracks.
-- Adjusting any slider or the square repaints the layer live and leaves the picker open; only
-  `Done`, a press outside the popover, or `Escape` closes it (Escape restoring the colour it opened
-  with). A press on an editable label closes the picker without a re-render, so the label's own
-  editor opens.
+  channel a slider beside its exact value. Three model tabs each own their controls, in the order
+  `HSV` (the 2D saturation/brightness square with its hue track — the default), `RGB` (red, green,
+  blue) and `HSL` (hue, saturation, lightness), so exactly one input method is on screen at a time.
+  Alpha is shared by all three. Each track is a live gradient of what moving that channel would do
+  with the rest of the colour held still, so changing hue visibly recolours the saturation and
+  lightness tracks. The chosen model is remembered in `localStorage` and is the one the next picker
+  opens on. Every track is 30px high and preset/recent chips are the same 30px square.
+- Adjusting any slider or the square repaints the layer live and leaves the picker open. There is no
+  Done button, and nothing cancels: a press outside the popover commits, `Escape` dismisses **and
+  applies** (the recently-used row is the way back), and `Enter` in any field commits. A press on an
+  editable label closes the picker without a re-render, so the label's own editor opens.
 - Picking a preset (or a recently used colour) does the same: it paints and stays open, so a colour
-  can be explored from there. A style that paints no colours of its own (classic is data-driven)
-  offers no preset row at all.
+  can be explored from there. The presets are the style's palette even when the fill rule is
+  data-driven, so classic offers its palette too.
 - The colour is written twice, side by side: an `rgb()`/`hsl()` field that follows the active tab
-  and a hex field. Either can be typed or pasted into, and both follow the colour.
+  and a hex field. Either can be typed or pasted into, and both follow the colour. The fields stay
+  quiet (transparent, muted) until hovered or focused.
 - The picker opens with no field focused (focus rests on the dialog), and can be dragged by the dot
   grip in its header — the same 2×3 grip the shift-left/right legend uses to reorder curves — so the
   model can be inspected with the picker out of the way. A dragged picker keeps its position until

@@ -21,7 +21,6 @@ import {
     fillChoiceOf,
     fillOptionsFor,
     fillSelectionFor,
-    paletteForSource,
     type PresetSwatch,
     presetSwatchesFor,
     shapeOpacity,
@@ -65,7 +64,9 @@ would have used. Module-level because it reads nothing from the editor's closure
 function presetsForStyle(): PresetSwatch[] {
     const style = getActiveStyle();
     const isDark = isDarkMode();
-    const palette = paletteForSource(style.curves.colorSource, style.curves.palette, isDark);
+    // Presets are the style's palette even when the fill rule ignores it: classic is data-driven,
+    // but its palette is exactly what a user wants to pick from.
+    const palette = isDark ? style.curves.palette.dark : style.curves.palette.light;
     return presetSwatchesFor({ fills: style.fills, palette });
 }
 

@@ -1,10 +1,4 @@
-import {
-    MAX_OPACITY,
-    MIN_OPACITY,
-    paletteForSource,
-    presetSwatchesFor,
-    shapeOpacity,
-} from '@repo/styles';
+import { MAX_OPACITY, MIN_OPACITY, presetSwatchesFor, shapeOpacity } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
 import { type ColorPicker, createColorPicker } from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
@@ -32,11 +26,20 @@ import {
 } from './model';
 import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
+import type { PyramidStyle } from './styles/types';
 /**
 Narrow a `<select>` value to a shape name: the select is built from the same table.
 */
 function isShapeName(value: string): value is ShapeName {
     return Object.hasOwn(SHAPE_LABELS, value);
+}
+
+/**
+The style's palette for a theme. Presets use it even when the fill rule ignores it (classic is
+data-driven), because it is exactly what a user wants to pick from.
+*/
+function paletteForPresets(style: PyramidStyle, isDark: boolean): readonly string[] {
+    return isDark ? style.layers.palette.dark : style.layers.palette.light;
 }
 
 export interface EditorHost {
@@ -345,11 +348,7 @@ export function createEditor(
             // layer's only opacity control: its alpha row writes `layer.opacity` (PLAN2.md §3).
             const isDark = isDarkMode();
             const { ink } = isDark ? style.canvas.dark : style.canvas.light;
-            const palette = paletteForSource(
-                style.layers.colorSource,
-                style.layers.palette,
-                isDark
-            );
+            const palette = paletteForPresets(style, isDark);
             const presets = presetSwatchesFor({ fills: style.fills, palette });
             const layerPattern = effectiveLayerPattern(style, layer, selected, ink);
             const isTintingPattern = layerPattern !== undefined && layerPattern.name !== 'none';

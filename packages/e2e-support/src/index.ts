@@ -17,6 +17,7 @@ import { type Locator, type Page, expect } from '@playwright/test';
 export const STORAGE_KEYS = {
     theme: 'model-builders:theme',
     style: 'model-builders:style',
+    colorModel: 'model-builders:color-model',
     pngExport: 'model-builders:png-export',
     svgExport: 'model-builders:svg-export',
 } as const;
@@ -44,13 +45,22 @@ export async function openColorPicker(page: Page, label: string): Promise<Locato
 }
 
 /**
+Commit the open picker from the keyboard. There is no Done button: `Enter` in either code field (or
+in a channel value) commits and closes, and an outside press does the same.
+*/
+export async function commitColorPicker(page: Page): Promise<void> {
+    await page.locator('input[aria-label="Hex colour"]').press('Enter');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+}
+
+/**
 Type a colour into the open picker and commit. `value` is anything the picker accepts: `#rrggbb`,
 `rgb(...)` or `hsl(...)`.
 */
 export async function pickColor(page: Page, label: string, value: string): Promise<void> {
     const popover = await openColorPicker(page, label);
     await popover.locator('input[aria-label="Hex colour"]').fill(value);
-    await popover.locator('.color-done').click();
+    await popover.locator('input[aria-label="Hex colour"]').press('Enter');
     await expect(popover).toBeHidden();
 }
 
@@ -60,8 +70,9 @@ have, so the helpers name it plainly.
 */
 export async function pickAlpha(page: Page, label: string, percent: number): Promise<void> {
     const popover = await openColorPicker(page, label);
-    await popover.locator('input[aria-label="Alpha value"]').fill(String(percent));
-    await popover.locator('.color-done').click();
+    const field = popover.locator('input[aria-label="Alpha value"]');
+    await field.fill(String(percent));
+    await field.press('Enter');
     await expect(popover).toBeHidden();
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pickAlpha } from '@repo/e2e-support';
+import { commitColorPicker, pickAlpha } from '@repo/e2e-support';
 
 import {
     clickRevealedBadge,
@@ -160,7 +160,7 @@ test.describe('REQ-05 curve editing', () => {
         await expect(popover).toBeVisible();
 
         await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
 
         await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).not.toHaveAttribute(
             'fill',

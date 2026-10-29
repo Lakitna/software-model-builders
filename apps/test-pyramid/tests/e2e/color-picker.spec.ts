@@ -5,7 +5,7 @@
  * each one owns its own live-paint path, and the pyramid's is the one that rebuilds its toolbar.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { colorTrigger, openColorPicker, pickColor } from '@repo/e2e-support';
+import { colorTrigger, commitColorPicker, openColorPicker, pickColor } from '@repo/e2e-support';
 
 import { gotoApp, layerFills, selectLayer } from './helpers';
 
@@ -24,14 +24,30 @@ test.describe('colour picker', () => {
         const popover = await openColorPicker(page, 'Layer colour');
 
         await expect(popover.locator('.color-preset')).not.toHaveCount(0);
-        await expect(popover.locator('.color-square')).toBeVisible();
-        await expect(popover.locator('input[aria-label="Red"]')).toBeVisible();
+        // HSL is the default model, so its three rows are the ones on show.
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
         await expect(popover.locator('input[aria-label="Alpha value"]')).toBeVisible();
         await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue(
             /^#[0-9a-f]{6}$/u
         );
         // The popover is parked in the body, never inside the toolbar it belongs to.
         await expect(page.locator('#editor-toolbar .color-popover')).toHaveCount(0);
+    });
+
+    test('sliders and preset swatches share one 30px height', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=bartosz' });
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        const slider = await popover.locator('input[aria-label="Hue"]').boundingBox();
+        const swatch = await popover.locator('.color-preset').first().boundingBox();
+        if (slider === null || swatch === null) {
+            throw new TypeError('the picker has no boxes');
+        }
+        // One size for every pointer target: 30px tracks and 30px preset/recent chips.
+        expect(Math.round(slider.height)).toBe(30);
+        expect(Math.round(swatch.height)).toBe(30);
+        expect(Math.round(swatch.width)).toBe(30);
     });
 
     test('a preset swatch applies that colour and marks the layer custom', async ({ page }) => {
@@ -51,7 +67,7 @@ test.describe('colour picker', () => {
         await expect(layerFills(page).first()).not.toHaveAttribute('fill', before ?? '');
         expect(presetColor).toMatch(/^rgb/u);
 
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 
@@ -72,27 +88,32 @@ test.describe('colour picker', () => {
 
         const popover = await openColorPicker(page, 'Layer colour');
         await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
+        await popover.getByRole('button', { name: 'RGB' }).click();
+        await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^rgb\(/u);
         await popover.getByRole('button', { name: 'HSL' }).click();
-        // HSL is the displayed model now, and the colour it shows is still the picked one.
+        // The colour survives the round trip through another model.
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^hsla?\(/u);
-        await popover.locator('.color-done').click();
+        await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue('#123456');
+        await commitColorPicker(page);
 
         await expect(layerFills(page).first()).toHaveAttribute('fill', '#123456');
     });
 
-    test('Escape reverts the live preview', async ({ page }) => {
+    test('Escape applies the live preview and remembers it', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
-        const before = await layerFill(page);
 
         const popover = await openColorPicker(page, 'Layer colour');
         await popover.locator('input[aria-label="Hex colour"]').fill('#ff0000');
-        // The edit is live: the canvas already shows it.
         await expect(layerFills(page).first()).toHaveAttribute('fill', '#ff0000');
 
+        // Escape dismisses the popover; it does not undo the colour. Recents are the way back.
         await page.keyboard.press('Escape');
         await expect(popover).toBeHidden();
-        await expect(layerFills(page).first()).toHaveAttribute('fill', before ?? '');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', '#ff0000');
+
+        const reopened = await openColorPicker(page, 'Layer colour');
+        await expect(reopened.locator('[aria-label="Recently used #ff0000"]')).toBeVisible();
     });
 
     test('an outside click commits', async ({ page }) => {
@@ -177,7 +198,7 @@ test.describe('colour picker', () => {
         // Releasing the handle must not dismiss the popover (only Done / outside / Escape do).
         await expect(popover).toBeVisible();
         await expect(layerFills(page).first()).not.toHaveAttribute('fill-opacity', '1');
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 
@@ -187,9 +208,9 @@ test.describe('colour picker', () => {
         const popover = await openColorPicker(page, 'Layer colour');
 
         await expect(popover.locator('.color-preview-swatch')).toBeVisible();
+        // HSV leads, and it has no CSS text of its own, so the code field shows rgb().
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^rgb\(/u);
 
-        // The readout follows the active model, so the same colour is also readable as HSL(A).
         await popover.getByRole('button', { name: 'HSL' }).click();
         await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^hsla?\(/u);
     });
@@ -199,12 +220,15 @@ test.describe('colour picker', () => {
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
 
-        // Each tab owns its own three channels, and alpha is shared by both.
+        // HSV leads: the square plus a hue row. Alpha is shared by all three models.
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
+        await expect(popover.locator('input[aria-label="Alpha"]')).toBeVisible();
+
+        await popover.getByRole('button', { name: 'RGB' }).click();
         for (const channel of ['Red', 'Green', 'Blue']) {
             await expect(popover.locator(`input[aria-label="${channel}"]`)).toBeVisible();
             await expect(popover.locator(`input[aria-label="${channel} value"]`)).toBeVisible();
         }
-        await expect(popover.locator('input[aria-label="Alpha"]')).toBeVisible();
 
         await popover.getByRole('button', { name: 'HSL' }).click();
         for (const channel of ['Hue', 'Saturation', 'Lightness']) {
@@ -215,15 +239,17 @@ test.describe('colour picker', () => {
         await expect(popover.locator('input[aria-label="Alpha value"]')).toHaveValue('100');
     });
 
-    test('the HSL tab leads with hue, above saturation and lightness', async ({ page }) => {
+    test('the tabs are ordered HSV, RGB, HSL and HSL leads with hue', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
 
-        // RGB has no hue row; switching model swaps in H/S/L in that order.
-        await expect(popover.locator('input[aria-label="Hue"]')).toBeHidden();
-        await popover.getByRole('button', { name: 'HSL' }).click();
+        const labels = await popover
+            .locator('.color-tabs button')
+            .evaluateAll((buttons) => buttons.map((button) => button.textContent));
+        expect(labels).toEqual(['HSV', 'RGB', 'HSL']);
 
+        await popover.getByRole('button', { name: 'HSL' }).click();
         const tops = await Promise.all(
             ['Hue', 'Saturation', 'Lightness', 'Alpha'].map(async (channel) => {
                 const box = await popover.locator(`input[aria-label="${channel}"]`).boundingBox();
@@ -234,12 +260,56 @@ test.describe('colour picker', () => {
             })
         );
         expect(tops).toEqual(tops.toSorted((left, right) => left - right));
+
+        // RGB has no hue at all: it is the model's own three channels only.
+        await popover.getByRole('button', { name: 'RGB' }).click();
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeHidden();
+    });
+
+    test('HSV is the default and owns the 2D square', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        const popover = await openColorPicker(page, 'Layer colour');
+
+        // Exactly one input method is on screen at a time, and the square is HSV's.
+        await expect(popover.locator('.color-square')).toBeVisible();
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
+
+        await popover.getByRole('button', { name: 'HSL' }).click();
+        await expect(popover.locator('.color-square')).toBeHidden();
+        await expect(popover.locator('input[aria-label="Saturation"]')).toBeVisible();
+    });
+
+    test('remembers the chosen model in storage', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        let popover = await openColorPicker(page, 'Layer colour');
+        await popover.getByRole('button', { name: 'RGB' }).click();
+        await page.keyboard.press('Escape');
+        await expect(popover).toBeHidden();
+
+        expect(await page.evaluate(() => localStorage.getItem('model-builders:color-model'))).toBe(
+            'rgb'
+        );
+
+        // A fresh boot reads the stored model: reloading proves it is not just this instance.
+        await gotoApp(page);
+        await selectLayer(page, 0);
+        popover = await openColorPicker(page, 'Layer colour');
+        await expect(popover.getByRole('button', { name: 'RGB' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        await expect(popover.locator('input[aria-label="Red"]')).toBeVisible();
     });
 
     test('alpha is spaced like every other channel row', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
+        // Four rows at once, so every gap between them can be compared.
+        await popover.getByRole('button', { name: 'RGB' }).click();
 
         const tops = await Promise.all(
             ['Red', 'Green', 'Blue', 'Alpha'].map(async (channel) => {
@@ -268,17 +338,18 @@ test.describe('colour picker', () => {
         // A preset is a starting point: the popover stays so the colour can be explored from there.
         await expect(popover).toBeVisible();
         expect(await hex.inputValue()).not.toBe(beforeHex);
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 
-    test('a data-driven style offers no presets at all', async ({ page }) => {
-        // Classic is the default style and paints stored colours, so there is nothing to offer.
+    test('a data-driven style still offers its palette as presets', async ({ page }) => {
+        // Classic paints stored colours, so the fill rule ignores its palette — but the palette is
+        // exactly what a user wants to pick from, so the preset row uses it anyway.
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
 
-        await expect(popover.locator('.color-preset')).toHaveCount(0);
+        await expect(popover.locator('.color-preset')).not.toHaveCount(0);
     });
 
     test('opening it focuses no input', async ({ page }) => {
@@ -329,9 +400,10 @@ test.describe('colour picker', () => {
         const before = await layerFill(page);
         const popover = await openColorPicker(page, 'Layer colour');
 
-        const track = await popover.locator('input[aria-label="Red"]').boundingBox();
+        // Hue lives in the HSL tab, which is the default.
+        const track = await popover.locator('input[aria-label="Hue"]').boundingBox();
         if (track === null) {
-            throw new TypeError('the red slider has no box');
+            throw new TypeError('the hue slider has no box');
         }
         const y = track.y + track.height / 2;
         await page.mouse.move(track.x + track.width * 0.3, y);
@@ -342,7 +414,7 @@ test.describe('colour picker', () => {
         expect(await layerFill(page)).not.toBe(before);
         // REGRESSION: the slider's `change` used to commit, so every drag dismissed the popover.
         await expect(popover).toBeVisible();
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 
@@ -352,17 +424,24 @@ test.describe('colour picker', () => {
         await gotoApp(page);
         await selectLayer(page, 0);
         const popover = await openColorPicker(page, 'Layer colour');
+        await popover.getByRole('button', { name: 'RGB' }).click();
 
         const red = popover.locator('input[aria-label="Red"]');
         expect(await red.evaluate((element) => getComputedStyle(element).cursor)).toBe('ew-resize');
 
-        // Wide enough for `255` in the value column, and a wide slider to go with it.
-        const fieldBox = await popover.locator('input[aria-label="Red value"]').boundingBox();
+        // The value column stays narrow but still shows all three digits.
+        const field = popover.locator('input[aria-label="Red value"]');
+        await field.fill('255');
+        const isFitting = await field.evaluate(
+            (element) => element.scrollWidth <= element.clientWidth
+        );
+        const fieldBox = await field.boundingBox();
         const popoverBox = await popover.boundingBox();
         if (fieldBox === null || popoverBox === null) {
             throw new TypeError('the row has no box');
         }
-        expect(fieldBox.width).toBeGreaterThanOrEqual(60);
+        expect(isFitting).toBe(true);
+        expect(fieldBox.width).toBeGreaterThanOrEqual(50);
         expect(popoverBox.width).toBeGreaterThanOrEqual(296);
     });
 

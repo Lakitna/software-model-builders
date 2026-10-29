@@ -84,7 +84,9 @@ export interface ColorPickerOptions {
     */
     onInput(hex: string, alpha: number | undefined): void;
     /**
-    One commit per interaction — Done, outside click, blur, Enter. The app persists here.
+    One commit per interaction — an outside press, `Enter` in a field, or `Escape`. The app persists
+    here. There is no Done button and no cancel: `Escape` applies the colour too, because people
+    press it to dismiss the popover, not to throw the colour away (recents are the safety net).
     */
     onChange(): void;
 }
@@ -118,6 +120,37 @@ interface ColorModel {
     saturation: number;
     value: number;
     alpha: number;
+}
+
+/**
+How the colour is being edited: three models, one visible at a time, in the order they are offered.
+`hsv` is the 2D square plus its hue track; `rgb` and `hsl` are the channel sliders. HSV leads
+because the square is the fastest way to find a colour, and the choice is remembered across visits.
+*/
+const MODEL_TABS = ['hsv', 'rgb', 'hsl'] as const;
+type ColorModelTab = (typeof MODEL_TABS)[number];
+const DEFAULT_MODEL_TAB: ColorModelTab = 'hsv';
+/**
+Chrome preference, not model data: it never touches the URL. One key for every picker on the page.
+*/
+const MODEL_STORAGE_KEY = 'model-builders:color-model';
+
+function readStoredTab(): ColorModelTab {
+    try {
+        const stored = globalThis.localStorage.getItem(MODEL_STORAGE_KEY);
+        return MODEL_TABS.find((tab) => tab === stored) ?? DEFAULT_MODEL_TAB;
+    } catch {
+        return DEFAULT_MODEL_TAB;
+    }
+}
+
+function storeTab(tab: ColorModelTab): void {
+    try {
+        globalThis.localStorage.setItem(MODEL_STORAGE_KEY, tab);
+    } catch {
+        // Best effort: storage can be disabled (private mode), and a tab preference is not worth
+        // failing an interaction over.
+    }
 }
 
 const RECENT_LIMIT = 8;
@@ -163,12 +196,14 @@ function isNode(target: EventTarget | null): target is Node {
 
 /**
 A labelled `<input type="number">`. Number inputs are deliberate: the browser owns ArrowUp/ArrowDown
-stepping, the spinner is a discoverable nudge, and Playwright can `fill()` them.
+stepping, the spinner is a discoverable nudge, and Playwright can `fill()` them. `Enter` confirms,
+exactly as it does in the app's inline editors — with no Done button it is the keyboard commit.
 */
 function numberField(
     label: string,
     range: { readonly min: number; readonly max: number; readonly step: number },
-    onValue: (value: number) => void
+    onValue: (value: number) => void,
+    onCommit?: () => void
 ): HTMLInputElement {
     const input = document.createElement('input');
     input.type = 'number';
@@ -182,6 +217,11 @@ function numberField(
         const value = Number(input.value);
         if (input.value !== '' && Number.isFinite(value)) {
             onValue(clampTo(value, range.min, range.max));
+        }
+    });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            onCommit?.();
         }
     });
     return input;
@@ -252,7 +292,11 @@ One channel: label · live-gradient track · exact value · unit.
  * answers "what happens if I move this?" before it is moved. The thumb is filled with the colour the
  * shape currently has, so the row also reads as a swatch.
 */
-function createChannelRow(spec: ChannelSpec, onValue: (value: number) => void): ChannelRow {
+function createChannelRow(
+    spec: ChannelSpec,
+    onValue: (value: number) => void,
+    onCommit: () => void
+): ChannelRow {
     const element = document.createElement('div');
     element.className = 'color-channel';
     const label = document.createElement('span');
@@ -260,7 +304,7 @@ function createChannelRow(spec: ChannelSpec, onValue: (value: number) => void): 
     label.textContent = spec.label;
     const range = { min: spec.min, max: spec.max, step: spec.step };
     const sliderInput = slider(spec.name, range, 'color-channel-slider', onValue);
-    const field = numberField(`${spec.name} value`, range, onValue);
+    const field = numberField(`${spec.name} value`, range, onValue, onCommit);
     field.inputMode = 'decimal';
     const unit = document.createElement('span');
     unit.className = 'color-channel-unit';
@@ -293,9 +337,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     const model: ColorModel = { hue: 0, saturation: 0, value: 0, alpha: 1 };
     let isOpen = false;
     let frame: number | undefined;
-    let openedColour = options.value;
-    let openedAlpha = 1;
-    let isRgbTab = true;
+    /**
+    The model being edited. Read from storage once per picker, so the last choice sticks for every
+    picker on the page and for the next visit.
+    */
+    let activeTab: ColorModelTab = readStoredTab();
     /**
     The picker can be dragged away from its trigger. Once it has been, it stays where the user put it
     (a resize no longer re-anchors it) until it is reopened.
@@ -404,37 +450,43 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         (value) => {
             model.hue = value;
             afterEdit();
-        }
+        },
+        commit
     );
     const redRow = createChannelRow(
         { label: 'Red', name: 'Red', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ r: value });
-        }
+        },
+        commit
     );
     const greenRow = createChannelRow(
         { label: 'Green', name: 'Green', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ g: value });
-        }
+        },
+        commit
     );
     const blueRow = createChannelRow(
         { label: 'Blue', name: 'Blue', min: 0, max: MAX_BYTE, step: 1, unit: '' },
         (value) => {
             applyRgb({ b: value });
-        }
+        },
+        commit
     );
     const saturationRow = createChannelRow(
         { label: 'Sat', name: 'Saturation', min: 0, max: 100, step: 1, unit: '%' },
         (value) => {
             applyHsl({ s: value / 100 });
-        }
+        },
+        commit
     );
     const lightnessRow = createChannelRow(
         { label: 'Light', name: 'Lightness', min: 0, max: 100, step: 1, unit: '%' },
         (value) => {
             applyHsl({ l: value / 100 });
-        }
+        },
+        commit
     );
     const alphaRow = createChannelRow(
         {
@@ -448,7 +500,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         (value) => {
             model.alpha = value / 100;
             afterEdit();
-        }
+        },
+        commit
     );
     const alphaNote = document.createElement('span');
     alphaNote.className = 'color-note';
@@ -460,39 +513,44 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         alphaNote.hidden = true;
     }
 
-    // Model tabs and their panels. Both panels are built once and only their values are synced, so
-    // typing a multi-digit number never loses focus.
+    // Model tabs. Each one owns its own controls — HSL and RGB show their three channel rows, HSV
+    // shows the 2D square with its hue track — so exactly one input method is on screen at a time.
     const tabs = document.createElement('div');
     tabs.className = 'color-tabs';
-    const rgbTab = document.createElement('button');
-    rgbTab.type = 'button';
-    rgbTab.textContent = 'RGB';
-    const hslTab = document.createElement('button');
-    hslTab.type = 'button';
-    hslTab.textContent = 'HSL';
-    tabs.append(rgbTab, hslTab);
+    tabs.setAttribute('role', 'tablist');
+    const tabButtons = new Map<ColorModelTab, HTMLButtonElement>();
+    for (const tab of MODEL_TABS) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = tab.toUpperCase();
+        button.setAttribute('aria-pressed', String(tab === activeTab));
+        button.addEventListener('click', () => {
+            applyTab(tab);
+            storeTab(tab);
+        });
+        tabButtons.set(tab, button);
+        tabs.append(button);
+    }
 
     const rgbPanel = document.createElement('div');
     rgbPanel.className = 'color-panel';
     rgbPanel.append(redRow.element, greenRow.element, blueRow.element);
-    // Each tab owns its own three channels: RGB shows R/G/B, HSL shows H/S/L. Alpha is shared and
-    // sits in the same group, so every channel row is spaced alike.
+    // HSL leads with hue; HSV is the square plus the same hue row (moved in, never duplicated);
+    // RGB has no hue at all. Alpha is shared and sits in the same group, so every row spaces alike.
     const hslPanel = document.createElement('div');
     hslPanel.className = 'color-panel';
     hslPanel.hidden = true;
     hslPanel.append(hueRow.element, saturationRow.element, lightnessRow.element);
+    const hsvPanel = document.createElement('div');
+    hsvPanel.className = 'color-panel';
+    hsvPanel.hidden = true;
+    hsvPanel.append(square, hueRow.element);
 
     const channels = document.createElement('div');
     channels.className = 'color-channels';
-    channels.append(rgbPanel, hslPanel, alphaRow.element, alphaNote);
+    channels.append(hslPanel, rgbPanel, hsvPanel, alphaRow.element, alphaNote);
 
-    const doneButton = document.createElement('button');
-    doneButton.type = 'button';
-    doneButton.className = 'color-done';
-    doneButton.textContent = 'Done';
-    doneButton.addEventListener('click', commit);
-
-    popover.append(head, preview, presetsRow, recentsWrap, square, tabs, channels, doneButton);
+    popover.append(head, preview, presetsRow, recentsWrap, tabs, channels);
 
     // --- Model ↔ DOM --------------------------------------------------------
     function currentRgba(): Rgba {
@@ -617,7 +675,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         // The two text forms always describe the same colour; neither is rewritten under the cursor
         // of the field being typed in.
         if (document.activeElement !== codeField) {
-            codeField.value = isRgbTab ? formatRgb(rgba) : formatHsl({ ...hsla, a: model.alpha });
+            codeField.value =
+                activeTab === 'hsl' ? formatHsl({ ...hsla, a: model.alpha }) : formatRgb(rgba);
         }
         if (document.activeElement !== hexField) {
             hexField.value = hex;
@@ -739,7 +798,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         }
         flushLive();
         remember();
-        close();
+        // No focus restore: this path is an `Enter` in a field, and focusing the trigger now would
+        // let that same key press activate the button and immediately reopen the picker.
+        close({ restoreFocus: false });
         options.onChange();
     }
 
@@ -813,7 +874,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             return;
         }
         event.preventDefault();
-        revert();
+        // Applies, not reverts: Escape means "get this out of the way" here, not "undo".
+        commit();
     }
 
     function onWindowResize(): void {
@@ -831,27 +893,13 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         return options.anchor?.() ?? trigger.getBoundingClientRect();
     }
 
-    function revert(): void {
-        if (!isOpen) {
-            return;
-        }
-        if (frame !== undefined) {
-            globalThis.cancelAnimationFrame(frame);
-            frame = undefined;
-        }
-        loadColour(openedColour, openedAlpha);
-        close();
-        options.onInput(currentHex(), options.alpha === undefined ? undefined : model.alpha);
-    }
-
     function open(): void {
         if (isOpen || Date.now() - dismissedAt < DISMISS_GUARD_MS) {
             return;
         }
         isOpen = true;
-        openedColour = currentHex();
-        openedAlpha = options.alpha?.read() ?? model.alpha;
-        model.alpha = openedAlpha;
+        // Re-read the shape's opacity on every open: it can change behind the picker (undo, URL).
+        model.alpha = options.alpha?.read() ?? model.alpha;
         renderPresets();
         paint();
         popover.hidden = false;
@@ -867,18 +915,27 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         popover.focus({ preventScroll: true });
     }
 
-    function close(): void {
+    /**
+     * Close the popover. `restoreFocus` puts focus back on the trigger — right for a pointer press or
+     * `Escape`, wrong for `Enter`: focusing the button there would let the same key press activate it
+     * and immediately reopen the picker.
+     */
+    function close(options_?: { readonly restoreFocus?: boolean }): void {
         if (!isOpen) {
             return;
         }
         isOpen = false;
-        popover.hidden = true; // Removed rather than left hidden: only one picker is ever open, so one popover in the
+        popover.hidden = true;
+        // Removed rather than left hidden: only one picker is ever open, so one popover in the
         // document keeps locators unambiguous and leaves nothing behind for closed pickers.
         popover.remove();
         trigger.setAttribute('aria-expanded', 'false');
         document.removeEventListener('pointerdown', onDocumentPointerDown, true);
         document.removeEventListener('keydown', onDocumentKeyDown);
         window.removeEventListener('resize', onWindowResize);
+        if (options_?.restoreFocus === false) {
+            return;
+        }
         // A pyramid repaint may have replaced the trigger; only restore focus to a live node.
         if (trigger.isConnected) {
             trigger.focus();
@@ -886,24 +943,28 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     // --- Tab switching ------------------------------------------------------
-    function showTab(isRgb: boolean): void {
-        isRgbTab = isRgb;
-        rgbTab.classList.toggle('is-active', isRgb);
-        hslTab.classList.toggle('is-active', !isRgb);
-        rgbTab.setAttribute('aria-pressed', String(isRgb));
-        hslTab.setAttribute('aria-pressed', String(!isRgb));
-        rgbPanel.hidden = !isRgb;
-        hslPanel.hidden = isRgb;
+    /**
+     * Show one model's controls. The hue row is shared by HSL and HSV, so it is *moved* into the
+     * visible panel instead of existing twice under the same accessible name.
+     */
+    function applyTab(tab: ColorModelTab): void {
+        activeTab = tab;
+        for (const [id, button] of tabButtons) {
+            const isActive = id === tab;
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        }
+        hslPanel.hidden = tab !== 'hsl';
+        rgbPanel.hidden = tab !== 'rgb';
+        hsvPanel.hidden = tab !== 'hsv';
+        if (tab === 'hsv') {
+            hsvPanel.append(hueRow.element);
+        } else {
+            hslPanel.prepend(hueRow.element);
+        }
         // The code field shows the active model, so switching tabs rewrites it.
         paint();
     }
-
-    rgbTab.addEventListener('click', () => {
-        showTab(true);
-    });
-    hslTab.addEventListener('click', () => {
-        showTab(false);
-    });
 
     // --- Square dragging ----------------------------------------------------
     square.addEventListener('pointerdown', (event) => {
@@ -976,7 +1037,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
 
     // --- Initial state ------------------------------------------------------
     loadColour(options.value, options.alpha?.read());
-    showTab(true);
+    applyTab(activeTab);
     paint();
 
     return {
@@ -999,7 +1060,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         },
         close,
         destroy(): void {
-            close();
+            close({ restoreFocus: false });
             trigger.remove();
         },
     };

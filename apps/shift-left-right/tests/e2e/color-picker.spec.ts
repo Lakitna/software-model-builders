@@ -5,7 +5,7 @@
  * swatch, which opens the same popover anchored on the swatch itself.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { openColorPicker, pickAlpha, pickColor } from '@repo/e2e-support';
+import { commitColorPicker, openColorPicker, pickAlpha, pickColor } from '@repo/e2e-support';
 
 import { gotoApp, mouseClick, selectCurve } from './helpers';
 
@@ -21,7 +21,8 @@ test.describe('colour picker', () => {
         const popover = await openColorPicker(page, 'Curve colour');
 
         await expect(popover.locator('.color-preset')).not.toHaveCount(0);
-        await expect(popover.locator('.color-square')).toBeVisible();
+        // HSL is the default model, so its hue row is the one on show.
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
         await expect(popover.locator('input[aria-label="Alpha value"]')).toBeVisible();
         await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue(
             /^#[0-9a-f]{6}$/u
@@ -56,7 +57,7 @@ test.describe('colour picker', () => {
         expect(presetColor).toMatch(/^rgb/u);
         await expect(curveFill(page)).toHaveAttribute('fill', /^#[0-9a-f]{6}$/u);
 
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 
@@ -69,18 +70,18 @@ test.describe('colour picker', () => {
         await expect(page.locator('#editor-toolbar input[type="range"]')).toHaveCount(0);
     });
 
-    test('Escape reverts the live preview', async ({ page }) => {
+    test('Escape applies the live preview', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page, 0);
-        const before = await curveFill(page).getAttribute('fill');
 
         const popover = await openColorPicker(page, 'Curve colour');
         await popover.locator('input[aria-label="Hex colour"]').fill('#ff0000');
         await expect(curveFill(page)).toHaveAttribute('fill', '#ff0000');
 
+        // Escape dismisses the popover; it does not undo the colour.
         await page.keyboard.press('Escape');
         await expect(popover).toBeHidden();
-        await expect(curveFill(page)).toHaveAttribute('fill', before ?? '');
+        await expect(curveFill(page)).toHaveAttribute('fill', '#ff0000');
     });
 
     test('an outside click commits', async ({ page }) => {
@@ -103,7 +104,7 @@ test.describe('colour picker', () => {
         await expect(popover).toBeVisible();
 
         await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(page.locator('.legend-swatch[data-swatch-index="0"]')).toHaveAttribute(
             'fill',
             '#123456'
@@ -158,14 +159,15 @@ test.describe('colour picker', () => {
         await expect(popover).toBeVisible();
     });
 
-    test('a slider drag leaves the popover open and only Done closes it', async ({ page }) => {
+    test('a slider drag leaves the popover open', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page, 0);
         const popover = await openColorPicker(page, 'Curve colour');
 
-        const track = await popover.locator('input[aria-label="Green"]').boundingBox();
+        // Hue is the first row of the default HSL tab.
+        const track = await popover.locator('input[aria-label="Hue"]').boundingBox();
         if (track === null) {
-            throw new TypeError('the green slider has no box');
+            throw new TypeError('the hue slider has no box');
         }
         const y = track.y + track.height / 2;
         await page.mouse.move(track.x + track.width * 0.4, y);
@@ -174,7 +176,7 @@ test.describe('colour picker', () => {
         await page.mouse.up();
 
         await expect(popover).toBeVisible();
-        await popover.locator('.color-done').click();
+        await commitColorPicker(page);
         await expect(popover).toBeHidden();
     });
 });

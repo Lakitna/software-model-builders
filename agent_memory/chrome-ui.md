@@ -66,9 +66,11 @@ Index and rules: `model-builders.md`.
   re-renders the canvas and `render()` closes an active inline editor — the very editor that press
   is opening. That editor's own commit persists the colour. Other outside presses close immediately
   and defer `onChange` by one task, for the same re-render reason.
-- Sizing (owner, 2026-10-29): popover 300px wide so the value column fits three digits plus the
-  spinner and the tracks keep useful range; channel rows are grid `40px · 1fr · 64px · 10px` with
-  `line-height: 1`, a 16px track, `gap: 2px` between rows, and `cursor: ew-resize` on the track.
+- Sizing (owner, 2026-10-29): popover 300px wide; channel rows are grid `40px · 1fr · 52px · 10px`
+  with `line-height: 1`, a **30px track** (26px thumb, 15px radius), `gap: 2px` between rows, and
+  `cursor: ew-resize` on the track. Preset and recent chips are 30px squares — the same target size
+  as a track. The value column is as narrow as three digits (plus the spinner) allow; `.color-text`
+  needs `min-width: 0` or the two code inputs' intrinsic width blows the popover's fixed width out.
 - Second pass (owner, 2026-10-29): the popover has a header drag handle (`.color-drag`) whose glyph
   is the legend's 2×3 dot grip (`GRIP_COLUMNS`/`GRIP_ROWS` circles) — dragging moves the fixed
   popover and `isMoved` stops a resize re-anchoring it until reopen. Each tab owns its own three
@@ -76,9 +78,19 @@ Index and rules: `model-builders.md`.
   `.color-channels` group, so every row shares the 2px gap (the old alpha row inherited the
   popover's 8px section gap). The two text forms are side-by-side `.color-codes` inputs —
   `Colour code` (rgb/hsl, follows the tab) and `Hex colour` — both editable and both driving the
-  model. Presets paint but never commit, so the popover stays open; `presetSwatchesFor` no longer
-  falls back to ink, so a data-driven style (classic) shows no presets. Opening focuses the dialog,
+  model. Presets paint but never commit, so the popover stays open. Opening focuses the dialog,
   never an input.
+- Third and fourth passes (owner, 2026-10-29): **three tabs, in the order `HSV` · `RGB` · `HSL`**,
+  HSV being the default so the 2D square is what opens — exactly one input method on screen. The hue
+  row is _moved_ into the visible panel (`hslPanel.prepend` / `hsvPanel.append`) rather than
+  duplicated. The chosen model persists under `model-builders:color-model`
+  (`readStoredTab`/`storeTab`, best-effort). **No Done button and nothing cancels**: outside press
+  commits (deferred), `Escape` **applies** (no `revert`/`openedColour` any more — recents are the
+  way back), `Enter` in any field commits — and that commit must NOT restore focus to the trigger,
+  or the same Enter activates the button and reopens the picker (`close({ restoreFocus: false })`).
+  Presets come from the style's palette even when `colorSource` is `data`, so classic has presets;
+  `presetSwatchesFor` no longer takes `ink`. `.color-text` is quiet (transparent border/background,
+  muted ink) until `:hover`/`:focus`.
 - TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
   (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
   number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit

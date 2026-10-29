@@ -79,18 +79,21 @@ those cases are listed under each requirement as `(expected red)` with the curre
   A custom-gradient curve shows one picker per stop and, because a stop cannot carry alpha, no
   opacity control at all until it leaves `Custom gradient`.
 - The picker shows a preview of the colour at its real alpha plus its exact CSS, and gives **every**
-  channel a slider beside its exact value. Each tab owns its own three — `RGB` shows red, green and
-  blue, `HSL` shows hue, saturation and lightness, in that order — and alpha is shared by both. Each
-  track is a live gradient of what moving that channel would do with the rest of the colour held
-  still.
-- Adjusting any slider or the square repaints the curve live and leaves the picker open; only
-  `Done`, a press outside the popover, or `Escape` closes it (Escape restoring the colour it opened
-  with). A press on an editable label closes the picker without a re-render, so the label's own
-  editor opens.
-- Picking a preset (or a recently used colour) does the same: it paints and stays open. A style that
-  paints no colours of its own (classic is data-driven) offers no preset row at all.
+  channel a slider beside its exact value. Three model tabs each own their controls, in the order
+  `HSV` (the 2D saturation/brightness square with its hue track — the default), `RGB` (red, green,
+  blue) and `HSL` (hue, saturation, lightness), so exactly one input method is on screen at a time.
+  Alpha is shared by all three. Each track is a live gradient of what moving that channel would do
+  with the rest of the colour held still. The chosen model is remembered in `localStorage`. Every
+  track is 30px high and preset/recent chips are the same 30px square.
+- Adjusting any slider or the square repaints the curve live and leaves the picker open. There is no
+  Done button, and nothing cancels: a press outside the popover commits, `Escape` dismisses **and
+  applies** (the recently-used row is the way back), and `Enter` in any field commits. A press on an
+  editable label closes the picker without a re-render, so the label's own editor opens.
+- Picking a preset (or a recently used colour) does the same: it paints and stays open. The presets
+  are the style's palette even when the fill rule is data-driven, so classic offers its palette too.
 - The colour is written twice, side by side: an `rgb()`/`hsl()` field that follows the active tab
-  and a hex field. Either can be typed or pasted into, and both follow the colour.
+  and a hex field. Either can be typed or pasted into, and both follow the colour. The fields stay
+  quiet (transparent, muted) until hovered or focused.
 - The picker opens with no field focused (focus rests on the dialog), and can be dragged by the dot
   grip in its header — the same 2×3 grip the legend uses to reorder curves — so the model can be
   inspected with the picker out of the way. A dragged picker keeps its position until it is
