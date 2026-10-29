@@ -91,26 +91,34 @@ Index and rules: `model-builders.md`.
   Presets come from the style's palette even when `colorSource` is `data`, so classic has presets;
   `presetSwatchesFor` no longer takes `ink`. `.color-text` is quiet (transparent border/background,
   muted ink) until `:hover`/`:focus`.
-- KNOWN BLOCKER (2026-10-29): the pyramid **cannot keep a picker open across a fill change**. Its
-  `renderToolbar()` starts with `disposePickers()`, which `destroy()`s the colour picker and every
-  stop picker — `destroy()` closes the popover and removes it — so any app re-render while the
-  popover is open kills it. The graph has no such problem: it builds its toolbar once and only
-  _syncs_ (`setValue`/`setFills`/`hidden`). Consequences: choosing a fill still closes the popover,
-  and a fill-tab click cannot guarantee "that kind is applied" (applying closes the strip the user
-  just used). Two attempts were made and reverted rather than shipped broken. The fix is the graph's
-  shape: a picker **registry** (create once per slot, sync per render) instead of destroy/recreate,
-  plus `applyFillChoice` doing a canvas-only repaint (`renderCanvas()` already exists) and
-  `host.onLive()`, so the picker's own `commit()` on close stays the single history write. Tracked
-  as `T1`/`T2` in the scratch `TASKS.md`; long form in the scratch `PLAN3.md`.
-- TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
-  (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
-  number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit
-  entry); the saturation/value square is pointer-only and everything it sets is reachable from a
-  slider or field. **The alpha row must be a GRID** (`auto minmax(0,1fr) auto` = caption · slider ·
-  58px percent field): as a flex row the slider (which is `width: 100%`) took the whole row as its
-  flex basis and its track — checkerboard and all — sat under the number field, so it looked present
-  but could not be grabbed. The e2e asserts the two boxes are side by side AND drags the track,
-  because `toBeVisible()`/`fill()` on the number field both pass with the slider unreachable.
+- PICKER vs APP RE-RENDER (settled 2026-10-29, T1/T2; repaint rule revised same day): **a fill
+  choice repaints the canvas live, but must never rebuild the toolbar that owns the open picker.**
+  `ColorPickerFills.select` runs the app's _canvas-only_ path: the pyramid calls `renderCanvas()`
+  (canvas + selection chrome) and the graph calls `render()` (its toolbar is not rebuilt per open
+  picker, and its picker is created once). Neither commits history - the popover's close stays the
+  single history entry - and `host.onLive()` is banned here (it drops the pyramid's selection, so
+  the toolbar comes back with no colour trigger). Why it matters: a mutation-only `select` left the
+  canvas stale until the popover closed, which reads as "the model does not re-render". A fill-tab
+  click may likewise apply its kind (`Colour` -> solid, `Pattern` -> first hatch, `Gradient` -> a
+  gradient) and stay open.
+- PICKER PREVIEW vs TAB (settled 2026-10-29): the preview swatch is driven by data, not by gesture -
+  hatch mask when the current value _is_ a pattern **or** when the Pattern tab is active (so it
+  shows a hatch even after a tint or on a solid value), the gradient image on a gradient value, else
+  `--preview-fill: none`. A tint therefore never flattens the preview back to a solid block. A
+  picker _registry_ (create once, sync per render) proved unnecessary: live repaints were the
+  problem, not the rebuild.
+- TRAP found doing it: the picker's `Escape` handler must call `event.stopPropagation()`. The apps
+  bind Escape on `window` to clear the selection; without it, closing the picker also deselected the
+  shape, and the toolbar came back with no colour trigger at all.- TRAPS in `color-picker.ts`: the
+  hygiene rule is "a dismissing pointerdown must not also reopen it" (`dismissedAt` +
+  `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture; number fields
+  are synced only when NOT focused (assigning `value` mid-edit kills multi-digit entry); the
+  saturation/value square is pointer-only and everything it sets is reachable from a slider or
+  field. **The alpha row must be a GRID** (`auto minmax(0,1fr) auto` = caption · slider · 58px
+  percent field): as a flex row the slider (which is `width: 100%`) took the whole row as its flex
+  basis and its track — checkerboard and all — sat under the number field, so it looked present but
+  could not be grabbed. The e2e asserts the two boxes are side by side AND drags the track, because
+  `toBeVisible()`/`fill()` on the number field both pass with the slider unreachable.
 - Drag performance: the SVG, ~17 ms). Width drags call `updateGeometryLive()` (paths, outline,
   handles, toolbar, `updateDragBadge()`); layer drags dim the dragged layer once and move the line
   via `updateDropIndicator()`. Only pointerup commits and rebuilds.

@@ -29,6 +29,9 @@ async function chooseFill(
     const popover = await openPicker(page);
     await popover.getByRole('tab', { name: tab }).click();
     await popover.locator(`.color-fill-chip[aria-label="${chip}"]`).click();
+    // The popover stays open — a hatch is the start of dressing it — so commit with Escape.
+    await expect(popover).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.color-popover')).toHaveCount(0);
 }
 
@@ -60,6 +63,24 @@ test.describe('REQ-05 curve fills', () => {
 
         await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
         await expect(page.locator('#graph-container defs #graph-pat-0')).toHaveCount(1);
+    });
+
+    test('choosing a hatch leaves the popover open and applies on close', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectCurve(page, 0);
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+
+        await popover.locator('.color-fill-chip[aria-label="Cross hatch"]').click();
+
+        // The canvas repaints immediately, and the popover stays open so the hatch can be tinted.
+        await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
+        await expect(popover).toBeVisible();
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+        await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
     });
 
     test('the colour control tints the hatch instead of flattening it', async ({ page }) => {

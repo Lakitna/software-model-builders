@@ -30,6 +30,9 @@ async function chooseFill(
     const popover = await openPicker(page);
     await popover.getByRole('tab', { name: tab }).click();
     await popover.locator(`.color-fill-chip[aria-label="${chip}"]`).click();
+    // The popover stays open — a hatch is the start of dressing it — so commit with Escape.
+    await expect(popover).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.color-popover')).toHaveCount(0);
 }
 
@@ -113,8 +116,53 @@ test.describe('REQ-07 overrides', () => {
 
         const popover = await openPicker(page);
         await popover.locator('.color-fill-default').click();
+        await expect(popover).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);
         await expect(layerFills(page).first()).toHaveAttribute('fill', paletteFill ?? '');
+    });
+
+    test('choosing a hatch leaves the popover open and applies on close', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectLayer(page, 0);
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+
+        await popover.locator('.color-fill-chip[aria-label="Cross hatch"]').click();
+
+        // The canvas repaints immediately, and the popover stays open so the hatch can be tinted.
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
+        await expect(popover).toBeVisible();
+        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
+    });
+
+    test('a fill tab always leaves its own kind applied', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectLayer(page, 0);
+        const popover = await openPicker(page);
+
+        // Each tab applies its own kind as soon as it is chosen; nothing waits for a commit.
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+        await page.keyboard.press('Escape');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
+
+        const again = await openPicker(page);
+        await expect(again.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        await again.getByRole('tab', { name: 'Colour' }).click();
+        await page.keyboard.press('Escape');
+        await expect(layerFills(page).first()).not.toHaveAttribute('fill', /url\(/u);
+
+        const third = await openPicker(page);
+        await third.getByRole('tab', { name: 'Gradient' }).click();
+        await page.keyboard.press('Escape');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
     });
 
     test('the pattern tab tints, previews the hatch and can go back to solid', async ({ page }) => {
@@ -136,9 +184,21 @@ test.describe('REQ-07 overrides', () => {
             );
         expect(previewMask).toContain('data:image/svg');
 
-        // The Colour tab's one chip is the way back to a solid fill; choosing it commits.
+        // Tint changes must not flatten it back to a solid block: the Pattern tab always previews a
+        // pattern.
+        await popover.locator('input[aria-label="Hue"]').fill('120');
+        const tintedMask = await popover
+            .locator('.color-preview-swatch')
+            .evaluate((element) =>
+                getComputedStyle(element, '::after').getPropertyValue('mask-image')
+            );
+        expect(tintedMask).toContain('data:image/svg');
+
+        // The Colour tab's one chip is the way back to a solid fill; closing commits.
         await popover.getByRole('tab', { name: 'Colour' }).click();
         await popover.locator('.color-fill-chip[aria-label="Custom color"]').click();
+        await expect(popover).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);
         await expect(layerFills(page).first()).not.toHaveAttribute('fill', /url\(/u);
     });

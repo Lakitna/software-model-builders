@@ -32,7 +32,8 @@ owning `REQ` so the fix can flip it green.
 analysed and filed in `TASKS.md` with an ID** (`T1`, `T2`, … — assigned in order, never reused). The
 reply must say a task was filed and name its ID, so it can be referred to in shorthand later. An
 entry records what was asked, why it was deferred, the analysis or a pointer to it, and what would
-unblock it; closing one sets `done` and keeps the row.
+unblock it; once it ships the row is **removed** (not marked done) — the ID stays spent, so it is
+never renumbered.
 
 `TASKS.md` is scratch (see above), so the ID is not the record: **the durable half of every deferred
 task — the blocker, the design, the lesson — goes into the matching `agent_memory/` file**, and the

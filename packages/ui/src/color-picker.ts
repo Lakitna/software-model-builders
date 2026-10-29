@@ -390,6 +390,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     */
     let activeTab: ColorModelTab = readStoredTab();
     /**
+    Which kind of fill the tabs are showing. The preview follows it, so the Pattern tab always shows
+    a hatch even when the shape is currently solid.
+    */
+    let activeFillTab: FillTab = 'color';
+    /**
     The picker can be dragged away from its trigger. Once it has been, it stays where the user put it
     (a resize no longer re-anchors it) until it is reopened.
     */
@@ -637,7 +642,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         button.setAttribute('aria-selected', 'false');
         button.textContent = FILL_TAB_LABELS[fillTab];
         button.addEventListener('click', () => {
-            applyFillTab(fillTab);
+            chooseFillTab(fillTab);
         });
         fillTabButtons.set(fillTab, button);
         fillTabs.append(button);
@@ -760,13 +765,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             `rgb(${red} ${green} ${blue} / ${String(Math.round(model.alpha * 100) / 100)})`
         );
         // The image layer carries gradients; a plain colour is ignored there and the colour shows.
-        // A hatch adds a mask, so the swatch is the same tile the shape paints.
-        previewSwatch.style.setProperty('--preview-fill', view.fills?.chips.preview ?? 'none');
-        previewSwatch.style.setProperty('--preview-mask', view.fills?.chips.previewMask ?? 'none');
-        previewSwatch.style.setProperty(
-            '--preview-mask-size',
-            view.fills?.chips.previewMaskSize ?? 'auto'
-        );
+        // A hatch adds a mask, so the swatch is the same tile the shape paints — and it follows the
+        // active tab, so the Pattern tab never shows a solid block.
+        showFillPreview();
         // Hatch chips are drawn in `currentColor`, so they follow a live tint change.
         for (const chip of popover.querySelectorAll<HTMLElement>(
             '.color-fill-chip[data-pattern]'
@@ -1014,6 +1015,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * every channel row keeps the rows' 2px spacing and there is only ever one opacity control.
      */
     function applyFillTab(tab: FillTab): void {
+        activeFillTab = tab;
         for (const [id, button] of fillTabButtons) {
             const isActive = id === tab;
             button.classList.toggle('is-active', isActive);
@@ -1032,6 +1034,46 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * A tab click is a promise: moving to Pattern always leaves a hatch applied, Colour a solid fill,
      * Gradient a gradient. Otherwise the tab would show no active chip and the canvas would not match.
      */
+    /**
+     * A tab click is a promise: moving to Pattern always leaves a hatch applied, Colour a solid fill,
+     * Gradient a gradient. Otherwise the tab would show no active chip and the canvas would not match.
+     */
+    function chooseFillTab(tab: FillTab): void {
+        applyFillTab(tab);
+        const { fills } = view;
+        if (fills === undefined) {
+            return;
+        }
+        // Already that kind? Nothing to apply — the tab is just a view.
+        let prefix = '';
+        if (tab === 'pattern') {
+            prefix = 'pat:';
+        } else if (tab === 'gradient') {
+            prefix = 'grad:';
+        }
+        const isAlready =
+            prefix === ''
+                ? fills.value === fills.chips.color.value
+                : fills.value.startsWith(prefix);
+        const next = isAlready ? undefined : fillForTab(tab, fills);
+        if (next !== undefined) {
+            chooseFill(next);
+        }
+    }
+
+    /**
+    The fill a tab stands for: its own kind's entry, skipping `none` for patterns so a tab click
+    always leaves something visible on the canvas.
+    */
+    function fillForTab(tab: FillTab, fills: ColorPickerFills): string | undefined {
+        if (tab === 'gradient') {
+            return fills.chips.gradients.at(0)?.value;
+        }
+        return tab === 'pattern'
+            ? fills.chips.patterns.find((chip) => chip.value !== 'pat:none')?.value
+            : fills.chips.color.value;
+    }
+
     function renderChips(
         container: HTMLElement,
         chips: readonly FillChip[],
@@ -1091,15 +1133,53 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * that re-render rebuilds the very toolbar this picker hangs off, so the popover cannot survive it.
      * Close first (without stealing focus), hand the value back, and commit once.
      */
+    /**
+     * Apply a fill kind and stay open: picking a hatch is the start of dressing it, not the end. The
+     * app mutates and repaints its canvas but must not commit — the popover's own close does that, so
+     * exploring fills stays one undo step.
+     */
     function chooseFill(value: string): void {
         const { fills } = view;
         if (fills === undefined || !isOpen) {
             return;
         }
         view.fills = { ...fills, value };
-        close({ restoreFocus: false });
         fills.select(value);
-        options.onChange();
+        renderFills();
+        paint();
+    }
+
+    /**
+     * The preview shows what the shape will paint, and on the Pattern tab it always shows a hatch —
+     * including before one is applied and while its tint changes. Driven by the picker's own state
+     * (active tab + current fill value), because the app's chip data only re-syncs on its next render.
+     */
+    function showFillPreview(): void {
+        const { fills } = view;
+        if (fills === undefined) {
+            previewSwatch.style.setProperty('--preview-mask', 'none');
+            previewSwatch.style.setProperty('--preview-fill', 'none');
+            return;
+        }
+        const hatchOfValue = fills.chips.patterns.find(
+            (chip) => chip.value === fills.value && chip.mask !== undefined
+        );
+        const firstHatch = fills.chips.patterns.find(
+            (chip) => chip.value !== 'pat:none' && chip.mask !== undefined
+        );
+        let hatch = hatchOfValue;
+        if (hatch === undefined && activeFillTab === 'pattern') {
+            hatch = firstHatch;
+        }
+        const gradient = fills.chips.gradients.find((chip) => chip.value === fills.value);
+        previewSwatch.style.setProperty('--preview-mask', hatch?.mask ?? 'none');
+        previewSwatch.style.setProperty('--preview-mask-size', hatch?.maskSize ?? 'auto');
+        if (hatch !== undefined) {
+            previewSwatch.style.setProperty('--preview-fill', currentHex());
+            return;
+        }
+        // A gradient is an image; a plain colour here is ignored as an image and the alpha colour shows.
+        previewSwatch.style.setProperty('--preview-fill', gradient?.background ?? 'none');
     }
 
     function onDocumentPointerDown(event: PointerEvent): void {
@@ -1115,6 +1195,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             return;
         }
         event.preventDefault();
+        // Consume it: the app listens for Escape on the window to clear its selection, and closing the
+        // picker must not also deselect the shape the picker belongs to.
+        event.stopPropagation();
         // Applies, not reverts: Escape means "get this out of the way" here, not "undo".
         commit();
     }

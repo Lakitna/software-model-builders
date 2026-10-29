@@ -122,8 +122,9 @@ test.describe('colour picker', () => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectCurve(page, 0);
         const gradient = await openColorPicker(page, 'Curve colour');
+        // The Gradient tab guarantees a gradient, so this applies the style's own stops and stays open.
         await gradient.getByRole('tab', { name: 'Gradient' }).click();
-        await gradient.locator('.color-fill-chip[aria-label="Custom gradient"]').click();
+        await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);
 
         const popover = await openColorPicker(page, 'Gradient colour 1');

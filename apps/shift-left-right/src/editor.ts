@@ -302,7 +302,9 @@ export function createEditor(
                 break;
             }
         }
-        // No commit here: the picker stays open and writes history when it closes.
+        // Repaint so the canvas shows the fill at once. `render()` only syncs the toolbar, so the open
+        // picker and the selection survive; history is written when the picker closes.
+        render();
     }
 
     buildToolbar();

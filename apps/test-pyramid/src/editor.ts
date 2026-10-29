@@ -350,7 +350,10 @@ export function createEditor(
                         break;
                     }
                 }
-                // No commit here: the picker stays open and writes history when it closes.
+                // Repaint the canvas alone: `renderCanvas` leaves the toolbar (and the open picker)
+                // intact and keeps the selection, unlike `host.onLive`, which re-renders the whole
+                // editor and drops it. History is written when the picker closes.
+                renderCanvas();
             };
 
             /**
