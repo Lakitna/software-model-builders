@@ -151,6 +151,33 @@ test.describe('REQ-05 curve fills', () => {
         await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
     });
 
+    test('a hatch scale changes the tile size and travels in the URL', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectCurve(page, 0);
+        await chooseFill(page, 'Pattern', 'Diagonal hatch');
+
+        // Draftsman's tile is 10px, so 200% is a 20px tile.
+        const tile = page.locator('#graph-container pattern#graph-pat-0');
+        await expect(tile).toHaveAttribute('width', '10');
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+        await popover.locator('input[aria-label="Pattern scale value"]').fill('200');
+
+        await expect(tile).toHaveAttribute('width', '20');
+        await expect(popover).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+
+        const hash = await settledHash(page);
+        await gotoApp(page, { hash });
+        await expect(page.locator('#graph-container pattern#graph-pat-0')).toHaveAttribute(
+            'width',
+            '20'
+        );
+    });
+
     test('a hand-picked hatch travels in the URL', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectCurve(page, 0);

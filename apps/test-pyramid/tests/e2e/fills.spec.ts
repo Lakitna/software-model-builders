@@ -7,7 +7,7 @@
  * gradient's stops are chosen and edited in there too, so the toolbar keeps one swatch.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { pickColor } from '@repo/e2e-support';
+import { pickColor, settledHash } from '@repo/e2e-support';
 
 import { chooseStyle, gotoApp, layerFills, selectLayer, toolbar } from './helpers';
 
@@ -176,6 +176,59 @@ test.describe('REQ-07 overrides', () => {
             shown
         );
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
+    });
+
+    test('every style tiles its hatches at the same size', async ({ page }) => {
+        // Draftsman used to be the only style with a 10px tile. A hatch picked anywhere else now
+        // matches it, including in the app's own classic fills block.
+        for (const style of ['unicorn', 'classic'] as const) {
+            await gotoApp(page, { hash: `#s=${style}` });
+            await selectLayer(page, 0);
+            await chooseFill(page, 'Pattern', 'Cross hatch');
+            await expect(
+                page.locator('#pyramid-container pattern#pyr-pat-0'),
+                style
+            ).toHaveAttribute('width', '10');
+        }
+    });
+
+    test('a hatch scale changes the tile size and travels in the URL', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectLayer(page, 0);
+        await chooseFill(page, 'Pattern', 'Diagonal hatch');
+
+        // Draftsman's tile is 10px, so 200% is a 20px tile.
+        const tile = page.locator('#pyramid-container pattern#pyr-pat-0');
+        await expect(tile).toHaveAttribute('width', '10');
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+        await expect(popover.locator('.color-editor-heading')).toHaveText('Pattern colour');
+        await popover.locator('input[aria-label="Pattern scale value"]').fill('200');
+
+        // Live, with the popover still open: the tile is rebuilt at the new density.
+        await expect(tile).toHaveAttribute('width', '20');
+        await expect(popover).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+
+        const hash = await settledHash(page);
+        await gotoApp(page, { hash });
+        await expect(page.locator('#pyramid-container pattern#pyr-pat-0')).toHaveAttribute(
+            'width',
+            '20'
+        );
+
+        // Back to the style default: the density goes with the rest of the override.
+        await selectLayer(page, 0);
+        const again = await openPicker(page);
+        await again.locator('.color-fill-default').click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#pyramid-container pattern#pyr-pat-0')).toHaveAttribute(
+            'width',
+            '10'
+        );
     });
 
     test("the gradient tab offers the style's own gradients", async ({ page }) => {

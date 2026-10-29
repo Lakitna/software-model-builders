@@ -208,6 +208,22 @@ describe('REQ-01 model contract: parseModel is strict', () => {
         expect(parseModel(raw)).toBeUndefined();
     });
 
+    it('clamps a hatch scale into its bounds, and never stores the default', () => {
+        const scaled = (patternScale: number): unknown => {
+            const raw = makeRawModel();
+            firstRecord(raw, 'curves').patternScale = patternScale;
+            return parseModel(raw)?.curves[0].patternScale;
+        };
+
+        expect(scaled(2)).toBe(2);
+        expect(scaled(9)).toBe(3);
+        expect(scaled(1)).toBeUndefined();
+
+        const bad = makeRawModel();
+        firstRecord(bad, 'curves').patternScale = 'big';
+        expect(parseModel(bad)).toBeUndefined();
+    });
+
     it('clamps coordinates and re-sorts points by ascending x', () => {
         const raw = makeRawModel();
         firstRecord(raw, 'curves').points = [

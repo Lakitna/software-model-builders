@@ -45,6 +45,8 @@ interface WireCurve {
     */
     fillPattern?: PatternName;
     patternColor?: string;
+    // Hatch density multiplier (0.5–3); omitted at the style's own density.
+    patternScale?: number;
     gradientColors?: string[];
     notes?: string;
     smooth?: boolean;
@@ -89,6 +91,9 @@ function toWire(model: GraphModel): WireModel {
             if (curve.patternColor !== undefined) {
                 entry.patternColor = curve.patternColor;
             }
+            if (curve.patternScale !== undefined) {
+                entry.patternScale = curve.patternScale;
+            }
             if (curve.gradientColors !== undefined) {
                 entry.gradientColors = [...curve.gradientColors];
             }
@@ -124,6 +129,7 @@ function fromWire(wire: WireModel): unknown {
             ...(curve.colorCustom === true && { colorCustom: true }),
             ...(curve.fillPattern !== undefined && { fillPattern: curve.fillPattern }),
             ...(curve.patternColor !== undefined && { patternColor: curve.patternColor }),
+            ...(curve.patternScale !== undefined && { patternScale: curve.patternScale }),
             ...(curve.gradientColors !== undefined && {
                 gradientColors: [...curve.gradientColors],
             }),

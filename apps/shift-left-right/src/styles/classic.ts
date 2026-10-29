@@ -1,4 +1,4 @@
-import { CHROME_BASE, withFontUi } from '@repo/styles';
+import { CHROME_BASE, PATTERN_TILE, withFontUi } from '@repo/styles';
 import { PALETTE } from '../model';
 import type { GraphStyle } from './types';
 
@@ -78,7 +78,7 @@ export const classicStyle: GraphStyle = {
     fills: {
         mode: 'solid',
         patterns: [{ name: 'none' }],
-        patternSpacing: 6,
+        patternSpacing: PATTERN_TILE,
         patternStroke: 1,
         patternOpacity: 1,
     },

@@ -96,14 +96,18 @@ export function sparkleStar(cx: number, cy: number, s: number): string {
 
 /**
 One hatch tile, addressed by a per-shape id so each layer/curve can carry its own color.
+
+`scale` multiplies the tile spacing — and only the spacing, never the stroke — so a bigger shape can
+keep the hatch legible without the lines getting heavier.
  */
 export function patternElement(
     id: string,
     name: PatternName,
     color: string,
-    fills: StyleFills
+    fills: StyleFills,
+    scale = 1
 ): SVGPatternElement {
-    const s = fills.patternSpacing;
+    const s = fills.patternSpacing * scale;
     const w = fills.patternStroke;
     const op = fills.patternOpacity;
     const pattern = svgElement('pattern', {

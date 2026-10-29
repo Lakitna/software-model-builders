@@ -34,6 +34,18 @@ import {
 
 import { fourLayerModel, modelWithLayers } from './fixtures';
 
+/**
+Parse a one-layer model carrying a hatch scale and report what actually got stored — the field is
+clamped into its bounds and elided at the default.
+*/
+function storedPatternScale(patternScale: number): unknown {
+    return parseModel({
+        version: MODEL_VERSION,
+        layers: [{ label: 'A', notes: '', color: '#123456', patternScale }],
+        widths: [0, 100],
+    })?.layers[0]?.patternScale;
+}
+
 function expectValidModel(model: PyramidModel): void {
     expect(model.widths).toHaveLength(model.layers.length + 1);
     expect(model.layers.length).toBeGreaterThanOrEqual(MIN_LAYERS);
@@ -104,6 +116,15 @@ describe('parseModel', () => {
             patternColor: '#ddeeff',
             gradientColors: ['#112233', '#445566'],
         });
+    });
+
+    it('clamps a hatch scale into its bounds, and never stores the default', () => {
+        expect(storedPatternScale(2)).toBe(2);
+        expect(storedPatternScale(9)).toBe(3);
+        expect(storedPatternScale(0.1)).toBe(0.5);
+        expect(storedPatternScale(1.234)).toBe(1.23);
+        // One is the style's own density, so it is dropped instead of stored.
+        expect(storedPatternScale(1)).toBeUndefined();
     });
 
     it('drops fields it does not know about', () => {
@@ -188,6 +209,14 @@ describe('parseModel', () => {
             'a bad patternColor': {
                 ...oneLayer,
                 layers: [{ ...layer, patternColor: 'red' }],
+            },
+            'a non-numeric patternScale': {
+                ...oneLayer,
+                layers: [{ ...layer, patternScale: 'big' }],
+            },
+            'an infinite patternScale': {
+                ...oneLayer,
+                layers: [{ ...layer, patternScale: Infinity }],
             },
             'a gradient with one stop': {
                 ...oneLayer,

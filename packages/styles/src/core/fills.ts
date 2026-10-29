@@ -21,6 +21,11 @@ A hatch a shape should be drawn with: the pattern kind plus the colour it is str
 export interface FillPattern {
     readonly name: PatternName;
     readonly color: string;
+    /**
+    Multiplier on the style's tile spacing for this shape. Absent means the style's own density,
+    which is what every style-driven hatch and every stored model without the field gets.
+    */
+    readonly scale?: number;
 }
 
 /**
@@ -47,6 +52,31 @@ export function clampOpacity(value: number, fallback: number): number {
 }
 
 /**
+Pattern scale bounds, as a multiplier on the style's tile spacing: half density to three times it.
+Below 0.5 the tiles stop reading as a hatch and turn into texture; above 3 the last line disappears
+from most shapes.
+*/
+export const MIN_PATTERN_SCALE = 0.5;
+export const MAX_PATTERN_SCALE = 3;
+
+/**
+The hatch tile size, in user units, for **every** style (owner decision 2026-10-29: draftsman's tile
+is the reference). One number on purpose — a hatch picked in one style has to read like the same
+hatch in another, and the per-shape `patternScale` is the knob for "denser or looser".
+*/
+export const PATTERN_TILE = 10;
+
+/**
+Hold a scale multiplier inside its bounds, rounded to two decimals. A non-finite value falls back to
+`fallback`, which is 1 — the style's own density — for every caller that stores the field.
+*/
+export function clampPatternScale(value: number, fallback = 1): number {
+    return Number.isFinite(value)
+        ? Math.min(MAX_PATTERN_SCALE, Math.max(MIN_PATTERN_SCALE, Math.round(value * 100) / 100))
+        : fallback;
+}
+
+/**
 The fill-related fields every shape carries. All the overrides are optional: absent means "follow
 the style", which is what keeps a shared link short and an old link valid.
 */
@@ -67,6 +97,10 @@ export interface ShapeFill {
     Colour the shape's hatch is stroked in; falls back to the style's pattern colour, then ink.
     */
     readonly patternColor?: string;
+    /**
+    Multiplier on the hatch's tile spacing (0.5–3). Absent means the style's own density.
+    */
+    readonly patternScale?: number;
     /**
     The shape's own gradient stops (2–6 colours). Beats the style's gradient cycle.
     */
@@ -130,9 +164,15 @@ export function patternForShape(
     if (shape.fillPattern === undefined && shape.gradientColors !== undefined) {
         return undefined;
     }
-    return shape.fillPattern === undefined
-        ? stylePatternAt(fills, index, ink, shape.patternColor)
-        : { name: shape.fillPattern, color: shape.patternColor ?? ink };
+    const pattern =
+        shape.fillPattern === undefined
+            ? stylePatternAt(fills, index, ink, shape.patternColor)
+            : { name: shape.fillPattern, color: shape.patternColor ?? ink };
+    // The shape's own density rides along with whichever hatch it shows, so scaling the style's
+    // hatch does not have to turn it into an explicit one.
+    return pattern === undefined || shape.patternScale === undefined
+        ? pattern
+        : { ...pattern, scale: clampPatternScale(shape.patternScale) };
 }
 
 /**

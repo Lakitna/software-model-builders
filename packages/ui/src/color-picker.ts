@@ -5,7 +5,7 @@
  * Why it exists: the native `<input type="color">` has no alpha channel in any engine, cannot show
  * `hsla()` input, cannot show our swatches, and renders a popup the OS owns — the one piece of the UI
  * that cannot be themed or tested. This replaces every use of it, and is also the app's *only*
- * opacity control: the alpha row writes the shape's opacity (see `PLAN2.md` §0/§3).
+ * opacity control: the alpha row writes the shape's opacity (see `agent_memory/chrome-ui.md`).
  *
  * Boundaries: no app knowledge and no style data. The app supplies a seed colour, an optional alpha
  * source, the preset swatches and three callbacks; the picker supplies DOM and behaviour. All colour
@@ -77,6 +77,16 @@ export interface ColorPickerFills {
     the app had nothing to apply (no selection), so the current chips stand.
     */
     select(value: string, colour: string): FillChipGroups | undefined;
+    /**
+    Per-shape hatch density — a multiplier on the style's tile spacing (0.5–3). Supplied by an app
+    that can store it; the Pattern tab then shows a Scale row writing through `setScale`, which hands
+    the chips back because the tile size is part of them. The row's **current** value is read from
+    `chips.patternScale`, never from a copy taken when the picker was built: a fill choice can reset
+    the density while the popover is open.
+    */
+    readonly pattern?: {
+        setScale(scale: number): FillChipGroups | undefined;
+    };
     /**
     Which gradient stop the colour editor is editing, told to the app so `onInput` writes the colour
     to that stop. Called whenever the picker's own active stop changes — including on every fill
@@ -238,6 +248,12 @@ recomputed in `paint()` because they depend on the rest of the colour.
 */
 const HUE_TRACK =
     'linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)';
+
+/**
+The hatch-scale track says "denser to looser" without pretending to be a colour: it is the one row
+whose position is not a colour at all.
+*/
+const SCALE_TRACK = 'linear-gradient(to right, var(--border), var(--accent))';
 
 /**
 Session-only "recently used" colours, shared by every picker on the page (one list is what a person
@@ -667,11 +683,20 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     patternChips.className = 'color-fill-chips';
     patternChips.setAttribute('role', 'group');
     patternChips.setAttribute('aria-label', 'Patterns');
+    // How dense the hatch is, as a percentage of the style's own tile. It sits in the Pattern panel
+    // rather than in the shared channel group because it only means anything for a hatch.
+    const patternScaleRow = createChannelRow(
+        { label: 'Scale', name: 'Pattern scale', min: 50, max: 300, step: 1, unit: '%' },
+        (value) => {
+            applyPatternScale(value / 100);
+        },
+        commit
+    );
     const patternPanel = document.createElement('div');
     patternPanel.className = 'color-fill-panel';
     patternPanel.setAttribute('role', 'tabpanel');
     patternPanel.hidden = true;
-    patternPanel.append(patternChips);
+    patternPanel.append(patternChips, patternScaleRow.element);
 
     const gradientChips = document.createElement('div');
     gradientChips.className = 'color-fill-chips';
@@ -840,6 +865,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             model.alpha * 100,
             `linear-gradient(to right, rgb(${red} ${green} ${blue} / 0), rgb(${red} ${green} ${blue}))`
         );
+        // The hatch row is not a colour channel, so it keeps a plain track and follows the chips: a
+        // fill change can reset the density while the popover is open.
+        if (view.fills !== undefined) {
+            syncRow(patternScaleRow, view.fills.chips.patternScale * 100, SCALE_TRACK);
+        }
 
         // The two text forms always describe the same colour; neither is rewritten under the cursor
         // of the field being typed in.
@@ -1030,11 +1060,16 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     // --- Fill kinds ---------------------------------------------------------
-    function firstFillTab(value: string): FillTab {
-        if (value.startsWith('pat:')) {
+    function firstFillTab(fills: ColorPickerFills): FillTab {
+        if (fills.value.startsWith('pat:')) {
             return 'pattern';
         }
-        return value.startsWith('grad:') ? 'gradient' : 'color';
+        if (fills.value.startsWith('grad:')) {
+            return 'gradient';
+        }
+        // "Style default" carries no prefix, so follow what the style itself paints: a pattern style
+        // opens on Pattern even before anything has been picked. The tabs are a view until then.
+        return fills.value === fills.chips.styleDefault.value ? fills.chips.defaultKind : 'color';
     }
 
     /**
@@ -1229,6 +1264,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         const { fills } = view;
         fillTabs.hidden = fills === undefined;
         defaultButton.hidden = true;
+        // The Scale row exists only where an app can store a density; a colour-only picker has no
+        // business showing a disabled control.
+        patternScaleRow.element.hidden = fills?.pattern === undefined;
         if (fills === undefined) {
             stopColours = [];
             activeStop = 0;
@@ -1247,7 +1285,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         renderChips(patternChips, fills.chips.patterns, 'This style offers no patterns.');
         renderChips(gradientChips, fills.chips.gradients, 'This style offers no gradients.');
         defaultButton.hidden = fills.value === fills.chips.styleDefault.value;
-        applyFillTab(firstFillTab(fills.value));
+        applyFillTab(firstFillTab(fills));
     }
 
     /**
@@ -1255,6 +1293,26 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * that re-render rebuilds the very toolbar this picker hangs off, so the popover cannot survive it.
      * Close first (without stealing focus), hand the value back, and commit once.
      */
+    /**
+    Hatch density, as a percentage of the style's own tile. The app stores the multiplier and hands the
+    chips back, because the tile size is baked into each chip's mask — so the chips and the preview
+    resize with the slider instead of lying about the density.
+    */
+    function applyPatternScale(scale: number): void {
+        const { fills } = view;
+        if (fills?.pattern === undefined) {
+            return;
+        }
+        // The app stores the value and hands the chips back. It may also re-sync `view.fills` on the
+        // way through (the graph re-renders its toolbar synchronously), so merge into whatever is
+        // there now rather than into the copy captured above.
+        const chips = fills.pattern.setScale(scale);
+        const current = view.fills ?? fills;
+        view.fills = { ...current, chips: chips ?? current.chips };
+        renderChips(patternChips, view.fills.chips.patterns, 'This style offers no patterns.');
+        paint();
+    }
+
     /**
      * Apply a fill kind and stay open: picking a hatch is the start of dressing it, not the end. The
      * app mutates and repaints its canvas but must not commit — the popover's own close does that, so

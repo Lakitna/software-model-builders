@@ -166,10 +166,22 @@ export interface FillChipGroups {
     */
     readonly styleDefault: FillChip;
     /**
+    The kind the **style** paints when the shape carries no override, i.e. the tab a style-default
+    shape should open on: a pattern style opens Pattern before the user has picked anything, where a
+    solid style opens Colour. The same three words as the picker's own tab ids, on purpose — the app
+    never translates between them.
+    */
+    readonly defaultKind: 'color' | 'pattern' | 'gradient';
+    /**
     The custom-colour entry — how a hatched or gradient shape gets back to a solid fill.
     */
     readonly color: FillChip;
     readonly patterns: readonly FillChip[];
+    /**
+    The shape's hatch scale, resolved (`1` = the style's own density). The Pattern tab's Scale row
+    reads it and the chips are drawn at it, so the preview cannot lie about the tile size.
+    */
+    readonly patternScale: number;
     /**
     `Custom gradient` first, then one chip per gradient the style ships. Never empty: every style
     can author a gradient.
@@ -222,8 +234,8 @@ const PATTERN_ORDER: readonly PatternName[] = [
  * A mask rather than a background image because the pattern's ink must follow a CSS colour: the chip
  * paints `currentColor` through the mask, which a `background-image` data URI cannot do.
  */
-function patternMask(name: PatternName, fills: StyleFills): string {
-    const s = Math.max(2, fills.patternSpacing);
+function patternMask(name: PatternName, fills: StyleFills, scale = 1): string {
+    const s = Math.max(2, fills.patternSpacing * scale);
     const w = Math.max(1, fills.patternStroke);
     const halfNeg = String(-s / 2);
     const halfPos = String(s / 2);
@@ -271,8 +283,8 @@ function patternMask(name: PatternName, fills: StyleFills): string {
 /**
 The mask's tile size in CSS pixels — the mask repeats at the defs' spacing, exactly like the shape.
 */
-function patternMaskSize(fills: StyleFills): string {
-    const s = Math.max(2, fills.patternSpacing);
+function patternMaskSize(fills: StyleFills, scale = 1): string {
+    const s = Math.max(2, fills.patternSpacing * scale);
     return `${String(s)}px ${String(s)}px`;
 }
 
@@ -317,6 +329,19 @@ function stopLabel(index: number, count: number): string {
 }
 
 /**
+The kind a style paints by itself. Which hatch a given shape lands on depends on its index, and a
+`none` hatch paints nothing, but neither changes the answer: a style that has hatches at all is a
+pattern style, and the tab is only a view until the user picks something.
+*/
+function styleFillKind(fills: StyleFills): 'color' | 'pattern' | 'gradient' {
+    if (fills.mode === 'pattern' && fills.patterns.some((pattern) => pattern.name !== 'none')) {
+        return 'pattern';
+    }
+    const hasGradients = fills.mode === 'gradient' && (fills.gradients ?? []).length > 0;
+    return hasGradients ? 'gradient' : 'color';
+}
+
+/**
 The stops of the gradient the Gradient tab edits, one selectable chip per stop, carrying the stop's
 own colour so the picker can load it into the shared editor.
 */
@@ -338,13 +363,15 @@ function gradientStopChips(stops: readonly string[]): FillChip[] {
 export function fillChipsFor(context: FillChipContext): FillChipGroups {
     const options = fillOptionsFor(context.fills, context.shape);
     // Every hatch, in every style: the tab is a palette of looks, not a list of what this style
-    // happens to ship. `currentColor` lets each chip follow the tint the user has chosen.
+    // happens to ship. `currentColor` lets each chip follow the tint the user has chosen, and the
+    // tile is drawn at the shape's own scale so the chip previews the density it will paint.
+    const scale = context.shape.patternScale ?? 1;
     const patterns = PATTERN_ORDER.map((name) => ({
         value: `${PATTERN_PREFIX}${name}`,
         label: PATTERN_LABELS[name],
         background: name === 'none' ? NO_PATTERN_BACKGROUND : 'currentColor',
-        mask: patternMask(name, context.fills) || undefined,
-        maskSize: patternMaskSize(context.fills),
+        mask: patternMask(name, context.fills, scale) || undefined,
+        maskSize: patternMaskSize(context.fills, scale),
     }));
 
     const styleGradients = (context.fills.gradients ?? []).map((gradient, index) => ({
@@ -372,16 +399,18 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
             label: 'Style default',
             background: 'transparent',
         },
+        defaultKind: styleFillKind(context.fills),
         color: { value: FILL_VALUE.color, label: 'Custom color', background: context.color },
         patterns,
+        patternScale: scale,
         gradients,
         gradientStops: gradientStopChips(customStops),
         preview: previewBackground(context),
         previewMask:
             context.shape.fillPattern === undefined
                 ? undefined
-                : patternMask(context.shape.fillPattern, context.fills) || undefined,
-        previewMaskSize: patternMaskSize(context.fills),
+                : patternMask(context.shape.fillPattern, context.fills, scale) || undefined,
+        previewMaskSize: patternMaskSize(context.fills, scale),
     };
 }
 

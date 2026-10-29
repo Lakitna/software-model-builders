@@ -128,6 +128,12 @@ describe('fillChipsFor', () => {
         expect(chips.gradientStops[1]?.background).not.toBe('#123456');
     });
 
+    it('reports the kind the style paints, so the picker can open on the right tab', () => {
+        expect(fillChipsFor(classic, layer(), '#123456').defaultKind).toBe('color');
+        expect(fillChipsFor(draftsman, layer(), '#123456').defaultKind).toBe('pattern');
+        expect(fillChipsFor(unicorn, layer(), '#123456').defaultKind).toBe('gradient');
+    });
+
     it('hands the stops the gradient tab edits back as chips, with their own names', () => {
         const chips = fillChipsFor(
             unicorn,

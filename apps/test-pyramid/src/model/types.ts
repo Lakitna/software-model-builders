@@ -59,6 +59,12 @@ export interface GeneratorLayer {
      */
     patternColor?: string;
     /**
+     * Density of this layer's hatch: a multiplier on the style's tile spacing, 0.5–3. Absent
+     * means the style's own density, so old links keep parsing unchanged. Only meaningful while
+     * the layer renders a pattern.
+     */
+    patternScale?: number;
+    /**
     Fill opacity, 0.05–1. Absent means fully opaque, so old links keep parsing unchanged.
     */
     opacity?: number;

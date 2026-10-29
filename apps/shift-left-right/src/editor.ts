@@ -18,6 +18,7 @@
  */
 
 import {
+    clampPatternScale,
     type FillChipGroups,
     fillChipsFor,
     fillChoiceOf,
@@ -317,6 +318,11 @@ export function createEditor(
                 break;
             }
         }
+        // A density belongs to the hatch that is painted: leaving Pattern drops it, while switching
+        // hatch to hatch keeps it, so the Scale row stays where the user put it.
+        if (choice?.kind !== 'pattern') {
+            delete curve.patternScale;
+        }
         // Repaint so the canvas shows the fill at once. `render()` only syncs the toolbar, so the open
         // picker and the selection survive; history is written when the picker closes.
         render();
@@ -478,7 +484,8 @@ export function createEditor(
         /**
         Fill controls, mirroring the pyramid's layer toolbar: one fill-tab picker per curve. It edits
         the gradient's active stop when the curve paints a gradient, tints the hatch when hatched and
-        sets the curve colour otherwise — and it is the curve's only opacity control (PLAN2.md §0).
+        sets the curve colour otherwise — and it is the curve's only opacity control: there is no
+        separate opacity slider.
         */
         const gFill = toolbar.group(segCurve);
 
@@ -491,8 +498,8 @@ export function createEditor(
         const colorPicker = createColorPicker({
             ariaLabel: 'Curve colour',
             value: '#000000',
-            // The picker's alpha row is this app's only opacity control (PLAN2.md §0): the separate
-            // range slider is gone, so this reads the selected curve at open time.
+            // The picker's alpha row is this app's only opacity control: the separate range slider
+            // is gone, so this reads the selected curve at open time.
             alpha: {
                 min: MIN_OPACITY,
                 max: MAX_OPACITY,
@@ -585,6 +592,23 @@ export function createEditor(
                 select: applyFillChoice,
                 selectStop: (index) => {
                     activeStop = index;
+                },
+                pattern: {
+                    setScale: (scale) => {
+                        const target = selected();
+                        if (target === undefined) {
+                            return;
+                        }
+                        target.patternScale = clampPatternScale(scale);
+                        // `render()` re-syncs this toolbar, so the picker survives (it is created
+                        // once) and the defs are rebuilt at the new tile size.
+                        render();
+                        return fillChipsFor({
+                            fills: style.fills,
+                            shape: target,
+                            color: target.color,
+                        });
+                    },
                 },
             });
 

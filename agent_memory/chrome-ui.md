@@ -126,6 +126,19 @@ Index and rules: `model-builders.md`.
   consequently lost its one `Custom color` chip **and** its `Colour` heading (the tab applying its
   own kind is the way back to a solid fill; the editor is all that tab holds, so a chip row and a
   repeated label were noise).
+- THE PICKER OPENS ON WHAT THE SHAPE PAINTS (settled 2026-10-29): `firstFillTab` reads the value's
+  prefix (`pat:` / `grad:`) and, for `Style default`, falls back to `chips.defaultKind` — the kind
+  the style itself paints (`pattern` when it ships any hatch other than `none`, `gradient` when it
+  ships gradients, else `color`). Before this, a style-default shape in a pattern style opened on
+  Colour and disagreed with its own preview. Opening only _selects_ a tab: nothing is applied until
+  a click.
+- HATCH SCALE (settled 2026-10-29): the Pattern tab carries a `Scale` row (50–300%, i.e. the 0.5–3
+  multiplier) writing through `fills.pattern.setScale`. Its **current value is read from
+  `chips.patternScale`**, never from a copy taken when the picker was built: a fill choice can reset
+  the density while the popover is open, and the chips are what the picker actually draws. The app
+  stores `patternScale`, repaints canvas-only and hands the chips back, so the chip masks re-tile
+  with the slider. Without `fills.pattern` the row is hidden — a colour-only picker shows no
+  disabled controls.
 - TRAP found doing it: the picker's `Escape` handler must call `event.stopPropagation()`. The apps
   bind Escape on `window` to clear the selection; without it, closing the picker also deselected the
   shape, and the toolbar came back with no colour trigger at all.- TRAPS in `color-picker.ts`: the

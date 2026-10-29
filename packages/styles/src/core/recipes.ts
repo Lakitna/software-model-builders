@@ -7,6 +7,7 @@
  * `classic` is deliberately absent: its label treatment genuinely diverged (a boxed `chip` in the
  * pyramid vs a haloed plain text in the graph), so each builder keeps its own.
  */
+import { PATTERN_TILE } from './fills';
 import type { FrameMode, StyleFills, StyleJitter, StyleLabelTreatment } from './types';
 
 export interface StyleRecipe {
@@ -33,7 +34,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
                 { name: 'dots', color: '#4f8f5f' },
                 { name: 'none' },
             ],
-            patternSpacing: 10,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 2,
             patternOpacity: 0.75,
         },
@@ -53,7 +54,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
         fills: {
             mode: 'solid',
             patterns: [{ name: 'none' }],
-            patternSpacing: 6,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 1,
             patternOpacity: 1,
         },
@@ -73,7 +74,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
         fills: {
             mode: 'solid',
             patterns: [{ name: 'none' }],
-            patternSpacing: 6,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 1,
             patternOpacity: 1,
         },
@@ -93,7 +94,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
         fills: {
             mode: 'solid',
             patterns: [{ name: 'none' }],
-            patternSpacing: 6,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 1,
             patternOpacity: 1,
         },
@@ -121,7 +122,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
                 { stops: ['#fbc2eb', '#a6c1ee', '#c3aed6'] },
                 { stops: ['#ffecd2', '#fcb69f', '#ff9a9e'] },
             ],
-            patternSpacing: 6,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 1,
             patternOpacity: 1,
         },
@@ -141,7 +142,7 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
         fills: {
             mode: 'solid',
             patterns: [{ name: 'none' }],
-            patternSpacing: 6,
+            patternSpacing: PATTERN_TILE,
             patternStroke: 1,
             patternOpacity: 1,
         },

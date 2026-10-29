@@ -1,4 +1,10 @@
-import { MAX_OPACITY, MIN_OPACITY, presetSwatchesFor, shapeOpacity } from '@repo/styles';
+import {
+    MAX_OPACITY,
+    MIN_OPACITY,
+    clampPatternScale,
+    presetSwatchesFor,
+    shapeOpacity,
+} from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
 import { type ColorPicker, createColorPicker } from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
@@ -359,6 +365,11 @@ export function createEditor(
                         break;
                     }
                 }
+                // A density belongs to the hatch that is painted: leaving Pattern drops it, while
+                // switching hatch to hatch keeps it, so the Scale row stays where the user put it.
+                if (choice.kind !== 'pattern') {
+                    delete layer.patternScale;
+                }
                 // Repaint the canvas alone: `renderCanvas` leaves the toolbar (and the open picker)
                 // intact and keeps the selection, unlike `host.onLive`, which re-renders the whole
                 // editor and drops it. History is written when the picker closes.
@@ -381,7 +392,8 @@ export function createEditor(
             // layers it edits the stops the Gradient tab selects, and for solid layers it sets the
             // layer's own colour. One picker in every case: a gradient is authored inside the popover,
             // not through a toolbar swatch per stop. It is also this layer's only opacity control:
-            // its alpha row writes `layer.opacity` (PLAN2.md §3).
+            // its alpha row writes `layer.opacity` — the picker's alpha row is the app's only opacity
+            // control.
             const isDark = isDarkMode();
             const { ink } = isDark ? style.canvas.dark : style.canvas.light;
             const palette = paletteForPresets(style, isDark);
@@ -430,6 +442,14 @@ export function createEditor(
                     select: applyFillChoice,
                     selectStop: (index) => {
                         activeStop = index;
+                    },
+                    pattern: {
+                        setScale: (scale) => {
+                            layer.patternScale = clampPatternScale(scale);
+                            // Canvas only: the toolbar, the popover and the selection survive.
+                            renderCanvas();
+                            return fillChipsFor(style, layer, layer.color);
+                        },
                     },
                 },
                 isEditableTarget: (target) =>

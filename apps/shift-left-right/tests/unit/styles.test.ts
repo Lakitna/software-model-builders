@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { PATTERN_TILE } from '@repo/styles';
+
 import { DEFAULT_STYLE_ID, STYLES, classicStyle, getStyle, isValidStyleId } from '../../src/styles';
 import { contrastRatio } from '../../src/styles/validate';
 
@@ -27,6 +29,14 @@ function styleIdFromJson(): string | null | undefined {
 const nullStyleId = styleIdFromJson();
 
 describe('REQ-03 style registry', () => {
+    it("tiles every style's hatches at the one shared size", () => {
+        // A hatch picked in one style must read like the same hatch in another; the per-shape
+        // `patternScale` is the knob for a denser or looser tile.
+        for (const style of STYLES) {
+            expect(style.fills.patternSpacing).toBe(PATTERN_TILE);
+        }
+    });
+
     it('keeps the seven public style ids in a stable order', () => {
         expect(STYLES.map((style) => style.id)).toEqual(PUBLIC_STYLE_IDS);
     });

@@ -155,6 +155,32 @@ test.describe('colour picker', () => {
         await expect(colorTrigger(page, 'Layer colour')).toHaveCount(1);
     });
 
+    test('opens on the tab the style paints by default', async ({ page }) => {
+        // Draftsman hatches by default, unicorn gradients, classic nothing: the picker follows what
+        // the shape paints even before the user has picked a fill of their own.
+        const cases = [
+            { style: 'draftsman', tab: 'Pattern' },
+            { style: 'unicorn', tab: 'Gradient' },
+            { style: 'classic', tab: 'Colour' },
+        ] as const;
+
+        for (const { style, tab } of cases) {
+            await gotoApp(page, { hash: `#s=${style}` });
+            await selectLayer(page, 0);
+            await page.locator('#editor-toolbar .color-trigger:visible').first().click();
+            const popover = page.locator('.color-popover');
+            await expect(popover).toBeVisible();
+
+            await expect(popover.getByRole('tab', { name: tab }), style).toHaveAttribute(
+                'aria-selected',
+                'true'
+            );
+
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.color-popover')).toHaveCount(0);
+        }
+    });
+
     test('a gradient keeps one swatch, and its alpha is the shape opacity', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);

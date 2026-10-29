@@ -7,6 +7,7 @@ snapshots.
 */
 
 import { isHexColor, isHexColorList, isOptionalString, isRecord } from '@repo/builder';
+import { clampPatternScale } from '@repo/styles';
 
 import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
@@ -90,6 +91,7 @@ interface LayerFields {
     readonly colorCustom?: boolean;
     readonly fillPattern?: PatternName;
     readonly patternColor?: string;
+    readonly patternScale?: number;
     readonly gradientColors?: string[];
     readonly opacity?: number;
 }
@@ -107,6 +109,8 @@ function isWellFormedLayer(
         (layer.colorCustom === undefined || typeof layer.colorCustom === 'boolean') &&
         (layer.fillPattern === undefined || isPatternName(layer.fillPattern)) &&
         (layer.patternColor === undefined || isHexColor(layer.patternColor)) &&
+        (layer.patternScale === undefined ||
+            (typeof layer.patternScale === 'number' && Number.isFinite(layer.patternScale))) &&
         (layer.gradientColors === undefined || isHexColorList(layer.gradientColors)) &&
         (layer.opacity === undefined ||
             (typeof layer.opacity === 'number' && Number.isFinite(layer.opacity)))
@@ -118,6 +122,8 @@ function parseLayer(rawLayer: unknown): GeneratorLayer | undefined {
 }
 
 function buildLayer(layer: LayerFields): GeneratorLayer {
+    const patternScale =
+        layer.patternScale === undefined ? undefined : clampPatternScale(layer.patternScale);
     return {
         label: layer.label,
         notes: layer.notes,
@@ -128,6 +134,8 @@ function buildLayer(layer: LayerFields): GeneratorLayer {
         ...(layer.patternColor !== undefined && {
             patternColor: layer.patternColor.toLowerCase(),
         }),
+        // One is the style's own density, so it is never stored.
+        ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
         ...(layer.gradientColors !== undefined && {
             gradientColors: layer.gradientColors.map((c) => c.toLowerCase()),
         }),

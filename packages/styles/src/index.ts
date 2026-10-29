@@ -26,12 +26,16 @@ export type { ChromeBaseTokens, ThemedChrome } from './core/chrome';
 
 export {
     clampOpacity,
+    clampPatternScale,
     fillForShape,
     gradientForShape,
     gradientReference,
     MAX_OPACITY,
+    MAX_PATTERN_SCALE,
     MIN_OPACITY,
+    MIN_PATTERN_SCALE,
     paletteForSource,
+    PATTERN_TILE,
     patternForShape,
     patternReference,
     shapeOpacity,

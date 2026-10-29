@@ -49,6 +49,11 @@ export interface Curve {
     */
     patternColor?: string;
     /**
+    The curve's hatch density: a multiplier on the style's tile spacing, 0.5–3. Absent means the
+    style's own density, so old links keep parsing unchanged.
+    */
+    patternScale?: number;
+    /**
     The curve's own gradient stops (2–6 colours). Beats the style's gradient cycle.
     */
     gradientColors?: string[];

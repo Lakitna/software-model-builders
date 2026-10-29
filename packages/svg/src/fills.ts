@@ -42,7 +42,13 @@ export function fillDefsElement(options: FillDefsOptions): SVGDefsElement | unde
         if (pattern !== undefined && pattern.name !== 'none') {
             isAny = true;
             defs.append(
-                patternElement(`${prefix}-pat-${String(index)}`, pattern.name, pattern.color, fills)
+                patternElement(
+                    `${prefix}-pat-${String(index)}`,
+                    pattern.name,
+                    pattern.color,
+                    fills,
+                    pattern.scale
+                )
             );
         }
 

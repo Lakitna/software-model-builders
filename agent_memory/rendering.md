@@ -28,6 +28,16 @@ Index and rules: `model-builders.md`.
   picker is showing, and a `pattern` choice stores it as `patternColor`, a `customColor` choice as
   the shape's `color`. Without that the tile previewed in the picker and the painted hatch disagreed
   (worst in unicorn, whose picker colour is a gradient stop while the hatch fell back to ink).
+- HATCH DENSITY is per shape (2026-10-29): `patternScale`, a multiplier on the style's tile spacing,
+  clamped 0.5–3 by `clampPatternScale` (`@repo/styles`), absent = the style's own density. Both
+  parsers elide a scale of 1 and drop it when the fill stops being a hatch; switching hatch to hatch
+  keeps it. `patternForShape` attaches it to the resolved `FillPattern`, and `patternElement`
+  multiplies **spacing only** — never `patternStroke` — so a looser tile does not get heavier lines.
+  The picker's chip masks use the same scaled spacing (`patternMask(name, fills, scale)`), so a chip
+  previews the density it will paint.
+- ONE TILE SIZE for every style (2026-10-29): `PATTERN_TILE` (10 user units — draftsman's old value)
+  in `@repo/styles`, used by the shared `RECIPES` and by each builder's own `classic` fills block. A
+  hatch has to read the same in every style; per-shape density is what `patternScale` is for.
 - Patterns AND gradients are colored per layer: `StyleFills.patterns: PatternDef[] {name, color?}`
   (draftsman = colored-pencil tin). `effectiveLayerPattern` / `effectiveLayerGradient` (both
   exported) resolve per-layer {name,color} / {stops}; fillDefs emits per-layer ids `pyr-pat-{i}` /

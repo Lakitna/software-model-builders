@@ -8,7 +8,7 @@ snapshots.
 
 import { isHexColor, isHexColorList, isRecord } from '@repo/builder';
 import type { PatternName } from '@repo/styles';
-import { isPatternName } from '@repo/styles';
+import { clampPatternScale, isPatternName } from '@repo/styles';
 
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
@@ -55,17 +55,43 @@ interface WireFillFields {
     readonly colorCustom?: boolean;
     readonly fillPattern?: PatternName;
     readonly patternColor?: string;
+    readonly patternScale?: number;
     readonly gradientColors?: string[];
 }
 
 function readFillFields(object: Record<string, unknown>): WireFillFields | undefined {
-    const { colorCustom, fillPattern, patternColor, gradientColors } = object;
+    const { colorCustom, fillPattern, patternColor, patternScale, gradientColors } = object;
     const isInvalid =
         (colorCustom !== undefined && typeof colorCustom !== 'boolean') ||
         (fillPattern !== undefined && !isPatternName(fillPattern)) ||
         (patternColor !== undefined && !isHexColor(patternColor)) ||
+        (patternScale !== undefined &&
+            (typeof patternScale !== 'number' || !Number.isFinite(patternScale))) ||
         (gradientColors !== undefined && !isHexColorList(gradientColors));
-    return isInvalid ? undefined : { colorCustom, fillPattern, patternColor, gradientColors };
+    return isInvalid
+        ? undefined
+        : { colorCustom, fillPattern, patternColor, patternScale, gradientColors };
+}
+
+/**
+The curve's fill overrides as they get stored: colours lower-cased, a scale clamped and elided at the
+style's own density. Kept out of `parseCurve` so that function stays inside its complexity budget.
+*/
+function fillOverrides(fills: WireFillFields): Partial<Curve> {
+    const patternScale =
+        fills.patternScale === undefined ? undefined : clampPatternScale(fills.patternScale);
+    return {
+        ...(fills.colorCustom === true && { colorCustom: true }),
+        ...(fills.fillPattern !== undefined && { fillPattern: fills.fillPattern }),
+        ...(fills.patternColor !== undefined && {
+            patternColor: fills.patternColor.toLowerCase(),
+        }),
+        // One is the style's own density, so it is never stored.
+        ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
+        ...(fills.gradientColors !== undefined && {
+            gradientColors: lowercaseAll(fills.gradientColors),
+        }),
+    };
 }
 
 function parseCurve(input: unknown): Curve | undefined {
@@ -113,14 +139,7 @@ function parseCurve(input: unknown): Curve | undefined {
     return {
         label,
         color: color.toLowerCase(),
-        ...(fills.colorCustom === true && { colorCustom: true }),
-        ...(fills.fillPattern !== undefined && { fillPattern: fills.fillPattern }),
-        ...(fills.patternColor !== undefined && {
-            patternColor: fills.patternColor.toLowerCase(),
-        }),
-        ...(fills.gradientColors !== undefined && {
-            gradientColors: lowercaseAll(fills.gradientColors),
-        }),
+        ...fillOverrides(fills),
         notes,
         points,
         smooth,

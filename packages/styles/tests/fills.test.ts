@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { ShapeFill, StyleFills } from '../src/index';
 import {
+    MAX_PATTERN_SCALE,
+    MIN_PATTERN_SCALE,
+    clampPatternScale,
     fillForShape,
     gradientForShape,
     patternForShape,
@@ -162,6 +165,22 @@ describe('patternForShape', () => {
             )
         ).toStrictEqual({ name: 'dots', color: INK });
     });
+
+    it("carries the shape's hatch density, clamped, and leaves the style's own alone", () => {
+        expect(patternForShape(PATTERN_FILLS, shape({ patternScale: 2 }), 0, INK)).toStrictEqual({
+            name: 'diag45',
+            color: '#b3455a',
+            scale: 2,
+        });
+        expect(patternForShape(PATTERN_FILLS, shape({ patternScale: 99 }), 0, INK)?.scale).toBe(
+            MAX_PATTERN_SCALE
+        );
+        // No scale stored means no `scale` key at all: every style hatch keeps its own density.
+        expect(patternForShape(PATTERN_FILLS, shape(), 0, INK)).toStrictEqual({
+            name: 'diag45',
+            color: '#b3455a',
+        });
+    });
 });
 
 describe('gradientForShape', () => {
@@ -193,6 +212,19 @@ describe('gradientForShape', () => {
                 0
             )
         ).toBeUndefined();
+    });
+});
+
+describe('clampPatternScale', () => {
+    it('holds the multiplier inside its bounds, to two decimals', () => {
+        expect(clampPatternScale(1.234)).toBe(1.23);
+        expect(clampPatternScale(0.1)).toBe(MIN_PATTERN_SCALE);
+        expect(clampPatternScale(9)).toBe(MAX_PATTERN_SCALE);
+    });
+
+    it('falls back to the style density for a non-finite value', () => {
+        expect(clampPatternScale(NaN)).toBe(1);
+        expect(clampPatternScale(Infinity)).toBe(1);
     });
 });
 
