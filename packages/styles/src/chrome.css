@@ -408,6 +408,10 @@ button:hover:not(:disabled) {
     gap: 4px;
 }
 
+.color-fill-chips[hidden] {
+    display: none;
+}
+
 .color-fill-chip {
     width: 30px;
     height: 30px;
@@ -430,6 +434,11 @@ button:hover:not(:disabled) {
 
 .color-fill-chip:hover {
     border-color: var(--accent);
+}
+
+/* A gradient's stops are round: same tile as a fill chip, but obviously "points along a ramp". */
+.color-stop-chip {
+    border-radius: 50%;
 }
 
 .color-fill-chip.is-active {

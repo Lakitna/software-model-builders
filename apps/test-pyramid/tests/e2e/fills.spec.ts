@@ -2,9 +2,9 @@
  * REQ-07 — per-layer fill overrides.
  *
  * The fill menu lives inside the colour picker now (see `agent_memory/chrome-ui.md`):
- * `Colour` / `Pattern` / `Gradient`
- * tabs replace the toolbar's `<select>`. Choosing a fill kind is structural — it rewrites the layer
- * and the app re-renders — so the popover closes; colours keep it open.
+ * `Colour` / `Pattern` / `Gradient` tabs replace the toolbar's `<select>`. A tab applies its own kind
+ * and the popover stays open — a fill choice is the start of dressing it, not the end — and a
+ * gradient's stops are chosen and edited in there too, so the toolbar keeps one swatch.
  */
 import { type Page, expect, test } from '@playwright/test';
 import { pickColor } from '@repo/e2e-support';
@@ -73,25 +73,109 @@ test.describe('REQ-07 overrides', () => {
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
     });
 
-    test('a custom gradient seeds its stops from the style and edits them', async ({ page }) => {
+    test('a gradient keeps one swatch and is edited inside the popover', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);
 
         await chooseFill(page, 'Gradient', 'Custom gradient');
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
 
-        // One picker per stop, and no solid-colour picker while the gradient is in play.
+        // Seeded from the stops the layer showed, so the look does not jump on switch.
         const stops = await page.locator('#pyramid-container #pyr-grad-0 stop').count();
         expect(stops).toBeGreaterThanOrEqual(2);
+
+        // One swatch, not one per stop: every stop is reachable in the popover.
         await expect(colorTriggers(page).filter({ hasNot: page.locator('[hidden]') })).toHaveCount(
-            stops
+            1
         );
 
-        await pickColor(page, 'Gradient start', '#010203');
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+
+        // The editor names the stop it edits, and each stop chip points it at another one.
+        await popover.locator('.color-fill-chip[aria-label="Gradient start"]').click();
+        await expect(popover.locator('.color-editor-heading')).toHaveText('Gradient start');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#010203');
         await expect(page.locator('#pyramid-container #pyr-grad-0 stop').first()).toHaveAttribute(
             'stop-color',
             '#010203'
         );
+
+        await popover.locator('.color-fill-chip[aria-label="Gradient end"]').click();
+        await expect(popover.locator('.color-editor-heading')).toHaveText('Gradient end');
+        await popover.locator('input[aria-label="Hex colour"]').fill('#040506');
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop').last()).toHaveAttribute(
+            'stop-color',
+            '#040506'
+        );
+
+        // Still a gradient, and closing commits the whole edit as one change.
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
+    });
+
+    test('a style that ships no gradients can still be given one', async ({ page }) => {
+        // Classic is solid-only: no palette, no hatches, no gradients. None of that may lock the
+        // Gradient tab out — nothing in the picker restricts what can be authored.
+        await gotoApp(page, { hash: '#s=classic' });
+        await selectLayer(page, 0);
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+
+        // The tab applies a gradient on the spot rather than answering with an apology.
+        await expect(popover.locator('.color-fill-panel:not([hidden]) .color-note')).toHaveCount(0);
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
+
+        // And it is a real gradient: two stops, distinguishable, both editable in the popover.
+        const stops = popover.locator('.color-stop-chip');
+        await expect(stops).toHaveCount(2);
+        const colours = await stops.evaluateAll((chips) =>
+            chips.map((chip) => getComputedStyle(chip).backgroundColor)
+        );
+        expect(colours[0]).not.toBe(colours[1]);
+
+        await popover.locator('.color-fill-chip[aria-label="Gradient start"]').click();
+        await expect(popover.locator('.color-editor-heading')).toHaveText('Gradient start');
+        await page.keyboard.press('Escape');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
+    });
+
+    test('gradients work in a hatch style too', async ({ page }) => {
+        // Draftsman cycles a hatch per layer, so a gradient has to beat the *inherited* hatch rather
+        // than only an explicit one.
+        await gotoApp(page, { hash: '#s=draftsman' });
+        await selectLayer(page, 0);
+
+        await chooseFill(page, 'Gradient', 'Custom gradient');
+
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop')).toHaveCount(2);
+    });
+
+    test('a hatch paints the colour the picker showed', async ({ page }) => {
+        // Unicorn paints gradients by default, so the picker's colour is a stop of the style gradient —
+        // and the tile the user presses is previewed in exactly that colour.
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectLayer(page, 0);
+
+        const popover = await openPicker(page);
+        const shown = await popover.locator('input[aria-label="Hex colour"]').inputValue();
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+
+        // Picker and model agree before the commit...
+        await expect(page.locator('#pyramid-container #pyr-pat-0 path')).toHaveAttribute(
+            'stroke',
+            shown
+        );
+        await page.keyboard.press('Escape');
+        // ...and after it.
+        await expect(page.locator('#pyramid-container #pyr-pat-0 path')).toHaveAttribute(
+            'stroke',
+            shown
+        );
+        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
     });
 
     test("the gradient tab offers the style's own gradients", async ({ page }) => {
@@ -194,9 +278,10 @@ test.describe('REQ-07 overrides', () => {
             );
         expect(tintedMask).toContain('data:image/svg');
 
-        // The Colour tab's one chip is the way back to a solid fill; closing commits.
+        // The Colour tab is the way back to a solid fill — a tab applies its own kind — and it holds
+        // nothing else: no chip, no heading, just the shared editor.
         await popover.getByRole('tab', { name: 'Colour' }).click();
-        await popover.locator('.color-fill-chip[aria-label="Custom color"]').click();
+        await expect(popover.locator('.color-editor-heading')).toBeHidden();
         await expect(popover).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);

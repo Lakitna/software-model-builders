@@ -8,7 +8,12 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PATTERN_LABELS, fillOptionsFor, fillSelectionFor } from '../../src/fill-options';
+import {
+    PATTERN_LABELS,
+    fillChipsFor,
+    fillOptionsFor,
+    fillSelectionFor,
+} from '../../src/fill-options';
 import type { GeneratorLayer } from '../../src/model';
 import { getStyle } from '../../src/styles';
 
@@ -29,9 +34,9 @@ function labels(style: Parameters<typeof fillOptionsFor>[0], subject = layer()):
 }
 
 describe('fillOptionsFor', () => {
-    it('always offers the style default and a custom colour, in that order', () => {
-        expect(labels(classic)).toEqual(['Style default', 'Custom color']);
-        expect(values(classic)).toEqual(['', 'color']);
+    it('always offers the style default, a custom colour and a custom gradient, in that order', () => {
+        expect(labels(classic)).toEqual(['Style default', 'Custom color', 'Custom gradient']);
+        expect(values(classic)).toEqual(['', 'color', 'grad:custom']);
     });
 
     it('adds one option per hatch pattern in a pattern style', () => {
@@ -47,14 +52,19 @@ describe('fillOptionsFor', () => {
         }
     });
 
-    it('offers a custom gradient only in a gradient style', () => {
+    it('offers a custom gradient even in a style that ships none', () => {
+        // No style may limit what can be authored: classic ships no gradients, and still has the way in.
         expect(values(unicorn)).toContain('grad:custom');
-        expect(values(classic)).not.toContain('grad:custom');
+        expect(values(classic)).toContain('grad:custom');
     });
 
-    it('offers a custom gradient once a layer carries gradient stops, in any style', () => {
+    it('offers exactly one custom gradient, whatever the layer already carries', () => {
         const withStops = layer({ gradientColors: ['#111111', '#222222'] });
-        expect(values(classic, withStops)).toContain('grad:custom');
+        for (const subject of [layer(), withStops]) {
+            expect(
+                values(classic, subject).filter((value) => value === 'grad:custom')
+            ).toHaveLength(1);
+        }
     });
 
     it('keeps an inherited pattern selectable after a style switch', () => {
@@ -104,5 +114,31 @@ describe('fillSelectionFor', () => {
                 layer({ fillPattern: 'diag45', gradientColors: ['#111111', '#222222'] })
             )
         ).toBe('pat:diag45');
+    });
+});
+
+describe('fillChipsFor', () => {
+    it('offers a gradient in a style that ships none, seeded from the layer colour', () => {
+        const chips = fillChipsFor(classic, layer({ color: '#123456' }), '#123456');
+
+        expect(chips.gradients.map((chip) => chip.label)).toContain('Custom gradient');
+        // Two *different* stops: a flat seed would look solid, and the click would read as a no-op.
+        expect(chips.gradientStops).toHaveLength(2);
+        expect(chips.gradientStops[0]?.background).toBe('#123456');
+        expect(chips.gradientStops[1]?.background).not.toBe('#123456');
+    });
+
+    it('hands the stops the gradient tab edits back as chips, with their own names', () => {
+        const chips = fillChipsFor(
+            unicorn,
+            layer({ gradientColors: ['#111111', '#222222'] }),
+            '#111111'
+        );
+
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(['#111111', '#222222']);
+        expect(chips.gradientStops.map((chip) => chip.label)).toEqual([
+            'Gradient start',
+            'Gradient end',
+        ]);
     });
 });

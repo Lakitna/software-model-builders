@@ -8,7 +8,7 @@
  * style with no hatches.
  */
 
-import { normalizeHex } from './color';
+import { normalizeHex, parseHex, toHex } from './color';
 import type { ShapeFill } from './fills';
 import type { PatternName, StyleFills } from './types';
 
@@ -56,10 +56,11 @@ export interface FillOption {
  * Every fill a shape can be switched to in this style.
  *
  * `Style default` and `Custom color` are always offered. A pattern style adds one entry per hatch it
- * ships, de-duplicated because styles list patterns per palette token. A gradient adds
- * `Custom gradient` — the style's own gradients stay the default cycle per position, so the menu
- * offers authoring your own stops rather than picking another preset. A shape that already carries
- * an override keeps it visible even when the current style does not offer it, so the override can
+ * ships, de-duplicated because styles list patterns per palette token. `Custom gradient` is always
+ * offered too — a style that ships no gradients must not lock the user out of authoring one, and a
+ * shape that already carries stops can always get back to them. The style's own gradients are not
+ * menu entries: they are chips in the picker's Gradient tab. A shape that already carries an
+ * override keeps it visible even when the current style does not offer it, so the override can
  * always be reset: a hatched shape stays hatchable after switching to a style with no hatches.
  */
 export function fillOptionsFor(fills: StyleFills, shape: ShapeFill): FillOption[] {
@@ -75,9 +76,9 @@ export function fillOptionsFor(fills: StyleFills, shape: ShapeFill): FillOption[
         }
     }
 
-    if ((fills.gradients ?? []).length > 0 || shape.gradientColors !== undefined) {
-        options.push({ value: FILL_VALUE.customGradient, label: 'Custom gradient' });
-    }
+    // Never limit what can be authored: `Custom gradient` is offered whatever the style ships, so a
+    // gradient-free style still has a way into the Gradient tab.
+    options.push({ value: FILL_VALUE.customGradient, label: 'Custom gradient' });
 
     const existingPattern = shape.fillPattern;
     if (
@@ -170,9 +171,16 @@ export interface FillChipGroups {
     readonly color: FillChip;
     readonly patterns: readonly FillChip[];
     /**
-    `Custom gradient` first, then one chip per gradient the style ships.
+    `Custom gradient` first, then one chip per gradient the style ships. Never empty: every style
+    can author a gradient.
     */
     readonly gradients: readonly FillChip[];
+    /**
+    One chip per stop of the gradient the Gradient tab edits, in painting order, with the stop's own
+    colour as its `background`. The picker lets the user pick a stop and then edits it with the
+    shared colour editor, so gradient authoring never leaves the popover.
+    */
+    readonly gradientStops: readonly FillChip[];
     /**
     CSS `background` for the preview swatch: the fill as it will actually paint (hatch, gradient or
     solid), so the preview never lies about a shape that is not solid.
@@ -279,6 +287,48 @@ function gradientBackground(stops: readonly string[]): string {
 }
 
 /**
+A gradient needs two different stops to read as one, and a style may ship none. The seed is then the
+shape's own colour plus a shade of it, so `Custom gradient` visibly changes the shape on the first
+click instead of waiting for the user to hunt for a second stop.
+*/
+function gradientSeedStops(color: string): readonly string[] {
+    const parsed = parseHex(color);
+    if (parsed === undefined) {
+        return [color, color];
+    }
+    // Halfway to the far end of the scale: dark colours lighten, light colours darken.
+    const isDark = (parsed.r * 299 + parsed.g * 587 + parsed.b * 114) / 1000 < 128;
+    const target = isDark ? 255 : 0;
+    const mix = (channel: number): number => Math.round((channel + target) / 2);
+    return [color, toHex({ r: mix(parsed.r), g: mix(parsed.g), b: mix(parsed.b), a: 1 })];
+}
+
+/**
+Visible name for one stop: words for the two- and three-stop cases every style uses, a number past
+that. The same wording the toolbar used when it had one picker per stop.
+*/
+function stopLabel(index: number, count: number): string {
+    const numbered = `Gradient stop ${String(index + 1)}`;
+    if (count === 2) {
+        return index === 0 ? 'Gradient start' : 'Gradient end';
+    }
+    const named = ['Gradient start', 'Gradient middle', 'Gradient end'].at(index);
+    return count === 3 ? (named ?? numbered) : numbered;
+}
+
+/**
+The stops of the gradient the Gradient tab edits, one selectable chip per stop, carrying the stop's
+own colour so the picker can load it into the shared editor.
+*/
+function gradientStopChips(stops: readonly string[]): FillChip[] {
+    return stops.map((stop, index) => ({
+        value: `stop:${String(index)}`,
+        label: stopLabel(index, stops.length),
+        background: stop,
+    }));
+}
+
+/**
  * The fill tabs' contents: every way this shape can be filled under this style, grouped by kind.
  *
  * Pattern chips come from `fillOptionsFor`, so a shape that carries a hatch the current style does not
@@ -302,20 +352,19 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
         label: `Gradient ${String(index + 1)}`,
         background: gradientBackground(gradient.stops),
     }));
-    const customStops = context.shape.gradientColors ??
-        context.fills.gradients?.[0]?.stops ?? [context.color, context.color];
-    const customOption = options.find((option) => option.value === CUSTOM_GRADIENT);
-    const gradients: FillChip[] =
-        customOption === undefined
-            ? styleGradients
-            : [
-                  {
-                      value: CUSTOM_GRADIENT,
-                      label: customOption.label,
-                      background: gradientBackground(customStops),
-                  },
-                  ...styleGradients,
-              ];
+    const customStops =
+        context.shape.gradientColors ??
+        context.fills.gradients?.[0]?.stops ??
+        gradientSeedStops(context.color);
+    /**
+    `Custom gradient` leads: it is the one entry every style offers, and the stops it seeds are the
+    first thing the Gradient tab shows.
+    */
+    const customLabel = options.find((option) => option.value === CUSTOM_GRADIENT)?.label ?? '';
+    const gradients: FillChip[] = [
+        { value: CUSTOM_GRADIENT, label: customLabel, background: gradientBackground(customStops) },
+        ...styleGradients,
+    ];
 
     return {
         styleDefault: {
@@ -326,6 +375,7 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
         color: { value: FILL_VALUE.color, label: 'Custom color', background: context.color },
         patterns,
         gradients,
+        gradientStops: gradientStopChips(customStops),
         preview: previewBackground(context),
         previewMask:
             context.shape.fillPattern === undefined

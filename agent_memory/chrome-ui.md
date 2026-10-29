@@ -103,10 +103,29 @@ Index and rules: `model-builders.md`.
   gradient) and stay open.
 - PICKER PREVIEW vs TAB (settled 2026-10-29): the preview swatch is driven by data, not by gesture -
   hatch mask when the current value _is_ a pattern **or** when the Pattern tab is active (so it
-  shows a hatch even after a tint or on a solid value), the gradient image on a gradient value, else
-  `--preview-fill: none`. A tint therefore never flattens the preview back to a solid block. A
-  picker _registry_ (create once, sync per render) proved unnecessary: live repaints were the
-  problem, not the rebuild.
+  shows a hatch even after a tint or on a solid value), the gradient built from its live stops on a
+  gradient value, else `--preview-fill: none`. A tint therefore never flattens the preview back to a
+  solid block. A picker _registry_ (create once, sync per render) proved unnecessary: live repaints
+  were the problem, not the rebuild.
+- GRADIENT AUTHORING (settled 2026-10-29): a gradient is edited **inside the popover**, never with
+  one toolbar swatch per stop. The toolbar keeps one trigger (named `Gradient colour` while the
+  shape paints one); the Gradient tab shows the gradient chips plus a round stop row
+  (`chips.gradientStops`), and picking a stop points the shared editor at it while the editor
+  heading names it (`Gradient start` / `Gradient middle` / `Gradient end` / `Gradient stop N`). The
+  **picker owns "the stop being edited"** and tells the app through `fills.selectStop(index)`; the
+  app's `onInput` writes `gradientColors[activeStop]` and patches the shape's own `<stop>` element
+  (`#pyr-grad-<i> stop`, `#graph-grad-<i> stop`), because `host.onLive()` only syncs the URL and
+  never repaints. `fills.select(value)` therefore **returns the chips**, so a pick that rewrites the
+  stops re-seeds the row at once instead of showing the previous gradient, and `renderFills` hands
+  the app back the clamped `activeStop` on every sync.
+- NO FILL KIND IS EVER REFUSED (settled 2026-10-29): `Custom gradient` is offered in **every**
+  style, including one that ships no gradients at all (classic is solid-only). The Gradient tab then
+  seeds two _different_ stops — the shape's colour plus a shade of it (`gradientSeedStops`) —
+  because a flat `[c, c]` seed reads as "nothing happened". "This style offers no gradients." is
+  gone: the owner's rule is that no style may limit what can be authored. The Colour tab
+  consequently lost its one `Custom color` chip **and** its `Colour` heading (the tab applying its
+  own kind is the way back to a solid fill; the editor is all that tab holds, so a chip row and a
+  repeated label were noise).
 - TRAP found doing it: the picker's `Escape` handler must call `event.stopPropagation()`. The apps
   bind Escape on `window` to clear the selection; without it, closing the picker also deselected the
   shape, and the toolbar came back with no colour trigger at all.- TRAPS in `color-picker.ts`: the

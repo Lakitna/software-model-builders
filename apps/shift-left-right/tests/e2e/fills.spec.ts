@@ -100,7 +100,7 @@ test.describe('REQ-05 curve fills', () => {
         await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
     });
 
-    test('a custom gradient unlocks one picker per stop and repaints the def', async ({ page }) => {
+    test('a gradient keeps one swatch and is edited inside the popover', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectCurve(page, 0);
 
@@ -111,11 +111,44 @@ test.describe('REQ-05 curve fills', () => {
         const stops = await page.locator('#graph-container #graph-grad-0 stop').count();
         expect(stops).toBeGreaterThanOrEqual(2);
 
-        await pickColor(page, 'Gradient colour 1', '#00ff00');
+        // One swatch, not one per stop: every stop is reachable in the popover.
+        await expect(page.locator('#editor-toolbar .color-trigger:visible')).toHaveCount(1);
+
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+        await popover.locator('.color-fill-chip[aria-label="Gradient start"]').click();
+        await popover.locator('input[aria-label="Hex colour"]').fill('#00ff00');
         await expect(page.locator('#graph-container #graph-grad-0 stop').first()).toHaveAttribute(
             'stop-color',
             '#00ff00'
         );
+
+        // Still a gradient after the edit, and closing commits it once.
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.color-popover')).toHaveCount(0);
+        await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-grad-0)');
+    });
+
+    test('a hatch paints the colour the picker showed', async ({ page }) => {
+        // Unicorn paints gradients by default, so the picker's colour is a stop of the style gradient —
+        // and the tile the user presses is previewed in exactly that colour.
+        await gotoApp(page, { hash: '#s=unicorn' });
+        await selectCurve(page, 0);
+
+        const popover = await openPicker(page);
+        const shown = await popover.locator('input[aria-label="Hex colour"]').inputValue();
+        await popover.getByRole('tab', { name: 'Pattern' }).click();
+
+        await expect(page.locator('#graph-container #graph-pat-0 path')).toHaveAttribute(
+            'stroke',
+            shown
+        );
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#graph-container #graph-pat-0 path')).toHaveAttribute(
+            'stroke',
+            shown
+        );
+        await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
     });
 
     test('a hand-picked hatch travels in the URL', async ({ page }) => {

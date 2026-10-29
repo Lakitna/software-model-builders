@@ -70,7 +70,19 @@ export interface ColorPickerFills {
     */
     readonly value: string;
     readonly chips: FillChipGroups;
-    select(value: string): void;
+    /**
+    Apply a fill, in the colour the picker is showing (`currentHex` at the moment of the click).
+    Returns the chips as they now are: choosing a gradient rewrites the shape's stops, and the
+    Gradient tab must show those instead of the ones it was holding a moment ago. `undefined` means
+    the app had nothing to apply (no selection), so the current chips stand.
+    */
+    select(value: string, colour: string): FillChipGroups | undefined;
+    /**
+    Which gradient stop the colour editor is editing, told to the app so `onInput` writes the colour
+    to that stop. Called whenever the picker's own active stop changes — including on every fill
+    change, so the app's idea of "the stop being edited" cannot drift from the picker's.
+    */
+    selectStop(index: number): void;
 }
 
 export interface ColorPickerOptions {
@@ -395,6 +407,18 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     */
     let activeFillTab: FillTab = 'color';
     /**
+    Which gradient stop the colour editor points at. A gradient is authored in here — one toolbar
+    swatch for the shape, not one per stop — so the picker owns "the stop being edited" and tells the
+    app through `fills.selectStop`, which is what `onInput` writes to.
+    */
+    let activeStop = 0;
+    /**
+    The gradient's stop colours as the picker shows them: seeded from the app's chips on every sync,
+    then updated in place while the user edits, so the stops row and the preview never lag a drag.
+    */
+    let stopColours: readonly string[] = [];
+    const stopButtons: HTMLButtonElement[] = [];
+    /**
     The picker can be dragged away from its trigger. Once it has been, it stays where the user put it
     (a resize no longer re-anchors it) until it is reopened.
     */
@@ -611,15 +635,6 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     channels.className = 'color-channels';
     channels.append(hslPanel, rgbPanel, hsvPanel, alphaRow.element, alphaNote);
 
-    const colorChips = document.createElement('div');
-    colorChips.className = 'color-fill-chips';
-    colorChips.setAttribute('role', 'group');
-    colorChips.setAttribute('aria-label', 'Solid fill');
-    const colorPanel = document.createElement('div');
-    colorPanel.className = 'color-fill-panel';
-    colorPanel.setAttribute('role', 'tabpanel');
-    colorPanel.append(colorChips);
-
     // The colour editor is shared by every fill tab: it is what tints a hatch or writes a gradient
     // stop, so it must not disappear when the fill kind changes.
     const editorHeading = document.createElement('span');
@@ -662,11 +677,17 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     gradientChips.className = 'color-fill-chips';
     gradientChips.setAttribute('role', 'group');
     gradientChips.setAttribute('aria-label', 'Gradients');
+    // The stops of the gradient being edited. Selecting one points the shared colour editor at it, so
+    // a gradient is authored here rather than through one toolbar swatch per stop.
+    const gradientStops = document.createElement('div');
+    gradientStops.className = 'color-fill-chips';
+    gradientStops.setAttribute('role', 'group');
+    gradientStops.setAttribute('aria-label', 'Gradient stops');
     const gradientPanel = document.createElement('div');
     gradientPanel.className = 'color-fill-panel';
     gradientPanel.setAttribute('role', 'tabpanel');
     gradientPanel.hidden = true;
-    gradientPanel.append(gradientChips);
+    gradientPanel.append(gradientChips, gradientStops);
 
     const defaultButton = document.createElement('button');
     defaultButton.type = 'button';
@@ -682,7 +703,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         }
     });
 
-    popover.append(head, preview, fillTabs, colorPanel, patternPanel, gradientPanel, editor);
+    popover.append(head, preview, fillTabs, patternPanel, gradientPanel, editor);
 
     // --- Model ↔ DOM --------------------------------------------------------
     function currentRgba(): Rgba {
@@ -767,6 +788,12 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         // The image layer carries gradients; a plain colour is ignored there and the colour shows.
         // A hatch adds a mask, so the swatch is the same tile the shape paints — and it follows the
         // active tab, so the Pattern tab never shows a solid block.
+        // A gradient stop is edited in place: the chip row and the preview follow the editor, so the
+        // toolbar needs only the one swatch and nothing has to re-render to keep up.
+        if (isGradientValue()) {
+            stopColours = stopColours.map((colour, index) => (index === activeStop ? hex : colour));
+            syncStopChips();
+        }
         showFillPreview();
         // Hatch chips are drawn in `currentColor`, so they follow a live tint change.
         for (const chip of popover.querySelectorAll<HTMLElement>(
@@ -1021,11 +1048,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             button.classList.toggle('is-active', isActive);
             button.setAttribute('aria-selected', String(isActive));
         }
-        colorPanel.hidden = tab !== 'color';
         patternPanel.hidden = tab !== 'pattern';
         gradientPanel.hidden = tab !== 'gradient';
-        editorHeading.textContent = FILL_TAB_HEADINGS[tab];
-        editorHeading.hidden = view.fills === undefined;
+        updateHeading();
         // Alpha keeps its place on every tab: one opacity control, always in the same spot.
         channels.append(alphaRow.element, alphaNote);
     }
@@ -1058,7 +1083,15 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         const next = isAlready ? undefined : fillForTab(tab, fills);
         if (next !== undefined) {
             chooseFill(next);
+            return;
         }
+        // Already that kind, so this is only a view change — but the editor follows it: on Gradient
+        // it edits the selected stop rather than the shape's colour.
+        if (tab !== 'gradient') {
+            return;
+        }
+        selectStop(activeStop, false);
+        paint();
     }
 
     /**
@@ -1072,6 +1105,88 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         return tab === 'pattern'
             ? fills.chips.patterns.find((chip) => chip.value !== 'pat:none')?.value
             : fills.chips.color.value;
+    }
+
+    /**
+    What the shared editor edits, named for the tab: the hatch's ink on Pattern, one specific stop on
+    Gradient. The Colour tab has no heading at all (see `applyFillTab`).
+    */
+    function headingFor(tab: FillTab): string {
+        const stop = view.fills?.chips.gradientStops.at(activeStop)?.label;
+        return tab === 'gradient' ? (stop ?? FILL_TAB_HEADINGS.gradient) : FILL_TAB_HEADINGS[tab];
+    }
+
+    function isGradientValue(): boolean {
+        return view.fills?.value.startsWith('grad:') ?? false;
+    }
+
+    /**
+    Name what the editor is editing. Called on a tab switch and on a stop pick, so the Gradient tab
+    always says which stop the channels belong to.
+    */
+    function updateHeading(): void {
+        editorHeading.textContent = headingFor(activeFillTab);
+        // The Colour tab is just the editor: the tab already says "Colour", so a heading there only
+        // repeats it. Pattern and Gradient name what is actually being edited.
+        editorHeading.hidden = view.fills === undefined || activeFillTab === 'color';
+    }
+
+    /**
+     * Point the colour editor at one stop and keep the app's copy of the index in step — `onInput`
+     * writes whatever stop the picker says it is editing.
+     */
+    function selectStop(index: number, shouldNotifyApp: boolean): void {
+        activeStop = index;
+        for (const [position, button] of stopButtons.entries()) {
+            button.classList.toggle('is-active', position === index);
+        }
+        updateHeading();
+        if (shouldNotifyApp) {
+            view.fills?.selectStop(index);
+        }
+        const colour = stopColours.at(index);
+        if (colour !== undefined && isGradientValue()) {
+            loadColour(colour, undefined);
+        }
+    }
+
+    /**
+    The Gradient tab's stop row: one chip per stop, in painting order, each showing its own colour.
+    Clicking one points the shared editor at it, so the whole gradient is authored here.
+    */
+    function renderStops(): void {
+        const stops = view.fills?.chips.gradientStops ?? [];
+        stopButtons.length = 0;
+        gradientStops.textContent = '';
+        gradientStops.hidden = stops.length === 0;
+        for (const [index, stop] of stops.entries()) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'color-fill-chip color-stop-chip';
+            button.style.background = stopColours.at(index) ?? stop.background;
+            button.title = stop.label;
+            button.setAttribute('aria-label', stop.label);
+            button.classList.toggle('is-active', index === activeStop);
+            button.addEventListener('click', () => {
+                selectStop(index, true);
+                paint();
+            });
+            stopButtons.push(button);
+            gradientStops.append(button);
+        }
+    }
+
+    /**
+    Keep the stop chips showing what the editor has made them, without rebuilding the row mid-drag
+    (a rebuilt button would lose focus under the pointer).
+    */
+    function syncStopChips(): void {
+        for (const [index, button] of stopButtons.entries()) {
+            const colour = stopColours.at(index);
+            if (colour !== undefined) {
+                button.style.background = colour;
+            }
+        }
     }
 
     function renderChips(
@@ -1115,13 +1230,20 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         fillTabs.hidden = fills === undefined;
         defaultButton.hidden = true;
         if (fills === undefined) {
+            stopColours = [];
+            activeStop = 0;
+            renderStops();
             applyFillTab('color');
             patternPanel.hidden = true;
             gradientPanel.hidden = true;
             return;
         }
-        // The Colour tab's one chip is how a hatched or gradient shape gets back to a solid fill.
-        renderChips(colorChips, [fills.chips.color], '');
+        // The stops the Gradient tab edits, re-seeded from the app on every sync: a style switch, an
+        // undo or a pick all arrive here, and the row must show the stops the shape really has.
+        stopColours = fills.chips.gradientStops.map((chip) => chip.background);
+        activeStop = Math.min(activeStop, Math.max(0, stopColours.length - 1));
+        renderStops();
+        fills.selectStop(activeStop);
         renderChips(patternChips, fills.chips.patterns, 'This style offers no patterns.');
         renderChips(gradientChips, fills.chips.gradients, 'This style offers no gradients.');
         defaultButton.hidden = fills.value === fills.chips.styleDefault.value;
@@ -1143,9 +1265,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         if (fills === undefined || !isOpen) {
             return;
         }
-        view.fills = { ...fills, value };
-        fills.select(value);
+        view.fills = { ...fills, value, chips: fills.select(value, currentHex()) ?? fills.chips };
         renderFills();
+        // Show the stop the editor now claims to be editing, or the next input would write the colour
+        // it was holding into a gradient that never had it.
+        selectStop(activeStop, false);
         paint();
     }
 
@@ -1178,8 +1302,14 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             previewSwatch.style.setProperty('--preview-fill', currentHex());
             return;
         }
-        // A gradient is an image; a plain colour here is ignored as an image and the alpha colour shows.
-        previewSwatch.style.setProperty('--preview-fill', gradient?.background ?? 'none');
+        // A gradient paints its live stops, so the swatch tracks every stop edit; anything else is a
+        // plain colour, which the `--preview-color` layer already shows (the image layer ignores it).
+        previewSwatch.style.setProperty(
+            '--preview-fill',
+            isGradientValue() && stopColours.length >= 2
+                ? `linear-gradient(135deg, ${stopColours.join(', ')})`
+                : (gradient?.background ?? 'none')
+        );
     }
 
     function onDocumentPointerDown(event: PointerEvent): void {
@@ -1226,6 +1356,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         model.alpha = options.alpha?.read() ?? model.alpha;
         renderPresets();
         renderFills();
+        // Point the editor at the stop it last edited: a gradient reopens where it was left, and the
+        // app's copy of the stop index is refreshed before any input can arrive.
+        selectStop(activeStop, true);
         paint();
         popover.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');

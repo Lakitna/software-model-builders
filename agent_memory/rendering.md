@@ -10,13 +10,24 @@ Index and rules: `model-builders.md`.
   gone, 2026-10-29). Chips come from `fillChipsFor` in `@repo/styles` (the layer's own override is
   always offered even when the style lacks it). Color picker tints patterns when the layer hatches
   (patternColor), else sets solid color + colorCustom (clearing overrides). `grad:<index>` picks one
-  of the style's own gradients; `grad:custom` seeds from what the shape shows. The same picker's
-  alpha row writes the shape's `opacity` (it replaced the separate opacity slider in 2026-10-29);
-  `presetSwatchesFor` (`@repo/styles`) supplies the picker's presets from this same fill data, so a
-  preset is always a colour the style would have painted. The predefined "Gradient 1..N" cycle
-  pickers and the `fillGradient` model field were REMOVED — style cycle is default-only; users
-  customize via 'Custom gradient' (seeds layer.gradientColors, 2–6 validated #rrggbb, one picker per
-  stop with live stop-color updates).
+  of the style's own gradients; `grad:custom` seeds from what the shape shows — and it is offered in
+  EVERY style (2026-10-29: no style may limit what can be authored), seeded with the shape colour
+  plus a shade when the style ships none. The same picker's alpha row writes the shape's `opacity`
+  (it replaced the separate opacity slider in 2026-10-29); `presetSwatchesFor` (`@repo/styles`)
+  supplies the picker's presets from this same fill data, so a preset is always a colour the style
+  would have painted. The predefined "Gradient 1..N" cycle pickers and the `fillGradient` model
+  field were REMOVED — style cycle is default-only; users customize via 'Custom gradient' (seeds
+  layer.gradientColors, 2–6 validated #rrggbb). Gradients are authored **inside the popover**
+  (2026-10-29): one toolbar swatch, a stop row in the Gradient tab, the editor heading names the
+  stop, and each edit patches the shape's own `stop-color` live.
+- PRECEDENCE TRAP (fixed 2026-10-29): a shape's own `gradientColors` must beat an **inherited**
+  hatch, not just an explicit one. `patternForShape` returns `undefined` when `fillPattern` is unset
+  and `gradientColors` is set — otherwise a pattern style (draftsman) keeps painting its cycling
+  hatch and the gradient never appears. An explicit `fillPattern` still wins over the stops.
+- WYSIWYG fill choice (2026-10-29): `ColorPickerFills.select(value, colour)` receives the colour the
+  picker is showing, and a `pattern` choice stores it as `patternColor`, a `customColor` choice as
+  the shape's `color`. Without that the tile previewed in the picker and the painted hatch disagreed
+  (worst in unicorn, whose picker colour is a gradient stop while the hatch fell back to ink).
 - Patterns AND gradients are colored per layer: `StyleFills.patterns: PatternDef[] {name, color?}`
   (draftsman = colored-pencil tin). `effectiveLayerPattern` / `effectiveLayerGradient` (both
   exported) resolve per-layer {name,color} / {stops}; fillDefs emits per-layer ids `pyr-pat-{i}` /

@@ -113,7 +113,10 @@ export function styleGradientAt(fills: StyleFills, index: number): FillGradient 
 }
 
 /**
-The hatch this shape shows: its own, else the style's cycle. A hand-picked colour suppresses both.
+The hatch this shape shows: its own, else the style's cycle. A hand-picked colour suppresses both, and
+so does the shape's own gradient stops — those are an explicit choice, and without this a pattern
+style (draftsman) would keep painting its cycling hatch and the gradient would never appear. An
+explicit `fillPattern` still wins, because it is an override in its own right.
 */
 export function patternForShape(
     fills: StyleFills,
@@ -122,6 +125,9 @@ export function patternForShape(
     ink: string
 ): FillPattern | undefined {
     if (shape.colorCustom === true) {
+        return undefined;
+    }
+    if (shape.fillPattern === undefined && shape.gradientColors !== undefined) {
         return undefined;
     }
     return shape.fillPattern === undefined

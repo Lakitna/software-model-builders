@@ -155,7 +155,7 @@ test.describe('colour picker', () => {
         await expect(colorTrigger(page, 'Layer colour')).toHaveCount(1);
     });
 
-    test('a gradient stop picker says alpha is unavailable', async ({ page }) => {
+    test('a gradient keeps one swatch, and its alpha is the shape opacity', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectLayer(page, 0);
         const gradient = await openColorPicker(page, 'Layer colour');
@@ -164,12 +164,11 @@ test.describe('colour picker', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);
 
-        const popover = await openColorPicker(page, 'Gradient start');
-
-        await expect(popover.locator('input[aria-label="Alpha value"]')).toBeDisabled();
-        await expect(popover.locator('.color-note')).toHaveText(
-            'Opacity applies to the whole shape'
-        );
+        // Still one swatch — the stops are edited inside the popover — and the alpha row stays
+        // enabled because it writes the shape's opacity, which a single stop cannot carry.
+        await expect(page.locator('#editor-toolbar .color-trigger:visible')).toHaveCount(1);
+        const picker = await openColorPicker(page, 'Gradient colour');
+        await expect(picker.locator('input[aria-label="Alpha value"]')).toBeEnabled();
     });
 
     test('the alpha slider is beside its number field, and a drag on it works', async ({

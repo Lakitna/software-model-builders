@@ -18,6 +18,7 @@
  */
 
 import {
+    type FillChipGroups,
     fillChipsFor,
     fillChoiceOf,
     fillSelectionFor,
@@ -109,10 +110,9 @@ function accent(): string {
 }
 
 /**
-Gradient-stop inputs the toolbar keeps on hand. The model allows 2–6 stops, so this is the maximum;
-extra inputs stay hidden.
+Where the curve's fill controls live in the toolbar. Gradients are authored inside the picker's
+Gradient tab (one swatch, not one per stop), so nothing here needs a per-stop input count.
 */
-const MAX_STOP_INPUTS = 6;
 
 export function createEditor(
     toolbarElement: HTMLElement,
@@ -254,12 +254,13 @@ export function createEditor(
 
     /**
     Apply one fill-menu choice to the selected curve. The vocabulary lives in `@repo/styles`, so this
-    is the same set of transitions the pyramid's toolbar performs.
+    is the same set of transitions the pyramid's toolbar performs. Returns the chips as they now are,
+    because choosing a gradient rewrites the curve's stops.
     */
-    function applyFillChoice(value: string): void {
+    function applyFillChoice(value: string, colour: string): FillChipGroups | undefined {
         const curve = selected();
         if (curve === undefined || selectedCurve === undefined) {
-            return;
+            return undefined;
         }
         const style = getActiveStyle();
         const choice = fillChoiceOf(value);
@@ -271,18 +272,32 @@ export function createEditor(
                 break;
             }
             case 'customColor': {
+                // Paint the colour the picker is showing, not whatever the curve carried before:
+                // the chip the user pressed showed that colour.
                 curve.colorCustom = true;
+                curve.color = colour;
                 break;
             }
             case 'pattern': {
+                // The same rule for a hatch: the colour the picker previewed in the tile is the
+                // colour the hatch paints, so the two can never disagree.
                 curve.fillPattern = choice.name;
+                curve.patternColor = colour;
                 delete curve.colorCustom;
                 break;
             }
             case 'customGradient': {
                 // Seed from what the curve shows now, so switching to custom never changes the look.
+                // A style that ships no gradients has nothing to inherit, so the seed is the one the
+                // popover displayed.
                 const current = effectiveCurveGradient(style, curve, selectedCurve);
-                curve.gradientColors = current ? [...current.stops] : [curve.color, curve.color];
+                curve.gradientColors = current
+                    ? [...current.stops]
+                    : fillChipsFor({
+                          fills: style.fills,
+                          shape: curve,
+                          color: curve.color,
+                      }).gradientStops.map((chip) => chip.background);
                 delete curve.colorCustom;
                 break;
             }
@@ -305,6 +320,9 @@ export function createEditor(
         // Repaint so the canvas shows the fill at once. `render()` only syncs the toolbar, so the open
         // picker and the selection survive; history is written when the picker closes.
         render();
+        // Hand the chips back: a gradient choice rewrites the stops, and the Gradient tab has to show
+        // the ones the curve now has rather than the ones it was holding.
+        return fillChipsFor({ fills: style.fills, shape: curve, color: curve.color });
     }
 
     buildToolbar();
@@ -458,11 +476,17 @@ export function createEditor(
         );
 
         /**
-        Fill controls, mirroring the pyramid's layer toolbar: one menu of the style's fills, one
-        colour input (the hatch tint when hatched, the curve colour otherwise) and up to six
-        gradient-stop inputs shown only while the curve paints a custom gradient.
+        Fill controls, mirroring the pyramid's layer toolbar: one fill-tab picker per curve. It edits
+        the gradient's active stop when the curve paints a gradient, tints the hatch when hatched and
+        sets the curve colour otherwise — and it is the curve's only opacity control (PLAN2.md §0).
         */
         const gFill = toolbar.group(segCurve);
+
+        /**
+        The gradient stop the open popover points at: stop editing lives in there, so the toolbar keeps
+        one swatch and this index says which stop `onInput` writes to.
+        */
+        let activeStop = 0;
 
         const colorPicker = createColorPicker({
             ariaLabel: 'Curve colour',
@@ -495,6 +519,27 @@ export function createEditor(
                         liveUpdates.updateCurveOpacity(selectedCurve);
                     }
                 }
+                // A gradient is authored in the popover: its Gradient tab picks the stop, and this
+                // writes the colour onto that stop. Checked per input, because the picker can turn the
+                // curve into a gradient while it is still open.
+                const stops = curve.gradientColors;
+                if (
+                    stops !== undefined &&
+                    curve.colorCustom !== true &&
+                    curve.fillPattern === undefined
+                ) {
+                    stops[activeStop] = hex;
+                    // Surgical stop update: the def is a live node, and a full re-render would
+                    // close the popover the stop is being edited in.
+                    if (selectedCurve !== undefined) {
+                        const stopElement = svg?.querySelectorAll(
+                            `#graph-grad-${String(selectedCurve)} stop`
+                        )[activeStop];
+                        stopElement?.setAttribute('stop-color', hex);
+                    }
+                    host.onLive();
+                    return;
+                }
                 // Read the hatch at input time: a pattern can be applied from the picker's Pattern tab
                 // while this popover is still open, and the colour must land on the hatch.
                 const hatch = hatchOf(curve);
@@ -522,28 +567,7 @@ export function createEditor(
             },
         });
 
-        const stopPickers = Array.from({ length: MAX_STOP_INPUTS }, (_, stopIndex) =>
-            createColorPicker({
-                ariaLabel: `Gradient colour ${String(stopIndex + 1)}`,
-                value: '#000000',
-                presets: presetsForStyle(),
-                isEditableTarget: (target) =>
-                    target instanceof Element && target.closest('[data-edit-field]') !== null,
-                onInput: (hex) => {
-                    const stops = selected()?.gradientColors;
-                    if (stops?.at(stopIndex) === undefined) {
-                        return;
-                    }
-                    stops[stopIndex] = hex;
-                    host.onLive();
-                },
-                onChange: () => {
-                    host.onCommit();
-                },
-            })
-        );
-
-        gFill.append(colorPicker.element, ...stopPickers.map((picker) => picker.element));
+        gFill.append(colorPicker.element);
 
         toolbarSyncs.push(() => {
             const curve = selected();
@@ -551,10 +575,6 @@ export function createEditor(
                 colorPicker.setFills(undefined);
                 colorPicker.close();
                 colorPicker.element.hidden = true;
-                for (const picker of stopPickers) {
-                    picker.close();
-                    picker.element.hidden = true;
-                }
                 return;
             }
             const style = getActiveStyle();
@@ -563,6 +583,9 @@ export function createEditor(
                 value: fillSelectionFor(curve),
                 chips: fillChipsFor({ fills: style.fills, shape: curve, color: curve.color }),
                 select: applyFillChoice,
+                selectStop: (index) => {
+                    activeStop = index;
+                },
             });
 
             const hatch = hatchOf(curve);
@@ -572,31 +595,31 @@ export function createEditor(
                 curve.colorCustom !== true &&
                 curve.fillPattern === undefined;
 
-            colorPicker.setValue(hatch === undefined ? curve.color : hatch.color);
-            colorPicker.element.hidden = isCustomGradient;
-            colorPicker.element.setAttribute(
-                'aria-label',
-                hatch === undefined ? 'Curve colour' : 'Pattern colour'
-            );
+            // One swatch, whatever the fill: a gradient shows the stop the popover is editing, so the
+            // trigger and the popover can never disagree about which colour they are showing.
+            let seed = hatch === undefined ? curve.color : hatch.color;
+            if (isCustomGradient) {
+                seed = stops.at(activeStop) ?? curve.color;
+            }
+            colorPicker.setValue(seed);
+            colorPicker.element.hidden = false;
+            let label = 'Curve colour';
+            if (hatch !== undefined) {
+                label = 'Pattern colour';
+            }
+            if (isCustomGradient) {
+                label = 'Gradient colour';
+            }
+            colorPicker.element.setAttribute('aria-label', label);
 
             // Presets depend on the style and the theme, so refresh them only when they change.
             const presets = presetsForStyle();
             const presetSignature = presets.map((swatch) => swatch.color).join(',');
-            if (presetSignature !== presetsSignature) {
-                presetsSignature = presetSignature;
-                colorPicker.setPresets(presets);
-                for (const picker of stopPickers) {
-                    picker.setPresets(presets);
-                }
+            if (presetSignature === presetsSignature) {
+                return;
             }
-
-            for (const [stopIndex, picker] of stopPickers.entries()) {
-                const stop = isCustomGradient ? stops.at(stopIndex) : undefined;
-                picker.element.hidden = stop === undefined;
-                if (stop !== undefined) {
-                    picker.setValue(stop);
-                }
-            }
+            presetsSignature = presetSignature;
+            colorPicker.setPresets(presets);
         });
 
         const gStyle = toolbar.group(segCurve);

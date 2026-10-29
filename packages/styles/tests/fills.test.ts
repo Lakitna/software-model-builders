@@ -141,6 +141,27 @@ describe('patternForShape', () => {
             )
         ).toBeUndefined();
     });
+
+    it('yields nothing when the shape carries its own gradient stops, but keeps an explicit hatch', () => {
+        // The stops are an explicit choice, so they beat the hatch this style would otherwise cycle —
+        // without this a pattern style keeps painting its hatch and the gradient never appears.
+        expect(
+            patternForShape(
+                PATTERN_FILLS,
+                shape({ gradientColors: ['#111111', '#222222'] }),
+                0,
+                INK
+            )
+        ).toBeUndefined();
+        expect(
+            patternForShape(
+                PATTERN_FILLS,
+                shape({ fillPattern: 'dots', gradientColors: ['#111111', '#222222'] }),
+                0,
+                INK
+            )
+        ).toStrictEqual({ name: 'dots', color: INK });
+    });
 });
 
 describe('gradientForShape', () => {
@@ -191,6 +212,13 @@ describe('fillForShape', () => {
     it('references the gradient when no hatch applies', () => {
         expect(resolve(GRADIENT_FILLS)).toBe(`url(#${PREFIX}-grad-0)`);
         expect(resolve(GRADIENT_FILLS, { gradientColors: ['#111111', '#222222'] })).toBe(
+            `url(#${PREFIX}-grad-0)`
+        );
+    });
+
+    it("references the shape's own gradient in a pattern style too", () => {
+        // Draftsman cycles hatches: a shape that carries stops must paint them, not the hatch.
+        expect(resolve(PATTERN_FILLS, { gradientColors: ['#111111', '#222222'] })).toBe(
             `url(#${PREFIX}-grad-0)`
         );
     });
