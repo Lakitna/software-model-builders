@@ -9,8 +9,8 @@
  */
 
 import { parseHex, toHex } from './color';
-import { gradientForShape } from './fills';
 import type { ShapeFill } from './fills';
+import { gradientForShape } from './fills';
 import type { PatternName, StyleFills } from './types';
 
 /**

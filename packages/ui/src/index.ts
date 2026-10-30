@@ -58,8 +58,6 @@ export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } f
 export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';
 
 export { createColorPicker } from './color-picker';
-export { createShapeFillControls } from './fill-controls';
-export type { ShapeFillControls, ShapeFillHost } from './fill-controls';
 export type {
     ColorPicker,
     ColorPickerAlpha,
@@ -67,6 +65,8 @@ export type {
     ColorPickerFills,
     ColorPickerOptions,
 } from './color-picker';
+export { createShapeFillControls } from './fill-controls';
+export type { ShapeFillControls, ShapeFillHost } from './fill-controls';
 export { createInlineTextEditor } from './inline-text';
 export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from './inline-text';
 export {

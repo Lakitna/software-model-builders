@@ -77,7 +77,9 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   different Firefox red (`hue-track` poll, `Layer 0 never received a bounding box`, PNG preview blob
   revoke), each green in isolation and on the re-run — so they are not regressions, but this timeout
   is where a slow first paint is most likely to surface. Raising it is a TEST change and needs the
-  owner; do not widen it to hide a real render defect.
+  owner; do not widen it to hide a real render defect. Filed as **T4** (the `visibleBox` budget),
+  **T5** (render polls inside the picker specs) and **T6** (the preview-blob revoke, the one
+  signature a boot wait does not explain) in `TASKS.md`.
 - **Every boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s default.** A red of the
   form `expect(locator).toBeVisible()` → "element(s) not found" inside `gotoApp`/`waitForGraph` is a
   **boot** failure, not a mis-aimed click: it is raised before the test's own assertions run. That

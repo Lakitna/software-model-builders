@@ -8,6 +8,7 @@ import type { EditorContext } from './editor/state';
 import { divider, toolButton } from './editor/toolbar-kit';
 import { createWidthField } from './editor/width-field';
 import {
+    DEFAULT_LAYER_OPACITY,
     type GeneratorLayer,
     MIN_LAYERS,
     PRESETS,
@@ -15,7 +16,6 @@ import {
     SHAPES,
     SHAPE_LABELS,
     type ShapeName,
-    DEFAULT_LAYER_OPACITY,
     applyShape,
     canRemoveLayer,
     cloneModel,

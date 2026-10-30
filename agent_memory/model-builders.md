@@ -38,7 +38,8 @@ never renumbered.
 `TASKS.md` is scratch (see above), so the ID is not the record: **the durable half of every deferred
 task — the blocker, the design, the lesson — goes into the matching `agent_memory/` file**, and the
 entry may point at a `PLAN*.md` for the long form. Deleting `TASKS.md` must cost nothing but the
-list.
+list. (`TASKS.md` was deleted once its T1–T3 had shipped and was recreated 2026-10-30 for **T4–T6**,
+the test-stability items; T1–T3 stay spent.)
 
 **Do not do this for a single-task request** — that one is either done or it is a question. And the
 rule is not licence to defer quietly: try first. If an attempt fails, say that it was attempted and
