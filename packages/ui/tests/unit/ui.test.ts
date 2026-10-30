@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { normalizeFilename } from '../src/index';
+import { normalizeFilename } from '../../src/index';
 
 describe('normalizeFilename', () => {
     it('trims and appends the missing extension', () => {

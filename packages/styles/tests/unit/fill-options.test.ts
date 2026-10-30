@@ -5,14 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { MutableShapeFill, StyleFills } from '../src/index';
+import type { MutableShapeFill, StyleFills } from '../../src/index';
 import {
     PRESET_SWATCH_LIMIT,
     applyFillChoiceToShape,
     fillChipsFor,
     patternTile,
     presetSwatchesFor,
-} from '../src/index';
+} from '../../src/index';
 
 const SOLID: StyleFills = {
     mode: 'solid',

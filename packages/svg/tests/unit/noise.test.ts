@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { mulberry32, smoothNoise } from '../src/index';
+import { mulberry32, smoothNoise } from '../../src/index';
 
 describe('mulberry32', () => {
     it('is deterministic for the same seed', () => {

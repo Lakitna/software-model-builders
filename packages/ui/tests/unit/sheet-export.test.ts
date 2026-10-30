@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { createSheetExporter } from '../src/index';
+import { createSheetExporter } from '../../src/index';
 
 // No DOM exists in this tier, and `measureSheet` never touches the element it is handed — the stub
 // only has to satisfy the type, so it takes one explicit cast.

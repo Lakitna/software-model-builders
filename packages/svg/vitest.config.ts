@@ -9,11 +9,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     test: {
         environment: 'node',
-        include: ['tests/**/*.test.ts'],
+        include: ['tests/unit/**/*.test.ts'],
         globals: false,
         restoreMocks: true,
         reporters: ['default'],
-        setupFiles: ['./tests/setup.ts'],
+        setupFiles: ['./tests/unit/setup.ts'],
         // Randomise file *and* test order on every run. Set `sequence.seed` to reproduce one.
         sequence: { shuffle: { files: true, tests: true } },
     },

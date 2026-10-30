@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { HISTORY_LIMIT, SnapshotHistory } from '../src/index';
+import { HISTORY_LIMIT, SnapshotHistory } from '../../src/index';
 
 interface Numbered {
     v: number;

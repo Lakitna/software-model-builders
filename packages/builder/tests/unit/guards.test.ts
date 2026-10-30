@@ -13,7 +13,7 @@ import {
     isHexColorList,
     isOptionalString,
     isRecord,
-} from '../src/index';
+} from '../../src/index';
 
 describe('isRecord', () => {
     it('accepts plain objects', () => {

@@ -11,7 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createHashState } from '../src/index';
+import { createHashState } from '../../src/index';
 
 interface TestModel {
     n: number;

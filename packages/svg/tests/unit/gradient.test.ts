@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { gradientVector } from '../src/index';
+import { gradientVector } from '../../src/index';
 
 describe('gradientVector', () => {
     it('maps the four cardinal directions to edges of the box', () => {

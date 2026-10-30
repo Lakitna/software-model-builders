@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { ShapeFill, StyleFills } from '../src/index';
+import type { ShapeFill, StyleFills } from '../../src/index';
 import {
     DEFAULT_GRADIENT_ANGLE,
     MAX_GRADIENT_STOPS,
@@ -24,7 +24,7 @@ import {
     shapeOpacity,
     styleGradientAt,
     stylePatternAt,
-} from '../src/index';
+} from '../../src/index';
 
 const PATTERN_FILLS: StyleFills = {
     mode: 'pattern',

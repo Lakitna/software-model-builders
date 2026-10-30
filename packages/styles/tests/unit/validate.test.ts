@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { type ValidationConfig, createStyleValidator, validateStyleAgainst } from '../src/index';
+import { type ValidationConfig, createStyleValidator, validateStyleAgainst } from '../../src/index';
 
 interface FakeStyle {
     id: string;

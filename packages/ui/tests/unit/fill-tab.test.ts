@@ -6,7 +6,7 @@
 import { type StyleFills, fillChipsFor } from '@repo/styles';
 import { describe, expect, it } from 'vitest';
 
-import { firstFillTab } from '../src/color-picker/fills-panel';
+import { firstFillTab } from '../../src/color-picker/fills-panel';
 
 type Chips = ReturnType<typeof fillChipsFor>;
 

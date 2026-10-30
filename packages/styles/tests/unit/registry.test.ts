@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_STYLE_ID, createStyleRegistry } from '../src/index';
+import { DEFAULT_STYLE_ID, createStyleRegistry } from '../../src/index';
 
 interface FakeStyle {
     id: string;

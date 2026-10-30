@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from '../src/index';
+import { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from '../../src/index';
 
 const sheet = { width: 1060, height: 900 };
 

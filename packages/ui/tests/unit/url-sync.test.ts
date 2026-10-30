@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createUrlSync } from '../src/index';
+import { createUrlSync } from '../../src/index';
 
 beforeEach(() => {
     vi.useFakeTimers();

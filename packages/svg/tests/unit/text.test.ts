@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { fontSpec, round2, sparkleStar, textWidth, wrapToWidth } from '../src/index';
+import { fontSpec, round2, sparkleStar, textWidth, wrapToWidth } from '../../src/index';
 
 describe('round2', () => {
     it('keeps two decimals', () => {

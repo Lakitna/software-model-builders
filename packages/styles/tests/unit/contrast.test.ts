@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { channelLuminance, contrastRatio, relativeLuminance } from '../src/index';
+import { channelLuminance, contrastRatio, relativeLuminance } from '../../src/index';
 
 describe('contrast maths', () => {
     it('maps 8-bit channels through the sRGB curve', () => {

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { rasterPreviewHeight, vectorPreviewHeight } from '../src/index';
+import { rasterPreviewHeight, vectorPreviewHeight } from '../../src/index';
 
 const METRICS = { minHeight: 150, chrome: 29, maxWidth: 320, maxHeight: 240 };
 

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { FONT_FACES } from '../src/fonts.generated';
+import { FONT_FACES } from '../../src/fonts.generated';
 
 const FONTS_DIRECTORY = fileURLToPath(new URL('../src/fonts/', import.meta.url));
 const URL_PREFIX = '../fonts/';

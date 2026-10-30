@@ -9,8 +9,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ThemedStyle } from '../src/index';
-import { createStyleState, pickStyleId } from '../src/index';
+import type { ThemedStyle } from '../../src/index';
+import { createStyleState, pickStyleId } from '../../src/index';
 
 interface FakeStyle extends ThemedStyle {
     readonly name: string;

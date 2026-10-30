@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { HUE_TRACK, thumbFor, trackStrings } from '../src/color-picker/channels';
+import { HUE_TRACK, thumbFor, trackStrings } from '../../src/color-picker/channels';
 import {
     applyHslPatch,
     applyRgbPatch,
@@ -15,7 +15,7 @@ import {
     readStoredTab,
     setAlpha,
     textOf,
-} from '../src/color-picker/model';
+} from '../../src/color-picker/model';
 
 function colour(overrides: Partial<Parameters<typeof hexOf>[0]> = {}) {
     return { hue: 0, saturation: 0, value: 0, alpha: 1, ...overrides };

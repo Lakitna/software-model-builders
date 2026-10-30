@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { hashNumbers } from '../src/hash';
+import { hashNumbers } from '../../src/hash';
 
 describe('hashNumbers', () => {
     it('hashes the empty seed to the FNV offset basis', () => {

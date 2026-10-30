@@ -15,7 +15,7 @@ import {
     textOr,
     themeOr,
     validateExportSettings,
-} from '../src/index';
+} from '../../src/index';
 
 describe('clampPngWidth', () => {
     it('falls back for non-finite input', () => {

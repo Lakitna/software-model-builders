@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { Rgba } from '../src/index';
+import type { Rgba } from '../../src/index';
 import {
     formatHsl,
     formatRgb,
@@ -19,7 +19,7 @@ import {
     rgbToHsl,
     rgbToHsv,
     toHex,
-} from '../src/index';
+} from '../../src/index';
 
 /**
 Colours the two hue scales and the rounding path must survive exactly. Deliberately includes greys
