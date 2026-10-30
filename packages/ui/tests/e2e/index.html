@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>@repo/ui component harness</title>
+        <link rel="stylesheet" href="./chrome.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 24px;
+                background: var(--surface);
+                color: var(--text);
+                font-family: var(--font-ui);
+            }
+            /* A page tall enough to scroll: one test proves that closing the popover restores focus
+               without jumping the document. */
+            .tall {
+                height: 2400px;
+            }
+            #events {
+                display: block;
+                margin-top: 16px;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- The component harness: a picker and nothing else. No app shell, no toolbar, no canvas. -->
+        <div id="host"></div>
+        <output id="events">input:0 change:0</output>
+        <div class="tall"></div>
+        <script type="module" src="./harness.js"></script>
+    </body>
+</html>

@@ -15,9 +15,12 @@
     "typecheck:config": "tsc -p tsconfig.node.json",
     "typecheck:tests": "tsc -p tests/tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:e2e": "tsdown",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/styles": "workspace:*",
@@ -26,6 +29,7 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -17,7 +17,7 @@
     "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
     "deadcode": "knip",
     "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
-    "test": "pnpm -r --workspace-concurrency=1 test && pnpm test:site",
+    "test": "pnpm -r --workspace-concurrency=1 test && pnpm --filter @repo/ui test:e2e && pnpm test:site",
     "test:site": "playwright test --shuffle",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

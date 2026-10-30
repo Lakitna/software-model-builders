@@ -66,6 +66,26 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - All seven styles run through the functional specs (parameterised). Not covered by design:
   load/performance, coverage thresholds. `typography.roles[].family` is a _quoted_ CSS token while
   `typography.fonts` holds bare names — unquote before comparing.
+- **E2E BUDGET (owner rule, 2026-10-30): ≤ 2 minutes per app for the whole GUI tier** (both
+  engines). When a suite goes over, earn the time back in this order: delete redundant/overlapping
+  specs, cut startup (fewer boots — merge what shares one page state), move what a unit test can
+  prove down to the unit tier, merge similar specs while keeping them readable. Asking first is
+  required for a _different_ approach (e.g. one engine for engine-agnostic specs); raising the
+  worker count is not a lever. Never park a test inventory in `agent_memory/` — the rule lives here,
+  the specs are the list.
+- **Measured 2026-10-30** (after the visual-suite consolidation + the pyramid's engine-parity test):
+  graph **1.9–2.3 min** (237 passed), pyramid **2.5–2.6 min** (277 passed). Both visual suites run
+  one boot per style/preset with the theme toggled inside the test (the toggle only swaps CSS vars,
+  so pixels are identical to booting in that theme — verified against the committed baselines), and
+  each app has ONE Chromium-only cross-engine comparison over its committed baselines. **The budget
+  is absolute: under 2 minutes on this machine, whatever else is running.** The measured spread
+  (graph 1.9 min quiet, 2.3 min while builds ran) is why the only reliable way to meet it is to
+  remove work, never to hope for a quiet box or to widen a threshold. Owner-sanctioned levers, in
+  order of leverage: a component-test layer (browser, one component, never the full GUI); moving the
+  shared picker contract into a package-level e2e (30 s package budget; app budgets then 1.5 min —
+  the picker is ONE component whose DOM contract is currently paid for twice); and pushing more
+  assertions down to unit. The pyramid's remaining cost is `color-picker` (58 executions, ~164 s of
+  worker time), then `fills` (97 s), `theme-style` (72 s), `toolbar` (50 s) — that is T7.
 - **Shared pointer helpers live in `@repo/e2e-support`** (2026-10-30): `elementCentre`,
   `mouseClick`, `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width),
   `dragElement`, `clickRevealedBadge`, `numberAttribute`. App helpers import them and re-export what
