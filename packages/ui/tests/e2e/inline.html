@@ -52,6 +52,9 @@
                 <text id="locked" x="140" y="360">Not editable</text>
             </svg>
         </div>
+        <!-- Resets the fixture between tests: the spec keeps one page for the whole file, because a
+             browser context per test is the expensive part of a component suite. -->
+        <button id="reset" type="button">Reset</button>
         <!-- Losing focus commits, so a press here is the blur. -->
         <button id="outside" type="button">Outside the canvas</button>
         <output id="events">commit:0 render:0 keys:0</output>

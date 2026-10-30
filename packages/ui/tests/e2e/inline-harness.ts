@@ -24,12 +24,15 @@ interface Field {
 }
 
 /**
-Two fields is the whole vocabulary the editor has: one single line and one multi-line.
+Two fields is the whole vocabulary the editor has: one single line and one multi-line. `BOOT_FIELDS` is
+also what the reset control restores.
 */
-const fields = new Map<string, Field>([
+const BOOT_FIELDS: readonly (readonly [string, Field])[] = [
     ['label', { text: 'Single application', multiline: false }],
     ['notes', { text: 'First line\nSecond line', multiline: true }],
-]);
+];
+
+const fields = new Map<string, Field>(BOOT_FIELDS);
 
 const counters = { commit: 0, render: 0, keys: 0 };
 
@@ -58,6 +61,10 @@ const sheet = required(
 );
 const events = required(
     '#events',
+    (element): element is HTMLElement => element instanceof HTMLElement
+);
+const resetButton = required(
+    '#reset',
     (element): element is HTMLElement => element instanceof HTMLElement
 );
 
@@ -131,3 +138,23 @@ canvas.addEventListener('keydown', () => {
 
 paint();
 log();
+
+/**
+Put the page back to its boot state **without a reload**: the spec opens one page for the whole file
+and resets it between tests, because a browser context per test is the expensive part of a component
+suite.
+*/
+resetButton.addEventListener('click', () => {
+    // Commit rather than cancel, so a reset never leaves an editor open over a rebuilt fixture.
+    editor.commitActive();
+    for (const [name, field] of BOOT_FIELDS) {
+        fields.set(name, { ...field });
+    }
+    canvas.scrollLeft = 0;
+    canvas.scrollTop = 0;
+    counters.commit = 0;
+    counters.render = 0;
+    counters.keys = 0;
+    paint();
+    log();
+});

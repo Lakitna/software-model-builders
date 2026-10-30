@@ -2,9 +2,12 @@
 
 Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 
-- **Three tiers.** `packages/*/tests` and `apps/*/tests/unit` are the component tier (vitest, `node`
-  environment). `apps/*/tests/e2e` is the GUI tier (Playwright, chromium + firefox). `tests/site` is
-  the assembled-site tier. Contract and REQ→spec matrix: `tests/REQUIREMENTS.md`.
+- **Three tiers.** `packages/*/tests/unit` and `apps/*/tests/unit` are the component tier (vitest,
+  `node` environment, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` and
+  `packages/ui/tests/e2e` are the GUI tier (Playwright); `tests/site` is the assembled-site tier.
+  Every package and app carries `tests/REQUIREMENTS.md` — its contract plus the REQ→spec matrix; a
+  package with no test tier says there how it _is_ proven instead (`theme`, `test-config`,
+  `eslint-config`, `build-config`, `typescript-config`), so "no tests" is a recorded decision.
 - **A component gets a package-level browser tier** (2026-10-30: the colour picker, then the inline
   text editor). `packages/ui` owns the contract — node tests for the pure rules, and under
   `tests/e2e/` ONE page plus ONE bundle entry per component (both listed in `tsdown.config.ts`; the
@@ -12,6 +15,14 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   what the app paints, what its toolbar must survive, which model field a `data-edit-field` resolves
   to, what a commit does to the URL or history, how a multi-line value is drawn. Move the next
   component (T9/T10 in `TASKS.md`) the same way — the harness, not the spec, is the reusable part.
+- **A package e2e spec opens ONE page for the whole file** (2026-10-30). A browser context per test
+  was the most expensive part of the component tier, so each harness has a `#reset` control that
+  rebuilds its fixture and zeroes its counters; `beforeEach` clicks it and the harness's log line is
+  the completion signal. Two traps: a module-level `let page` assigned in `beforeAll` trips
+  `unicorn/no-top-level-assignment-in-function` (the page lives behind a `shared` holder plus a
+  `harness()` accessor), and a worker-scoped Playwright fixture may not depend on `baseURL` (it is
+  test-scoped). The picker commits one task after the dismissing press, so its reset has to run on
+  the task after that.
 - **Boundary rule (owner's, standing):** if an assertion is pure logic, it is a **unit** test — and
   when an existing e2e test can be expressed as one, convert it and delete the e2e test. A browser
   is only for what a browser uniquely proves: painting, pointer input, real storage, real blobs.
@@ -99,6 +110,10 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   to widen a threshold. Remaining levers, in order of leverage: delete overlapping specs, one boot
   per page state, more package-level component suites (T8–T10), and pushing assertions down to unit.
   Next target: **1.5 min per app**, now that the package suite owns the picker contract.
+- **`net::ERR_NETWORK_IO_SUSPENDED` plus 180 s `browserType.launch` timeouts mean the machine
+  slept**, not that the suite regressed (2026-10-30: a full `pnpm test` reported 12 pyramid timeouts
+  over a "2.1 h" run; every one passed in an isolated re-run). Re-run the failing suite before
+  touching anything.
 - **Shared pointer helpers live in `@repo/e2e-support`** (2026-10-30): `elementCentre`,
   `mouseClick`, `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width),
   `dragElement`, `clickRevealedBadge`, `numberAttribute`. App helpers import them and re-export what

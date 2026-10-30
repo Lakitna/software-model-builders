@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FONT_FACES } from '../../src/fonts.generated';
 
-const FONTS_DIRECTORY = fileURLToPath(new URL('../src/fonts/', import.meta.url));
+const FONTS_DIRECTORY = fileURLToPath(new URL('../../src/fonts/', import.meta.url));
 const URL_PREFIX = '../fonts/';
 const FILE_NAME =
     /^\.\.\/fonts\/(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-latin-(?<weight>\d+)-(?<hash>[0-9a-f]{10})\.woff2$/u;

@@ -16,7 +16,7 @@ const BASE_URL = `http://localhost:${String(PORT)}`;
 
 export default defineConfig({
     testDir: './tests/e2e',
-    fullyParallel: true,
+    fullyParallel: false,
     retries: 0,
     forbidOnly: process.env.CI !== undefined,
     reporter: [['list']],
@@ -30,7 +30,7 @@ export default defineConfig({
             name: 'chromium',
             use: {
                 ...devices['Desktop Chrome'],
-                headless: false,
+                headless: true,
             },
         },
     ],

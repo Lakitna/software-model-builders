@@ -20,7 +20,7 @@
 
 import { type PatternName, type StyleFills, fillChipsFor, isPatternName } from '@repo/styles';
 
-import { type ColorPickerFills, createColorPicker } from '../../src/index';
+import { type ColorPicker, type ColorPickerFills, createColorPicker } from '../../src/index';
 import { applyChromeVariables } from './chrome';
 
 applyChromeVariables();
@@ -47,7 +47,12 @@ interface Fixture {
     gradientAngle?: number;
 }
 
-const shape: Fixture = { color: '#3366cc' };
+/**
+The colour the page boots with, so the reset control can put the fixture back.
+*/
+const INITIAL_COLOUR = '#3366cc';
+
+const shape: Fixture = { color: INITIAL_COLOUR };
 
 /**
 The fill menu's state, kept the way an app keeps it on its model — plus the two callback counters the
@@ -139,25 +144,76 @@ const fills: ColorPickerFills = {
     },
 };
 
-const picker = createColorPicker({
-    ariaLabel: 'Layer colour',
-    value: shape.color,
-    alpha: { min: 0.05, max: 1, read: () => 1 },
-    presets: [{ color: '#ff9a9e', label: 'Preset one' }],
-    fills,
-    // The apps' own editable fields are outside this harness; one element stands in for them so the
-    // "a press on an editable target closes without committing" rule can still be proven elsewhere.
-    isEditableTarget: (target) => target instanceof Element && target.closest('#editable') !== null,
-    onInput: () => {
-        state.input += 1;
-        log();
-    },
-    onChange: () => {
-        state.change += 1;
-        log();
-    },
-});
+function create(): ColorPicker {
+    return createColorPicker({
+        ariaLabel: 'Layer colour',
+        value: shape.color,
+        alpha: { min: 0.05, max: 1, read: () => 1 },
+        presets: [{ color: '#ff9a9e', label: 'Preset one' }],
+        fills,
+        // The apps' own editable fields are outside this harness; one element stands in for them so
+        // the "a press on an editable target closes without committing" rule can still be proven.
+        isEditableTarget: (target) =>
+            target instanceof Element && target.closest('#editable') !== null,
+        onInput: () => {
+            state.input += 1;
+            log();
+        },
+        onChange: () => {
+            state.change += 1;
+            log();
+        },
+    });
+}
+
+/**
+The fixture's boot state. `shape` and `state` are mutated in place, so a reset has to undo each
+field rather than swap an object.
+*/
+function resetFixture(): void {
+    shape.color = INITIAL_COLOUR;
+    delete shape.colorCustom;
+    delete shape.fillPattern;
+    delete shape.patternColor;
+    delete shape.patternScale;
+    delete shape.gradientColors;
+    delete shape.gradientAngle;
+    state.value = '';
+    state.stop = 0;
+    state.input = 0;
+    state.change = 0;
+}
+
+/**
+The picker, behind one reference the reset control can replace — a module-level `let` assigned inside
+a function would trip `unicorn/no-top-level-assignment-in-function`, which is why the fixture keeps a
+holder object (see the header).
+*/
+const view: { picker: ColorPicker } = { picker: create() };
 
 const host = document.querySelector('#host');
-host?.append(picker.element);
+const resetButton = document.querySelector('#reset');
+
+host?.append(view.picker.element);
 log();
+
+/**
+Put the page back to its boot state **without a reload**: the spec opens one page for the whole file
+and resets it between tests, because a browser context per test is the expensive part of a component
+suite. Recents are the one thing this cannot clear — they are module state in `presets.ts` — so no
+test may assume the recent row starts empty.
+*/
+resetButton?.addEventListener('click', () => {
+    view.picker.destroy();
+    // An open picker dismissed by this press commits on the NEXT task (`dismiss` defers it so the
+    // press can still reach an app's inline editor). Reset on the task after that, or the commit lands
+    // on a fixture that was just zeroed.
+    globalThis.setTimeout(() => {
+        resetFixture();
+        // The stored model tab is the only thing the picker persists; a reset starts from the default.
+        localStorage.clear();
+        view.picker = create();
+        host?.append(view.picker.element);
+        log();
+    }, 0);
+});

@@ -7,21 +7,62 @@
  * edit patches the canvas, how the toolbar survives a repaint, how a style's own hatch opens the
  * right tab) deliberately stays in each app's suite.
  *
+ * One page serves the whole file. A browser context per test is the expensive part of a component
+ * suite and buys nothing here, because the harness is built to be put back to its boot state
+ * (`#reset`). Recents are module state inside the picker and survive a reset, so no test may assume
+ * the recent row starts empty.
+ *
  * No fonts are loaded by the harness, so nothing here may assert on text width.
  */
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
+const PAGE = '/';
 const TRIGGER = '.color-trigger';
 const POPOVER = '.color-popover';
 
-async function openPicker(page: Page) {
+/**
+The one page this file drives, behind a holder and an accessor rather than a module-level `let`:
+assigning a top-level variable from inside a function trips
+`unicorn/no-top-level-assignment-in-function` (the same reason the harness keeps its fixture state in
+an object). It is created once for the whole file — a browser context per test is the expensive part
+of a component suite — and every test puts the fixture back with `#reset` instead of reloading.
+*/
+const shared: { page?: Page } = {};
+
+function harness(): Page {
+    if (shared.page === undefined) {
+        throw new TypeError('the harness page is not open yet');
+    }
+    return shared.page;
+}
+
+test.beforeAll(async ({ browser, baseURL }) => {
+    shared.page = await browser.newPage({ baseURL });
+    await shared.page.goto(PAGE);
+});
+
+test.afterAll(async () => {
+    await shared.page?.close();
+});
+
+test.beforeEach(async () => {
+    const page = harness();
+    // The harness logs its boot counters once the reset has rebuilt the picker: that line is the
+    // completion signal, because the reset itself is one task behind the dismissing press.
+    await page.locator('#reset').click();
+    await expect(page.locator('#events')).toHaveText('input:0 change:0');
+});
+
+async function openPicker(): Promise<Locator> {
+    const page = harness();
     await page.locator(TRIGGER).click();
     const popover = page.locator(POPOVER);
     await expect(popover).toBeVisible();
     return popover;
 }
 
-async function drag(page: Page, selector: string, from: number, to: number): Promise<void> {
+async function drag(selector: string, from: number, to: number): Promise<void> {
+    const page = harness();
     const box = await page.locator(selector).boundingBox();
     if (box === null) {
         throw new TypeError(`${selector} has no box`);
@@ -34,11 +75,8 @@ async function drag(page: Page, selector: string, from: number, to: number): Pro
 }
 
 test.describe('the popover', () => {
-    test('opens with the fill tabs, the model tabs, presets, alpha and both text fields', async ({
-        page,
-    }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('opens with the fill tabs, the model tabs, presets, alpha and both text fields', async () => {
+        const popover = await openPicker();
 
         await expect(popover.locator('.color-preset').first()).toBeVisible();
         await expect(popover.locator('input[aria-label="Alpha"]')).toBeVisible();
@@ -50,9 +88,8 @@ test.describe('the popover', () => {
         await expect(popover.locator('[role="tab"]', { hasText: 'Gradient' })).toHaveCount(1);
     });
 
-    test('shows one model at a time, in the order HSV, RGB, HSL', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('shows one model at a time, in the order HSV, RGB, HSL', async () => {
+        const popover = await openPicker();
 
         const labels = await popover
             .locator('.color-tabs')
@@ -68,11 +105,8 @@ test.describe('the popover', () => {
         await expect(popover.locator('input[aria-label="Red"]')).toBeVisible();
     });
 
-    test('gives every channel a slider beside its exact value, spaced like the alpha row', async ({
-        page,
-    }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('gives every channel a slider beside its exact value, spaced like the alpha row', async () => {
+        const popover = await openPicker();
 
         const row = async (label: string) => {
             const slider = await popover.locator(`input[aria-label="${label}"]`).boundingBox();
@@ -95,11 +129,8 @@ test.describe('the popover', () => {
         expect(Math.round(alpha.slider.height)).toBe(Math.round(hue.slider.height));
     });
 
-    test('uses a horizontal-resize cursor and keeps three digits in the value column', async ({
-        page,
-    }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('uses a horizontal-resize cursor and keeps three digits in the value column', async () => {
+        const popover = await openPicker();
         await popover.getByRole('tab', { name: 'RGB' }).click();
 
         const red = popover.locator('input[aria-label="Red"]');
@@ -112,9 +143,8 @@ test.describe('the popover', () => {
         );
     });
 
-    test('describes the colour both ways, and follows the active model', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('describes the colour both ways, and follows the active model', async () => {
+        const popover = await openPicker();
         const code = popover.locator('input[aria-label="Colour code"]');
 
         await expect(popover.locator('.color-preview-swatch')).toBeVisible();
@@ -124,9 +154,8 @@ test.describe('the popover', () => {
         await expect(code).toHaveValue(/^hsla?\(/u);
     });
 
-    test('accepts rgb() and hsl() in either text field, not just hex', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('accepts rgb() and hsl() in either text field, not just hex', async () => {
+        const popover = await openPicker();
         await popover.getByRole('tab', { name: 'RGB' }).click();
         const code = popover.locator('input[aria-label="Colour code"]');
         const hex = popover.locator('input[aria-label="Hex colour"]');
@@ -142,9 +171,9 @@ test.describe('the popover', () => {
         await expect(channel('Blue')).toHaveValue('255');
     });
 
-    test('remembers the chosen model across a reload', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('remembers the chosen model across a reload', async () => {
+        const page = harness();
+        const popover = await openPicker();
         await popover.getByRole('tab', { name: 'RGB' }).click();
         await page.keyboard.press('Escape');
         await expect(page.locator(POPOVER)).toBeHidden();
@@ -155,7 +184,7 @@ test.describe('the popover', () => {
 
         // A fresh load reads the stored model, so the choice outlives this instance of the picker.
         await page.reload();
-        const reopened = await openPicker(page);
+        const reopened = await openPicker();
         await expect(reopened.getByRole('tab', { name: 'RGB' })).toHaveAttribute(
             'aria-selected',
             'true'
@@ -163,16 +192,16 @@ test.describe('the popover', () => {
         await expect(reopened.locator('input[aria-label="Red"]')).toBeVisible();
     });
 
-    test('opening it focuses no input', async ({ page }) => {
-        await page.goto('/');
-        await openPicker(page);
+    test('opening it focuses no input', async () => {
+        const page = harness();
+        await openPicker();
 
         expect(await page.evaluate(() => document.activeElement?.tagName ?? '')).not.toBe('INPUT');
     });
 
-    test('the drag handle moves it, keeping it inside the viewport', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('the drag handle moves it, keeping it inside the viewport', async () => {
+        const page = harness();
+        const popover = await openPicker();
         const before = await popover.boundingBox();
         const handle = await popover.locator('.color-drag').boundingBox();
         if (before === null || handle === null) {
@@ -194,12 +223,12 @@ test.describe('the popover', () => {
 });
 
 test.describe('commits and dismissal', () => {
-    test('a slider drag repaints live and never commits or closes', async ({ page }) => {
-        await page.goto('/');
-        await openPicker(page);
+    test('a slider drag repaints live and never commits or closes', async () => {
+        const page = harness();
+        await openPicker();
         await page.getByRole('tab', { name: 'HSL' }).click();
 
-        await drag(page, 'input[aria-label="Hue"]', 0.3, 0.1);
+        await drag('input[aria-label="Hue"]', 0.3, 0.1);
 
         // REGRESSION: the slider's `change` used to commit, which dismissed the popover on release.
         await expect(page.locator(POPOVER)).toBeVisible();
@@ -209,9 +238,9 @@ test.describe('commits and dismissal', () => {
         await expect(page.locator('#events')).toHaveText(/^input:[1-9]\d* change:1$/u);
     });
 
-    test('Escape applies, and remembers the colour as a recent', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('Escape applies, and remembers the colour as a recent', async () => {
+        const page = harness();
+        const popover = await openPicker();
 
         await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
         await page.keyboard.press('Escape');
@@ -220,17 +249,14 @@ test.describe('commits and dismissal', () => {
         await expect(page.locator('#events')).toHaveText('input:1 change:1');
 
         // Reopening shows the colour in the shared recent row, which is the way back after Escape.
-        const reopened = await openPicker(page);
+        const reopened = await openPicker();
         await expect(reopened.locator('.color-recents')).toBeVisible();
-        await expect(reopened.locator('.color-recents .color-preset').first()).toHaveAttribute(
-            'title',
-            'Recently used #123456'
-        );
+        await expect(reopened.getByTitle('Recently used #123456')).toBeVisible();
     });
 
-    test('an outside press commits exactly once', async ({ page }) => {
-        await page.goto('/');
-        await openPicker(page);
+    test('an outside press commits exactly once', async () => {
+        const page = harness();
+        await openPicker();
 
         await page.locator('.tall').click({ position: { x: 5, y: 5 } });
 
@@ -238,9 +264,9 @@ test.describe('commits and dismissal', () => {
         await expect(page.locator('#events')).toHaveText('input:0 change:1');
     });
 
-    test('a press on an editable target closes it WITHOUT committing', async ({ page }) => {
-        await page.goto('/');
-        await openPicker(page);
+    test('a press on an editable target closes it WITHOUT committing', async () => {
+        const page = harness();
+        await openPicker();
 
         // The press that dismisses the popover is also the press that opens an app's inline editor;
         // committing here would re-render the canvas and destroy the editor before it anchors.
@@ -250,9 +276,9 @@ test.describe('commits and dismissal', () => {
         await expect(page.locator('#events')).toHaveText('input:0 change:0');
     });
 
-    test('closing it never scrolls the page', async ({ page }) => {
-        await page.goto('/');
-        await openPicker(page);
+    test('closing it never scrolls the page', async () => {
+        const page = harness();
+        await openPicker();
 
         // Open at the top (the trigger must be clicked, which auto-scrolls), then scroll the document
         // away from it: closing must not jump back, which is what restoring focus used to do.
@@ -268,9 +294,9 @@ test.describe('commits and dismissal', () => {
         expect(await page.evaluate(() => globalThis.scrollY)).toBe(scrolled);
     });
 
-    test('stays at the same viewport position when the page scrolls', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('stays at the same viewport position when the page scrolls', async () => {
+        const page = harness();
+        const popover = await openPicker();
         const before = await popover.boundingBox();
         if (before === null) {
             throw new TypeError('the popover has no box');
@@ -289,21 +315,19 @@ test.describe('commits and dismissal', () => {
 });
 
 test.describe('fill tabs', () => {
-    test('opens on the tab the style paints, before anything is picked', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('opens on the tab the style paints, before anything is picked', async () => {
+        const popover = await openPicker();
 
         // The harness's style hatches, so Pattern is already selected. The rule for the other two
-        // kinds is pinned at the node tier (`tests/fill-tab.test.ts`), where each style is cheap.
+        // kinds is pinned at the node tier (`tests/unit/fill-tab.test.ts`), where each style is cheap.
         await expect(popover.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
             'aria-selected',
             'true'
         );
     });
 
-    test('a tab click leaves its own kind applied', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('a tab click leaves its own kind applied', async () => {
+        const popover = await openPicker();
 
         await popover.getByRole('tab', { name: 'Pattern' }).click();
         await expect(popover.locator('.color-fill-panel').first()).toBeVisible();
@@ -314,9 +338,8 @@ test.describe('fill tabs', () => {
         await expect(stops).toHaveCount(2);
     });
 
-    test('the gradient rows write through to the fill data', async ({ page }) => {
-        await page.goto('/');
-        const popover = await openPicker(page);
+    test('the gradient rows write through to the fill data', async () => {
+        const popover = await openPicker();
         await popover.getByRole('tab', { name: 'Gradient' }).click();
 
         await popover.locator('button[aria-label="Add a stop after the selected one"]').click();
@@ -331,8 +354,8 @@ test.describe('fill tabs', () => {
 });
 
 test.describe('the trigger', () => {
-    test('shows the fill it would open with, hatch and ramp included', async ({ page }) => {
-        await page.goto('/');
+    test('shows the fill it would open with, hatch and ramp included', async () => {
+        const page = harness();
         const swatch = page.locator(`${TRIGGER} .color-trigger-swatch`);
         const painted = async (property: string): Promise<string> =>
             swatch.evaluate(
@@ -350,7 +373,7 @@ test.describe('the trigger', () => {
         );
 
         // A gradient swaps the tile for the ramp.
-        const popover = await openPicker(page);
+        const popover = await openPicker();
         await popover.getByRole('tab', { name: 'Gradient' }).click();
         await page.keyboard.press('Escape');
 

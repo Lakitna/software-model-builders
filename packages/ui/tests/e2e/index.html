@@ -27,6 +27,9 @@
     <body>
         <!-- The component harness: a picker and nothing else. No app shell, no toolbar, no canvas. -->
         <div id="host"></div>
+        <!-- Resets the fixture between tests: the spec keeps one page for the whole file, because a
+             browser context per test is the expensive part of a component suite. -->
+        <button id="reset" type="button">Reset</button>
         <!-- Stands in for an app's inline-editable field: a press here must close the picker without
              committing, because the editor that press opens owns the next commit. -->
         <button id="editable" type="button" data-edit-field="label">Editable label</button>
