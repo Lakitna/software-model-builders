@@ -165,6 +165,86 @@ everywhere so a hatch reads alike no matter where it is picked.
 export const PATTERN_STROKE = 2;
 
 /**
+One hatch tile, as data: the tile edge, the stroke weight, and the shape drawn inside it. Both
+renderers of a hatch build from this — `@repo/svg`'s `patternElement` (the `<pattern>` a shape
+paints) and the colour picker's chip mask (`fill-options.ts`, an SVG data URI) — so a 30px chip can
+never preview a different hatch from the one the shape paints. Pure maths and string building: no
+DOM, so it is unit-testable.
+*/
+export interface PatternTile {
+    /**
+    Tile edge in user units: the `<pattern>`'s width and height, and the mask's background size.
+    */
+    readonly size: number;
+    /**
+    Line weight for a stroked tile.
+    */
+    readonly stroke: number;
+    readonly shape:
+        | { readonly kind: 'path'; readonly d: string }
+        | {
+              readonly kind: 'circle';
+              readonly cx: number;
+              readonly cy: number;
+              readonly r: number;
+          };
+}
+
+/**
+The tile geometry for `name`, at a given spacing (the style's tile × the shape's density) and stroke
+weight. The two floors are defensive — a tile under 2 units stops reading as a hatch and a hairline
+under 1 disappears — and every shipped style already uses `PATTERN_TILE` / `PATTERN_STROKE`.
+*/
+export function patternTile(name: PatternName, spacing: number, stroke: number): PatternTile {
+    const size = Math.max(2, spacing);
+    const weight = Math.max(1, stroke);
+    const span = String(size);
+    const halfNeg = String(-size / 2);
+    const halfPos = String(size / 2);
+    const oneAndHalf = String(size * 1.5);
+    // The same three paths for every caller: `diag45` climbs left-to-right (y grows downward).
+    const d45 = `M0 ${span}L${span} 0M${halfNeg} ${halfPos}L${halfPos} ${halfNeg}M${halfPos} ${oneAndHalf}L${oneAndHalf} ${halfPos}`;
+    const d135 = `M0 0L${span} ${span}M${halfNeg} ${halfPos}L${halfPos} ${oneAndHalf}M${halfPos} ${halfNeg}L${oneAndHalf} ${halfPos}`;
+    const dHorizontal = `M0 ${halfPos}L${span} ${halfPos}`;
+    switch (name) {
+        case 'none': {
+            // No hatch: an empty path renders nothing, which is what `none` means.
+            return { size, stroke: weight, shape: { kind: 'path', d: '' } };
+        }
+        case 'diag45': {
+            return { size, stroke: weight, shape: { kind: 'path', d: d45 } };
+        }
+        case 'diag-45': {
+            return { size, stroke: weight, shape: { kind: 'path', d: d135 } };
+        }
+        case 'cross': {
+            return { size, stroke: weight, shape: { kind: 'path', d: `${d45} ${d135}` } };
+        }
+        case 'horizontal': {
+            return { size, stroke: weight, shape: { kind: 'path', d: dHorizontal } };
+        }
+        case 'dots': {
+            return {
+                size,
+                stroke: weight,
+                shape: {
+                    kind: 'circle',
+                    cx: size / 2,
+                    cy: size / 2,
+                    // A dot has to stay visible in a tile that is barely bigger than it.
+                    r: Math.max(1, weight * 1.1),
+                },
+            };
+        }
+        default: {
+            // Unreachable: the switch covers every pattern name. Kept so a new pattern fails loudly
+            // here instead of silently drawing nothing.
+            throw new Error('Unhandled pattern');
+        }
+    }
+}
+
+/**
 Hold a scale multiplier inside its bounds, rounded to two decimals. A non-finite value falls back to
 `fallback`, which is 1 — the style's own density — for every caller that stores the field.
 */

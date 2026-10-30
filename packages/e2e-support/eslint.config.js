@@ -21,6 +21,7 @@ export default [
                 document: 'readonly',
                 localStorage: 'readonly',
                 navigator: 'readonly',
+                window: 'readonly',
             },
         },
     },

@@ -5,14 +5,14 @@
  * fills ≥ 3:1 against the canvas ground (WCAG 1.4.11 non-text contrast).
  *
  * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
- * wrapper supplies the graph-specific fill lists and text pairs.
+ * the graph-specific fill lists and text pairs.
  */
-import { type StyleIssue, validateStyleAgainst } from '@repo/styles';
+import { createStyleValidator } from '@repo/styles';
 
 import { STYLES } from './index';
 import type { GraphStyle } from './types';
 
-export { contrastRatio, relativeLuminance, type StyleIssue } from '@repo/styles';
+export { contrastRatio, relativeLuminance } from '@repo/styles';
 
 /**
  * Check a style's contrast claims.
@@ -22,39 +22,27 @@ export { contrastRatio, relativeLuminance, type StyleIssue } from '@repo/styles'
  *   Outlined/hatched/gradient styles (toon, de-stijl, draftsman, unicorn) express
  *   boundaries with rules or patterns, so their fields are decorative and exempt by design.
  */
-export function validateStyle(style: GraphStyle, isStrictText: boolean): StyleIssue[] {
-    return validateStyleAgainst(
-        style,
-        {
-            fills(s, theme) {
-                const hasUnoutlinedSolidFills =
-                    s.stroke.curveOutline === 0 && s.fills.mode === 'solid';
-                if (!hasUnoutlinedSolidFills || s.curves.colorSource !== 'palette') {
-                    return;
-                }
-                return {
-                    label: 'curve fill',
-                    ground: s.canvas[theme].background,
-                    colors: s.curves.palette[theme],
-                };
-            },
-            textPairs(s, theme) {
-                const palette = s.canvas[theme];
-                return [
-                    ['legendMuted vs ground', palette.legendMuted, palette.background],
-                    ['title vs ground', palette.title, palette.background],
-                    ['chipText vs chip', palette.chipText, palette.chip],
-                    ['hint vs ground', palette.hint, palette.background],
-                ];
-            },
-        },
-        { strictText: isStrictText }
-    );
-}
-
-/**
-Validate every registered style; returns all issues found.
-*/
-export function validateAllStyles(): StyleIssue[] {
-    return STYLES.flatMap((style) => validateStyle(style, style.id === 'contrast'));
-}
+export const { validateStyle, validateAllStyles } = createStyleValidator<GraphStyle>({
+    styles: STYLES,
+    fills(style, theme) {
+        const hasUnoutlinedSolidFills =
+            style.stroke.curveOutline === 0 && style.fills.mode === 'solid';
+        if (!hasUnoutlinedSolidFills || style.curves.colorSource !== 'palette') {
+            return;
+        }
+        return {
+            label: 'curve fill',
+            ground: style.canvas[theme].background,
+            colors: style.curves.palette[theme],
+        };
+    },
+    textPairs(style, theme) {
+        const palette = style.canvas[theme];
+        return [
+            ['legendMuted vs ground', palette.legendMuted, palette.background],
+            ['title vs ground', palette.title, palette.background],
+            ['chipText vs chip', palette.chipText, palette.chip],
+            ['hint vs ground', palette.hint, palette.background],
+        ];
+    },
+});

@@ -17,7 +17,7 @@ Index and rules: `model-builders.md`.
   supplies the picker's presets from this same fill data, so a preset is always a colour the style
   would have painted. The predefined "Gradient 1..N" cycle pickers and the `fillGradient` model
   field were REMOVED — style cycle is default-only; users customize via 'Custom gradient' (seeds
-  layer.gradientColors, 2–6 validated #rrggbb). Gradients are authored **inside the popover**
+  layer.gradientColors, 2–8, `GRADIENT_STOP_BOUNDS`). Gradients are authored **inside the popover**
   (2026-10-29): one toolbar swatch, a stop row in the Gradient tab, the editor heading names the
   stop, and each edit patches the shape's own `stop-color` live.
 - PRECEDENCE TRAP (fixed 2026-10-29): a shape's own `gradientColors` must beat an **inherited**
@@ -34,7 +34,10 @@ Index and rules: `model-builders.md`.
   keeps it. `patternForShape` attaches it to the resolved `FillPattern`, and `patternElement`
   multiplies **spacing only** — never `patternStroke` — so a looser tile does not get heavier lines.
   The picker's chip masks use the same scaled spacing (`patternMask(name, fills, scale)`), so a chip
-  previews the density it will paint.
+  previews the density it will paint. The TILE GEOMETRY is **one implementation** (`@repo/styles`'
+  `patternTile(name, spacing, stroke)`): `patternElement` builds its `<path>` / `<circle>` from it
+  and the chip mask builds its data URI from it, so they cannot diverge. The chip's mask size is the
+  tile's `size`, and the two floors (tile ≥ 2, stroke ≥ 1) live there.
 - ONE TILE SIZE for every style (2026-10-29): `PATTERN_TILE` (10 user units — draftsman's old value)
   and `PATTERN_STROKE` (2) in `@repo/styles`, used by the shared `RECIPES` and by each builder's own
   `classic` fills block. A hatch has to read the same in every style; per-shape density is what

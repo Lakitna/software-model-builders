@@ -19,6 +19,7 @@ import {
     insertGradientStop,
     normalizeGradientAngle,
     patternForShape,
+    patternTile,
     removeGradientStop,
     shapeOpacity,
     styleGradientAt,
@@ -57,6 +58,58 @@ const PREFIX = 'test';
 function shape(overrides: Partial<ShapeFill> = {}): ShapeFill {
     return { color: '#abcdef', ...overrides };
 }
+
+/**
+The hatch tile, shared by the painted `<pattern>` and the picker's chip masks. The strings below are
+the contract: `@repo/svg`'s `patternElement` draws exactly these, so a chip previews the tile it
+applies.
+*/
+describe('patternTile', () => {
+    const DIAG45 = 'M0 10L10 0M-5 5L5 -5M5 15L15 5';
+    const DIAG135 = 'M0 0L10 10M-5 5L5 15M5 -5L15 5';
+
+    it('describes every hatch at the given tile size', () => {
+        expect(patternTile('diag45', 10, 2)).toEqual({
+            size: 10,
+            stroke: 2,
+            shape: { kind: 'path', d: DIAG45 },
+        });
+        expect(patternTile('diag-45', 10, 2).shape).toEqual({ kind: 'path', d: DIAG135 });
+        expect(patternTile('horizontal', 10, 2).shape).toEqual({ kind: 'path', d: 'M0 5L10 5' });
+        expect(patternTile('cross', 10, 2).shape).toEqual({
+            kind: 'path',
+            d: `${DIAG45} ${DIAG135}`,
+        });
+    });
+
+    it('draws the dot hatch as a circle inside the tile', () => {
+        expect(patternTile('dots', 10, 2).shape).toEqual({
+            kind: 'circle',
+            cx: 5,
+            cy: 5,
+            r: 2.2,
+        });
+    });
+
+    it('draws nothing for `none`', () => {
+        expect(patternTile('none', 10, 2).shape).toEqual({ kind: 'path', d: '' });
+    });
+
+    it('holds the tile and the stroke inside a visible minimum', () => {
+        expect(patternTile('diag45', 0, 0)).toMatchObject({ size: 2, stroke: 1 });
+        // A dot has to stay visible in a tile that is barely bigger than it.
+        expect(patternTile('dots', 0, 0).shape).toMatchObject({ r: 1.1 });
+    });
+
+    it('scales the whole tile with the density, not just its spacing', () => {
+        // The caller multiplies the style's spacing by the shape's scale; a 1.5× hatch must tile at
+        // 15 units and draw the lines at that spacing too.
+        const tile = patternTile('horizontal', 10 * 1.5, 2);
+
+        expect(tile.size).toBe(15);
+        expect(tile.shape).toEqual({ kind: 'path', d: 'M0 7.5L15 7.5' });
+    });
+});
 
 /**
 Resolve a fill the way a builder does, so each case stays one line.

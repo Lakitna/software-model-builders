@@ -17,8 +17,8 @@ Ships **Schematic + Detailed + Empty** presets.
 - **X-axis phases:** editable labels, add/remove, evenly spaced ticks. Curves keep their shape when
   phases change — points are stored as % of plot width, independent of phase count.
 - **Curves:** start with 3 (Shift-left, Traditional, Shift-right); add/remove freely; drawn in order
-  (later on top) with `fill-opacity` so overlaps blend; per-curve opacity slider; z-order buttons;
-  whole-curve horizontal drag via the top line; label at peak (clamped inside plot).
+  (later on top) with `fill-opacity` so overlaps blend; z-order buttons; whole-curve horizontal drag
+  via the top line; label at peak (clamped inside plot).
 - **Model (`src/model/`):** `CurvePoint {x,y}` (0..100),
   `Curve {label,color,notes,points,smooth, opacity}`, `Phase {label}`,
   `GraphModel {version,title?,yAxisTitle?,numericAxis,phases,curves}`. `PALETTE`, `PRESETS`,
@@ -33,8 +33,9 @@ Ships **Schematic + Detailed + Empty** presets.
   `Del`/`Backspace`, `Esc` (suppressed while typing). JSON-snapshot undo/redo, cap 100
   (`history.ts`).
 - **URL wire format (`url-state.ts`):** versioned compact wire — phases as plain strings, points as
-  `[x,y]` tuples, default-valued fields omitted — **DEFLATE-compressed** via
-  `CompressionStream('deflate-raw')` then base64url. **Async** encode/decode (the pyramid's plain
-  base64url JSON codec is sync — do not unify the codecs; share only primitives). Invalid hash →
-  warning banner + Schematic default.
+  `[x,y]` tuples, default-valued fields omitted — through the SHARED `#p=` envelope
+  (`encodeHashPayload` / `decodeHashPayload` in `@repo/builder`: DEFLATE + base64url, with the
+  pre-compression fallback). Only the payload shape is app-specific (the pyramid sends its model
+  verbatim). **Async** encode/decode in both apps — always `await`. Invalid hash → warning banner +
+  Schematic default.
 - **Storage keys:** site-wide `model-builders:*` (theme, style, png-export, svg-export).

@@ -529,9 +529,9 @@ function appendCurveLabels(sheet: Sheet): void {
     }
     svg.append(labelsGroup);
 }
+
 // The public surface, re-exported so consumers keep importing './render' unchanged.
 export { curveAreaPath, curveLinePath, pointPx, segmentMidpoint } from './curves';
-export { effectiveCurveGradient, effectiveCurvePattern } from './fills';
 export { computeLayout } from './layout';
 export { calloutAnchor } from './types';
 export type { GraphGeom, RenderOptions } from './types';

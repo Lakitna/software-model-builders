@@ -83,3 +83,45 @@ export function validateStyleAgainst<TStyle extends { id: string }>(
     }
     return issues;
 }
+
+export interface StyleValidatorOptions<TStyle extends { id: string }> {
+    /**
+    The builder's registered styles, in menu order.
+    */
+    readonly styles: readonly TStyle[];
+    readonly fills: ValidationConfig<TStyle>['fills'];
+    readonly textPairs: ValidationConfig<TStyle>['textPairs'];
+    /**
+    The one style whose text pairs must reach AAA (7:1). The owner's rule: the style called
+    `contrast` is the promise; every other style only has to clear 3:1 fills.
+    */
+    readonly strictTextId?: string;
+}
+
+export interface StyleValidator<TStyle extends { id: string }> {
+    readonly validateStyle: (style: TStyle, isStrictText: boolean) => StyleIssue[];
+    readonly validateAllStyles: () => StyleIssue[];
+}
+
+/**
+ * Bind the shared audit to one builder's style data. Each app keeps only its two callbacks — the
+ * domain-specific fill list and text pairs — because the loop, the thresholds and the strict-text
+ * rule are identical on both sides.
+ */
+export function createStyleValidator<TStyle extends { id: string }>(
+    options: StyleValidatorOptions<TStyle>
+): StyleValidator<TStyle> {
+    const config: ValidationConfig<TStyle> = {
+        fills: options.fills,
+        textPairs: options.textPairs,
+    };
+    const strictTextId = options.strictTextId ?? 'contrast';
+    return {
+        validateStyle: (style, isStrictText) =>
+            validateStyleAgainst(style, config, { strictText: isStrictText }),
+        validateAllStyles: () =>
+            options.styles.flatMap((style) =>
+                validateStyleAgainst(style, config, { strictText: style.id === strictTextId })
+            ),
+    };
+}

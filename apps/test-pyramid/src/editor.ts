@@ -1,38 +1,28 @@
-import {
-    MAX_OPACITY,
-    MIN_OPACITY,
-    clampPatternScale,
-    insertGradientStop,
-    normalizeGradientAngle,
-    presetSwatchesFor,
-    removeGradientStop,
-    shapeOpacity,
-} from '@repo/styles';
+import { MAX_OPACITY, MIN_OPACITY, presetSwatchesFor } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
-import { type ColorPicker, createColorPicker } from '@repo/ui';
+import { type ColorPicker, createColorPicker, createShapeFillControls } from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
 import { createInlineEdit } from './editor/editing';
 import { createSelectionUi } from './editor/selection-ui';
 import type { EditorContext } from './editor/state';
 import { divider, toolButton } from './editor/toolbar-kit';
 import { createWidthField } from './editor/width-field';
-import { type FillChipGroups, fillChipsFor, fillChoiceOf, fillSelectionFor } from './fill-options';
 import {
-    DEFAULT_LAYER_OPACITY,
+    type GeneratorLayer,
     MIN_LAYERS,
     PRESETS,
     type PyramidModel,
     SHAPES,
     SHAPE_LABELS,
     type ShapeName,
+    DEFAULT_LAYER_OPACITY,
     applyShape,
     canRemoveLayer,
-    clampOpacity,
     cloneModel,
     moveLayer,
     removeLayer,
 } from './model';
-import { effectiveLayerGradient, effectiveLayerPattern, renderPyramidSvg } from './render';
+import { renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
 import type { PyramidStyle } from './styles/types';
 /**
@@ -306,259 +296,88 @@ export function createEditor(
             layerDeleteControl.disabled = !canRemoveLayer(m);
             toolbarElement.append(divider(), upButton, downButton, layerDeleteControl);
 
-            const layer = m.layers[selected];
             const style = getActiveStyle();
             const selectedIndex = selected;
-
-            /**
-            Apply one fill choice to this layer. The vocabulary lives in `@repo/styles`, so the two
-            builders cannot drift apart; the picker's chips hand back these same values. The picker
-            commits afterwards, so this only touches the model.
-            */
-            const applyFillChoice = (value: string, colour: string): FillChipGroups => {
-                const choice = fillChoiceOf(value);
-                if (choice === undefined) {
-                    return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-                }
-                delete layer.fillPattern;
-                delete layer.gradientColors;
-                switch (choice.kind) {
-                    case 'styleDefault': {
-                        delete layer.colorCustom;
-                        break;
-                    }
-                    case 'customColor': {
-                        // Paint the colour the picker is showing, not whatever the layer carried
-                        // before: the chip the user pressed showed that colour.
-                        layer.colorCustom = true;
-                        layer.color = colour;
-                        break;
-                    }
-                    case 'pattern': {
-                        // The same rule for a hatch: the colour the picker previewed in the tile is
-                        // the colour the hatch paints, so the two can never disagree.
-                        layer.fillPattern = choice.name;
-                        layer.patternColor = colour;
-                        delete layer.colorCustom;
-                        break;
-                    }
-                    case 'customGradient': {
-                        // Seed from what the layer shows now, so switching to custom never changes
-                        // the look — it just unlocks the stops. A style that ships no gradients has
-                        // nothing to inherit, so the seed is the one the popover displayed.
-                        const current = effectiveLayerGradient(style, layer, selectedIndex);
-                        layer.gradientColors = current
-                            ? [...current.stops]
-                            : fillChipsFor(
-                                  style,
-                                  layer,
-                                  layer.color,
-                                  selectedIndex,
-                                  ink
-                              ).gradientStops.map((chip) => chip.background);
-                        delete layer.colorCustom;
-                        break;
-                    }
-                    case 'styleGradient': {
-                        // `.at()` keeps "this style may not ship that many gradients" representable.
-                        const gradient = (style.fills.gradients ?? []).at(choice.index);
-                        if (gradient !== undefined) {
-                            layer.gradientColors = [...gradient.stops];
-                        }
-                        delete layer.colorCustom;
-                        break;
-                    }
-                    default: {
-                        break;
-                    }
-                }
-                // A density belongs to the hatch that is painted: leaving Pattern drops it, while
-                // switching hatch to hatch keeps it, so the Scale row stays where the user put it.
-                if (choice.kind !== 'pattern') {
-                    delete layer.patternScale;
-                }
-                // An angle belongs to the ramp it describes: leaving Gradient drops it.
-                if (choice.kind !== 'customGradient' && choice.kind !== 'styleGradient') {
-                    delete layer.gradientAngle;
-                }
-                // Repaint the canvas alone: `renderCanvas` leaves the toolbar (and the open picker)
-                // intact and keeps the selection, unlike `host.onLive`, which re-renders the whole
-                // editor and drops it. History is written when the picker closes.
-                renderCanvas();
-                // Hand the chips back: a gradient choice rewrites the stops, and the Gradient tab has
-                // to show the ones the layer now has rather than the ones it was holding.
-                return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-            };
-
-            /**
-            Is this layer painted with a hatch *right now*? Checked per input rather than once, because
-            the picker can change the fill kind while it is still open.
-            */
-            const isTintingPatternNow = (): boolean => {
-                const pattern = effectiveLayerPattern(style, layer, selectedIndex, ink);
-                return pattern !== undefined && pattern.name !== 'none';
-            };
-
-            // For hatched layers the picker tints the pattern (keeping the hatch style), for gradient
-            // layers it edits the stops the Gradient tab selects, and for solid layers it sets the
-            // layer's own colour. One picker in every case: a gradient is authored inside the popover,
-            // not through a toolbar swatch per stop. It is also this layer's only opacity control:
-            // its alpha row writes `layer.opacity` — the picker's alpha row is the app's only opacity
-            // control.
             const isDark = isDarkMode();
-            const { ink } = isDark ? style.canvas.dark : style.canvas.light;
             const palette = paletteForPresets(style, isDark);
             const presets = presetSwatchesFor({ fills: style.fills, palette });
-            const layerPattern = effectiveLayerPattern(style, layer, selected, ink);
-            const isTintingPattern = layerPattern !== undefined && layerPattern.name !== 'none';
-            const patternColor = layerPattern?.color ?? layer.color;
-            const customStops = layer.gradientColors;
-            const isCustomGradient =
-                customStops !== undefined &&
-                layer.colorCustom !== true &&
-                layer.fillPattern === undefined;
+
             /**
-            The gradient stop the open popover points at. Stops are edited in there, so this index is
-            what `onInput` writes to and the toolbar keeps a single swatch.
+            The fill half of the picker, shared with the graph: the menu, the chips, the hatch density,
+            the gradient stops and direction, and the live gradient/hatch/solid edits. This builder
+            supplies only the selected layer, the canvas-only repaint and the surgical patches.
             */
-            let activeStop = 0;
-            /**
-            What the popover's editor starts on: the gradient's first stop for a gradient layer, the
-            hatch's ink for a hatched one, else the layer's own colour.
-            */
-            const editorSeed = isTintingPattern
-                ? (layer.patternColor ?? patternColor)
-                : (customStops?.[0] ?? layer.color);
-            let editorLabel = 'Layer colour';
-            if (isTintingPattern) {
-                editorLabel = 'Pattern colour';
-            }
-            if (isCustomGradient) {
-                editorLabel = 'Gradient colour';
-            }
+            const shapeFill = createShapeFillControls<GeneratorLayer>({
+                shape: () => model().layers[selectedIndex],
+                fills: () => getActiveStyle().fills,
+                index: () => selectedIndex,
+                ink: () => {
+                    const active = getActiveStyle();
+                    return isDarkMode() ? active.canvas.dark.ink : active.canvas.light.ink;
+                },
+                repaint: () => {
+                    // Canvas only: `renderCanvas` leaves the toolbar (and the open picker) intact and
+                    // keeps the selection, unlike `host.onLive`, which re-renders the whole editor.
+                    renderCanvas();
+                },
+                onLive: () => {
+                    host.onLive();
+                },
+                defaultOpacity: DEFAULT_LAYER_OPACITY,
+                opacityBounds: { min: MIN_OPACITY, max: MAX_OPACITY },
+                solidLabel: 'Layer colour',
+                patch: {
+                    opacity(_shape, value) {
+                        const fill = context.svg?.querySelector(
+                            `path.layer-fill[data-layer-index="${CSS.escape(String(selectedIndex))}"]`
+                        );
+                        fill?.setAttribute('fill-opacity', String(value));
+                    },
+                    stop(_shape, stopIndex, hex) {
+                        // Per-layer ids make live stop editing possible without touching other layers.
+                        const stopElement = context.svg?.querySelectorAll(
+                            `#pyr-grad-${String(selectedIndex)} stop`
+                        )[stopIndex];
+                        stopElement?.setAttribute('stop-color', hex);
+                    },
+                    hatch(_shape, hex) {
+                        // Per-layer ids make live tinting possible without touching other layers.
+                        const line = context.svg?.querySelector(
+                            `#pyr-pat-${String(selectedIndex)} path`
+                        );
+                        line?.setAttribute('stroke', hex);
+                        const dot = context.svg?.querySelector(
+                            `#pyr-pat-${String(selectedIndex)} circle`
+                        );
+                        dot?.setAttribute('fill', hex);
+                    },
+                    solid(_shape, hex) {
+                        const poly = context.svg?.querySelector(
+                            `path.layer-fill[data-layer-index="${CSS.escape(String(selectedIndex))}"]`
+                        );
+                        poly?.setAttribute('fill', hex);
+                    },
+                },
+            });
 
             const fillControls: HTMLElement[] = [];
             const picker = createColorPicker({
-                ariaLabel: editorLabel,
-                value: editorSeed,
+                ariaLabel: shapeFill.label(),
+                value: shapeFill.seed(),
                 alpha: {
                     min: MIN_OPACITY,
                     max: MAX_OPACITY,
-                    read: () => shapeOpacity(layer, DEFAULT_LAYER_OPACITY),
+                    read: () => shapeFill.opacity(),
                 },
                 presets,
-                fills: {
-                    value: fillSelectionFor(layer),
-                    chips: fillChipsFor(style, layer, layer.color, selectedIndex, ink),
-                    select: applyFillChoice,
-                    selectStop: (index) => {
-                        activeStop = index;
-                    },
-                    pattern: {
-                        setScale: (scale) => {
-                            layer.patternScale = clampPatternScale(scale);
-                            // Canvas only: the toolbar, the popover and the selection survive.
-                            renderCanvas();
-                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-                        },
-                    },
-                    gradient: {
-                        setAngle: (angle) => {
-                            layer.gradientAngle = normalizeGradientAngle(angle);
-                            renderCanvas();
-                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-                        },
-                        addStop: () => {
-                            // `activeStop` is the picker's, told through `selectStop`: the new stop goes
-                            // right after the one being edited, coloured by its neighbours.
-                            layer.gradientColors = insertGradientStop(
-                                layer.gradientColors ?? [],
-                                activeStop
-                            );
-                            renderCanvas();
-                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-                        },
-                        removeStop: () => {
-                            layer.gradientColors = removeGradientStop(
-                                layer.gradientColors ?? [],
-                                activeStop
-                            );
-                            renderCanvas();
-                            return fillChipsFor(style, layer, layer.color, selectedIndex, ink);
-                        },
-                    },
-                },
+                fills: shapeFill.fills(),
                 isEditableTarget: (target) =>
                     target instanceof Element && target.closest('[data-edit-field]') !== null,
                 onInput: (hex, alpha) => {
-                    if (alpha !== undefined) {
-                        layer.opacity = clampOpacity(alpha);
-                        // Paint the new opacity now: a slider no longer commits on release, so
-                        // nothing else would repaint until Done.
-                        const fill = context.svg?.querySelector(
-                            `path.layer-fill[data-layer-index="${CSS.escape(
-                                String(selectedIndex)
-                            )}"]`
-                        );
-                        fill?.setAttribute(
-                            'fill-opacity',
-                            String(shapeOpacity(layer, DEFAULT_LAYER_OPACITY))
-                        );
-                    }
-                    // A gradient is authored in the popover: its Gradient tab picks the stop, and this
-                    // writes the colour onto that stop. Checked per input, because the picker can turn
-                    // the layer into a gradient while it is still open.
-                    const stops = layer.gradientColors;
-                    if (
-                        stops !== undefined &&
-                        layer.colorCustom !== true &&
-                        layer.fillPattern === undefined
-                    ) {
-                        stops[activeStop] = hex;
-                        // Surgical update of this layer's own gradient def (per-layer ids make
-                        // live editing possible without touching other layers).
-                        const stopElement = context.svg?.querySelectorAll(
-                            `#pyr-grad-${String(selectedIndex)} stop`
-                        )[activeStop];
-                        stopElement?.setAttribute('stop-color', hex);
-                        host.onLive();
-                        return;
-                    }
-                    // Read the hatch at input time: the picker's Pattern tab can apply one while
-                    // this popover is still open, and the colour must land on the hatch.
-                    if (isTintingPatternNow()) {
-                        layer.patternColor = hex;
-                        // Surgical update of this layer's own pattern def — per-layer ids make
-                        // live tinting possible without touching other layers.
-                        if (svg && selected !== undefined) {
-                            const line = svg.querySelector(`#pyr-pat-${String(selected)} path`);
-                            line?.setAttribute('stroke', hex);
-                            const dot = svg.querySelector(`#pyr-pat-${String(selected)} circle`);
-                            dot?.setAttribute('fill', hex);
-                        }
-                        host.onLive();
-                        return;
-                    }
-                    layer.color = hex;
-                    // A hand-picked colour is data now: it beats style defaults AND overrides.
-                    layer.colorCustom = true;
-                    delete layer.fillPattern;
-                    delete layer.gradientColors;
-                    // Surgical fill update: rebuilding the toolbar would close the picker.
-                    if (svg && selected !== undefined) {
-                        const poly = svg.querySelector(
-                            `path.layer-fill[data-layer-index="${CSS.escape(String(selected))}"]`
-                        );
-                        poly?.setAttribute('fill', hex);
-                    }
-                    host.onLive();
+                    shapeFill.onInput(hex, alpha);
                 },
                 onChange: () => {
-                    // Store opacity only when it differs from the default, so the payload and
-                    // the URL stay as small as they were before the picker owned alpha.
-                    if (layer.opacity === DEFAULT_LAYER_OPACITY) {
-                        delete layer.opacity;
-                    }
+                    shapeFill.onChange();
                     host.onCommit();
                 },
             });

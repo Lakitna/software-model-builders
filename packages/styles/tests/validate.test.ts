@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { type ValidationConfig, validateStyleAgainst } from '../src/index';
+import { type ValidationConfig, createStyleValidator, validateStyleAgainst } from '../src/index';
 
 interface FakeStyle {
     id: string;
@@ -68,5 +68,54 @@ describe('validateStyleAgainst', () => {
         const text = issues.filter((issue) => issue.required === 7);
         expect(text.map((issue) => issue.theme)).toEqual(['light', 'dark']);
         expect(text.map((issue) => issue.what)).toEqual(['notes vs ground', 'notes vs ground']);
+    });
+});
+
+/**
+The factory is what each app binds: same loop, same thresholds, only the two callbacks differ. The
+rule worth pinning here is that `contrast` is the strict-text style and nothing else is.
+*/
+describe('createStyleValidator', () => {
+    const plainStyle = { id: 'plain' };
+    const contrastStyle = { id: 'contrast' };
+    const validator = createStyleValidator({
+        styles: [plainStyle, contrastStyle],
+        fills(_style, theme) {
+            return {
+                label: 'fill',
+                ground: theme === 'light' ? '#ffffff' : '#000000',
+                colors: ['#ffffff'],
+            };
+        },
+        textPairs(_style, theme) {
+            return [
+                [
+                    'text vs ground',
+                    theme === 'light' ? '#777777' : '#ffffff',
+                    theme === 'light' ? '#ffffff' : '#000000',
+                ],
+            ];
+        },
+    });
+
+    it('runs the fill check alone unless strict text is asked for', () => {
+        const issues = validator.validateStyle(plainStyle, false);
+
+        expect(issues).toHaveLength(1);
+        expect(issues[0]?.required).toBe(3);
+    });
+
+    it('adds the 7:1 text check for one style when asked', () => {
+        expect(validator.validateStyle(plainStyle, true)).toHaveLength(2);
+    });
+
+    it('holds the `contrast` style to AAA text and no other', () => {
+        const strict = validator
+            .validateAllStyles()
+            .filter((issue) => issue.required === 7)
+            .map((issue) => issue.style);
+
+        // The pair fails in the light theme only, so one issue — and only from `contrast`.
+        expect(strict).toEqual(['contrast']);
     });
 });

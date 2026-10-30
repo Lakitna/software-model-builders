@@ -17,7 +17,7 @@ import {
 import type { GeneratorLayer } from './model';
 import type { PyramidStyle } from './styles/types';
 
-export { PATTERN_LABELS, fillChoiceOf } from '@repo/styles';
+export { PATTERN_LABELS } from '@repo/styles';
 export type { FillChipGroups, FillOption } from '@repo/styles';
 
 /**

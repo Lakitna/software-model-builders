@@ -2,14 +2,13 @@
 
 Index for this repo: the standing rules, the deliberate exceptions, and where each topic lives. Two
 WYSIWYG model builders (test pyramid, shift-left-right graph) shipped as one static site from one
-pnpm workspace; every builder is three files plus its `fonts/` folder, and shared code is bundled at
-build time.
+pnpm workspace; each builder is its own `apps/` package (model, render, editor, styles) plus its
+`fonts/` folder, and shared code is bundled at build time.
 
-Open refactoring work is planned in `PLAN.md` at the repo root: batched items R1–R14, each with its
-own gate. It is the backlog, not a rule — the rules below still win. `PLAN*.md`, `TASKS.md` and
-`ISSUES.md` are all **scratch**: they carry current work and may be deleted, so nothing load-bearing
-(no test, script, build step, doc or code comment) may read them, and knowledge that must survive is
-written here in `agent_memory/`.
+`PLAN*.md`, `TASKS.md` and `ISSUES.md` are all **scratch**: they carry current work and may be
+deleted at any time, so nothing load-bearing (no test, script, build step, doc or code comment) may
+read them, and knowledge that must survive is written here in `agent_memory/`. No plan is part of
+the record — the rules below always win.
 
 ## Working rule: commits belong to the owner
 
@@ -20,11 +19,12 @@ verified, report the state and ask the owner to commit.
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
 `ISSUES.md` at the repo root, and delete that entry as part of the fix — when the last entry is
-gone, delete the file. Nothing may depend on `ISSUES.md` (no test, script, build step or doc reads
-it). What a resolved issue taught us belongs in the matching `agent_memory/` file, not in the log —
-the log is scratch, the memory is the record, which is why comments in code point at `agent_memory/`
-and never at `ISSUES.md`. A test that pins an expected-red defect states the observed value and the
-owning `REQ` so the fix can flip it green.
+gone, delete the file. (The file does not exist today; create it for the first new defect.) Nothing
+may depend on `ISSUES.md` (no test, script, build step or doc reads it). What a resolved issue
+taught us belongs in the matching `agent_memory/` file, not in the log — the log is scratch, the
+memory is the record, which is why comments in code point at `agent_memory/` and never at
+`ISSUES.md`. A test that pins an expected-red defect states the observed value and the owning `REQ`
+so the fix can flip it green.
 
 ## Working rule: a batched request that partly cannot be done leaves an ID, not a shrug
 
@@ -97,6 +97,23 @@ The refactor plan is finished and deleted; these are its standing conclusions, n
 - **The `_`-prefix unused-parameter convention is enforced by the compiler,** not by convention:
   with `noUnusedParameters` on, an unused parameter that is not `_`-prefixed fails `typecheck`. No
   audit is needed to keep it honest.
+- **The two `applyFillChoice` copies had drifted — FIXED 2026-10-30.** The pyramid's dropped
+  `gradientAngle` when a shape leaves a gradient; the graph's did not (both parsers drop the field
+  when there are no stops, so URLs were unaffected — only the in-memory models differed). The
+  transition is now `@repo/styles`'
+  `applyFillChoiceToShape(shape, choice, { fills, index, colour, ink })`: one pure function,
+  unit-tested per `FillChoice.kind`, plus the two field-drop rules (a hatch owns `patternScale`, a
+  ramp owns `gradientAngle`). Callers repaint and hand the chips back; an unknown value is the
+  _caller's_ branch (nothing to apply), never a silent wipe.
+- **FILL PLUMBING IS ONE IMPLEMENTATION (2026-10-30).** `@repo/ui`'s `createShapeFillControls`
+  (`src/fill-controls.ts`) owns the whole `ColorPickerFills` object and the `onInput` branch chain
+  both editors used to re-implement: the menu, the chips, `selectStop`, the pattern scale, the
+  gradient stops and direction, the live gradient-stop/hatch/solid edits, the trigger's seed and
+  label, and dropping a default opacity on close. An app supplies only `shape()`, `fills()`,
+  `index()`, `ink()`, `repaint()`, `onLive()`, `defaultOpacity`, `opacityBounds`, `solidLabel` and
+  three surgical `patch` callbacks. Do not re-add per-app fill wiring. `@repo/styles` also owns
+  `patternTile` (the one hatch geometry — `@repo/svg`'s `patternElement` and the picker's chip mask
+  both build from it) and `createStyleValidator` (the one contrast loop).
 
 ## Topic files
 

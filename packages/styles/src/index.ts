@@ -45,32 +45,34 @@ export {
     PATTERN_TILE,
     patternForShape,
     patternReference,
+    patternTile,
     removeGradientStop,
     shapeOpacity,
     styleGradientAt,
     stylePatternAt,
 } from './core/fills';
-export type { FillContext, FillGradient, FillPattern, ShapeFill } from './core/fills';
+export type { FillContext, FillGradient, FillPattern, PatternTile, ShapeFill } from './core/fills';
 
 export {
-    fillChipsFor,
+    applyFillChoiceToShape,
     fillChoiceOf,
     fillOptionsFor,
     fillSelectionFor,
     isPatternName,
     PATTERN_LABELS,
-    PRESET_SWATCH_LIMIT,
-    presetSwatchesFor,
 } from './core/fill-options';
 export type {
-    FillChip,
-    FillChipContext,
-    FillChipGroups,
     FillChoice,
+    FillChoiceContext,
     FillOption,
-    PresetSwatch,
-    PresetSwatchContext,
+    MutableShapeFill,
 } from './core/fill-options';
+
+export { fillChipsFor } from './core/fill-chips';
+export type { FillChip, FillChipContext, FillChipGroups } from './core/fill-chips';
+
+export { PRESET_SWATCH_LIMIT, presetSwatchesFor } from './core/presets';
+export type { PresetSwatch, PresetSwatchContext } from './core/presets';
 
 export {
     formatHsl,
@@ -92,5 +94,12 @@ export type { StyleRegistry } from './core/registry';
 export { channelLuminance, contrastRatio, relativeLuminance } from './core/contrast';
 export type { StyleIssue } from './core/contrast';
 
-export { validateStyleAgainst } from './core/validate';
-export type { FillsCheck, StyleTheme, TextPair, ValidationConfig } from './core/validate';
+export { createStyleValidator, validateStyleAgainst } from './core/validate';
+export type {
+    FillsCheck,
+    StyleTheme,
+    StyleValidator,
+    StyleValidatorOptions,
+    TextPair,
+    ValidationConfig,
+} from './core/validate';

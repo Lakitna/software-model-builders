@@ -5,8 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { StyleFills } from '../src/index';
-import { PRESET_SWATCH_LIMIT, presetSwatchesFor } from '../src/index';
+import type { MutableShapeFill, StyleFills } from '../src/index';
+import {
+    PRESET_SWATCH_LIMIT,
+    applyFillChoiceToShape,
+    fillChipsFor,
+    patternTile,
+    presetSwatchesFor,
+} from '../src/index';
 
 const SOLID: StyleFills = {
     mode: 'solid',
@@ -97,5 +103,174 @@ describe('presetSwatchesFor', () => {
         const swatches = presetSwatchesFor({ fills: SOLID, palette: undefined });
 
         expect(swatches).toEqual([]);
+    });
+});
+
+/**
+The chip's mask and the painted `<pattern>` are two renderings of one tile. This is the anti-drift
+assertion: the mask must contain exactly the path `patternTile` describes, and repeat at the tile edge.
+*/
+describe('fillChipsFor hatch masks', () => {
+    const chips = fillChipsFor({
+        fills: PATTERNED,
+        shape: { color: '#ffffff' },
+        color: '#ffffff',
+        index: 0,
+        ink: '#000000',
+    });
+
+    function maskSvg(name: string): string {
+        const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
+        const mask = chip?.mask ?? '';
+        return decodeURIComponent(mask.slice(mask.indexOf(',') + 1, -2));
+    }
+
+    it('draws the hatch from the shared tile', () => {
+        const tile = patternTile('diag45', PATTERNED.patternSpacing, PATTERNED.patternStroke);
+        const expected = tile.shape.kind === 'path' ? tile.shape.d : '';
+
+        expect(maskSvg('diag45')).toContain(`d="${expected}"`);
+        expect(maskSvg('diag45')).toContain('width="10" height="10"');
+    });
+
+    it('draws the dot hatch as the same circle the defs draw', () => {
+        expect(maskSvg('dots')).toContain('<circle cx="5" cy="5" r="2.2"');
+    });
+
+    it('gives every chip the tile size its mask repeats at', () => {
+        for (const name of ['diag45', 'diag-45', 'cross', 'horizontal', 'dots']) {
+            const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
+            expect(chip?.maskSize).toBe('10px 10px');
+        }
+    });
+});
+
+/**
+The one transition both builders run. Every case below is a rule the two editors used to reimplement
+separately — and got slightly differently (the graph kept a stale `gradientAngle`).
+*/
+describe('applyFillChoiceToShape', () => {
+    const context = { fills: PATTERNED, index: 1, colour: '#123456', ink: '#000000' };
+
+    it('paints the picked colour and clears every style-driven fill', () => {
+        const shape: MutableShapeFill = {
+            color: '#ffffff',
+            fillPattern: 'diag45',
+            patternColor: '#ff0000',
+            patternScale: 2,
+            gradientColors: ['#111111', '#222222'],
+            gradientAngle: 90,
+        };
+
+        applyFillChoiceToShape(shape, { kind: 'customColor' }, context);
+
+        // `patternColor` survives on purpose: it is inert without a hatch, and dropping fields the
+        // user did not touch would rewrite payloads that are otherwise unchanged.
+        expect(shape).toEqual({ color: '#123456', colorCustom: true, patternColor: '#ff0000' });
+    });
+
+    it('stores the hatch the chip showed, tinted with the picker colour, and keeps the density', () => {
+        const shape: MutableShapeFill = {
+            color: '#ffffff',
+            colorCustom: true,
+            patternScale: 1.5,
+            gradientColors: ['#111111', '#222222'],
+            gradientAngle: 45,
+        };
+
+        applyFillChoiceToShape(shape, { kind: 'pattern', name: 'cross' }, context);
+
+        expect(shape).toEqual({
+            color: '#ffffff',
+            fillPattern: 'cross',
+            patternColor: '#123456',
+            patternScale: 1.5,
+        });
+    });
+
+    it('drops the hatch density when the shape stops hatching', () => {
+        const shape: MutableShapeFill = { color: '#ffffff', fillPattern: 'dots', patternScale: 3 };
+
+        applyFillChoiceToShape(shape, { kind: 'customColor' }, context);
+
+        expect(shape.patternScale).toBeUndefined();
+    });
+
+    it('leaves nothing behind for style default', () => {
+        const shape: MutableShapeFill = {
+            color: '#ffffff',
+            colorCustom: true,
+            fillPattern: 'diag45',
+            patternScale: 2,
+            gradientColors: ['#111111', '#222222'],
+            gradientAngle: 270,
+        };
+
+        applyFillChoiceToShape(shape, { kind: 'styleDefault' }, context);
+
+        expect(shape).toEqual({ color: '#ffffff' });
+    });
+
+    it('seeds a custom gradient from the style gradient the shape was showing', () => {
+        const shape: MutableShapeFill = { color: '#ffffff' };
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'customGradient' },
+            { ...context, fills: GRADIENT, index: 1 }
+        );
+
+        expect(shape.gradientColors).toEqual(['#a18cd1', '#fbc2eb']);
+    });
+
+    it('seeds colour plus a shade when the style ships no gradients', () => {
+        const shape: MutableShapeFill = { color: '#ffffff' };
+
+        applyFillChoiceToShape(shape, { kind: 'customGradient' }, { ...context, fills: SOLID });
+
+        // Halfway to the far end of the scale: #123456 is dark, so it lightens toward white.
+        expect(shape.gradientColors).toEqual(['#123456', '#899aab']);
+    });
+
+    it('copies the chosen style gradient and clears a hand-picked colour', () => {
+        const shape: MutableShapeFill = { color: '#ffffff', colorCustom: true, gradientAngle: 90 };
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'styleGradient', index: 0 },
+            { ...context, fills: GRADIENT }
+        );
+
+        expect(shape).toEqual({
+            color: '#ffffff',
+            gradientColors: ['#ff9a9e', '#fad0c4'],
+            gradientAngle: 90,
+        });
+    });
+
+    it('leaves a gradient shape without stops when the style ships none that index', () => {
+        const shape: MutableShapeFill = { color: '#ffffff' };
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'styleGradient', index: 3 },
+            { ...context, fills: GRADIENT }
+        );
+
+        expect(shape.gradientColors).toBeUndefined();
+    });
+
+    it('drops the direction when the shape leaves a gradient (the drift the copies had)', () => {
+        // REGRESSION: the graph's copy forgot this, so a curve that stopped being a gradient kept a
+        // stale angle that came back the next time it gained stops.
+        const shape: MutableShapeFill = {
+            color: '#ffffff',
+            gradientColors: ['#111111', '#222222'],
+            gradientAngle: 210,
+        };
+
+        applyFillChoiceToShape(shape, { kind: 'customColor' }, context);
+
+        expect(shape.gradientAngle).toBeUndefined();
     });
 });

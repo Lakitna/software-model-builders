@@ -3,7 +3,7 @@
  * SVG, nothing about pyramids or graphs: element creation, coordinate rounding, standalone
  * document serialization, the sparkle star path and the hatch-pattern tile.
  */
-import type { PatternName, StyleFills } from '@repo/styles';
+import { type PatternName, type StyleFills, patternTile } from '@repo/styles';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -107,64 +107,35 @@ export function patternElement(
     fills: StyleFills,
     scale = 1
 ): SVGPatternElement {
-    const s = fills.patternSpacing * scale;
-    const w = fills.patternStroke;
+    // Geometry comes from one place (`@repo/styles`), so the `<pattern>` a shape paints and the
+    // picker's chip mask cannot diverge.
+    const tile = patternTile(name, fills.patternSpacing * scale, fills.patternStroke);
     const op = fills.patternOpacity;
     const pattern = svgElement('pattern', {
         id,
-        width: s,
-        height: s,
+        width: tile.size,
+        height: tile.size,
         patternUnits: 'userSpaceOnUse',
     });
-    if (name === 'dots') {
+    if (tile.shape.kind === 'circle') {
         pattern.append(
             svgElement('circle', {
-                cx: s / 2,
-                cy: s / 2,
-                r: Math.max(1, w * 1.1),
+                cx: tile.shape.cx,
+                cy: tile.shape.cy,
+                r: tile.shape.r,
                 fill: color,
                 opacity: op,
             })
         );
     } else {
-        const spacing = String(s);
-        const halfNeg = String(-s / 2);
-        const halfPos = String(s / 2);
-        const oneAndHalf = String(s * 1.5);
-        const d45 = `M0 ${spacing} L${spacing} 0 M${halfNeg} ${halfPos} L${halfPos} ${halfNeg} M${halfPos} ${oneAndHalf} L${oneAndHalf} ${halfPos}`;
-        const d135 = `M0 0 L${spacing} ${spacing} M${halfNeg} ${halfPos} L${halfPos} ${oneAndHalf} M${halfPos} ${halfNeg} L${oneAndHalf} ${halfPos}`;
-        const dH = `M0 ${halfPos} L${spacing} ${halfPos}`;
-        let d: string;
-        switch (name) {
-            case 'none': {
-                // No pattern: an empty path renders nothing, which is what `none` means.
-                d = '';
-                break;
-            }
-            case 'diag45': {
-                d = d45;
-                break;
-            }
-            case 'diag-45': {
-                d = d135;
-                break;
-            }
-            case 'cross': {
-                d = `${d45} ${d135}`;
-                break;
-            }
-            case 'horizontal': {
-                d = dH;
-                break;
-            }
-            default: {
-                // Unreachable: the switch covers every pattern name. Kept so a new pattern fails
-                // loudly here instead of silently drawing nothing.
-                throw new Error('Unhandled pattern');
-            }
-        }
         pattern.append(
-            svgElement('path', { d, stroke: color, 'stroke-width': w, opacity: op, fill: 'none' })
+            svgElement('path', {
+                d: tile.shape.d,
+                stroke: color,
+                'stroke-width': tile.stroke,
+                opacity: op,
+                fill: 'none',
+            })
         );
     }
     return pattern;

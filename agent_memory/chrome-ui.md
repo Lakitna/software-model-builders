@@ -19,8 +19,8 @@ Index and rules: `model-builders.md`.
 - `validate.ts`: fill-vs-ground 3:1 checked only for styles without outlines (contrast); run in
   browser via `?validate-styles`.
 - Canvas sizing: The container has `overflow: auto`, so a narrow column SCROLLS instead of
-  downscaling — WYSIWYG with the exports, no fractional blur. Do not reintroduce `max-width: 100%`.-
-  Inline text editor (ONE implementation, `@repo/ui`'s `createInlineTextEditor`): each app supplies
+  downscaling — WYSIWYG with the exports, no fractional blur. Do not reintroduce `max-width: 100%`.
+- Inline text editor (ONE implementation, `@repo/ui`'s `createInlineTextEditor`): each app supplies
   only a `data-edit-field` → `{ value, multiline, write }` resolver; placement, focus timing, the
   one-open-at-a-time rule and the keyboard contract are shared. Contract: `Enter` commits a
   single-line field, `Enter` is a line break in a multi-line field and `Ctrl`/`Cmd` + `Enter`
@@ -29,19 +29,20 @@ Index and rules: `model-builders.md`.
   opening mousedown is still dispatching. Two traps: the cancel path must remove its listeners
   BEFORE `input.remove()` (removing a focused element fires `blur`, which would commit the cancel),
   and `createElement(multiline ? 'textarea' : 'input')` types as a union, so `addEventListener`
-  needs an `(event: Event)` handler narrowed with `instanceof KeyboardEvent`.- Colour picker (ONE
-  implementation, `@repo/ui`'s `createColorPicker`, styled in the chrome sheet): the native
-  `<input type="color">` is GONE from both apps — it has no alpha channel, cannot show `hsla()`,
-  cannot show our presets, and its popup is the one untestable, unthemed piece of UI. Contract: a
-  `.color-trigger` button (accessible name is the stable test hook: `Layer colour`,
+  needs an `(event: Event)` handler narrowed with `instanceof KeyboardEvent`.
+- Colour picker (ONE implementation, `@repo/ui`'s `createColorPicker`, styled in the chrome sheet):
+  the native `<input type="color">` is GONE from both apps — it has no alpha channel, cannot show
+  `hsla()`, cannot show our presets, and its popup is the one untestable, unthemed piece of UI.
+  Contract: a `.color-trigger` button (accessible name is the stable test hook: `Layer colour`,
   `Pattern colour`, `Curve colour`, `Gradient start`, …), a popover appended to `<body>` (never to
   the toolbar — the pyramid rebuilds its toolbar with `textContent = ''`), removed on close so only
   one popover exists, `fixed`-positioned from the trigger or a supplied `anchor()` (the graph's
   legend swatch). Live edits coalesce to one `onInput` per animation frame; `onChange` fires once
-  (Done, outside pointerdown, Escape = revert, Enter in the text field). `setValue` is ignored while
-  open so a background sync cannot fight a drag. Presets come from `presetSwatchesFor` (the style's
-  palette → hatch colours → gradient stops, cap `PRESET_SWATCH_LIMIT` = 24), plus a session-only
-  `Recently used` row (max 8, in memory, never localStorage).
+  (an outside pointerdown, `Escape`, or `Enter` in a field — there is no Done button, and `Escape`
+  applies rather than reverting). `setValue` is ignored while open so a background sync cannot fight
+  a drag. Presets come from `presetSwatchesFor` (the style's palette → hatch colours → gradient
+  stops, cap `PRESET_SWATCH_LIMIT` = 24), plus a session-only `Recently used` row (max 8, in memory,
+  never localStorage).
 - The picker's alpha row IS the only opacity control (owner decision 2026-10-29): the range sliders
   were deleted from both toolbars (and `range()`/`RangeSpec` from the graph's toolbar kit, plus the
   `.tool-range` block from the chrome sheet). Alpha writes the shape's `opacity`; `alpha.read()`
@@ -91,6 +92,13 @@ Index and rules: `model-builders.md`.
   Presets come from the style's palette even when `colorSource` is `data`, so classic has presets;
   `presetSwatchesFor` no longer takes `ink`. `.color-text` is quiet (transparent border/background,
   muted ink) until `:hover`/`:focus`.
+- PICKER FILL WIRING IS ONE IMPLEMENTATION (2026-10-30): `@repo/ui`'s `createShapeFillControls` owns
+  `ColorPickerFills` and `onInput`. The app supplies `shape()` (undefined = nothing selected),
+  `fills()`, `index()`, `ink()`, `repaint()` (canvas only — see below), `onLive()`,
+  `defaultOpacity`, `opacityBounds`, `solidLabel`, `onClose`, and a `patch` triplet whose methods
+  may ignore their `shape` argument (positional skips are not allowed, so an impl that needs nothing
+  takes no parameters). `seed()` is the hatch ink, else the stop being edited, else the colour;
+  `label()` is `Pattern colour` / `Gradient colour` / the app's own `Layer colour`·`Curve colour`.
 - PICKER vs APP RE-RENDER (settled 2026-10-29, T1/T2; repaint rule revised same day): **a fill
   choice repaints the canvas live, but must never rebuild the toolbar that owns the open picker.**
   `ColorPickerFills.select` runs the app's _canvas-only_ path: the pyramid calls `renderCanvas()`
@@ -180,16 +188,16 @@ Index and rules: `model-builders.md`.
   disabled controls.
 - TRAP found doing it: the picker's `Escape` handler must call `event.stopPropagation()`. The apps
   bind Escape on `window` to clear the selection; without it, closing the picker also deselected the
-  shape, and the toolbar came back with no colour trigger at all.- TRAPS in `color-picker.ts`: the
-  hygiene rule is "a dismissing pointerdown must not also reopen it" (`dismissedAt` +
-  `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture; number fields
-  are synced only when NOT focused (assigning `value` mid-edit kills multi-digit entry); the
-  saturation/value square is pointer-only and everything it sets is reachable from a slider or
-  field. **The alpha row must be a GRID** (`auto minmax(0,1fr) auto` = caption · slider · 58px
-  percent field): as a flex row the slider (which is `width: 100%`) took the whole row as its flex
-  basis and its track — checkerboard and all — sat under the number field, so it looked present but
-  could not be grabbed. The e2e asserts the two boxes are side by side AND drags the track, because
-  `toBeVisible()`/`fill()` on the number field both pass with the slider unreachable.
-- Drag performance: the SVG, ~17 ms). Width drags call `updateGeometryLive()` (paths, outline,
-  handles, toolbar, `updateDragBadge()`); layer drags dim the dragged layer once and move the line
-  via `updateDropIndicator()`. Only pointerup commits and rebuilds.
+  shape, and the toolbar came back with no colour trigger at all.
+- TRAPS in `color-picker.ts`: the hygiene rule is "a dismissing pointerdown must not also reopen it"
+  (`dismissedAt` + `DISMISS_GUARD_MS`) because the legend swatch commits and reopens in one gesture;
+  number fields are synced only when NOT focused (assigning `value` mid-edit kills multi-digit
+  entry); the saturation/value square is pointer-only and everything it sets is reachable from a
+  slider or field. **The alpha row must be a GRID** (`auto minmax(0,1fr) auto` = caption · slider ·
+  58px percent field): as a flex row the slider (which is `width: 100%`) took the whole row as its
+  flex basis and its track — checkerboard and all — sat under the number field, so it looked present
+  but could not be grabbed. The e2e asserts the two boxes are side by side AND drags the track,
+  because `toBeVisible()`/`fill()` on the number field both pass with the slider unreachable.
+- Drag performance (pyramid): width drags call `updateGeometryLive()` (paths, outline, handles,
+  toolbar, `updateDragBadge()`); layer drags dim the dragged layer once and move the line via
+  `updateDropIndicator()`. Only pointerup commits and rebuilds.

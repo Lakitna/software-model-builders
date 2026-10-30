@@ -18,5 +18,6 @@ Index and rules: `model-builders.md`.
   (system faces), so a page in that style requests no woff2 at all.
 - `embeddedFontFaceCss()` fetches the same URLs on demand → base64 data URIs for exports (in-memory
   cache, offline-faithful SVG/PNG). Export fns are async: `buildSvgString` / `exportSvg` /
-  `buildPngSheet`; `measurePngSheet` stays sync (viewBox only, no fonts).
+  `exportPng`; `measureSheet` stays sync (viewBox only, no fonts). All of them come from
+  `@repo/ui`'s `createSheetExporter`.
 - Keep fonts OFL-licensed — they are redistributed as files.

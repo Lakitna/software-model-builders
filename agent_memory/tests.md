@@ -36,9 +36,10 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   script (it outlives its test), and page-level spies install once per page behind a `WeakSet`.
 - **Export specs assert the exported blob, not Playwright's `download` event.** Firefox drops that
   event often enough to red a run while the app is provably correct (the anchor click is inside the
-  live user gesture); `captureDownloads` wraps `HTMLAnchorElement.prototype.click` in-page and reads
-  the bytes back from the object URL. `packages/ui/src/export.ts` keeps that URL alive for 60 s for
-  the same reason — do not shorten it.
+  live user gesture); `captureDownloads` re-wraps `click` on `HTMLAnchorElement.prototype` in-page
+  (the descriptor is read from `HTMLElement.prototype` — the anchor prototype has no own `click`)
+  and reads the bytes back from the object URL. `packages/ui/src/export.ts` keeps that URL alive for
+  60 s for the same reason — do not shorten it.
 - **`tests/e2e/helpers.ts` gotchas:** a style switch renders twice (poll for boxes); a layer's
   centre is its label chip; seed `localStorage` after the first boot then reload (a page-level init
   script outlives its test); the canvas is rebuilt every render, so use `page.mouse` and never cache
@@ -57,16 +58,26 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   `#s=` on cold load, 404, subpath asset loading, and cross-builder preference persistence. A style
   in the **URL** deliberately does not overwrite the stored preference — only a menu choice
   persists.
-- **Visual baselines** live in `tests/e2e/__screenshots__/<project>/`. The pyramid captures its
-  intrinsic-size `<svg>`; the graph captures the fluid `#graph-container`, whose height is whatever
-  the chrome above it leaves, so any header change moves that crop (the old nav-bar workaround is
-  gone — the nav was removed and the baselines match again). Never reseed to make a red test green —
-  only for an intentional visual change, in its own commit.
+- **Visual baselines** live in `apps/*/tests/e2e/__screenshots__/<project>/`. The pyramid captures
+  its intrinsic-size `<svg>`; the graph captures the fluid `#graph-container`, whose height is
+  whatever the chrome above it leaves, so any header change moves that crop (the old nav-bar
+  workaround is gone — the nav was removed and the baselines match again). Never reseed to make a
+  red test green — only for an intentional visual change, in its own commit.
 - All seven styles run through the functional specs (parameterised). Not covered by design:
   load/performance, coverage thresholds. `typography.roles[].family` is a _quoted_ CSS token while
   `typography.fonts` holds bare names — unquote before comparing.
-- **A red test is either a regression or a requirement change** — decide which before touching it.
-  REQ ids stay stable; retiring one deletes its entry and its tests together.
+- **Shared pointer helpers live in `@repo/e2e-support`** (2026-10-30): `elementCentre`,
+  `mouseClick`, `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width),
+  `dragElement`, `clickRevealedBadge`, `numberAttribute`. App helpers import them and re-export what
+  their specs use; do not fork them again. `dragRange` exists because the same three-step slider
+  drag was written by hand in four places.
+- **One 5 s wait is still below the boot budget, and it is the usual catch point:** the pyramid's
+  `visibleBox` (`apps/test-pyramid/tests/e2e/helpers.ts`, used by `selectLayer`) polls a bounding
+  box for 5000 ms. Observed 2026-10-30: three consecutive load-heavy full runs each produced ONE
+  different Firefox red (`hue-track` poll, `Layer 0 never received a bounding box`, PNG preview blob
+  revoke), each green in isolation and on the re-run — so they are not regressions, but this timeout
+  is where a slow first paint is most likely to surface. Raising it is a TEST change and needs the
+  owner; do not widen it to hide a real render defect.
 - **Every boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s default.** A red of the
   form `expect(locator).toBeVisible()` → "element(s) not found" inside `gotoApp`/`waitForGraph` is a
   **boot** failure, not a mis-aimed click: it is raised before the test's own assertions run. That

@@ -7,7 +7,6 @@ Curve fills: what each curve is painted with, and the `<defs>` those paints need
  */
 
 import {
-    type FillGradient,
     type FillPattern,
     fillForShape,
     gradientForShape,
@@ -57,18 +56,6 @@ export function effectiveCurvePattern(
     ink: string
 ): FillPattern | undefined {
     return patternForShape(style.fills, curve, index, ink);
-}
-
-/**
-The gradient this curve shows. Exported so the editor can seed a custom gradient from the stops the
-curve currently shows.
-*/
-export function effectiveCurveGradient(
-    style: GraphStyle,
-    curve: Curve,
-    index: number
-): FillGradient | undefined {
-    return gradientForShape(style.fills, curve, index);
 }
 
 /**

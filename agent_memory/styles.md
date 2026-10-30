@@ -7,8 +7,8 @@ Index and rules: `model-builders.md`.
 - STYLES = 7: classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. Removed over time:
   munch, monet, pride, sofius — old URLs/localStorage fall back to classic via `getStyle`.
 - New style = one file + import + array entry in styles/index.ts + (if new typeface) @fontsource
-  devDep + MANIFEST entry in scripts/build-font.mjs + `npm run build:fonts`. Verify via `#s=<id>`
-    - screenshots (both themes) + `?validate-styles` console check.
+  devDep + MANIFEST entry in scripts/build-font.mjs + `npm run build:fonts`. Verify via `#s=<id>` —
+  screenshots (both themes) + the `?validate-styles` console check.
 - classic: colorSource 'data' — honors stored layer colors, old links unchanged.
 - draftsman: hatch patterns + jitter + double frame, Patrick Hand / IBM Plex Mono.
 - contrast: AAA, Atkinson Hyperlegible, validate.ts must pass 7:1/3:1.

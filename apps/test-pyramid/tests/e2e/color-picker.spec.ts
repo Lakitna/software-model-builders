@@ -6,7 +6,14 @@
  * each one owns its own live-paint path, and the pyramid's is the one that rebuilds its toolbar.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { colorTrigger, commitColorPicker, openColorPicker, pickColor } from '@repo/e2e-support';
+import {
+    colorTrigger,
+    commitColorPicker,
+    dragRange,
+    mouseDrag,
+    openColorPicker,
+    pickColor,
+} from '@repo/e2e-support';
 
 import { gotoApp, layerFills, selectLayer } from './helpers';
 
@@ -268,11 +275,7 @@ test.describe('colour picker', () => {
         expect(fieldBox.x).toBeGreaterThanOrEqual(sliderBox.x + sliderBox.width);
         expect(fieldBox.y).toBeLessThan(sliderBox.y + sliderBox.height);
 
-        const midY = sliderBox.y + sliderBox.height / 2;
-        await page.mouse.move(sliderBox.x + sliderBox.width * 0.2, midY);
-        await page.mouse.down();
-        await page.mouse.move(sliderBox.x + sliderBox.width * 0.6, midY, { steps: 4 });
-        await page.mouse.up();
+        await dragRange(page, popover.locator('input[aria-label="Alpha"]'), 0.2, 0.6);
 
         // Releasing the handle must not dismiss the popover (only Done / outside / Escape do).
         await expect(popover).toBeVisible();
@@ -458,12 +461,11 @@ test.describe('colour picker', () => {
         if (handle === null) {
             throw new TypeError('the drag handle has no box');
         }
-        await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(handle.x + handle.width / 2 - 60, handle.y + handle.height / 2 + 40, {
-            steps: 5,
-        });
-        await page.mouse.up();
+        await mouseDrag(
+            page,
+            { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 },
+            { x: -60, y: 40 }
+        );
 
         const after = await popover.boundingBox();
         expect(Math.round(after?.x ?? -1)).toBe(Math.round(before.x - 60));
@@ -480,15 +482,7 @@ test.describe('colour picker', () => {
         const popover = await openColorPicker(page, 'Layer colour');
 
         // Hue lives in the HSL tab, which is the default.
-        const track = await popover.locator('input[aria-label="Hue"]').boundingBox();
-        if (track === null) {
-            throw new TypeError('the hue slider has no box');
-        }
-        const y = track.y + track.height / 2;
-        await page.mouse.move(track.x + track.width * 0.3, y);
-        await page.mouse.down();
-        await page.mouse.move(track.x + track.width * 0.1, y, { steps: 3 });
-        await page.mouse.up();
+        await dragRange(page, popover.locator('input[aria-label="Hue"]'), 0.3, 0.1);
 
         expect(await layerFill(page)).not.toBe(before);
         // REGRESSION: the slider's `change` used to commit, so every drag dismissed the popover.
