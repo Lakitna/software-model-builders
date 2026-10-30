@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>@repo/ui inline-text harness</title>
+        <link rel="stylesheet" href="./chrome.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 24px;
+                background: var(--surface);
+                color: var(--text);
+                font-family: var(--font-ui);
+            }
+            /* Mirrors an app canvas: the positioning context the editor measures against, the same
+               padding `#pyramid-container` has, and content bigger than the box so one test can
+               prove the editor accounts for a scrolled canvas. */
+            #canvas {
+                position: relative;
+                box-sizing: border-box;
+                width: 560px;
+                height: 420px;
+                padding: 16px;
+                overflow: auto;
+                background: var(--surface);
+                border: 1px solid var(--border);
+            }
+            #sheet {
+                display: block;
+            }
+            #sheet text {
+                fill: var(--text);
+                font-size: 16px;
+                cursor: text;
+            }
+            #locked {
+                fill: var(--text-muted);
+            }
+            #events {
+                display: block;
+                margin-top: 16px;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- The component harness: a canvas, the texts it owns, and the editor dropped over them. -->
+        <div id="canvas">
+            <svg id="sheet" width="900" height="900" viewBox="0 0 900 900">
+                <text data-field="label" x="140" y="120">Single application</text>
+                <text data-field="notes" x="60" y="300">First line / Second line</text>
+                <text id="locked" x="140" y="360">Not editable</text>
+            </svg>
+        </div>
+        <!-- Losing focus commits, so a press here is the blur. -->
+        <button id="outside" type="button">Outside the canvas</button>
+        <output id="events">commit:0 render:0 keys:0</output>
+        <script type="module" src="./inline-harness.js"></script>
+    </body>
+</html>

@@ -1,9 +1,11 @@
 /**
- * REQ-06 — inline WYSIWYG text editing.
+ * REQ-06 — inline WYSIWYG text editing, the pyramid's side of it.
  *
- * The overlay is `input.inline-editor` (or a `textarea` for multi-line fields), the same class and
- * the same keyboard contract as the graph's: `Enter` commits a single line, `Enter` is a line break
- * in a multi-line field and `Ctrl`/`Cmd` + `Enter` commits it, `Escape` cancels, blur commits.
+ * The editor's own contract — one input centred and focused, `Enter` / `Ctrl`+`Enter` / `Escape` / blur,
+ * and the rule that typing never reaches the canvas — is asserted once in `@repo/ui`'s component suite.
+ * What is left here is what only this app can get wrong: that a click resolves to the right model
+ * field *after* the click's own repaint, that a commit reaches the URL, that a multi-line value
+ * renders one <text> per line, and the double-click path for an unlabelled layer.
  */
 import { type Page, expect, test } from '@playwright/test';
 
@@ -27,16 +29,6 @@ async function clickElement(page: Page, selector: string): Promise<void> {
 }
 
 test.describe('REQ-06 inline editing', () => {
-    test('opens a label editor on a single click', async ({ page }) => {
-        await gotoApp(page);
-
-        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
-
-        const editor = page.locator(INLINE_EDITOR);
-        await expect(editor).toHaveCount(1);
-        await expect(editor).toHaveValue('Single application');
-    });
-
     /**
      * A click that also changes the selection repaints the canvas, so the element the editor was
      * told to sit on can already be detached. Existence cannot see that: the input is in the DOM
@@ -100,49 +92,17 @@ test.describe('REQ-06 inline editing', () => {
         expect(hash).toContain('#p=');
     });
 
-    test('Escape cancels and restores the previous text', async ({ page }) => {
+    test('a multi-line value renders one text line per line', async ({ page }) => {
         await gotoApp(page);
-
-        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
-        await page.locator(INLINE_EDITOR).fill('Discarded');
-        await page.locator(INLINE_EDITOR).press('Escape');
-
-        await expect(page.locator(INLINE_EDITOR)).toHaveCount(0);
-        await expect(
-            page.locator('#pyramid-container [data-edit-field="label"]').nth(1)
-        ).toHaveText('Single application');
-    });
-
-    test('commits when focus moves away', async ({ page }) => {
-        await gotoApp(page);
-
-        await clickElement(page, '[data-edit-field="label"][data-layer-index="1"]');
-        await page.locator(INLINE_EDITOR).fill('Blurred');
-        await page.locator('header .app-title').click();
-
-        await expect(page.locator(INLINE_EDITOR)).toHaveCount(0);
-        await expect(
-            page.locator('#pyramid-container [data-edit-field="label"]').nth(1)
-        ).toHaveText('Blurred');
-    });
-
-    test('Enter inserts a line and Ctrl+Enter commits', async ({ page }) => {
-        await gotoApp(page);
-        await waitForHashContaining(page, '#p=');
 
         await clickElement(page, '[data-edit-field="notes"][data-layer-index="0"]');
         const editor = page.locator(INLINE_EDITOR);
-        await expect(editor).toHaveCount(1);
         await editor.fill('first');
         // A plain Enter is a line break in a multi-line field, not a commit.
         await editor.press('Enter');
-        await expect(editor).toBeVisible();
         await editor.pressSequentially('second');
         await editor.press('Control+Enter');
         await expect(editor).toHaveCount(0);
-
-        const hash = await waitForHashContaining(page, '#p=');
-        await gotoApp(page, { hash });
 
         // Explicit newlines become one <text> per line.
         await expect(
@@ -150,26 +110,20 @@ test.describe('REQ-06 inline editing', () => {
         ).toHaveCount(2);
     });
 
-    test('edits the title in place', async ({ page }) => {
+    test('edits the title and the descriptor in place', async ({ page }) => {
         await gotoApp(page);
 
         await clickElement(page, '[data-edit-field="title"]');
         await page.locator(INLINE_EDITOR).fill('My own pyramid');
         await page.locator(INLINE_EDITOR).press('Enter');
-
         await expect(
             page.locator('#pyramid-container [data-edit-field="title"]').first()
         ).toContainText('My own pyramid');
-    });
 
-    test('edits the descriptor in place', async ({ page }) => {
-        await gotoApp(page);
-
+        // The descriptor is multi-line, so committing takes Ctrl/Cmd + Enter.
         await clickElement(page, '[data-edit-field="descriptor"]');
         await page.locator(INLINE_EDITOR).fill('Credited to nobody');
-        // The descriptor is multi-line, so committing takes Ctrl/Cmd + Enter.
         await page.locator(INLINE_EDITOR).press('Control+Enter');
-
         await expect(
             page.locator('#pyramid-container [data-edit-field="descriptor"]').first()
         ).toContainText('Credited to nobody');

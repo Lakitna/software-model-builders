@@ -150,6 +150,7 @@ export function strictConfig(options: StrictConfigOptions) {
                     KeyboardEvent: 'readonly',
                     localStorage: 'readonly',
                     navigator: 'readonly',
+                    SVGElement: 'readonly',
                     SVGSVGElement: 'readonly',
                     window: 'readonly',
                 },

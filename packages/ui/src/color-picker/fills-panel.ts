@@ -173,8 +173,10 @@ export function hatchChipFor(fills: ColorPickerFills, value: string): FillChip |
 
 /**
 The tab a style-default shape should open on: the kind the **style** paints.
+Exported for the node tier (`tests/fill-tab.test.ts`), which pins all three kinds; the browser tier
+only has one fixture, so it checks the wiring instead.
 */
-function firstFillTab(fills: ColorPickerFills): FillTab {
+export function firstFillTab(fills: ColorPickerFills): FillTab {
     if (fills.value.startsWith('pat:')) {
         return 'pattern';
     }

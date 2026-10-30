@@ -9,8 +9,8 @@
  * Two invariants, both learned in the app suites:
  * - the chrome custom properties must exist, because the popover's sizes, borders and track gradients
  *   come from `chrome.css` and would otherwise resolve to nothing. The apps write them per style
- *   (`applyChromeVars`); here they are the fixed theme below, which is what makes the assertions
- *   deterministic.
+ *   (`applyChromeVars`); here they are the fixed light theme in `./chrome.ts`, which is what makes the
+ *   assertions deterministic.
  * - no fonts are loaded, so nothing here (or in the spec) may assert on text width.
  *
  * The fixture's state is one object rather than a set of module-level `let`s: the suites' convention
@@ -21,21 +21,9 @@
 import { type PatternName, type StyleFills, fillChipsFor, isPatternName } from '@repo/styles';
 
 import { type ColorPickerFills, createColorPicker } from '../../src/index';
+import { applyChromeVariables } from './chrome';
 
-const CHROME_VARS: Readonly<Record<string, string>> = {
-    '--surface': '#ffffff',
-    '--background': '#ffffff',
-    '--text': '#1a1a1a',
-    '--text-muted': '#666666',
-    '--border': '#d0d0d0',
-    '--accent': '#002fa7',
-    '--accent-ink': '#ffffff',
-    '--hover': '#f0f0f0',
-    '--font-ui': 'system-ui, sans-serif',
-};
-for (const [name, value] of Object.entries(CHROME_VARS)) {
-    document.documentElement.style.setProperty(name, value);
-}
+applyChromeVariables();
 
 /**
 A style with a coloured hatch AND a gradient, so all three fill tabs have something real to show.

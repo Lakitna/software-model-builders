@@ -5,6 +5,13 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **Three tiers.** `packages/*/tests` and `apps/*/tests/unit` are the component tier (vitest, `node`
   environment). `apps/*/tests/e2e` is the GUI tier (Playwright, chromium + firefox). `tests/site` is
   the assembled-site tier. Contract and REQ→spec matrix: `tests/REQUIREMENTS.md`.
+- **A component gets a package-level browser tier** (2026-10-30: the colour picker, then the inline
+  text editor). `packages/ui` owns the contract — node tests for the pure rules, and under
+  `tests/e2e/` ONE page plus ONE bundle entry per component (both listed in `tsdown.config.ts`; the
+  chrome custom properties they share are `tests/e2e/chrome.ts`). The apps' specs keep wiring only:
+  what the app paints, what its toolbar must survive, which model field a `data-edit-field` resolves
+  to, what a commit does to the URL or history, how a multi-line value is drawn. Move the next
+  component (T9/T10 in `TASKS.md`) the same way — the harness, not the spec, is the reusable part.
 - **Boundary rule (owner's, standing):** if an assertion is pure logic, it is a **unit** test — and
   when an existing e2e test can be expressed as one, convert it and delete the e2e test. A browser
   is only for what a browser uniquely proves: painting, pointer input, real storage, real blobs.
@@ -73,19 +80,25 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   required for a _different_ approach (e.g. one engine for engine-agnostic specs); raising the
   worker count is not a lever. Never park a test inventory in `agent_memory/` — the rule lives here,
   the specs are the list.
-- **Measured 2026-10-30** (after the visual-suite consolidation + the pyramid's engine-parity test):
-  graph **1.9–2.3 min** (237 passed), pyramid **2.5–2.6 min** (277 passed). Both visual suites run
-  one boot per style/preset with the theme toggled inside the test (the toggle only swaps CSS vars,
-  so pixels are identical to booting in that theme — verified against the committed baselines), and
-  each app has ONE Chromium-only cross-engine comparison over its committed baselines. **The budget
-  is absolute: under 2 minutes on this machine, whatever else is running.** The measured spread
-  (graph 1.9 min quiet, 2.3 min while builds ran) is why the only reliable way to meet it is to
-  remove work, never to hope for a quiet box or to widen a threshold. Owner-sanctioned levers, in
-  order of leverage: a component-test layer (browser, one component, never the full GUI); moving the
-  shared picker contract into a package-level e2e (30 s package budget; app budgets then 1.5 min —
-  the picker is ONE component whose DOM contract is currently paid for twice); and pushing more
-  assertions down to unit. The pyramid's remaining cost is `color-picker` (58 executions, ~164 s of
-  worker time), then `fills` (97 s), `theme-style` (72 s), `toolbar` (50 s) — that is T7.
+- **TEST COST DISCIPLINE (owner rule, 2026-10-30).** A test is a cost, not a free assertion, and an
+  app e2e test is the most expensive kind — so weigh every one against the budget before keeping or
+  adding it; "it happens to pass here" is not a reason to keep it. Preference order for any new
+  assertion: **unit → package-level component e2e → app e2e**, and a new intermediary tier is
+  allowed when it buys budget back. The other half is about _running_ them: only when code changed,
+  only the affected project or spec while working, and ONE full regression at the end of a feature
+  or plan. Never gate twice — on 2026-10-30 running both app suites and then the whole-repo gate
+  that re-runs them cost the owner ~4 minutes for nothing.
+- **Measured 2026-10-30** (after the visual-suite consolidation, the engine-parity test and the
+  picker contract moving into `packages/ui`): graph **1.8 min** (223 passed), pyramid **1.8 min**
+  (233 passed), package component suite (two components, one engine) **6–12 s**. Both visual suites
+  run one boot per style/preset with the theme toggled inside the test (the toggle only swaps CSS
+  vars, so pixels are identical to booting in that theme — verified against the committed
+  baselines), and each app has ONE Chromium-only cross-engine comparison over its committed
+  baselines. **The budget is absolute: under 2 minutes on this machine, whatever else is running.**
+  That is why the only reliable way to meet it is to remove work, never to hope for a quiet box or
+  to widen a threshold. Remaining levers, in order of leverage: delete overlapping specs, one boot
+  per page state, more package-level component suites (T8–T10), and pushing assertions down to unit.
+  Next target: **1.5 min per app**, now that the package suite owns the picker contract.
 - **Shared pointer helpers live in `@repo/e2e-support`** (2026-10-30): `elementCentre`,
   `mouseClick`, `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width),
   `dragElement`, `clickRevealedBadge`, `numberAttribute`. App helpers import them and re-export what

@@ -3,49 +3,61 @@ import { expect, test } from '@playwright/test';
 import { gotoApp, mouseClick } from './helpers';
 
 /**
- * REQ-09 — every editable text on the canvas is edited in place.
+ * REQ-09 — every editable text on the canvas is edited in place, the graph's side of it.
  *
- * A click opens an overlay (`input.inline-editor`, or a `textarea` for multi-line fields). Enter
- * commits a single-line field, Ctrl/Cmd+Enter commits a multi-line one, Escape cancels, and losing
- * focus commits.
+ * The editor's own contract — one input centred and focused, Enter / Ctrl+Enter / Escape / blur — is
+ * asserted once in `@repo/ui`'s component suite. What is left here is which fields the resolver
+ * offers (the title, the y-axis, a curve label on the canvas and a legend row's label + note) and the
+ * centring proof for the one click that repaints the SVG on its way to opening the editor.
  */
 test.describe('REQ-09 inline WYSIWYG text editing', () => {
-    test('edits the chart title', async ({ page }) => {
+    test('edits the title and the y-axis title', async ({ page }) => {
         await gotoApp(page);
+
         await mouseClick(page, '[data-edit-field="title"]');
-
         const editor = page.locator('.inline-editor');
-        await expect(editor).toBeVisible();
         await expect(editor).toHaveValue('Shift-Left / Shift-Right');
-
         await editor.fill('Delivery quality model');
         await editor.press('Enter');
-
-        await expect(page.locator('.inline-editor')).toHaveCount(0);
         await expect(page.locator('#graph-container svg')).toContainText('Delivery quality model');
-    });
 
-    test('edits the y-axis title', async ({ page }) => {
-        await gotoApp(page);
         await mouseClick(page, '[data-edit-field="yaxis"]');
-
-        const editor = page.locator('.inline-editor');
-        await expect(editor).toBeVisible();
-        await editor.fill('Effort');
-        await editor.press('Enter');
-
+        await expect(page.locator('.inline-editor')).toHaveCount(1);
+        await page.locator('.inline-editor').fill('Effort');
+        await page.locator('.inline-editor').press('Enter');
         await expect(page.locator('#graph-container svg')).toContainText('Effort');
     });
 
-    test('edits a curve label on the canvas', async ({ page }) => {
+    /**
+     * Clicking a curve label also selects the curve, which repaints the SVG before the editor measures
+     * its target. A detached node measures 0×0 and parks the input at the canvas origin, so the
+     * centring assertion is what catches that — existence and visibility cannot.
+     */
+    test('edits a curve label, centred on the text it repainted', async ({ page }) => {
         await gotoApp(page);
-        await mouseClick(page, 'text[data-edit-field="curve-label"]');
+        const selector = 'text[data-edit-field="curve-label"]';
+        const fieldBox = await page.locator(selector).first().boundingBox();
+        if (fieldBox === null) {
+            throw new TypeError('the curve label has no box');
+        }
+
+        await mouseClick(page, selector);
 
         const editor = page.locator('.inline-editor');
         await expect(editor).toBeVisible();
+        const editorBox = await editor.boundingBox();
+        if (editorBox === null) {
+            throw new TypeError('the editor has no box');
+        }
+        expect(
+            Math.abs(editorBox.x + editorBox.width / 2 - (fieldBox.x + fieldBox.width / 2))
+        ).toBeLessThan(3);
+        expect(
+            Math.abs(editorBox.y + editorBox.height / 2 - (fieldBox.y + fieldBox.height / 2))
+        ).toBeLessThan(3);
+
         await editor.fill('Quality first');
         await editor.press('Enter');
-
         await expect(page.locator('#graph-container svg')).toContainText('Quality first');
     });
 
@@ -63,67 +75,4 @@ test.describe('REQ-09 inline WYSIWYG text editing', () => {
             page.locator('.legend-block').filter({ hasText: 'Earlier feedback loops' })
         ).toHaveCount(1);
     });
-
-    test('commits on Enter, cancels on Escape, and commits on blur', async ({ page }) => {
-        await gotoApp(page);
-
-        // Escape leaves the model untouched.
-        await mouseClick(page, '[data-edit-field="title"]');
-        await page.locator('.inline-editor').fill('Discarded');
-        await page.locator('.inline-editor').press('Escape');
-        await expect(page.locator('#graph-container svg')).not.toContainText('Discarded');
-
-        // Losing focus commits instead of discarding.
-        await mouseClick(page, '[data-edit-field="title"]');
-        await page.locator('.inline-editor').fill('Committed by blur');
-        await page.locator('footer').click();
-        await expect(page.locator('#graph-container svg')).toContainText('Committed by blur');
-    });
-
-    test('requires Ctrl+Enter to commit a multi-line field', async ({ page }) => {
-        await gotoApp(page);
-        await mouseClick(page, '.legend-block[data-curve-index="0"]');
-
-        const editor = page.locator('.inline-editor');
-        await expect(editor).toBeVisible();
-
-        // A plain Enter is a newline, not a commit.
-        await editor.press('Enter');
-        await expect(editor).toBeVisible();
-
-        await editor.press('Control+Enter');
-        await expect(page.locator('.inline-editor')).toHaveCount(0);
-    });
-
-    /**
-     * The editor is centred on the text it edits, whatever else the click did first. This is the
-     * assertion that catches a stale element: clicking a curve label also selects the curve, and if
-     * that repaints before the editor measures its target, the node it holds is detached — 0×0, so
-     * the input is parked at the canvas origin. Existence and visibility cannot see that.
-     */
-    for (const field of ['curve-label', 'title']) {
-        test(`centres the ${field} editor on its text`, async ({ page }) => {
-            await gotoApp(page);
-            const selector = `[data-edit-field="${field}"]`;
-            const fieldBox = await page.locator(selector).first().boundingBox();
-            if (fieldBox === null) {
-                throw new Error(`${selector} has no box`);
-            }
-
-            await mouseClick(page, selector);
-
-            const editor = page.locator('.inline-editor');
-            await expect(editor).toBeVisible();
-            const editorBox = await editor.boundingBox();
-            if (editorBox === null) {
-                throw new Error('the editor has no box');
-            }
-            expect(
-                Math.abs(editorBox.x + editorBox.width / 2 - (fieldBox.x + fieldBox.width / 2))
-            ).toBeLessThan(3);
-            expect(
-                Math.abs(editorBox.y + editorBox.height / 2 - (fieldBox.y + fieldBox.height / 2))
-            ).toBeLessThan(3);
-        });
-    }
 });

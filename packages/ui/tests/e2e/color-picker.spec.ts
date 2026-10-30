@@ -124,6 +124,45 @@ test.describe('the popover', () => {
         await expect(code).toHaveValue(/^hsla?\(/u);
     });
 
+    test('accepts rgb() and hsl() in either text field, not just hex', async ({ page }) => {
+        await page.goto('/');
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'RGB' }).click();
+        const code = popover.locator('input[aria-label="Colour code"]');
+        const hex = popover.locator('input[aria-label="Hex colour"]');
+        const channel = (label: string) => popover.locator(`input[aria-label="${label} value"]`);
+
+        // Either field parses any format, and the channels show what it parsed.
+        await code.fill('rgb(0, 128, 0)');
+        await expect(channel('Green')).toHaveValue('128');
+        await expect(channel('Blue')).toHaveValue('0');
+
+        await hex.fill('hsl(240 100% 50%)');
+        await expect(channel('Red')).toHaveValue('0');
+        await expect(channel('Blue')).toHaveValue('255');
+    });
+
+    test('remembers the chosen model across a reload', async ({ page }) => {
+        await page.goto('/');
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'RGB' }).click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator(POPOVER)).toBeHidden();
+
+        expect(await page.evaluate(() => localStorage.getItem('model-builders:color-model'))).toBe(
+            'rgb'
+        );
+
+        // A fresh load reads the stored model, so the choice outlives this instance of the picker.
+        await page.reload();
+        const reopened = await openPicker(page);
+        await expect(reopened.getByRole('tab', { name: 'RGB' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        await expect(reopened.locator('input[aria-label="Red"]')).toBeVisible();
+    });
+
     test('opening it focuses no input', async ({ page }) => {
         await page.goto('/');
         await openPicker(page);
@@ -198,9 +237,70 @@ test.describe('commits and dismissal', () => {
         await expect(page.locator(POPOVER)).toBeHidden();
         await expect(page.locator('#events')).toHaveText('input:0 change:1');
     });
+
+    test('a press on an editable target closes it WITHOUT committing', async ({ page }) => {
+        await page.goto('/');
+        await openPicker(page);
+
+        // The press that dismisses the popover is also the press that opens an app's inline editor;
+        // committing here would re-render the canvas and destroy the editor before it anchors.
+        await page.locator('#editable').click();
+
+        await expect(page.locator(POPOVER)).toBeHidden();
+        await expect(page.locator('#events')).toHaveText('input:0 change:0');
+    });
+
+    test('closing it never scrolls the page', async ({ page }) => {
+        await page.goto('/');
+        await openPicker(page);
+
+        // Open at the top (the trigger must be clicked, which auto-scrolls), then scroll the document
+        // away from it: closing must not jump back, which is what restoring focus used to do.
+        await page.evaluate(() => {
+            globalThis.scrollTo(0, 600);
+        });
+        const scrolled = await page.evaluate(() => globalThis.scrollY);
+        expect(scrolled).toBeGreaterThan(0);
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator(POPOVER)).toBeHidden();
+
+        expect(await page.evaluate(() => globalThis.scrollY)).toBe(scrolled);
+    });
+
+    test('stays at the same viewport position when the page scrolls', async ({ page }) => {
+        await page.goto('/');
+        const popover = await openPicker(page);
+        const before = await popover.boundingBox();
+        if (before === null) {
+            throw new TypeError('the popover has no box');
+        }
+
+        await page.evaluate(() => {
+            globalThis.scrollBy(0, 150);
+        });
+        await page.waitForTimeout(150);
+
+        // `position: fixed`: it is anchored to the viewport, not to the document.
+        const after = await popover.boundingBox();
+        expect(Math.round(after?.y ?? -1)).toBe(Math.round(before.y));
+        await expect(popover).toBeVisible();
+    });
 });
 
 test.describe('fill tabs', () => {
+    test('opens on the tab the style paints, before anything is picked', async ({ page }) => {
+        await page.goto('/');
+        const popover = await openPicker(page);
+
+        // The harness's style hatches, so Pattern is already selected. The rule for the other two
+        // kinds is pinned at the node tier (`tests/fill-tab.test.ts`), where each style is cheap.
+        await expect(popover.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+    });
+
     test('a tab click leaves its own kind applied', async ({ page }) => {
         await page.goto('/');
         const popover = await openPicker(page);
@@ -227,5 +327,34 @@ test.describe('fill tabs', () => {
 
         // The Angle row is a channel row like any other, and it reads the chips' own value.
         await expect(popover.locator('input[aria-label="Gradient angle value"]')).toHaveValue('90');
+    });
+});
+
+test.describe('the trigger', () => {
+    test('shows the fill it would open with, hatch and ramp included', async ({ page }) => {
+        await page.goto('/');
+        const swatch = page.locator(`${TRIGGER} .color-trigger-swatch`);
+        const painted = async (property: string): Promise<string> =>
+            swatch.evaluate(
+                (element, name) => getComputedStyle(element, '::after').getPropertyValue(name),
+                property
+            );
+
+        // The style hatches, so the trigger shows the tile the shape paints — not a solid dot
+        // standing in for it.
+        expect(await painted('mask-image')).toContain('data:image/svg');
+        // The swatch itself paints nothing: a solid background behind the mask shows through the
+        // hatch's gaps and turns the tile back into a block.
+        expect(await swatch.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+            'rgba(0, 0, 0, 0)'
+        );
+
+        // A gradient swaps the tile for the ramp.
+        const popover = await openPicker(page);
+        await popover.getByRole('tab', { name: 'Gradient' }).click();
+        await page.keyboard.press('Escape');
+
+        expect(await painted('background-image')).toContain('linear-gradient');
+        expect(await painted('mask-image')).not.toContain('data:image/svg');
     });
 });
