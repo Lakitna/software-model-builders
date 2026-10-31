@@ -10,8 +10,12 @@
 
 ### REQ-pkg-testcfg-02 — The browser tier has one shape
 
-- `defineBrowserTestConfig` runs both engines (Chromium + Firefox) from `tests/e2e/`, fully
-  parallel, with baselines kept beside the spec and folded by browser (`snapshotPathTemplate`).
+- `defineBrowserTestConfig` runs the suite from `tests/e2e/` fully parallel, with baselines kept
+  beside the spec and folded by browser (`snapshotPathTemplate`).
+- **Chromium runs every spec; Firefox runs only `crossEngineSpecs`** (default: the visual suite), so
+  a second engine is paid for only where the engine is the subject — rasterised baselines and the
+  cross-engine comparison. Adding a spec to that list needs a reason about the _engine_ (raster,
+  clipboard, download plumbing), never a wish to double-run an ordinary interaction.
 - The raster is pinned at 1×: `deviceScaleFactor: 1` plus each engine's own scale pref, so a scaled
   monitor fails at the assertion instead of silently rescaling every screenshot.
 - `reuseContext` keeps one context per worker rather than one per test: per-test teardown is what

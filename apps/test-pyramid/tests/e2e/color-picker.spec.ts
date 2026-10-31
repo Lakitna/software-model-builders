@@ -4,7 +4,7 @@
  * The picker's own contract — anatomy, tab order, row geometry, cursor, text forms, focus, drag, the
  * commit/dismiss rules, which tab a style opens on, what the trigger's swatch paints and the stored
  * model — is asserted once, in `@repo/ui`'s suites (`tests/e2e/color-picker.spec.ts` and
- * `tests/fill-tab.test.ts`, PLAN2). What is left here is what only this app can get wrong: the live
+ * `tests/unit/fill-tab.test.ts`). What is left here is what only this app can get wrong: the live
  * canvas patches, the toolbar that must survive an open popover, and the inline editor the popover
  * hands off to.
  */

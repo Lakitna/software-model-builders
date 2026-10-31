@@ -102,7 +102,7 @@ test.describe('REQ-app-pyr-02 shapes', () => {
         'Inverted Eiffel tower',
     ];
 
-    test('lists every shape and resets the select after applying', async ({ page }) => {
+    test('lists every shape, resets the select, and rewrites the edges', async ({ page }) => {
         await gotoApp(page);
 
         await expect(shapeSelect(page).locator('option')).toHaveText(['Apply shape…', ...SHAPES]);
@@ -112,11 +112,8 @@ test.describe('REQ-app-pyr-02 shapes', () => {
             await expect(shapeSelect(page), name).toHaveValue('');
             await expect(layerFills(page), name).toHaveCount(5);
         }
-    });
 
-    test('rectangle equalises the edges and the inverted pyramid flips them', async ({ page }) => {
-        await gotoApp(page);
-
+        // Same boot: the geometry each shape writes, checked on the two that are not a plain ladder.
         await applyShape(page, 'Rectangle');
         const rectangle = await Promise.all(
             [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))

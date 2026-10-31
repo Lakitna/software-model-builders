@@ -92,14 +92,9 @@ test.describe('REQ-01 theme', () => {
 });
 
 test.describe('REQ-02 visual styles', () => {
-    test('lists the seven styles in order', async ({ page }) => {
-        await gotoApp(page);
-        await page.locator('#btn-style').click();
-
-        await expect(page.locator('#style-menu button')).toHaveText(STYLE_NAMES);
-    });
-
-    test('refreshes the palette swatches when the theme changes', async ({ page }) => {
+    test('lists the seven styles in order and refreshes their swatches with the theme', async ({
+        page,
+    }) => {
         await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
         const swatches = page
             .locator('#style-menu button')
@@ -111,6 +106,8 @@ test.describe('REQ-02 visual styles', () => {
             );
 
         await page.locator('#btn-style').click();
+        // One boot answers both: the menu's contents, and what the palette resolves to in light.
+        await expect(page.locator('#style-menu button')).toHaveText(STYLE_NAMES);
         const light = await readSwatches();
         await page.locator('#btn-style').click();
 

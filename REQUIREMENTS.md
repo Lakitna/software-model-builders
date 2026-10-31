@@ -100,4 +100,7 @@ proves.
 - Baselines live beside the spec that owns them, folded by browser
   (`__screenshots__/<browser>/<spec>/`), and are re-seeded only in a deliberate, reviewed commit —
   never inside a refactor.
+- The visual suite runs on **both** engines, which is what makes its cross-engine comparison
+  meaningful; every other spec runs on Chromium alone (`crossEngineSpecs` in `@repo/test-config`),
+  because engine-agnostic behaviour does not need a second browser and the GUI budget is absolute.
 - Which states are captured is the app's, and its own `REQUIREMENTS.md` says so.

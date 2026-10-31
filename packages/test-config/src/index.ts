@@ -59,6 +59,16 @@ export interface BrowserTestConfigOptions {
     Emulated viewport. Omitted leaves each engine's device default.
     */
     readonly viewport?: { readonly width: number; readonly height: number };
+    /**
+    Specs the Firefox project runs, relative to `tests/e2e`. Everything else runs on Chromium only
+    (owner decision 2026-10-31): the behaviour those specs assert is engine-agnostic, and the GUI
+    tier's wall-clock budget is absolute. The default keeps the visual suite, which is where a
+    second engine earns its place — one baseline set per engine plus the cross-engine comparison.
+
+    Add a spec here only when the *engine* is the subject (rasterisation, clipboard, download
+    plumbing), never to double-run an ordinary interaction test.
+    */
+    readonly crossEngineSpecs?: readonly string[];
 }
 
 /**
@@ -73,9 +83,12 @@ export interface BrowserTestConfigOptions {
  * `reuseContext: true` gives one context per worker rather than one per test: the per-test teardown
  * is what reds a Firefox run on Windows. Playwright still clears the reused page's storage between
  * tests, which is what makes the suites' "seed after boot, then reload" rule safe.
+ *
+ * The Firefox project is scoped to `crossEngineSpecs` rather than to the whole suite: see that
+ * option for the reasoning and the rule about what may be added to it.
  */
 export function defineBrowserTestConfig(options: BrowserTestConfigOptions): PlaywrightTestConfig {
-    const { port, viewport } = options;
+    const { port, viewport, crossEngineSpecs = ['**/visual.spec.ts'] } = options;
     const portText = String(port);
     const baseUrl = `http://localhost:${portText}`;
 
@@ -116,6 +129,9 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
             },
             {
                 name: 'firefox',
+                // Only the specs where a second engine is the subject; the rest of the suite is
+                // engine-agnostic and runs on Chromium alone.
+                testMatch: [...crossEngineSpecs],
                 use: {
                     ...devices['Desktop Firefox'],
                     ...(viewport !== undefined && { viewport }),

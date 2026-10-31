@@ -43,16 +43,18 @@ Index and rules: `model-builders.md`.
   parallel measured inside the noise — do not re-litigate it.
 - **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Earn time back in this
   order: delete redundant or overlapping specs, cut startup (one boot per page state), push
-  assertions down to unit, merge similar specs while keeping them readable. A _different_ approach
-  (one engine) needs the owner; raising the worker count is not a lever. Never park a test inventory
-  here — the rule lives here, the specs are the list. **Measured 2026-10-31** (8 workers,
-  `--shuffle`, both engines; quiet / with a repo-wide typecheck running): pyramid **2.0 / 2.3 min**
-  (219 tests), Shift **1.8 / 2.1 min** (209). So the rule holds on a quiet box and is breached under
-  load, and the stricter 1.5 min target is not met. Wall time is ≈ tests ÷ workers × 4.4 s, so only
-  **fewer, larger tests** move it: one-boot rewrites of two style loops changed nothing measurable,
-  and no single test is pathological (slowest 10.3 s). Reaching 1.5 min needs merges across the
-  three biggest specs (`fills` 109 s, `theme-style` 60 s, `toolbar` 59 s summed) or
-  one-engine-for-agnostic specs — the latter is an owner decision. T7 carries it.
+  assertions down to unit, merge similar specs while keeping them readable. Raising the worker count
+  is not a lever. Never park a test inventory here — the rule lives here, the specs are the list.
+  **Two levers landed 2026-10-31, both owner-approved (T7):** (1) the Firefox project runs only
+  `crossEngineSpecs` (default: the visual suite) via `defineBrowserTestConfig` — engine-agnostic
+  behaviour does not need a second browser, and adding a spec there needs a reason about the
+  _engine_ (raster, clipboard, download plumbing), never a wish to double-run; (2)
+  safety-net-preserving merges — `toolbar`'s two shape tests and `theme-style`'s two style-menu
+  tests are one boot each, and `theme-style`'s seven-style loop and `fills`'s tile loop switch
+  styles through the menu instead of booting per style. **Measured under CPU load afterwards:
+  pyramid 30 s (115 tests), Shift 41 s (115)** — from 2.3 / 2.1 min, so both the ≤ 2 min rule and
+  the 1.5 min target are met with room. Do **not** merge `fills`' remaining tests: each mutates the
+  layer it asserts about, and that suite is its own only safety net.
 - **TEST COST DISCIPLINE (owner rule).** A test is a cost, and "it happens to pass here" is not a
   reason to keep it. Preference order: **unit → package component e2e → app e2e**. Run tests only
   when code changed, only the affected project or spec while working, and ONE full regression at the
