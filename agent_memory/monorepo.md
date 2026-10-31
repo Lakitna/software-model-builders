@@ -25,4 +25,7 @@ Index and rules: `model-builders.md`. Site-wide.
   `builder` (the `Builder<TModel>` contract and the shape-fill wire codec), plus the tooling ones.
 - **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
   entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
-  resolve per rule — a sibling-app exemption needs a negative lookahead.
+  resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`
+  pattern matches a package's own `src/` also forbids that package's internal imports**: when
+  `e2e-support` became six modules, `no-src-into-e2e-support` had to gain
+  `pathNot: '^packages/e2e-support/src/'`.

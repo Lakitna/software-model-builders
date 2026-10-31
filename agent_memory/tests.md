@@ -9,9 +9,10 @@ Index and rules: `model-builders.md`.
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. The mapping
   is grep: a test's `describe`/`it` name carries the id. Scheme: `REQ-NN` (root file only),
-  `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1), numbered without
-  gaps; retiring an id deletes its entry and its tests. `pnpm verify:requirements` checks both
-  directions. A citation is not proof: read the named spec.
+  `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a
+  scaffolded app is named after its directory), numbered without gaps; retiring an id deletes its
+  entry and its tests. `pnpm verify:requirements` checks both directions. A citation is not proof:
+  read the named spec.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because both apps inherit them from `app-shell.html`; a spec proving the shell uses the
@@ -53,10 +54,13 @@ Index and rules: `model-builders.md`.
 - **The Shift graph is driven with `mouseClick`/`dragElement`** (trusted input, no actionability
   re-checks): every control survives a real click except `[data-curve-add]`, whose handler replaces
   the SVG inside its own pointerdown. Header buttons take ordinary clicks (`openHeaderMenu`).
-- **Shared helpers live in `@repo/e2e-support`:** the pointer helpers, the picker helpers,
-  `createGotoApp`, the hash helpers and `compareEngines` (both engines' committed PNGs compared in
-  one page). App helpers re-export what their specs use — do not fork them. It is the only package
-  with `"types": ["node"]`, because it reads files.
+- **Shared helpers live in `@repo/e2e-support`, one module per concern** behind its single entry
+  (`boot` / `hash` / `picker` / `pointer` / `engines` / `keys`): `createGotoApp` with the storage
+  seeding and the clipboard spy, the URL handshake, the picker contract (`openColorPicker`,
+  `openSelectedColorPicker`, `choosePickerFill`, `pickColor`, `pickAlpha`), the raw-pointer helpers,
+  and `expectEnginesAgree` (both engines' committed PNGs compared in one page). App helpers
+  re-export what their specs use — do not fork them. It is the only package with
+  `"types": ["node"]`, because it reads files.
 - **`tests/unit/setup.ts` must stay** in each app (never per-test), but it is three lines:
   `installCanvasStub()` from `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context
   stub to take its `length * 8` branch, keeping geometry assertions exact; the stub throws for any
@@ -68,8 +72,13 @@ Index and rules: `model-builders.md`.
   step with the 1x baselines; both suites `reuseContext` (per-test Firefox teardown is what reds a
   run on Windows), which is why seeding happens after boot + reload and page spies install once.
 - **Export specs assert the exported blob, not `download`** (Firefox drops the event while the app
-  is correct): `captureDownloads` re-wraps `click` on `HTMLElement.prototype` and reads the bytes
-  from the object URL, which `packages/ui/src/export.ts` keeps alive for 60 s — do not shorten it.
+  is correct): `captureDownloads` + `downloadTriggered` live in `@repo/e2e-support`, install before
+  the first navigation, and read the bytes back from the object URL — which
+  `packages/ui/src/export.ts` keeps alive for 60 s, so do not shorten it. The wrapper must read
+  `click` off `HTMLElement.prototype`: on `HTMLAnchorElement.prototype` it is `undefined` and the
+  wrapper then threw on every export while the app reported "export failed". **The export triggers
+  live inside the share disclosure** (`#share-menu`, rendered `hidden`), so a spec clicks
+  `#btn-share` first — otherwise Playwright waits on an invisible button until the test times out.
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
   hash helpers gate on it. Never reintroduce a bare `location.hash` poll.

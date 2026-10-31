@@ -15,10 +15,14 @@ colour picker.
   styles without outlines; run it via `?validate-styles`.
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`.
-- **The picker is seven modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
-  lifecycle, `paint()`), `dom.ts` is every element and no state, then `model.ts`, `channels.ts`,
-  `placement.ts`, `presets.ts`, `fills-panel.ts`. `dom.ts` reports _which_ channel moved and
-  `index.ts` decides what that writes — behaviour must not migrate back into the DOM module.
+- **The picker is ten modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
+  `paint()`, the returned API — 585 lines), `dom.ts` is every element and no state, then `model.ts`,
+  `channels.ts`, `placement.ts`, `presets.ts`, `fills-panel.ts`, and three that own a rule of their
+  own: `fill-bridge.ts` (what a fill choice does; what the swatches wear), `lifecycle.ts`
+  (visibility, the listener set, the focus rules, the dismiss guard) and `live-edit.ts` (one
+  `onInput` per frame, one `onChange` per interaction). `dom.ts` reports _which_ channel moved and
+  `index.ts` decides what that writes — behaviour must not migrate back into the DOM module, and a
+  new rule goes into the module above, never into `index.ts`.
 - **Preset pickers are `@repo/ui`'s `createPresetPicker`:** it owns the `Use preset` accessible name
   (the suites' locator — never find this control by tag) and the reset-to-placeholder after a pick;
   each app passes only `onPick` and its own title/placeholder text.

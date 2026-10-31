@@ -54,6 +54,24 @@ Index and rules: `model-builders.md`. Site-wide.
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an
   extensionless relative import, and subpath exports are unavailable under the one-entry-point rule.
+  It exports three factories and **every project uses one**: `defineUnitTestConfig({ setupFiles })`
+  (six packages; pass `setupFiles: []` where there is no `tests/unit/setup.ts`),
+  `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an app, and
+  `defineComponentTestConfig({ port })` for a package's GUI tier (one engine, no baselines,
+  `build:e2e` → `dist/e2e`). A hand-written `defineConfig` in a package is now a bug.
+- **`pnpm create builder <name> [--dry-run]`** renders every template, formats it with the repo's
+  own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
+  unresolved placeholders or unparsable `package.json` before writing anything. The port is parsed
+  from each app's `defineBrowserTestConfig({ port })`, and the landing card is inserted at the
+  marker line's own indentation. A scaffold is expected to pass `typecheck`, `lint`, `test`,
+  `format:check`, `verify:requirements`, `build` and `verify:dist` unchanged — that is what the
+  template is for, so prove it after touching it. **How to prove it:** scaffold a throwaway app
+  (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete `apps/zz-probe`,
+  `agent_memory/zz-probe.md` and its card in `site/index.html`, and `pnpm install --lockfile-only`.
+  Linting the rendered output inside the scaffolder is not an option: the typed rules need the app
+  linked into the workspace (`pnpm install`), which the render step cannot do. Linting inside the
+  scaffolder itself is not an option: the typed rules need the app linked into the workspace
+  (`pnpm install`), which the render step cannot do.
 - **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps); watch covers `src/` only, so
   a `chrome.css` or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
   8080; **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument
