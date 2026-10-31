@@ -71,13 +71,12 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   rendering stay per app. Each package explains itself in its own `README.md`.
 - `scripts/template-builder/` — the `pnpm create builder` template (`.tmpl` files with
   placeholders).
-- `.changeset/` — versioning config (private packages; changelog is the record).
 - `site/` — the landing page (`index.html`, self-contained).
 - `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
   `assemble-site.mjs` (copies both apps' `dist/web` + the landing page into `dist/`) and
   `verify-build.mjs` (enforces the output contract).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
-- `.dependency-cruiser.cjs` — the module-boundary rules behind `pnpm boundaries`.
+- `.dependency-cruiser.mjs` — the module-boundary rules behind `pnpm boundaries`.
 - `.github/workflows/ci.yml` — the full gate on Windows runners, headless (format, types, lint, dead
   code, boundaries, build, the deployable-output contract, then every test tier).
 

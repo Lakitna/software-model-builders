@@ -1,20 +1,15 @@
 /**
  * The graph builder's two export panels. Everything shared — persisted settings (including the
  * legend choice, which the markup's checkbox decides), the PNG width field and its size hint, the
- * previews, the downloads — comes from `createSheetExportPanels`; what stays here is this app's
- * preview-strip geometry.
+ * previews, the downloads, the preview-strip reservation — comes from `createAppExportPanels`; what
+ * stays here is this app's strip geometry and its sheet exporter.
  *
  * The strip reservation is not cosmetic. Without it the dialog grows when the debounced preview
  * lands, and a click already aimed at Download or Cancel lands on the backdrop instead, which
  * dismisses the dialog and loses the export silently.
  */
 
-import {
-    type SheetExportPanels,
-    createSheetExportPanels,
-    mustFind,
-    reservePreviewHeight,
-} from '@repo/ui';
+import { type SheetExportPanels, createAppExportPanels } from '@repo/ui';
 
 import { exporter } from './export';
 import type { GraphModel } from './model';
@@ -42,20 +37,13 @@ export interface ExportPanelsHost {
 export type ExportPanels = SheetExportPanels;
 
 export function createExportPanels(host: ExportPanelsHost): ExportPanels {
-    const strips = {
-        png: mustFind('png-preview', HTMLElement),
-        svg: mustFind('svg-preview', HTMLElement),
-    };
-
-    return createSheetExportPanels<GraphModel>({
+    return createAppExportPanels<GraphModel>({
         model: () => host.model(),
         exporter,
         baseName: 'shift-left-right',
+        strip: PREVIEW_STRIP,
         warn: (message) => {
             host.warn(message);
-        },
-        onBeforeOpen: (format, sheet) => {
-            reservePreviewHeight(strips[format], sheet, format, PREVIEW_STRIP);
         },
     });
 }

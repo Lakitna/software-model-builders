@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineUnitTestConfig } from '@repo/test-config';
 
 /**
  * Package contract tier: registry fallback semantics, contrast maths and the
@@ -6,14 +6,4 @@ import { defineConfig } from 'vitest/config';
  * they back (REQ-03 style registry, REQ-11 contrast claims); user-facing requirements stay in the
  * apps' suites.
  */
-export default defineConfig({
-    test: {
-        environment: 'node',
-        include: ['tests/unit/**/*.test.ts'],
-        globals: false,
-        restoreMocks: true,
-        reporters: ['default'],
-        // Randomise file *and* test order on every run. Set `sequence.seed` to reproduce one.
-        sequence: { shuffle: { files: true, tests: true } },
-    },
-});
+export default defineUnitTestConfig({ setupFiles: [] });

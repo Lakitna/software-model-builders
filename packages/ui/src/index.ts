@@ -71,6 +71,11 @@ export { createInlineTextEditor } from './inline-text';
 export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from './inline-text';
 export { createPresetPicker } from './preset-picker';
 export type { PresetPickerEntry, PresetPickerOptions } from './preset-picker';
+
+export { runStyleValidationOnRequest } from './style-validation';
+
+export { createAppExportPanels } from './app-export-panels';
+export type { AppExportPanelsOptions } from './app-export-panels';
 export {
     clampPngWidth,
     createExportSettingsStore,

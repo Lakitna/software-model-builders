@@ -10,6 +10,10 @@ import type { SkeletonStyle } from './style';
 export interface RenderOptions {
     style: SkeletonStyle;
     isDark: boolean;
+    /**
+    Leave the sheet's ground out, so an export can carry transparency (PNG or SVG).
+    */
+    isTransparent?: boolean;
 }
 
 export interface RenderResult {
@@ -26,7 +30,9 @@ export function renderSheet(model: BuilderModel, options: RenderOptions): Render
     const palette = isDark ? style.canvas.dark : style.canvas.light;
     const { padding, rowGap } = style.layout;
     const rowHeight = LABEL_SIZE + rowGap;
-    const height = round2(padding * 2 + style.typography.roles.title.size + 28 + model.items.length * rowHeight);
+    const height = round2(
+        padding * 2 + style.typography.roles.title.size + 28 + model.items.length * rowHeight
+    );
 
     const svg = svgElement('svg', {
         xmlns: 'http://www.w3.org/2000/svg',
@@ -43,7 +49,8 @@ export function renderSheet(model: BuilderModel, options: RenderOptions): Render
             y: 0,
             width: SHEET_WIDTH,
             height,
-            fill: palette.background,
+            // A transparent export keeps the layout and drops the ground.
+            fill: options.isTransparent === true ? 'none' : palette.background,
         })
     );
 

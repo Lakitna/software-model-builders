@@ -9,7 +9,7 @@ You have been warned.
 Lakitna
 */
 
-import { createBuilderApp } from '@repo/ui';
+import { createBuilderApp, runStyleValidationOnRequest } from '@repo/ui';
 
 import { builder } from './builder';
 import { type PyramidEditor, createEditor } from './editor';
@@ -31,8 +31,8 @@ const app = createBuilderApp<PyramidModel, PyramidEditor>({
     model: builder,
     styles: builderStyles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
-    writeUrl: async (model, styleId) => writeStateToHash(model, styleId),
-    loadModel: async () => readHash(),
+    writeUrl: writeStateToHash,
+    loadModel: readHash,
     invalidHashMessage:
         'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.',
     onExportPng: () => {
@@ -61,12 +61,7 @@ app.bindShortcuts({
 
 // --- Boot ----------------------------------------------------------------------
 
-// Dev hook: `?validate-styles` logs every style's WCAG contrast issues to the console.
-if (globalThis.location.search.includes('validate-styles')) {
-    const issues = validateAllStyles();
-    console[issues.length === 0 ? 'log' : 'warn'](
-        issues.length === 0 ? 'style validation: all styles pass' : issues
-    );
-}
+// Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
+runStyleValidationOnRequest(validateAllStyles);
 
 void app.start();

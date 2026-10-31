@@ -14,7 +14,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GROUPS = ['apps', 'packages'];
 const SKIPPED = new Set(['__screenshots__']);
-const MARKER = /\bREQ-(?:app|pkg)-[a-z0-9]+-\d{2}\b|\bREQ-\d{2}\b/gu;
+// The tag may itself contain dashes: a scaffolded app is named after its directory
+// (`test-automation-mindsets`), so `REQ-app-test-automation-mindsets-01` must be a valid id.
+const MARKER = /\bREQ-(?:app|pkg)-[a-z0-9]+(?:-[a-z0-9]+)*-\d{2}\b|\bREQ-\d{2}\b/gu;
 const DECLARATION = /^### (?<id>REQ-[a-z0-9-]+) — /gmu;
 const TEST_TIER_CONFIGS = ['vitest.config.ts', 'playwright.config.ts'];
 

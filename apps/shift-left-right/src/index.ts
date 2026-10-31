@@ -9,7 +9,7 @@ You have been warned.
 Lakitna
 */
 
-import { createBuilderApp } from '@repo/ui';
+import { createBuilderApp, runStyleValidationOnRequest } from '@repo/ui';
 
 import { builder } from './builder';
 import { type GraphEditor, createEditor } from './editor';
@@ -31,8 +31,8 @@ const app = createBuilderApp<GraphModel, GraphEditor>({
     model: builder,
     styles: builderStyles,
     createEditor: (handlers, dom) => createEditor(dom.toolbar, dom.canvas, handlers),
-    writeUrl: async (model, styleId) => writeStateToHash(model, styleId),
-    loadModel: async () => readHash(),
+    writeUrl: writeStateToHash,
+    loadModel: readHash,
     invalidHashMessage:
         'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
     onExportPng: () => {
@@ -74,14 +74,7 @@ app.bindShortcuts({
 
 // --- Boot --------------------------------------------------------------------
 
-void app.start();
+// Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
+runStyleValidationOnRequest(validateAllStyles);
 
-// Dev hook: `?validate-styles` logs every style's WCAG contrast issues.
-if (globalThis.location.search.includes('validate-styles')) {
-    const issues = validateAllStyles();
-    if (issues.length === 0) {
-        console.log('[styles] all checks passed');
-    } else {
-        console.log('[styles] contrast issues:', issues);
-    }
-}
+void app.start();

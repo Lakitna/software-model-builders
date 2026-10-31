@@ -11,14 +11,17 @@
  * source, the preset swatches, the fill data and three callbacks; the picker supplies DOM and
  * behaviour. All colour maths lives in `@repo/styles` (`color.ts`), so this module holds only DOM.
  *
- * Structure (2026-10-30 redesign): this file is the *assembly* — it owns the lifecycle and the
- * state object and slots the pieces together. Everything with a rule of its own lives beside it:
- *  - `dom.ts`      — every element the popover is made of (no state, no behaviour)
- *  - `model.ts`    — the colour state and its transitions (pure, unit-tested in node)
- *  - `channels.ts` — channel rows and the `--track` strings (pure string building + widgets)
- *  - `placement.ts`— anchoring and drag-to-move
- *  - `presets.ts`  — the preset row and the shared recent list
- *  - `fills-panel.ts` — the fill tabs, chips, stops and their rows
+ * Structure: this file is the *assembly* — it owns the state object, `paint()` and the DOM wiring,
+ * and slots the pieces together. Everything with a rule of its own lives beside it:
+ *  - `dom.ts`        — every element the popover is made of (no state, no behaviour)
+ *  - `model.ts`      — the colour state and its transitions (pure, unit-tested in node)
+ *  - `channels.ts`   — channel rows and the `--track` strings (pure string building + widgets)
+ *  - `placement.ts`  — anchoring and drag-to-move
+ *  - `presets.ts`    — the preset row and the shared recent list
+ *  - `fills-panel.ts`— the fill tabs, chips, stops and their rows
+ *  - `fill-bridge.ts`— what a fill choice does, and what the swatches wear while it happens
+ *  - `lifecycle.ts`  — visibility, the listener set and the focus rules
+ *  - `live-edit.ts`  — one `onInput` per frame, one `onChange` per interaction
  *
  * Two contract points that exist for the pyramid's benefit:
  *  - the popover is appended to `document.body`, never inside the toolbar, because the pyramid
@@ -29,11 +32,14 @@
  * a labelled slider or a numeric field, which is the keyboard and screen-reader path.
  */
 
-import type { FillChipGroups, PresetSwatch } from '@repo/styles';
+import type { PresetSwatch } from '@repo/styles';
 
 import { syncRow, thumbFor, trackStrings } from './channels';
-import { type PickerChannelId, createPickerDom, paintFillSwatch } from './dom';
-import { type FillPanel, type FillPanelState, createFillPanel, hatchChipFor } from './fills-panel';
+import { type PickerChannelId, createPickerDom } from './dom';
+import { type ColorPickerFills, createFillBridge } from './fill-bridge';
+import { type FillPanel, type FillPanelState, createFillPanel } from './fills-panel';
+import { createPopoverLifecycle } from './lifecycle';
+import { createLiveEdit } from './live-edit';
 import {
     type ColorModel,
     type ColorModelTab,
@@ -50,14 +56,10 @@ import {
     storeTab,
     textOf,
 } from './model';
-import {
-    type ColorPickerAnchor,
-    DISMISS_GUARD_MS,
-    createPopoverDrag,
-    placePopover,
-} from './placement';
+import { type ColorPickerAnchor, createPopoverDrag } from './placement';
 import { rememberRecent } from './presets';
 
+export type { ColorPickerFills } from './fill-bridge';
 export type { ColorPickerAnchor } from './placement';
 
 /**
@@ -72,52 +74,6 @@ export interface ColorPickerAlpha {
     Read the live value at open time: the shape may have changed behind the picker (URL load, undo).
     */
     readonly read: () => number;
-}
-
-/**
-What the shape is filled with, as data the picker only renders. The app owns the vocabulary and the
-mutation; the picker owns the tabs and the chips.
-*/
-export interface ColorPickerFills {
-    /**
-    The fill the shape shows now (`fillSelectionFor`) — decides the active chip and first tab.
-    */
-    readonly value: string;
-    readonly chips: FillChipGroups;
-    /**
-    Apply a fill, in the colour the picker is showing (`currentHex` at the moment of the click).
-    Returns the chips as they now are: choosing a gradient rewrites the shape's stops, and the
-    Gradient tab must show those instead of the ones it was holding a moment ago. `undefined` means
-    the app had nothing to apply (no selection), so the current chips stand.
-    */
-    select(value: string, colour: string): FillChipGroups | undefined;
-    /**
-    Per-shape hatch density — a multiplier on the style's tile spacing (0.5–3). Supplied by an app
-    that can store it; the Pattern tab then shows a Scale row writing through `setScale`, which hands
-    the chips back because the tile size is part of them. The row's **current** value is read from
-    `chips.patternScale`, never from a copy taken when the picker was built: a fill choice can reset
-    the density while the popover is open.
-    */
-    readonly pattern?: {
-        setScale(scale: number): FillChipGroups | undefined;
-    };
-    /**
-    Gradient authoring beside the shared editor: the direction and the stop count both live on the
-    shape, so the app stores them and hands the chips back. Current values come from
-    `chips.gradientAngle` / `chips.canAddStop` / `chips.canRemoveStop`, never from a copy taken when
-    the picker was built.
-    */
-    readonly gradient?: {
-        setAngle(angle: number): FillChipGroups | undefined;
-        addStop(): FillChipGroups | undefined;
-        removeStop(): FillChipGroups | undefined;
-    };
-    /**
-    Which gradient stop the colour editor is editing, told to the app so `onInput` writes the colour
-    to that stop. Called whenever the picker's own active stop changes — including on every fill
-    change, so the app's idea of "the stop being edited" cannot drift from the picker's.
-    */
-    selectStop(index: number): void;
 }
 
 export interface ColorPickerOptions {
@@ -183,10 +139,6 @@ export interface ColorPicker {
     destroy(): void;
 }
 
-function isNode(target: EventTarget | null): target is Node {
-    return target instanceof Node;
-}
-
 export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     /**
     The picker's own state. `colour` and `tab` are the model's business; the rest is what the DOM
@@ -199,14 +151,6 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     */
     let tab: ColorModelTab = readStoredTab();
     const fillState: FillPanelState = { activeStop: 0, stopColours: [] };
-
-    let isOpen = false;
-    let frame: number | undefined;
-    /**
-    When the popover was last dismissed by an outside pointerdown. A legend swatch both commits the
-    open picker (outside click) and asks for a new one in the same gesture, which must not reopen it.
-    */
-    let dismissedAt = 0;
 
     /**
     Held in one mutable holder rather than a `let`, because `options` is readonly and
@@ -270,6 +214,28 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     });
 
     // --- Fill tabs -----------------------------------------------------------
+    /**
+     * `fills` / `setFills` are the app's data; the panel is built from this bridge's callbacks, so it
+     * arrives as `panel()` and is read at call time.
+     */
+    const fillBridge = createFillBridge({
+        state: fillState,
+        fills: () => view.fills,
+        setFills: (next) => {
+            view.fills = next;
+        },
+        panel: () => fillPanel,
+        colour,
+        currentHex,
+        // Late-bound: the lifecycle is built after the panel, which is built from this bridge.
+        isOpen: () => lifecycle.isOpen(),
+        repaint: () => {
+            paint();
+        },
+        previewSwatch,
+        triggerSwatch,
+    });
+
     const fillPanel: FillPanel = createFillPanel({
         state: fillState,
         fills: () => view.fills,
@@ -281,10 +247,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             paint();
         },
         chooseFill: (value) => {
-            chooseFill(value);
+            fillBridge.choose(value);
         },
         selectStop: (index, shouldNotifyApp) => {
-            selectStop(index, shouldNotifyApp);
+            fillBridge.selectStop(index, shouldNotifyApp);
         },
         setHeading: (text) => {
             editorHeading.textContent = text ?? '';
@@ -315,62 +281,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     function isGradientValue(): boolean {
-        return view.fills?.value.startsWith('grad:') ?? false;
-    }
-
-    /**
-    The fill as it paints right now: the hatch tile when the shape hatches (including the one a style
-    paints by itself), the live ramp when it is a gradient, and nothing when it is solid.
-    */
-    function fillAppearance(): {
-        readonly background?: string;
-        readonly mask?: string;
-        readonly maskSize?: string;
-    } {
-        const { fills } = view;
-        if (fills === undefined) {
-            return {};
-        }
-        const hatchOfValue = hatchChipFor(fills, fills.value);
-        // "Style default" carries no prefix, so the hatch the style paints *here* is the honest
-        // preview — the same one its chip marks as active.
-        const styleHatch =
-            fills.value === fills.chips.styleDefault.value &&
-            fills.chips.defaultPattern !== undefined
-                ? hatchChipFor(fills, `pat:${fills.chips.defaultPattern}`)
-                : undefined;
-        const firstHatch = fills.chips.patterns.find((chip) => chip.mask !== undefined);
-        let hatch = hatchOfValue ?? styleHatch;
-        // The tab's own fallback is for shapes that are not hatched at all. A stored pattern value
-        // with no chip (a legacy "no hatch") must not borrow one: it paints nothing.
-        if (
-            hatch === undefined &&
-            fillPanel.activeTab() === 'pattern' &&
-            !fills.value.startsWith('pat:')
-        ) {
-            hatch = firstHatch;
-        }
-        if (hatch !== undefined) {
-            return { mask: hatch.mask, maskSize: hatch.maskSize };
-        }
-        // A gradient paints its live stops, at the angle the chips carry, so the swatch tracks both
-        // a stop edit and a direction change.
-        if (isGradientValue() && fillState.stopColours.length >= 2) {
-            return {
-                background: `linear-gradient(${String(fills.chips.gradientAngle)}deg, ${fillState.stopColours.join(', ')})`,
-            };
-        }
-        const gradient = fills.chips.gradients.find((chip) => chip.value === fills.value);
-        return gradient === undefined ? {} : { background: gradient.background };
-    }
-
-    /**
-    Paint one swatch with the fill (module-level so it cannot close over the picker).
-    */
-    function showFillPreview(previewColour: string, triggerColour: string): void {
-        const fill = fillAppearance();
-        paintFillSwatch(previewSwatch, previewColour, fill);
-        paintFillSwatch(triggerSwatch, triggerColour, fill);
+        return fillBridge.isGradient();
     }
 
     function paint(): void {
@@ -394,7 +305,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             );
             fillPanel.syncStops();
         }
-        showFillPreview(
+        fillBridge.show(
             `rgb(${String(rgba.r)} ${String(rgba.g)} ${String(rgba.b)} / ${String(Math.round(colour.alpha * 100) / 100)})`,
             hex
         );
@@ -493,47 +404,32 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             (event.clientY - box.top) / box.height
         );
         paint();
-        queueLive();
+        live.schedule();
     }
 
     // --- Live edits and commits ---------------------------------------------
+    /**
+     * The app is told about a live edit once per frame (a drag fires hundreds of events) and about
+     * the finished one once, on commit. `currentHex`/`colour` are read at report time.
+     */
+    const live = createLiveEdit(() => {
+        options.onInput(currentHex(), options.alpha === undefined ? undefined : colour.alpha);
+    });
+
     function afterEdit(): void {
         paint();
-        queueLive();
-    }
-
-    /**
-     * One `onInput` per animation frame: a drag fires hundreds of events and every one of them
-     * repaints a sheet. `onChange` still happens exactly once, on commit.
-     */
-    function queueLive(): void {
-        if (frame !== undefined) {
-            return;
-        }
-        frame = globalThis.requestAnimationFrame(() => {
-            frame = undefined;
-            options.onInput(currentHex(), options.alpha === undefined ? undefined : colour.alpha);
-        });
-    }
-
-    function flushLive(): void {
-        if (frame === undefined) {
-            return;
-        }
-        globalThis.cancelAnimationFrame(frame);
-        frame = undefined;
-        options.onInput(currentHex(), options.alpha === undefined ? undefined : colour.alpha);
+        live.schedule();
     }
 
     function commit(): void {
-        if (!isOpen) {
+        if (!lifecycle.isOpen()) {
             return;
         }
-        flushLive();
+        live.flush();
         rememberRecent(currentHex());
         // No focus restore: this path is an `Enter` in a field, and focusing the trigger now would
         // let that same key press activate the button and immediately reopen the picker.
-        close({ restoreFocus: false });
+        lifecycle.close({ restoreFocus: false });
         options.onChange();
     }
 
@@ -547,13 +443,13 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
      * editor it opens owns the next commit, and rendering now would close that editor.
      */
     function dismiss(target: EventTarget | null): void {
-        if (!isOpen) {
+        if (!lifecycle.isOpen()) {
             return;
         }
-        flushLive();
+        live.flush();
         rememberRecent(currentHex());
-        close();
-        dismissedAt = Date.now();
+        lifecycle.close();
+        lifecycle.markDismissed();
         if (options.isEditableTarget?.(target) === true) {
             return;
         }
@@ -562,133 +458,40 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         }, 0);
     }
 
-    // --- Fill choices --------------------------------------------------------
-    /**
-     * Apply a fill kind and stay open: picking a hatch is the start of dressing it, not the end. The
-     * app mutates and repaints its canvas but must not commit — the popover's own close does that, so
-     * exploring fills stays one undo step.
-     */
-    function chooseFill(value: string): void {
-        const { fills } = view;
-        if (fills === undefined || !isOpen) {
-            return;
-        }
-        view.fills = { ...fills, value, chips: fills.select(value, currentHex()) ?? fills.chips };
-        fillPanel.render();
-        // Show the stop the editor now claims to be editing, or the next input would write the colour
-        // it was holding into a gradient that never had it.
-        selectStop(fillState.activeStop, false);
-        paint();
-    }
-
-    /**
-     * Point the colour editor at one stop and keep the app's copy of the index in step — `onInput`
-     * writes whatever stop the picker says it is editing.
-     */
-    function selectStop(index: number, shouldNotifyApp: boolean): void {
-        fillState.activeStop = index;
-        fillPanel.markActiveStop(index);
-        fillPanel.refreshHeading();
-        if (shouldNotifyApp) {
-            view.fills?.selectStop(index);
-        }
-        const stop = fillState.stopColours.at(index);
-        if (stop !== undefined && isGradientValue()) {
-            didLoadColour(colour, stop, undefined);
-        }
-    }
-
     // --- Popover lifecycle ---------------------------------------------------
-    function onDocumentPointerDown(event: PointerEvent): void {
-        const { target } = event;
-        if (isNode(target) && (popover.contains(target) || trigger.contains(target))) {
-            return;
-        }
-        dismiss(target);
-    }
-
-    function onDocumentKeyDown(event: KeyboardEvent): void {
-        if (event.key !== 'Escape') {
-            return;
-        }
-        event.preventDefault();
-        // Consume it: the app listens for Escape on the window to clear its selection, and closing the
-        // picker must not also deselect the shape the picker belongs to.
-        event.stopPropagation();
-        // Applies, not reverts: Escape means "get this out of the way" here, not "undo".
-        commit();
-    }
-
-    function onWindowResize(): void {
-        // A picker the user has dragged belongs where they put it, not where the trigger is.
-        if (drag.isMoved()) {
-            return;
-        }
-        placePopover(popover, anchorRect());
-    }
-
     /**
-    Where the popover points: the caller's anchor when it supplied one, else the trigger's rect.
-    */
-    function anchorRect(): ColorPickerAnchor {
-        return options.anchor?.() ?? trigger.getBoundingClientRect();
-    }
-
-    function open(): void {
-        if (isOpen || Date.now() - dismissedAt < DISMISS_GUARD_MS) {
-            return;
-        }
-        isOpen = true;
-        // Re-read the shape's opacity on every open: it can change behind the picker (undo, URL).
-        if (options.alpha !== undefined) {
-            setAlpha(colour, options.alpha.read());
-        }
-        presetRow.render(view.presets);
-        fillPanel.render();
-        // Point the editor at the stop it last edited: a gradient reopens where it was left, and the
-        // app's copy of the stop index is refreshed before any input can arrive.
-        selectStop(fillState.activeStop, true);
-        paint();
-        popover.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
-        document.body.append(popover);
-        placePopover(popover, anchorRect());
-        document.addEventListener('pointerdown', onDocumentPointerDown, { capture: true });
-        document.addEventListener('keydown', onDocumentKeyDown);
-        window.addEventListener('resize', onWindowResize);
-        drag.reset();
-        // No input is focused: focusing the hex field on every open fought tab navigation, and the
-        // dialog itself takes focus so Escape/typing keeps a sensible starting point.
-        popover.focus({ preventScroll: true });
-    }
-
-    /**
-     * Close the popover. `restoreFocus` puts focus back on the trigger — right for a pointer press or
-     * `Escape`, wrong for `Enter`: focusing the button there would let the same key press activate it
-     * and immediately reopen the picker.
+     * The picker's visibility, listener set and focus rules live in `lifecycle.ts`. What it needs from
+     * here is the content to show, the paint, and the two ways an interaction ends.
      */
-    function close(closeOptions?: { readonly restoreFocus?: boolean }): void {
-        if (!isOpen) {
-            return;
-        }
-        isOpen = false;
-        popover.hidden = true;
-        // Removed rather than left hidden: only one picker is ever open, so one popover in the
-        // document keeps locators unambiguous and leaves nothing behind for closed pickers.
-        popover.remove();
-        trigger.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('pointerdown', onDocumentPointerDown, true);
-        document.removeEventListener('keydown', onDocumentKeyDown);
-        window.removeEventListener('resize', onWindowResize);
-        if (closeOptions?.restoreFocus === false) {
-            return;
-        }
-        // A pyramid repaint may have replaced the trigger; only restore focus to a live node. Never
-        // scroll: closing a popover the user opened while scrolled down must not jump the page.
-        if (trigger.isConnected) {
-            trigger.focus({ preventScroll: true });
-        }
-    }
+    const lifecycle = createPopoverLifecycle({
+        popover,
+        trigger,
+        anchor: () => options.anchor?.() ?? trigger.getBoundingClientRect(),
+        isDragMoved: () => drag.isMoved(),
+        resetDrag: () => {
+            drag.reset();
+        },
+        beforeOpen: () => {
+            // Re-read the shape's opacity on every open: it can change behind the picker (undo, URL).
+            if (options.alpha !== undefined) {
+                setAlpha(colour, options.alpha.read());
+            }
+            presetRow.render(view.presets);
+            fillPanel.render();
+            // Point the editor at the stop it last edited: a gradient reopens where it was left, and
+            // the app's copy of the stop index is refreshed before any input can arrive.
+            fillBridge.selectStop(fillState.activeStop, true);
+        },
+        afterOpen: () => {
+            paint();
+        },
+        onEscape: () => {
+            commit();
+        },
+        onOutsidePress: (target) => {
+            dismiss(target);
+        },
+    });
 
     /**
      * Show one model's controls. The hue row is shared by HSL and HSV, so it is *moved* into the
@@ -736,11 +539,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     });
 
     trigger.addEventListener('click', () => {
-        if (isOpen) {
+        if (lifecycle.isOpen()) {
             commit();
             return;
         }
-        open();
+        lifecycle.open();
     });
 
     // --- Initial state ------------------------------------------------------
@@ -750,11 +553,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
 
     return {
         element: trigger,
-        isOpen: () => isOpen,
-        open,
+        isOpen: lifecycle.isOpen,
+        open: lifecycle.open,
         setValue(hex: string, alpha?: number): void {
             // A drag in progress wins: a sync must never move the colour under the user.
-            if (isOpen) {
+            if (lifecycle.isOpen()) {
                 return;
             }
             didLoadColour(colour, hex, alpha);
@@ -762,19 +565,19 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         },
         setPresets(next: readonly PresetSwatch[]): void {
             view.presets = next;
-            if (isOpen) {
+            if (lifecycle.isOpen()) {
                 presetRow.render(next);
             }
         },
         setFills(next: ColorPickerFills | undefined): void {
             view.fills = next;
-            if (isOpen) {
+            if (lifecycle.isOpen()) {
                 fillPanel.render();
             }
         },
-        close,
+        close: lifecycle.close,
         destroy(): void {
-            close({ restoreFocus: false });
+            lifecycle.close({ restoreFocus: false });
             trigger.remove();
         },
     };

@@ -7,24 +7,25 @@ not restated.
 
 - The app boots from a share link or the default model and renders the sheet as SVG.
 
-### REQ-app-__APP_NAME__-02 — Inline text editing
+### REQ-app-__APP_NAME__-02 — URL round-trip
 
-- Every editable text on the canvas opens an editor in place on a single click (the editor itself is
-  `REQ-pkg-ui-09`), and a commit goes through history and updates the URL.
+- The whole model travels in `#p=`; encode/decode is lossless and rejects junk (`REQ-05`).
 
 ### REQ-app-__APP_NAME__-03 — Model validation
 
 - The model validates its own shape and never hands a half-parsed payload to the renderer.
 
-### REQ-app-__APP_NAME__-04 — URL round-trip
-
-- The whole model travels in `#p=`; encode/decode is lossless and rejects junk (`REQ-05`).
-
-### REQ-app-__APP_NAME__-05 — Export
+### REQ-app-__APP_NAME__-04 — Export
 
 - SVG and PNG exports download the same sheet that is on screen (`REQ-06`).
 
-## Style ids are public API
+## No editing surface yet
 
-A style `id` travels in share links and stored preferences. Never rename a shipped id; add a new
-one instead. The unit suite asserts the id list literally so a rename cannot slip through.
+The scaffold paints only. When you add direct manipulation, write its requirement here **before**
+the test that proves it — the shell already gives you history, the keyboard and the inline editor
+(`REQ-pkg-ui-09`).
+
+### REQ-app-__APP_NAME__-05 — Style ids are public API
+
+- A style `id` travels in share links and stored preferences: never rename a shipped id, add a new
+  one instead. The unit suite asserts the id list literally so a rename cannot slip through.

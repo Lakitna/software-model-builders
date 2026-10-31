@@ -216,4 +216,4 @@ export {
     capturedDownloadCount,
     downloadTriggered,
     type CapturedDownload,
-} from './downloads';
+} from '@repo/e2e-support';

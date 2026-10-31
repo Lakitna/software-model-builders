@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { compareEngines } from '@repo/e2e-support';
+import { expectEnginesAgree } from '@repo/e2e-support';
 
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
@@ -29,7 +29,6 @@ const CANVAS = '#graph-container';
 
 const PRESETS = ['Schematic', 'Detailed', 'Empty'] as const;
 const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
-const PIXEL_CHANNEL_THRESHOLD = 24;
 
 /**
 Menu label paired with the public style id — the id is what travels in URLs and localStorage.
@@ -94,21 +93,11 @@ test.describe('REQ-app-slr-08 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual com
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');
 
-        const results = await compareEngines(page, {
+        await expectEnginesAgree(page, {
             baselineDirectory: new URL('__screenshots__/', import.meta.url),
             testFile: 'visual.spec.ts',
             names: SCREENSHOT_NAMES,
-            channelThreshold: PIXEL_CHANNEL_THRESHOLD,
+            maxDiffRatio: MAX_CROSS_BROWSER_DIFF_RATIO,
         });
-
-        for (const result of results) {
-            expect.soft(result.dimensionsMatch, `${result.name}: dimensions must match`).toBe(true);
-            expect
-                .soft(
-                    result.ratio,
-                    `${result.name}: ${(result.ratio * 100).toFixed(2)}% of pixels differ by more than ${String(PIXEL_CHANNEL_THRESHOLD)} per channel`
-                )
-                .toBeLessThanOrEqual(MAX_CROSS_BROWSER_DIFF_RATIO);
-        }
     });
 });

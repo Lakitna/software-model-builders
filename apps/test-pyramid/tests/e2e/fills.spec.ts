@@ -7,34 +7,15 @@
  * gradient's stops are chosen and edited in there too, so the toolbar keeps one swatch.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { pickColor, settledHash } from '@repo/e2e-support';
+// The picker contract lives once in `@repo/e2e-support`; this file keeps the short local names.
+import {
+    choosePickerFill as chooseFill,
+    openSelectedColorPicker as openPicker,
+    pickColor,
+    settledHash,
+} from '@repo/e2e-support';
 
 import { chooseStyle, gotoApp, layerFills, selectLayer, toolbar } from './helpers';
-
-/**
-Open the selected layer's picker. Its accessible name changes with the fill (colour vs pattern), so
-this takes the visible trigger rather than a name.
-*/
-async function openPicker(page: Page) {
-    await toolbar(page).locator('.color-trigger:visible').first().click();
-    const popover = page.locator('.color-popover');
-    await expect(popover).toBeVisible();
-    return popover;
-}
-
-async function chooseFill(
-    page: Page,
-    tab: 'Colour' | 'Pattern' | 'Gradient',
-    chip: string
-): Promise<void> {
-    const popover = await openPicker(page);
-    await popover.getByRole('tab', { name: tab }).click();
-    await popover.locator(`.color-fill-chip[aria-label="${chip}"]`).click();
-    // The popover stays open — a hatch is the start of dressing it — so commit with Escape.
-    await expect(popover).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.color-popover')).toHaveCount(0);
-}
 
 function colorTriggers(page: Page) {
     return toolbar(page).locator('.color-trigger');

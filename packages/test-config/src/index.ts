@@ -194,3 +194,62 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
         },
     };
 }
+
+// ---------------------------------------------------------------- package (component) GUI tier
+
+export interface ComponentTestConfigOptions {
+    /**
+    Port the shared static server listens on. Each package gets its own so suites can run side by
+    side.
+    */
+    readonly port: number;
+}
+
+/**
+The *component* GUI tier — the colour picker, the inline editor, the SVG primitives — which is a
+different shape from an app suite and must not be expressed by loosening `defineBrowserTestConfig`:
+
+- **one engine.** The contract asserted here (structure, ARIA, computed geometry, commit/dismiss
+  rules) is engine-agnostic; cross-engine pixel agreement stays in each app's visual suite.
+- **no baselines.** There is nothing to screenshot — no snapshot template, no `maxDiffPixels`.
+- **`build:e2e` → `dist/e2e`.** A package's harness page plus one bundle entry, served the way an
+  app's `dist/web` is.
+- **no clipboard permissions and no context reuse.** There is one browser and no Firefox teardown to
+  dodge, so Playwright's default per-test context is right.
+*/
+export function defineComponentTestConfig(
+    options: ComponentTestConfigOptions
+): PlaywrightTestConfig {
+    const portText = String(options.port);
+    const baseUrl = `http://localhost:${portText}`;
+
+    return {
+        testDir: './tests/e2e',
+        fullyParallel: false,
+        retries: 0,
+        forbidOnly: process.env.CI !== undefined,
+        reporter: [['list']],
+        use: {
+            baseURL: baseUrl,
+            trace: 'retain-on-failure',
+            screenshot: 'only-on-failure',
+        },
+        projects: [
+            {
+                name: 'chromium',
+                use: {
+                    ...devices['Desktop Chrome'],
+                    headless: true,
+                },
+            },
+        ],
+        webServer: {
+            command: `npm run build:e2e && node ../../scripts/serve.mjs dist/e2e ${portText}`,
+            url: baseUrl,
+            reuseExistingServer: process.env.CI === undefined,
+            timeout: 120_000,
+            stdout: 'ignore',
+            stderr: 'pipe',
+        },
+    };
+}

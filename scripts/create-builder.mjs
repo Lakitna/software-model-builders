@@ -10,20 +10,33 @@
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import * as prettier from 'prettier';
+
 const TEMPLATE_DIR = path.join(import.meta.dirname, 'template-builder');
 const APPS_DIR = 'apps';
 const SITE_INDEX = path.join('site', 'index.html');
 const CARD_MARKER = '<!-- builders:end -->';
 
-const name = process.argv.slice(2).find((argument) => argument !== 'builder');
+/**
+Placeholders the scaffolder substitutes. Anything left of this shape after substitution is a typo
+in a template or a missing entry in `substitutions`.
+*/
+const PLACEHOLDER = /__[A-Z][A-Z\d_]*__/gu;
+
+const name = process.argv
+    .slice(2)
+    .find((argument) => argument !== 'builder' && !argument.startsWith('--'));
+
 if (name === undefined || !/^[a-z][a-z\d-]*$/u.test(name)) {
-    console.error('Usage: pnpm create builder <name>   (lowercase letters, digits and dashes)');
+    console.error(
+        'Usage: pnpm create builder <name> [--dry-run]   (lowercase letters, digits and dashes)'
+    );
     process.exitCode = 1;
 } else {
-    await scaffold(name);
+    await scaffold(name, process.argv.includes('--dry-run'));
 }
 
-async function scaffold(appName) {
+async function scaffold(appName, isDryRun) {
     const appDirectory = path.join(APPS_DIR, appName);
     if (await pathExists(appDirectory)) {
         console.error(`${appDirectory} already exists — pick another name.`);
@@ -42,6 +55,10 @@ async function scaffold(appName) {
         __PORT__: String(port),
     };
 
+    // Render every template into memory first: a template that does not render cleanly must fail
+    // before anything is written, so a broken scaffold can never land in `apps/`.
+    const rendered = [];
+    const problems = [];
     const templateFiles = await listTemplateFiles(TEMPLATE_DIR);
     for (const relativePath of templateFiles) {
         const source = path.join(TEMPLATE_DIR, relativePath);
@@ -49,14 +66,56 @@ async function scaffold(appName) {
             .replace(/\.tmpl$/u, '')
             .split('__APP_NAME__')
             .join(appName);
-        const target = path.join(appDirectory, targetRelative);
         let content = await readFile(source, 'utf8');
+        const tokens = new Set(content.match(PLACEHOLDER));
+        for (const token of tokens) {
+            if (!Object.hasOwn(substitutions, token)) {
+                problems.push(`${targetRelative}: unknown placeholder ${token}`);
+            }
+        }
         for (const [placeholder, value] of Object.entries(substitutions)) {
             content = content.split(placeholder).join(value);
         }
-        await mkdir(path.dirname(target), { recursive: true });
-        await writeFile(target, content);
-        console.log(`  + ${path.relative(process.cwd(), target)}`);
+        // Format with the same Prettier the repo's gate uses: a scaffold must be born
+        // `format:check` clean, and the parser follows from the target file name. `format()` does
+        // not resolve config on its own, so the file's own options are resolved first.
+        const absoluteTarget = path.join(appDirectory, targetRelative);
+        try {
+            const prettierOptions = (await prettier.resolveConfig(absoluteTarget)) ?? {};
+            content = await prettier.format(content, {
+                ...prettierOptions,
+                filepath: absoluteTarget,
+            });
+        } catch (error) {
+            problems.push(`${targetRelative}: ${error.message}`);
+        }
+        collectProblems(targetRelative, content, problems);
+        rendered.push({ content, target: absoluteTarget });
+    }
+
+    if (problems.length > 0) {
+        console.error('The template does not render cleanly:');
+        for (const problem of problems) {
+            console.error(`  ! ${problem}`);
+        }
+        process.exitCode = 1;
+        return;
+    }
+
+    if (isDryRun) {
+        console.log(`Dry run: would scaffold apps/${appName} (e2e port ${port})`);
+        for (const file of rendered) {
+            console.log(`  = ${path.relative(process.cwd(), file.target)}`);
+        }
+        console.log(`  = ${SITE_INDEX}: landing card for ./${appName}/`);
+        console.log(`  = agent_memory/${appName}.md`);
+        return;
+    }
+
+    for (const file of rendered) {
+        await mkdir(path.dirname(file.target), { recursive: true });
+        await writeFile(file.target, file.content);
+        console.log(`  + ${path.relative(process.cwd(), file.target)}`);
     }
 
     await addLandingCard(appName, title);
@@ -105,11 +164,34 @@ async function nextFreePort() {
         if (config === undefined) {
             continue;
         }
-        for (const match of config.matchAll(/const PORT = (?<port>\d+);/gu)) {
-            highest = Math.max(highest, Number(match[1]));
+        // Each app declares its port exactly once, inside `defineBrowserTestConfig({ port })`.
+        // (Parsing instead for `const PORT = …` silently found nothing once the apps adopted the
+        // shared factory — every scaffold then got the same port.)
+        for (const match of config.matchAll(/\bport:\s*(?<port>\d{2,5})/gu)) {
+            highest = Math.max(highest, Number(match.groups.port));
         }
     }
     return highest + 1;
+}
+
+/**
+Reject a rendered template before it can be written: an unresolved placeholder or a JSON file that
+no longer parses is a broken app, and both are invisible until `pnpm install` much later.
+*/
+function collectProblems(relativePath, content, problems) {
+    const leftover = content.match(PLACEHOLDER);
+    if (leftover !== null) {
+        problems.push(`${relativePath}: unresolved ${[...new Set(leftover)].join(', ')}`);
+    }
+    if (relativePath === 'package.json') {
+        // Only this one is strict JSON; the tsconfigs are JSONC (they carry comments), and a broken
+        // one is caught by the typecheck that follows a scaffold.
+        try {
+            JSON.parse(content);
+        } catch (error) {
+            problems.push(`${relativePath}: ${error.message}`);
+        }
+    }
 }
 
 async function readIfExists(filePath) {
@@ -132,18 +214,26 @@ async function addLandingCard(appName, title) {
     if (html.includes(`./${appName}/`)) {
         return;
     }
-    if (!html.includes(CARD_MARKER)) {
+    // Replace the marker *line*, indentation included, so the card lands at the markup's own
+    // nesting instead of drifting one level right on every scaffold.
+    const lines = html.split('\n');
+    const markerIndex = lines.findIndex((line) => line.includes(CARD_MARKER));
+    if (markerIndex === -1) {
         throw new Error(`${SITE_INDEX} is missing the ${CARD_MARKER} insertion marker`);
     }
-    const card = [
-        `                <a class="card" href="./${appName}/">`,
-        `                    <h2>${title}</h2>`,
-        '                    <p>Scaffolded builder — describe it here.</p>',
-        '                    <span class="go">Open the builder</span>',
-        '                </a>',
-        CARD_MARKER,
-    ].join('\n');
-    await writeFile(SITE_INDEX, html.split(CARD_MARKER).join(card));
+    const markerLine = lines[markerIndex];
+    const indent = markerLine.slice(0, markerLine.indexOf(CARD_MARKER));
+    lines.splice(
+        markerIndex,
+        1,
+        `${indent}<a class="card" href="./${appName}/">`,
+        `${indent}    <h2>${title}</h2>`,
+        `${indent}    <p>Scaffolded builder — describe it here.</p>`,
+        `${indent}    <span class="go">Open the builder</span>`,
+        `${indent}</a>`,
+        `${indent}${CARD_MARKER}`
+    );
+    await writeFile(SITE_INDEX, lines.join('\n'));
     console.log(`  + ${SITE_INDEX}: landing card for ./${appName}/`);
 }
 

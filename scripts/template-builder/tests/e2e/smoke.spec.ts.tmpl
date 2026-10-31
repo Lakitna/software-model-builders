@@ -1,48 +1,65 @@
 /**
-REQ-app-__APP_NAME__-01 / -04 / -05 — the app boots and renders, the share link round-trips and
-both exports download. The theme control itself is REQ-01. Deliberately small: it guards the seams,
-the unit tier guards the modules.
+REQ-app-__APP_NAME__-01 / -02 / -04 — the app boots and renders, the share link round-trips, and both
+exports download the sheet. Deliberately small: it guards the seams; the unit tier guards the
+modules.
 */
 import { expect, test } from '@playwright/test';
+import {
+    captureDownloads,
+    downloadTriggered,
+    RENDER_TIMEOUT_MS,
+    settledHash,
+    spyOnClipboardWrites,
+} from '@repo/e2e-support';
 
-const SHEET = '#canvas-host svg';
+import { gotoApp, sheet } from './helpers';
 
-test('boot renders the sheet', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator(SHEET)).toBeVisible();
-    await expect(page.locator(`${SHEET} text`).first()).toHaveText('New builder');
+test('REQ-app-__APP_NAME__-01 boots and renders the sheet', async ({ page }) => {
+    await gotoApp(page);
+    await expect(sheet(page).locator('text').first()).toHaveText('New builder');
 });
 
-test('the theme choice persists across reloads', async ({ page }) => {
-    await page.goto('/');
-    const before = await page.locator('html').getAttribute('data-theme');
-    await page.locator('#btn-theme').click();
-    const toggled = before === 'dark' ? 'light' : 'dark';
-    await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
-});
+test('REQ-app-__APP_NAME__-02 the share link round-trips the model', async ({ page }) => {
+    // Firefox cannot grant `clipboard-read`; spying the write is the portable way to see the link.
+    const readClipboard = await spyOnClipboardWrites(page);
+    await gotoApp(page);
 
-test('the share link round-trips the model', async ({ page }) => {
-    await page.goto('/');
     await page.locator('#btn-share').click();
     await page.locator('#btn-copy-link').click();
     await expect(page.locator('#btn-copy-link')).toHaveText('Copied!');
-    await expect(page).toHaveURL(/#p=/);
+
+    const [link] = await readClipboard();
+    expect(link).toContain('#p=');
+
+    // The URL is written by a debounced, async encode, so read it once it has settled rather than
+    // polling `location.hash` on a timeout.
+    expect(await settledHash(page)).toContain('#p=');
+
     await page.reload();
-    await expect(page.locator(`${SHEET} text`).first()).toHaveText('New builder');
+    await expect(sheet(page).locator('text').first()).toHaveText('New builder');
 });
 
-// `fixme`: the scaffold's export stub runs without throwing but hands the browser nothing — the
-// click lands, no `download` event arrives, and no page error is reported (both engines). Keep this
-// as the acceptance test for `exportAs()` when you wire the real export; do not delete it.
-test.fixme('SVG and PNG exports download', async ({ page }) => {
-    await page.goto('/');
-    for (const kind of ['svg', 'png'] as const) {
+test('REQ-app-__APP_NAME__-04 both exports download the sheet', async ({ page }) => {
+    // Read back what the app hands the browser instead of waiting for Playwright's `download` event:
+    // Firefox drops that event while the app is correct (see `agent_memory/tests.md`).
+    await captureDownloads(page);
+    await gotoApp(page);
+
+    for (const kind of ['png', 'svg'] as const) {
+        // The export buttons live in the share menu, which the shell closes once one is clicked.
         await page.locator('#btn-share').click();
-        const downloadEvent = page.waitForEvent('download');
         await page.locator(`#btn-export-${kind}`).click();
-        const download = await downloadEvent;
-        expect(download.suggestedFilename()).toMatch(new RegExp(String.raw`\.${kind}$`));
+        await expect(page.locator(`#${kind}-dialog`)).toBeVisible();
+        // The preview is rendered from a real sheet, so a broken exporter shows up here.
+        await expect(page.locator(`#${kind}-preview-img`)).toBeVisible({
+            timeout: RENDER_TIMEOUT_MS,
+        });
+
+        const download = await downloadTriggered(page, async () => {
+            await page.locator(`#${kind}-download`).click();
+        });
+        expect(download.name).toMatch(new RegExp(String.raw`\.${kind}$`, 'u'));
+        // A real sheet, not an empty file.
+        expect(download.bytes.length).toBeGreaterThan(0);
     }
 });

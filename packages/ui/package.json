@@ -25,6 +25,7 @@
     "@repo/fonts": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/svg": "workspace:*",
+    "@repo/test-config": "workspace:*",
     "@repo/theme": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",

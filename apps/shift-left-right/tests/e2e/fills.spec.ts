@@ -6,33 +6,17 @@
  * the fill menu itself now lives in the colour picker's `Colour` / `Pattern` / `Gradient` tabs.
  */
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { pickColor } from '@repo/e2e-support';
+// The picker contract lives once in `@repo/e2e-support`; this file keeps the short local names.
+import {
+    choosePickerFill as chooseFill,
+    openSelectedColorPicker as openPicker,
+    pickColor,
+} from '@repo/e2e-support';
 
 import { gotoApp, selectCurve, settledHash } from './helpers';
 
 function curveFills(page: Page): Locator {
     return page.locator('#graph-container .curve-fill');
-}
-
-async function openPicker(page: Page) {
-    await page.locator('#editor-toolbar .color-trigger:visible').first().click();
-    const popover = page.locator('.color-popover');
-    await expect(popover).toBeVisible();
-    return popover;
-}
-
-async function chooseFill(
-    page: Page,
-    tab: 'Colour' | 'Pattern' | 'Gradient',
-    chip: string
-): Promise<void> {
-    const popover = await openPicker(page);
-    await popover.getByRole('tab', { name: tab }).click();
-    await popover.locator(`.color-fill-chip[aria-label="${chip}"]`).click();
-    // The popover stays open — a hatch is the start of dressing it — so commit with Escape.
-    await expect(popover).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.color-popover')).toHaveCount(0);
 }
 
 test.describe('REQ-app-slr-03 curve fills', () => {

@@ -21,7 +21,9 @@ Validate a decoded payload; `undefined` when it is not this builder's model (ver
 different app's share link, tampered data).
 */
 export function parseModel(raw: unknown): BuilderModel | undefined {
-    if (typeof raw !== 'object' || raw === null) return undefined;
+    if (typeof raw !== 'object' || raw === null) {
+        return undefined;
+    }
     const { title, items, version } = raw as Partial<BuilderModel>;
     // A `const` boolean narrows the destructured values below (aliased-condition analysis).
     const isValid =
