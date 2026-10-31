@@ -5,7 +5,6 @@ packages:
 # One toolchain version per package across the whole workspace. `typescript: ^6.0.3` is the
 # version VS Code bundles; typescript-eslint caps at <6.1.0, so TS 7 is not an option.
 catalog:
-    '@changesets/cli': ^3.0.3
     '@eslint/js': ^10.0.1
     '@playwright/test': ^1.64.1
     '@types/clean-css': ^4.2.11

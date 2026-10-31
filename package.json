@@ -25,12 +25,9 @@
     "format:check": "prettier --check .",
     "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm deadcss && pnpm verify:requirements && pnpm boundaries && pnpm build && pnpm verify:dist",
     "verify:dist": "node scripts/verify-build.mjs",
-    "create": "node scripts/create-builder.mjs",
-    "changeset": "changeset",
-    "version-packages": "changeset version"
+    "create": "node scripts/create-builder.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
