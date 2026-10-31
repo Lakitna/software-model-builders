@@ -14,12 +14,9 @@
  * - Dyslexia-friendly: generous line height, avoid wide letter-spacing and justified text.
  *
  * The domain-agnostic primitives (typography roles, fills, jitter, label treatment, frame,
- * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
- * re-exported so `./types` remains the one import site for style data.
+ * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here.
  */
 import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
-
-export type { PatternName } from '@repo/styles';
 
 export type StyleRole = 'title' | 'label' | 'notes' | 'descriptor' | 'attribution';
 

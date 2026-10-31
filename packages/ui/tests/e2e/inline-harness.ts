@@ -15,6 +15,7 @@
 import { type InlineTextField, createInlineTextEditor } from '../../src/index';
 
 import { applyChromeVariables } from './chrome';
+import { required } from './dom';
 
 applyChromeVariables();
 
@@ -35,21 +36,6 @@ const BOOT_FIELDS: readonly (readonly [string, Field])[] = [
 const fields = new Map<string, Field>(BOOT_FIELDS);
 
 const counters = { commit: 0, render: 0, keys: 0 };
-
-/**
-One element the page must provide, narrowed once here so the helpers below need no guards of their
-own — a narrowing done at the top level is not visible inside a callback.
-*/
-function required<T extends Element>(
-    selector: string,
-    isExpected: (element: Element) => element is T
-): T {
-    const element = document.querySelector(selector);
-    if (element === null || !isExpected(element)) {
-        throw new TypeError(`the harness page has no ${selector}`);
-    }
-    return element;
-}
 
 const canvas = required(
     '#canvas',

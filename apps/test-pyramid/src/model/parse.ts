@@ -7,29 +7,17 @@ snapshots.
 */
 
 import {
+    type ShapeFillFields,
     isFiniteNumber,
     isHexColor,
-    isHexColorList,
     isOptionalString,
     isRecord,
+    readShapeFillFields,
+    shapeFillOverrides,
 } from '@repo/builder';
-import {
-    DEFAULT_GRADIENT_ANGLE,
-    GRADIENT_STOP_BOUNDS,
-    clampPatternScale,
-    normalizeGradientAngle,
-} from '@repo/styles';
 
-import type { PatternName } from '../styles/types';
 import type { GeneratorLayer, PyramidModel } from './types';
-import {
-    MAX_LAYERS,
-    MIN_LAYERS,
-    MODEL_VERSION,
-    clampOpacity,
-    clampWidth,
-    isPatternName,
-} from './types';
+import { MAX_LAYERS, MIN_LAYERS, MODEL_VERSION, clampOpacity, clampWidth } from './types';
 
 /**
  * Validate and sanitize unknown data (e.g. JSON decoded from the URL) into a PyramidModel.
@@ -93,18 +81,13 @@ function parseLayers(rawLayers: readonly unknown[]): GeneratorLayer[] | undefine
 }
 
 /**
-The validated fields of one layer, as `parseLayer` hands them to the builder.
+The validated fields of one layer that are this builder's own. The fill overrides come from
+`readShapeFillFields`, which both models share.
 */
 interface LayerFields {
     readonly label: string;
     readonly notes: string;
     readonly color: string;
-    readonly colorCustom?: boolean;
-    readonly fillPattern?: PatternName;
-    readonly patternColor?: string;
-    readonly patternScale?: number;
-    readonly gradientColors?: string[];
-    readonly gradientAngle?: number;
     readonly opacity?: number;
 }
 
@@ -118,50 +101,24 @@ function isWellFormedLayer(
         typeof layer.label === 'string' &&
         typeof layer.notes === 'string' &&
         isHexColor(layer.color) &&
-        (layer.colorCustom === undefined || typeof layer.colorCustom === 'boolean') &&
-        (layer.fillPattern === undefined || isPatternName(layer.fillPattern)) &&
-        (layer.patternColor === undefined || isHexColor(layer.patternColor)) &&
-        (layer.patternScale === undefined ||
-            (typeof layer.patternScale === 'number' && Number.isFinite(layer.patternScale))) &&
-        (layer.gradientColors === undefined ||
-            isHexColorList(layer.gradientColors, GRADIENT_STOP_BOUNDS)) &&
-        (layer.gradientAngle === undefined || isFiniteNumber(layer.gradientAngle)) &&
-        (layer.opacity === undefined ||
-            (typeof layer.opacity === 'number' && Number.isFinite(layer.opacity)))
+        (layer.opacity === undefined || isFiniteNumber(layer.opacity))
     );
 }
 
 function parseLayer(rawLayer: unknown): GeneratorLayer | undefined {
-    return isRecord(rawLayer) && isWellFormedLayer(rawLayer) ? buildLayer(rawLayer) : undefined;
+    if (!isRecord(rawLayer) || !isWellFormedLayer(rawLayer)) {
+        return undefined;
+    }
+    const fills = readShapeFillFields(rawLayer);
+    return fills === undefined ? undefined : buildLayer(rawLayer, fills);
 }
 
-function buildLayer(layer: LayerFields): GeneratorLayer {
-    const patternScale =
-        layer.patternScale === undefined ? undefined : clampPatternScale(layer.patternScale);
-    const gradientColors =
-        layer.gradientColors === undefined
-            ? undefined
-            : layer.gradientColors.map((colour) => colour.toLowerCase());
-    // The direction only means anything with stops, and the default diagonal is never stored.
-    const gradientAngle =
-        gradientColors === undefined || layer.gradientAngle === undefined
-            ? undefined
-            : normalizeGradientAngle(layer.gradientAngle);
+function buildLayer(layer: LayerFields, fills: ShapeFillFields): GeneratorLayer {
     return {
         label: layer.label,
         notes: layer.notes,
         color: layer.color.toLowerCase(),
-        // Only serialize the flag when set, to keep URL payloads small.
-        ...(layer.colorCustom === true && { colorCustom: true }),
-        ...(layer.fillPattern !== undefined && { fillPattern: layer.fillPattern }),
-        ...(layer.patternColor !== undefined && {
-            patternColor: layer.patternColor.toLowerCase(),
-        }),
-        // One is the style's own density, so it is never stored.
-        ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
-        ...(gradientColors !== undefined && { gradientColors }),
-        ...(gradientAngle !== undefined &&
-            gradientAngle !== DEFAULT_GRADIENT_ANGLE && { gradientAngle }),
+        ...shapeFillOverrides(fills),
         ...(layer.opacity !== undefined && { opacity: clampOpacity(layer.opacity) }),
     };
 }

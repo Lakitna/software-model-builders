@@ -18,6 +18,13 @@ colour picker.
   browser via `?validate-styles`.
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`.
+- **The picker is seven modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
+  lifecycle, `paint()`), `dom.ts` is every element and no state, then `model.ts`, `channels.ts`,
+  `placement.ts`, `presets.ts`, `fills-panel.ts`. `dom.ts` reports _which_ channel moved and
+  `index.ts` decides what that writes — behaviour must not migrate back into the DOM module.
+- **Preset pickers are `@repo/ui`'s `createPresetPicker`:** it owns the `Use preset` accessible name
+  (the suites' locator — never find this control by tag) and the reset-to-placeholder after a pick;
+  each app passes only `onPick` and its own title/placeholder text.
 - **Inline text editor** (ONE implementation, `@repo/ui`'s `createInlineTextEditor`): each app
   supplies only a `data-edit-field` → `{ value, multiline, write }` resolver; placement, focus
   timing, the one-open-at-a-time rule and the keyboard contract are shared. `Enter` commits a

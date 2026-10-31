@@ -69,6 +69,8 @@ export { createShapeFillControls } from './fill-controls';
 export type { ShapeFillControls, ShapeFillHost } from './fill-controls';
 export { createInlineTextEditor } from './inline-text';
 export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from './inline-text';
+export { createPresetPicker } from './preset-picker';
+export type { PresetPickerEntry, PresetPickerOptions } from './preset-picker';
 export {
     clampPngWidth,
     createExportSettingsStore,

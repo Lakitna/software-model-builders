@@ -16,6 +16,11 @@ Index and rules: `model-builders.md`.
 - **The `#p=` codec is shared by both builders:** URL-safe base64 of DEFLATE'd JSON
   (`encodeHashPayload` / `decodeHashPayload` in `@repo/builder`). Compression is a stream, so both
   are async — always `await`.
+- **The shape fill wire vocabulary is one codec too** (`@repo/builder`'s `readShapeFillFields` /
+  `shapeFillOverrides`, unit-tested): an absent field stays absent, one malformed field rejects the
+  shape, and the encoder lower-cases colours, clamps a density and elides 1, and writes a gradient
+  direction only when stops exist and it is not the default. Opacity stays app-side — the pyramid
+  elides its default, the graph always writes one.
 - **Old links must keep opening.** The pyramid encoded base64url JSON without DEFLATE; the graph's
   pre-release format was the _explicit model shape_. `decodeHashPayload` owns that fallback once,
   and the graph tells the two shapes apart by `phases` (strings on the wire, `{label}` objects in

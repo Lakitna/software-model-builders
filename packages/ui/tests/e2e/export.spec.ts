@@ -9,55 +9,25 @@
  * The sheet, the exporter and the preview build are absent on purpose — this page is only the
  * dialog.
  */
-import { type Page, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { harness, logLines, useHarnessPage } from './harness-kit';
 
 const PAGE = '/export.html';
 const DIALOG = '#png-dialog';
 const FILENAME = '#png-filename';
 
-/**
-The one page this file drives, behind a holder and an accessor rather than a module-level `let`:
-assigning a top-level variable from inside a function trips
-`unicorn/no-top-level-assignment-in-function`.
-*/
-const shared: { page?: Page } = {};
-
-function harness(): Page {
-    if (shared.page === undefined) {
-        throw new TypeError('the harness page is not open yet');
-    }
-    return shared.page;
-}
-
-test.beforeAll(async ({ browser, baseURL }) => {
-    shared.page = await browser.newPage({ baseURL });
-    await shared.page.goto(PAGE);
-});
-
-test.afterAll(async () => {
-    await shared.page?.close();
-});
-
-test.beforeEach(async () => {
-    const page = harness();
-    // Escape first: a modal left open by the previous test would swallow the reset click.
-    await page.keyboard.press('Escape');
-    await page.locator('#reset').click();
-    await expect(page.locator('#events')).toHaveText('');
+useHarnessPage(PAGE, {
+    // A modal left open by the previous test would swallow the reset click.
+    beforeReset: async (page) => {
+        await page.keyboard.press('Escape');
+    },
 });
 
 async function openDialog(): Promise<void> {
     const page = harness();
     await page.locator('#open').click();
     await expect(page.locator(DIALOG)).toBeVisible();
-}
-
-async function logLines(): Promise<string[]> {
-    const text = await harness().locator('#events').textContent();
-    return (text ?? '')
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
 }
 
 test.describe('REQ-pkg-ui-13 export dialog', () => {

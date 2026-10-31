@@ -1,7 +1,7 @@
 /**
  * DOM helpers for the renderer and the editor. The generic element builders are shared
- * (`@repo/svg`) and re-exported here so `./dom` stays the renderer's one import site; the
- * site; the badge builders below are graph-specific (their palette shape is app domain).
+ * (`@repo/svg`) and re-exported here so `./dom` stays the renderer's one import site; the badge
+ * builders below are graph-specific (their palette shape is app domain).
  */
 import { svgElement, textElement } from '@repo/svg';
 

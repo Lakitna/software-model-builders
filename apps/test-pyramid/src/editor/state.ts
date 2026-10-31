@@ -1,9 +1,9 @@
 /**
  * The pyramid editor's mutable state, as one object.
  *
- * `createEditor` keeps its state in `let` bindings; the extracted modules need to read AND write the
- * same state, so the editor hands them these accessors. One object, no copies — a write through
- * `context` is a write to the editor's own binding.
+ * `createEditor` owns this object and every extracted module shares it, so a write through `context`
+ * is a write the editor sees — there is no second binding to keep in step. Nothing here is derived:
+ * it is only what the next pointer event needs to know.
  */
 
 export interface EditorContext {

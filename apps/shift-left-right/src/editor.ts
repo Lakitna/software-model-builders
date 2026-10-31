@@ -23,8 +23,8 @@ import {
     type ColorPicker,
     type ColorPickerAnchor,
     createColorPicker,
+    createPresetPicker,
     createShapeFillControls,
-    makeElement,
 } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';
@@ -39,7 +39,6 @@ import {
     canRemovePoint,
     cloneModel,
     type Curve,
-    type CurvePoint,
     DEFAULT_OPACITY,
     didMoveCurve,
     didRemoveCurve,
@@ -50,7 +49,6 @@ import {
     MIN_OPACITY,
 } from './model';
 import { PRESETS } from './presets';
-import type { GraphGeom } from './render';
 import { getActiveStyle } from './style-state';
 
 /**
@@ -123,12 +121,18 @@ export function createEditor(
     canvasElement: HTMLElement,
     host: EditorHost
 ): GraphEditor {
-    let selectedCurve: number | undefined;
-    let selectedPoint: CurvePoint | undefined;
-    let isSnapEnabled = false;
-    let geom: GraphGeom | undefined;
-    let svg: SVGSVGElement | undefined;
-    let handlePoints: CurvePoint[] = [];
+    /**
+    The editor's mutable state, in one object. The extracted modules receive this same object, so a
+    write through `context` is a write the editor sees — there is no second binding to keep in step.
+    */
+    const context: EditorContext = {
+        selectedCurve: undefined,
+        selectedPoint: undefined,
+        isSnapEnabled: false,
+        geom: undefined,
+        svg: undefined,
+        handlePoints: [],
+    };
 
     /**
      * The toolbar is data-driven. Each segment declares when it is visible; each control registers
@@ -183,53 +187,12 @@ export function createEditor(
     });
 
     /**
-    The editor's mutable state, shared with the extracted modules. A write through `context` is a write
-    to this closure's own binding — there is no copy to keep in step.
-    */
-    const context: EditorContext = {
-        get selectedCurve() {
-            return selectedCurve;
-        },
-        set selectedCurve(value) {
-            selectedCurve = value;
-        },
-        get selectedPoint() {
-            return selectedPoint;
-        },
-        set selectedPoint(value) {
-            selectedPoint = value;
-        },
-        get isSnapEnabled() {
-            return isSnapEnabled;
-        },
-        set isSnapEnabled(value) {
-            isSnapEnabled = value;
-        },
-        get geom() {
-            return geom;
-        },
-        set geom(value) {
-            geom = value;
-        },
-        get svg() {
-            return svg;
-        },
-        set svg(value) {
-            svg = value;
-        },
-        get handlePoints() {
-            return handlePoints;
-        },
-        set handlePoints(value) {
-            handlePoints = value;
-        },
-    };
-
-    /**
     The selected curve, or undefined when nothing (or something stale) is picked.
     */
-    const selected = (): Curve | undefined =>
-        selectedCurve === undefined ? undefined : model().curves[selectedCurve];
+    const selected = (): Curve | undefined => {
+        const { selectedCurve } = context;
+        return selectedCurve === undefined ? undefined : model().curves[selectedCurve];
+    };
 
     /**
     The fill half of the picker, shared with the pyramid: the menu, the chips, the hatch density, the
@@ -239,7 +202,7 @@ export function createEditor(
     const shapeFill = createShapeFillControls<Curve>({
         shape: () => selected(),
         fills: () => getActiveStyle().fills,
-        index: () => selectedCurve ?? 0,
+        index: () => context.selectedCurve ?? 0,
         ink: () => patternInk(getActiveStyle()),
         repaint: () => {
             // `render()` only re-syncs this toolbar, so the picker (created once) stays open.
@@ -253,26 +216,26 @@ export function createEditor(
         solidLabel: 'Curve colour',
         patch: {
             opacity() {
-                if (selectedCurve !== undefined) {
-                    liveUpdates.updateCurveOpacity(selectedCurve);
+                if (context.selectedCurve !== undefined) {
+                    liveUpdates.updateCurveOpacity(context.selectedCurve);
                 }
             },
             stop(_curve, stopIndex, hex) {
                 // Surgical stop update: the def is a live node, and a full re-render would close the
                 // popover the stop is being edited in.
-                const stopElement = svg?.querySelectorAll(
-                    `#graph-grad-${String(selectedCurve ?? 0)} stop`
+                const stopElement = context.svg?.querySelectorAll(
+                    `#graph-grad-${String(context.selectedCurve ?? 0)} stop`
                 )[stopIndex];
                 stopElement?.setAttribute('stop-color', hex);
             },
             hatch(_curve, hex) {
-                if (selectedCurve !== undefined) {
-                    liveUpdates.updateCurvePattern(selectedCurve, hex);
+                if (context.selectedCurve !== undefined) {
+                    liveUpdates.updateCurvePattern(context.selectedCurve, hex);
                 }
             },
             solid() {
-                if (selectedCurve !== undefined) {
-                    liveUpdates.updateCurveColor(selectedCurve);
+                if (context.selectedCurve !== undefined) {
+                    liveUpdates.updateCurveColor(context.selectedCurve);
                 }
             },
         },
@@ -289,16 +252,16 @@ export function createEditor(
     on the swatch. See `editor/swatch-picker.ts`.
     */
     const swatchPicker = createSwatchPicker({
-        svg: () => svg,
+        svg: () => context.svg,
         picker: curvePicker,
         setAnchor: (anchor) => {
             swatchAnchor = anchor;
         },
         select: (index) => {
-            if (selectedCurve === index) {
+            if (context.selectedCurve === index) {
                 return;
             }
-            selectedCurve = index;
+            context.selectedCurve = index;
             context.selectedPoint = undefined;
             // Re-render first: the overlay and the toolbar's fills must describe this curve before
             // the popover reads them, and the swatch node is replaced by that render.
@@ -417,22 +380,15 @@ export function createEditor(
         // Preset picker: applying replaces the whole model. The selection is cleared BEFORE the
         // replace — replaceModel renders immediately, and stale selection state would paint
         // handles on the new model's first curve.
-        const presetSelect = document.createElement('select');
-        presetSelect.title = 'Apply a preset';
-        presetSelect.setAttribute('aria-label', 'Use preset');
-        presetSelect.append(
-            makeElement('option', '', 'Preset…'),
-            ...PRESETS.map((preset, index) => makeElement('option', String(index), preset.name))
-        );
-        presetSelect.addEventListener('change', () => {
-            const { value } = presetSelect;
-            if (value === '') {
-                return;
-            }
-            selectedCurve = undefined;
-            selectedPoint = undefined;
-            host.replaceModel(cloneModel(PRESETS[Number(value)].data));
-            presetSelect.value = '';
+        const presetSelect = createPresetPicker({
+            presets: PRESETS,
+            title: 'Apply a preset',
+            placeholder: 'Preset…',
+            onPick: (index) => {
+                context.selectedCurve = undefined;
+                context.selectedPoint = undefined;
+                host.replaceModel(cloneModel(PRESETS[index].data));
+            },
         });
         segGeneric.append(presetSelect);
 
@@ -443,12 +399,13 @@ export function createEditor(
             '🗑',
             'Delete selected curve',
             () => {
-                if (selectedCurve === undefined || !didRemoveCurve(model(), selectedCurve)) {
+                const index = context.selectedCurve;
+                if (index === undefined || !didRemoveCurve(model(), index)) {
                     return;
                 }
 
-                selectedCurve = undefined;
-                selectedPoint = undefined;
+                context.selectedCurve = undefined;
+                context.selectedPoint = undefined;
                 host.onCommit();
             },
             () => selected() !== undefined && canRemoveCurve(model())
@@ -540,29 +497,33 @@ export function createEditor(
             '⟨',
             'Send curve backward',
             () => {
-                if (selectedCurve === undefined || !didMoveCurve(model(), selectedCurve, -1)) {
+                const index = context.selectedCurve;
+                if (index === undefined || !didMoveCurve(model(), index, -1)) {
                     return;
                 }
 
                 // Follow the moved curve so the selection stays on it.
-                selectedCurve = afterMove(selectedCurve, selectedCurve, selectedCurve - 1);
+                context.selectedCurve = afterMove(index, index, index - 1);
                 host.onCommit();
             },
-            () => selectedCurve !== undefined && selectedCurve > 0
+            () => context.selectedCurve !== undefined && context.selectedCurve > 0
         );
         toolbar.button(
             gOrder,
             '⟩',
             'Bring curve forward',
             () => {
-                if (selectedCurve === undefined || !didMoveCurve(model(), selectedCurve, 1)) {
+                const index = context.selectedCurve;
+                if (index === undefined || !didMoveCurve(model(), index, 1)) {
                     return;
                 }
 
-                selectedCurve = afterMove(selectedCurve, selectedCurve, selectedCurve + 1);
+                context.selectedCurve = afterMove(index, index, index + 1);
                 host.onCommit();
             },
-            () => selectedCurve !== undefined && selectedCurve < model().curves.length - 1
+            () =>
+                context.selectedCurve !== undefined &&
+                context.selectedCurve < model().curves.length - 1
         );
 
         const segGraph = toolbar.segment();
@@ -570,9 +531,9 @@ export function createEditor(
         toolbar.check(
             gToggles,
             'Snap to phases',
-            () => isSnapEnabled,
+            () => context.isSnapEnabled,
             (checked) => {
-                isSnapEnabled = checked;
+                context.isSnapEnabled = checked;
             }
         );
         toolbar.check(
@@ -607,11 +568,12 @@ export function createEditor(
 
     function deleteSelected(): void {
         const m = model();
+        const { selectedCurve, selectedPoint } = context;
         if (selectedPoint !== undefined && selectedCurve !== undefined) {
             const curve = itemAt(m.curves, selectedCurve);
             if (curve && canRemovePoint(curve)) {
                 didRemovePoint(m, selectedCurve, curve.points.indexOf(selectedPoint));
-                selectedPoint = undefined;
+                context.selectedPoint = undefined;
                 host.onCommit();
                 return;
             }
@@ -620,21 +582,22 @@ export function createEditor(
             return;
         }
 
-        selectedCurve = undefined;
-        selectedPoint = undefined;
+        context.selectedCurve = undefined;
+        context.selectedPoint = undefined;
         host.onCommit();
     }
 
     function clearSelection(): void {
-        if (selectedCurve === undefined && selectedPoint === undefined) {
+        if (context.selectedCurve === undefined && context.selectedPoint === undefined) {
             return;
         }
-        selectedCurve = undefined;
-        selectedPoint = undefined;
+        context.selectedCurve = undefined;
+        context.selectedPoint = undefined;
         render();
     }
 
     function didNudge(dx: number, dy: number): boolean {
+        const { selectedCurve, selectedPoint } = context;
         if (selectedPoint === undefined || selectedCurve === undefined) {
             return false;
         }

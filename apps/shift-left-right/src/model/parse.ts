@@ -6,15 +6,7 @@ field out of range, is rejected whole rather than repaired. Used for the URL pay
 snapshots.
 */
 
-import { isFiniteNumber, isHexColor, isHexColorList, isRecord } from '@repo/builder';
-import type { PatternName } from '@repo/styles';
-import {
-    DEFAULT_GRADIENT_ANGLE,
-    GRADIENT_STOP_BOUNDS,
-    clampPatternScale,
-    isPatternName,
-    normalizeGradientAngle,
-} from '@repo/styles';
+import { isHexColor, isRecord, readShapeFillFields, shapeFillOverrides } from '@repo/builder';
 
 import type { Curve, CurvePoint, GraphEvent, GraphModel, Phase } from './types';
 import {
@@ -35,10 +27,6 @@ function record(input: unknown): Record<string, unknown> | undefined {
     return isRecord(input) ? input : undefined;
 }
 
-function lowercaseAll(values: readonly string[]): string[] {
-    return values.map((value) => value.toLowerCase());
-}
-
 function parsePoint(input: unknown): CurvePoint | undefined {
     const object = record(input);
     if (object === undefined) {
@@ -51,63 +39,6 @@ function parsePoint(input: unknown): CurvePoint | undefined {
         Number.isFinite(y)
         ? { x: clampCoord(x), y: clampCoord(y) }
         : undefined;
-}
-
-/**
-The optional fill overrides a curve may carry — the same vocabulary as a pyramid layer: a hatch
-name, a hex tint, a scale and 2–8 hex gradient stops plus their direction. Undefined when any present
-value is malformed.
-*/
-interface WireFillFields {
-    readonly colorCustom?: boolean;
-    readonly fillPattern?: PatternName;
-    readonly patternColor?: string;
-    readonly patternScale?: number;
-    readonly gradientColors?: string[];
-    readonly gradientAngle?: number;
-}
-
-function readFillFields(object: Record<string, unknown>): WireFillFields | undefined {
-    const { colorCustom, fillPattern, patternColor, patternScale, gradientColors, gradientAngle } =
-        object;
-    const isInvalid =
-        (colorCustom !== undefined && typeof colorCustom !== 'boolean') ||
-        (fillPattern !== undefined && !isPatternName(fillPattern)) ||
-        (patternColor !== undefined && !isHexColor(patternColor)) ||
-        (patternScale !== undefined && !isFiniteNumber(patternScale)) ||
-        (gradientColors !== undefined && !isHexColorList(gradientColors, GRADIENT_STOP_BOUNDS)) ||
-        (gradientAngle !== undefined && !isFiniteNumber(gradientAngle));
-    return isInvalid
-        ? undefined
-        : { colorCustom, fillPattern, patternColor, patternScale, gradientColors, gradientAngle };
-}
-
-/**
-The curve's fill overrides as they get stored: colours lower-cased, a scale clamped and elided at the
-style's own density. Kept out of `parseCurve` so that function stays inside its complexity budget.
-*/
-function fillOverrides(fills: WireFillFields): Partial<Curve> {
-    const patternScale =
-        fills.patternScale === undefined ? undefined : clampPatternScale(fills.patternScale);
-    const gradientColors =
-        fills.gradientColors === undefined ? undefined : lowercaseAll(fills.gradientColors);
-    // The direction only means anything with stops, and the default diagonal is never stored.
-    const gradientAngle =
-        gradientColors === undefined || fills.gradientAngle === undefined
-            ? undefined
-            : normalizeGradientAngle(fills.gradientAngle);
-    return {
-        ...(fills.colorCustom === true && { colorCustom: true }),
-        ...(fills.fillPattern !== undefined && { fillPattern: fills.fillPattern }),
-        ...(fills.patternColor !== undefined && {
-            patternColor: fills.patternColor.toLowerCase(),
-        }),
-        // One is the style's own density, so it is never stored.
-        ...(patternScale !== undefined && patternScale !== 1 && { patternScale }),
-        ...(gradientColors !== undefined && { gradientColors }),
-        ...(gradientAngle !== undefined &&
-            gradientAngle !== DEFAULT_GRADIENT_ANGLE && { gradientAngle }),
-    };
 }
 
 function parseCurve(input: unknown): Curve | undefined {
@@ -148,14 +79,14 @@ function parseCurve(input: unknown): Curve | undefined {
         return undefined;
     }
     const opacity = rawOpacity === undefined ? DEFAULT_OPACITY : clampOpacity(rawOpacity);
-    const fills = readFillFields(object);
+    const fills = readShapeFillFields(object);
     if (fills === undefined) {
         return undefined;
     }
     return {
         label,
         color: color.toLowerCase(),
-        ...fillOverrides(fills),
+        ...shapeFillOverrides(fills),
         notes,
         points,
         smooth,

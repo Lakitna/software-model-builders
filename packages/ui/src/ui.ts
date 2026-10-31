@@ -1,6 +1,7 @@
 /**
  * Tiny DOM helpers for building plain HTML controls (toolbar, dialogs) and small app-shell
- * utilities. `mustFind` keeps the pyramid's `CSS.escape` variant — strictly more defensive.
+ * utilities. `mustFind` looks a required element up by id and fails loudly when the page is missing
+ * it or holds a different kind of element than the caller expects.
  */
 
 interface ButtonOptions {

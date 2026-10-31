@@ -7,13 +7,7 @@ separate wire form here.
 
 import { clampOpacity as clampOpacityShared } from '@repo/styles';
 
-import type { PatternName } from '../styles/types';
-
-/**
-Narrow an untrusted value to a hatch-pattern name. Defined once in `@repo/styles` alongside the
-labels, so the pyramid, the graph and the fill menu agree on what exists.
-*/
-export { isPatternName } from '@repo/styles';
+import type { PatternName } from '@repo/styles';
 
 /**
 This builder's default fill opacity: layers are opaque until the user says otherwise.

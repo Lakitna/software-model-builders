@@ -15,20 +15,7 @@ import {
 } from '../../src/index';
 
 import { applyChromeVariables } from './chrome';
-
-/**
-One element the page must provide, narrowed once here so the code below needs no guards of its own.
-*/
-function required<T extends Element>(
-    selector: string,
-    isExpected: (element: Element) => element is T
-): T {
-    const element = document.querySelector(selector);
-    if (element === null || !isExpected(element)) {
-        throw new TypeError(`the harness page has no ${selector}`);
-    }
-    return element;
-}
+import { required } from './dom';
 
 applyChromeVariables();
 

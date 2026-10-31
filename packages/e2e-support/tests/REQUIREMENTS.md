@@ -33,3 +33,12 @@
 ### REQ-pkg-e2e-06 — No production import
 
 - Nothing under an app's `src/` may import this package: it is a devDependency of the suites only.
+
+### REQ-pkg-e2e-07 — Cross-engine baselines are compared once
+
+- `compareEngines(page, comparison)` reads two engines' committed baselines from disk, decodes them
+  in one page and reports, per image, whether the sizes agree and what fraction of pixels moved by
+  more than the channel threshold. It returns data and asserts nothing: the calling spec owns the
+  thresholds and the failure message, so a red still names the app's own screenshot.
+- A spec supplies its own `__screenshots__` root and folder name, so the helper knows nothing about
+  which app it is comparing.

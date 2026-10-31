@@ -1,4 +1,13 @@
 {
   "extends": "@repo/typescript-config/browser-app.json",
-  "include": ["src"]
+  // `compareEngines` reads the committed baselines from disk; nothing here is ever bundled into an
+  // app, so Node types are safe to add to this package and no others.
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src"
+  ]
 }

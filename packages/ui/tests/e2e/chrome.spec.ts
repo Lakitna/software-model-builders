@@ -6,7 +6,9 @@
  * one still in progress. `prepare` ordering matters too: the copied link must be the *current* model,
  * so the app's flush has to land before the clipboard write.
  */
-import { type Page, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { harness, logLines, useHarnessPage } from './harness-kit';
 
 const PAGE = '/chrome.html';
 const STYLE_BUTTON = '#btn-style';
@@ -15,43 +17,11 @@ const SHARE_BUTTON = '#btn-share';
 const SHARE_MENU = '#share-menu';
 const COPY = '#btn-copy-link';
 
-/**
-The one page this file drives, behind a holder and an accessor rather than a module-level `let`:
-assigning a top-level variable from inside a function trips
-`unicorn/no-top-level-assignment-in-function`.
-*/
-const shared: { page?: Page } = {};
-
-function harness(): Page {
-    if (shared.page === undefined) {
-        throw new TypeError('the harness page is not open yet');
-    }
-    return shared.page;
-}
-
-test.beforeAll(async ({ browser, baseURL }) => {
-    shared.page = await browser.newPage({ baseURL });
-    await shared.page.goto(PAGE);
+useHarnessPage(PAGE, {
+    afterReset: async (page) => {
+        await expect(page.locator('#fail-copy')).not.toBeChecked();
+    },
 });
-
-test.afterAll(async () => {
-    await shared.page?.close();
-});
-
-test.beforeEach(async () => {
-    const page = harness();
-    await page.locator('#reset').click();
-    await expect(page.locator('#events')).toHaveText('');
-    await expect(page.locator('#fail-copy')).not.toBeChecked();
-});
-
-async function logLines(): Promise<string[]> {
-    const text = await harness().locator('#events').textContent();
-    return (text ?? '')
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
-}
 
 test.describe('REQ-pkg-ui-14 chrome', () => {
     test('a trigger toggles its menu and mirrors aria-expanded', async () => {

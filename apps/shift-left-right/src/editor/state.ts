@@ -1,10 +1,9 @@
 /**
  * The editor's mutable state, as one object.
  *
- * `createEditor` keeps its state in `let` bindings (a module-level reassignment from a function
- * would trip `unicorn/no-top-level-assignment-in-function`); the extracted modules need to read AND
- * write that same state, so the editor hands them these accessors. One object, no copies — a write
- * through `ctx` is a write to the editor's own binding.
+ * `createEditor` owns this object and every extracted module shares it, so a write through `ctx` is
+ * a write the editor sees — there is no second binding to keep in step. Nothing here is derived: it
+ * is only what the next pointer event needs to know.
  */
 
 import type { CurvePoint } from '../model';

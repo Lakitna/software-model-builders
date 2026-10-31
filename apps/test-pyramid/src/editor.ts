@@ -1,6 +1,11 @@
 import { MAX_OPACITY, MIN_OPACITY, presetSwatchesFor } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
-import { type ColorPicker, createColorPicker, createShapeFillControls } from '@repo/ui';
+import {
+    type ColorPicker,
+    createColorPicker,
+    createPresetPicker,
+    createShapeFillControls,
+} from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
 import { createInlineEdit } from './editor/editing';
 import { createSelectionUi } from './editor/selection-ui';
@@ -76,47 +81,16 @@ export function createEditor(
     canvasElement: HTMLElement,
     host: EditorHost
 ): PyramidEditor {
-    let selected: number | undefined;
-    let svg: SVGSVGElement | undefined;
-    let widthDrag: { edge: number; side: 'left' | 'right' } | undefined;
-    let hoveredLayer: number | undefined;
-    let layerDrag: { from: number; insertAt: number; startY: number; started: boolean } | undefined;
-
     /**
-    The editor's mutable state, shared with the extracted modules. A write through `context` is a
-    write to this closure's own binding.
+    The editor's mutable state, in one object. The extracted modules receive this same object, so a
+    write through `context` is a write the editor sees — there is no second binding to keep in step.
     */
     const context: EditorContext = {
-        get selected() {
-            return selected;
-        },
-        set selected(value) {
-            selected = value;
-        },
-        get svg() {
-            return svg;
-        },
-        set svg(value) {
-            svg = value;
-        },
-        get widthDrag() {
-            return widthDrag;
-        },
-        set widthDrag(value) {
-            widthDrag = value;
-        },
-        get hoveredLayer() {
-            return hoveredLayer;
-        },
-        set hoveredLayer(value) {
-            hoveredLayer = value;
-        },
-        get layerDrag() {
-            return layerDrag;
-        },
-        set layerDrag(value) {
-            layerDrag = value;
-        },
+        selected: undefined,
+        svg: undefined,
+        widthDrag: undefined,
+        hoveredLayer: undefined,
+        layerDrag: undefined,
     };
 
     /**
@@ -190,7 +164,8 @@ export function createEditor(
         toolbarElement.textContent = '';
 
         const m = model();
-        const hasSelection = selected !== undefined && selected < m.layers.length;
+        const selectedLayer = context.selected;
+        const hasSelection = selectedLayer !== undefined && selectedLayer < m.layers.length;
 
         const undoButton = toolButton('↶', 'Undo (Ctrl+Z)', () => {
             host.undo();
@@ -202,34 +177,22 @@ export function createEditor(
         redoButton.disabled = !host.canRedo();
         toolbarElement.append(undoButton, redoButton, divider());
 
-        const presetSelect = document.createElement('select');
-        presetSelect.className = 'tool-select';
-        presetSelect.title = 'Replace the entire pyramid with a preset';
-        presetSelect.setAttribute('aria-label', 'Use preset');
-        const presetPlaceholder = document.createElement('option');
-        presetPlaceholder.value = '';
-        presetPlaceholder.textContent = 'Use preset…';
-        presetSelect.append(presetPlaceholder);
-        for (const [index, preset] of PRESETS.entries()) {
-            const option = document.createElement('option');
-            option.value = String(index);
-            option.textContent = preset.name;
-            presetSelect.append(option);
-        }
-        presetSelect.addEventListener('change', () => {
-            if (presetSelect.value === '') {
-                return;
-            }
-            // Clone: presets hold static data and the editor mutates models in place.
-            const fresh = cloneModel(PRESETS[Number(presetSelect.value)].data);
-            m.version = fresh.version;
-            m.title = fresh.title;
-            m.descriptor = fresh.descriptor;
-            m.layers = fresh.layers;
-            m.widths = fresh.widths;
-            presetSelect.value = '';
-            selected = undefined;
-            host.onCommit();
+        const presetSelect = createPresetPicker({
+            presets: PRESETS,
+            className: 'tool-select',
+            title: 'Replace the entire pyramid with a preset',
+            placeholder: 'Use preset…',
+            onPick: (index) => {
+                // Clone: presets hold static data and the editor mutates models in place.
+                const fresh = cloneModel(PRESETS[index].data);
+                m.version = fresh.version;
+                m.title = fresh.title;
+                m.descriptor = fresh.descriptor;
+                m.layers = fresh.layers;
+                m.widths = fresh.widths;
+                context.selected = undefined;
+                host.onCommit();
+            },
         });
 
         const shapeSelect = document.createElement('select');
@@ -260,32 +223,34 @@ export function createEditor(
 
         toolbarElement.append(presetSelect, shapeSelect);
 
-        if (!hasSelection || selected === undefined) {
+        if (!hasSelection) {
             return;
         }
         {
             const upButton = toolButton('↑', 'Move the selected layer up', () => {
-                if (selected === undefined || selected === 0) {
+                const index = context.selected;
+                if (index === undefined || index === 0) {
                     return;
                 }
 
-                moveLayer(m, selected, -1);
+                moveLayer(m, index, -1);
 
-                selected -= 1;
+                context.selected = index - 1;
                 host.onCommit();
             });
-            upButton.disabled = selected === 0;
+            upButton.disabled = selectedLayer === 0;
             const downButton = toolButton('↓', 'Move the selected layer down', () => {
-                if (selected === undefined || selected === m.layers.length - 1) {
+                const index = context.selected;
+                if (index === undefined || index === m.layers.length - 1) {
                     return;
                 }
 
-                moveLayer(m, selected, 1);
+                moveLayer(m, index, 1);
 
-                selected += 1;
+                context.selected = index + 1;
                 host.onCommit();
             });
-            downButton.disabled = selected === m.layers.length - 1;
+            downButton.disabled = selectedLayer === m.layers.length - 1;
             const layerDeleteControl = toolButton(
                 '🗑 Delete',
                 'Delete the selected layer (Del)',
@@ -297,7 +262,7 @@ export function createEditor(
             toolbarElement.append(divider(), upButton, downButton, layerDeleteControl);
 
             const style = getActiveStyle();
-            const selectedIndex = selected;
+            const selectedIndex = selectedLayer;
             const isDark = isDarkMode();
             const palette = paletteForPresets(style, isDark);
             const presets = presetSwatchesFor({ fills: style.fills, palette });
@@ -388,8 +353,8 @@ export function createEditor(
 
             toolbarElement.append(
                 ...fillControls,
-                widthField(selected, 'Top'),
-                widthField(selected + 1, 'Bottom')
+                widthField(selectedIndex, 'Top'),
+                widthField(selectedIndex + 1, 'Bottom')
             );
         }
     }
@@ -412,44 +377,47 @@ export function createEditor(
     function renderCanvas(): void {
         canvasElement.textContent = '';
         canvasElement.classList.add('editing');
-        svg = renderPyramidSvg(model(), {
+        context.svg = renderPyramidSvg(model(), {
             isEditing: true,
             isDark: isDarkMode(),
             style: getActiveStyle(),
         });
-        canvasElement.append(svg);
+        canvasElement.append(context.svg);
         selectionUi.render();
-        if (layerDrag?.started === true) {
-            svg.querySelectorAll(
-                `path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`
-            ).forEach((shape) => {
+        const { layerDrag } = context;
+        if (layerDrag?.started !== true) {
+            return;
+        }
+        context.svg
+            .querySelectorAll(`path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`)
+            .forEach((shape) => {
                 shape.setAttribute('opacity', '0.45');
             });
-        }
     }
 
     function didDeleteSelected(): boolean {
-        if (selected === undefined) {
+        const index = context.selected;
+        if (index === undefined) {
             return false;
         }
         const m = model();
-        if (selected < 0 || selected >= m.layers.length || m.layers.length <= MIN_LAYERS) {
+        if (index < 0 || index >= m.layers.length || m.layers.length <= MIN_LAYERS) {
             return false;
         }
-        removeLayer(m, selected);
-        if (selected >= m.layers.length) {
-            selected = m.layers.length - 1;
+        removeLayer(m, index);
+        if (index >= m.layers.length) {
+            context.selected = m.layers.length - 1;
         }
         host.onCommit();
         return true;
     }
 
     function clearSelection(): void {
-        if (selected === undefined) {
+        if (context.selected === undefined) {
             return;
         }
 
-        selected = undefined;
+        context.selected = undefined;
         render();
     }
 

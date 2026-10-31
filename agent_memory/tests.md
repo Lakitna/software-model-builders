@@ -55,11 +55,14 @@ Index and rules: `model-builders.md`.
   `net::ERR_NETWORK_IO_SUSPENDED` plus 180 s `browserType.launch` timeouts mean the machine slept.
 - **`packages/ui` has a chrome harness:** `tests/e2e/chrome.html` mounts both dropdowns and the
   share menu through `createDropdownMenu` + `dismissMenusOnOutsidePointer` + `createShareMenu`, with
-  a stubbed clipboard so a rejection is reproducible without permissions. Traps: a menu must be
-  `position: absolute` — in normal flow, dismissing one shifts the page and Playwright retries the
-  click against a moved target, reading as "the menu never opened" — and the reset control must
-  clear **every** input, not just the log. A `@repo/svg` harness page must be named `index.html`
-  (serve.mjs answers `/` only for that name) and compare lowered SVG `tagName` values.
+  stubbed clipboard so a rejection is reproducible without permissions. The page plumbing is shared:
+  `tests/e2e/harness-kit.ts`'s `useHarnessPage(path, { beforeReset, afterReset })` registers the
+  open/close/reset hooks and owns `harness()` + `logLines()`, and `tests/e2e/dom.ts` owns
+  `required()`. Traps: a menu must be `position: absolute` — in normal flow, dismissing one shifts
+  the page and Playwright retries the click against a moved target, reading as "the menu never
+  opened" — and the reset control must clear **every** input, not just the log. A `@repo/svg`
+  harness page must be named `index.html` (serve.mjs answers `/` only for that name) and compare
+  lowered SVG `tagName` values.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s
   default.** The tells: the pyramid's `visibleBox` (used by `selectLayer`) and
   `theme-style.spec.ts`'s `--accent` poll both wait on a re-render that happens _after_ fonts load;
@@ -76,14 +79,19 @@ Index and rules: `model-builders.md`.
 - **Shared pointer helpers live in `@repo/e2e-support`:** `elementCentre`, `mouseClick`,
   `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width), `dragElement`,
   `clickRevealedBadge`, `numberAttribute`. App helpers import and re-export what their specs use —
-  do not fork them again.
+  do not fork them again. The cross-engine baseline comparison lives there too:
+  `compareEngines(page, { baselineDirectory, testFile, names, channelThreshold })` reads both
+  engines' committed PNGs, compares them in one page and returns the per-image drift, so each spec
+  keeps its own thresholds and failure message. It is the only package with `"types": ["node"]`,
+  because it reads files.
 - **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` (encode +
   `history.replaceState`, rate-limited in Firefox) inside the same `try` as the clipboard write, so
   a rejected URL write flashes "Copy failed". Do not move that `await` out: outside the `try` it
   abandoned the handler silently and the button kept saying "Copy link", indistinguishable from a
   copy in progress. Pinned by a `boot-url` test that stubs `replaceState` to throw.
-- **`tests/unit/setup.ts` must stay** in each app's `vitest.config.ts` (never per-test): `node` has
-  no `document`, and `@repo/svg`'s `textWidth` needs the null-context stub to take its `length * 8`
+- **`tests/unit/setup.ts` must stay** in each app's `vitest.config.ts` (never per-test), but it is
+  now three lines: `installCanvasStub()` from `@repo/test-config` is the one stub. `node` has no
+  `document`, and `@repo/svg`'s `textWidth` needs the null-context stub to take its `length * 8`
   branch, which keeps geometry assertions exact. The stub throws for any element but `<canvas>`: if
   a module starts needing real DOM it belongs in the GUI tier. `packages/ui` and `packages/theme`
   stub their own globals per test (`vi.stubGlobal` + `vi.unstubAllGlobals`) with the stub state

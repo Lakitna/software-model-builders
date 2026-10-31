@@ -11,8 +11,9 @@
  * source, the preset swatches, the fill data and three callbacks; the picker supplies DOM and
  * behaviour. All colour maths lives in `@repo/styles` (`color.ts`), so this module holds only DOM.
  *
- * Structure (2026-10-30 redesign): this file is the *assembly* — it builds the DOM and owns the
- * lifecycle and the state object. Everything with a rule of its own lives beside it:
+ * Structure (2026-10-30 redesign): this file is the *assembly* — it owns the lifecycle and the
+ * state object and slots the pieces together. Everything with a rule of its own lives beside it:
+ *  - `dom.ts`      — every element the popover is made of (no state, no behaviour)
  *  - `model.ts`    — the colour state and its transitions (pure, unit-tested in node)
  *  - `channels.ts` — channel rows and the `--track` strings (pure string building + widgets)
  *  - `placement.ts`— anchoring and drag-to-move
@@ -30,12 +31,12 @@
 
 import type { FillChipGroups, PresetSwatch } from '@repo/styles';
 
-import { CHANNEL_RANGES, createChannelRow, syncRow, thumbFor, trackStrings } from './channels';
+import { syncRow, thumbFor, trackStrings } from './channels';
+import { type PickerChannelId, createPickerDom, paintFillSwatch } from './dom';
 import { type FillPanel, type FillPanelState, createFillPanel, hatchChipFor } from './fills-panel';
 import {
     type ColorModel,
     type ColorModelTab,
-    MODEL_TABS,
     applyHslPatch,
     applyRgbPatch,
     applySquareFraction,
@@ -55,7 +56,7 @@ import {
     createPopoverDrag,
     placePopover,
 } from './placement';
-import { createPresetRow, rememberRecent } from './presets';
+import { rememberRecent } from './presets';
 
 export type { ColorPickerAnchor } from './placement';
 
@@ -182,33 +183,8 @@ export interface ColorPicker {
     destroy(): void;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-/**
-The 2×3 dot grip the shift-left/right legend draws as its curve-reorder handle. The picker's drag
-handle reuses it verbatim so "grab the dots" means the same thing in both places.
-*/
-const GRIP_COLUMNS = [5, 13];
-const GRIP_ROWS = [5, 9, 13];
-const GRIP_DOT_RADIUS = '1.6';
-
 function isNode(target: EventTarget | null): target is Node {
     return target instanceof Node;
-}
-
-/**
-Paint one swatch with a fill: a base colour, a hatch mask and (for a ramp) a background image.
-Shared by the popover's preview and by the trigger, so the button that opens the picker shows what
-the shape is really filled with — a hatch tile or a ramp, not a solid dot standing in for it.
-*/
-function paintFillSwatch(
-    swatch: HTMLElement,
-    swatchColour: string,
-    fill: { readonly background?: string; readonly mask?: string; readonly maskSize?: string }
-): void {
-    swatch.style.setProperty('--preview-color', swatchColour);
-    swatch.style.setProperty('--preview-mask', fill.mask ?? 'none');
-    swatch.style.setProperty('--preview-mask-size', fill.maskSize ?? 'auto');
-    swatch.style.setProperty('--preview-fill', fill.background ?? 'none');
 }
 
 export function createColorPicker(options: ColorPickerOptions): ColorPicker {
@@ -241,196 +217,57 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         fills: options.fills,
     };
 
-    // --- Trigger -------------------------------------------------------------
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.className = 'color-trigger';
-    trigger.setAttribute('aria-label', options.ariaLabel);
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.setAttribute('aria-expanded', 'false');
-    const triggerSwatch = document.createElement('span');
-    triggerSwatch.className = 'color-trigger-swatch';
-    trigger.append(triggerSwatch);
-
-    // --- Popover -------------------------------------------------------------
-    const popover = document.createElement('div');
-    popover.className = 'color-popover';
-    popover.hidden = true;
-    popover.tabIndex = -1;
-    popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', options.ariaLabel);
-
-    const presetRow = createPresetRow((picked) => {
-        didLoadColour(colour, picked, undefined);
-        afterEdit();
-        // Deliberately no commit: a preset is a starting point, not a decision.
+    const {
+        trigger,
+        triggerSwatch,
+        popover,
+        head,
+        dragHandle,
+        previewSwatch,
+        codeField,
+        hexField,
+        square,
+        squareThumb,
+        hueRow,
+        redRow,
+        greenRow,
+        blueRow,
+        saturationRow,
+        lightnessRow,
+        alphaRow,
+        tabButtons,
+        hslPanel,
+        rgbPanel,
+        hsvPanel,
+        editorHeading,
+        editor,
+        presetRow,
+    } = createPickerDom({
+        ariaLabel: options.ariaLabel,
+        alphaBounds:
+            options.alpha === undefined
+                ? undefined
+                : { min: options.alpha.min, max: options.alpha.max },
+        tab,
+        onTabPicked: (next) => {
+            applyTab(next);
+            storeTab(next);
+        },
+        onChannel: (id, value) => {
+            applyChannel(id, value);
+        },
+        onText: (input) => {
+            applyText(input);
+        },
+        onCommit: () => {
+            commit();
+        },
+        onPreset: (picked) => {
+            didLoadColour(colour, picked, undefined);
+            afterEdit();
+            // Deliberately no commit: a preset is a starting point, not a decision.
+        },
     });
-
-    // Head strip: the grip is the only affordance in it, and it is the same 2×3 dot handle the
-    // shift-left/right legend uses to reorder curves.
-    const grip = document.createElementNS(SVG_NS, 'svg');
-    grip.setAttribute('viewBox', '0 0 18 18');
-    grip.setAttribute('aria-hidden', 'true');
-    grip.classList.add('color-grip');
-    for (const cx of GRIP_COLUMNS) {
-        for (const cy of GRIP_ROWS) {
-            const dot = document.createElementNS(SVG_NS, 'circle');
-            dot.setAttribute('cx', String(cx));
-            dot.setAttribute('cy', String(cy));
-            dot.setAttribute('r', GRIP_DOT_RADIUS);
-            grip.append(dot);
-        }
-    }
-    const dragHandle = document.createElement('button');
-    dragHandle.type = 'button';
-    dragHandle.className = 'color-drag';
-    dragHandle.setAttribute('aria-label', 'Move the colour picker');
-    dragHandle.title = 'Drag to move';
-    dragHandle.append(grip);
-    const headSpacer = document.createElement('span');
-    headSpacer.className = 'color-popover-spacer';
-    const head = document.createElement('div');
-    head.className = 'color-popover-head';
-    head.append(headSpacer, dragHandle);
-
-    // Preview: the colour at its real alpha over a checkerboard, then the same colour written both
-    // ways — side by side, both editable, either one driving everything else.
-    const previewSwatch = document.createElement('span');
-    previewSwatch.className = 'color-preview-swatch';
-    const codeField = textField('Colour code', 'rgb(), hsl() or a hex value');
-    const hexField = textField('Hex colour', 'Hex colour, #rrggbb');
-    const codes = document.createElement('div');
-    codes.className = 'color-codes';
-    codes.append(codeField, hexField);
-    const preview = document.createElement('div');
-    preview.className = 'color-preview';
-    preview.append(previewSwatch, codes);
-
-    // Saturation/value square with the hue band behind it.
-    const square = document.createElement('div');
-    square.className = 'color-square';
-    square.title = 'Saturation and brightness';
-    const squareThumb = document.createElement('span');
-    squareThumb.className = 'color-square-thumb';
-    square.append(squareThumb);
-
-    // One row per channel. Hue and alpha are always on screen — they are what the square and every
-    // track gradient are relative to — and the tabs swap the remaining three. Exact values live in
-    // the row itself, so HSLA is directly typeable rather than an afterthought.
-    const hueRow = createChannelRow(
-        CHANNEL_RANGES.hue,
-        (value) => {
-            colour.hue = value;
-            afterEdit();
-        },
-        commit
-    );
-    const redRow = createChannelRow(
-        CHANNEL_RANGES.red,
-        (value) => {
-            editedRgb({ r: value });
-        },
-        commit
-    );
-    const greenRow = createChannelRow(
-        CHANNEL_RANGES.green,
-        (value) => {
-            editedRgb({ g: value });
-        },
-        commit
-    );
-    const blueRow = createChannelRow(
-        CHANNEL_RANGES.blue,
-        (value) => {
-            editedRgb({ b: value });
-        },
-        commit
-    );
-    const saturationRow = createChannelRow(
-        CHANNEL_RANGES.saturation,
-        (value) => {
-            editedHsl({ s: value / 100 });
-        },
-        commit
-    );
-    const lightnessRow = createChannelRow(
-        CHANNEL_RANGES.lightness,
-        (value) => {
-            editedHsl({ l: value / 100 });
-        },
-        commit
-    );
-    const alphaRange = {
-        min: Math.round((options.alpha?.min ?? 0.05) * 100),
-        max: Math.round((options.alpha?.max ?? 1) * 100),
-        step: 1,
-    };
-    const alphaRow = createChannelRow(
-        { label: 'Alpha', name: 'Alpha', unit: '%', ...alphaRange },
-        (value) => {
-            setAlpha(colour, value / 100);
-            afterEdit();
-        },
-        commit
-    );
-    const alphaNote = document.createElement('span');
-    alphaNote.className = 'color-note';
-    alphaNote.textContent = 'Opacity applies to the whole shape';
-    if (options.alpha === undefined) {
-        alphaRow.slider.disabled = true;
-        alphaRow.field.disabled = true;
-    } else {
-        alphaNote.hidden = true;
-    }
-
-    // Model tabs. Each one owns its own controls — HSL and RGB show their three channel rows, HSV
-    // shows the 2D square with its hue track — so exactly one input method is on screen at a time.
-    const tabs = document.createElement('div');
-    tabs.className = 'color-tabs';
-    tabs.setAttribute('role', 'tablist');
-    const tabButtons = new Map<ColorModelTab, HTMLButtonElement>();
-    for (const tabName of MODEL_TABS) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.setAttribute('role', 'tab');
-        button.textContent = tabName.toUpperCase();
-        button.setAttribute('aria-selected', String(tabName === tab));
-        button.addEventListener('click', () => {
-            applyTab(tabName);
-            storeTab(tabName);
-        });
-        tabButtons.set(tabName, button);
-        tabs.append(button);
-    }
-
-    const rgbPanel = document.createElement('div');
-    rgbPanel.className = 'color-panel';
-    rgbPanel.setAttribute('role', 'tabpanel');
-    rgbPanel.append(redRow.element, greenRow.element, blueRow.element);
-    // HSL leads with hue; HSV is the square plus the same hue row (moved in, never duplicated);
-    // RGB has no hue at all. Alpha is shared and sits in the same group, so every row spaces alike.
-    const hslPanel = document.createElement('div');
-    hslPanel.className = 'color-panel';
-    hslPanel.setAttribute('role', 'tabpanel');
-    hslPanel.hidden = true;
-    hslPanel.append(hueRow.element, saturationRow.element, lightnessRow.element);
-    const hsvPanel = document.createElement('div');
-    hsvPanel.className = 'color-panel';
-    hsvPanel.setAttribute('role', 'tabpanel');
-    hsvPanel.hidden = true;
-    hsvPanel.append(square, hueRow.element);
-
-    const channels = document.createElement('div');
-    channels.className = 'color-channels';
-    channels.append(hslPanel, rgbPanel, hsvPanel, alphaRow.element, alphaNote);
-
-    // The colour editor is shared by every fill tab: it is what tints a hatch or writes a gradient
-    // stop, so it must not disappear when the fill kind changes.
-    const editorHeading = document.createElement('span');
-    editorHeading.className = 'color-editor-heading';
-    const editor = document.createElement('div');
-    editor.className = 'color-editor';
-    editor.append(editorHeading, presetRow.presets, presetRow.recentsWrap, tabs, channels);
 
     // --- Fill tabs -----------------------------------------------------------
     const fillPanel: FillPanel = createFillPanel({
@@ -457,14 +294,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     // Sits in the header row, left of the handle, so the whole strip is one control line.
     head.prepend(fillPanel.defaultButton);
 
-    popover.append(
-        head,
-        preview,
-        fillPanel.tabs,
-        fillPanel.patternPanel,
-        fillPanel.gradientPanel,
-        editor
-    );
+    // The fill panel's three pieces sit between the preview and the colour editor.
+    editor.before(fillPanel.tabs, fillPanel.patternPanel, fillPanel.gradientPanel);
 
     const drag = createPopoverDrag(popover, dragHandle);
 
@@ -601,28 +432,43 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     }
 
     /**
-     * One of the two text representations of the colour. Both accept any format `parseColorString`
-     * reads and drive the whole picker, so a pasted `hsl(...)` works in either field.
+     * Apply one channel row's value to the colour model. The rows live in `dom.ts`, which reports
+     * only *which* channel moved; the transition itself belongs here, with the rest of the model
+     * access, so a row can never write the state directly.
      */
-    function textField(label: string, title: string): HTMLInputElement {
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'color-text';
-        input.setAttribute('aria-label', label);
-        input.title = title;
-        input.spellcheck = false;
-        input.addEventListener('input', () => {
-            applyText(input);
-        });
-        input.addEventListener('keydown', (event) => {
-            if (event.key !== 'Enter') {
-                return;
-            }
-            applyText(input);
-            commit();
-        });
-        return input;
+    function applyChannel(id: PickerChannelId, value: number): void {
+        channelAppliers[id](value);
     }
+
+    /**
+     * What each row writes. One entry per channel id, so a new row cannot be added without saying
+     * what it edits.
+     */
+    const channelAppliers: Record<PickerChannelId, (value: number) => void> = {
+        hue(value) {
+            colour.hue = value;
+            afterEdit();
+        },
+        red(value) {
+            editedRgb({ r: value });
+        },
+        green(value) {
+            editedRgb({ g: value });
+        },
+        blue(value) {
+            editedRgb({ b: value });
+        },
+        saturation(value) {
+            editedHsl({ s: value / 100 });
+        },
+        lightness(value) {
+            editedHsl({ l: value / 100 });
+        },
+        alpha(value) {
+            setAlpha(colour, value / 100);
+            afterEdit();
+        },
+    };
 
     function applyText(input: HTMLInputElement): void {
         if (!didLoadColour(colour, input.value, undefined)) {

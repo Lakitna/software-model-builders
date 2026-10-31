@@ -27,8 +27,7 @@ const DEFAULT_SETUP_FILES = ['tests/unit/setup.ts'];
 /**
  * Pure logic only: model, URL codecs, style registry and its contrast maths, renderer geometry.
  * The plain `node` environment is deliberate — DOM-driven behaviour is the GUI suite's job — and the
- * setup file stubs the single DOM call the renderer makes (`canvas.getContext`), which `textWidth()`
- * already handles by falling back to `length * 8`.
+ * setup file installs `installCanvasStub`, the one DOM call the renderer makes.
  */
 export function defineUnitTestConfig(options: UnitTestConfigOptions = {}) {
     return defineConfig({
@@ -45,6 +44,45 @@ export function defineUnitTestConfig(options: UnitTestConfigOptions = {}) {
             // ran first is coupled, not isolated. Set `sequence.seed` to reproduce a run.
             sequence: { shuffle: { files: true, tests: true } },
         },
+    });
+}
+
+// ---------------------------------------------------------------- component tier setup
+
+/**
+The canvas a `node` test cannot have.
+
+Text measurement lives in `@repo/svg` (`textWidth`), which creates a canvas 2D context on first use
+and already handles a null one by returning `length * 8`. Installing exactly that keeps geometry
+assertions exact and font-independent: no DOM implementation, no real metrics, no browser-specific
+pixel widths.
+
+Every other element throws, on purpose: a module that starts needing real DOM belongs in the GUI
+tier, not in a bigger stub. Called from each app's `tests/unit/setup.ts` (the file has to live in the
+app, because `setupFiles` resolves relative to it) and a no-op when a DOM is already present.
+*/
+export function installCanvasStub(): void {
+    // The global is read by name rather than as `document`: this package compiles without the DOM
+    // lib (it runs under Node at config time), and the browser types it stubs belong to the consumer.
+    if (Reflect.get(globalThis, 'document') !== undefined) {
+        return;
+    }
+    const stubDocument = {
+        createElement(tag: string): { getContext(contextId: string): unknown } {
+            if (tag !== 'canvas') {
+                throw new TypeError(
+                    `The unit-test DOM stub only supports <canvas>, not <${tag}>. Add a real environment if a module needs more.`
+                );
+            }
+            // The real DOM returns null when a canvas has no 2D context; mirror it exactly.
+            // eslint-disable-next-line unicorn/no-null -- textWidth() branches on a null context
+            return { getContext: () => null };
+        },
+    };
+    Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        writable: true,
+        value: stubDocument,
     });
 }
 

@@ -30,8 +30,8 @@ export function isHexColor(value: unknown): value is string {
 
 /**
 Narrow `unknown` to a list of hex colours within `bounds`. The bounds are the caller's rule — a
-model's own limit for one field — so they travel in: this package depends on no other, and the numbers
-live beside the rule that defines them (`GRADIENT_STOP_BOUNDS` in `@repo/styles`).
+model's own limit for one field — so they travel in: the numbers live beside the rule that defines
+them (`GRADIENT_STOP_BOUNDS` in `@repo/styles`, this package's one dependency).
 */
 export function isHexColorList(
     value: unknown,

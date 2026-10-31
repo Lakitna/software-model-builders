@@ -32,6 +32,13 @@ narrowing that `no-unsafe-type-assertion` demands has one implementation.
 */
 export { isFiniteNumber, isHexColor, isHexColorList, isOptionalString, isRecord } from './guards';
 
+/**
+The optional fill overrides a layer or a curve may carry: validated once, then encoded with the
+elisions that keep a URL short. The vocabulary is `@repo/styles`'; only the wire handling lives here.
+*/
+export { readShapeFillFields, shapeFillOverrides } from './shape-fields';
+export type { ShapeFillFields } from './shape-fields';
+
 export interface Builder<TModel> {
     /**
     Stable builder id: the URL path segment (`/<id>/`) and the site's identity for it.

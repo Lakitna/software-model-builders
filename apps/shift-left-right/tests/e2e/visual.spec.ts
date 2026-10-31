@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+
+import { compareEngines } from '@repo/e2e-support';
 
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
@@ -88,87 +89,17 @@ const SCREENSHOT_NAMES = [
     ...STYLES.flatMap((style) => [`style-${style.id}-light.png`, `style-${style.id}-dark.png`]),
 ];
 
-/**
-Where one engine's committed baseline for `name` lives.
-*/
-function screenshotUrl(project: string, name: string): URL {
-    return new URL(`__screenshots__/${project}/visual.spec.ts/${name}`, import.meta.url);
-}
-
-/**
-Every baseline of one engine as base64, so the page can decode them.
-*/
-async function readBaselines(project: string): Promise<string[]> {
-    return Promise.all(
-        SCREENSHOT_NAMES.map(async (name) => {
-            const file = await readFile(screenshotUrl(project, name));
-            return file.toString('base64');
-        })
-    );
-}
-
-test.describe('REQ-app-slr-08 / REQ-09 cross-browser visual comparison', () => {
+test.describe('REQ-app-slr-08 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');
 
-        const results = await page.evaluate(
-            async ({ names, chromiumImages, firefoxImages, channelThreshold }) => {
-                // eslint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate is serialised, so this helper cannot live outside the callback.
-                const loadImage = async (source: string): Promise<ImageData> => {
-                    const image = document.createElement('img');
-                    image.src = `data:image/png;base64,${source}`;
-                    await image.decode();
-                    const canvas = document.createElement('canvas');
-                    canvas.width = image.width;
-                    canvas.height = image.height;
-                    const context = canvas.getContext('2d');
-                    if (context === null) {
-                        throw new Error('Canvas 2D context is unavailable.');
-                    }
-                    context.drawImage(image, 0, 0);
-                    return context.getImageData(0, 0, canvas.width, canvas.height);
-                };
-
-                const compared: {
-                    name: string;
-                    dimensionsMatch: boolean;
-                    ratio: number;
-                }[] = [];
-                for (const [index, name] of names.entries()) {
-                    const chromium = await loadImage(chromiumImages[index]);
-                    const firefox = await loadImage(firefoxImages[index]);
-                    if (chromium.width !== firefox.width || chromium.height !== firefox.height) {
-                        compared.push({ name, dimensionsMatch: false, ratio: 1 });
-                        continue;
-                    }
-                    let differentPixels = 0;
-                    for (let offset = 0; offset < chromium.data.length; offset += 4) {
-                        const isDifferent = [0, 1, 2].some(
-                            (channel) =>
-                                Math.abs(
-                                    chromium.data[offset + channel] - firefox.data[offset + channel]
-                                ) > channelThreshold
-                        );
-                        if (isDifferent) {
-                            differentPixels += 1;
-                        }
-                    }
-                    compared.push({
-                        name,
-                        dimensionsMatch: true,
-                        ratio: differentPixels / (chromium.width * chromium.height),
-                    });
-                }
-                return compared;
-            },
-            {
-                names: SCREENSHOT_NAMES,
-                chromiumImages: await readBaselines('chromium'),
-                firefoxImages: await readBaselines('firefox'),
-                channelThreshold: PIXEL_CHANNEL_THRESHOLD,
-            }
-        );
+        const results = await compareEngines(page, {
+            baselineDirectory: new URL('__screenshots__/', import.meta.url),
+            testFile: 'visual.spec.ts',
+            names: SCREENSHOT_NAMES,
+            channelThreshold: PIXEL_CHANNEL_THRESHOLD,
+        });
 
         for (const result of results) {
             expect.soft(result.dimensionsMatch, `${result.name}: dimensions must match`).toBe(true);
