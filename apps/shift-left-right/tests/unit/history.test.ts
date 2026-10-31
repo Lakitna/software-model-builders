@@ -1,6 +1,6 @@
 /**
  * Component tests for the undo/redo snapshot history that backs the toolbar buttons and the
- * Ctrl+Z / Ctrl+Y shortcuts (REQ-04, REQ-10). The mechanism itself is `@repo/ui`'s
+ * Ctrl+Z / Ctrl+Y shortcuts (REQ-04, REQ-03). The mechanism itself is `@repo/ui`'s
  * SnapshotHistory (contract-tested in packages/ui/tests); this file keeps the app-side half:
  * the real `parseModel` revalidation over real graph models.
  */
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { parseModel } from '../../src/model';
 import { makeModel } from './fixtures';
 
-describe('REQ-04 undo/redo history', () => {
+describe('REQ-03 undo/redo history', () => {
     it('starts with nothing to undo or redo', () => {
         const history = new SnapshotHistory(parseModel);
         expect(history.canUndo()).toBe(false);

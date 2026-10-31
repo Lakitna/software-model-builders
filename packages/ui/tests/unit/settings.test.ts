@@ -1,5 +1,5 @@
 /**
- * Contract tests for the settings helpers (backs the apps' REQ-10/12 "settings persist"
+ * Contract tests for the settings helpers (`REQ-pkg-ui-02`, and REQ-06 "settings persist"
  * requirements). The store is a JSON round-trip over a guarded localStorage: validation must reject
  * stored junk one field at a time and never throw, which the GUI suite can only show for the values
  * a user can type.

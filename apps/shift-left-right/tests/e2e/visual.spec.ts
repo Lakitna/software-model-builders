@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
 /**
- * REQ-14 — visual regression baseline.
+ * REQ-app-slr-08 — visual regression baseline.
  *
  * These snapshots describe **the build as it exists today**: they are a characterization baseline,
  * not a statement of desired behaviour. When a change intentionally alters rendering, re-seed them
@@ -43,7 +43,7 @@ const STYLES = [
     { id: 'bartosz', name: 'Bartosz' },
 ] as const;
 
-test.describe('REQ-14 visual baseline: the three presets', () => {
+test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
     for (const preset of PRESETS) {
         test(`preset ${preset} in light and dark`, async ({ page }) => {
             await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
@@ -63,7 +63,7 @@ test.describe('REQ-14 visual baseline: the three presets', () => {
     }
 });
 
-test.describe('REQ-14 visual baseline: the seven styles', () => {
+test.describe('REQ-app-slr-08 visual baseline: the seven styles', () => {
     for (const style of STYLES) {
         test(`style ${style.name} in light and dark`, async ({ page }) => {
             await gotoApp(page, {
@@ -107,7 +107,7 @@ async function readBaselines(project: string): Promise<string[]> {
     );
 }
 
-test.describe('REQ-14 cross-browser visual comparison', () => {
+test.describe('REQ-app-slr-08 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');

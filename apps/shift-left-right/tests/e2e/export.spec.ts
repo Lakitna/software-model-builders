@@ -11,7 +11,7 @@ import {
 } from './helpers';
 
 /**
- * REQ-12 — PNG / SVG export.
+ * REQ-06 — PNG / SVG export.
  *
  * The assertions read the **real exported bytes** — the exact blob the app hands the browser — not a
  * mocked blob: the SVG must be standalone with its fonts embedded and no editing overlays, and the
@@ -58,7 +58,7 @@ function pngSize(bytes: Buffer): { width: number; height: number } {
     return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-test.describe('REQ-12 export dialogs', () => {
+test.describe('REQ-06 export dialogs', () => {
     test('opens both dialogs with a live preview', async ({ page }) => {
         await gotoApp(page);
 

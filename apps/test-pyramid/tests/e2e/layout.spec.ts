@@ -1,12 +1,12 @@
 /**
- * REQ-14 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the container scrolls
+ * REQ-08 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the container scrolls
  * instead of shrinking it, so on-screen text and rules match what the exports produce.
  */
 import { expect, test } from '@playwright/test';
 
 import { gotoApp } from './helpers';
 
-test.describe('REQ-14 canvas sizing', () => {
+test.describe('REQ-08 canvas sizing', () => {
     test('shows the sheet at its intrinsic size and scrolls instead of scaling', async ({
         page,
     }) => {

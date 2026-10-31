@@ -1,5 +1,5 @@
 /**
- * REQ-07 — per-layer fill overrides.
+ * REQ-app-pyr-05 — per-layer fill overrides.
  *
  * The fill menu lives inside the colour picker now (see `agent_memory/chrome-ui.md`):
  * `Colour` / `Pattern` / `Gradient` tabs replace the toolbar's `<select>`. A tab applies its own kind
@@ -40,7 +40,7 @@ function colorTriggers(page: Page) {
     return toolbar(page).locator('.color-trigger');
 }
 
-test.describe('REQ-07 overrides', () => {
+test.describe('REQ-app-pyr-05 overrides', () => {
     test('a custom colour paints the layer and becomes data', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

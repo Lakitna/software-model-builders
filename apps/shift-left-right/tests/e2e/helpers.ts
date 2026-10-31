@@ -71,8 +71,8 @@ export async function applyPreset(
 /**
  * Open a header dropdown.
  *
- * REQ-Q quarantine: a real `click()` on the header buttons can fail Playwright's actionability
- * checks (see `quarantine.spec.ts`), so the documented workaround is used here.
+ * Quarantined: a real `click()` on the header buttons can fail Playwright's actionability checks
+ * (see `quarantine.spec.ts`), so the documented workaround is used here.
  */
 export async function openHeaderMenu(page: Page, id: 'btn-style' | 'btn-share'): Promise<void> {
     await page.evaluate((elementId) => {

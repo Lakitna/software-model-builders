@@ -1,5 +1,5 @@
 /**
- * REQ-10 — export dialogs (behaviour); `downloads.spec.ts` covers the produced files.
+ * REQ-06 — export dialogs (behaviour); `downloads.spec.ts` covers the produced files.
  */
 import { type Page, expect, test } from '@playwright/test';
 
@@ -17,7 +17,7 @@ async function openSvgDialog(page: Page): Promise<void> {
     await expect(page.locator('#svg-dialog')).toBeVisible();
 }
 
-test.describe('REQ-10 PNG dialog', () => {
+test.describe('REQ-06 PNG dialog', () => {
     test('opens with a preview, the default settings and a size hint', async ({ page }) => {
         await gotoApp(page);
         await openPngDialog(page);
@@ -97,7 +97,7 @@ test.describe('REQ-10 PNG dialog', () => {
     });
 });
 
-test.describe('REQ-10 SVG dialog', () => {
+test.describe('REQ-06 SVG dialog', () => {
     test('opens with a preview and no raster-only fields', async ({ page }) => {
         await gotoApp(page);
         await openSvgDialog(page);

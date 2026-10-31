@@ -5,9 +5,37 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **Three tiers.** `packages/*/tests/unit` and `apps/*/tests/unit` are the component tier (vitest,
   `node` environment, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` and
   `packages/ui/tests/e2e` are the GUI tier (Playwright); `tests/site` is the assembled-site tier.
-  Every package and app carries `tests/REQUIREMENTS.md` — its contract plus the REQ→spec matrix; a
-  package with no test tier says there how it _is_ proven instead (`theme`, `test-config`,
-  `eslint-config`, `build-config`, `typescript-config`), so "no tests" is a recorded decision.
+  Every package and app carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision
+  rather than a gap.
+- **A requirement costs maintenance, so it lives once** (owner, 2026-10-31). When a package owns a
+  behaviour, the app's `tests/REQUIREMENTS.md` **cites** it on one line (`REQ-pkg-ui-10`) and keeps
+  only what the app adds — never a restated paragraph, and no "delegated contracts" table
+  duplicating the citations. A `REQUIREMENTS.md` holds **requirements only**: no preamble, tiers
+  table, traceability matrix or policy notes (they were most of each file's context cost and went
+  stale). The link to the tests is one-way — a test's `describe`/`it` name carries the id, so grep
+  is the mapping. Ids stay stable; retiring one deletes its entry and its tests.
+- **Id scheme** (owner, 2026-10-31): `REQ-NN` = generic (repo-root file only), `REQ-app-<name>-NN`,
+  `REQ-pkg-<name>-NN`, where `<name>` is the short tag in the doc's H1 (`pyr`, `slr`, `ui`,
+  `buildcfg`, `eslintcfg`, `testcfg`, `tscfg`, `e2e`). Docs are numbered without gaps; app ids were
+  renumbered once during the 2026-10-31 sweep and must never be again. `pnpm verify:requirements`
+  fails when a cited id is not declared exactly once (it does not check the reverse: a requirement
+  may legitimately have no test, as the config packages do).
+- **App-shell requirements live at the repo root** (2026-10-31): `REQUIREMENTS.md` holds
+  `REQ-01 … REQ-09` — theme control, style menu, toolbar/history, keyboard, sharing, export dialogs,
+  chrome accessibility, WYSIWYG canvas sizing and the baseline policy — because both builder apps
+  inherit them from `app-shell.html` and its modules. An app doc cites a shell id and lists only
+  what it does differently; a spec that proves the shell carries the plain id in its `describe` name
+  instead of an app id. A second generic document would have to take a tag of its own.
+- **Quarantined shift interactions** (kept here when the REQ-Q section was removed): a real
+  `click()` on the SVG "+" can double-fire — the handler re-renders and detaches the element, the
+  click times out, and a retried pointerdown can drag the new element — and the header buttons
+  (`Style:`, `Share`) can fail Playwright actionability. `quarantine.spec.ts` is the only spec
+  allowed synthetic events; `openHeaderMenu` is the documented workaround. **Both claims looked
+  stale on 2026-10-31:** a probe on both engines got exactly one event from a real `element.click()`
+  on `[data-event-add]`, and a real click on `#btn-style` opened `#style-menu` with no actionability
+  retry — the same click the pyramid and site suites already use. Retiring the quarantine is T15/T16
+  in `TASKS.md`; the rule below stays in force until those land, because the original failures were
+  load-sensitive.
 - **A component gets a package-level browser tier** (2026-10-30: the colour picker, then the inline
   text editor). `packages/ui` owns the contract — node tests for the pure rules, and under
   `tests/e2e/` ONE page plus ONE bundle entry per component (both listed in `tsdown.config.ts`; the
@@ -22,7 +50,10 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   `unicorn/no-top-level-assignment-in-function` (the page lives behind a `shared` holder plus a
   `harness()` accessor), and a worker-scoped Playwright fixture may not depend on `baseURL` (it is
   test-scoped). The picker commits one task after the dismissing press, so its reset has to run on
-  the task after that.
+  the task after that. The package config also sets `fullyParallel: false` (owner's decision,
+  2026-10-30): the suite opens one browser per worker, so serial keeps the whole component tier on a
+  single browser. Single runs measured 9.8 s (parallel) vs 11.0 s (serial) — inside the noise, so
+  keep the owner's setting rather than re-litigating it.
 - **Boundary rule (owner's, standing):** if an assertion is pure logic, it is a **unit** test — and
   when an existing e2e test can be expressed as one, convert it and delete the e2e test. A browser
   is only for what a browser uniquely proves: painting, pointer input, real storage, real blobs.

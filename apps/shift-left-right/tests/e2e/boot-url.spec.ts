@@ -14,7 +14,7 @@ import {
 const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
-test.describe('REQ-01 boot, default model and URL restore', () => {
+test.describe('REQ-app-slr-01 boot, default model and URL restore', () => {
     test('loads the Schematic preset with no hash', async ({ page }) => {
         await gotoApp(page);
 
@@ -92,7 +92,7 @@ test.describe('REQ-01 boot, default model and URL restore', () => {
     });
 });
 
-test.describe('REQ-11 sharing via URL', () => {
+test.describe('REQ-05 sharing via URL', () => {
     test('tracks the model in the URL as it is edited', async ({ page }) => {
         await gotoApp(page);
         await applyPreset(page, 'Empty');

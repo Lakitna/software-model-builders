@@ -1,5 +1,5 @@
 /**
- * Contract tests for the shared WCAG contrast maths (backs the apps' REQ-11 contrast claims).
+ * Contract tests for the shared WCAG contrast maths (REQ-pkg-styles-07 contrast claims).
  */
 import { describe, expect, it } from 'vitest';
 

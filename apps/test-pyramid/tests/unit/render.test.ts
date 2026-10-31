@@ -1,5 +1,5 @@
 /**
- * Component tests for geometry and fill resolution (REQ-05, REQ-07, REQ-10).
+ * Component tests for geometry and fill resolution (REQ-app-pyr-03, REQ-app-pyr-05, REQ-06).
  *
  * Text measurement (`@repo/svg`'s `text.ts`) creates a canvas 2D context on the first call;
  * `tests/unit/setup.ts` makes that resolve to `null`, which the module already handles by falling

@@ -1,5 +1,5 @@
 /**
- * Component tests for URL state (REQ-01, REQ-09).
+ * Component tests for URL state (REQ-app-pyr-01, REQ-05).
  *
  * The contract: the payload is base64url DEFLATE of JSON (the shared `@repo/builder` envelope),
  * decoding is total (garbage in → `undefined`, never a throw), links written before the platform

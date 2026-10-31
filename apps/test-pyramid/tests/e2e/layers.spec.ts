@@ -1,5 +1,5 @@
 /**
- * REQ-05 — canvas layer editing: selection, hover, resize, reorder, insert, limits.
+ * REQ-app-pyr-03 — canvas layer editing: selection, hover, resize, reorder, insert, limits.
  */
 import { expect, test } from '@playwright/test';
 
@@ -39,7 +39,7 @@ const NINE_LAYER_MODEL = {
     widths: [0, 12, 24, 37, 49, 61, 73, 86, 98, 100],
 };
 
-test.describe('REQ-05 selection', () => {
+test.describe('REQ-app-pyr-03 selection', () => {
     test('selects a layer on click and deselects on empty canvas', async ({ page }) => {
         await gotoApp(page);
 
@@ -71,7 +71,7 @@ test.describe('REQ-05 selection', () => {
     });
 });
 
-test.describe('REQ-05 resizing', () => {
+test.describe('REQ-app-pyr-03 resizing', () => {
     test('drags a width handle and widens the edge symmetrically', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
@@ -99,7 +99,7 @@ test.describe('REQ-05 resizing', () => {
     });
 });
 
-test.describe('REQ-05 reordering', () => {
+test.describe('REQ-app-pyr-03 reordering', () => {
     test('drags a layer down without moving the silhouette', async ({ page }) => {
         await gotoApp(page);
         await expect(layerLabels(page)).toHaveText(DEFAULT_LABELS);
@@ -194,7 +194,7 @@ test.describe('REQ-05 reordering', () => {
     });
 });
 
-test.describe('REQ-05 drag updates', () => {
+test.describe('REQ-app-pyr-03 drag updates', () => {
     test('updates the canvas in place instead of rebuilding it', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
@@ -236,7 +236,7 @@ test.describe('REQ-05 drag updates', () => {
     });
 });
 
-test.describe('REQ-05 inserting', () => {
+test.describe('REQ-app-pyr-03 inserting', () => {
     test('inserts a layer from the + handle on the selected layer', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 1);

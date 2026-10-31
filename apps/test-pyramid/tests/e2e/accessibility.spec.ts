@@ -1,11 +1,11 @@
 /**
- * REQ-11 — accessibility and the house rules.
+ * REQ-07 — accessibility and the house rules.
  */
 import { expect, test } from '@playwright/test';
 
 import { gotoApp, selectLayer, toolbar } from './helpers';
 
-test.describe('REQ-11 accessible names', () => {
+test.describe('REQ-07 accessible names', () => {
     test('names every header control', async ({ page }) => {
         await gotoApp(page);
 
@@ -58,7 +58,7 @@ test.describe('REQ-11 accessible names', () => {
     });
 });
 
-test.describe('REQ-11 keyboard and focus', () => {
+test.describe('REQ-07 keyboard and focus', () => {
     test('puts keyboard focus on a real interactive element', async ({ page }) => {
         await gotoApp(page);
 
@@ -82,7 +82,7 @@ test.describe('REQ-11 keyboard and focus', () => {
     });
 });
 
-test.describe('REQ-11 contrast and house rules', () => {
+test.describe('REQ-07 contrast and house rules', () => {
     test('never upper-cases text and keeps tracking tight', async ({ page }) => {
         await gotoApp(page, { hash: '#s=bartosz' });
 
@@ -142,7 +142,7 @@ test.describe('REQ-11 contrast and house rules', () => {
     });
 });
 
-test.describe('REQ-11 known gaps', () => {
+test.describe('REQ-07 known gaps', () => {
     test('labels the toolbar width inputs', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

@@ -1,5 +1,5 @@
 /**
- * Component tests for the per-layer fill menu (REQ-07).
+ * Component tests for the per-layer fill menu (REQ-app-pyr-05).
  *
  * The menu's contents are pure data: which fills a style offers, and which one a layer is showing.
  * These replace the browser tests that opened the toolbar only to read a `<select>`'s options —

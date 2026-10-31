@@ -1,5 +1,6 @@
 /**
- * Component tests for the graph renderer's geometry (REQ-05, REQ-06, REQ-08, REQ-10).
+ * Component tests for the graph renderer's geometry (REQ-app-slr-03, REQ-app-slr-04,
+ * REQ-app-slr-06).
  *
  * Everything asserted here is a pure function of the model and the style: the plot rect, the phase
  * ticks, the model↔pixel maps, the legend and callout bands, and the two curve paths. The numbers

@@ -54,7 +54,7 @@ import {
 } from '../../src/model';
 import { firstRecord, makeCurve, makeEvent, makeModel, makePhase, makeRawModel } from './fixtures';
 
-describe('REQ-01 model contract: clampCoord', () => {
+describe('REQ-app-slr-01 model contract: clampCoord', () => {
     it('rounds to the nearest integer', () => {
         expect(clampCoord(50.4)).toBe(50);
         expect(clampCoord(50.6)).toBe(51);
@@ -74,7 +74,7 @@ describe('REQ-01 model contract: clampCoord', () => {
     });
 });
 
-describe('REQ-01 model contract: clampOpacity', () => {
+describe('REQ-app-slr-01 model contract: clampOpacity', () => {
     it('rounds to two decimals and clamps into 0.05..1', () => {
         expect(clampOpacity(0.5)).toBe(0.5);
         expect(clampOpacity(0.333)).toBe(0.33);
@@ -88,7 +88,7 @@ describe('REQ-01 model contract: clampOpacity', () => {
     });
 });
 
-describe('REQ-01 model contract: cloneModel', () => {
+describe('REQ-app-slr-01 model contract: cloneModel', () => {
     it('deep-copies so the clone can be mutated freely', () => {
         const source = makeModel({ events: [makeEvent()] });
         const clone = cloneModel(source);
@@ -129,7 +129,7 @@ describe('REQ-01 model contract: cloneModel', () => {
     });
 });
 
-describe('REQ-01 model contract: parseModel is strict', () => {
+describe('REQ-app-slr-01 model contract: parseModel is strict', () => {
     it('accepts a valid model and reports the current version', () => {
         const parsed = parseModel(makeModel());
         expect(parsed).toBeDefined();
@@ -280,7 +280,7 @@ describe('REQ-01 model contract: parseModel is strict', () => {
     });
 });
 
-describe('REQ-06 phase math', () => {
+describe('REQ-app-slr-04 phase math', () => {
     it('phasePositions returns the centre of each equal band', () => {
         expect(phasePositions(4)).toEqual([13, 38, 63, 88]);
         expect(phasePositions(1)).toEqual([50]);
@@ -320,7 +320,7 @@ describe('REQ-06 phase math', () => {
     });
 });
 
-describe('REQ-05 curve operations', () => {
+describe('REQ-app-slr-03 curve operations', () => {
     it('newCurve labels by position and cycles a palette color that differs from its neighbours', () => {
         const empty = makeModel({ curves: [] });
         const first = newCurve(empty, 0);
@@ -404,7 +404,7 @@ describe('REQ-05 curve operations', () => {
     });
 });
 
-describe('REQ-05 point operations', () => {
+describe('REQ-app-slr-03 point operations', () => {
     it('canAddPoint / canRemovePoint track the point bounds', () => {
         expect(canAddPoint(makeCurve())).toBe(true);
         expect(canRemovePoint(makeCurve())).toBe(true);
@@ -507,7 +507,7 @@ describe('REQ-05 point operations', () => {
     });
 });
 
-describe('REQ-06 phase operations', () => {
+describe('REQ-app-slr-04 phase operations', () => {
     it('didAddPhase appends with a positional label and refuses at the cap', () => {
         const model = makeModel();
         expect(canAddPhase(model)).toBe(true);
@@ -546,7 +546,7 @@ describe('REQ-06 phase operations', () => {
     });
 });
 
-describe('REQ-07 event operations', () => {
+describe('REQ-app-slr-05 event operations', () => {
     it('addEvent returns the created event at the centre and keeps events sorted', () => {
         const model = makeModel({
             events: [makeEvent({ label: 'late', x: 90 })],

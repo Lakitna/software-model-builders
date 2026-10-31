@@ -1,5 +1,5 @@
 /**
- * Contract tests for the shared filename normalisation (backs the apps' REQ-10/12 filename
+ * Contract tests for the shared filename normalisation (`REQ-pkg-ui-08`, and REQ-06 filename
  * sanitising requirements; the live dialog behavior stays covered by the apps' e2e suites).
  */
 import { describe, expect, it } from 'vitest';

@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test';
 import { gotoApp, mouseClick } from './helpers';
 
 /**
- * REQ-09 — every editable text on the canvas is edited in place, the graph's side of it.
+ * REQ-app-slr-07 — every editable text on the canvas is edited in place, the graph's side of it.
  *
  * The editor's own contract — one input centred and focused, Enter / Ctrl+Enter / Escape / blur — is
  * asserted once in `@repo/ui`'s component suite. What is left here is which fields the resolver
  * offers (the title, the y-axis, a curve label on the canvas and a legend row's label + note) and the
  * centring proof for the one click that repaints the SVG on its way to opening the editor.
  */
-test.describe('REQ-09 inline WYSIWYG text editing', () => {
+test.describe('REQ-app-slr-07 inline WYSIWYG text editing', () => {
     test('edits the title and the y-axis title', async ({ page }) => {
         await gotoApp(page);
 

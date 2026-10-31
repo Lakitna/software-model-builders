@@ -22,7 +22,7 @@ const STYLE_NAMES = [
     'Bartosz',
 ];
 
-test.describe('REQ-02 light/dark theme', () => {
+test.describe('REQ-01 light/dark theme', () => {
     test('toggles between light and dark', async ({ page }) => {
         await gotoApp(page);
         const root = page.locator('html');
@@ -52,7 +52,7 @@ test.describe('REQ-02 light/dark theme', () => {
     });
 });
 
-test.describe('REQ-03 visual style system', () => {
+test.describe('REQ-02 visual style system', () => {
     test('offers all seven styles in the header menu', async ({ page }) => {
         await gotoApp(page);
         await openHeaderMenu(page, 'btn-style');

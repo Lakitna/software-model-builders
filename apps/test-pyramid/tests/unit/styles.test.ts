@@ -1,5 +1,6 @@
 /**
- * Component tests for the style registry and each style's structure (REQ-03, REQ-11).
+ * Component tests for the style registry and each style's structure (REQ-pkg-styles-01,
+ * REQ-app-pyr-06).
  *
  * Style ids are public API — they live in shared links and stored preferences, so the
  * literal list is asserted. The per-style checks pin the *shape* of a style (roles, palette

@@ -1,5 +1,5 @@
 /**
- * Component tests for the style registry (REQ-03). Style ids are public API — they travel in
+ * Component tests for the style registry (REQ-pkg-styles-01). Style ids are public API — they travel in
  * shared URLs and live in localStorage — so their names and order are pinned here.
  */
 import { describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ function styleIdFromJson(): string | null | undefined {
 
 const nullStyleId = styleIdFromJson();
 
-describe('REQ-03 style registry', () => {
+describe('REQ-02 style registry', () => {
     it("tiles every style's hatches at the one shared size", () => {
         // A hatch picked in one style must read like the same hatch in another; the per-shape
         // `patternScale` is the knob for a denser or looser tile.

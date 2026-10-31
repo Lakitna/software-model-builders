@@ -1,5 +1,5 @@
 /**
- * Component tests for the font pipeline contract — backs the apps' REQ-10 (export embedding).
+ * Component tests for the font pipeline contract — backs REQ-06 (export embedding).
  *
  * The manifest (`src/fonts.generated.ts`) and the files in `src/fonts/` are two lists that must
  * agree. When they drift, exports silently fall back to a different typeface — the one failure

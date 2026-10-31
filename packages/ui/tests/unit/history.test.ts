@@ -1,5 +1,5 @@
 /**
- * Contract tests for the shared snapshot history (backs the apps' REQ-04/REQ-10 undo/redo
+ * Contract tests for the shared snapshot history (`REQ-pkg-ui-01`, and REQ-03/REQ-04 undo/redo
  * requirements; the keyboard/toolbar wiring stays covered by the apps' e2e suites).
  */
 import { describe, expect, it } from 'vitest';

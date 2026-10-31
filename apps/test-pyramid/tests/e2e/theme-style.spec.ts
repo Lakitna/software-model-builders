@@ -1,5 +1,5 @@
 /**
- * REQ-02 light/dark theme and REQ-03 visual styles.
+ * REQ-01 light/dark theme and REQ-02 visual styles.
  */
 import { expect, test } from '@playwright/test';
 
@@ -40,7 +40,7 @@ const STYLE_NAMES = [
     'Bartosz',
 ];
 
-test.describe('REQ-02 theme', () => {
+test.describe('REQ-01 theme', () => {
     test.beforeEach(async ({ page }) => {
         await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     });
@@ -90,7 +90,7 @@ test.describe('REQ-02 theme', () => {
     });
 });
 
-test.describe('REQ-03 visual styles', () => {
+test.describe('REQ-02 visual styles', () => {
     test('lists the seven styles in order', async ({ page }) => {
         await gotoApp(page);
         await page.locator('#btn-style').click();

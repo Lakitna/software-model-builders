@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { clickRevealedBadge, dragElement, gotoApp, mouseClick, toolbarCheck } from './helpers';
 
-test.describe('REQ-07 events (moments in time)', () => {
+test.describe('REQ-app-slr-05 events (moments in time)', () => {
     test('renders a gate line, a diamond and a callout for each event', async ({ page }) => {
         await gotoApp(page);
 

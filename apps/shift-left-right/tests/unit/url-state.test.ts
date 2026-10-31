@@ -1,5 +1,5 @@
 /**
- * Component tests for the URL wire format (REQ-01, REQ-11).
+ * Component tests for the URL wire format (REQ-app-slr-01, REQ-05).
  *
  * `encodeModel` / `decodeModel` only need `CompressionStream`, `TextEncoder` and `btoa`, all of
  * which Node provides, so the round-trip contract is testable without a browser. `readHash` /
@@ -31,7 +31,7 @@ function deflateAsHash(value: unknown): string {
     return deflateRawSync(bytes).toString('base64url');
 }
 
-describe('REQ-01 / REQ-11 URL encoding', () => {
+describe('REQ-app-slr-01 / REQ-05 URL encoding', () => {
     it('round-trips every shipped preset', async () => {
         for (const preset of PRESETS) {
             const model = cloneModel(preset.data);

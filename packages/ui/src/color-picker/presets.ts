@@ -2,8 +2,8 @@
  * The preset row and the session-only "recently used" row.
  *
  * Recents are deliberately module-level and in memory only: one list is what a person means by
- * "recent", every picker on the page should show it, and REQ-02's "theme is the only stored chrome"
- * claim stays true (nothing here touches `localStorage`).
+ * "recent", every picker on the page should show it, and nothing here touches `localStorage` — the
+ * picker's own stored state is its model tab (`model.ts`).
  */
 
 import type { PresetSwatch } from '@repo/styles';

@@ -1,16 +1,28 @@
-# __APP_TITLE__ builder — requirements
+# Requirements — __APP_NAME__
 
-Written **before** the tests: this file is the contract. Every requirement names the
-test that guards it; a test without a requirement or a requirement without a test is a defect in
-this table.
+What this app adds to the app shell (root `REQUIREMENTS.md`); shared package contracts are cited,
+not restated.
 
-| #     | Requirement                                                                                       | Where it is enforced                                    |
-| ----- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| REQ-1 | The app boots from a share link or the default model and renders the sheet as SVG.               | `tests/e2e/smoke.spec.ts` → `boot renders the sheet`     |
-| REQ-2 | The theme choice persists site-wide (`model-builders:theme`) and survives a reload.                           | `tests/e2e/smoke.spec.ts` → `theme persists`             |
-| REQ-3 | The whole model lives in the URL (`#p=`, base64url); encode/decode is lossless and rejects junk. | `tests/unit/url-state.test.ts`, `tests/e2e/smoke.spec.ts` → `share link round-trips` |
-| REQ-4 | SVG and PNG exports download the same sheet that is on screen.                                    | `tests/e2e/smoke.spec.ts` → `exports download`           |
-| REQ-5 | The model validates its own shape and never hands a half-parsed payload to the renderer.          | `tests/unit/model.test.ts`                               |
+### REQ-app-__APP_NAME__-01 — Boot and SVG render
+
+- The app boots from a share link or the default model and renders the sheet as SVG.
+
+### REQ-app-__APP_NAME__-02 — Inline text editing
+
+- Every editable text on the canvas opens an editor in place on a single click (the editor itself is
+  `REQ-pkg-ui-09`), and a commit goes through history and updates the URL.
+
+### REQ-app-__APP_NAME__-03 — Model validation
+
+- The model validates its own shape and never hands a half-parsed payload to the renderer.
+
+### REQ-app-__APP_NAME__-04 — URL round-trip
+
+- The whole model travels in `#p=`; encode/decode is lossless and rejects junk (`REQ-05`).
+
+### REQ-app-__APP_NAME__-05 — Export
+
+- SVG and PNG exports download the same sheet that is on screen (`REQ-06`).
 
 ## Style ids are public API
 

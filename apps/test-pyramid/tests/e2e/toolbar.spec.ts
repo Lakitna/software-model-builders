@@ -1,5 +1,5 @@
 /**
- * REQ-04 — toolbar: history, presets, shapes, layer tools, width fields.
+ * REQ-app-pyr-02 — toolbar: history, presets, shapes, layer tools, width fields.
  */
 import { type Page, expect, test } from '@playwright/test';
 
@@ -36,7 +36,7 @@ function deleteButton(page: Page) {
     return toolbar(page).locator('button[title="Delete the selected layer (Del)"]');
 }
 
-test.describe('REQ-04 history', () => {
+test.describe('REQ-03 history', () => {
     test('undo and redo reflect availability', async ({ page }) => {
         await gotoApp(page);
 
@@ -57,7 +57,7 @@ test.describe('REQ-04 history', () => {
     });
 });
 
-test.describe('REQ-04 presets', () => {
+test.describe('REQ-app-pyr-02 presets', () => {
     const PRESETS: [string, number][] = [
         ['Original pyramid', 3],
         ['Average pyramid', 4],
@@ -91,7 +91,7 @@ test.describe('REQ-04 presets', () => {
     }
 });
 
-test.describe('REQ-04 shapes', () => {
+test.describe('REQ-app-pyr-02 shapes', () => {
     const SHAPES = [
         'Pyramid',
         'Inverted pyramid',
@@ -132,7 +132,7 @@ test.describe('REQ-04 shapes', () => {
     });
 });
 
-test.describe('REQ-04 layer tools', () => {
+test.describe('REQ-app-pyr-02 layer tools', () => {
     test('shows the selection-only controls only while a layer is selected', async ({ page }) => {
         await gotoApp(page);
 

@@ -1,5 +1,5 @@
 /**
- * Component tests for the shipped preset models (REQ-04) — the data the app opens with and the
+ * Component tests for the shipped preset models (REQ-app-slr-02) — the data the app opens with and the
  * one-step starting points offered in the toolbar.
  */
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneModel, parseModel } from '../../src/model';
 import { PRESETS } from '../../src/presets';
 
-describe('REQ-04 presets', () => {
+describe('REQ-app-slr-02 presets', () => {
     it('exposes Schematic, Detailed and Empty in that order', () => {
         expect(PRESETS.map((preset) => preset.name)).toEqual(['Schematic', 'Detailed', 'Empty']);
     });

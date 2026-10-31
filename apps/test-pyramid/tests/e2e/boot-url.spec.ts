@@ -1,5 +1,5 @@
 /**
- * REQ-01 — boot, default pyramid and URL restore, plus REQ-09's URL tracking.
+ * REQ-app-pyr-01 — boot, default pyramid and URL restore, plus REQ-05's URL tracking.
  */
 import { expect, test } from '@playwright/test';
 
@@ -25,7 +25,7 @@ const DEFAULT_LAYERS = [
     'Line of code',
 ];
 
-test.describe('REQ-01 boot, default pyramid and URL restore', () => {
+test.describe('REQ-app-pyr-01 boot, default pyramid and URL restore', () => {
     test('opens the Better pyramid with no hash', async ({ page }) => {
         await gotoApp(page);
 
@@ -106,7 +106,7 @@ test.describe('REQ-01 boot, default pyramid and URL restore', () => {
     });
 });
 
-test.describe('REQ-09 URL tracking', () => {
+test.describe('REQ-05 URL tracking', () => {
     test('keeps the model in the URL as it is edited', async ({ page }) => {
         await gotoApp(page);
 

@@ -1,5 +1,5 @@
 /**
- * REQ-10 — the files the dialogs actually produce.
+ * REQ-06 — the files the dialogs actually produce.
  */
 import { readFile } from 'node:fs/promises';
 
@@ -33,7 +33,7 @@ async function openPngDialog(page: Page): Promise<void> {
     await expect(page.locator('#png-dialog')).toBeVisible();
 }
 
-test.describe('REQ-10 downloads', () => {
+test.describe('REQ-06 downloads', () => {
     test('downloads a PNG at the requested width', async ({ page }) => {
         await gotoApp(page);
         await openPngDialog(page);

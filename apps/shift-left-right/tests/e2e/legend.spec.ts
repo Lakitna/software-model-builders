@@ -8,7 +8,7 @@ import { dragElement, elementCentre, gotoApp, mouseClick } from './helpers';
 // silently dies. Drag room is not what these tests are about.
 test.use({ viewport: { width: 1280, height: 1200 } });
 
-test.describe('REQ-08 legend', () => {
+test.describe('REQ-app-slr-06 legend', () => {
     test('renders one row per curve below the graph', async ({ page }) => {
         await gotoApp(page);
         const rows = page.locator('.legend-block');

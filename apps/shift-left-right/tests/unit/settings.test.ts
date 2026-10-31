@@ -1,12 +1,12 @@
 /**
- * Component tests for the persisted export-dialog settings (REQ-12). Only the pure validator is
+ * Component tests for the persisted export-dialog settings (REQ-06). Only the pure validator is
  * exercised here — the stores themselves touch localStorage and are covered by the GUI tier.
  */
 import { describe, expect, it } from 'vitest';
 
 import { PNG_DEFAULT_WIDTH, PNG_MAX_WIDTH, PNG_MIN_WIDTH, clampPngWidth } from '@repo/ui';
 
-describe('REQ-12 PNG width validation', () => {
+describe('REQ-06 PNG width validation', () => {
     it('clampPngWidth keeps a value already inside the range', () => {
         expect(clampPngWidth(PNG_DEFAULT_WIDTH)).toBe(PNG_DEFAULT_WIDTH);
         expect(clampPngWidth(PNG_MIN_WIDTH)).toBe(PNG_MIN_WIDTH);

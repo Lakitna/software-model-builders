@@ -1,5 +1,5 @@
 /**
- * Contract tests for the parameterized validator (backs the apps' REQ-11 contrast claims).
+ * Contract tests for the parameterized validator (REQ-pkg-styles-07 contrast claims).
  * The apps' own `tests/unit/validate.test.ts` keep asserting against their real style data;
  * this file pins the shared loop: exemption, thresholds, strictText gating and message shape.
  */

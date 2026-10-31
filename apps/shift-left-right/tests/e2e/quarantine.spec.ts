@@ -3,13 +3,13 @@ import { expect, test } from '@playwright/test';
 import { gotoApp, mouseClick, openHeaderMenu } from './helpers';
 
 /**
- * REQ-Q — the known-flaky real interactions, quarantined.
+ * The known-flaky real interactions, quarantined.
  *
  * These specs exist so the *defect* is visible and pinned rather than silently worked around. The
  * rest of the suite drives the graph with raw `page.mouse` input (see `helpers.ts`); the tests here
  * show why, and prove the app itself behaves correctly when it is driven that way.
  */
-test.describe('REQ-Q quarantined interactions', () => {
+test.describe('quarantined interactions', () => {
     test('an element click on the SVG "+" completes exactly once', async ({ page }) => {
         await gotoApp(page);
         await expect(page.locator('.event-label')).toHaveCount(1);
