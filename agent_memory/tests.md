@@ -20,22 +20,27 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   renumbered once during the 2026-10-31 sweep and must never be again. `pnpm verify:requirements`
   fails when a cited id is not declared exactly once (it does not check the reverse: a requirement
   may legitimately have no test, as the config packages do).
+- **The reverse mapping is not yet enforceable — the 2026-10-31 audit was done by hand: 75 ids
+  declared, 29 cited by a test name.** Of the 46 uncited, 23 sit in the six no-tier packages
+  (`theme`, `e2e-support`, `build-config`, `eslint-config`, `typescript-config`, `test-config`), one
+  is `verify:dist`'s (`REQ-pkg-fonts-02`), two are genuinely untested (`REQ-pkg-styles-02`,
+  `REQ-pkg-svg-05`) and twenty are tested but uncited. So `grep <id>` is **not** yet a reliable
+  answer to "is this tested?" — until T22 lands, read the named spec file instead of trusting the
+  absence of a grep hit. T18–T22 in `TASKS.md` carry the gaps.
 - **App-shell requirements live at the repo root** (2026-10-31): `REQUIREMENTS.md` holds
   `REQ-01 … REQ-09` — theme control, style menu, toolbar/history, keyboard, sharing, export dialogs,
   chrome accessibility, WYSIWYG canvas sizing and the baseline policy — because both builder apps
   inherit them from `app-shell.html` and its modules. An app doc cites a shell id and lists only
   what it does differently; a spec that proves the shell carries the plain id in its `describe` name
   instead of an app id. A second generic document would have to take a tag of its own.
-- **Quarantined shift interactions** (kept here when the REQ-Q section was removed): a real
-  `click()` on the SVG "+" can double-fire — the handler re-renders and detaches the element, the
-  click times out, and a retried pointerdown can drag the new element — and the header buttons
-  (`Style:`, `Share`) can fail Playwright actionability. `quarantine.spec.ts` is the only spec
-  allowed synthetic events; `openHeaderMenu` is the documented workaround. **Both claims looked
-  stale on 2026-10-31:** a probe on both engines got exactly one event from a real `element.click()`
-  on `[data-event-add]`, and a real click on `#btn-style` opened `#style-menu` with no actionability
-  retry — the same click the pyramid and site suites already use. Retiring the quarantine is T15/T16
-  in `TASKS.md`; the rule below stays in force until those land, because the original failures were
-  load-sensitive.
+- **Element `click()` on the Shift graph** (probed 2026-10-31 on both engines, then retired): every
+  control survives a real `element.click()` except `[data-curve-add]`, which still times out on
+  Firefox (3 s; chromium fine) because the handler replaces the SVG inside its own pointerdown. The
+  suite keeps driving the graph with `mouseClick`/`dragElement` — trusted input, no actionability
+  re-checks, and what a user does — while the header buttons take ordinary clicks
+  (`openHeaderMenu`). `quarantine.spec.ts` is deleted (T15/T16): the double-fire it guarded no
+  longer reproduces, its event-add assertion now lives in `events.spec.ts` (one real click, exactly
+  one event), and the header open/close assertion lives in `theme-style.spec.ts`.
 - **A component gets a package-level browser tier** (2026-10-30: the colour picker, then the inline
   text editor). `packages/ui` owns the contract — node tests for the pure rules, and under
   `tests/e2e/` ONE page plus ONE bundle entry per component (both listed in `tsdown.config.ts`; the
@@ -156,9 +161,11 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   different Firefox red (`hue-track` poll, `Layer 0 never received a bounding box`, PNG preview blob
   revoke), each green in isolation and on the re-run — so they are not regressions, but this timeout
   is where a slow first paint is most likely to surface. Raising it is a TEST change and needs the
-  owner; do not widen it to hide a real render defect. Filed as **T4** (the `visibleBox` budget),
-  **T5** (render polls inside the picker specs) and **T6** (the preview-blob revoke, the one
-  signature a boot wait does not explain) in `TASKS.md`.
+  owner; do not widen it to hide a real render defect. Filed as **T4** (the `visibleBox` budget) and
+  **T6** (the preview-blob revoke, the one signature a boot wait does not explain) in `TASKS.md`.
+  **T5** (render polls inside the picker specs) is spent: the poll it named was deleted with the
+  `PLAN2.md` U5/U6 trim and the picker contract now runs Chromium-only in `packages/ui`, so re-check
+  the rule against the specs rather than looking for that test.
 - **Every boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s default.** A red of the
   form `expect(locator).toBeVisible()` → "element(s) not found" inside `gotoApp`/`waitForGraph` is a
   **boot** failure, not a mis-aimed click: it is raised before the test's own assertions run. That

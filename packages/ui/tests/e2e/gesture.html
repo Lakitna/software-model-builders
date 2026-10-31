@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>@repo/ui gesture harness</title>
+        <link rel="stylesheet" href="./chrome.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 24px;
+                background: var(--surface);
+                color: var(--text);
+                font-family: var(--font-ui);
+            }
+            /* A generous drag surface: every assertion here is about pointer travel, not layout. */
+            #target {
+                box-sizing: border-box;
+                width: 480px;
+                height: 320px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+            }
+            #events {
+                box-sizing: border-box;
+                min-height: 80px;
+                margin: 16px 0 0;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- The component harness: a surface to drag on, and the callbacks it produced. -->
+        <div id="target"></div>
+        <button id="reset" type="button">Reset</button>
+        <pre id="events"></pre>
+        <script type="module" src="./gesture-harness.js"></script>
+    </body>
+</html>

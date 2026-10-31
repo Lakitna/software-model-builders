@@ -13,10 +13,12 @@ test.describe('REQ-app-slr-05 events (moments in time)', () => {
         await expect(page.locator('text[data-event-index="0"]')).toHaveText('Release');
     });
 
-    test('adds an event at the centre of the timeline', async ({ page }) => {
+    test('adds an event at the centre of the timeline with one real click', async ({ page }) => {
         await gotoApp(page);
 
-        await mouseClick(page, '[data-event-add]');
+        // A real element click, not `mouseClick`: the add control replaces the SVG inside its own
+        // pointerdown, so this pins that a single click still produces exactly one event.
+        await page.locator('[data-event-add]').click();
         // The add opens the new event's label for typing; Escape keeps the default name.
         const editor = page.locator('.inline-editor');
         if (await editor.isVisible()) {

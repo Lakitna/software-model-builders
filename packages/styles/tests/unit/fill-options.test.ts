@@ -1,15 +1,20 @@
 /**
- * Contract tests for the picker's preset row: the colours the active style paints with, flattened
- * and de-duplicated. The fill *menu* is tested through the apps' Playwright suites; this file pins the
- * data half, which is what the picker renders.
+ * Contract tests for the fill menu's data half: the preset row, the chips, the selection value and
+ * the vocabulary that turns a `<select>` value into a choice. Both apps read the selection value to
+ * pick the active chip and the opening tab, so a wrong mapping shows up as "the picker opened on the
+ * wrong tab" — too late, and only in one app.
  */
 import { describe, expect, it } from 'vitest';
 
-import type { MutableShapeFill, StyleFills } from '../../src/index';
+import type { MutableShapeFill, ShapeFill, StyleFills } from '../../src/index';
 import {
+    PATTERN_LABELS,
     PRESET_SWATCH_LIMIT,
     applyFillChoiceToShape,
     fillChipsFor,
+    fillChoiceOf,
+    fillSelectionFor,
+    isPatternName,
     patternTile,
     presetSwatchesFor,
 } from '../../src/index';
@@ -272,5 +277,95 @@ describe('applyFillChoiceToShape', () => {
         applyFillChoiceToShape(shape, { kind: 'customColor' }, context);
 
         expect(shape.gradientAngle).toBeUndefined();
+    });
+});
+
+describe('fillSelectionFor', () => {
+    it('reports what the shape paints, in the menu vocabulary', () => {
+        expect(fillSelectionFor({ color: '#123456' })).toBe('');
+        expect(fillSelectionFor({ color: '#123456', fillPattern: 'dots' })).toBe('pat:dots');
+        expect(fillSelectionFor({ color: '#123456', gradientColors: ['#111111', '#222222'] })).toBe(
+            'grad:custom'
+        );
+    });
+
+    it('follows the fill rule: a hand-picked colour beats a hatch, a hatch beats the stops', () => {
+        expect(
+            fillSelectionFor({
+                color: '#123456',
+                colorCustom: true,
+                fillPattern: 'dots',
+                gradientColors: ['#111111', '#222222'],
+            })
+        ).toBe('color');
+
+        expect(
+            fillSelectionFor({
+                color: '#123456',
+                fillPattern: 'dots',
+                gradientColors: ['#111111', '#222222'],
+            })
+        ).toBe('pat:dots');
+    });
+});
+
+describe('fillChoiceOf', () => {
+    it('reads every value the menu can produce', () => {
+        expect(fillChoiceOf('')).toEqual({ kind: 'styleDefault' });
+        expect(fillChoiceOf('color')).toEqual({ kind: 'customColor' });
+        expect(fillChoiceOf('grad:custom')).toEqual({ kind: 'customGradient' });
+        expect(fillChoiceOf('pat:diag45')).toEqual({ kind: 'pattern', name: 'diag45' });
+    });
+
+    it('reads a style gradient by index', () => {
+        expect(fillChoiceOf('grad:0')).toEqual({ kind: 'styleGradient', index: 0 });
+        expect(fillChoiceOf('grad:3')).toEqual({ kind: 'styleGradient', index: 3 });
+    });
+
+    it('refuses anything that is not a fill', () => {
+        expect(fillChoiceOf('pat:nope')).toBeUndefined();
+        expect(fillChoiceOf('grad:x')).toBeUndefined();
+        expect(fillChoiceOf('grad:-1')).toBeUndefined();
+        expect(fillChoiceOf('grad:1.5')).toBeUndefined();
+        expect(fillChoiceOf('bogus')).toBeUndefined();
+    });
+
+    it('round-trips what fillSelectionFor reports', () => {
+        const shapes: readonly ShapeFill[] = [
+            { color: '#123456' },
+            { color: '#123456', colorCustom: true },
+            { color: '#123456', fillPattern: 'cross' },
+            { color: '#123456', gradientColors: ['#111111', '#222222'] },
+        ];
+
+        for (const shape of shapes) {
+            expect(fillChoiceOf(fillSelectionFor(shape))).toBeDefined();
+        }
+    });
+});
+
+describe('isPatternName', () => {
+    it('accepts exactly the names in the register', () => {
+        for (const name of Object.keys(PATTERN_LABELS)) {
+            expect(isPatternName(name)).toBe(true);
+        }
+        expect(isPatternName('nope')).toBe(false);
+        expect(isPatternName('')).toBe(false);
+        expect(isPatternName(42)).toBe(false);
+        expect(isPatternName(undefined)).toBe(false);
+        expect(isPatternName({ name: 'dots' })).toBe(false);
+    });
+});
+
+describe('PATTERN_LABELS', () => {
+    it('labels every hatch, and keeps none in the register without offering it', () => {
+        expect(PATTERN_LABELS).toEqual({
+            none: 'Plain (no fill)',
+            diag45: 'Diagonal hatch',
+            'diag-45': 'Reverse diagonal hatch',
+            cross: 'Cross hatch',
+            dots: 'Dots',
+            horizontal: 'Horizontal lines',
+        });
     });
 });

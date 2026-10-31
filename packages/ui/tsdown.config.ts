@@ -13,7 +13,7 @@ import { defineConfig } from 'tsdown';
  * idiom `@repo/build-config` uses for an app's own sheet and fonts — so the npm script stays one word.
  */
 export default defineConfig({
-    entry: ['tests/e2e/harness.ts', 'tests/e2e/inline-harness.ts'],
+    entry: ['tests/e2e/harness.ts', 'tests/e2e/inline-harness.ts', 'tests/e2e/gesture-harness.ts'],
     format: ['esm'],
     platform: 'browser',
     target: 'esnext',
@@ -23,6 +23,7 @@ export default defineConfig({
     copy: [
         { from: 'tests/e2e/index.html', to: 'dist/e2e' },
         { from: 'tests/e2e/inline.html', to: 'dist/e2e' },
+        { from: 'tests/e2e/gesture.html', to: 'dist/e2e' },
         // The one stylesheet a component suite cannot do without: every geometry assertion is
         // computed against it.
         { from: '../styles/src/chrome.css', to: 'dist/e2e' },

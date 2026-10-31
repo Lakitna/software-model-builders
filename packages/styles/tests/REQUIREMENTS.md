@@ -40,8 +40,7 @@
 
 - `fillOptionsFor` / `fillSelectionFor` / `fillChoiceOf` are the vocabulary both apps speak, and
   `PATTERN_LABELS` + `isPatternName` keep the hatch names closed. Both apps read the selection value
-  to choose the active chip and the opening tab. **Not covered yet** — audited 2026-10-30, filed as
-  T13.
+  to choose the active chip and the opening tab.
 - `fillChipsFor` builds every chip a tab can show, including each hatch's SVG mask, the active chip,
   the style's `defaultKind` and the hatch the style actually paints for **this** shape.
 - `applyFillChoiceToShape` is the one transition from a choice to a shape's fields: no app gets to

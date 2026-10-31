@@ -53,6 +53,21 @@ test.describe('REQ-01 light/dark theme', () => {
 });
 
 test.describe('REQ-02 visual style system', () => {
+    test('opens the style menu with a real click, and Escape closes it', async ({ page }) => {
+        await gotoApp(page);
+        const button = page.locator('#btn-style');
+        const menu = page.locator('#style-menu');
+
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+        await button.click();
+
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await expect(menu).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+    });
     test('offers all seven styles in the header menu', async ({ page }) => {
         await gotoApp(page);
         await openHeaderMenu(page, 'btn-style');

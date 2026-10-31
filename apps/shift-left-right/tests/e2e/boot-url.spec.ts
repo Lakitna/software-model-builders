@@ -116,17 +116,20 @@ test.describe('REQ-05 sharing via URL', () => {
 
     test('reports a failed copy when the URL write rejects', async ({ page }) => {
         await gotoApp(page);
-        await applyPreset(page, 'Detailed');
 
-        // Copying first flushes the pending URL write. A rate-limited history API makes that flush
-        // reject, and the button used to give no feedback at all — a failed copy looked identical to
-        // one still in progress. See `agent_memory/tests.md` ("A failed copy must look failed").
+        // Rate-limit the history API *before* the edit, so the write this test depends on is still
+        // pending when the copy flushes it. Installing the stub after the preset let the debounce
+        // land first under load, and the copy then had nothing to reject.
         await page.evaluate(() => {
             history.replaceState = () => {
                 throw new Error('simulated history rate limit');
             };
         });
+        await applyPreset(page, 'Detailed');
 
+        // Copying flushes that pending URL write. The button used to give no feedback at all — a
+        // failed copy looked identical to one still in progress. See `agent_memory/tests.md`
+        // ("A failed copy must look failed").
         await openHeaderMenu(page, 'btn-share');
         await page.locator('#btn-copy-link').click();
 

@@ -8,10 +8,11 @@
  *    fonts reported loaded *and* a graph is painted.
  * 2. **The whole SVG is replaced on every render** (`canvasEl.replaceChildren(svg)`). Never cache an
  *    element across an action — re-query it.
- * 3. **Playwright's element `click()` is unreliable on the graph.** The app re-renders inside the
- *    `pointerdown` handler, so the element Playwright is holding detaches mid-click and the action
- *    times out. `page.mouse` sends real trusted input with no actionability post-checks, which is
- *    also exactly what a user does.
+ * 3. **The graph is driven with `page.mouse`, not element `click()`.** The app re-renders inside
+ *    its `pointerdown` handlers, so an element Playwright is holding can detach mid-click. Probed
+ *    2026-10-31: every graph control now survives a real `click()` except `[data-curve-add]`, which
+ *    still times out on Firefox (3 s, chromium fine). `page.mouse` sends trusted input with no
+ *    actionability post-checks and is what a user does, so it stays the suite default.
  *
  * The context and its page are reused across tests — `reuseContext` in `playwright.config.ts`,
  * because tearing a Firefox window down for every test is what stalls and fails on Windows. That
@@ -69,15 +70,10 @@ export async function applyPreset(
 }
 
 /**
- * Open a header dropdown.
- *
- * Quarantined: a real `click()` on the header buttons can fail Playwright's actionability checks
- * (see `quarantine.spec.ts`), so the documented workaround is used here.
+ * Open a header dropdown with a real click — the header buttons take ordinary element clicks.
  */
 export async function openHeaderMenu(page: Page, id: 'btn-style' | 'btn-share'): Promise<void> {
-    await page.evaluate((elementId) => {
-        document.querySelector<HTMLElement>(`#${elementId}`)?.click();
-    }, id);
+    await page.locator(`#${id}`).click();
 }
 
 /**

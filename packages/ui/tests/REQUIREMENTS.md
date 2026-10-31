@@ -6,7 +6,7 @@
   new snapshot, and reports undo/redo availability honestly at both ends.
 - `createModelHistory` applies a step: `push`/`reset`, `undo`/`redo` through the app's own
   `parse`/`getModel`/`setModel`, with a snapshot the parser rejects leaving the model untouched and
-  firing no `onChange`. **Not covered yet** — audited 2026-10-30, filed as T12.
+  firing no `onChange`, and the restored model installed before the repaint is requested.
 
 ### REQ-pkg-ui-02 — Export settings
 
@@ -81,3 +81,13 @@
   hint must not pay for a full render.
 - The dialogs and panels own their own wiring; what they export and which sheet they export stay app
   decisions.
+
+### REQ-pkg-ui-12 — Pointer gestures
+
+- `startGesture` tracks a pointerdown at window level until pointerup **or pointercancel**, and
+  reports the total delta plus `hasMoved`.
+- A move under the configured threshold is not a drag: `onMove` never fires for it, and `onEnd`
+  still fires exactly once with `hasMoved: false`.
+- `pointercancel` ends the gesture and detaches every listener, so a later pointerup anywhere on the
+  page cannot finish a stale gesture.
+- Each gesture starts from scratch: a new pointerdown begins with `hasMoved` false.
