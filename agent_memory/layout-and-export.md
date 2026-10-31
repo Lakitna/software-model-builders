@@ -3,41 +3,34 @@
 Index and rules: `model-builders.md`.
 
 - **Legend wrap uses `(legendWidth-8)*0.97`** — canvas `measureText` runs ~1.5% narrower than SVG
-  text, so without it lines overflow the viewBox. Framed styles: layout padding ≥18 and a descriptor
-  bottom margin of 16 (classic keeps 6/12 — unchanged geometry). `legendRule` is guarded by
-  `hasLegend` (no floating rule when the legend column collapses in a compact export);
-  `legendLeaders` is `{ width, color: { light, dark } } | null` — draftsman {0.9, #8a867c/#8a857a},
-  toon {1.75, #463c2e/#e8ecf5} — with margins edge+10 → legendX−10.
-- `layout.descriptorSpace` is the live vertical gap between the pyramid's bottom edge and the
-  descriptor block; `layout.titleSpace` is the band reserved above it (baseline at 62.5%).
-  Multi-line roles (notes, descriptor) carry a `lineHeight`, single-line ones do not. The descriptor
-  is centred under the canvas as a whole with left-aligned lines, and the canvas height grows with
-  the line count.
+  text, so lines overflow the viewBox without it. Framed styles: padding ≥18, descriptor bottom
+  margin 16 (classic keeps 6/12). `legendRule` is guarded by `hasLegend` (no floating rule when the
+  legend column collapses); `legendLeaders` is `{ width, color: { light, dark } } | null` —
+  draftsman 0.9, toon 1.75 — with margins edge+10 → legendX−10.
+- `layout.descriptorSpace` is the live gap between the pyramid's bottom edge and the descriptor
+  block; `layout.titleSpace` is the band above it (baseline at 62.5%). Multi-line roles (notes,
+  descriptor) carry a `lineHeight`; the descriptor is centred under the canvas with left-aligned
+  lines and the canvas height grows with the line count.
 - **Content-aware export layout (editing=false only):** titleSpace, legendWidth, legendGap and the
-  descriptor band collapse when empty, so a bare pyramid exports tight (Empty preset: 654×505). No
-  title keeps ONE padding of top clearance, so the sheet stays symmetric. Attribution is a CAPTION
-  BAND: contentHeight = the sheet (frame and sparkles clamp to it), totalHeight = contentHeight + 22
-  when attributing, baseline at contentHeight+16 — below the frame. The editing canvas keeps the
-  full layout (placeholders, no jump while typing).
+  descriptor band collapse when empty, so a bare pyramid exports tight (Empty preset 654×505); no
+  title keeps ONE padding of top clearance so the sheet stays symmetric. Attribution is a CAPTION
+  BAND below the frame: totalHeight = contentHeight + 22, baseline at contentHeight+16. The editing
+  canvas keeps the full layout (placeholders, no jump while typing).
 - **CRITICAL:** `edgeGeometry` / `sketchGeometry` / `layerShapePaths` take an optional `bandsTop`
-  (default = padding+titleSpace, the edit-mode reservation) and `renderPyramidSvg` MUST pass its
-  content-aware value — the paths and the sheet need one top offset. A desync here was the "model
-  too high / labels shifted up" export bug.
-- `RenderOptions.attribution` draws a subtle 10px `palette.hint` URL bottom-right (`export.ts`
-  passes `attribution: true`); the canvas view never shows it.
+  (default = padding+titleSpace) and `renderPyramidSvg` MUST pass its content-aware value — paths
+  and sheet need one top offset. A desync was the "model too high / labels shifted up" export bug.
+- `RenderOptions.attribution` draws a subtle 10px `palette.hint` URL bottom-right (exports only).
 - **Export dialogs** are `<dialog class="modal">`s in the shared shell (`#png-dialog` /
-  `#svg-dialog`: preview, Light/Dark, transparent background, PNG-only width 120–8000 with a
-  `.field-hint` for the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes
-  (target === dialog). Settings are SITE-WIDE (`model-builders:png-export` / `-svg-export`:
-  filename, width, transparent, theme, legend), so a viewer's export preferences follow them between
-  builders. The plumbing is `@repo/ui`'s `createSheetExporter` plus `createSheetExportPanels`; each
-  app's `export.ts` is declarative config. The PNG preview is ≤ scale 1 with a 150 ms debounce and a
-  token guard; the SVG preview is the exact export bytes as a blob URL; files go through
+  `#svg-dialog`: preview, Light/Dark, transparent, PNG-only width 120–8000 with a `.field-hint` for
+  the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes. Settings are
+  SITE-WIDE (`model-builders:png-export` / `-svg-export`), so a viewer's preferences follow them
+  between builders. Plumbing is `createSheetExporter` + `createSheetExportPanels`; each app's
+  `export.ts` is declarative config. The PNG preview is ≤ scale 1 with a 150 ms debounce and a token
+  guard; the SVG preview is the exact export bytes as a blob URL; files go through
   `normalizeFilename`. Keydown is a no-op while a dialog is open.
 - **Preview strips are height-reserved at open:** inline `min-height` before `showModal()`
-  (`reservePreviewHeight` + `rasterPreviewHeight` / `vectorPreviewHeight`), computed from
-  `measureSheet` through the panel's `onBeforeOpen`. Reason: the image is `hidden` until the async
-  render lands, the 150px placeholder then grows, and because the dialog is vertically centred every
-  control moves — a click aimed at Cancel landed above it. The constants (`PREVIEW_MAX_WIDTH` 320 /
-  `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px border / floor 150) mirror `.modal-preview` and its
-  `img` rule in `styles.css` — change them together.
+  (`reservePreviewHeight` from `measureSheet` via `onBeforeOpen`), because the image is `hidden`
+  until the async render lands and the centred dialog then grows — a click aimed at Cancel landed
+  above it. The constants (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px
+  border / floor 150) mirror `.modal-preview` and its `img` rule in `styles.css`; change them
+  together. The per-app values differ (pyramid 150/29, graph 120/32) and live in `export-panels.ts`.

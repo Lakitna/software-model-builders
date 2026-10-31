@@ -15,10 +15,8 @@ Index and rules: `model-builders.md`.
   `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`; from a lone `dist/web` at an
   origin root the `..` is clamped away and lands on `/fonts/` too, which is why `serve:web` and the
   app e2e suites keep working. `verify:dist` fails on a second copy (SHA-256) or a bundle without
-  `../fonts/`. Never ship a font folder per builder. The `classic` style has `fonts: []` (system
-  faces), so a page in that style requests no woff2 at all.
+  `../fonts/`. Never ship a font folder per builder. `classic` has `fonts: []`, so it fetches none.
 - `embeddedFontFaceCss()` fetches the same URLs on demand as base64 data URIs for exports (in-memory
   cache, offline-faithful SVG/PNG). The export functions are async (`buildSvgString` / `exportSvg` /
-  `exportPng`, all from `@repo/ui`'s `createSheetExporter`); `measureSheet` stays sync (viewBox
-  only).
+  `exportPng`, all from `createSheetExporter`); `measureSheet` stays sync (viewBox only).
 - Keep the fonts OFL-licensed — they are redistributed as files.

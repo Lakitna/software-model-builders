@@ -8,9 +8,9 @@ time. Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`
 `design-constraints.md`, `licensing.md`.
 
 `PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: deletable at any time, so nothing load-bearing
-(no test, script, build step, doc or code comment) may read them, and knowledge that must survive is
-written here. A plan's ID series is scratch too — a new plan picks its own letters, except `T`,
-which belongs to `TASKS.md`.
+(no test, script, build step, doc or code comment) may read them; knowledge that must survive is
+written here. All of them are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too
+— a new plan picks its own letters, except `T`, which belongs to `TASKS.md`.
 
 ## Commits belong to the owner
 
@@ -20,20 +20,19 @@ verified, report the state and ask the owner to commit.
 ## A defect is not fixed inline
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
-`ISSUES.md` and delete that entry as part of the fix; when the last entry is gone, delete the file
-(create it for the first new defect). Nothing may depend on it. What a resolved issue taught us
-belongs in the matching `agent_memory/` file — the log is scratch, the memory is the record, so code
-comments point here, never at `ISSUES.md`. A test that pins an expected-red defect states the
-observed value and the owning `REQ`.
+`ISSUES.md` (create it for the first defect) and delete that entry as part of the fix; when the last
+entry is gone, delete the file. What a resolved issue taught us belongs in the matching
+`agent_memory/` file — the log is scratch, the memory is the record, so code comments point here,
+never at `ISSUES.md`. A test that pins an expected-red defect states the observed value and its
+`REQ`.
 
 ## A batched request that partly cannot be done leaves an ID
 
 **When one request carries several tasks, anything you cannot do right away is analysed and filed in
-`TASKS.md`** (`T1`, `T2`, … — in order, never reused) and the reply names it. `T` is that log's own
-namespace whatever else reuses a letter. An entry records what was asked, why it was deferred, the
-analysis and what would unblock it; when it ships the row is **removed**, not marked done. Its
-durable half goes into the matching `agent_memory/` file, so deleting `TASKS.md` costs only the
-list. A single-task request never creates an entry: it is done, or it is asked about.
+`TASKS.md`** (`T1`, `T2`, … — in order, never reused) and the reply names it. An entry records what
+was asked, why it was deferred, the analysis and what would unblock it; when it ships the row is
+**removed**, not marked done, and its durable half moves into the matching `agent_memory/` file. A
+single-task request never creates an entry: it is done, or it is asked about.
 
 ## A workaround is not a fix
 
@@ -56,12 +55,10 @@ fixed.
 
 ## Settled by the shared-package refactor — do not reopen without asking
 
-- **The two renderers, editors and models stay separate.** Pyramid geometry (layered trapezoids, one
-  wobble per side) and graph geometry (Catmull-Rom, densify-then-jitter) share an idea, not a
-  computation; only the _vocabulary_ (`@repo/styles`) and the shared controls (`@repo/ui`) are
-  shared.
-- **`PALETTE` is not shared** — the arrays are seeded differently on purpose (the graph needs
-  cyan/pink/violet first).
+- **The two renderers, editors and models stay separate.** Pyramid geometry (trapezoids, one wobble
+  per side) and graph geometry (Catmull-Rom, densify-then-jitter) share an idea, not a computation;
+  only the _vocabulary_ (`@repo/styles`) and the shared controls (`@repo/ui`) are shared.
+- **`PALETTE` is not shared** — the arrays are seeded differently on purpose.
 - **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
   bundle names, `data-*` editor attributes.
 - **The e2e worker count, timeouts, retries and `maxDiffPixels` are not refactoring levers**, and a
@@ -69,6 +66,5 @@ fixed.
   owner's agreement.
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
   `@repo/svg` is the other one.
-- **Payoff is one implementation, not fewer lines:** earlier batches moved ~1,000 shared lines and
-  barely moved app line counts — the expected shape of plumbing work.
+- **Payoff is one implementation, not fewer lines** — the expected shape of plumbing work.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.
