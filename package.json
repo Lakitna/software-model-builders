@@ -16,13 +16,14 @@
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
     "deadcode": "knip",
+    "deadcss": "node scripts/audit-css.mjs",
     "verify:requirements": "node scripts/verify-requirements.mjs",
     "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
     "test": "pnpm -r --workspace-concurrency=1 test && pnpm --filter @repo/ui test:e2e && pnpm test:site",
     "test:site": "playwright test --shuffle",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm verify:requirements && pnpm boundaries && pnpm build && pnpm verify:dist",
+    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm deadcss && pnpm verify:requirements && pnpm boundaries && pnpm build && pnpm verify:dist",
     "verify:dist": "node scripts/verify-build.mjs",
     "create": "node scripts/create-builder.mjs",
     "changeset": "changeset",
@@ -38,6 +39,7 @@
     "eslint": "catalog:",
     "knip": "catalog:",
     "prettier": "catalog:",
+    "purgecss": "catalog:",
     "typescript": "catalog:"
   }
 }

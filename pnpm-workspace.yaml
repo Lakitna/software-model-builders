@@ -18,6 +18,7 @@ catalog:
     html-minifier-terser: ^7.2.0
     knip: ^6.42.1
     prettier: ^3.9.10
+    purgecss: ^8.0.0
     tsdown: ^0.21.10
     typescript: ^6.0.3
     typescript-eslint: ^8.71.2

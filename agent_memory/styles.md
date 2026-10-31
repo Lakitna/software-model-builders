@@ -22,3 +22,8 @@ Index and rules: `model-builders.md`.
   `#b79cf0`, `#e2d7fa`, `#8a63e0`, ≥3:1 on the ground). Pills are white/lilac chips + purple text;
   accent `#5A2CBC` light and `#9f7bea` dark (with `--accent-ink #1B0E3F`). Flat solid fills,
   `layerOutline 0`, `separatorWidth 4`, pill chips rx16/h32, Montserrat 400/600/700.
+- **Dead-selector gate:** `pnpm deadcss` (in `verify` and CI). Mechanism and baseline rules live in
+  `build.md`; what matters here is that the three sheets are the only CSS (the `site/*.html` inline
+  `<style>` blocks are out of scope) and that a **`chrome.css` deletion is not covered by the canvas
+  baselines** — they never see the shell, so a chrome deletion still needs the R12 full-viewport
+  hash matrix.

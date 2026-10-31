@@ -9,7 +9,9 @@ time. Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`
 
 `PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: they may be deleted at any time, so nothing
 load-bearing (no test, script, build step, doc or code comment) may read them, and knowledge that
-must survive is written here. No plan is part of the record — the rules below always win.
+must survive is written here. No plan is part of the record — the rules below always win. A plan's
+ID series is scratch too: once the plan file is deleted its letters are free again, so a new plan
+picks its own series without checking what history used — except `T`, which belongs to `TASKS.md`.
 
 ## Commits belong to the owner
 
@@ -28,12 +30,13 @@ scratch, the memory is the record, which is why code comments point at `agent_me
 ## A batched request that partly cannot be done leaves an ID
 
 **When one request carries several tasks, anything you cannot do right away is analysed and filed in
-`TASKS.md` with an ID** (`T1`, `T2`, … assigned in order, never reused), and the reply names it. An
-entry records what was asked, why it was deferred, the analysis, and what would unblock it; when it
-ships the row is **removed**, not marked done. The durable half — the blocker, the design, the
-lesson — goes into the matching `agent_memory/` file, so deleting `TASKS.md` costs nothing but the
-list. A single-task request never creates an entry: it is done, or it is asked about — try first and
-say if an attempt was reverted.
+`TASKS.md` with an ID** (`T1`, `T2`, … — always the `T` series, assigned in order, never reused),
+and the reply names it. `T` is this log's own namespace whatever else reuses a letter, so an entry
+is never `K1` or `R3`. An entry records what was asked, why it was deferred, the analysis, and what
+would unblock it; when it ships the row is **removed**, not marked done. The durable half — the
+blocker, the design, the lesson — goes into the matching `agent_memory/` file, so deleting
+`TASKS.md` costs nothing but the list. A single-task request never creates an entry: it is done, or
+it is asked about — try first and say if an attempt was reverted.
 
 ## A workaround is not a fix
 

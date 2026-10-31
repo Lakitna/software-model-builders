@@ -177,10 +177,6 @@ button:disabled {
     pointer-events: none;
 }
 
-button.danger {
-    color: var(--danger);
-}
-
 /* --- Warning banner ------------------------------------------------------ */
 
 .warning {
@@ -289,12 +285,6 @@ button.danger {
 .toolbar button.tool {
     padding: 6px 10px;
     font-size: 13px;
-}
-
-.toolbar .tool-context {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin-left: 2px;
 }
 
 .width-field {

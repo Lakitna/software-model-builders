@@ -50,15 +50,30 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Dead code is a gate.** `pnpm deadcode` = `knip` with `knip.jsonc`. Two suppressions are
   legitimate: `@fontsource/*` is resolved by path arithmetic in
   `packages/fonts/scripts/build-font.mjs`, and the root-only catalog entries are invisible to knip
-  because the root package is not one of the workspace globs.
+  because the root package is not one of the workspace globs. **knip never sees CSS** — an orphaned
+  `.css` is invisible to it.
+- **Unused CSS is a gate too.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify` and CI. One
+  PurgeCSS call parses all three sheets against the **union** of both apps' sources, so a
+  `chrome.css` rule either app uses survives — that is why there is no per-app matrix.
+  `scripts/audit-css-declarations.json` holds **one** `declared` list — not a safelist plus an
+  accepted list, which were two names for the same decision; the `reason` says which kind it is (an
+  attribute set through `dataset.*` that PurgeCSS cannot see, or a rule kept on purpose). Keys are
+  exact `file` + `selector`, so a substring match cannot hide a dead rule. A declared entry that is
+  no longer unused **fails**, structural ones included. Keep it at ~110 lines — a 461-line first
+  draft (per-app buckets, `--update`, required reasons) was stripped by the owner. Traps, each of
+  which went silently green: PurgeCSS resolves inputs through glob where `\` is an escape (absolute
+  Windows paths matched nothing → empty result → "clean"), and an absolute **content** glob hung the
+  run for minutes — so content comes from `fs.globSync` as an explicit file list, paths are
+  forward-slashed, and a short result list throws. Sources only, never `dist/`.
 - **Script naming:** the bare name runs the whole category, `:sub` selects a slice —
   `lint`/`lint:fix`, `typecheck` (`:src` + `:config` + `:tests`), `test` (`:unit` + `:e2e`) /
   `test:unit:watch` / `test:e2e:update`, `build`/`build:fonts`, `dev`, `serve`/`serve:web`,
   `format`/`format:check`, `verify`/`verify:dist`. No script is named after only one of its parts.
 - **`pnpm verify`** is the whole gate in order: `format:check` → `typecheck` → `lint` → `deadcode` →
-  `verify:requirements` → `boundaries` → `build` → `verify:dist`. `pnpm test` is separate (unit +
-  e2e
-    - site).
+  `deadcss` → `verify:requirements` → `boundaries` → `build` → `verify:dist`. `pnpm test` is
+  separate (unit + e2e - site). `.github/workflows/ci.yml` repeats the chain by hand rather than
+  calling `verify` (each step keeps its own log), so **a new step belongs in both files** — it had
+  already drifted once, missing `verify:requirements` until 2026-10-31.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` **undercounts** — trust
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**; read git output through `execFileSync(…, { encoding: 'utf8' })`. `String.replace` with
