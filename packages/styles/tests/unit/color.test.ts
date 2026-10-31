@@ -52,7 +52,7 @@ function rgba(hex: string): Rgba {
     return parsed;
 }
 
-describe('parseHex', () => {
+describe('REQ-pkg-styles-06 parseHex', () => {
     it('reads #rrggbb, upper or lower case, with or without the hash', () => {
         expect(toHex(rgba('#FF8800'))).toBe('#ff8800');
         expect(toHex(rgba('ff8800'))).toBe('#ff8800');
@@ -78,7 +78,7 @@ describe('parseHex', () => {
     });
 });
 
-describe('parseColorString', () => {
+describe('REQ-pkg-styles-06 parseColorString', () => {
     it('accepts hex through the same entry point', () => {
         expect(normalizeHex('#F80')).toBe('#ff8800');
     });
@@ -119,7 +119,7 @@ describe('parseColorString', () => {
     });
 });
 
-describe('fraction channels', () => {
+describe('REQ-pkg-styles-06 fraction channels', () => {
     it('clamps rgb channels into 0–255 and rounds them', () => {
         expect(toHex({ r: -20, g: 300, b: 12.6, a: 1 })).toBe('#00ff0d');
     });
@@ -131,7 +131,7 @@ describe('fraction channels', () => {
     });
 });
 
-describe('round trips', () => {
+describe('REQ-pkg-styles-06 round trips', () => {
     it('rgb → hsl → rgb is lossless for every pinned colour', () => {
         for (const hex of HEXES) {
             const throughHsl = hslToRgb(rgbToHsl(rgba(hex)));
@@ -160,7 +160,7 @@ describe('round trips', () => {
     });
 });
 
-describe('formatting', () => {
+describe('REQ-pkg-styles-06 formatting', () => {
     it('writes rgb() opaque and rgba() translucent', () => {
         expect(formatRgb({ r: 0, g: 47, b: 167, a: 1 })).toBe('rgb(0 47 167)');
         expect(formatRgb({ r: 0, g: 47, b: 167, a: 0.4 })).toBe('rgba(0 47 167 / 0.4)');

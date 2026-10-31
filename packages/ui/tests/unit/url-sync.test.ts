@@ -18,7 +18,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('createUrlSync', () => {
+describe('REQ-pkg-ui-07 createUrlSync', () => {
     it('writes once, after the delay', async () => {
         const write = vi.fn<() => void>();
         const sync = createUrlSync({ write, delayMs: 250 });
@@ -96,7 +96,7 @@ describe('createUrlSync', () => {
 The GUI suite needs the fact, not a window: "the hash changed" cannot distinguish a write that is
 still coming from one that never happened. `isPending` is that fact, reported as transitions.
 */
-describe('createUrlSync pending signal', () => {
+describe('REQ-pkg-ui-07 createUrlSync pending signal', () => {
     it('reports pending when a write is scheduled, and current once it lands', async () => {
         const write = vi.fn<() => void>();
         const states: boolean[] = [];

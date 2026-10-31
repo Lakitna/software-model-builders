@@ -11,7 +11,7 @@ import { rasterPreviewHeight, vectorPreviewHeight } from '../../src/index';
 
 const METRICS = { minHeight: 150, chrome: 29, maxWidth: 320, maxHeight: 240 };
 
-describe('rasterPreviewHeight', () => {
+describe('REQ-pkg-ui-04 rasterPreviewHeight', () => {
     it('fits a wide sheet into maxWidth and scales the height with it', () => {
         // 1280 × 640 fitted into 320 wide is 160 high.
         expect(rasterPreviewHeight({ width: 1280, height: 640 }, METRICS)).toBe(160);
@@ -31,7 +31,7 @@ describe('rasterPreviewHeight', () => {
     });
 });
 
-describe('vectorPreviewHeight', () => {
+describe('REQ-pkg-ui-04 vectorPreviewHeight', () => {
     it('fits into the maxWidth × maxHeight box without upscaling', () => {
         // Limited by width: 1280 × 640 → 320 × 160
         expect(vectorPreviewHeight({ width: 1280, height: 640 }, METRICS)).toBe(160);

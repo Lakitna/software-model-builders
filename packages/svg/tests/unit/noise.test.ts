@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mulberry32, smoothNoise } from '../../src/index';
 
-describe('mulberry32', () => {
+describe('REQ-pkg-svg-02 mulberry32', () => {
     it('is deterministic for the same seed', () => {
         const a = mulberry32(42);
         const b = mulberry32(42);
@@ -31,7 +31,7 @@ describe('mulberry32', () => {
     });
 });
 
-describe('smoothNoise', () => {
+describe('REQ-pkg-svg-02 smoothNoise', () => {
     it('is deterministic and bounded to [-1, 1]', () => {
         const a = smoothNoise(99);
         const b = smoothNoise(99);

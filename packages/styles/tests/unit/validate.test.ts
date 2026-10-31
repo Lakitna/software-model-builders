@@ -41,7 +41,7 @@ const config: ValidationConfig<FakeStyle> = {
 const plain: FakeStyle = { id: 'plain' };
 const outlined: FakeStyle = { id: 'outlined' };
 
-describe('validateStyleAgainst', () => {
+describe('REQ-pkg-styles-07 validateStyleAgainst', () => {
     it('skips the fill check when boundaries are exempt', () => {
         expect(validateStyleAgainst(outlined, config, { strictText: false })).toEqual([]);
     });
@@ -75,7 +75,7 @@ describe('validateStyleAgainst', () => {
 The factory is what each app binds: same loop, same thresholds, only the two callbacks differ. The
 rule worth pinning here is that `contrast` is the strict-text style and nothing else is.
 */
-describe('createStyleValidator', () => {
+describe('REQ-pkg-styles-07 createStyleValidator', () => {
     const plainStyle = { id: 'plain' };
     const contrastStyle = { id: 'contrast' };
     const validator = createStyleValidator({

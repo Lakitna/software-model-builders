@@ -1,13 +1,13 @@
 // Requirement ids are declared once, in a REQUIREMENTS.md, and cited from the tests that prove
 // them: `REQ-NN` is generic (the repo-root file only), `REQ-app-<name>-NN` and
-// `REQ-pkg-<name>-NN` are namespaced. Nothing enforced that pairing, so a marker could quietly
-// point at an id that had been moved or deleted.
+// `REQ-pkg-<name>-NN` are namespaced.
 //
-// This checks one direction only: every cited id must be declared exactly once. The reverse is
-// legitimate — the config packages have no tests — and checking it would push provenance prose
-// back into the docs.
+// Both directions are checked. A cited id must be declared exactly once; a declared id in a package
+// that owns a test tier must be cited by some test, so "is this tested?" can be answered by grep.
+// Two kinds of exception are explicit below: a requirement proven outside a test, and a package that
+// has no test tier at all (a recorded decision, not a gap).
 
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,8 +16,16 @@ const GROUPS = ['apps', 'packages'];
 const SKIPPED = new Set(['__screenshots__']);
 const MARKER = /\bREQ-(?:app|pkg)-[a-z0-9]+-\d{2}\b|\bREQ-\d{2}\b/gu;
 const DECLARATION = /^### (?<id>REQ-[a-z0-9-]+) — /gmu;
+const TEST_TIER_CONFIGS = ['vitest.config.ts', 'playwright.config.ts'];
+
+/**
+Requirements proven outside a test on purpose: fonts REQ-02 is a bundling rule enforced by
+`pnpm verify:dist`, and svg REQ-05 waits on T19 (its helpers need a document).
+*/
+const PROVEN_ELSEWHERE = new Set(['REQ-pkg-fonts-02', 'REQ-pkg-svg-05']);
 
 const declared = new Map();
+const cited = new Set();
 const problems = [];
 
 const subdirectories = async (directory) => {
@@ -91,10 +99,41 @@ const collectCitations = async (directory) => {
     for (const file of files) {
         const text = await readFile(file, 'utf8');
         for (const [marker] of text.matchAll(MARKER)) {
+            cited.add(marker);
             if (!declared.has(marker)) {
                 problems.push(`${file}: ${marker} is not declared in any REQUIREMENTS.md`);
             }
         }
+    }
+};
+
+const hasTestTier = async (directory) => {
+    for (const config of TEST_TIER_CONFIGS) {
+        try {
+            await access(path.join(directory, config));
+            return true;
+        } catch {
+            // Try the next config name.
+        }
+    }
+    return false;
+};
+
+const checkEveryDeclaredIdIsCited = async () => {
+    for (const [id, document] of declared) {
+        if (PROVEN_ELSEWHERE.has(id) || cited.has(id)) {
+            continue;
+        }
+        const relative = path.relative(ROOT, document).split(path.sep).join('/');
+        const owner = /^(?<group>apps|packages)\/(?<member>[^/]+)\//u.exec(relative);
+        // A package with no test tier has decided to prove nothing here; that is recorded elsewhere.
+        if (
+            owner !== null &&
+            !(await hasTestTier(path.join(ROOT, owner.groups.group, owner.groups.member)))
+        ) {
+            continue;
+        }
+        problems.push(`${document}: ${id} is declared but no test cites it`);
     }
 };
 
@@ -107,8 +146,12 @@ for (const group of GROUPS) {
     }
 }
 
+await checkEveryDeclaredIdIsCited();
+
 if (problems.length === 0) {
-    console.log(`Requirements: ${String(declared.size)} declared ids, every cited id resolves.`);
+    console.log(
+        `Requirements: ${String(declared.size)} declared ids, ${String(cited.size)} cited, none dangling.`
+    );
 } else {
     for (const problem of problems) {
         console.error(problem);

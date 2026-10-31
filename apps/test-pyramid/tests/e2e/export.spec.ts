@@ -65,18 +65,6 @@ test.describe('REQ-06 PNG dialog', () => {
         await expect(page.locator('#png-transparent')).toBeChecked();
     });
 
-    test('closes on Cancel and on a backdrop click without exporting', async ({ page }) => {
-        await gotoApp(page);
-
-        await openPngDialog(page);
-        await page.locator('#png-cancel').click();
-        await expect(page.locator('#png-dialog')).toBeHidden();
-
-        await openPngDialog(page);
-        await page.mouse.click(5, 5);
-        await expect(page.locator('#png-dialog')).toBeHidden();
-    });
-
     test('releases the preview blob when the dialog closes', async ({ page }) => {
         const revoked = await spyOnRevokedBlobs(page);
         await gotoApp(page);
@@ -107,15 +95,6 @@ test.describe('REQ-06 SVG dialog', () => {
         // Width is a PNG-only setting.
         await expect(page.locator('#svg-dialog input[type="number"]')).toHaveCount(0);
         await expect(page.locator('#svg-transparent')).not.toBeChecked();
-    });
-
-    test('closes on a backdrop click', async ({ page }) => {
-        await gotoApp(page);
-        await openSvgDialog(page);
-
-        await page.mouse.click(5, 5);
-
-        await expect(page.locator('#svg-dialog')).toBeHidden();
     });
 
     test('releases the preview blob when its dialog closes', async ({ page }) => {

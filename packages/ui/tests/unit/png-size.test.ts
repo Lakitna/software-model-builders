@@ -12,7 +12,7 @@ import { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from '.
 
 const sheet = { width: 1060, height: 900 };
 
-describe('pngScaleForWidth', () => {
+describe('REQ-pkg-ui-03 pngScaleForWidth', () => {
     it('is the ratio that makes the sheet the requested width', () => {
         expect(pngScaleForWidth(1000, 1500)).toBe(1.5);
         expect(pngScaleForWidth(1060, 530)).toBe(0.5);
@@ -30,7 +30,7 @@ describe('pngScaleForWidth', () => {
     });
 });
 
-describe('pngExportSize', () => {
+describe('REQ-pkg-ui-03 pngExportSize', () => {
     it('reports the requested width when the scale is not capped', () => {
         expect(pngExportSize(sheet, 1500)).toEqual({ width: 1500, height: 1274 });
         expect(pngExportSize(sheet, 600)).toEqual({ width: 600, height: 509 });

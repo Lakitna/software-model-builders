@@ -19,6 +19,14 @@ export default {
             to: { path: '^apps/' },
         },
         {
+            name: 'no-src-into-e2e-support',
+            severity: 'error',
+            comment:
+                'REQ-pkg-e2e-06: @repo/e2e-support is Playwright plumbing for the suites only. It is a workspace devDependency, so an import from src/ would still resolve and bundle — the rule is enforced here rather than trusted.',
+            from: { path: '^(apps|packages)/[^/]+/src/' },
+            to: { path: '^packages/e2e-support/' },
+        },
+        {
             name: 'no-deep-imports-into-packages',
             severity: 'error',
             comment:

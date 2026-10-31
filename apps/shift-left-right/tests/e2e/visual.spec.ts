@@ -107,7 +107,7 @@ async function readBaselines(project: string): Promise<string[]> {
     );
 }
 
-test.describe('REQ-app-slr-08 cross-browser visual comparison', () => {
+test.describe('REQ-app-slr-08 / REQ-09 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');

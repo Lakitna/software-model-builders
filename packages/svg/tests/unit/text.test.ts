@@ -7,20 +7,20 @@ import { describe, expect, it } from 'vitest';
 
 import { fontSpec, round2, sparkleStar, textWidth, wrapToWidth } from '../../src/index';
 
-describe('round2', () => {
+describe('REQ-pkg-svg-03 round2', () => {
     it('keeps two decimals', () => {
         expect(round2(1.234)).toBe(1.23);
         expect(round2(2.5)).toBe(2.5);
     });
 });
 
-describe('textWidth fallback (no canvas)', () => {
+describe('REQ-pkg-svg-03 textWidth fallback (no canvas)', () => {
     it('measures 8px per character', () => {
         expect(textWidth('abcd', 'x')).toBe(32);
     });
 });
 
-describe('wrapToWidth', () => {
+describe('REQ-pkg-svg-03 wrapToWidth', () => {
     it('wraps by measured width', () => {
         expect(wrapToWidth('aaa bbb ccc', 24, 'x')).toEqual(['aaa', 'bbb', 'ccc']);
     });
@@ -38,7 +38,7 @@ describe('wrapToWidth', () => {
     });
 });
 
-describe('fontSpec', () => {
+describe('REQ-pkg-svg-03 fontSpec', () => {
     it('joins weight, size and the family+fallback stack', () => {
         const role = { family: 'Jost', weight: 500, size: 20 };
         expect(fontSpec(role, 'sans-serif')).toBe('500 20px Jost, sans-serif');
@@ -50,7 +50,7 @@ describe('fontSpec', () => {
     });
 });
 
-describe('sparkleStar', () => {
+describe('REQ-pkg-svg-03 sparkleStar', () => {
     it('draws a closed four-point star', () => {
         const d = sparkleStar(10, 10, 4);
         expect(d.startsWith('M')).toBe(true);

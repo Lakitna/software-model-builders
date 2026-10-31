@@ -91,3 +91,16 @@
 - `pointercancel` ends the gesture and detaches every listener, so a later pointerup anywhere on the
   page cannot finish a stale gesture.
 - Each gesture starts from scratch: a new pointerdown begins with `hasMoved` false.
+
+### REQ-pkg-ui-13 — Export dialogs
+
+- `createExportDialog` shows the persisted settings on open (file name, colour mode, transparency,
+  and the legend choice when the markup has that control), then focuses and selects the file name.
+- The open hooks run in one order: `applyExtraSettings` (format-specific controls), `onBeforeOpen`
+  (work that must land in the first painted frame), then `onOptionsChanged` (the first preview).
+- A download normalises the file name against the caller's complete fallback (reserved path
+  characters stripped, extension recognised case-insensitively), persists the merged settings,
+  closes the dialog and reports them.
+- Cancel, a backdrop press and a download all close the dialog and release the preview's blob URL,
+  so a closed dialog holds no preview bytes.
+- Any visual option change asks for a new preview.

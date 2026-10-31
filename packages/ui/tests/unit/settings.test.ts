@@ -17,7 +17,7 @@ import {
     validateExportSettings,
 } from '../../src/index';
 
-describe('clampPngWidth', () => {
+describe('REQ-pkg-ui-02 clampPngWidth', () => {
     it('falls back for non-finite input', () => {
         expect(clampPngWidth(NaN)).toBe(1500);
     });
@@ -29,7 +29,7 @@ describe('clampPngWidth', () => {
     });
 });
 
-describe('stored-value guards', () => {
+describe('REQ-pkg-ui-02 stored-value guards', () => {
     it('textOr keeps usable strings only', () => {
         expect(textOr('ok', 'fb')).toBe('ok');
         expect(textOr(' '.repeat(3), 'fb')).toBe('fb');
@@ -53,7 +53,7 @@ const fallback: ExportSettingsBase = {
     theme: 'light',
 };
 
-describe('validateExportSettings', () => {
+describe('REQ-pkg-ui-02 validateExportSettings', () => {
     it('keeps every valid field', () => {
         expect(
             validateExportSettings(
@@ -71,7 +71,7 @@ describe('validateExportSettings', () => {
     });
 });
 
-describe('pngWidthOr', () => {
+describe('REQ-pkg-ui-02 pngWidthOr', () => {
     it('accepts a stored number inside the dialog range', () => {
         expect(pngWidthOr(600, 1500)).toBe(600);
         expect(pngWidthOr(799.6, 1500)).toBe(800);
@@ -116,7 +116,7 @@ function makeStore() {
     });
 }
 
-describe('createExportSettingsStore', () => {
+describe('REQ-pkg-ui-02 createExportSettingsStore', () => {
     it('returns fresh defaults when nothing is stored', () => {
         installStorage();
         expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });

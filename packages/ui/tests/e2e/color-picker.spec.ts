@@ -74,7 +74,7 @@ async function drag(selector: string, from: number, to: number): Promise<void> {
     await page.mouse.up();
 }
 
-test.describe('the popover', () => {
+test.describe('REQ-pkg-ui-10 the popover', () => {
     test('opens with the fill tabs, the model tabs, presets, alpha and both text fields', async () => {
         const popover = await openPicker();
 
@@ -222,7 +222,7 @@ test.describe('the popover', () => {
     });
 });
 
-test.describe('commits and dismissal', () => {
+test.describe('REQ-pkg-ui-10 commits and dismissal', () => {
     test('a slider drag repaints live and never commits or closes', async () => {
         const page = harness();
         await openPicker();
@@ -314,7 +314,7 @@ test.describe('commits and dismissal', () => {
     });
 });
 
-test.describe('fill tabs', () => {
+test.describe('REQ-pkg-ui-10 fill tabs', () => {
     test('opens on the tab the style paints, before anything is picked', async () => {
         const popover = await openPicker();
 
@@ -353,7 +353,7 @@ test.describe('fill tabs', () => {
     });
 });
 
-test.describe('the trigger', () => {
+test.describe('REQ-pkg-ui-10 the trigger', () => {
     test('shows the fill it would open with, hatch and ramp included', async () => {
         const page = harness();
         const swatch = page.locator(`${TRIGGER} .color-trigger-swatch`);

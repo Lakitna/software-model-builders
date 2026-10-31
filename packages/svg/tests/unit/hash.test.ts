@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { hashNumbers } from '../../src/hash';
 
-describe('hashNumbers', () => {
+describe('REQ-pkg-svg-01 hashNumbers', () => {
     it('hashes the empty seed to the FNV offset basis', () => {
         expect(hashNumbers([])).toBe(2_166_136_261);
     });

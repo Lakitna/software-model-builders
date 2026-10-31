@@ -89,7 +89,7 @@ function events(): Locator {
     return harness().locator('#events');
 }
 
-test.describe('opening it', () => {
+test.describe('REQ-pkg-ui-09 opening it', () => {
     test('an input centred on the text, pre-filled, focused, with its value selected', async () => {
         const editor = await openEditor(LABEL);
 
@@ -146,7 +146,7 @@ test.describe('opening it', () => {
     });
 });
 
-test.describe('finishing an edit', () => {
+test.describe('REQ-pkg-ui-09 finishing an edit', () => {
     test('typing replaces the selection, never reaches the canvas, and Enter commits', async () => {
         const page = harness();
         const editor = await openEditor(LABEL);

@@ -43,7 +43,7 @@ const builder: Builder<Model> = {
     render: () => ({ svg: undefined as unknown as SVGSVGElement, width: 1, height: 1 }),
 };
 
-describe('defineBuilder', () => {
+describe('REQ-pkg-builder-01 defineBuilder', () => {
     it('returns the descriptor unchanged', () => {
         expect(defineBuilder(builder)).toBe(builder);
     });

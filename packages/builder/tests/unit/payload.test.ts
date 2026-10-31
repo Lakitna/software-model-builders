@@ -27,7 +27,7 @@ The pre-compression shape: base64url of the raw JSON text, which `decodeHashPayl
 */
 const legacyPayload = (text: string): string => toBase64Url(new TextEncoder().encode(text));
 
-describe('encodeHashPayload', () => {
+describe('REQ-pkg-builder-03 encodeHashPayload', () => {
     it('round-trips an object unchanged', async () => {
         const payload = {
             title: 'A Better Test Pyramid',
@@ -61,7 +61,7 @@ describe('encodeHashPayload', () => {
     });
 });
 
-describe('decodeHashPayload', () => {
+describe('REQ-pkg-builder-03 decodeHashPayload', () => {
     it('still reads a payload written before the envelope was compressed', async () => {
         const text = JSON.stringify({ a: 1, b: 'two' });
 

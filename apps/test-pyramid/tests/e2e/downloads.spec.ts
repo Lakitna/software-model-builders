@@ -47,18 +47,6 @@ test.describe('REQ-06 downloads', () => {
         expect(pngWidth(await readDownload(download))).toBe(600);
     });
 
-    test('sanitises the typed file name', async ({ page }) => {
-        await gotoApp(page);
-        await openPngDialog(page);
-        await page.locator('#png-filename').fill(String.raw`a/b\c:d*e?f"g<h>i|j`);
-
-        const downloaded = page.waitForEvent('download');
-        await page.locator('#png-download').click();
-        const download = await downloaded;
-
-        expect(download.suggestedFilename()).toBe('abcdefghij.png');
-    });
-
     test('downloads a standalone SVG with the style fonts embedded', async ({ page }) => {
         await gotoApp(page);
         await chooseStyle(page, 'Draftsman');

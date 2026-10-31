@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>@repo/ui export-dialog harness</title>
+        <link rel="stylesheet" href="./chrome.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 24px;
+                background: var(--surface);
+                color: var(--text);
+                font-family: var(--font-ui);
+            }
+            .modal {
+                min-width: 320px;
+                padding: 16px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+                color: var(--text);
+                font-family: var(--font-ui);
+            }
+            .modal-preview {
+                min-height: 80px;
+            }
+            #events {
+                margin-top: 16px;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- The component harness: one export dialog and nothing else. No app shell, no canvas. -->
+        <button id="open" type="button">Open</button>
+        <button id="set-preview" type="button">Set preview</button>
+        <button id="reset" type="button">Reset</button>
+
+        <dialog id="png-dialog" class="modal" aria-labelledby="png-dialog-title">
+            <h2 id="png-dialog-title" class="modal-title">Export as PNG</h2>
+            <div id="png-preview" class="modal-preview">
+                <img id="png-preview-img" alt="Preview of the exported PNG" hidden />
+            </div>
+            <fieldset>
+                <legend>Colour mode</legend>
+                <label
+                    ><input
+                        id="png-theme-light"
+                        type="radio"
+                        name="png-theme"
+                        value="light"
+                    />Light</label
+                >
+                <label
+                    ><input
+                        id="png-theme-dark"
+                        type="radio"
+                        name="png-theme"
+                        value="dark"
+                    />Dark</label
+                >
+            </fieldset>
+            <label><input id="png-transparent" type="checkbox" />Transparent background</label>
+            <label><input id="png-legend" type="checkbox" />Include legend</label>
+            <label for="png-filename">File name</label>
+            <input id="png-filename" type="text" />
+            <button id="png-cancel" type="button">Cancel</button>
+            <button id="png-download" type="button" class="primary">Download .png</button>
+        </dialog>
+
+        <pre id="events"></pre>
+        <script type="module" src="./export-harness.js"></script>
+    </body>
+</html>

@@ -21,7 +21,7 @@ function colour(overrides: Partial<Parameters<typeof hexOf>[0]> = {}) {
     return { hue: 0, saturation: 0, value: 0, alpha: 1, ...overrides };
 }
 
-describe('didLoadColour', () => {
+describe('REQ-pkg-ui-10 didLoadColour', () => {
     it('reads any CSS colour the parser accepts', () => {
         const model = colour();
 
@@ -61,7 +61,7 @@ describe('didLoadColour', () => {
     });
 });
 
-describe('channel patches', () => {
+describe('REQ-pkg-ui-10 channel patches', () => {
     it('moves one RGB channel and leaves the others alone', () => {
         const model = colour();
         didLoadColour(model, '#112233', undefined);
@@ -105,7 +105,7 @@ describe('channel patches', () => {
     });
 });
 
-describe('textOf', () => {
+describe('REQ-pkg-ui-10 textOf', () => {
     it('writes rgb() for the HSV and RGB tabs, hsl() for HSL', () => {
         const model = colour();
         didLoadColour(model, 'rgb(10 20 30)', 0.5);
@@ -116,7 +116,7 @@ describe('textOf', () => {
     });
 });
 
-describe('trackStrings', () => {
+describe('REQ-pkg-ui-10 trackStrings', () => {
     it('holds the other channels still in every track', () => {
         const model = colour();
         didLoadColour(model, 'hsl(32 100% 50%)', undefined);
@@ -141,7 +141,7 @@ describe('trackStrings', () => {
     });
 });
 
-describe('readStoredTab', () => {
+describe('REQ-pkg-ui-10 readStoredTab', () => {
     it('falls back to HSV when storage is unavailable', () => {
         // The node test environment has no `localStorage`: the picker must still work.
         expect(readStoredTab()).toBe('hsv');

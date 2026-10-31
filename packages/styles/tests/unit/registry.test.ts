@@ -16,7 +16,7 @@ const toon: FakeStyle = { id: 'toon', name: 'Toon' };
 
 const registry = createStyleRegistry<FakeStyle>([classic, toon]);
 
-describe('style registry', () => {
+describe('REQ-pkg-styles-01 style registry', () => {
     it('defaults the fallback id to classic', () => {
         expect(DEFAULT_STYLE_ID).toBe('classic');
     });

@@ -27,7 +27,7 @@ function parse(raw: unknown): Numbered | undefined {
     return raw.v === 9999 ? undefined : raw;
 }
 
-describe('SnapshotHistory', () => {
+describe('REQ-pkg-ui-01 SnapshotHistory', () => {
     it('starts with nothing to undo or redo', () => {
         const history = new SnapshotHistory(parse);
         expect(history.canUndo()).toBe(false);

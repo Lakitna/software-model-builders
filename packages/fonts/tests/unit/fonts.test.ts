@@ -24,7 +24,7 @@ function slug(family: string): string {
     return family.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-');
 }
 
-describe('font manifest', () => {
+describe('REQ-pkg-fonts-01 font manifest', () => {
     it('names every face with its family, weight and a content hash', () => {
         for (const face of FONT_FACES) {
             const match = FILE_NAME.exec(face.url);

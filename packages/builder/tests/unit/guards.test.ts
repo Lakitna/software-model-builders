@@ -15,7 +15,7 @@ import {
     isRecord,
 } from '../../src/index';
 
-describe('isRecord', () => {
+describe('REQ-pkg-builder-02 isRecord', () => {
     it('accepts plain objects', () => {
         for (const value of [{}, { a: 1 }, { nested: { b: 2 } }]) {
             expect(isRecord(value)).toBe(true);
@@ -29,7 +29,7 @@ describe('isRecord', () => {
     });
 });
 
-describe('isHexColor', () => {
+describe('REQ-pkg-builder-02 isHexColor', () => {
     it('accepts #rrggbb in either case', () => {
         for (const value of ['#000000', '#ffffff', '#AABBCC', '#a1B2c3']) {
             expect(isHexColor(value)).toBe(true);
@@ -43,7 +43,7 @@ describe('isHexColor', () => {
     });
 });
 
-describe('isHexColorList', () => {
+describe('REQ-pkg-builder-02 isHexColorList', () => {
     const bounds = { min: 2, max: 8 };
 
     it('accepts a list inside the bounds the caller passes in', () => {
@@ -84,7 +84,7 @@ describe('isHexColorList', () => {
     });
 });
 
-describe('isFiniteNumber', () => {
+describe('REQ-pkg-builder-02 isFiniteNumber', () => {
     it('accepts finite numbers and rejects everything else', () => {
         expect(isFiniteNumber(0)).toBe(true);
         expect(isFiniteNumber(-12.5)).toBe(true);
@@ -94,7 +94,7 @@ describe('isFiniteNumber', () => {
     });
 });
 
-describe('isOptionalString', () => {
+describe('REQ-pkg-builder-02 isOptionalString', () => {
     it('accepts a string or undefined', () => {
         for (const value of ['', 'text', undefined]) {
             expect(isOptionalString(value)).toBe(true);

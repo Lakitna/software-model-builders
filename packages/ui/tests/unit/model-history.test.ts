@@ -38,7 +38,7 @@ const fixture = () => {
     return { history, log, models };
 };
 
-describe('createModelHistory', () => {
+describe('REQ-pkg-ui-01 createModelHistory', () => {
     it('undo restores the previous model, then asks for one repaint', () => {
         const { history, log, models } = fixture();
 

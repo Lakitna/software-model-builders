@@ -46,7 +46,7 @@ const GRADIENT: StyleFills = {
 
 const PALETTE = ['#111111', '#222222'];
 
-describe('presetSwatchesFor', () => {
+describe('REQ-pkg-styles-05 presetSwatchesFor', () => {
     it('lists the palette first, then hatches, then gradient stops', () => {
         const swatches = presetSwatchesFor({ fills: PATTERNED, palette: PALETTE });
 
@@ -115,7 +115,7 @@ describe('presetSwatchesFor', () => {
 The chip's mask and the painted `<pattern>` are two renderings of one tile. This is the anti-drift
 assertion: the mask must contain exactly the path `patternTile` describes, and repeat at the tile edge.
 */
-describe('fillChipsFor hatch masks', () => {
+describe('REQ-pkg-styles-05 fillChipsFor hatch masks', () => {
     const chips = fillChipsFor({
         fills: PATTERNED,
         shape: { color: '#ffffff' },
@@ -154,7 +154,7 @@ describe('fillChipsFor hatch masks', () => {
 The one transition both builders run. Every case below is a rule the two editors used to reimplement
 separately — and got slightly differently (the graph kept a stale `gradientAngle`).
 */
-describe('applyFillChoiceToShape', () => {
+describe('REQ-pkg-styles-05 applyFillChoiceToShape', () => {
     const context = { fills: PATTERNED, index: 1, colour: '#123456', ink: '#000000' };
 
     it('paints the picked colour and clears every style-driven fill', () => {
@@ -280,7 +280,7 @@ describe('applyFillChoiceToShape', () => {
     });
 });
 
-describe('fillSelectionFor', () => {
+describe('REQ-pkg-styles-05 fillSelectionFor', () => {
     it('reports what the shape paints, in the menu vocabulary', () => {
         expect(fillSelectionFor({ color: '#123456' })).toBe('');
         expect(fillSelectionFor({ color: '#123456', fillPattern: 'dots' })).toBe('pat:dots');
@@ -309,7 +309,7 @@ describe('fillSelectionFor', () => {
     });
 });
 
-describe('fillChoiceOf', () => {
+describe('REQ-pkg-styles-05 fillChoiceOf', () => {
     it('reads every value the menu can produce', () => {
         expect(fillChoiceOf('')).toEqual({ kind: 'styleDefault' });
         expect(fillChoiceOf('color')).toEqual({ kind: 'customColor' });
@@ -344,7 +344,7 @@ describe('fillChoiceOf', () => {
     });
 });
 
-describe('isPatternName', () => {
+describe('REQ-pkg-styles-05 isPatternName', () => {
     it('accepts exactly the names in the register', () => {
         for (const name of Object.keys(PATTERN_LABELS)) {
             expect(isPatternName(name)).toBe(true);
@@ -357,7 +357,7 @@ describe('isPatternName', () => {
     });
 });
 
-describe('PATTERN_LABELS', () => {
+describe('REQ-pkg-styles-05 PATTERN_LABELS', () => {
     it('labels every hatch, and keeps none in the register without offering it', () => {
         expect(PATTERN_LABELS).toEqual({
             none: 'Plain (no fill)',

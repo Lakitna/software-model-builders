@@ -17,22 +17,30 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
 - **Id scheme** (owner, 2026-10-31): `REQ-NN` = generic (repo-root file only), `REQ-app-<name>-NN`,
   `REQ-pkg-<name>-NN`, where `<name>` is the short tag in the doc's H1 (`pyr`, `slr`, `ui`,
   `buildcfg`, `eslintcfg`, `testcfg`, `tscfg`, `e2e`). Docs are numbered without gaps; app ids were
-  renumbered once during the 2026-10-31 sweep and must never be again. `pnpm verify:requirements`
-  fails when a cited id is not declared exactly once (it does not check the reverse: a requirement
-  may legitimately have no test, as the config packages do).
-- **The reverse mapping is not yet enforceable — the 2026-10-31 audit was done by hand: 75 ids
-  declared, 29 cited by a test name.** Of the 46 uncited, 23 sit in the six no-tier packages
-  (`theme`, `e2e-support`, `build-config`, `eslint-config`, `typescript-config`, `test-config`), one
-  is `verify:dist`'s (`REQ-pkg-fonts-02`), two are genuinely untested (`REQ-pkg-styles-02`,
-  `REQ-pkg-svg-05`) and twenty are tested but uncited. So `grep <id>` is **not** yet a reliable
-  answer to "is this tested?" — until T22 lands, read the named spec file instead of trusting the
-  absence of a grep hit. T18–T22 in `TASKS.md` carry the gaps.
+  renumbered once during the 2026-10-31 sweep and must never be again.
+- **`pnpm verify:requirements` checks both directions** (2026-10-31): a cited id must be declared
+  exactly once, and a declared id in a package that owns a test tier must be cited by a test — so
+  `grep <id>` _is_ the answer to "is this tested?". Two exceptions are named in the script:
+  `REQ-pkg-fonts-02` (enforced by `pnpm verify:dist`) and `REQ-pkg-svg-05` (waiting on T19). A
+  package with neither `vitest.config.ts` nor `playwright.config.ts` is exempt by construction. Last
+  audit: 76 declared, 53 cited, none dangling.
+- **`@repo/theme` has a node test tier** (2026-10-31): `tests/unit/theme.test.ts` stubs `document`,
+  `localStorage` and `matchMedia` with `vi.stubGlobal`, so the two paths no app spec can reach —
+  storage that throws (private mode) and a stored value nobody recognises — are pinned in the
+  cheapest tier. It is the template for any other DOM-touching module that still qualifies as
+  "nearly pure".
 - **App-shell requirements live at the repo root** (2026-10-31): `REQUIREMENTS.md` holds
   `REQ-01 … REQ-09` — theme control, style menu, toolbar/history, keyboard, sharing, export dialogs,
   chrome accessibility, WYSIWYG canvas sizing and the baseline policy — because both builder apps
   inherit them from `app-shell.html` and its modules. An app doc cites a shell id and lists only
   what it does differently; a spec that proves the shell carries the plain id in its `describe` name
   instead of an app id. A second generic document would have to take a tag of its own.
+- **One unexplained red: the inline editor's `fill`.** 2026-10-31, chromium: `inline-editor.spec.ts`
+  → "Enter is a line break in a multi-line field…" failed once with the textarea holding the boot
+  value plus the typed text, as if `fill('first')` had been undone by a re-created editor. **160
+  repeats did not reproduce it** (`--repeat-each=20`), nor did the full runs either side. If it
+  recurs: assert the value immediately after the fill and re-fill, and suspect the editor being
+  re-created after `start()` (T17's analysis).
 - **Element `click()` on the Shift graph** (probed 2026-10-31 on both engines, then retired): every
   control survives a real `element.click()` except `[data-curve-add]`, which still times out on
   Firefox (3 s; chromium fine) because the handler replaces the SVG inside its own pointerdown. The
@@ -154,7 +162,10 @@ Index and rules: `model-builders.md`. Site-wide shape, pyramid detail.
   `mouseClick`, `mouseDrag`, `dragRange(page, locator, from, to)` (fractions of a track's width),
   `dragElement`, `clickRevealedBadge`, `numberAttribute`. App helpers import them and re-export what
   their specs use; do not fork them again. `dragRange` exists because the same three-step slider
-  drag was written by hand in four places.
+  drag was written by hand in four places. Nothing under a `src/` may import the package — that
+  requirement (`REQ-pkg-e2e-06`) is enforced by `.dependency-cruiser.mjs` rule
+  `no-src-into-e2e-support`, not by prose (2026-10-31: proved by a temporary `src/` import, which
+  `pnpm boundaries` rejected).
 - **One 5 s wait is still below the boot budget, and it is the usual catch point:** the pyramid's
   `visibleBox` (`apps/test-pyramid/tests/e2e/helpers.ts`, used by `selectLayer`) polls a bounding
   box for 5000 ms. Observed 2026-10-30: three consecutive load-heavy full runs each produced ONE
