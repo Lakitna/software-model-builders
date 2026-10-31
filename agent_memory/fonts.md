@@ -7,6 +7,9 @@ Index and rules: `model-builders.md`.
   first, because Chrome eagerly fetches the `src` of EVERY rule in the document — injecting all 19
   at boot downloads all 19. The shell injects only the active style's faces, and the first render is
   gated on `loadStyleFonts` (canvas metrics).
+- **Regenerate with `pnpm --filter @repo/fonts build:fonts`:** copies the latin faces from
+  `@fontsource` into `src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` —
+  commit both (19 faces, ~310 KB).
 - **ONE shared folder, one URL prefix:** the manifest's `url` is `../fonts/<name>.woff2`, because
   `scripts/assemble-site.mjs` drops each app's copy and ships `packages/fonts/src/fonts` once as
   `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`; from a lone `dist/web` at an

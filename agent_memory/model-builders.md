@@ -7,11 +7,10 @@ time. Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
 `design-constraints.md`, `licensing.md`.
 
-`PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: they may be deleted at any time, so nothing
-load-bearing (no test, script, build step, doc or code comment) may read them, and knowledge that
-must survive is written here. No plan is part of the record — the rules below always win. A plan's
-ID series is scratch too: once the plan file is deleted its letters are free again, so a new plan
-picks its own series without checking what history used — except `T`, which belongs to `TASKS.md`.
+`PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: deletable at any time, so nothing load-bearing
+(no test, script, build step, doc or code comment) may read them, and knowledge that must survive is
+written here. A plan's ID series is scratch too — a new plan picks its own letters, except `T`,
+which belongs to `TASKS.md`.
 
 ## Commits belong to the owner
 
@@ -21,31 +20,29 @@ verified, report the state and ask the owner to commit.
 ## A defect is not fixed inline
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
-`ISSUES.md` at the repo root and delete that entry as part of the fix — when the last entry is gone,
-delete the file (it does not exist today; create it for the first new defect). Nothing may depend on
-it. What a resolved issue taught us belongs in the matching `agent_memory/` file — the log is
-scratch, the memory is the record, which is why code comments point at `agent_memory/` and never at
-`ISSUES.md`. A test that pins an expected-red defect states the observed value and the owning `REQ`.
+`ISSUES.md` and delete that entry as part of the fix; when the last entry is gone, delete the file
+(create it for the first new defect). Nothing may depend on it. What a resolved issue taught us
+belongs in the matching `agent_memory/` file — the log is scratch, the memory is the record, so code
+comments point here, never at `ISSUES.md`. A test that pins an expected-red defect states the
+observed value and the owning `REQ`.
 
 ## A batched request that partly cannot be done leaves an ID
 
 **When one request carries several tasks, anything you cannot do right away is analysed and filed in
-`TASKS.md` with an ID** (`T1`, `T2`, … — always the `T` series, assigned in order, never reused),
-and the reply names it. `T` is this log's own namespace whatever else reuses a letter, so an entry
-is never `K1` or `R3`. An entry records what was asked, why it was deferred, the analysis, and what
-would unblock it; when it ships the row is **removed**, not marked done. The durable half — the
-blocker, the design, the lesson — goes into the matching `agent_memory/` file, so deleting
-`TASKS.md` costs nothing but the list. A single-task request never creates an entry: it is done, or
-it is asked about — try first and say if an attempt was reverted.
+`TASKS.md`** (`T1`, `T2`, … — in order, never reused) and the reply names it. `T` is that log's own
+namespace whatever else reuses a letter. An entry records what was asked, why it was deferred, the
+analysis and what would unblock it; when it ships the row is **removed**, not marked done. Its
+durable half goes into the matching `agent_memory/` file, so deleting `TASKS.md` costs only the
+list. A single-task request never creates an entry: it is done, or it is asked about.
 
 ## A workaround is not a fix
 
 **Never present a workaround as a fix unless the owner says so.** Lowering a worker pool,
-suppressing a lint rule, adding a retry or raising a timeout make a symptom disappear while the
-defect stands (pinning the e2e pool to 2 more than doubled the runtime and fixed nothing). When you
-meet a defect you cannot fix properly: leave the configuration as it is, record it in `ISSUES.md`
-with the evidence and the durable fix, and say plainly that it is unfixed. Only the owner can accept
-a workaround; it then belongs in "Deliberate exceptions" below — never described as fixed.
+suppressing a lint rule, adding a retry or raising a timeout makes a symptom disappear while the
+defect stands. When you cannot fix a defect properly: leave the configuration as it is, record it in
+`ISSUES.md` with the evidence and the durable fix, and say plainly that it is unfixed. Only the
+owner can accept a workaround; it then belongs under "Deliberate exceptions" — never described as
+fixed.
 
 ## Deliberate exceptions (not bugs — do not "fix")
 
@@ -59,20 +56,19 @@ a workaround; it then belongs in "Deliberate exceptions" below — never describ
 
 ## Settled by the shared-package refactor — do not reopen without asking
 
-- **Do not merge the two renderers, editors or models.** Pyramid geometry (layered trapezoids, one
+- **The two renderers, editors and models stay separate.** Pyramid geometry (layered trapezoids, one
   wobble per side) and graph geometry (Catmull-Rom, densify-then-jitter) share an idea, not a
-  computation. Only the _vocabulary_ (`@repo/styles`) and the inline text editor (`@repo/ui`) are
+  computation; only the _vocabulary_ (`@repo/styles`) and the shared controls (`@repo/ui`) are
   shared.
-- **Do not share `PALETTE`.** The arrays are seeded differently on purpose — the graph needs
-  cyan/pink/violet first.
-- **Do not rename public identifiers:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
+- **`PALETTE` is not shared** — the arrays are seeded differently on purpose (the graph needs
+  cyan/pink/violet first).
+- **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
   bundle names, `data-*` editor attributes.
-- **Do not touch the e2e worker count, timeouts, retries or `maxDiffPixels`** — all measured, none
-  is a refactoring lever.
-- **Never reseed a visual baseline as part of a refactor** — only for an intentional visual change,
-  in its own change, with the owner's agreement.
+- **The e2e worker count, timeouts, retries and `maxDiffPixels` are not refactoring levers**, and a
+  **visual baseline is only reseeded for an intentional visual change**, in its own change, with the
+  owner's agreement.
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
-  `@repo/svg` is the other one. Two things once called `hash.ts` produced a stale comment.
+  `@repo/svg` is the other one.
 - **Payoff is one implementation, not fewer lines:** earlier batches moved ~1,000 shared lines and
-  barely moved app line counts — that is the expected shape of plumbing work.
+  barely moved app line counts — the expected shape of plumbing work.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.
