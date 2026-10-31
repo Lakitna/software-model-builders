@@ -104,3 +104,15 @@
 - Cancel, a backdrop press and a download all close the dialog and release the preview's blob URL,
   so a closed dialog holds no preview bytes.
 - Any visual option change asks for a new preview.
+
+### REQ-pkg-ui-14 — Chrome dropdowns
+
+- A trigger toggles its menu and mirrors `aria-expanded`, so the disclosure state is never inferred
+  from pixels.
+- One document-level pointerdown closes any open menu whose wrapper does not contain the pointer,
+  and only that menu.
+- The share menu's copy button runs the app's `prepare` first (the pending URL write must land
+  before the URL is read), then writes the location to the clipboard and reports the outcome on the
+  button: `Copied!` or `Copy failed`. A failure must never look like success, and the menu closes
+  after either.
+- The button is restored (label and enabled state) so a second copy works.

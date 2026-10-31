@@ -3,7 +3,7 @@
  */
 import { type Page, expect, test } from '@playwright/test';
 
-import { gotoApp, spyOnRevokedBlobs } from './helpers';
+import { gotoApp, RENDER_TIMEOUT_MS, spyOnRevokedBlobs } from './helpers';
 
 async function openPngDialog(page: Page): Promise<void> {
     await page.locator('#btn-share').click();
@@ -71,7 +71,10 @@ test.describe('REQ-06 PNG dialog', () => {
         await openPngDialog(page);
 
         const preview = page.locator('#png-preview-img');
-        await expect(preview).toBeVisible();
+        // The preview arrives from the dialog's debounced async build, so this is a render-class
+        // wait: `RENDER_TIMEOUT_MS`, not the 5 s assertion default (T6 — under load the image had
+        // not landed yet, which read as "the blob was never revoked").
+        await expect(preview).toBeVisible({ timeout: RENDER_TIMEOUT_MS });
         const blobUrl = await preview.getAttribute('src');
         if (blobUrl === null) {
             throw new Error('The preview has no blob URL');
@@ -81,7 +84,9 @@ test.describe('REQ-06 PNG dialog', () => {
         await expect(page.locator('#png-dialog')).toBeHidden();
         await expect(preview).not.toHaveAttribute('src');
 
-        expect(await revoked()).toContain(blobUrl);
+        // `close` is dispatched as a task *after* the dialog hides, so the revoke can land a tick
+        // later — poll for it instead of reading the spy once (T6: a single read went red under load).
+        await expect.poll(revoked).toContain(blobUrl);
     });
 });
 
@@ -103,7 +108,8 @@ test.describe('REQ-06 SVG dialog', () => {
         await openSvgDialog(page);
 
         const preview = page.locator('#svg-preview-img');
-        await expect(preview).toBeVisible();
+        // Same async-build wait as the PNG dialog above.
+        await expect(preview).toBeVisible({ timeout: RENDER_TIMEOUT_MS });
         const blobUrl = await preview.getAttribute('src');
         if (blobUrl === null) {
             throw new Error('The preview has no blob URL');
@@ -112,6 +118,7 @@ test.describe('REQ-06 SVG dialog', () => {
         await page.mouse.click(5, 5);
         await expect(page.locator('#svg-dialog')).toBeHidden();
 
-        expect(await revoked()).toContain(blobUrl);
+        // Same asynchronous `close` task as the PNG dialog; poll rather than read once.
+        await expect.poll(revoked).toContain(blobUrl);
     });
 });

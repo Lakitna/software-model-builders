@@ -18,6 +18,7 @@ export default defineConfig({
         'tests/e2e/inline-harness.ts',
         'tests/e2e/gesture-harness.ts',
         'tests/e2e/export-harness.ts',
+        'tests/e2e/chrome-harness.ts',
     ],
     format: ['esm'],
     platform: 'browser',
@@ -30,6 +31,7 @@ export default defineConfig({
         { from: 'tests/e2e/inline.html', to: 'dist/e2e' },
         { from: 'tests/e2e/gesture.html', to: 'dist/e2e' },
         { from: 'tests/e2e/export.html', to: 'dist/e2e' },
+        { from: 'tests/e2e/chrome.html', to: 'dist/e2e' },
         // The one stylesheet a component suite cannot do without: every geometry assertion is
         // computed against it.
         { from: '../styles/src/chrome.css', to: 'dist/e2e' },

@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+    RENDER_TIMEOUT_MS,
     STORAGE_KEYS,
     chooseStyle,
     chromeVariable,
@@ -181,8 +182,13 @@ test.describe('REQ-02 visual styles', () => {
     });
 
     test('every style applies and keeps its structural signature', async ({ page }) => {
+        // One boot, then the menu: loading `#s=` per style cost seven full boots (fonts + paint)
+        // for assertions about the *applied* style, which a menu pick sets just the same. The
+        // `#s=` rules themselves are covered by the tests above.
+        await gotoApp(page);
+
         for (const [index, id] of STYLE_IDS.entries()) {
-            await gotoApp(page, { hash: `#s=${id}` });
+            await chooseStyle(page, STYLE_NAMES[index]);
 
             await expect(page.locator('html'), id).toHaveAttribute('data-style', id);
             await expect(page.locator('#btn-style'), id).toContainText(STYLE_NAMES[index]);
@@ -199,9 +205,12 @@ test.describe('REQ-02 visual styles', () => {
                 `${id}: per-layer gradient`
             ).toHaveCount(id === 'unicorn' ? 1 : 0);
 
-            // Chrome tokens follow the canvas style.
+            // Chrome tokens follow the canvas style. A style switch re-renders after its fonts
+            // load, so this is a boot-class wait too: `RENDER_TIMEOUT_MS`, not the 5 s default.
             await expect
-                .poll(async () => chromeVariable(page, '--accent'), { timeout: 5000 })
+                .poll(async () => chromeVariable(page, '--accent'), {
+                    timeout: RENDER_TIMEOUT_MS,
+                })
                 .not.toBe('');
         }
     });

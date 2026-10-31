@@ -45,8 +45,14 @@ Index and rules: `model-builders.md`.
   order: delete redundant or overlapping specs, cut startup (one boot per page state), push
   assertions down to unit, merge similar specs while keeping them readable. A _different_ approach
   (one engine) needs the owner; raising the worker count is not a lever. Never park a test inventory
-  here — the rule lives here, the specs are the list. Last measured 2026-10-30: 1.8 min per app; the
-  stricter 1.5 min target is T7.
+  here — the rule lives here, the specs are the list. **Measured 2026-10-31** (8 workers,
+  `--shuffle`, both engines; quiet / with a repo-wide typecheck running): pyramid **2.0 / 2.3 min**
+  (219 tests), Shift **1.8 / 2.1 min** (209). So the rule holds on a quiet box and is breached under
+  load, and the stricter 1.5 min target is not met. Wall time is ≈ tests ÷ workers × 4.4 s, so only
+  **fewer, larger tests** move it: one-boot rewrites of two style loops changed nothing measurable,
+  and no single test is pathological (slowest 10.3 s). Reaching 1.5 min needs merges across the
+  three biggest specs (`fills` 109 s, `theme-style` 60 s, `toolbar` 59 s summed) or
+  one-engine-for-agnostic specs — the latter is an owner decision. T7 carries it.
 - **TEST COST DISCIPLINE (owner rule).** A test is a cost, and "it happens to pass here" is not a
   reason to keep it. Preference order: **unit → package component e2e → app e2e**. Run tests only
   when code changed, only the affected project or spec while working, and ONE full regression at the
@@ -56,6 +62,12 @@ Index and rules: `model-builders.md`.
   isolation). Re-run a red suite before touching anything — but suspect a real reflow or timing
   defect first: the old "contention flake" story was wrong once (a dialog that grew under the
   pointer).
+- **`packages/ui` has a chrome harness** (2026-10-31, T10): `tests/e2e/chrome.html` mounts both
+  dropdowns through `createDropdownMenu` + `dismissMenusOnOutsidePointer` + `createShareMenu`, with
+  a stubbed clipboard so a rejection is reproducible without permissions. Two harness rules learned
+  the hard way: a menu must be `position: absolute` — in normal flow, dismissing one shifts the page
+  and Playwright retries the click against a moved target, which reads as "the menu never opened" —
+  and the reset control must clear **every** input, not just the log.
 - **`@repo/svg` has a browser tier** (2026-10-31, T19): `tsdown` bundles
   `tests/e2e/markup-harness.ts` beside `index.html`, `playwright.config.ts` runs Chromium on port
   **8084**, and the suite pins `serializeSvg`'s cross-realm check (an `<svg>` inside an iframe — an
@@ -71,7 +83,15 @@ Index and rules: `model-builders.md`.
   _after_ fonts load, so both were boot-budget waits wearing geometry/colour errors' clothes.
   Pyramid measured 1.9 min quiet and 2.2 min under load after the change, 219 green in both. This
   must not be mistaken for a render fix: if `visibleBox` ever exhausts 15 s, the render is the
-  problem. T6 (the one Firefox preview-blob revoke a boot wait does not explain) stays open.
+  problem.
+- **T6 closed 2026-10-31, and the diagnosis was the same class twice over.** The Firefox "preview
+  blob was not revoked" red was _not_ a revoke bug: `export.spec.ts` asserted `#svg-preview-img` is
+  visible within the 5 s default, and under load the dialog's debounced async preview had not landed
+  yet — so the test never reached the revoke check. Fixed by giving both preview waits
+  `RENDER_TIMEOUT_MS` **and** polling the spy (`expect.poll(revoked)`) instead of reading it once,
+  because `close` is dispatched as a task _after_ the dialog hides. Verified 48/48 on Firefox with
+  `--repeat-each=8` while a repo-wide typecheck loaded the machine; 1 failure reproduced before the
+  change, at the preview-visible step.
 - **Every boot wait uses `RENDER_TIMEOUT_MS` (15 s), never Playwright's 5 s default.** A red of the
   form `expect(locator).toBeVisible()` → "element(s) not found" inside `gotoApp`/`waitForGraph` is a
   **boot** failure, not a mis-aimed click: it is raised before the test's own assertions run.

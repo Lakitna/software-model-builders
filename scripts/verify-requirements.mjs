@@ -20,9 +20,9 @@ const TEST_TIER_CONFIGS = ['vitest.config.ts', 'playwright.config.ts'];
 
 /**
 Requirements proven outside a test on purpose: fonts REQ-02 is a bundling rule enforced by
-`pnpm verify:dist`, and svg REQ-05 waits on T19 (its helpers need a document).
+`pnpm verify:dist`.
 */
-const PROVEN_ELSEWHERE = new Set(['REQ-pkg-fonts-02', 'REQ-pkg-svg-05']);
+const PROVEN_ELSEWHERE = new Set(['REQ-pkg-fonts-02']);
 
 const declared = new Map();
 const cited = new Set();

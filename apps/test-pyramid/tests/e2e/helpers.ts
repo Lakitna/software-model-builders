@@ -38,12 +38,17 @@ Wait until the element has a box and return it.
 Every canvas element is replaced by the next render, and a style switch renders twice (once
 immediately, once the new fonts are loaded), so a single `boundingBox()` call can land between two
 renders and see nothing. Poll instead of guessing at a delay.
+
+The wait uses `RENDER_TIMEOUT_MS` like every other boot-class wait (owner approved, 2026-10-31): at
+the 5 s assertion default a slow first paint surfaced as `Layer 0 never received a bounding box`,
+which is a boot-budget failure wearing a geometry error's clothes. It is deliberately **not** a fix
+for a real render regression — if it ever fires at 15 s, the render is the problem.
 */
 async function visibleBox(locator: Locator, label: string) {
     await expect
         .poll(async () => (await locator.boundingBox()) !== null, {
             message: `${label} never received a bounding box`,
-            timeout: 5000,
+            timeout: RENDER_TIMEOUT_MS,
         })
         .toBe(true);
 

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>@repo/svg markup harness</title>
+    </head>
+    <body>
+        <!-- The component harness: one sheet, one foreign-realm document, and the serialised result. -->
+        <svg id="sheet" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg"></svg>
+        <iframe
+            id="realm"
+            title="a second realm"
+            width="80"
+            height="40"
+            srcdoc="&lt;svg viewBox='0 0 40 20' xmlns='http://www.w3.org/2000/svg'&gt;&lt;rect width='40' height='20' fill='#123456'/&gt;&lt;/svg&gt;"
+        ></iframe>
+        <pre id="serialized"></pre>
+        <script type="module" src="./markup-harness.js"></script>
+    </body>
+</html>
