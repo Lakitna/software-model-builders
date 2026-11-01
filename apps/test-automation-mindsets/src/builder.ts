@@ -1,16 +1,16 @@
 /**
 The builder descriptor: the one place that names what this app is.
-`defineBuilder` type-checks it against the shared `Builder<TModel>` contract, and the entry file
-boots from it — so a scanner, the shell or a test can discover this builder without guessing.
+`defineBuilder` type-checks it against the shared `Builder<TModel>` contract, and the entry file boots
+from it — so a scanner, the shell or a test can discover this builder without guessing.
 */
 import { defineBuilder, type Builder } from '@repo/builder';
 
-import { cloneModel, createDefaultModel, parseModel, type BuilderModel } from './model';
+import { cloneModel, createDefaultModel, parseModel, type MindsetsModel } from './model';
 import { renderSheet } from './render';
-import { DEFAULT_STYLE_ID, getStyle } from './style';
+import { DEFAULT_STYLE_ID, getStyle } from './styles';
 import { decodeModel, encodeModel } from './url-state';
 
-export const builder: Builder<BuilderModel> = defineBuilder({
+export const builder: Builder<MindsetsModel> = defineBuilder({
     id: 'test-automation-mindsets',
     title: 'Test Automation Mindsets',
     createDefaultModel,
@@ -19,5 +19,8 @@ export const builder: Builder<BuilderModel> = defineBuilder({
     encodeModel,
     decodeModel,
     render: (model, options) =>
-        renderSheet(model, { style: getStyle(DEFAULT_STYLE_ID), isDark: options.isDark }),
+        renderSheet(model, {
+            style: getStyle(DEFAULT_STYLE_ID),
+            isDark: options.isDark,
+        }),
 });

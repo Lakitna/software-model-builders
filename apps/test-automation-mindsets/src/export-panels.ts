@@ -7,7 +7,7 @@
 import { type SheetExportPanels, createAppExportPanels } from '@repo/ui';
 
 import { exporter } from './export';
-import type { BuilderModel } from './model';
+import type { MindsetsModel } from './model';
 
 /**
 `.modal-preview` is a 14px-padded strip with a 1px bottom border, and its image is capped at
@@ -25,14 +25,14 @@ export interface ExportPanelsHost {
     /**
     The live model, read at render/export time.
     */
-    model(): BuilderModel;
+    model(): MindsetsModel;
     warn(message: string): void;
 }
 
 export type ExportPanels = SheetExportPanels;
 
 export function createExportPanels(host: ExportPanelsHost): ExportPanels {
-    return createAppExportPanels<BuilderModel>({
+    return createAppExportPanels<MindsetsModel>({
         model: () => host.model(),
         exporter,
         baseName: 'test-automation-mindsets',

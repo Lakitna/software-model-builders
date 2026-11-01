@@ -15,17 +15,17 @@ Lakitna
  * Everything a builder shares — theme, style menu, share menu, URL sync, undo/redo, the warning
  * banner, the export dialogs, keyboard handling and the boot order — lives in `createBuilderApp`
  * (`@repo/ui`). What is left here is what only this builder knows: its descriptor, its style
- * registry, its exports and the shape of its view.
+ * registry, its exports, its editor and the two keys the editor owns.
  */
 
-import { isDarkMode } from '@repo/theme';
-import { type EditableApp, createBuilderApp, runStyleValidationOnRequest } from '@repo/ui';
+import { createBuilderApp, runStyleValidationOnRequest } from '@repo/ui';
 
 import { builder } from './builder';
+import { createEditor, type MindsetsEditor } from './editor';
 import { createExportPanels } from './export-panels';
-import type { BuilderModel } from './model';
+import type { MindsetsModel } from './model';
 import { builderStyles } from './style-state';
-import { validateAllStyles } from './validate';
+import { validateAllStyles } from './styles/validate';
 import { readHash, writeStateToHash } from './url-state';
 
 const panels = createExportPanels({
@@ -35,24 +35,14 @@ const panels = createExportPanels({
     },
 });
 
-const app = createBuilderApp<BuilderModel, EditableApp>({
+const app = createBuilderApp<MindsetsModel, MindsetsEditor>({
     domIds: { canvasId: 'test-automation-mindsets-container', toolbarId: 'editor-toolbar' },
     model: builder,
     styles: builderStyles,
-    /**
-     * This scaffold has no editing surface yet: the "view" only paints the model. Give it a real
-     * editor when the builder needs direct manipulation — the shell asks a view for exactly two
-     * things, `render()` and `clearSelection()`.
-     */
-    createEditor: (handlers, dom) => ({
-        render() {
-            const { svg } = builder.render(handlers.getModel(), { isDark: isDarkMode() });
-            dom.canvas.replaceChildren(svg);
-        },
-        clearSelection() {
-            // Nothing selectable yet.
-        },
-    }),
+    createEditor: (handlers, dom) =>
+        createEditor(handlers, dom, (message) => {
+            app.warn(message);
+        }),
     writeUrl: writeStateToHash,
     loadModel: readHash,
     invalidHashMessage:
@@ -65,9 +55,41 @@ const app = createBuilderApp<BuilderModel, EditableApp>({
     },
 });
 
-// Undo/redo and Escape belong to the shell, so binding is all this builder needs until it adds keys
-// of its own (`app.bindShortcuts({ onKey })`).
-app.bindShortcuts();
+// --- Keyboard ----------------------------------------------------------------
+// Undo/redo and Escape belong to the shell; this builder adds marker nudging and deletion.
+app.bindShortcuts({
+    isModalOpen: () => panels.png.isOpen() || panels.svg.isOpen(),
+    onKey: (event) => {
+        // Keys that are not listed have no nudge, hence the explicit undefined in the value type.
+        const arrowDelta: Record<string, [number, number] | undefined> = {
+            ArrowLeft: [-1, 0],
+            ArrowRight: [1, 0],
+            ArrowUp: [0, 1],
+            ArrowDown: [0, -1],
+        };
+        const delta = arrowDelta[event.key];
+        if (delta !== undefined) {
+            if (!app.editor().hasSelectedMarker()) {
+                return false;
+            }
+            const step = event.shiftKey ? 5 : 1;
+            app.editor().nudge(delta[0] * step, delta[1] * step);
+            event.preventDefault();
+            return true;
+        }
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+            if (!app.editor().hasSelectedMarker()) {
+                return false;
+            }
+            app.editor().deleteSelected();
+            event.preventDefault();
+            return true;
+        }
+        return false;
+    },
+});
+
+// --- Boot --------------------------------------------------------------------
 
 // Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
 runStyleValidationOnRequest(validateAllStyles);

@@ -1,9 +1,11 @@
 # Requirements — Test Automation Mindsets (`tam`)
 
 What this app adds to the app shell (root `REQUIREMENTS.md`); shared package contracts are cited,
-not restated. Written before the tests: an id is _declared_ here and _proven_ in
-`tests/REQUIREMENTS.md`, and it moves across one id at a time, each with the test that cites it. Ids
-`01`–`05` already live in both files.
+not restated.
+
+This is the full contract, written before the tests. `tests/REQUIREMENTS.md` is the copy the gate
+checks: it declares an id only once a test cites it, so this file is ahead by exactly the ids still
+waiting for one — `13`, `14`, `16`, `17` and `20` at the time of writing.
 
 ## Requirements
 

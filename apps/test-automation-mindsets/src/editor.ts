@@ -1,0 +1,647 @@
+/**
+The editing surface: pick a region or a marker, drag a marker, pull a leader out of it, type on the
+title, the description or a marker — and the toolbar that carries the view options, the colour
+picker and the preset.
+
+Everything shared lives in `@repo/ui`: the history, the inline text editor, the colour picker and its
+fill tabs, the preset select. What is here is what only this builder knows — what a marker is, how a
+pointer maps onto the plane, and which of the three colourable things the picker is editing.
+*/
+import {
+    MAX_OPACITY,
+    MIN_OPACITY,
+    presetSwatchesFor,
+    type MutableShapeFill,
+    type PresetSwatch,
+    type ShapeFill,
+} from '@repo/styles';
+import { isDarkMode } from '@repo/theme';
+import {
+    createColorPicker,
+    createInlineTextEditor,
+    createPresetPicker,
+    createShapeFillControls,
+    makeElement,
+    type ColorPicker,
+    type EditableApp,
+    type EditorHandlers,
+    type InlineTextEditor,
+} from '@repo/ui';
+
+import {
+    MAX_MARKERS,
+    PRESETS,
+    clampPoint,
+    createPresetModel,
+    fromScreenX,
+    fromScreenY,
+    mindsetAt,
+    nextMarkerId,
+    toScreenX,
+    toScreenY,
+    type Marker,
+    type MindsetsModel,
+    type ModelPoint,
+} from './model';
+import { layoutSheet, renderSheet, type RenderSelection } from './render';
+import { regionColor, type MindsetsStyle } from './styles';
+import { getActiveStyle } from './style-state';
+
+export interface EditorDom {
+    readonly canvas: HTMLElement;
+    readonly toolbar: HTMLElement;
+}
+
+export interface MindsetsEditor extends EditableApp {
+    /**
+    Arm the next canvas press as "place a marker here".
+    */
+    armPlacement(): void;
+    /**
+    Whether a marker is selected — the shell asks before it swallows an arrow key.
+    */
+    hasSelectedMarker(): boolean;
+    /**
+    Move the selected marker by one step, in percent across and log steps up.
+    */
+    nudge(deltaX: number, deltaY: number): void;
+    /**
+    Remove the selected marker.
+    */
+    deleteSelected(): void;
+}
+
+export type Warn = (message: string) => void;
+
+/**
+The active style, read at call time so a style switch is picked up without re-creating the editor.
+*/
+const style = (): MindsetsStyle => getActiveStyle();
+
+/**
+The picker's preset row: the colours the active style would itself have painted.
+*/
+const presetsForStyle = (): PresetSwatch[] =>
+    presetSwatchesFor({
+        fills: style().fills,
+        palette: isDarkMode() ? style().regions.dark : style().regions.light,
+    });
+
+interface DragState {
+    readonly marker: Marker;
+    readonly mode: 'body' | 'leader';
+}
+
+export function createEditor(
+    handlers: EditorHandlers<MindsetsModel>,
+    dom: EditorDom,
+    warn: Warn
+): MindsetsEditor {
+    const model = (): MindsetsModel => handlers.getModel();
+
+    let selected: RenderSelection = {};
+    let isArmed = false;
+    let isShowAvoidZones = true;
+    let isShowRegionLabels = true;
+    let drag: DragState | undefined;
+    let draft: MutableShapeFill | undefined;
+    let pendingNewMarker: string | undefined;
+    let svg: SVGSVGElement | undefined;
+
+    dom.canvas.classList.add('editing');
+
+    const plot = () => layoutSheet(model(), style(), { isEditing: true }).plot;
+
+    /**
+    Client coordinates in sheet units. The sheet scales with its container, so this goes through the
+    SVG's own matrix rather than dividing by a remembered width.
+    */
+    function localPoint(event: MouseEvent | PointerEvent): DOMPoint | undefined {
+        const element = svg;
+        if (element === undefined) {
+            return undefined;
+        }
+        const matrix = element.getScreenCTM() ?? undefined;
+        if (matrix === undefined) {
+            return undefined;
+        }
+        const point = element.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        return point.matrixTransform(matrix.inverse());
+    }
+
+    /**
+    The same press, in model units.
+    */
+    function toModel(event: MouseEvent | PointerEvent): ModelPoint | undefined {
+        const local = localPoint(event);
+        if (local === undefined) {
+            return undefined;
+        }
+        const box = plot();
+        return clampPoint({
+            x: fromScreenX(local.x, box),
+            y: fromScreenY(local.y, box),
+        });
+    }
+
+    /**
+    The marker under a press, topmost first. Screen distance, because a marker's disc is a pixel size
+    and must stay easy to hit at any scale.
+    */
+    function markerUnder(
+        event: MouseEvent
+    ): { marker: Marker; mode: DragState['mode'] } | undefined {
+        const local = localPoint(event);
+        if (local === undefined) {
+            return undefined;
+        }
+        const box = plot();
+        const radius = style().layout.markerRadius;
+        for (const marker of model().markers.toReversed()) {
+            const distance = Math.hypot(
+                toScreenX(marker.at.x, box) - local.x,
+                toScreenY(marker.at.y, box) - local.y
+            );
+            if (distance <= radius) {
+                // The ring is the leader grip; the body moves the label.
+                return { marker, mode: distance > radius - 5 ? 'leader' : 'body' };
+            }
+        }
+        return undefined;
+    }
+
+    function select(next: RenderSelection): void {
+        selected = next;
+        syncDraft();
+        render();
+    }
+
+    /**
+    The picker edits a live object; a region with no override starts from the colour the style would
+    have painted, so opening the picker never changes the sheet by itself.
+    */
+    function syncDraft(): void {
+        const current = model();
+        draft = undefined;
+        if (selected.marker !== undefined) {
+            const marker = current.markers.find((entry) => entry.id === selected.marker);
+            draft =
+                marker?.fill === undefined
+                    ? { color: markerDefault(marker) }
+                    : toMutable(marker.fill);
+            return;
+        }
+        if (selected.region === undefined) {
+            return;
+        }
+        const index = current.regions.findIndex((entry) => entry.id === selected.region);
+        const region = current.regions.at(index);
+        if (region === undefined || index === -1) {
+            return;
+        }
+        const override = current.fills?.[region.id];
+        draft =
+            override === undefined
+                ? { color: regionColor(style(), index, isDarkMode()) }
+                : toMutable(override);
+    }
+
+    function markerDefault(marker: Marker | undefined): string {
+        if (marker === undefined) {
+            return style().canvas[isDarkMode() ? 'dark' : 'light'].markerInk;
+        }
+        const index = model().regions.findIndex(
+            (region) => region.id === mindsetAt(model().regions, marker.at)?.id
+        );
+        return index === -1
+            ? style().canvas[isDarkMode() ? 'dark' : 'light'].markerInk
+            : regionColor(style(), index, isDarkMode());
+    }
+
+    function writeDraft(): void {
+        if (draft === undefined) {
+            return;
+        }
+        const current = model();
+        if (selected.marker !== undefined) {
+            const marker = current.markers.find((entry) => entry.id === selected.marker);
+            if (marker !== undefined) {
+                marker.fill = { ...draft };
+            }
+            return;
+        }
+        if (selected.region !== undefined) {
+            current.fills = { ...current.fills, [selected.region]: { ...draft } };
+        }
+    }
+
+    function selectedIndex(): number {
+        const current = model();
+        if (selected.marker !== undefined) {
+            return current.markers.findIndex((marker) => marker.id === selected.marker);
+        }
+        return selected.region === undefined
+            ? 0
+            : current.regions.findIndex((region) => region.id === selected.region);
+    }
+
+    const shapeFill = createShapeFillControls<MutableShapeFill>({
+        shape: () => draft,
+        fills: () => style().fills,
+        index: () => selectedIndex(),
+        ink: () => style().canvas[isDarkMode() ? 'dark' : 'light'].ink,
+        repaint: () => {
+            render();
+        },
+        onLive: () => {
+            handlers.onLive();
+        },
+        defaultOpacity: 1,
+        opacityBounds: { min: MIN_OPACITY, max: MAX_OPACITY },
+        solidLabel: 'Colour',
+        patch: {
+            opacity: () => {
+                writeDraft();
+                render();
+            },
+            stop: () => {
+                writeDraft();
+                render();
+            },
+            hatch: () => {
+                writeDraft();
+                render();
+            },
+            solid: () => {
+                writeDraft();
+                render();
+            },
+        },
+    });
+
+    const colorPicker: ColorPicker = createColorPicker({
+        ariaLabel: 'Colour',
+        value: '#000000',
+        alpha: {
+            min: MIN_OPACITY,
+            max: MAX_OPACITY,
+            read: () => shapeFill.opacity(),
+        },
+        presets: presetsForStyle(),
+        isEditableTarget: (target) =>
+            target instanceof Element && target.closest('[data-edit-field]') !== null,
+        onInput: (hex, alpha) => {
+            shapeFill.onInput(hex, alpha);
+            writeDraft();
+            render();
+        },
+        onChange: () => {
+            shapeFill.onChange();
+            writeDraft();
+            handlers.onCommit();
+        },
+    });
+    colorPicker.element.hidden = true;
+
+    const inlineEditor: InlineTextEditor = createInlineTextEditor({
+        canvas: dom.canvas,
+        resolve: (element) => resolveField(element),
+        render: () => {
+            // A marker placed and then cancelled with nothing typed is not worth keeping.
+            if (pendingNewMarker !== undefined) {
+                const id = pendingNewMarker;
+                pendingNewMarker = undefined;
+                const current = model();
+                const marker = current.markers.find((entry) => entry.id === id);
+                if (marker?.text.trim() === '') {
+                    current.markers = current.markers.filter((entry) => entry.id !== id);
+                    selected = {};
+                    syncDraft();
+                    handlers.onCommit();
+                    return;
+                }
+            }
+            render();
+        },
+        onCommit: () => {
+            pendingNewMarker = undefined;
+            handlers.onCommit();
+        },
+    });
+
+    function resolveField(
+        element: SVGElement
+    ): { value: string; multiline: boolean; write: (next: string) => void } | undefined {
+        const field = element.dataset.editField;
+        if (field === 'title') {
+            return {
+                value: model().title ?? '',
+                multiline: false,
+                write: (next) => {
+                    model().title = next;
+                },
+            };
+        }
+        if (field === 'descriptor') {
+            return {
+                value: model().descriptor ?? '',
+                multiline: true,
+                write: (next) => {
+                    model().descriptor = next;
+                },
+            };
+        }
+        const markerId = element.dataset.markerText;
+        if (markerId !== undefined) {
+            const marker = model().markers.find((entry) => entry.id === markerId);
+            if (marker === undefined) {
+                return undefined;
+            }
+            return {
+                value: marker.text,
+                multiline: false,
+                write: (next) => {
+                    marker.text = next;
+                },
+            };
+        }
+        return undefined;
+    }
+
+    // --- Pointer ------------------------------------------------------------------------------
+
+    function placeMarker(point: ModelPoint): void {
+        const current = model();
+        if (current.markers.length >= MAX_MARKERS) {
+            warn(`A model holds at most ${String(MAX_MARKERS)} markers.`);
+            isArmed = false;
+            syncToolbar();
+            return;
+        }
+        const marker: Marker = {
+            id: nextMarkerId(current.markers),
+            text: '',
+            at: point,
+            target: undefined,
+        };
+        current.markers.push(marker);
+        isArmed = false;
+        selected = { marker: marker.id };
+        pendingNewMarker = marker.id;
+        syncDraft();
+        handlers.onCommit();
+        const group = dom.canvas.querySelector(`[data-marker-text="${CSS.escape(marker.id)}"]`);
+        if (group instanceof SVGElement) {
+            inlineEditor.start(group);
+        }
+    }
+
+    function onPointerDown(event: PointerEvent): void {
+        if (event.button !== 0) {
+            return;
+        }
+        const { target } = event;
+        if (!isArmed && target instanceof Element) {
+            const field = target.closest('[data-edit-field]');
+            if (field instanceof SVGElement) {
+                inlineEditor.start(field);
+                return;
+            }
+        }
+        if (isArmed) {
+            const point = toModel(event);
+            if (point !== undefined) {
+                placeMarker(point);
+            }
+            return;
+        }
+        const hit = markerUnder(event);
+        if (hit !== undefined) {
+            selected = { marker: hit.marker.id };
+            syncDraft();
+            drag = { marker: hit.marker, mode: hit.mode };
+            dom.canvas.setPointerCapture(event.pointerId);
+            render();
+            return;
+        }
+        const point = toModel(event);
+        const region = point === undefined ? undefined : mindsetAt(model().regions, point);
+        select(region === undefined ? {} : { region: region.id });
+    }
+
+    function onPointerMove(event: PointerEvent): void {
+        if (drag === undefined) {
+            return;
+        }
+        const point = toModel(event);
+        if (point === undefined) {
+            return;
+        }
+        if (drag.mode === 'body') {
+            drag.marker.at = point;
+        } else {
+            drag.marker.target = point;
+        }
+        render();
+    }
+
+    function onPointerUp(event: PointerEvent): void {
+        if (drag === undefined) {
+            return;
+        }
+        drag = undefined;
+        if (dom.canvas.hasPointerCapture(event.pointerId)) {
+            dom.canvas.releasePointerCapture(event.pointerId);
+        }
+        handlers.onCommit();
+    }
+
+    function onDoubleClick(event: MouseEvent): void {
+        const group =
+            event.target instanceof Element
+                ? event.target.closest('[data-marker-text]')
+                : undefined;
+        if (group instanceof SVGElement) {
+            inlineEditor.start(group);
+        }
+    }
+
+    dom.canvas.addEventListener('pointerdown', onPointerDown);
+    dom.canvas.addEventListener('pointermove', onPointerMove);
+    dom.canvas.addEventListener('pointerup', onPointerUp);
+    dom.canvas.addEventListener('pointercancel', onPointerUp);
+    dom.canvas.addEventListener('dblclick', onDoubleClick);
+
+    // --- Toolbar ------------------------------------------------------------------------------
+
+    const avoidToggle = checkbox('Show avoid zones', (isChecked) => {
+        isShowAvoidZones = isChecked;
+        render();
+    });
+    const labelToggle = checkbox('Show region labels', (isChecked) => {
+        isShowRegionLabels = isChecked;
+        render();
+    });
+    const placementButton = makeElement('button', {
+        label: 'Add marker',
+        title: 'Place a marker: the next press on the chart puts it there',
+        onClick: () => {
+            armPlacement();
+        },
+    });
+    const removalButton = makeElement('button', {
+        label: 'Remove',
+        title: 'Remove the selected marker',
+        onClick: () => {
+            deleteSelected();
+        },
+    });
+    removalButton.disabled = true;
+    placementButton.classList.add('tool');
+    removalButton.classList.add('tool');
+
+    const presetPicker = createPresetPicker({
+        presets: PRESETS.map((preset) => ({ name: preset.name })),
+        title: 'Replace the whole model with a preset',
+        placeholder: 'Use preset',
+        onPick: (index) => {
+            selected = {};
+            syncDraft();
+            handlers.replaceModel(createPresetModel(index));
+        },
+    });
+
+    dom.toolbar.append(
+        placementButton,
+        removalButton,
+        divider(),
+        colorPicker.element,
+        divider(),
+        avoidToggle,
+        labelToggle,
+        divider(),
+        presetPicker
+    );
+
+    function syncToolbar(): void {
+        removalButton.disabled = selected.marker === undefined;
+        placementButton.setAttribute('aria-pressed', String(isArmed));
+        placementButton.classList.toggle('active', isArmed);
+        if (draft === undefined) {
+            colorPicker.element.hidden = true;
+            colorPicker.close();
+            return;
+        }
+        colorPicker.element.hidden = false;
+        colorPicker.setFills(shapeFill.fills());
+        colorPicker.setValue(shapeFill.seed());
+        colorPicker.setPresets(presetsForStyle());
+        colorPicker.element.setAttribute('aria-label', shapeFill.label());
+    }
+
+    // --- The editor's public surface -----------------------------------------------------------
+
+    function render(): void {
+        const result = renderSheet(model(), {
+            style: style(),
+            isDark: isDarkMode(),
+            isEditing: true,
+            selected,
+            showAvoidZones: isShowAvoidZones,
+            showRegionLabels: isShowRegionLabels,
+        });
+        ({ svg } = result);
+        dom.canvas.replaceChildren(result.svg);
+        syncToolbar();
+    }
+
+    function armPlacement(): void {
+        isArmed = !isArmed;
+        syncToolbar();
+    }
+
+    function hasSelectedMarker(): boolean {
+        return selected.marker !== undefined;
+    }
+
+    function nudge(deltaX: number, deltaY: number): void {
+        if (selected.marker === undefined) {
+            return;
+        }
+        const marker = model().markers.find((entry) => entry.id === selected.marker);
+        if (marker === undefined) {
+            return;
+        }
+        marker.at = clampPoint({
+            x: marker.at.x + deltaX,
+            // The y axis is logarithmic, so a nudge is a factor, not a sum.
+            y: marker.at.y * (deltaY >= 0 ? 1.1 : 1 / 1.1) ** Math.abs(deltaY),
+        });
+        render();
+    }
+
+    function deleteSelected(): void {
+        if (selected.marker === undefined) {
+            return;
+        }
+        const { marker: id } = selected;
+        const current = model();
+        if (current.markers.every((marker) => marker.id !== id)) {
+            return;
+        }
+        current.markers = current.markers.filter((marker) => marker.id !== id);
+        selected = {};
+        syncDraft();
+        handlers.onCommit();
+    }
+
+    syncDraft();
+
+    return {
+        render,
+        clearSelection(): void {
+            if (selected.marker === undefined && selected.region === undefined) {
+                return;
+            }
+            select({});
+        },
+        armPlacement,
+        hasSelectedMarker,
+        nudge,
+        deleteSelected,
+    };
+}
+
+// --- Small DOM helpers --------------------------------------------------------------------------
+
+function divider(): HTMLSpanElement {
+    const span = makeElement('span', 'divider');
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+}
+
+function checkbox(label: string, onChange: (isChecked: boolean) => void): HTMLLabelElement {
+    const wrapper = makeElement('label', 'field field-inline');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = true;
+    input.addEventListener('change', () => {
+        onChange(input.checked);
+    });
+    const text = makeElement('span', '');
+    text.textContent = label;
+    wrapper.append(input, text);
+    return wrapper;
+}
+
+/**
+The picker edits a mutable object, so a stored fill is copied before it is handed over.
+*/
+function toMutable(fill: ShapeFill): MutableShapeFill {
+    return {
+        ...fill,
+        gradientColors: fill.gradientColors === undefined ? undefined : [...fill.gradientColors],
+    };
+}

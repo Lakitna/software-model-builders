@@ -1,7 +1,8 @@
 /**
-REQ-app-tam-01 / -02 / -04 — the app boots and renders, the share link round-trips, and both
-exports download the sheet. Deliberately small: it guards the seams; the unit tier guards the
-modules.
+REQ-app-tam-01 — the app boots and renders the sheet: the regions, the avoid zones and the vector
+icons, with the title in place.
+REQ-app-tam-02 — the share link round-trips what the author wrote.
+REQ-app-tam-04 — both exports download the sheet that is on screen.
 */
 import { expect, test } from '@playwright/test';
 import { RENDER_TIMEOUT_MS, settledHash, spyOnClipboardWrites } from '@repo/e2e-support';
@@ -10,7 +11,14 @@ import { gotoApp, sheet } from './helpers';
 
 test('REQ-app-tam-01 boots and renders the sheet', async ({ page }) => {
     await gotoApp(page);
-    await expect(sheet(page).locator('text').first()).toHaveText('New builder');
+    await expect(sheet(page).locator('[data-edit-field="title"]')).toHaveText(
+        'Test automation mindsets'
+    );
+    await expect(sheet(page).locator('[data-region]')).toHaveCount(5);
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
+    // Every icon is a drawn path; nothing on the sheet is an emoji character.
+    await expect(sheet(page).locator('g[aria-hidden="true"] path').first()).toBeVisible();
+    await expect(sheet(page)).not.toContainText('🚫');
 });
 
 test('REQ-app-tam-02 the share link round-trips the model', async ({ page }) => {
@@ -18,19 +26,24 @@ test('REQ-app-tam-02 the share link round-trips the model', async ({ page }) => 
     const readClipboard = await spyOnClipboardWrites(page);
     await gotoApp(page);
 
+    // Type a title, so the round-trip carries something only the author could have written.
+    await sheet(page).locator('[data-edit-field="title"]').click();
+    const editor = page.locator('.inline-editor');
+    await editor.fill('How we test, 2026');
+    await editor.press('Enter');
+    await expect(sheet(page).locator('[data-edit-field="title"]')).toHaveText('How we test, 2026');
+
     await page.locator('#btn-share').click();
     await page.locator('#btn-copy-link').click();
     await expect(page.locator('#btn-copy-link')).toHaveText('Copied!');
 
     const [link] = await readClipboard();
     expect(link).toContain('#p=');
-
-    // The URL is written by a debounced, async encode, so read it once it has settled rather than
-    // polling `location.hash` on a timeout.
+    // The URL is written by a debounced, async encode, so read it once it has settled.
     expect(await settledHash(page)).toContain('#p=');
 
     await page.reload();
-    await expect(sheet(page).locator('text').first()).toHaveText('New builder');
+    await expect(sheet(page).locator('[data-edit-field="title"]')).toHaveText('How we test, 2026');
 });
 
 test('REQ-app-tam-04 both exports download the sheet', async ({ page }) => {

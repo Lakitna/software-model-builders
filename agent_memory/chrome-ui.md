@@ -13,6 +13,14 @@ colour picker.
 - Contrast style: `:root[data-style='contrast']` gets 2px borders and an INVERTED primary button
   (its accent only reached 3.5:1 with white ink). `validate.ts` checks fill-vs-ground only for
   styles without outlines; run it via `?validate-styles`.
+- **An app's own `styles.css` carries the page frame, not just the canvas:** `:root` tokens (both
+  themes), `body`, `.app-header` / `.app-title` / `.controls` / `.actions`, `button` (+`disabled`,
+  `.primary`), `.share-menu`, `.warning`, `.layout` / `.canvas-column`, and the dialog/field skin
+  (`.modal*`, `.field*`, `.segmented` / `.segment`). `chrome.css` holds only the shared _widgets_
+  (`.app-heading`, `.app-back`, `.github-link`, the style/share menus, the colour picker, the inline
+  editor). Copy the block from a sibling app; writing it fresh is how the mindsets app shipped with
+  bare browser widgets (2026-11-01) — and a canvas-only visual baseline cannot see it, so
+  `visual.spec.ts` there also asserts computed styles on the frame.
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`.
 - **The picker is ten modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
