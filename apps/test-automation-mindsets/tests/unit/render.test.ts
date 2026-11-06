@@ -142,9 +142,9 @@ describe('paint', () => {
         const marker: Marker = { id: 'm1', text: 'x', at: { x: 8, y: 3 }, target: undefined };
         model.markers.push(marker);
         // (8, 3) is cherry pick, which is slot 1 in the ramp.
-        expect(markerPaint(model, classic, marker, 0, false)).toBe(classic.regions.light[1]);
+        expect(markerPaint(classic, marker, 0, false)).toBe(classic.canvas.light.chip);
 
         marker.fill = { color: '#1f4e79', colorCustom: true };
-        expect(markerPaint(model, classic, marker, 0, false)).toBe('#1f4e79');
+        expect(markerPaint(classic, marker, 0, false)).toBe('#1f4e79');
     });
 });

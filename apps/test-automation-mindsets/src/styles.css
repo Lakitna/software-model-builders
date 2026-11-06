@@ -251,6 +251,24 @@ button.primary:hover:not(:disabled) {
     text-decoration: underline dotted;
 }
 
+#test-automation-mindsets-container [data-region] {
+    cursor: pointer;
+}
+
+/* A region answers the pointer: the fills are the largest hit target on the sheet, and a sheet
+   where they look inert reads as a picture rather than a model. */
+#test-automation-mindsets-container [data-region]:hover {
+    filter: brightness(1.06);
+}
+
+:root[data-theme='dark'] #test-automation-mindsets-container [data-region]:hover {
+    filter: brightness(1.22);
+}
+
+#test-automation-mindsets-container [data-region-label] {
+    cursor: pointer;
+}
+
 #test-automation-mindsets-container [data-marker-body] {
     cursor: grab;
 }

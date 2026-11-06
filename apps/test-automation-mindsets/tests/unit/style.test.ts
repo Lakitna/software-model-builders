@@ -11,7 +11,15 @@ import { validateAllStyles } from '../../src/styles/validate';
 
 describe('style registry', () => {
     it('ships exactly these ids', () => {
-        expect(STYLES.map((style) => style.id)).toEqual(['classic', 'toon', 'draftsman']);
+        expect(STYLES.map((style) => style.id)).toEqual([
+            'classic',
+            'draftsman',
+            'contrast',
+            'toon',
+            'de-stijl',
+            'unicorn',
+            'bartosz',
+        ]);
         expect(DEFAULT_STYLE_ID).toBe('classic');
     });
 

@@ -14,6 +14,12 @@ Index and rules: `model-builders.md`.
   `validate.ts` passing 7:1/3:1; toon = jitter + bubble chips (Baloo 2 / Comic Neue); de-stijl =
   plates and rules (Jost); unicorn = per-layer candy gradients + deterministic sparkles clamped to
   `[padding, size - padding]`.
+- **Every builder ships the same seven ids in the same order** — classic, draftsman, contrast, toon,
+  de-stijl, unicorn, bartosz — because the storage key and `#s=` are shared, so a viewer's pick must
+  resolve in every app. An app's own sheet supplies paper/ink/ramp (and its fonts); the recipe comes
+  from `@repo/styles`. In `app-tam` a style also declares `outline` (an ink rule around each
+  region): that rule is what lets cartoon, De Stijl and unicorn use loud fills, so the contrast
+  check holds fill-vs-ground only when `outline === 0` and the fills are solid.
 - **bartosz** (bartosz.nl brand) is deliberately SPARSE — "the brand only has 2-3 colours, lean into
   it": white ground with purple `#5A2CBC` ink and purple-only fills in light, night purple `#150C2E`
   with lilac fills in dark, every fill ≥3:1 on its ground (so `?validate-styles` reports zero

@@ -34,13 +34,18 @@ export interface RegionLayerOptions {
 export function appendRegions(svg: SVGSVGElement, options: RegionLayerOptions): void {
     const { model, style, isDark, plot, selectedRegionId } = options;
     const palette = style.canvas[isDark ? 'dark' : 'light'];
+    // A style either lets the paper show through between regions or draws an ink outline around
+    // each one; the outline is what lets a cartoon or a high-contrast style use loud fills.
+    const outline = style.stroke.regionOutline;
+    const stroke = outline > 0 ? palette.ink : palette.regionBorder;
+    const strokeWidth = outline > 0 ? outline : style.stroke.regionBorder;
 
     for (const [index, region] of model.regions.entries()) {
         const path = svgElement('path', {
             d: polygonPath(region.boundary, plot),
             fill: regionPaint(model, style, region, index, isDark),
-            stroke: palette.regionBorder,
-            'stroke-width': style.stroke.regionBorder,
+            stroke,
+            'stroke-width': strokeWidth,
             'stroke-linejoin': 'round',
             'data-region': region.id,
         });

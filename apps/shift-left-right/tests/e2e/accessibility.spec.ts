@@ -53,7 +53,7 @@ test.describe('REQ-07 accessibility: WCAG 2.2 Level AA', () => {
         expect(reached).toContain('btn-theme');
         expect(reached).toContain('btn-share');
         expect(reached).toContain('Undo (Ctrl+Z)');
-        expect(reached).toContain('Redo (Ctrl+Y)');
+        expect(reached).toContain('Redo (Ctrl+Y or Ctrl+Shift+Z)');
         expect(reached).toContain('Use preset');
     });
 

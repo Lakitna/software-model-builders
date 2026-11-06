@@ -30,7 +30,10 @@ One mindset: what it is called, how it is decorated and the closed polygon it oc
 */
 export interface RegionSpec {
     readonly id: RegionId;
-    readonly label: string;
+    /**
+    The mindset's name. Editable in place, like the title.
+    */
+    label: string;
     /**
     Key into `render/icons`; an unknown name draws a plain dot rather than throwing.
     */
@@ -87,6 +90,26 @@ export interface Marker {
     arrow?: string;
 }
 
+/**
+What the sheet shows beyond the model itself. Stored in the payload, because a shared link should
+reproduce the view the author was looking at — a reader is rarely in the room to be told otherwise.
+*/
+export interface ModelView {
+    /**
+    Draw the avoid zones and their hatch.
+    */
+    avoidZones: boolean;
+    /**
+    Draw the region names and icons.
+    */
+    regionLabels: boolean;
+}
+
+/**
+What a fresh model shows: the mindsets on their own, with no avoid hatch over them.
+*/
+export const DEFAULT_VIEW: ModelView = { avoidZones: false, regionLabels: true };
+
 export interface MindsetsModel {
     version: 1;
     /**
@@ -106,6 +129,10 @@ export interface MindsetsModel {
     Per-region fill overrides, keyed by region id. Absent means the style's ramp.
     */
     fills?: Record<RegionId, ShapeFill>;
+    /**
+    View toggles. Absent means `DEFAULT_VIEW`, so an older link keeps parsing.
+    */
+    view?: ModelView;
     markers: Marker[];
 }
 

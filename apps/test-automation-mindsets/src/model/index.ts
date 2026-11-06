@@ -11,6 +11,7 @@ import type { PatternName, ShapeFill } from '@repo/styles';
 
 import { createPresetModel } from './presets';
 import {
+    DEFAULT_VIEW,
     MAX_MARKERS,
     MIN_POLYGON_POINTS,
     MODEL_VERSION,
@@ -19,6 +20,7 @@ import {
     type Marker,
     type MindsetsModel,
     type ModelPoint,
+    type ModelView,
     type RegionSpec,
 } from './types';
 
@@ -223,7 +225,42 @@ export function parseModel(raw: unknown): MindsetsModel | undefined {
         }
         model.fills = fills;
     }
+    if (raw.view !== undefined) {
+        const view = parseView(raw.view);
+        if (view === undefined) {
+            return undefined;
+        }
+        model.view = view;
+    }
     return model;
+}
+
+/**
+A stored view block: both flags, booleans, nothing else. A partial one is rejected rather than
+silently defaulted, so a tampered link cannot half-change the sheet.
+*/
+function parseView(value: unknown): ModelView | undefined {
+    if (!isRecord(value)) {
+        return undefined;
+    }
+    return typeof value.avoidZones === 'boolean' && typeof value.regionLabels === 'boolean'
+        ? { avoidZones: value.avoidZones, regionLabels: value.regionLabels }
+        : undefined;
+}
+
+/**
+What the sheet should show. Absent means the defaults, which is what a link written before the
+toggles existed keeps.
+*/
+export function viewOf(model: MindsetsModel): ModelView {
+    return model.view ?? DEFAULT_VIEW;
+}
+
+/**
+Write one toggle into the model. The caller commits, so a toggle is one undo step and one URL write.
+*/
+export function setView(model: MindsetsModel, patch: Partial<ModelView>): void {
+    model.view = { ...viewOf(model), ...patch };
 }
 
 function parseRegions(value: readonly unknown[]): RegionSpec[] | undefined {

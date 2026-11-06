@@ -34,7 +34,7 @@ test.describe('REQ-app-slr-02 toolbar, presets and history', () => {
     test('undo and redo reflect what is available', async ({ page }) => {
         await gotoApp(page);
         const undo = toolbarButton(page, 'Undo (Ctrl+Z)');
-        const redo = toolbarButton(page, 'Redo (Ctrl+Y)');
+        const redo = toolbarButton(page, 'Redo (Ctrl+Y or Ctrl+Shift+Z)');
 
         // A freshly loaded model is the only state in the history.
         await expect(undo).toBeDisabled();

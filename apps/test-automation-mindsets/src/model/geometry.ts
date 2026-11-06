@@ -139,7 +139,9 @@ const FULL_REGIONS: readonly RegionSpec[] = [
         id: 'cherry-pick',
         label: 'Cherry pick',
         icon: 'cherry',
-        anchor: point(16, 5),
+        // Well inside the cherry band (2–24 % at y = 5) and clear of the first-steps chip, which
+        // is clamped against the plot's left edge.
+        anchor: point(19, 5),
         // Up the x = 2 edge, along the cherry curve, back along y = 10.
         boundary: [point(2, 1), ...CHERRY, point(2, 10)],
     },
@@ -147,7 +149,7 @@ const FULL_REGIONS: readonly RegionSpec[] = [
         id: 'everything',
         label: 'Everything',
         icon: 'rocket',
-        anchor: point(33, 5),
+        anchor: point(38, 5),
         // Along the bottom to the person curve, up it, then back down the cherry curve.
         boundary: [point(12, 1), ...PEOPLE, point(100, 10), ...reversed(CHERRY).slice(0, -1)],
     },
@@ -297,6 +299,19 @@ export function fromScreenY(py: number, box: PlotBox): number {
 Round to two decimals, the precision a model unit is stored at.
 */
 const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+/**
+Every logarithmic subdivision inside the axis, so the grid shows the scale rather than only the
+labelled values: 1–9, 10–90, 100–900 and 1000. The labels stay on `AXIS_Y.ticks`.
+*/
+export function yGridValues(): number[] {
+    const steps = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const decades = [0, 1, 2, 3];
+    return steps
+        .flatMap((step) => decades.map((decade) => step * 10 ** decade))
+        .filter((value) => value >= AXIS_Y.min && value <= AXIS_Y.max)
+        .toSorted((left, right) => left - right);
+}
 
 /**
 The word form of a y tick, as the original writes it: `1` is a person, `10` a team, `100` a

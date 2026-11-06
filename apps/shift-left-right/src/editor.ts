@@ -370,7 +370,7 @@ export function createEditor(
         toolbar.button(
             gHistory,
             '↷',
-            'Redo (Ctrl+Y)',
+            'Redo (Ctrl+Y or Ctrl+Shift+Z)',
             () => {
                 host.redo();
             },

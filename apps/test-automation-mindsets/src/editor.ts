@@ -37,15 +37,17 @@ import {
     fromScreenY,
     mindsetAt,
     nextMarkerId,
+    setView,
     toScreenX,
     toScreenY,
+    viewOf,
     type Marker,
     type MindsetsModel,
     type ModelPoint,
 } from './model';
 import { layoutSheet, renderSheet, type RenderSelection } from './render';
-import { regionColor, type MindsetsStyle } from './styles';
 import { getActiveStyle } from './style-state';
+import { regionColor, type MindsetsStyle } from './styles';
 
 export interface EditorDom {
     readonly canvas: HTMLElement;
@@ -90,6 +92,14 @@ const presetsForStyle = (): PresetSwatch[] =>
 interface DragState {
     readonly marker: Marker;
     readonly mode: 'body' | 'leader';
+    readonly startX: number;
+    readonly startY: number;
+    /**
+    The marker was already selected when the press landed, so a press that does not move is a
+    click on the selected marker — which types on it.
+    */
+    readonly wasSelected: boolean;
+    moved: boolean;
 }
 
 export function createEditor(
@@ -101,10 +111,13 @@ export function createEditor(
 
     let selected: RenderSelection = {};
     let isArmed = false;
-    let isShowAvoidZones = true;
-    let isShowRegionLabels = true;
     let drag: DragState | undefined;
     let draft: MutableShapeFill | undefined;
+    /**
+    What `draft` was taken from. Separate from `selected`: the picker commits on the press that
+    dismisses it, by which time the selection may already have moved on.
+    */
+    let draftTarget: RenderSelection = {};
     let pendingNewMarker: string | undefined;
     let svg: SVGSVGElement | undefined;
 
@@ -183,6 +196,12 @@ export function createEditor(
     have painted, so opening the picker never changes the sheet by itself.
     */
     function syncDraft(): void {
+        // A press elsewhere while the picker is open is dismissing it, and the picker commits on
+        // that press: keep the in-flight draft (and its target) so the choice is not thrown away.
+        if (draft !== undefined && colorPicker.isOpen()) {
+            return;
+        }
+        draftTarget = selected;
         const current = model();
         draft = undefined;
         if (selected.marker !== undefined) {
@@ -225,15 +244,17 @@ export function createEditor(
             return;
         }
         const current = model();
-        if (selected.marker !== undefined) {
-            const marker = current.markers.find((entry) => entry.id === selected.marker);
+        // Written to the thing the draft was taken from, not to whatever is selected by the time the
+        // picker commits — a dismissing press may have changed the selection.
+        if (draftTarget.marker !== undefined) {
+            const marker = current.markers.find((entry) => entry.id === draftTarget.marker);
             if (marker !== undefined) {
                 marker.fill = { ...draft };
             }
             return;
         }
-        if (selected.region !== undefined) {
-            current.fills = { ...current.fills, [selected.region]: { ...draft } };
+        if (draftTarget.region !== undefined) {
+            current.fills = { ...current.fills, [draftTarget.region]: { ...draft } };
         }
     }
 
@@ -253,6 +274,9 @@ export function createEditor(
         index: () => selectedIndex(),
         ink: () => style().canvas[isDarkMode() ? 'dark' : 'light'].ink,
         repaint: () => {
+            // The picker mutates the draft, so a canvas repaint has to write it first: rendering
+            // from the model alone would keep painting the fill the author just replaced.
+            writeDraft();
             render();
         },
         onLive: () => {
@@ -353,6 +377,19 @@ export function createEditor(
                 },
             };
         }
+        if (field === 'region-label') {
+            const region = model().regions.find((entry) => entry.id === element.dataset.regionId);
+            if (region === undefined) {
+                return undefined;
+            }
+            return {
+                value: region.label,
+                multiline: false,
+                write: (next) => {
+                    region.label = next;
+                },
+            };
+        }
         const markerId = element.dataset.markerText;
         if (markerId !== undefined) {
             const marker = model().markers.find((entry) => entry.id === markerId);
@@ -404,8 +441,11 @@ export function createEditor(
         }
         const { target } = event;
         if (!isArmed && target instanceof Element) {
-            const field = target.closest('[data-edit-field]');
-            if (field instanceof SVGElement) {
+            // Only the free-standing text fields edit on the first press; a region's name belongs to
+            // a thing you can select, so it follows the marker rule below.
+            const field = target.closest<SVGElement>('[data-edit-field]');
+            const fieldName = field?.dataset.editField;
+            if (field !== null && (fieldName === 'title' || fieldName === 'descriptor')) {
                 inlineEditor.start(field);
                 return;
             }
@@ -419,22 +459,68 @@ export function createEditor(
         }
         const hit = markerUnder(event);
         if (hit !== undefined) {
+            const wasSelected = selected.marker === hit.marker.id;
             selected = { marker: hit.marker.id };
             syncDraft();
-            drag = { marker: hit.marker, mode: hit.mode };
+            drag = {
+                marker: hit.marker,
+                mode: hit.mode,
+                startX: event.clientX,
+                startY: event.clientY,
+                wasSelected,
+                moved: false,
+            };
             dom.canvas.setPointerCapture(event.pointerId);
-            render();
+            // Re-rendering a marker that is already selected would destroy the node under the
+            // pointer — and with it the click the inline editor needs to open.
+            if (!wasSelected) {
+                render();
+            }
+            return;
+        }
+        const pressedLabel =
+            target instanceof Element ? target.closest('[data-region-label]') : undefined;
+        const labelId =
+            pressedLabel instanceof SVGElement ? pressedLabel.dataset.regionLabel : undefined;
+        const labelRegion =
+            labelId === undefined
+                ? undefined
+                : model().regions.find((entry) => entry.id === labelId);
+        if (labelRegion !== undefined) {
+            // A label sits on its own region, so it selects that region — the same rule as a marker:
+            // the first press selects, a press on the selected one types on it.
+            if (selected.region !== labelRegion.id) {
+                select({ region: labelRegion.id });
+                return;
+            }
+            const text = dom.canvas.querySelector(
+                `[data-edit-field="region-label"][data-region-id="${CSS.escape(labelRegion.id)}"]`
+            );
+            if (text instanceof SVGElement) {
+                inlineEditor.start(text);
+            }
             return;
         }
         const point = toModel(event);
         const region = point === undefined ? undefined : mindsetAt(model().regions, point);
-        select(region === undefined ? {} : { region: region.id });
+        if (region !== undefined) {
+            select({ region: region.id });
+            return;
+        }
+        select({});
     }
 
     function onPointerMove(event: PointerEvent): void {
         if (drag === undefined) {
             return;
         }
+        if (
+            !drag.moved &&
+            Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 3
+        ) {
+            return;
+        }
+        drag.moved = true;
         const point = toModel(event);
         if (point === undefined) {
             return;
@@ -448,14 +534,28 @@ export function createEditor(
     }
 
     function onPointerUp(event: PointerEvent): void {
-        if (drag === undefined) {
+        const gesture = drag;
+        if (gesture === undefined) {
             return;
         }
         drag = undefined;
         if (dom.canvas.hasPointerCapture(event.pointerId)) {
             dom.canvas.releasePointerCapture(event.pointerId);
         }
-        handlers.onCommit();
+        if (gesture.moved) {
+            handlers.onCommit();
+            return;
+        }
+        if (!gesture.wasSelected) {
+            return;
+        }
+        // A press that did not move on an already-selected marker is a click: type on it.
+        const group = dom.canvas.querySelector(
+            `[data-marker-text="${CSS.escape(gesture.marker.id)}"]`
+        );
+        if (group instanceof SVGElement) {
+            inlineEditor.start(group);
+        }
     }
 
     function onDoubleClick(event: MouseEvent): void {
@@ -476,14 +576,41 @@ export function createEditor(
 
     // --- Toolbar ------------------------------------------------------------------------------
 
-    const avoidToggle = checkbox('Show avoid zones', (isChecked) => {
-        isShowAvoidZones = isChecked;
-        render();
+    // History first, in the same two buttons every builder ships.
+    const undoButton = makeElement('button', {
+        label: '↶',
+        title: 'Undo (Ctrl+Z)',
+        onClick: () => {
+            handlers.undo();
+        },
     });
-    const labelToggle = checkbox('Show region labels', (isChecked) => {
-        isShowRegionLabels = isChecked;
-        render();
+    const redoButton = makeElement('button', {
+        label: '↷',
+        title: 'Redo (Ctrl+Y or Ctrl+Shift+Z)',
+        onClick: () => {
+            handlers.redo();
+        },
     });
+    undoButton.classList.add('tool');
+    redoButton.classList.add('tool');
+    // The glyph is the button's only content, so it needs a name of its own for a screen reader.
+    undoButton.setAttribute('aria-label', 'Undo (Ctrl+Z)');
+    redoButton.setAttribute('aria-label', 'Redo (Ctrl+Y or Ctrl+Shift+Z)');
+
+    // The two view toggles live in the payload, so a shared link reproduces the sheet its author was
+    // reading — and so an export can never disagree with the screen.
+    const avoidToggle = checkbox('Show avoid zones', viewOf(model()).avoidZones, (isChecked) => {
+        setView(model(), { avoidZones: isChecked });
+        handlers.onCommit();
+    });
+    const labelToggle = checkbox(
+        'Show region labels',
+        viewOf(model()).regionLabels,
+        (isChecked) => {
+            setView(model(), { regionLabels: isChecked });
+            handlers.onCommit();
+        }
+    );
     const placementButton = makeElement('button', {
         label: 'Add marker',
         title: 'Place a marker: the next press on the chart puts it there',
@@ -513,19 +640,29 @@ export function createEditor(
         },
     });
 
+    // Order: history | preset | marker controls (with the contextual colour trigger beside them) |
+    // view toggles. The same groups, in the same order, in every builder.
     dom.toolbar.append(
+        undoButton,
+        redoButton,
+        divider(),
+        presetPicker,
+        divider(),
         placementButton,
         removalButton,
-        divider(),
         colorPicker.element,
         divider(),
-        avoidToggle,
-        labelToggle,
-        divider(),
-        presetPicker
+        avoidToggle.element,
+        labelToggle.element
     );
 
     function syncToolbar(): void {
+        undoButton.disabled = !handlers.canUndo();
+        redoButton.disabled = !handlers.canRedo();
+        // Undo can change the view, so the boxes follow the model rather than their last click.
+        const view = viewOf(model());
+        avoidToggle.input.checked = view.avoidZones;
+        labelToggle.input.checked = view.regionLabels;
         removalButton.disabled = selected.marker === undefined;
         placementButton.setAttribute('aria-pressed', String(isArmed));
         placementButton.classList.toggle('active', isArmed);
@@ -549,8 +686,6 @@ export function createEditor(
             isDark: isDarkMode(),
             isEditing: true,
             selected,
-            showAvoidZones: isShowAvoidZones,
-            showRegionLabels: isShowRegionLabels,
         });
         ({ svg } = result);
         dom.canvas.replaceChildren(result.svg);
@@ -622,18 +757,31 @@ function divider(): HTMLSpanElement {
     return span;
 }
 
-function checkbox(label: string, onChange: (isChecked: boolean) => void): HTMLLabelElement {
+/**
+A toolbar checkbox: the label is the click target, and the input is exposed so a repaint can follow
+the model rather than the last click.
+*/
+interface ToggleControl {
+    readonly element: HTMLLabelElement;
+    readonly input: HTMLInputElement;
+}
+
+function checkbox(
+    label: string,
+    isChecked: boolean,
+    onChange: (isNowChecked: boolean) => void
+): ToggleControl {
     const wrapper = makeElement('label', 'field field-inline');
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.checked = true;
+    input.checked = isChecked;
     input.addEventListener('change', () => {
         onChange(input.checked);
     });
     const text = makeElement('span', '');
     text.textContent = label;
     wrapper.append(input, text);
-    return wrapper;
+    return { element: wrapper, input };
 }
 
 /**

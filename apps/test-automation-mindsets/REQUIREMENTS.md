@@ -42,6 +42,9 @@ waiting for one — `13`, `14`, `16`, `17` and `20` at the time of writing.
   which is what an old link and a fresh model both parse as.
 - `fills` is an optional map from region id to a fill override (`REQ-app-tam-19`). An id no region
   carries is kept and ignored, never dropped on the way out.
+- `view` is an optional `{ avoidZones, regionLabels }` block (`REQ-app-tam-14`). Absent means the
+  defaults — avoid hatch off, region names on — which is what a link written before the toggles
+  existed keeps.
 - A marker is `{ id, text, at, target, fill?, arrow? }`: `text` as typed (the renderer decides the
   lines), `at` the label's centre, `target` the leader's end or `null`, and the two optional colour
   overrides.
@@ -119,14 +122,18 @@ waiting for one — `13`, `14`, `16`, `17` and `20` at the time of writing.
 
 ### REQ-app-tam-12 — Styles
 
-- The app ships a style registry of its own (`src/styles/*`), each style written against `BaseStyle`
-  from `@repo/styles` and spreading a shared recipe, with a paper/ink pair for both themes, a region
-  ramp of at least five colours that cycles when a model has more regions, and typography roles for
-  title, descriptor, region labels, axis labels and markers.
+- The app ships the **same seven looks** the other builders ship, in the same order — `classic`,
+  `draftsman`, `contrast`, `toon`, `de-stijl`, `unicorn`, `bartosz` — each written against
+  `BaseStyle` from `@repo/styles` and spreading a shared recipe, with a region ramp of at least five
+  colours that cycles when a model has more regions, and typography roles for title, descriptor,
+  region labels, axis labels and markers. A style's ids and its bundled faces are public API.
 - The region colours are the style's, not the model's: the model may override one, and the ramp
   stays the default.
-- Every style passes the shared contrast validator (`?validate-styles`), and no style forces
-  all-caps or wide tracking anywhere.
+- A style either keeps the paper gap between regions or draws an **ink outline** around each one.
+  The outline is what lets a loud palette (cartoon, De Stijl, unicorn) carry its boundaries, so the
+  shared contrast check holds fill-versus-ground only where the fills do that work themselves: flat,
+  unoutlined styles. Text pairs are checked for every style, and `contrast` is held to AAA.
+- Every style passes that check (`?validate-styles`), and no style forces all-caps or wide tracking.
 
 ### REQ-app-tam-13 — Theme
 
@@ -136,9 +143,14 @@ waiting for one — `13`, `14`, `16`, `17` and `20` at the time of writing.
 
 ### REQ-app-tam-14 — View options
 
-- The toolbar exposes `Show avoid zones` and `Show region labels`, plus the marker add control and
-  the colour picker.
-- View options are session state: they are not in the payload and not in the model.
+- The toolbar carries **undo/redo first**, then `Add marker` / `Remove`, the colour picker, the two
+  view toggles and the preset picker. The history buttons read `↶` / `↷`, are named `Undo (Ctrl+Z)`
+  / `Redo (Ctrl+Y or Ctrl+Shift+Z)` and disable themselves the moment there is nothing to undo or
+  redo — the same two controls, in the same place, in every builder.
+- Two toggles: `Show avoid zones` (off by default) and `Show region labels` (on by default).
+- Both toggles are part of the payload (`REQ-app-tam-06`), so a shared link reproduces the sheet its
+  author was reading and an export can never disagree with the screen. Each toggle is one undo step.
+  They are **not** session state.
 
 ### REQ-app-tam-15 — Presets
 

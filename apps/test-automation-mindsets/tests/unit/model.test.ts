@@ -13,6 +13,8 @@ import {
     createDefaultModel,
     nextMarkerId,
     parseModel,
+    setView,
+    viewOf,
 } from '../../src/model';
 
 const withMarker = (): MindsetsModel => {
@@ -134,6 +136,29 @@ describe('cloneModel', () => {
         region.anchor.x = 99;
         expect(model.markers[0]?.text).toBe('Smoke suite');
         expect(model.regions[0]?.anchor.x).not.toBe(99);
+    });
+});
+
+describe('view', () => {
+    it('REQ-app-tam-14 defaults to the mindsets alone, with their names on', () => {
+        expect(viewOf(createDefaultModel())).toEqual({ avoidZones: false, regionLabels: true });
+    });
+
+    it('REQ-app-tam-14 merges one toggle at a time into the payload', () => {
+        const model = createDefaultModel();
+        setView(model, { avoidZones: true });
+        expect(model.view).toEqual({ avoidZones: true, regionLabels: true });
+        setView(model, { regionLabels: false });
+        expect(model.view).toEqual({ avoidZones: true, regionLabels: false });
+        expect(parseModel(model)?.view).toEqual(model.view);
+    });
+
+    it('rejects a partial view block rather than half-changing the sheet', () => {
+        const model = createDefaultModel();
+        expect(parseModel({ ...model, view: { avoidZones: true } })).toBeUndefined();
+        expect(
+            parseModel({ ...model, view: { avoidZones: 'yes', regionLabels: true } })
+        ).toBeUndefined();
     });
 });
 

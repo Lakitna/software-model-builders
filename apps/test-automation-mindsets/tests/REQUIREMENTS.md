@@ -3,9 +3,9 @@
 What this app adds to the app shell (root `REQUIREMENTS.md`); shared package contracts are cited,
 not restated.
 
-This is the app's contract as the gate sees it: **an id is declared here only once a test proves
-it**, and the spec that carries it is named. `../REQUIREMENTS.md` is the full port contract and
-still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20`).
+This is the app's one contract, and it is the copy the gate checks: **an id is declared here only
+once a test proves it**, and the spec that carries it is named. New behaviour is written down here
+before the test that proves it.
 
 ### REQ-app-tam-01 — Boot and SVG render
 
@@ -43,6 +43,7 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
   leader.
 - The default is the Full preset with no markers; two defaults are equal and share nothing, and no
   property depends on theme, style or viewport (`model.test.ts`).
+- `view` is optional and, when absent, means hatch off and names on (`REQ-app-tam-14`).
 - `cloneModel` deep-copies, so an edit cannot leak into the original (`model.test.ts`).
 
 ### REQ-app-tam-07 — Axes
@@ -52,11 +53,18 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
   `Organization` (`geometry.test.ts`).
 - The y mapping is logarithmic and round-trips at every tick; halfway up is `10^1.5`, not `500`
   (`geometry.test.ts`).
+- The grid carries **every logarithmic subdivision** — 1–9, 10–90, 100–900 and 1000 — while the
+  labels stay on the tick list, so the scale reads as a scale (`geometry.test.ts`). The minor rules
+  are solid and faint (a dashed grid at this density reads as noise); the rules at one team and one
+  department are bolder, and are drawn **over** the fills so no region can hide them.
 
 ### REQ-app-tam-08 — Mindset regions
 
 - `mindsetAt` is point-in-polygon over the model's regions, and a point on a shared edge resolves to
   the first region in order (`geometry.test.ts`).
+- Regions and their names show the pointer cursor and lift slightly on hover in both themes, so the
+  sheet reads as interactive before anything is clicked (`styles.css`; hover is not assertable in a
+  unit test, so it is a CSS contract rather than a tested one).
 - The plane tiles: every sampled point is in exactly one region or one avoid zone, in both presets,
   and every region contains its own label anchor (`geometry.test.ts`).
 - The list has no fixed length — a model with six regions still answers and still parses
@@ -73,9 +81,11 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
 
 - A marker is placed by arming the toolbar control and pressing the chart; it opens in the inline
   editor, and a blank one cancelled from that editor is dropped (`markers.spec.ts`).
+- Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses
+  (`markers.spec.ts`).
 - Dragging the body moves the marker, dragging its ring pulls a leader out of it, and `Delete`
   removes the selected marker (`markers.spec.ts`; the keys are the shell's `REQ-pkg-ui-01`).
-- A marker's colour is the region under it unless the author picked one (`render.test.ts`).
+- A marker's ring is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
 
 ### REQ-app-tam-11 — Rendering and the sheet
 
@@ -90,13 +100,32 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
 
 ### REQ-app-tam-12 — Styles
 
-- Three styles ship — `classic`, `toon`, `draftsman` — each spreading a shared recipe
-  (`style.test.ts`).
+- The app ships the same seven looks as the other builders, in the same order — `classic`,
+  `draftsman`, `contrast`, `toon`, `de-stijl`, `unicorn`, `bartosz` (`style.test.ts`).
 - Every style carries a ramp of at least five colours in both themes and cycles it, so a model with
   more mindsets than colours still gets one (`style.test.ts`).
-- Every style passes the shared contrast check in both themes, and none forces all-caps
-  (`style.test.ts`).
-- Switching style repaints the sheet (`visual.spec.ts`).
+- A style keeps the paper gap between regions or draws an ink outline; the contrast check holds
+  fill-versus-ground only for the flat, unoutlined ones, and every style passes it — `contrast` is
+  held to AAA text (`style.test.ts`).
+- No style forces all-caps, and switching style repaints the sheet (`style.test.ts`,
+  `visual.spec.ts`).
+- A style paints the **shell as well as the sheet** (`REQ-pkg-styles-05`): its chrome tokens come
+  from the shared per-style base, so the header, toolbar and dialog ground follow the chosen look
+  rather than staying neutral (`visual.spec.ts`).
+
+### REQ-app-tam-13 — Theme
+
+- Light and dark follow `@repo/theme` (`REQ-01`): the toggle flips `data-theme`, repaints the sheet
+  with that theme's ground, and changes nothing in the payload or the URL (`theme.spec.ts`).
+
+### REQ-app-tam-14 — View options
+
+- `Show avoid zones` is off by default and `Show region labels` is on by default (`model.test.ts`).
+- Both live in the payload, not in session state: one toggle merges into `view`, survives the
+  round-trip, and a partial block is rejected rather than half-applied (`model.test.ts`).
+- The toolbar reads left to right as: undo/redo, the preset picker, the add/remove marker pair, the
+  colour picker, then the two view toggles — grouped in that order, so the two things an author does
+  most (pick a preset, place a marker) sit beside undo (`toolbar.spec.ts`).
 
 ### REQ-app-tam-15 — Presets
 
@@ -105,6 +134,20 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
 - The Simplified blocks are rectangles and its avoid zone is a single block (`geometry.test.ts`,
   `markers.spec.ts`).
 - Applying a preset replaces the whole model in one step (`REQ-03`).
+
+### REQ-app-tam-16 — Export details
+
+- The downloaded SVG is standalone: it parses as XML on its own, carries no editing overlay
+  (`data-selection`, the inline editor), and every icon in it is a drawn path rather than a
+  character (`export-details.spec.ts`; `REQ-pkg-fonts-01`).
+- There is no third format and no legend toggle: the sheet has no legend axis (`smoke.spec.ts`).
+
+### REQ-app-tam-17 — Keyboard and accessibility
+
+- Undo/redo, `Escape` ordering and the "inert while typing or in a dialog" rule are the shell's
+  (`REQ-04`); the app adds only the marker keys of `REQ-app-tam-10`.
+- The canvas is an image with an accessible name, and every toolbar control has a role and a name,
+  so the sheet and its tools are reachable without a pointer (`a11y.spec.ts`).
 
 ### REQ-app-tam-18 — Title and description
 
@@ -115,7 +158,34 @@ still lists the ids that are waiting for their test (`13`, `14`, `16`, `17`, `20
 
 ### REQ-app-tam-19 — Colour overrides
 
-- A region and a marker body are colourable: an override wins outright, and an absent override means
-  the style's ramp paints (`render.test.ts`).
+- A region and a marker body are colourable, through the shared picker, and a **pattern or
+  gradient** the author picks reaches the sheet in every style — including those whose own fill mode
+  is solid (`fills.spec.ts`, `render.test.ts`).
+- A fill choice repaints the sheet while the picker is still open, and survives being dismissed with
+  a press on the canvas — the natural gesture, which must not clear the selection it is writing
+  (`fills.spec.ts`). The commit is written to the region or marker the picker opened on, not to
+  whatever is selected by the time it closes.
+- The picker never holds the canvas hostage: after it has been used and dismissed, a press on a
+  region still selects it (`fills.spec.ts`).
+- An override wins outright, and an absent override means the style's ramp paints
+  (`render.test.ts`).
 - A marker inside an avoid zone falls back to the ink rather than to a sixth region colour
   (`render.test.ts`).
+- A marker's own body defaults to the sheet's paper, not to the region's colour, so a marker sitting
+  on its region stays visible; the ring carries the region identity (`render.test.ts`).
+
+### REQ-app-tam-20 — Region icons
+
+- Every region label carries a vector icon drawn as paths and shapes, never an emoji character
+  (`smoke.spec.ts`).
+- An icon name the app does not know draws a plain dot instead of throwing, so a model may carry a
+  mindset this build has never seen (`icons.spec.ts`).
+
+### REQ-app-tam-21 — Editable region names
+
+- A region's name is edited in place, like the title: the label is a `data-edit-field` target and a
+  click types on it (`markers.spec.ts`; the editor is `REQ-pkg-ui-09`).
+- A press on a name selects its region first; only a press on the _already selected_ region's name
+  opens the editor. One gesture therefore cannot both move the selection and start typing, and a
+  label is one hit target — icon and text together (`markers.spec.ts`).
+- The new name is the model's — it survives the share round-trip (`markers.spec.ts`).

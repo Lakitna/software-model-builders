@@ -8,8 +8,9 @@ hatches, the labels, the author's markers, then the words above and below.
 import { appendFrame, appendSparkles, svgElement } from '@repo/svg';
 
 import type { MindsetsModel } from '../model';
+import { viewOf } from '../model';
 import type { MindsetsStyle } from '../styles';
-import { appendAxes } from './axes';
+import { appendAxes, appendScaleBreaks } from './axes';
 import { appendAvoidLabels, appendRegionLabels } from './labels';
 import { layoutSheet } from './layout';
 import { appendMarkers } from './markers';
@@ -39,8 +40,6 @@ export interface RenderOptions {
     */
     readonly isEditing?: boolean;
     readonly selected?: RenderSelection;
-    readonly showAvoidZones?: boolean;
-    readonly showRegionLabels?: boolean;
 }
 
 export interface RenderResult {
@@ -92,12 +91,17 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
         selectedRegionId: options.selected?.region,
     });
 
-    if (options.showAvoidZones !== false) {
+    // The view toggles ride in the payload, so a shared link shows the sheet its author was reading
+    // and an export cannot disagree with the screen.
+    const view = viewOf(model);
+    if (view.avoidZones) {
         appendAvoidZones(svg, model, style, isDark, layout.plot);
     }
-    if (options.showRegionLabels !== false) {
+    // The unit changes sit above the fills, so the scale is legible whatever is painted under it.
+    appendScaleBreaks(svg, layout.plot, style, isDark);
+    if (view.regionLabels) {
         appendRegionLabels(svg, model, style, isDark, layout.plot);
-        if (options.showAvoidZones !== false) {
+        if (view.avoidZones) {
             appendAvoidLabels(svg, model, style, isDark, layout.plot);
         }
     }

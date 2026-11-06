@@ -43,8 +43,12 @@ for (const preset of PRESETS) {
 }
 
 for (const style of [
-    { id: 'toon', name: 'Toon' },
     { id: 'draftsman', name: 'Draftsman' },
+    { id: 'contrast', name: 'High contrast' },
+    { id: 'toon', name: 'Cartoon' },
+    { id: 'de-stijl', name: 'De Stijl' },
+    { id: 'unicorn', name: 'Unicorn' },
+    { id: 'bartosz', name: 'Bartosz' },
 ] as const) {
     test(`REQ-app-tam-12 style ${style.name} in light`, async ({ page }) => {
         await gotoApp(page, {
@@ -87,4 +91,22 @@ test('REQ-app-tam-11 the shared shell chrome is applied', async ({ page }) => {
     expect(shell.columnMaxWidth).toBe('1240px');
     expect(shell.shareRadius).toBe('8px');
     expect(shell.toolbarDisplay).toBe('flex');
+});
+
+/**
+ * A marker on its region: the disc is the sheet's paper with the region's colour as its ring, and
+ * the text runs through the style's own label treatment, so it stays legible over any fill.
+ */
+test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await expect(page.locator(CANVAS)).toBeVisible();
+    await page.locator(`${CANVAS} svg`).click({ position: { x: 300, y: 470 } });
+
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+    await expect(page.locator(`${CANVAS} [data-marker]`)).toHaveCount(1);
+
+    await expect(page.locator(CANVAS)).toHaveScreenshot('marker-light.png');
 });

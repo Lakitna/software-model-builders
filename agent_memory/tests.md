@@ -6,6 +6,9 @@ Index and rules: `model-builders.md`.
   `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` + `packages/ui/tests/e2e` are
   the GUI tier (Playwright); `tests/site` is the assembled-site tier. Every package and app carries
   `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
+- **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
+  — the gate reads only the `tests/` file, so a root copy silently drifts (app-tam carried both for
+  a week; the root one was deleted 2026-11-01).
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. The mapping
   is grep: a test's `describe`/`it` name carries the id. Scheme: `REQ-NN` (root file only),

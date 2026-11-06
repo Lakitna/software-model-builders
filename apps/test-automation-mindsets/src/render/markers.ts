@@ -5,7 +5,7 @@ and a leader arrow when the author dragged one out.
 Nothing here is interactive — selection is a dashed ring drawn by the same function, so an export
 (same renderer, no `selected`) cannot carry a handle.
 */
-import { fontSpec, svgElement, textElement, wrapToWidth } from '@repo/svg';
+import { drawLabel, fontSpec, svgElement, wrapToWidth } from '@repo/svg';
 
 import { toScreenX, toScreenY, type MindsetsModel, type PlotBox } from '../model';
 import type { MindsetsStyle } from '../styles';
@@ -91,28 +91,37 @@ export function appendMarkers(svg: SVGSVGElement, options: MarkerLayerOptions): 
                 cx: at.x,
                 cy: at.y,
                 r: layout.markerRadius,
-                fill: markerPaint(model, style, marker, index, isDark),
+                fill: markerPaint(style, marker, index, isDark),
                 stroke: markerRing(model, style, marker, isDark),
                 'stroke-width': style.stroke.markerRing,
                 'data-marker-body': marker.id,
             })
         );
 
-        const lines = wrapToWidth(marker.text, layout.markerRadius * 1.7, spec);
-        const firstLine = (lines.length / 2 - 0.5) * role.lineHeight;
+        const lines = wrapToWidth(marker.text, layout.markerRadius * 1.6, spec);
+        // Centre the block on the disc: a one-line label sits on the middle, two lines straddle it.
+        const firstLine = -((lines.length - 1) * role.lineHeight) / 2;
+        // Marker text runs through the same label treatment as a region's, so a chip, a bubble or a
+        // halo keeps it legible over whatever the author painted the disc with.
         for (const [lineIndex, line] of lines.entries()) {
-            group.append(
-                textElement(line, {
-                    x: at.x,
-                    y: at.y + role.size * 0.35 + firstLine + lineIndex * role.lineHeight,
-                    'text-anchor': 'middle',
-                    fill: palette.markerText,
-                    'font-size': role.size,
-                    'font-weight': role.weight,
-                    'font-family': style.typography.fallback,
-                    'pointer-events': 'none',
-                })
-            );
+            drawLabel(group, {
+                text: line,
+                centerX: at.x,
+                textY: at.y + role.size * 0.35 + firstLine + lineIndex * role.lineHeight,
+                role,
+                fallback: style.typography.fallback,
+                treatment: style.label,
+                colors: {
+                    haloText: palette.markerText,
+                    halo: palette.markerGround,
+                    chip: palette.markerGround,
+                    chipStroke: palette.markerInk,
+                    chipText: palette.markerText,
+                    ink: palette.ink,
+                },
+                textAttributes: { 'pointer-events': 'none' },
+                boxAttributes: { 'pointer-events': 'none' },
+            });
         }
 
         if (marker.id === selectedMarkerId) {

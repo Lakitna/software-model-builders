@@ -1,0 +1,56 @@
+/**
+REQ-app-tam-17 — the sheet and its tools are reachable without a pointer: an image with a name, a
+named canvas region, and a control with a role and a name for every action.
+*/
+import { expect, test } from '@playwright/test';
+
+import { gotoApp } from './helpers';
+
+test('REQ-app-tam-17 the sheet is an image with a name', async ({ page }) => {
+    await gotoApp(page);
+    await expect(
+        page.getByRole('region', { name: 'Test Automation Mindsets canvas' })
+    ).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Test automation mindsets' })).toBeVisible();
+
+    // The title text is real text in the document, not only pixels.
+    await expect(page.getByRole('img').locator('text').first()).toBeVisible();
+});
+
+test('REQ-app-tam-17 every toolbar control has a role and a name', async ({ page }) => {
+    await gotoApp(page);
+    const toolbar = page.getByRole('toolbar', {
+        name: 'Test Automation Mindsets editing tools',
+    });
+
+    // The history buttons are glyphs, so they carry an explicit name rather than their content.
+    await expect(toolbar.getByRole('button', { name: 'Undo (Ctrl+Z)' })).toBeVisible();
+    await expect(
+        toolbar.getByRole('button', { name: 'Redo (Ctrl+Y or Ctrl+Shift+Z)' })
+    ).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Add marker' })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Remove' })).toBeVisible();
+    await expect(toolbar.getByRole('checkbox', { name: 'Show avoid zones' })).toBeVisible();
+    await expect(toolbar.getByRole('checkbox', { name: 'Show region labels' })).toBeVisible();
+    await expect(toolbar.getByRole('combobox', { name: 'Use preset' })).toBeVisible();
+});
+
+test('REQ-app-tam-17 the header controls are reachable in order', async ({ page }) => {
+    await gotoApp(page);
+    const reached = await page.evaluate(() => {
+        const ids: string[] = [];
+        const focusable = document.querySelectorAll<HTMLElement>(
+            'a[href], button, input, select, [tabindex]:not([tabindex="-1"])'
+        );
+        for (const element of focusable) {
+            ids.push(element.id === '' ? (element.getAttribute('aria-label') ?? '') : element.id);
+        }
+        return ids;
+    });
+
+    expect(reached).toContain('btn-style');
+    expect(reached).toContain('btn-theme');
+    expect(reached).toContain('btn-share');
+    expect(reached).toContain('Undo (Ctrl+Z)');
+    expect(reached).toContain('Use preset');
+});

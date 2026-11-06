@@ -7,8 +7,11 @@ primitives (typography roles, fills, jitter, label treatment, frame, chrome toke
 the shared recipe each style spreads so a new one starts inside the house look.
 */
 import {
+    CHROME_BASE,
     RECIPES,
+    withFontUi,
     type BaseStyle,
+    type ChromeBaseTokens,
     type ChromeTokens,
     type FrameMode,
     type MultilineTypographyRole,
@@ -51,7 +54,14 @@ interface MindsetsPalette {
 }
 
 interface MindsetsStroke {
+    /**
+    Paper-coloured line between two regions; the gap reads as the sheet showing through.
+    */
     regionBorder: number;
+    /**
+    Ink outline around each region, drawn instead of the paper gap when a style has one.
+    */
+    regionOutline: number;
     markerRing: number;
     leader: number;
 }
@@ -115,10 +125,39 @@ export interface StyleSeed {
     readonly frame?: FrameMode;
     readonly paper: { readonly light: string; readonly dark: string };
     readonly ink: { readonly light: string; readonly dark: string };
+    /**
+    Content colour for the title, the description, ticks and axis names. Defaults to `ink`; a style
+    whose ink is always dark (cartoon) needs a light one at night.
+    */
+    readonly text?: { readonly light: string; readonly dark: string };
+    /**
+    Ground for labels, the marker disc and the bubbles. Defaults to `paper`.
+    */
+    readonly chip?: { readonly light: string; readonly dark: string };
     readonly muted: { readonly light: string; readonly dark: string };
     readonly accent: { readonly light: string; readonly dark: string };
     readonly danger: { readonly light: string; readonly dark: string };
     readonly regions: { readonly light: readonly string[]; readonly dark: readonly string[] };
+    /**
+    Ink outline around every region. Zero keeps the paper gap, which is what the flat styles use.
+    */
+    readonly outline?: number;
+    /**
+    `[family, weight]` faces to load before the first paint and embed in exports.
+    */
+    readonly fonts?: readonly [string, number][];
+    /**
+    Role overrides for a style whose type is part of its character.
+    */
+    readonly roles?: Partial<MindsetsRoles>;
+    /**
+    The style's own UI stack, when its type should reach the chrome beside the canvas.
+    */
+    readonly uiFont?: string;
+    /**
+    Shell identity. Defaults to the shared base under this style's id, falling back to `classic`.
+    */
+    readonly chrome?: ChromeSeed;
 }
 
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -132,7 +171,12 @@ const ROLES: MindsetsRoles = {
     markerLabel: { family: '', weight: 600, size: 13, lineHeight: 16 },
 };
 
-const STROKE: MindsetsStroke = { regionBorder: 1.5, markerRing: 3, leader: 1.5 };
+const STROKE: MindsetsStroke = {
+    regionBorder: 1.5,
+    regionOutline: 0,
+    markerRing: 3,
+    leader: 1.5,
+};
 
 const LAYOUT: MindsetsLayout = {
     padding: 28,
@@ -141,47 +185,61 @@ const LAYOUT: MindsetsLayout = {
     plotHeight: 560,
     margin: { top: 28, right: 48, bottom: 28, left: 176 },
     descriptorSpace: 64,
-    markerRadius: 26,
+    markerRadius: 32,
     iconSize: 22,
     labelGap: 5,
     tickGap: 10,
     axisTitleGap: 136,
 };
 
-const chrome = (seed: StyleSeed, theme: 'light' | 'dark'): ChromeTokens => ({
-    '--background': theme === 'dark' ? '#14171d' : '#f5f6f8',
-    '--surface': theme === 'dark' ? '#1e232b' : '#ffffff',
-    '--border': theme === 'dark' ? '#3a4250' : '#dfe3e8',
-    '--text': theme === 'dark' ? '#e6e9ee' : '#1c1c1c',
-    '--text-muted': theme === 'dark' ? '#9aa4b2' : '#5f6b7a',
-    '--accent': seed.accent[theme],
-    '--accent-ink': '#ffffff',
-    '--danger': seed.danger[theme],
-    '--hover': theme === 'dark' ? '#2a313c' : '#eef1f5',
-    '--font-ui': STACK,
-});
+/**
+A style's shell identity: the shared base for that look, plus any divergence this app wants.
+*/
+interface ChromeSeed {
+    readonly base?: keyof typeof CHROME_BASE;
+    readonly light?: Partial<ChromeBaseTokens>;
+    readonly dark?: Partial<ChromeBaseTokens>;
+}
 
-const palette = (seed: StyleSeed, theme: 'light' | 'dark'): MindsetsPalette => ({
-    background: seed.paper[theme],
-    title: seed.ink[theme],
-    descriptor: seed.ink[theme],
-    axis: seed.ink[theme],
-    grid: seed.muted[theme],
-    tickLabel: seed.ink[theme],
-    axisTitle: seed.ink[theme],
-    regionLabel: seed.ink[theme],
-    ink: seed.ink[theme],
-    chip: seed.paper[theme],
-    chipStroke: seed.ink[theme],
-    chipText: seed.ink[theme],
-    // The gap between two regions is the paper showing through, as in the original.
-    regionBorder: seed.paper[theme],
-    markerInk: seed.ink[theme],
-    markerGround: seed.paper[theme],
-    markerText: seed.ink[theme],
-    avoid: seed.danger[theme],
-    hint: seed.muted[theme],
-});
+const isChromeBaseId = (id: string): id is keyof typeof CHROME_BASE =>
+    Object.hasOwn(CHROME_BASE, id);
+
+const chrome = (seed: StyleSeed): { light: ChromeTokens; dark: ChromeTokens } => {
+    const baseId = seed.chrome?.base ?? (isChromeBaseId(seed.id) ? seed.id : 'classic');
+    // The accent is the style's own, then anything the seed spells out wins over that.
+    return withFontUi(CHROME_BASE[baseId], seed.uiFont ?? STACK, {
+        light: { '--accent': seed.accent.light, ...seed.chrome?.light },
+        dark: { '--accent': seed.accent.dark, ...seed.chrome?.dark },
+    });
+};
+
+const palette = (seed: StyleSeed, theme: 'light' | 'dark'): MindsetsPalette => {
+    const text = (seed.text ?? seed.ink)[theme];
+    const chip = (seed.chip ?? seed.paper)[theme];
+    const ink = seed.ink[theme];
+    return {
+        background: seed.paper[theme],
+        title: text,
+        descriptor: text,
+        axis: text,
+        grid: seed.muted[theme],
+        tickLabel: text,
+        axisTitle: text,
+        // Region labels sit on a chip, so they take the chip's own ink, not the sheet's text.
+        regionLabel: ink,
+        ink,
+        chip,
+        chipStroke: ink,
+        chipText: ink,
+        // The gap between two regions is the paper showing through, as in the original.
+        regionBorder: seed.paper[theme],
+        markerInk: ink,
+        markerGround: chip,
+        markerText: ink,
+        avoid: seed.danger[theme],
+        hint: seed.muted[theme],
+    };
+};
 
 /**
 Build a style: the shared recipe supplies fills, jitter, label treatment and frame; the seed
@@ -192,13 +250,17 @@ export function createStyle(seed: StyleSeed): MindsetsStyle {
     return {
         id: seed.id,
         name: seed.name,
-        typography: { fallback: STACK, roles: ROLES, fonts: [] },
+        typography: {
+            fallback: STACK,
+            roles: { ...ROLES, ...seed.roles },
+            fonts: seed.fonts === undefined ? [] : [...seed.fonts],
+        },
         canvas: { light: palette(seed, 'light'), dark: palette(seed, 'dark') },
         ...recipe,
         frame: seed.frame ?? recipe.frame,
-        stroke: STROKE,
+        stroke: { ...STROKE, regionOutline: seed.outline ?? 0 },
         layout: LAYOUT,
         regions: seed.regions,
-        chrome: { light: chrome(seed, 'light'), dark: chrome(seed, 'dark') },
+        chrome: chrome(seed),
     };
 }

@@ -13,6 +13,22 @@ colour picker.
 - Contrast style: `:root[data-style='contrast']` gets 2px borders and an INVERTED primary button
   (its accent only reached 3.5:1 with white ink). `validate.ts` checks fill-vs-ground only for
   styles without outlines; run it via `?validate-styles`.
+- **A press on an already-selected object is a click, not a drag:** the second press must NOT
+  re-render (that destroys the node under the pointer and the click never lands), and a press that
+  ends without movement opens the inline editor on it. Region names are edit targets the same way as
+  the title (`data-edit-field="region-label"` + `data-region-id`).
+- **A picker `repaint()` must write the draft before rendering.** `createShapeFillControls` mutates
+  the shape and calls the host back; if the host renders from the model (not the draft), a picked
+  hatch or gradient never appears — and dismissing the popover with a press on the canvas clears the
+  selection first, so the commit lands nowhere. Fixes: write in `repaint()`, and leave the selection
+  alone while `colorPicker.isOpen()`.
+- **The shell follows the style, not only the sheet:** each style takes its chrome tokens from
+  `CHROME_BASE` in `@repo/styles` (per style, per theme) plus `withFontUi`. Hard-coding one neutral
+  block for every style is what made the mindsets page look identical in all seven.
+- **History buttons lead every toolbar:** `↶` then `↷`, titles `Undo (Ctrl+Z)` and
+  `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
+  repaint. All three builders carry the same two buttons in the same place — the graph's title was
+  the odd one out until 2026-11-01, so keep the strings in step (two specs locate them by title).
 - **An app's own `styles.css` carries the page frame, not just the canvas:** `:root` tokens (both
   themes), `body`, `.app-header` / `.app-title` / `.controls` / `.actions`, `button` (+`disabled`,
   `.primary`), `.share-menu`, `.warning`, `.layout` / `.canvas-column`, and the dialog/field skin

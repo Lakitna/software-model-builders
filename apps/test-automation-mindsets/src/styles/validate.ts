@@ -13,10 +13,17 @@ import { STYLES, type MindsetsStyle } from './index';
 const { validateAllStyles } = createStyleValidator<MindsetsStyle>({
     styles: STYLES,
     fills(style, theme) {
-        const palette = style.canvas[theme];
+        // Region fills must reach 3:1 against the ground (WCAG 1.4.11) only when the fills
+        // themselves carry the boundaries: a flat, unoutlined style. A style that draws an ink
+        // outline around each region, or hatches them, expresses the boundary with a rule, so its
+        // fields are decorative and exempt by design.
+        const isUnoutlined = style.stroke.regionOutline === 0 && style.fills.mode === 'solid';
+        if (!isUnoutlined) {
+            return;
+        }
         return {
             label: 'region',
-            ground: palette.background,
+            ground: style.canvas[theme].background,
             colors: [...style.regions[theme]],
         };
     },

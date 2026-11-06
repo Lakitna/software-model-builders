@@ -1,0 +1,64 @@
+/**
+REQ-app-tam-14 — the toolbar: history first, in the same place and the same words as the other
+builders, and the two view toggles travelling in the payload rather than in the session.
+*/
+import { expect, test } from '@playwright/test';
+import { spyOnClipboardWrites } from '@repo/e2e-support';
+
+import { gotoApp, sheet } from './helpers';
+
+const TOOLBAR = 'Test Automation Mindsets editing tools';
+
+test('REQ-app-tam-14 the toolbar leads with undo and redo', async ({ page }) => {
+    await gotoApp(page);
+    const buttons = page.getByRole('toolbar', { name: TOOLBAR }).getByRole('button');
+
+    await expect(buttons.nth(0)).toHaveAttribute('title', 'Undo (Ctrl+Z)');
+    await expect(buttons.nth(1)).toHaveAttribute('title', 'Redo (Ctrl+Y or Ctrl+Shift+Z)');
+    // Then the preset, then the marker controls, then the view toggles.
+    await expect(page.getByRole('toolbar', { name: TOOLBAR }).getByRole('combobox')).toBeVisible();
+    await expect(buttons.nth(2)).toHaveText('Add marker');
+    await expect(buttons.nth(3)).toHaveText('Remove');
+
+    // A fresh model has nothing to undo.
+    await expect(buttons.nth(0)).toBeDisabled();
+    await expect(buttons.nth(1)).toBeDisabled();
+
+    // One toggle is one history step: undo puts it back and redo restores it.
+    const avoid = page.getByLabel('Show avoid zones');
+    await expect(avoid).not.toBeChecked();
+    await avoid.check();
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
+    await expect(buttons.nth(0)).toBeEnabled();
+
+    await buttons.nth(0).click();
+    await expect(avoid).not.toBeChecked();
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(0);
+
+    await buttons.nth(1).click();
+    await expect(avoid).toBeChecked();
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
+});
+
+test('REQ-app-tam-14 both toggles travel in the share link', async ({ page }) => {
+    const readClipboard = await spyOnClipboardWrites(page);
+    await gotoApp(page);
+
+    await page.getByLabel('Show avoid zones').check();
+    await page.getByLabel('Show region labels').uncheck();
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
+    await expect(sheet(page).locator('text', { hasText: 'Enterprise' })).toHaveCount(0);
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-copy-link').click();
+    // The write is async; the button flipping is the app's own signal that it landed.
+    await expect(page.locator('#btn-copy-link')).toHaveText('Copied!');
+    const [link] = await readClipboard();
+    expect(link).toContain('#p=');
+
+    // Reloading the same link reproduces the view, not the defaults.
+    await page.reload();
+    await expect(page.getByLabel('Show avoid zones')).toBeChecked();
+    await expect(page.getByLabel('Show region labels')).not.toBeChecked();
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
+});

@@ -7,15 +7,57 @@ rather than numbers, because the axis is about people, not counts.
 */
 import { fontStack, svgElement, textElement } from '@repo/svg';
 
-import { AXIS_X, AXIS_Y, toScreenX, toScreenY, yTickLabel, type PlotBox } from '../model';
-import type { MindsetsStyle } from '../styles';
 import type { FontRole } from '@repo/svg';
+import {
+    AXIS_X,
+    AXIS_Y,
+    toScreenX,
+    toScreenY,
+    yGridValues,
+    yTickLabel,
+    type PlotBox,
+} from '../model';
+import type { MindsetsStyle } from '../styles';
 
 const font = (role: FontRole, style: MindsetsStyle) => ({
     'font-size': role.size,
     'font-weight': role.weight,
     'font-family': fontStack(role, style.typography.fallback),
 });
+
+/**
+Snap a horizontal rule to the half-pixel grid, so a faint hairline is one crisp row instead of two
+antialiased ones — at 40 % opacity the fractional version reads as a row of dots.
+*/
+const gridY = (y: number): number => Math.round(y) + 0.5;
+
+/**
+The two places the axis changes unit — one team (10 people) and one department (100). Drawn *over*
+regions and hatches: a filled region would otherwise hide the rule that explains the scale.
+*/
+export function appendScaleBreaks(
+    svg: SVGSVGElement,
+    plot: PlotBox,
+    style: MindsetsStyle,
+    isDark: boolean
+): void {
+    const palette = style.canvas[isDark ? 'dark' : 'light'];
+    for (const value of [10, 100]) {
+        const y = toScreenY(value, plot);
+        svg.append(
+            svgElement('line', {
+                x1: plot.x,
+                x2: plot.x + plot.width,
+                y1: gridY(y),
+                y2: gridY(y),
+                stroke: palette.axis,
+                'stroke-width': 1.5,
+                'stroke-opacity': 0.5,
+                'pointer-events': 'none',
+            })
+        );
+    }
+}
 
 export function appendAxes(
     svg: SVGSVGElement,
@@ -26,21 +68,25 @@ export function appendAxes(
     const palette = style.canvas[isDark ? 'dark' : 'light'];
     const { typography, layout } = style;
 
-    // Horizontal gridlines, drawn under everything but the fills.
-    for (const tick of AXIS_Y.ticks) {
-        if (tick === AXIS_Y.min || tick === AXIS_Y.max) {
+    // Horizontal gridlines, drawn under the fills: every log subdivision gets a rule so the scale
+    // reads as a scale. They stay solid and faint — a dashed grid at this density reads as noise.
+    // The two unit changes are drawn separately, over the fills (`appendScaleBreaks`).
+    for (const value of yGridValues()) {
+        if (value === 10 || value === 100) {
             continue;
         }
-        const y = toScreenY(tick, plot);
+        const y = toScreenY(value, plot);
         svg.append(
             svgElement('line', {
                 x1: plot.x,
                 x2: plot.x + plot.width,
-                y1: y,
-                y2: y,
+                // Half-pixel: a faint hairline at a fractional y is antialiased across two rows and
+                // reads as a row of dots rather than a rule.
+                y1: gridY(y),
+                y2: gridY(y),
                 stroke: palette.grid,
                 'stroke-width': 1,
-                'stroke-dasharray': '3 5',
+                'stroke-opacity': 0.4,
             })
         );
     }

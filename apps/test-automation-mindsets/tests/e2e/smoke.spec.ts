@@ -1,6 +1,5 @@
 /**
-REQ-app-tam-01 — the app boots and renders the sheet: the regions, the avoid zones and the vector
-icons, with the title in place.
+REQ-app-tam-01 — the app boots and renders the sheet: the regions, the vector icons and the title.
 REQ-app-tam-02 — the share link round-trips what the author wrote.
 REQ-app-tam-04 — both exports download the sheet that is on screen.
 */
@@ -15,6 +14,9 @@ test('REQ-app-tam-01 boots and renders the sheet', async ({ page }) => {
         'Test automation mindsets'
     );
     await expect(sheet(page).locator('[data-region]')).toHaveCount(5);
+    // The hatch is off by default, so a fresh sheet shows the mindsets alone (`REQ-app-tam-14`).
+    await expect(sheet(page).locator('[data-avoid]')).toHaveCount(0);
+    await page.getByLabel('Show avoid zones').check();
     await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
     // Every icon is a drawn path; nothing on the sheet is an emoji character.
     await expect(sheet(page).locator('g[aria-hidden="true"] path').first()).toBeVisible();

@@ -22,6 +22,7 @@ import {
     mindsetAt,
     toScreenX,
     toScreenY,
+    yGridValues,
     yTickLabel,
 } from '../../src/model';
 
@@ -61,7 +62,6 @@ describe('axes', () => {
     });
 
     it('names its y ticks in people, teams, departments and the organization', () => {
-        // The label says how many of that unit: 20 people is two teams.
         expect(AXIS_Y.ticks.map((tick) => yTickLabel(tick))).toEqual([
             'person',
             '2 people',
@@ -77,6 +77,33 @@ describe('axes', () => {
             '5 departments',
             'Organization',
         ]);
+    });
+});
+
+describe('yGridValues', () => {
+    it('covers every log subdivision inside the axis, sorted', () => {
+        const values = yGridValues();
+        expect(values[0]).toBe(1);
+        expect(values.at(-1)).toBe(1000);
+        expect(values).toHaveLength(28);
+        // Every decade contributes its nine steps; 10 and 100 are the unit changes.
+        expect(values).toContain(9);
+        expect(values).toContain(10);
+        expect(values).toContain(90);
+        expect(values).toContain(100);
+        expect(values).toContain(900);
+        expect(values).toEqual([...values].toSorted((left, right) => left - right));
+    });
+
+    it('spaces every decade equally, which is what makes the grid read as a log scale', () => {
+        const box: PlotBox = { x: 0, y: 0, width: 100, height: 1000 };
+        const decade = (from: number): number =>
+            Math.abs(toScreenY(from, box) - toScreenY(from * 10, box));
+        expect(decade(1)).toBeCloseTo(decade(10), 0);
+        expect(decade(10)).toBeCloseTo(decade(100), 0);
+        // …and every decade carries the same nine subdivisions, so the grid is even in count.
+        const perDecade = yGridValues().filter((value) => value < 10);
+        expect(perDecade).toHaveLength(9);
     });
 });
 

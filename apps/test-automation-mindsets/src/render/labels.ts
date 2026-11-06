@@ -7,7 +7,7 @@ narrow bands sit against the axis and their chips would otherwise be drawn over 
 avoid label wears the style's chip with the warning colour as its text: red on a hatch is unreadable,
 and a bare red word reads as a sixth mindset.
 */
-import { drawLabel, fontSpec, textWidth } from '@repo/svg';
+import { drawLabel, fontSpec, svgElement, textWidth } from '@repo/svg';
 
 import { toScreenX, toScreenY, type MindsetsModel, type PlotBox } from '../model';
 import type { MindsetsStyle } from '../styles';
@@ -28,6 +28,15 @@ interface IconLabelOptions {
     readonly plot: PlotBox;
     readonly iconColor: string;
     readonly textColor: string;
+    /**
+    Editable labels carry the same hooks the title does, so a click starts the inline editor.
+    */
+    readonly editAttributes?: Record<string, string>;
+    /**
+    The region this label belongs to. Set on the group, so the icon, the chip and the text all
+    resolve to the same region when the pointer lands on any of them.
+    */
+    readonly regionId?: string;
 }
 
 /**
@@ -49,14 +58,21 @@ function appendIconLabel(svg: SVGSVGElement, options: IconLabelOptions): void {
     const textCx = centerX - half + style.layout.iconSize + style.layout.labelGap + textWide / 2;
     const textY = anchorY + role.size * 0.35;
 
-    appendIcon(svg, icon, {
+    // One group per label: a press on the icon, the chip or the text is a press on the region.
+    const group = svgElement(
+        'g',
+        options.regionId === undefined ? {} : { 'data-region-label': options.regionId }
+    );
+    svg.append(group);
+
+    appendIcon(group, icon, {
         cx: iconCx,
         cy: anchorY,
         size: style.layout.iconSize,
         color: iconColor,
     });
 
-    drawLabel(svg, {
+    drawLabel(group, {
         text,
         centerX: textCx,
         textY,
@@ -71,7 +87,7 @@ function appendIconLabel(svg: SVGSVGElement, options: IconLabelOptions): void {
             chipText: textColor,
             ink: palette.ink,
         },
-        textAttributes: {},
+        textAttributes: options.editAttributes ?? {},
         boxAttributes: {},
     });
 }
@@ -95,6 +111,11 @@ export function appendRegionLabels(
             plot,
             iconColor: palette.regionLabel,
             textColor: palette.chipText,
+            regionId: region.id,
+            editAttributes: {
+                'data-edit-field': 'region-label',
+                'data-region-id': region.id,
+            },
         });
     }
 }

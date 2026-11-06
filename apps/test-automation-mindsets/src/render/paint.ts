@@ -54,24 +54,6 @@ function markerRegionId(model: MindsetsModel, marker: Marker): string | undefine
     return mindsetAt(model.regions, marker.at)?.id;
 }
 
-/**
-The colour a marker falls back to: the region it sits in, as the author has painted that region.
-*/
-function defaultMarkerColor(
-    model: MindsetsModel,
-    style: MindsetsStyle,
-    marker: Marker,
-    isDark: boolean
-): string {
-    const index = model.regions.findIndex((region) => region.id === markerRegionId(model, marker));
-    const region = index === -1 ? undefined : model.regions[index];
-    if (index === -1 || region === undefined) {
-        return paletteOf(style, isDark).markerInk;
-    }
-    const override = model.fills?.[region.id];
-    return override?.color ?? regionColor(style, index, isDark);
-}
-
 export function regionPaint(
     model: MindsetsModel,
     style: MindsetsStyle,
@@ -89,14 +71,20 @@ export function regionPaint(
     });
 }
 
+/**
+What a marker's disc is painted with.
+
+The body is the sheet's own paper, not the region's colour: a marker sits *on* its region, so
+painting it the region's colour would be an invisible disc. The ring carries that identity instead
+(`markerRing`). An author who picks a fill overrides the paper.
+*/
 export function markerPaint(
-    model: MindsetsModel,
     style: MindsetsStyle,
     marker: Marker,
     markerIndex: number,
     isDark: boolean
 ): string {
-    const ground = defaultMarkerColor(model, style, marker, isDark);
+    const ground = paletteOf(style, isDark).markerGround;
     return fillForShape({
         // Solid cycle: a marker is a small disc, so the style's hatch is not applied to it.
         fills: { ...style.fills, mode: 'solid' },
