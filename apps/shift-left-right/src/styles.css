@@ -25,44 +25,16 @@
     gap: 12px;
 }
 
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-
 .tool-segment {
     display: flex;
     align-items: center;
     gap: 14px;
 }
 
-.tool-divider {
-    width: 1px;
-    align-self: stretch;
-    min-height: 26px;
-    background: var(--border);
-}
-
 .tool-group {
     display: flex;
     align-items: center;
     gap: 6px;
-}
-
-.toolbar select {
-    font-family: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 10px;
 }
 
 .tool-check {

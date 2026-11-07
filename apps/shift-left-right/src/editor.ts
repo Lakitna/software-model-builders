@@ -23,6 +23,7 @@ import {
     type ColorPicker,
     type ColorPickerAnchor,
     createColorPicker,
+    createHistoryControls,
     createPresetPicker,
     createShapeFillControls,
 } from '@repo/ui';
@@ -358,24 +359,11 @@ export function createEditor(
         // curve/selection are disabled rather than hidden, so nothing shifts.
         const segGeneric = toolbar.segment();
         const gHistory = toolbar.group(segGeneric);
-        toolbar.button(
-            gHistory,
-            '↶',
-            'Undo (Ctrl+Z)',
-            () => {
-                host.undo();
-            },
-            () => host.canUndo()
-        );
-        toolbar.button(
-            gHistory,
-            '↷',
-            'Redo (Ctrl+Y or Ctrl+Shift+Z)',
-            () => {
-                host.redo();
-            },
-            () => host.canRedo()
-        );
+        const history = createHistoryControls(host);
+        gHistory.append(history.undo, history.redo);
+        toolbarSyncs.push(() => {
+            history.sync();
+        });
 
         // Preset picker: applying replaces the whole model. The selection is cleared BEFORE the
         // replace — replaceModel renders immediately, and stale selection state would paint

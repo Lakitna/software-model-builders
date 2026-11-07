@@ -31,18 +31,19 @@ colour picker.
   the odd one out until 2026-11-01, so keep the strings in step (two specs locate them by title).
 - **Shell frame is fully shared (2026-11-06).** `chrome.css` owns the whole page frame: base design
   tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`, `.controls`/`.actions`,
-  `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`, the
-  `.canvas-column` base (max-width 1240), the export-dialog skin
+  the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`, `.toolbar button` + `.active`,
+  `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`,
+  the `.canvas-column` base (max-width 1240), the export-dialog skin
   (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
   rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
-  canvas/editor rules and its own canvas stacking
-  (`.canvas-column { display:flex; flex-direction:column; gap:12px }` where it needs it, its
-  `.toolbar`, and its canvas container). One deliberate visual change rode on this: the graph's
-  `.canvas-column` max-width went 1160→1240 and its export dialog adopted the shared skin, so its
-  `#graph-container` visual baselines were reseeded (owner-approved "make everything the same"). A
-  per-app re-declaration of any shared selector fails
+  canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
+  for the graph, `.width-field` for the pyramid). The canvas is a **two-card** layout everywhere
+  (toolbar card + sheet card, `gap:12px`); the pyramid's old single joined card is gone. One
+  deliberate visual change rode on this: the graph's `.canvas-column` max-width went 1160→1240 and
+  its export dialog adopted the shared skin, so its `#graph-container` baselines were reseeded
+  (owner-approved "make everything the same"). A per-app re-declaration of any shared selector fails
   `packages/styles/tests/unit/shell-drift.test.ts` — add new shared selectors to its
-  `SHARED_SELECTORS` (but not `.canvas-column`/`.toolbar`, which stay per app). Every builder runs
+  `SHARED_SELECTORS` (but not `.canvas-column`, which each app still stacks). Every builder runs
   `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame
   check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
   bare widgets, 2026-11-01).

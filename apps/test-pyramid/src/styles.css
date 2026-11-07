@@ -36,17 +36,6 @@
     fill: #ffffff;
 }
 
-.toolbar .tool-select {
-    padding: 6px 8px;
-    font: inherit;
-    font-size: 13px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    cursor: pointer;
-}
-
 .drop-indicator {
     stroke: var(--accent);
     stroke-width: 3;
@@ -55,16 +44,20 @@
     pointer-events: none;
 }
 
-/* `#pyramid-container` and the editor affordances below are this builder's. */
+/* The canvas column stacks the toolbar over the sheet; the sheet is its own card. */
+.canvas-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
 
 #pyramid-container {
     position: relative;
     /* anchor for inline-editor overlays */
-    padding: 16px;
+    padding: 12px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 12px 12px;
+    border-radius: 10px;
     overflow: auto;
 }
 
@@ -118,28 +111,8 @@
 
 /* --- WYSIWYG toolbar ------------------------------------------------------- */
 
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px 12px 0 0;
-}
-
-.toolbar .divider {
-    width: 1px;
-    align-self: stretch;
-    margin: 2px 6px;
-    background: var(--border);
-}
-
-.toolbar button.tool {
-    padding: 6px 10px;
-    font-size: 13px;
-}
+/* The toolbar container, divider, tool-button and select skin are shared chrome; only the
+   pyramid's own controls below need rules here. */
 
 .width-field {
     display: inline-flex;

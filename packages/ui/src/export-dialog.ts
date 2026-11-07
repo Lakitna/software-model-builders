@@ -23,6 +23,12 @@ export interface DialogElements {
     legend).
     */
     legendInput: HTMLInputElement | undefined;
+    /**
+    Every extra export option input, keyed by its `data-export-option` id (e.g. `legend`). The
+    shared shell renders these from the app's declarative list, so this stays generic — a new option
+    needs no change here.
+    */
+    optionInputs: ReadonlyMap<string, HTMLInputElement>;
     previewImg: HTMLImageElement;
     cancelButton: HTMLButtonElement;
     downloadButton: HTMLButtonElement;
@@ -49,10 +55,33 @@ export function collectDialogElements(prefix: string): DialogElements {
         themeDarkRadio: mustFind(`${prefix}-theme-dark`, HTMLInputElement),
         transparentInput: mustFind(`${prefix}-transparent`, HTMLInputElement),
         legendInput: findIfPresent(`${prefix}-legend`, HTMLInputElement),
+        optionInputs: collectOptionInputs(prefix),
         previewImg: mustFind(`${prefix}-preview-img`, HTMLImageElement),
         cancelButton: mustFind(`${prefix}-cancel`, HTMLButtonElement),
         downloadButton: mustFind(`${prefix}-download`, HTMLButtonElement),
     };
+}
+
+/**
+Every `data-export-option` input in this dialog, keyed by its option id. Generic, so a future option
+is readable without touching this module.
+*/
+function collectOptionInputs(prefix: string): ReadonlyMap<string, HTMLInputElement> {
+    const inputs = new Map<string, HTMLInputElement>();
+    const dialog = document.querySelector(`#${CSS.escape(`${prefix}-dialog`)}`);
+    if (dialog === null) {
+        return inputs;
+    }
+    for (const element of dialog.querySelectorAll('input[data-export-option]')) {
+        if (!(element instanceof HTMLInputElement)) {
+            continue;
+        }
+        const id = element.dataset.exportOption;
+        if (id !== undefined) {
+            inputs.set(id, element);
+        }
+    }
+    return inputs;
 }
 
 /**

@@ -33,50 +33,12 @@
 
 /* --- WYSIWYG toolbar -------------------------------------------------------- */
 
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-
-.toolbar .divider {
-    width: 1px;
-    align-self: stretch;
-    min-height: 26px;
-    background: var(--border);
-}
-
-.toolbar button.tool {
-    padding: 7px 12px;
-    font-size: 13px;
-}
-
-.toolbar button.tool.active {
-    color: var(--accent-ink);
-    background: var(--accent);
-    border-color: var(--accent);
-}
+/* The toolbar container, divider and tool-button skin are shared chrome. */
 
 .toolbar .field.field-inline {
     /* WCAG 2.2 AA (2.5.8): the label is the pointer target, so it must clear 24×24. */
     min-height: 24px;
     color: var(--text-muted);
-}
-
-.toolbar select {
-    padding: 7px 10px;
-    font: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    cursor: pointer;
 }
 
 /* --- The sheet -------------------------------------------------------------- */

@@ -17,6 +17,7 @@ export const SHAPES = [
     'trophy',
     'eiffel-tower',
     'inverted-eiffel-tower',
+    'hourglass',
 ] as const;
 export type ShapeName = (typeof SHAPES)[number];
 
@@ -28,6 +29,7 @@ export const SHAPE_LABELS: Record<ShapeName, string> = {
     trophy: 'Trophy',
     'eiffel-tower': 'Eiffel tower',
     'inverted-eiffel-tower': 'Inverted Eiffel tower',
+    hourglass: 'Hourglass',
 };
 
 /**
@@ -61,6 +63,9 @@ function shapeProfile(shape: ShapeName, t: number): number {
         }
         case 'inverted-eiffel-tower': {
             return 1 - (-(t ** 2) + 2 * t);
+        }
+        case 'hourglass': {
+            return Math.abs(t - 0.5) * 2 * 0.8 + 0.2;
         }
         default: {
             throw new Error(`Unhandled shape: ${String(shape)}`);

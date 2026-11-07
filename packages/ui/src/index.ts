@@ -72,6 +72,9 @@ export type { InlineTextEditor, InlineTextEditorOptions, InlineTextField } from 
 export { createPresetPicker } from './preset-picker';
 export type { PresetPickerEntry, PresetPickerOptions } from './preset-picker';
 
+export { createHistoryControls, createToolbar } from './toolbar';
+export type { HistoryControls, Toolbar, ToolbarHistory, ToolbarOptions } from './toolbar';
+
 export { runStyleValidationOnRequest } from './style-validation';
 
 export { createAppExportPanels } from './app-export-panels';

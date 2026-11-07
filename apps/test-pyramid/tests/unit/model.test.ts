@@ -426,6 +426,7 @@ describe('applyShape', () => {
         expect(shaped('trophy')).toEqual([0, 63, 75, 13, 75]);
         expect(shaped('eiffel-tower')).toEqual([0, 6, 25, 56, 100]);
         expect(shaped('inverted-eiffel-tower')).toEqual([100, 56, 25, 6, 0]);
+        expect(shaped('hourglass')).toEqual([100, 60, 20, 60, 100]);
     });
 
     it('never changes the number of layers or edges', () => {
@@ -437,7 +438,7 @@ describe('applyShape', () => {
     });
 
     it('labels every shape', () => {
-        expect(SHAPES).toHaveLength(7);
+        expect(SHAPES).toHaveLength(8);
         for (const shape of SHAPES) {
             expect(typeof SHAPE_LABELS[shape]).toBe('string');
             expect(SHAPE_LABELS[shape]).not.toBe('');

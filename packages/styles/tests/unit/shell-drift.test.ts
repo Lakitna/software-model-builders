@@ -17,14 +17,15 @@ const APPS = path.join(ROOT, 'apps');
 const CHROME_FILE = 'packages/styles/src/chrome.css';
 
 /**
-Selectors the shared chrome owns; a builder must not re-declare them. `.canvas-column` and
-`.toolbar` are deliberately absent: each builder keeps its own canvas stacking there.
+Selectors the shared chrome owns; a builder must not re-declare them. `.canvas-column` is
+deliberately absent: each builder keeps its own canvas stacking there.
 */
 const SHARED_SELECTORS = [
     '.app-header',
     '.app-title',
     '.controls',
     '.actions',
+    '.toolbar',
     'button',
     '.share-menu',
     '.warning',

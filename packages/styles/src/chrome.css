@@ -1,6 +1,7 @@
 /**
- * Chrome shared by every builder: the app shell around the canvas — the base design tokens, the
- * header, controls, menus, dialogs, fields, warning banner and footer.
+ * Chrome shared by every builder: the app shell around the canvas — the header, controls, menus,
+ * dialogs, fields, warning banner and footer. The base design tokens live in `@repo/theme`
+ * (`tokens.css`), which the build concatenates before this sheet.
  *
  * This sheet is concatenated **before** each app's `styles.css` at build time (see
  * `defineWebBuild`), so an app rule of equal specificity still wins, exactly as it did when the
@@ -11,34 +12,6 @@
  * (an accent token, an app-specific canvas rule) rather than copying the block; a per-app copy of
  * a rule this sheet owns is what `packages/styles/tests/unit/shell-drift.test.ts` fails on.
  */
-
-:root {
-    color-scheme: light;
-    --background: #f5f6f8;
-    --surface: #ffffff;
-    --border: #dfe3e8;
-    --text: #1c1c1c;
-    --text-muted: #5f6b7a;
-    /* The default accent; a builder whose accent is part of its identity overrides this pair. */
-    --accent: #2a6df4;
-    --accent-ink: #ffffff;
-    --danger: #c0392b;
-    --hover: #eef1f5;
-    --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-
-:root[data-theme='dark'] {
-    color-scheme: dark;
-    --background: #14171d;
-    --surface: #1e232b;
-    --border: #3a4250;
-    --text: #e6e9ee;
-    --text-muted: #9aa4b2;
-    --accent: #5b8cff;
-    --accent-ink: #ffffff;
-    --danger: #ff7b72;
-    --hover: #2a313c;
-}
 
 * {
     box-sizing: border-box;
@@ -83,6 +56,50 @@ body {
 .actions {
     display: flex;
     gap: 6px;
+}
+
+/* --- Toolbar (the editing strip above the canvas) ----------------------- */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* Both vocabularies name the divider; keep one look. */
+.toolbar .divider,
+.toolbar .tool-divider {
+    width: 1px;
+    align-self: stretch;
+    min-height: 26px;
+    background: var(--border);
+}
+
+.toolbar button {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.toolbar button.active {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.toolbar select {
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
 }
 
 /* --- Buttons ------------------------------------------------------------ */

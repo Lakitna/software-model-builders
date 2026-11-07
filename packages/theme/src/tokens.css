@@ -1,0 +1,35 @@
+/**
+ * The base design tokens every builder inherits: the page/ground palette in both themes.
+ *
+ * Concatenated **before** `chrome.css` and each app's `styles.css` at build time (see
+ * `defineWebBuild`), so later sheets can override. A builder whose accent is part of its identity
+ * overrides `--accent` / `--accent-ink` in its own sheet; everything else here is common.
+ */
+
+:root {
+    color-scheme: light;
+    --background: #f5f6f8;
+    --surface: #ffffff;
+    --border: #dfe3e8;
+    --text: #1c1c1c;
+    --text-muted: #5f6b7a;
+    /* The default accent; a builder whose accent is part of its identity overrides this pair. */
+    --accent: #2a6df4;
+    --accent-ink: #ffffff;
+    --danger: #c0392b;
+    --hover: #eef1f5;
+    --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --background: #14171d;
+    --surface: #1e232b;
+    --border: #3a4250;
+    --text: #e6e9ee;
+    --text-muted: #9aa4b2;
+    --accent: #5b8cff;
+    --accent-ink: #ffffff;
+    --danger: #ff7b72;
+    --hover: #2a313c;
+}

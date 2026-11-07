@@ -21,6 +21,7 @@ import {
     createInlineTextEditor,
     createPresetPicker,
     createShapeFillControls,
+    createToolbar,
     makeElement,
     type ColorPicker,
     type EditableApp,
@@ -576,26 +577,7 @@ export function createEditor(
 
     // --- Toolbar ------------------------------------------------------------------------------
 
-    // History first, in the same two buttons every builder ships.
-    const undoButton = makeElement('button', {
-        label: '↶',
-        title: 'Undo (Ctrl+Z)',
-        onClick: () => {
-            handlers.undo();
-        },
-    });
-    const redoButton = makeElement('button', {
-        label: '↷',
-        title: 'Redo (Ctrl+Y or Ctrl+Shift+Z)',
-        onClick: () => {
-            handlers.redo();
-        },
-    });
-    undoButton.classList.add('tool');
-    redoButton.classList.add('tool');
-    // The glyph is the button's only content, so it needs a name of its own for a screen reader.
-    undoButton.setAttribute('aria-label', 'Undo (Ctrl+Z)');
-    redoButton.setAttribute('aria-label', 'Redo (Ctrl+Y or Ctrl+Shift+Z)');
+    // History first, in the same two buttons every builder ships — built by the shared toolbar.
 
     // The two view toggles live in the payload, so a shared link reproduces the sheet its author was
     // reading — and so an export can never disagree with the screen.
@@ -642,11 +624,12 @@ export function createEditor(
 
     // Order: history | preset | marker controls (with the contextual colour trigger beside them) |
     // view toggles. The same groups, in the same order, in every builder.
-    dom.toolbar.append(
-        undoButton,
-        redoButton,
-        divider(),
-        presetPicker,
+    const toolbar = createToolbar({
+        element: dom.toolbar,
+        history: handlers,
+        preset: presetPicker,
+    });
+    toolbar.append(
         divider(),
         placementButton,
         removalButton,
@@ -657,8 +640,7 @@ export function createEditor(
     );
 
     function syncToolbar(): void {
-        undoButton.disabled = !handlers.canUndo();
-        redoButton.disabled = !handlers.canRedo();
+        toolbar.sync();
         // Undo can change the view, so the boxes follow the model rather than their last click.
         const view = viewOf(model());
         avoidToggle.input.checked = view.avoidZones;

@@ -28,7 +28,9 @@ Index and rules: `model-builders.md`.
 ## Shapes ('Apply shape…' select)
 
 - `applyShape` samples `shapeProfile(shape, edge/layers)` into `widths[]` — pure data, sides stay
-  straight segments. New shape = a `SHAPES` entry + `SHAPE_LABELS` + a `shapeProfile` case ONLY.
+  straight segments. New shape = a `SHAPES` entry + `SHAPE_LABELS` + a `shapeProfile` case, plus a
+  sample in `tests/unit/model.test.ts` (`shaped('hourglass')`) and the label in
+  `tests/e2e/toolbar.spec.ts`'s shape list; the unit test pins `SHAPES.length`.
 - **If a feature fits an existing extension point, just add the case.** I once built a model `curve`
   field plus Bezier sampling; the owner added the profile instead.
 

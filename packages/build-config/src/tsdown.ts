@@ -1,6 +1,6 @@
 import CleanCSS from 'clean-css';
 import { minify as minifyHtml } from 'html-minifier-terser';
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import type { UserConfig } from 'tsdown';
 
 /**
@@ -17,18 +17,38 @@ export interface WebBuildOptions {
      */
     readonly outName?: string;
     /**
-     * App-relative path to the shared chrome stylesheet, if this app uses one. It is concatenated
-     * **before** the app's own `styles.css`, so an app rule of equal specificity still wins.
+     * App-relative paths to the shared stylesheets, in load order (e.g. `tokens.css` then
+     * `chrome.css`). They are concatenated **before** the app's own `styles.css`, so an app rule of
+     * equal specificity still wins.
      *
-     * Watch-mode caveat: `tsdown -w` copies `src/` only, so a change to the shared sheet needs a
+     * Watch-mode caveat: `tsdown -w` copies `src/` only, so a change to a shared sheet needs a
      * restart. Every normal build picks it up.
      */
-    readonly chromeStyles?: string;
+    readonly chromeStyles?: readonly string[];
     /**
      * The shared app shell. When given, `dist/web/index.html` is generated from this template
      * instead of being copied from `src/`, so the markup around the canvas exists once.
      */
     readonly shell?: ShellOptions;
+}
+
+/**
+ * An extra, per-format export control rendered into both export dialogs — data, not markup.
+ */
+export interface ExportOption {
+    /**
+     * Stable id. The dialog reads the input as `${format}-${id}` and tags it
+     * `data-export-option="${id}"`, so code can read every option generically.
+     */
+    readonly id: string;
+    /**
+     * Visible label.
+     */
+    readonly label: string;
+    /**
+     * Whether the checkbox starts checked. Defaults to `true`.
+     */
+    readonly checkedByDefault?: boolean;
 }
 
 export interface ShellOptions {
@@ -42,6 +62,13 @@ export interface ShellOptions {
      * silent empty string — a typo here would otherwise ship a page with no title.
      */
     readonly values: Readonly<Record<string, string>>;
+    /**
+     * Extra export controls rendered into both dialogs (e.g. an "Include legend" checkbox). Data,
+     * not markup: the shell renders each as `<label class="field field-inline">` with a
+     * `data-export-option` input, so adding a future option is a config change, not new HTML in a
+     * `tsdown.config.ts`. Omitted/empty renders nothing.
+     */
+    readonly exportOptions?: readonly ExportOption[];
 }
 
 /**
@@ -54,17 +81,18 @@ export interface ShellOptions {
  */
 async function minifyStaticAssets(
     directory = 'dist/web',
-    chromeStyles?: string,
+    chromeStyles: readonly string[] = [],
     shell?: ShellOptions
 ): Promise<void> {
     const cssPath = `${directory}/styles.css`;
-    const appStyles = await readFile(cssPath, 'utf8');
-    // Shared chrome first, app rules second: a same-specificity app rule keeps winning, exactly as
-    // it did when both sheets were one file.
-    const css =
-        chromeStyles === undefined
-            ? appStyles
-            : `${await readFile(chromeStyles, 'utf8')}\n${appStyles}`;
+    // Read the app's own sheet from `src/`, not the collated `dist` file: in watch mode this hook
+    // runs again on every rebuild, and re-collating the previous output would stack the shared
+    // sheets on top of themselves. Reading the source keeps each rebuild identical to a clean build.
+    const appStyles = await readFile('src/styles.css', 'utf8');
+    // Shared sheets first (tokens → chrome), app rules last: a same-specificity app rule keeps
+    // winning, exactly as it did when the sheets were one file.
+    const shared = await Promise.all(chromeStyles.map(async (file) => readFile(file, 'utf8')));
+    const css = [...shared, appStyles].join('\n');
     await writeFile(cssPath, new CleanCSS({ level: 1 }).minify(css).styles);
 
     if (shell !== undefined) {
@@ -83,14 +111,60 @@ async function minifyStaticAssets(
     );
 }
 
+function escapeHtml(text: string): string {
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+}
+
+/**
+Render one dialog's export options from the declarative list. Empty list → empty string, so a
+builder without extra options renders nothing.
+*/
+function renderExportOptions(prefix: string, options: readonly ExportOption[]): string {
+    return options
+        .map((option) => {
+            const checked = option.checkedByDefault === false ? '' : ' checked';
+            return `<label class="field field-inline"><input id="${prefix}-${option.id}" type="checkbox" data-export-option="${option.id}"${checked} /> <span>${escapeHtml(option.label)}</span></label>`;
+        })
+        .join('\n');
+}
+
+/**
+ * Copy the bundled font set into the app's own output. This exists for the standalone dev server
+ * (`serve:web`, the e2e suites) where the app is the document root; the assembled site ships the
+ * faces once at `dist/fonts/`, because the bundle asks for `../fonts/…`.
+ *
+ * Done here rather than by tsdown's `copy`: with two owners, every watch rebuild tried to unlink a
+ * destination the hook had just written — `EBUSY`/`ENOENT` on Windows. Idempotent by construction.
+ */
+async function copyFonts(directory = 'dist/web'): Promise<void> {
+    const source = '../../packages/fonts/src/fonts';
+    const target = `${directory}/fonts`;
+    await mkdir(target, { recursive: true });
+    const entries = await readdir(source);
+    const faces = entries.filter((name) => name.endsWith('.woff2'));
+    await Promise.all(
+        faces.map(async (name) => copyFile(`${source}/${name}`, `${target}/${name}`))
+    );
+}
+
 /**
  * Substitute the shell's `{{TOKEN}}` placeholders. Throws on anything left over, because a typo in
  * `values` would otherwise ship a page with an empty `<title>` and nobody would notice.
  */
 async function renderShell(shell: ShellOptions): Promise<string> {
     const template = await readFile(shell.template, 'utf8');
+    // `exportOptions` is data, rendered here into the two dialog placeholders.
+    const values: Readonly<Record<string, string>> = {
+        ...shell.values,
+        PNG_OPTIONS: renderExportOptions('png', shell.exportOptions ?? []),
+        SVG_OPTIONS: renderExportOptions('svg', shell.exportOptions ?? []),
+    };
     let rendered = template;
-    for (const [token, value] of Object.entries(shell.values)) {
+    for (const [token, value] of Object.entries(values)) {
         // A function replacement, not a string: `$&` or `$1` in a value must stay literal text.
         rendered = rendered.replaceAll(`{{${token}}}`, () => value);
     }
@@ -126,17 +200,16 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
         copy: [
             // `src/index.html` is only a source when there is no shared shell to generate it from.
             ...(options.shell === undefined ? [{ from: 'src/index.html', to: outDirectory }] : []),
-            { from: 'src/styles.css', to: outDirectory },
-            // Fonts are owned by @repo/fonts; every app sits at the same workspace depth, so this
-            // site-relative glob is stable. This copy exists for the standalone dev server
-            // (`serve:web`, the e2e suites) where the app is the document root — the assembled site
-            // drops it and ships `packages/fonts/src/fonts` once, as `dist/fonts/`, because the
-            // bundle asks for `../fonts/…`.
-            { from: '../../packages/fonts/src/fonts/*.woff2', to: `${outDirectory}/fonts` },
+            // `styles.css` and `fonts/` are produced by the `build:done` hook, never copied: letting
+            // tsdown's copy step also own them made every watch rebuild try to unlink a file the
+            // hook had just written, which Windows refuses (`EBUSY`) or that was already gone
+            // (`ENOENT`). One owner per file.
         ],
         hooks: {
-            'build:done': async () =>
-                minifyStaticAssets(outDirectory, options.chromeStyles, options.shell),
+            'build:done': async () => {
+                await copyFonts(outDirectory);
+                await minifyStaticAssets(outDirectory, options.chromeStyles, options.shell);
+            },
         },
     };
 }

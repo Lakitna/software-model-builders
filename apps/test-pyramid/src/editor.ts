@@ -5,6 +5,7 @@ import {
     createColorPicker,
     createPresetPicker,
     createShapeFillControls,
+    createToolbar,
 } from '@repo/ui';
 import { createCanvasEvents } from './editor/canvas-events';
 import { createInlineEdit } from './editor/editing';
@@ -167,16 +168,6 @@ export function createEditor(
         const selectedLayer = context.selected;
         const hasSelection = selectedLayer !== undefined && selectedLayer < m.layers.length;
 
-        const undoButton = toolButton('↶', 'Undo (Ctrl+Z)', () => {
-            host.undo();
-        });
-        undoButton.disabled = !host.canUndo();
-        const redoButton = toolButton('↷', 'Redo (Ctrl+Y or Ctrl+Shift+Z)', () => {
-            host.redo();
-        });
-        redoButton.disabled = !host.canRedo();
-        toolbarElement.append(undoButton, redoButton, divider());
-
         const presetSelect = createPresetPicker({
             presets: PRESETS,
             className: 'tool-select',
@@ -221,7 +212,12 @@ export function createEditor(
             host.onCommit();
         });
 
-        toolbarElement.append(presetSelect, shapeSelect);
+        const toolbar = createToolbar({
+            element: toolbarElement,
+            history: host,
+            preset: presetSelect,
+        });
+        toolbar.append(shapeSelect);
 
         if (!hasSelection) {
             return;

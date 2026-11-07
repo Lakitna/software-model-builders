@@ -13,7 +13,10 @@ export default defineConfig(
     defineWebBuild({
         outName: 'model-test-automation-mindsets',
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
-        chromeStyles: '../../packages/styles/src/chrome.css',
+        chromeStyles: [
+            '../../packages/theme/src/tokens.css',
+            '../../packages/styles/src/chrome.css',
+        ],
         shell: {
             template: '../../packages/ui/src/app-shell.html',
             values: {
@@ -31,10 +34,6 @@ export default defineConfig(
                 PNG_FILE: 'test-automation-mindsets.png',
                 SVG_FILE: 'test-automation-mindsets.svg',
                 BUNDLE: 'model-test-automation-mindsets.js',
-                // Only a builder with a legend to toggle fills these in; an empty value renders
-                // nothing at all.
-                PNG_LEGEND: '',
-                SVG_LEGEND: '',
             },
         },
     })

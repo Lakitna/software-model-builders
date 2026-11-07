@@ -26,6 +26,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const DECLARATIONS = 'scripts/audit-css-declarations.json';
 
 const SHEETS = [
+    'packages/theme/src/tokens.css',
     'packages/styles/src/chrome.css',
     'apps/shift-left-right/src/styles.css',
     'apps/test-pyramid/src/styles.css',

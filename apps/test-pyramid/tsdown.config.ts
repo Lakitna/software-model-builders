@@ -18,7 +18,10 @@ export default defineConfig(
     defineWebBuild({
         outName: 'model-test-pyramid',
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
-        chromeStyles: '../../packages/styles/src/chrome.css',
+        chromeStyles: [
+            '../../packages/theme/src/tokens.css',
+            '../../packages/styles/src/chrome.css',
+        ],
         shell: {
             template: '../../packages/ui/src/app-shell.html',
             values: {
@@ -34,9 +37,6 @@ export default defineConfig(
                 PNG_FILE: 'test-pyramid.png',
                 SVG_FILE: 'test-pyramid.svg',
                 BUNDLE: 'model-test-pyramid.js',
-                // The pyramid has no legend toggle in its export dialogs; the graph does.
-                PNG_LEGEND: '',
-                SVG_LEGEND: '',
             },
         },
     })

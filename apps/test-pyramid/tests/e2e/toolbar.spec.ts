@@ -100,6 +100,7 @@ test.describe('REQ-app-pyr-02 shapes', () => {
         'Trophy',
         'Eiffel tower',
         'Inverted Eiffel tower',
+        'Hourglass',
     ];
 
     test('lists every shape, resets the select, and rewrites the edges', async ({ page }) => {
@@ -126,6 +127,11 @@ test.describe('REQ-app-pyr-02 shapes', () => {
         const top = await layerWidth(page, 0);
         const bottom = await layerWidth(page, 4);
         expect(top).toBeGreaterThan(bottom);
+
+        await applyShape(page, 'Hourglass');
+        const hourglassTop = await layerWidth(page, 0);
+        const hourglassWaist = await layerWidth(page, 2);
+        expect(hourglassTop).toBeGreaterThan(hourglassWaist);
     });
 });
 

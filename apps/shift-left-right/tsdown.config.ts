@@ -2,21 +2,13 @@ import { defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 /**
- * The legend toggle only the graph offers; the pyramid's export dialogs have no legend to include.
- * Indentation matches the shell so the composed page reads the same before minification.
- */
-const legendField = (id: string): string => `<label class="field field-inline">
-                    <input id="${id}" type="checkbox" checked />
-                    <span>Include legend</span>
-                </label>`;
-
-/**
  * Web app bundle: src/index.ts -> dist/web/model-shift-left-right.js (ES module, minified).
  *
  * This file names only what is the graph's: the bundle name, the page's own words, its canvas id,
- * the file names its export dialogs default to, and the legend toggles it has and the pyramid does
- * not. The markup around the canvas and the shared chrome styles live in the packages, so the shell
- * exists once (`packages/ui/src/app-shell.html`).
+ * the file names its export dialogs default to, and the one export option it has and the pyramid
+ * does not (an "Include legend" checkbox) — data, rendered by the shell. The markup around the
+ * canvas and the shared chrome styles live in the packages, so the shell exists once
+ * (`packages/ui/src/app-shell.html`).
  *
  * `build:done` composes all three (chrome CSS + app CSS, shell + values), then minifies. The output
  * is still one HTML file and one stylesheet.
@@ -28,7 +20,10 @@ export default defineConfig(
     defineWebBuild({
         outName: 'model-shift-left-right',
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
-        chromeStyles: '../../packages/styles/src/chrome.css',
+        chromeStyles: [
+            '../../packages/theme/src/tokens.css',
+            '../../packages/styles/src/chrome.css',
+        ],
         shell: {
             template: '../../packages/ui/src/app-shell.html',
             values: {
@@ -44,9 +39,8 @@ export default defineConfig(
                 PNG_FILE: 'shift-left-right.png',
                 SVG_FILE: 'shift-left-right.svg',
                 BUNDLE: 'model-shift-left-right.js',
-                PNG_LEGEND: legendField('png-legend'),
-                SVG_LEGEND: legendField('svg-legend'),
             },
+            exportOptions: [{ id: 'legend', label: 'Include legend' }],
         },
     })
 );
