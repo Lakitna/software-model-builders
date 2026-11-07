@@ -15,13 +15,13 @@ import { exporter } from './export';
 import type { GraphModel } from './model';
 
 /**
-`.modal-preview` is a 16px/20px-padded strip with no border, and its image is capped at 320 × 240.
-Keep these in step with `styles.css`: the reservation only holds the dialog still if the prediction
-matches what the stylesheet actually draws.
+`.modal-preview` is a 14px-padded strip with a 1px bottom border, and its image is capped at
+320 × 240. Keep these in step with `styles.css`: the reservation only holds the dialog still if the
+prediction matches what the stylesheet actually draws.
 */
 const PREVIEW_STRIP = {
-    minHeight: 120,
-    chrome: 16 * 2,
+    minHeight: 150,
+    chrome: 14 * 2 + 1,
     maxWidth: 320,
     maxHeight: 240,
 } as const;

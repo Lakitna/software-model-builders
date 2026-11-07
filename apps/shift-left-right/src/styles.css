@@ -4,150 +4,22 @@
  * rule here of equal specificity still wins. Change shared chrome there, canvas/editor rules here.
  */
 
+/* The base design tokens live in `chrome.css`; only the accent pair is this builder's. */
+
 :root {
-    color-scheme: light;
-    --background: #f5f6f8;
-    --surface: #ffffff;
-    --border: #dfe3e8;
-    --text: #1c1c1c;
-    --text-muted: #5f6b7a;
     --accent: #002fa7;
-    --accent-ink: #ffffff;
-    --danger: #c0392b;
-    --hover: #eef1f5;
-    --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 :root[data-theme='dark'] {
-    color-scheme: dark;
-    --background: #14171d;
-    --surface: #1e232b;
-    --border: #3a4250;
-    --text: #e6e9ee;
-    --text-muted: #9aa4b2;
     --accent: #6c8cff;
     --accent-ink: #0b1220;
-    --danger: #ff7b72;
-    --hover: #2a313c;
 }
 
-body {
-    margin: 0;
-    font-family: var(--font-ui);
-    background: var(--background);
-    color: var(--text);
-    line-height: 1.5;
-}
-
-.app-header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 24px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-}
-
-/* --- Header: back link + title ----------------------------------------- */
-
-.app-title {
-    font-size: 18px;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: 0;
-}
-
-.controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-button {
-    font-family: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 12px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-button.primary {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
-}
-
-.share-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    display: flex;
-    flex-direction: column;
-    min-width: 180px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 6px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
-    z-index: 30;
-}
-
-/* The `display: flex` above would otherwise override the [hidden] attribute. */
-
-.share-menu button {
-    border: none;
-    background: transparent;
-    text-align: left;
-    width: 100%;
-    border-radius: 6px;
-}
-
-/* --- Style selector menu ----------------------------------------------------- */
-
-.warning {
-    margin: 12px 20px 0;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: #fff3cd;
-    color: #6b5200;
-    border: 1px solid #ffe08a;
-    font-size: 14px;
-}
-
-:root[data-theme='dark'] .warning {
-    background: #3a2d12;
-    color: #e8c07a;
-    border-color: #5c4718;
-}
-
-.layout {
-    padding: 20px;
-    display: flex;
-    justify-content: center;
-}
+/* The page frame (tokens, body, header controls, buttons, menus, warning banner, layout and the
+   export-dialog skin) is shared chrome — see `chrome.css`. Only the canvas and editor rules below
+   are this builder's. */
 
 .canvas-column {
-    width: 100%;
-    max-width: 1160px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -394,141 +266,9 @@ button.primary {
 
 /* `.inline-editor` is styled by the shared chrome sheet — one look in every builder. */
 
-/* Export dialogs */
+/* The export-dialog skin is shared chrome — see `chrome.css`. */
 
-.modal {
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 0;
-    width: min(440px, 92vw);
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
-}
-
-.modal::backdrop {
-    background: rgb(0 0 0 / 45%);
-}
-
-.modal-title {
-    font-size: 17px;
-    font-weight: 700;
-    margin: 0;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-}
-
-/* Checkerboard strip: the preview sits on it so transparent exports read as such. The tiles are
-   MID-GREY, not black: a black tint disappears on the dark surface, which is exactly the theme
-   where a transparency cue matters most. Same pattern as the pyramid's. */
-.modal-preview {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 120px;
-    padding: 16px 20px;
-    background-color: var(--background);
-    background-image: conic-gradient(
-        rgb(127 127 127 / 18%) 0 25%,
-        transparent 0 50%,
-        rgb(127 127 127 / 18%) 0 75%,
-        transparent 0
-    );
-    background-size: 16px 16px;
-}
-
-.modal-preview img {
-    /* Capped like the pyramid's: a bounded preview is what lets the strip's height be predicted
-       exactly, so the dialog cannot reflow while the image is loading. */
-    max-width: 320px;
-    max-height: 240px;
-    border-radius: 6px;
-}
-
-.modal-body {
-    padding: 4px 20px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border: none;
-    margin: 0;
-    padding: 0;
-}
-
-.field-inline {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-}
-
-.field-label {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-weight: 600;
-    padding: 0;
-}
-
-.field input[type='number'],
-.field input[type='text'] {
-    font-family: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-}
-
-.field-hint {
-    margin: -6px 0 0;
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
-.segmented {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
-    width: max-content;
-}
-
-.segment {
-    padding: 7px 14px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.segment input {
-    display: none;
-}
-
-.segment:has(input:checked) {
-    background: var(--accent);
-    color: var(--accent-ink);
-}
-
-.modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 16px 20px;
-    border-top: 1px solid var(--border);
-}
-
-/* Accessibility: clear keyboard focus indicator on all interactive controls. */
-button:focus-visible,
-select:focus-visible,
-input:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
+/* Focus rings are shared chrome — see `chrome.css`. */
 
 /* The selected curve's top line doubles as a horizontal move handle. */
 #graph-container .curve-move {
@@ -539,14 +279,4 @@ input:focus-visible {
     cursor: grabbing;
 }
 
-/* --- Style-specific chrome --------------------------------------------------- */
-
-/* High contrast: the accent blue only reaches ~3.5:1 against the dark surface, so primary
-   buttons invert to solid ink and every control border thickens to 2px. Keys off the
-   `data-style` attribute written by style-state.applyChromeVariables. */
-:root[data-style='contrast'] .field input,
-:root[data-style='contrast'] .field select,
-:root[data-style='contrast'] .segment,
-:root[data-style='contrast'] .modal-actions button {
-    border-width: 2px;
-}
+/* High contrast dialog borders are shared chrome — see `chrome.css`. */

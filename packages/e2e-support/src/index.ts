@@ -23,6 +23,8 @@
 export { createGotoApp, RENDER_TIMEOUT_MS, spyOnClipboardWrites } from './boot';
 export type { GotoOptions } from './boot';
 
+export { assertShellFrame } from './shell';
+
 export {
     currentHash,
     settledHash,

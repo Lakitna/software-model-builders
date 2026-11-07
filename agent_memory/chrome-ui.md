@@ -29,14 +29,23 @@ colour picker.
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
   repaint. All three builders carry the same two buttons in the same place — the graph's title was
   the odd one out until 2026-11-01, so keep the strings in step (two specs locate them by title).
-- **An app's own `styles.css` carries the page frame, not just the canvas:** `:root` tokens (both
-  themes), `body`, `.app-header` / `.app-title` / `.controls` / `.actions`, `button` (+`disabled`,
-  `.primary`), `.share-menu`, `.warning`, `.layout` / `.canvas-column`, and the dialog/field skin
-  (`.modal*`, `.field*`, `.segmented` / `.segment`). `chrome.css` holds only the shared _widgets_
-  (`.app-heading`, `.app-back`, `.github-link`, the style/share menus, the colour picker, the inline
-  editor). Copy the block from a sibling app; writing it fresh is how the mindsets app shipped with
-  bare browser widgets (2026-11-01) — and a canvas-only visual baseline cannot see it, so
-  `visual.spec.ts` there also asserts computed styles on the frame.
+- **Shell frame is fully shared (2026-11-06).** `chrome.css` owns the whole page frame: base design
+  tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`, `.controls`/`.actions`,
+  `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`, the
+  `.canvas-column` base (max-width 1240), the export-dialog skin
+  (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
+  rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
+  canvas/editor rules and its own canvas stacking
+  (`.canvas-column { display:flex; flex-direction:column; gap:12px }` where it needs it, its
+  `.toolbar`, and its canvas container). One deliberate visual change rode on this: the graph's
+  `.canvas-column` max-width went 1160→1240 and its export dialog adopted the shared skin, so its
+  `#graph-container` visual baselines were reseeded (owner-approved "make everything the same"). A
+  per-app re-declaration of any shared selector fails
+  `packages/styles/tests/unit/shell-drift.test.ts` — add new shared selectors to its
+  `SHARED_SELECTORS` (but not `.canvas-column`/`.toolbar`, which stay per app). Every builder runs
+  `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame
+  check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
+  bare widgets, 2026-11-01).
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`.
 - **The picker is ten modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,

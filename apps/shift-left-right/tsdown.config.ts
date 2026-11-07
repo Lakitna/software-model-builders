@@ -36,7 +36,7 @@ export default defineConfig(
                 DESCRIPTION:
                     'Build, edit and share your own shift-left / shift-right quality model as a graph. The full model lives in the page URL.',
                 STYLE_BUTTON_TITLE: 'Choose the visual style of the graph and the app',
-                THEME_LABEL: 'Toggle dark mode',
+                THEME_LABEL: 'Switch to dark mode',
                 SHARE_BUTTON_TITLE: 'Copy a link to this model or download it as an image',
                 TOOLBAR_LABEL: 'Graph editing tools',
                 CANVAS_ID: 'graph-container',

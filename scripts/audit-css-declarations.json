@@ -6,19 +6,14 @@
       "reason": "packages/theme/src/theme.ts sets the attribute through dataset.theme, so the literal name appears in no source file — PurgeCSS cannot see it"
     },
     {
-      "file": "apps/shift-left-right/src/styles.css",
-      "selector": ":root[data-theme='dark'] .warning",
-      "reason": "same dataset.theme blind spot (packages/theme/src/theme.ts)"
-    },
-    {
-      "file": "apps/test-pyramid/src/styles.css",
+      "file": "packages/styles/src/chrome.css",
       "selector": ":root[data-theme='dark']",
-      "reason": "same dataset.theme blind spot (packages/theme/src/theme.ts)"
+      "reason": "same dataset.theme blind spot (packages/theme/src/theme.ts); the base dark token block now lives here"
     },
     {
-      "file": "apps/test-pyramid/src/styles.css",
+      "file": "packages/styles/src/chrome.css",
       "selector": ":root[data-theme='dark'] .warning",
-      "reason": "same dataset.theme blind spot (packages/theme/src/theme.ts)"
+      "reason": "same dataset.theme blind spot (packages/theme/src/theme.ts); the warning banner now lives here"
     },
     {
       "file": "packages/styles/src/chrome.css",
