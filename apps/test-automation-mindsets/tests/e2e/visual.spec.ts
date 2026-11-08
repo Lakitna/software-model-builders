@@ -94,8 +94,8 @@ test('REQ-app-tam-11 the shared shell chrome is applied', async ({ page }) => {
 });
 
 /**
- * A marker on its region: the disc is the sheet's paper with the region's colour as its ring, and
- * the text runs through the style's own label treatment, so it stays legible over any fill.
+ * A marker on its region: the plate is the sheet's paper with the region's colour as its border, and
+ * the text is the palette colour that stays legible on that ground.
  */
 test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
@@ -109,4 +109,61 @@ test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
     await expect(page.locator(`${CANVAS} [data-marker]`)).toHaveCount(1);
 
     await expect(page.locator(CANVAS)).toHaveScreenshot('marker-light.png');
+});
+
+/**
+ * A long suite name: measured wrapping up to three lines, one plate, bounded width.
+ */
+test('REQ-app-tam-10 a long suite name', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await page.locator(`${CANVAS} svg`).click({ position: { x: 360, y: 500 } });
+
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Contract tests for the checkout service and its payment adapters');
+    await editor.press('Enter');
+    await expect(page.locator(`${CANVAS} [data-marker]`)).toHaveCount(1);
+
+    await expect(page.locator(CANVAS)).toHaveScreenshot('marker-large.png');
+});
+
+/**
+ * A gradient marker: the ramp is a frame around the inset solid text pad.
+ */
+test('REQ-app-tam-10 a gradient marker', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await page.locator(`${CANVAS} svg`).click({ position: { x: 320, y: 500 } });
+
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    await page.getByRole('tab', { name: 'Gradient' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator(`${CANVAS} [data-marker-pad]`)).toHaveCount(1);
+
+    await expect(page.locator(CANVAS)).toHaveScreenshot('marker-gradient.png');
+});
+
+/**
+ * A dark picked fill: the ink flips to the palette's light candidate.
+ */
+test('REQ-app-tam-10 a dark marker fill', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await page.locator(`${CANVAS} svg`).click({ position: { x: 320, y: 500 } });
+
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    const hex = page.getByLabel('Hex colour');
+    await hex.fill('#101010');
+    await hex.press('Enter');
+    await page.keyboard.press('Escape');
+
+    await expect(page.locator(CANVAS)).toHaveScreenshot('marker-dark-fill.png');
 });

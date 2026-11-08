@@ -4,7 +4,7 @@ named canvas region, and a control with a role and a name for every action.
 */
 import { expect, test } from '@playwright/test';
 
-import { gotoApp } from './helpers';
+import { gotoApp, sheet } from './helpers';
 
 test('REQ-app-tam-17 the sheet is an image with a name', async ({ page }) => {
     await gotoApp(page);
@@ -33,6 +33,23 @@ test('REQ-app-tam-17 every toolbar control has a role and a name', async ({ page
     await expect(toolbar.getByRole('checkbox', { name: 'Show avoid zones' })).toBeVisible();
     await expect(toolbar.getByRole('checkbox', { name: 'Show region labels' })).toBeVisible();
     await expect(toolbar.getByRole('combobox', { name: 'Use preset' })).toBeVisible();
+});
+
+test('REQ-app-tam-17 every suite is listed beside the image', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const summary = page.locator('[data-marker-summary]');
+    await expect(summary).toContainText('Test suites');
+    await expect(summary).toContainText('Smoke suite');
+    // The inventory is beside the SVG, so an export cannot pick it up.
+    await expect(svg.locator('[data-marker-summary]')).toHaveCount(0);
 });
 
 test('REQ-app-tam-17 the header controls are reachable in order', async ({ page }) => {

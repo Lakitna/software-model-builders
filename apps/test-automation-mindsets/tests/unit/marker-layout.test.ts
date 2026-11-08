@@ -1,0 +1,177 @@
+/**
+REQ-app-tam-10 — the marker plate's geometry and colours: measured wrapping, the three-line
+ellipsis, the SVG clamp, the solid/gradient text ground, and the hit test the editor shares with the
+renderer.
+
+DOM-free on purpose: `textWidth` falls back to `length * 8` under the canvas stub, so the assertions
+are about relationships (min size, bounded width, three lines) rather than one browser's metrics.
+*/
+import { describe, expect, it } from 'vitest';
+
+import { contrastRatio } from '@repo/styles';
+
+import { createDefaultModel, type Marker } from '../../src/model';
+import {
+    MARKER_MAX_LINES,
+    MARKER_MIN_HEIGHT,
+    MARKER_MIN_WIDTH,
+    clampMarkerAt,
+    markerHit,
+    measureMarker,
+} from '../../src/render/marker-layout';
+import { blendHex, isGradientMarker, markerColors, markerPaint } from '../../src/render/paint';
+import { getStyle } from '../../src/styles';
+
+const classic = getStyle('classic');
+const PLOT = { x: 176, y: 92, width: 1000, height: 560 };
+const BOUNDS = { width: 1224, height: 800 };
+
+const DEFAULT_AT = { x: 20, y: 5 };
+
+const marker = (text: string, at: Marker['at'] = DEFAULT_AT): Marker => ({
+    id: 'm1',
+    text,
+    at,
+    target: undefined,
+});
+
+const measure = (subject: Marker) =>
+    measureMarker({
+        marker: subject,
+        model: createDefaultModel(),
+        style: classic,
+        isDark: false,
+        plot: PLOT,
+        bounds: BOUNDS,
+        index: 0,
+    });
+
+describe('measureMarker', () => {
+    it('gives a short label the minimum plate, not a fixed disc', () => {
+        const layout = measure(marker('CI'));
+        expect(layout.box.width).toBe(MARKER_MIN_WIDTH);
+        expect(layout.box.height).toBe(MARKER_MIN_HEIGHT);
+        expect(layout.lines).toHaveLength(1);
+        expect(layout.placeholder).toBe(false);
+    });
+
+    it('keeps a single long line under the maximum text width', () => {
+        const layout = measure(marker('a'.repeat(20)));
+        expect(layout.lines).toHaveLength(1);
+        expect(layout.box.width).toBe(20 * 8 + 24);
+    });
+
+    it('wraps to three lines and ellipsises the overflow', () => {
+        const layout = measure(marker('Smoke suite '.repeat(20)));
+        expect(layout.lines).toHaveLength(MARKER_MAX_LINES);
+        expect(layout.lines.at(-1)?.text).toMatch(/…$/u);
+    });
+
+    it('hard-breaks one overlong word without overflowing the plate', () => {
+        const layout = measure(marker('a'.repeat(400)));
+        expect(layout.lines.length).toBeLessThanOrEqual(MARKER_MAX_LINES);
+        expect(layout.lines.at(-1)?.text).toMatch(/…$/u);
+    });
+
+    it('is a dashed placeholder while the text is empty', () => {
+        const layout = measure(marker(''));
+        expect(layout.placeholder).toBe(true);
+        expect(layout.lines).toHaveLength(1);
+        expect(layout.box.width).toBeGreaterThanOrEqual(MARKER_MIN_WIDTH);
+    });
+
+    it('clamps the plate inside the SVG, not the plot', () => {
+        const layout = measure(marker('CI', { x: 100, y: 1 }));
+        expect(layout.box.x + layout.box.width).toBeLessThanOrEqual(BOUNDS.width - 4);
+        expect(layout.box.y + layout.box.height).toBeLessThanOrEqual(BOUNDS.height - 4);
+    });
+
+    it('puts a solid marker on its own colour', () => {
+        const subject = marker('CI');
+        subject.fill = { color: '#1f4e79', colorCustom: true };
+        expect(isGradientMarker(subject)).toBe(false);
+        expect(markerPaint(classic, subject, 0, false)).toBe('#1f4e79');
+    });
+
+    it('treats a legacy hatch as a solid colour (Pattern is not offered)', () => {
+        const subject = marker('CI');
+        subject.fill = { color: '#ff0000', colorCustom: true, fillPattern: 'cross' };
+        expect(isGradientMarker(subject)).toBe(false);
+        expect(markerPaint(classic, subject, 0, false)).toBe('#ff0000');
+    });
+});
+
+describe('markerColors', () => {
+    it('keeps ink on a paper plate', () => {
+        const subject = marker('CI');
+        const colors = markerColors(createDefaultModel(), classic, subject, false);
+        expect(colors.isGradient).toBe(false);
+        expect(colors.textGround).toBe(classic.canvas.light.markerGround);
+        expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('flips the ink for a dark picked fill', () => {
+        const subject = marker('CI');
+        subject.fill = { color: '#101010', colorCustom: true };
+        const colors = markerColors(createDefaultModel(), classic, subject, false);
+        expect(colors.ink).not.toBe('#101010');
+        expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('gives a gradient marker a paper text pad', () => {
+        const subject = marker('CI');
+        subject.fill = { color: '#ffffff', gradientColors: ['#000000', '#ffffff'] };
+        const colors = markerColors(createDefaultModel(), classic, subject, false);
+        expect(colors.isGradient).toBe(true);
+        expect(colors.textGround).toBe(classic.canvas.light.markerGround);
+        const layout = measure(subject);
+        expect(layout.textPad).toBeDefined();
+    });
+
+    it('composites a low-opacity fill against the paper', () => {
+        expect(blendHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+    });
+
+    it('falls back to ink when the region colour would disappear on the plate', () => {
+        const subject = marker('CI', { x: 1, y: 5 });
+        // A ramp whose first colour is the paper itself: a region border drawn in it would vanish.
+        const washed = {
+            ...classic,
+            regions: { ...classic.regions, light: ['#ffffff'], dark: ['#000000'] },
+        };
+        const colors = markerColors(createDefaultModel(), washed, subject, false);
+        expect(colors.accent).toBe(classic.canvas.light.markerInk);
+        expect(contrastRatio(colors.accent, colors.textGround)).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe('markerHit', () => {
+    it('separates the body from the border and the arrowhead', () => {
+        const subject = marker('CI');
+        subject.target = { x: 10, y: 2 };
+        const layout = measure(subject);
+        const center = {
+            x: layout.box.x + layout.box.width / 2,
+            y: layout.box.y + layout.box.height / 2,
+        };
+        expect(markerHit(layout, center)).toBe('body');
+        expect(markerHit(layout, { x: layout.box.x + 1, y: center.y })).toBe('leader');
+        expect(markerHit(layout, layout.leader?.to ?? { x: 0, y: 0 })).toBe('leader');
+        expect(markerHit(layout, { x: -100, y: -100 })).toBeUndefined();
+    });
+});
+
+describe('clampMarkerAt', () => {
+    it('moves a marker at the far right back inside the sheet', () => {
+        const subject = marker('a'.repeat(30));
+        const clamped = clampMarkerAt({ x: 100, y: 5 }, subject, {
+            model: createDefaultModel(),
+            style: classic,
+            isDark: false,
+            plot: PLOT,
+            bounds: BOUNDS,
+            index: 0,
+        });
+        expect(clamped.x).toBeLessThan(100);
+    });
+});

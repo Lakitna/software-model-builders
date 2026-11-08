@@ -83,14 +83,24 @@ before the test that proves it.
 
 ### REQ-app-tam-10 — Markers and their editing
 
+- A marker is an auto-sized plate: measured text wraps to at most 3 lines at 168 px and then
+  ellipsises, while the full text stays in the plate's tooltip and its accessible name; the plate is
+  at least 48 × 40 and clamped inside the SVG (it may sit over an axis or the margin) — never the
+  plot box (`marker-layout.test.ts`, `markers.spec.ts`).
+- The plate's ground is a solid colour or a gradient; a gradient keeps its ramp visible as a frame
+  around an inset solid text pad. Its text is the first palette colour that reaches 4.5:1 against
+  that ground, and its border is the region's colour, or the ink when that would fall below 3:1
+  (`marker-layout.test.ts`). The marker fill picker offers Colour and Gradient, never Pattern.
 - A marker is placed by arming the toolbar control and pressing the chart; it opens in the inline
-  editor, and a blank one cancelled from that editor is dropped (`markers.spec.ts`).
+  editor, and a marker whose text is blank when committed is dropped — whether it was just placed or
+  edited down to nothing (`markers.spec.ts`).
 - Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses
   (`markers.spec.ts`).
-- Dragging the body moves the marker, dragging its ring pulls a leader out of it, and `Delete`
-  removes the selected marker (`markers.spec.ts`; the keys are the shell's `REQ-pkg-ui-01`). The
-  arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped to the axis ranges.
-- A marker's ring is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
+- Dragging the body moves the marker, dragging its border band pulls a leader out of it, and
+  `Delete` removes the selected marker (`markers.spec.ts`; the keys are the shell's
+  `REQ-pkg-ui-01`). The arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped so its
+  plate stays inside the SVG.
+- A marker's border is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
 
 ### REQ-app-tam-11 — Rendering and the sheet
 
@@ -154,6 +164,9 @@ before the test that proves it.
   (`REQ-04`); the app adds only the marker keys of `REQ-app-tam-10`.
 - The canvas is an image with an accessible name, and every toolbar control has a role and a name,
   so the sheet and its tools are reachable without a pointer (`a11y.spec.ts`).
+- Every suite on the sheet is also available as text in a visually hidden inventory beside the
+  image, naming the suite and its region; the inventory is not part of the exported SVG
+  (`a11y.spec.ts`).
 
 ### REQ-app-tam-18 — Title and description
 

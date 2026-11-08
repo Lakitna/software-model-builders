@@ -24,6 +24,7 @@ import {
     createToolbar,
     makeElement,
     type ColorPicker,
+    type ColorPickerFills,
     type EditableApp,
     type EditorHandlers,
     type InlineTextEditor,
@@ -39,14 +40,13 @@ import {
     mindsetAt,
     nextMarkerId,
     setView,
-    toScreenX,
-    toScreenY,
     viewOf,
     type Marker,
     type MindsetsModel,
     type ModelPoint,
 } from './model';
 import { layoutSheet, renderSheet, type RenderSelection } from './render';
+import { MARKER_TEXT_MAX, clampMarkerAt, markerHit, measureMarker } from './render/marker-layout';
 import { getActiveStyle } from './style-state';
 import { regionColor, type MindsetsStyle } from './styles';
 
@@ -90,6 +90,28 @@ const presetsForStyle = (): PresetSwatch[] =>
         palette: isDarkMode() ? style().regions.dark : style().regions.light,
     });
 
+/**
+The marker picker offers Colour and Gradient, never Pattern: a 13 px label over a hatch is noise,
+while a gradient keeps its ramp as a frame around the solid text pad.
+*/
+function markerPickerFills(fills: ColorPickerFills | undefined): ColorPickerFills | undefined {
+    if (fills === undefined) {
+        return undefined;
+    }
+    const value = fills.value.startsWith('pat:') ? fills.chips.color.value : fills.value;
+    return {
+        ...fills,
+        value,
+        chips: {
+            ...fills.chips,
+            patterns: [],
+            defaultKind: 'color',
+            defaultPattern: undefined,
+        },
+        pattern: undefined,
+    };
+}
+
 interface DragState {
     readonly marker: Marker;
     readonly mode: 'body' | 'leader';
@@ -124,7 +146,8 @@ export function createEditor(
 
     dom.canvas.classList.add('editing');
 
-    const plot = () => layoutSheet(model(), style(), { isEditing: true }).plot;
+    const sheet = () => layoutSheet(model(), style(), { isEditing: true });
+    const plot = () => sheet().plot;
 
     /**
     Client coordinates in sheet units. The sheet scales with its container, so this goes through the
@@ -171,16 +194,23 @@ export function createEditor(
         if (local === undefined) {
             return undefined;
         }
-        const box = plot();
-        const radius = style().layout.markerRadius;
-        for (const marker of model().markers.toReversed()) {
-            const distance = Math.hypot(
-                toScreenX(marker.at.x, box) - local.x,
-                toScreenY(marker.at.y, box) - local.y
-            );
-            if (distance <= radius) {
-                // The ring is the leader grip; the body moves the label.
-                return { marker, mode: distance > radius - 5 ? 'leader' : 'body' };
+        const current = model();
+        const layout = sheet();
+        // Topmost first, exactly as before: the last marker pushed wins an overlapping press.
+        for (let index = current.markers.length - 1; index >= 0; index -= 1) {
+            const marker = current.markers[index];
+            const measured = measureMarker({
+                marker,
+                model: current,
+                style: style(),
+                isDark: isDarkMode(),
+                plot: layout.plot,
+                bounds: layout,
+                index,
+            });
+            const mode = markerHit(measured, local);
+            if (mode !== undefined) {
+                return { marker, mode };
             }
         }
         return undefined;
@@ -352,6 +382,19 @@ export function createEditor(
         },
         onCommit: () => {
             pendingNewMarker = undefined;
+            // A marker whose text is now blank is not worth keeping — the same rule whether it was
+            // just placed or edited down to nothing.
+            const current = model();
+            if (current.markers.some((marker) => marker.text.trim() === '')) {
+                current.markers = current.markers.filter((marker) => marker.text.trim() !== '');
+                if (
+                    selected.marker !== undefined &&
+                    current.markers.every((marker) => marker.id !== selected.marker)
+                ) {
+                    selected = {};
+                }
+                syncDraft();
+            }
             handlers.onCommit();
         },
     });
@@ -401,7 +444,8 @@ export function createEditor(
                 value: marker.text,
                 multiline: false,
                 write: (next) => {
-                    marker.text = next;
+                    // Old links may carry more; the model keeps it, new typing is capped.
+                    marker.text = next.slice(0, MARKER_TEXT_MAX);
                 },
             };
         }
@@ -424,6 +468,15 @@ export function createEditor(
             at: point,
             target: undefined,
         };
+        const layout = sheet();
+        marker.at = clampMarkerAt(point, marker, {
+            model: current,
+            style: style(),
+            isDark: isDarkMode(),
+            plot: layout.plot,
+            bounds: layout,
+            index: current.markers.length,
+        });
         current.markers.push(marker);
         isArmed = false;
         selected = { marker: marker.id };
@@ -512,24 +565,37 @@ export function createEditor(
     }
 
     function onPointerMove(event: PointerEvent): void {
-        if (drag === undefined) {
+        const gesture = drag;
+        if (gesture === undefined) {
             return;
         }
         if (
-            !drag.moved &&
-            Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 3
+            !gesture.moved &&
+            Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < 3
         ) {
             return;
         }
-        drag.moved = true;
+        gesture.moved = true;
         const point = toModel(event);
         if (point === undefined) {
             return;
         }
-        if (drag.mode === 'body') {
-            drag.marker.at = point;
+        if (gesture.mode === 'body') {
+            const current = model();
+            const index = current.markers.findIndex((marker) => marker.id === gesture.marker.id);
+            if (index !== -1) {
+                const layout = sheet();
+                gesture.marker.at = clampMarkerAt(point, gesture.marker, {
+                    model: current,
+                    style: style(),
+                    isDark: isDarkMode(),
+                    plot: layout.plot,
+                    bounds: layout,
+                    index,
+                });
+            }
         } else {
-            drag.marker.target = point;
+            gesture.marker.target = point;
         }
         render();
     }
@@ -654,7 +720,9 @@ export function createEditor(
             return;
         }
         colorPicker.element.hidden = false;
-        colorPicker.setFills(shapeFill.fills());
+        colorPicker.setFills(
+            selected.marker === undefined ? shapeFill.fills() : markerPickerFills(shapeFill.fills())
+        );
         colorPicker.setValue(shapeFill.seed());
         colorPicker.setPresets(presetsForStyle());
         colorPicker.element.setAttribute('aria-label', shapeFill.label());
@@ -670,8 +738,35 @@ export function createEditor(
             selected,
         });
         ({ svg } = result);
-        dom.canvas.replaceChildren(result.svg);
+        dom.canvas.replaceChildren(result.svg, markerSummary(model()));
         syncToolbar();
+    }
+
+    /**
+    The suite names as real text beside the image: the sheet is one `role="img"`, so without this
+    the whole model would be a single label to assistive technology. It is deliberately outside the
+    SVG, so an export never carries it.
+    */
+    function markerSummary(current: MindsetsModel): HTMLElement {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'sr-only';
+        wrapper.dataset.markerSummary = '';
+        if (current.markers.length === 0) {
+            return wrapper;
+        }
+        const heading = document.createElement('h2');
+        heading.textContent = 'Test suites';
+        wrapper.append(heading);
+        const list = document.createElement('ul');
+        for (const marker of current.markers) {
+            const region = mindsetAt(current.regions, marker.at);
+            const item = document.createElement('li');
+            const name = marker.text.trim() === '' ? 'Empty suite' : marker.text.trim();
+            item.textContent = `${name} — ${region?.label ?? 'Avoid zone'}`;
+            list.append(item);
+        }
+        wrapper.append(list);
+        return wrapper;
     }
 
     function armPlacement(): void {
@@ -691,11 +786,25 @@ export function createEditor(
         if (marker === undefined) {
             return;
         }
-        marker.at = clampPoint({
-            x: marker.at.x + deltaX,
-            // The y axis is logarithmic, so a nudge is a factor, not a sum.
-            y: marker.at.y * (deltaY >= 0 ? 1.1 : 1 / 1.1) ** Math.abs(deltaY),
-        });
+        const current = model();
+        const index = current.markers.findIndex((entry) => entry.id === marker.id);
+        const layout = sheet();
+        marker.at = clampMarkerAt(
+            {
+                x: marker.at.x + deltaX,
+                // The y axis is logarithmic, so a nudge is a factor, not a sum.
+                y: marker.at.y * (deltaY >= 0 ? 1.1 : 1 / 1.1) ** Math.abs(deltaY),
+            },
+            marker,
+            {
+                model: current,
+                style: style(),
+                isDark: isDarkMode(),
+                plot: layout.plot,
+                bounds: layout,
+                index,
+            }
+        );
         render();
     }
 

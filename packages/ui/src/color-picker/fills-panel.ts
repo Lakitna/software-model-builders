@@ -316,7 +316,16 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     Show one fill kind. The alpha row is never duplicated: it keeps its place in the shared channel
     group, so there is only ever one opacity control.
     */
-    function applyFillTab(tab: FillTab): void {
+    /**
+    A kind with no chips has no tab, so a request for it falls back to Colour rather than opening a
+    panel that promises options it does not have.
+    */
+    function isTabAvailable(tab: FillTab, fills: ColorPickerFills | undefined): boolean {
+        return tab !== 'pattern' || (fills !== undefined && fills.chips.patterns.length > 0);
+    }
+
+    function applyFillTab(requested: FillTab): void {
+        const tab = isTabAvailable(requested, host.fills()) ? requested : 'color';
         activeFillTab = tab;
         for (const [id, button] of fillTabButtons) {
             const isActive = id === tab;
@@ -540,6 +549,12 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
                 patternPanel.hidden = true;
                 gradientPanel.hidden = true;
                 return;
+            }
+            // A kind with no chips has no tab. The marker picker supplies no patterns, so Pattern
+            // disappears there without a second picker mode.
+            const patternTab = fillTabButtons.get('pattern');
+            if (patternTab !== undefined) {
+                patternTab.hidden = fills.chips.patterns.length === 0;
             }
             // The stops the Gradient tab edits, re-seeded from the app on every sync: a style switch,
             // an undo or a pick all arrive here, and the row must show the stops the shape really has.

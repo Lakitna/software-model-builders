@@ -30,8 +30,25 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `{ version, title?, descriptor?, regions, avoid, fills?, markers[] }` and is what `#p=` carries.
   `regions` and `avoid` are closed polygons in model units (x = test scope %, y = people, log) —
   they **are** the mindset parameters, so no geometry id is looked up. A marker is
-  `{ id, text, at, target, fill?, arrow? }`; with no `fill` its colour is derived from
-  `mindsetAt(at)`.
+  `{ id, text, at, target, fill?, arrow? }` — see the plate rules below.
+- **A marker is an auto-sized plate (2026-11-08), not a disc.** `render/marker-layout.ts` measures
+  the text once and is the only geometry source for the renderer and the editor's hit test. Minimum
+  48×40, text wraps at 168 px to at most 3 measured lines then ellipsises; the full text stays in
+  the `<title>` and the hidden inventory. The plate clamps to the **SVG** bounds, not the plot.
+  Ground is a solid colour or a gradient; a gradient keeps its ramp as a frame around an inset solid
+  paper text pad, and the ink is the first palette colour at 4.5:1 on that pad. The border is the
+  region colour, or the ink when that would fall below 3:1. `style.layout.markerRadius` is gone.
+- **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
+  `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
+  fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
+- **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
+  the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
+  typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.
+- **Marker baselines** were reseeded 2026-11-08 (`marker-light`) and `marker-large` /
+  `marker-gradient` / `marker-dark-fill` added, both engines. Coverage includes the plate minimum,
+  long-label ellipsis, leader drag, arrow-key nudge, blank-marker drop, border-contrast fallback,
+  gradient pad and dark-fill ink flip. **Deferred:** keyboard selection of markers (owner D6),
+  pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the interesting model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves

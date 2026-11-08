@@ -46,7 +46,6 @@ interface MindsetsLayout {
     Gap between the plot's bottom edge and the description.
     */
     descriptorSpace: number;
-    markerRadius: number;
     iconSize: number;
     /**
     Gap between a region's icon and its label.
@@ -152,7 +151,6 @@ const LAYOUT: MindsetsLayout = {
     plotHeight: 560,
     margin: { top: 28, right: 48, bottom: 28, left: 176 },
     descriptorSpace: 64,
-    markerRadius: 32,
     iconSize: 22,
     labelGap: 5,
     tickGap: 10,

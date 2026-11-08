@@ -111,6 +111,7 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
         style,
         isDark,
         plot: layout.plot,
+        bounds: { width: layout.width, height: layout.height },
         selectedMarkerId: options.selected?.marker,
     });
     appendTitle(svg, { layout, model, style, isDark, isEditing });

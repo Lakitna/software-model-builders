@@ -3,6 +3,7 @@ REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The point
 marker *is* is the unit tier's business.
 */
 import { expect, test } from '@playwright/test';
+import { contrastRatio } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
 
@@ -22,22 +23,21 @@ test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }
     await expect(editor).toBeVisible();
     await editor.fill('Smoke suite');
     await editor.press('Enter');
-    // A marker stacks its words inside the disc, so each line is its own text run.
-    await expect(marker).toContainText('Smoke');
-    await expect(marker).toContainText('suite');
+    // A marker wraps its words inside the plate; a short label stays on one line.
+    await expect(marker).toContainText('Smoke suite');
 
-    // Drag the body: the disc's centre must move.
-    const body = marker.locator('circle[data-marker-body]');
-    const before = await body.getAttribute('cx');
+    // Drag the body: the plate's position must move.
+    const body = marker.locator('[data-marker-body]');
+    const before = await body.getAttribute('x');
     const box = await body.boundingBox();
     if (box === null) {
-        throw new Error('the marker disc has no box');
+        throw new Error('the marker plate has no box');
     }
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 - 40, { steps: 6 });
     await page.mouse.up();
-    await expect(body).not.toHaveAttribute('cx', before ?? '');
+    await expect(body).not.toHaveAttribute('x', before ?? '');
 
     // The selection survives the drag, so Delete removes it without another click (a click on a
     // selected marker now opens the inline editor, which would swallow the key).
@@ -77,7 +77,7 @@ test('REQ-app-tam-10 clicking a selected marker types on it again', async ({ pag
     await expect(svg.locator('[data-marker]')).toContainText('Smoke');
 
     // The marker stays selected after it is placed, so a plain click opens the same field again.
-    await svg.locator('circle[data-marker-body]').click();
+    await svg.locator('[data-marker-body]').click();
     await expect(editor).toBeVisible();
     await editor.fill('Contract tests');
     await editor.press('Enter');
@@ -110,4 +110,188 @@ test('REQ-app-tam-21 a region name is editable and survives the round trip', asy
     await page.waitForTimeout(400);
     await page.reload();
     await expect(label()).toHaveText('Start here');
+});
+
+test('REQ-app-tam-10 a long suite name stays one bounded plate and is announced', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const full =
+        'Contract tests for the checkout service and its payment adapters, plus refunds and webhooks';
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 360, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill(full);
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    await expect(marker).toHaveCount(1);
+    // One plate, not one box per wrapped line.
+    await expect(svg.locator('[data-marker-body]')).toHaveCount(1);
+    const width = Number(await svg.locator('[data-marker-body]').getAttribute('width'));
+    expect(width).toBeLessThanOrEqual(192);
+    await expect(marker).toContainText('…');
+    // The full sentence is still available, in the tooltip and in the hidden inventory.
+    await expect(marker.locator('title')).toHaveText(full);
+    await expect(page.locator('[data-marker-summary]')).toContainText(
+        'Contract tests for the checkout service'
+    );
+});
+
+test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Pattern', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    const visibleTabs = page.locator('.color-fill-tabs [role="tab"]:visible');
+    await expect(visibleTabs).toHaveText(['Colour', 'Gradient']);
+
+    // The Gradient tab applies a ramp; the words sit on an inset paper pad, so contrast holds.
+    await page.getByRole('tab', { name: 'Gradient' }).click();
+    const marker = svg.locator('[data-marker]');
+    await expect(marker.locator('[data-marker-body]')).toHaveAttribute('fill', /^url\(#tam-grad-/u);
+    await expect(marker.locator('[data-marker-pad]')).toHaveCount(1);
+
+    const padFill = await marker.locator('[data-marker-pad]').getAttribute('fill');
+    const textFill = await marker.locator('text').first().getAttribute('fill');
+    expect(padFill).not.toBeNull();
+    expect(textFill).not.toBeNull();
+    expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
+});
+
+test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    const hex = page.getByLabel('Hex colour');
+    await hex.fill('#101010');
+    await hex.press('Enter');
+
+    const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
+    const textFill = await svg.locator('[data-marker] text').first().getAttribute('fill');
+    expect(plateFill).not.toBeNull();
+    expect(textFill).not.toBeNull();
+    expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
+        4.5
+    );
+});
+
+test('REQ-app-tam-10 keeps a long plate inside the SVG at the right edge', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 1200, y: 300 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('a'.repeat(30));
+    await editor.press('Enter');
+
+    const svgBox = await svg.boundingBox();
+    const plateBox = await svg.locator('[data-marker-body]').boundingBox();
+    if (svgBox === null || plateBox === null) {
+        throw new Error('the sheet or the plate has no box');
+    }
+    expect(plateBox.x).toBeGreaterThanOrEqual(svgBox.x - 1);
+    expect(plateBox.x + plateBox.width).toBeLessThanOrEqual(svgBox.x + svgBox.width + 1);
+});
+
+test('REQ-app-tam-10 a short label gets the minimum plate', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('CI');
+    await editor.press('Enter');
+
+    const plate = svg.locator('[data-marker-body]');
+    expect(Number(await plate.getAttribute('width'))).toBeGreaterThanOrEqual(48);
+    expect(Number(await plate.getAttribute('height'))).toBeGreaterThanOrEqual(40);
+});
+
+test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+
+    // The outer border band is the leader grip; the body is the centre.
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+
+    // A casing line and the coloured line, plus the filled arrowhead.
+    await expect(marker.locator('line')).toHaveCount(2);
+    await expect(marker.locator('path')).toHaveCount(1);
+});
+
+test('REQ-app-tam-10 the arrow keys nudge the selected marker', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const plate = svg.locator('[data-marker-body]');
+    const beforeX = Number(await plate.getAttribute('x'));
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => Number(await plate.getAttribute('x'))).toBeGreaterThan(beforeX);
+
+    const beforeY = Number(await plate.getAttribute('y'));
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(async () => Number(await plate.getAttribute('y'))).toBeLessThan(beforeY);
+});
+
+test('REQ-app-tam-10 editing an existing marker down to nothing drops it', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+
+    // The marker stays selected, so a press on the plate reopens its field.
+    await svg.locator('[data-marker-body]').click();
+    await expect(editor).toBeVisible();
+    await editor.fill('');
+    await editor.press('Enter');
+    await expect(svg.locator('[data-marker]')).toHaveCount(0);
 });
