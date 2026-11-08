@@ -10,33 +10,27 @@ Lakitna
 */
 
 /**
- * The entry point: assemble the shell and hand it this builder's parts.
+ * The entry point: hand this builder's parts to the shared shell.
  *
  * Everything a builder shares — theme, style menu, share menu, URL sync, undo/redo, the warning
- * banner, the export dialogs, keyboard handling and the boot order — lives in `createBuilderApp`
- * (`@repo/ui`). What is left here is what only this builder knows: its descriptor, its style
- * registry, its exports and the shape of its view.
+ * banner, the export dialogs, keyboard handling and the boot order — lives in `createBuilderEntry`
+ * and `createBuilderApp` (`@repo/ui`). What is left here is what only this builder knows: its
+ * descriptor, its style, its export, its view and its own keys.
  */
 
 import { isDarkMode } from '@repo/theme';
-import { type EditableApp, createBuilderApp, runStyleValidationOnRequest } from '@repo/ui';
+import { type EditableApp, createBuilderEntry } from '@repo/ui';
 
+import { APP_META } from './app-meta';
 import { builder } from './builder';
-import { createExportPanels } from './export-panels';
+import { exporter } from './export';
 import type { BuilderModel } from './model';
 import { builderStyles } from './style-state';
 import { validateAllStyles } from './validate';
 import { readHash, writeStateToHash } from './url-state';
 
-const panels = createExportPanels({
-    model: () => app.model(),
-    warn: (message) => {
-        app.warn(message);
-    },
-});
-
-const app = createBuilderApp<BuilderModel, EditableApp>({
-    domIds: { canvasId: '__APP_NAME__-container', toolbarId: 'editor-toolbar' },
+export const app = createBuilderEntry<BuilderModel, EditableApp>({
+    domIds: { canvasId: APP_META.canvasId, toolbarId: APP_META.toolbarId },
     model: builder,
     styles: builderStyles,
     /**
@@ -53,23 +47,11 @@ const app = createBuilderApp<BuilderModel, EditableApp>({
             // Nothing selectable yet.
         },
     }),
+    exporter,
+    fileBase: APP_META.fileBase,
     writeUrl: writeStateToHash,
     loadModel: readHash,
     invalidHashMessage:
         'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
-    onExportPng: () => {
-        panels.png.show();
-    },
-    onExportSvg: () => {
-        panels.svg.show();
-    },
+    validateStyles: validateAllStyles,
 });
-
-// Undo/redo and Escape belong to the shell, so binding is all this builder needs until it adds keys
-// of its own (`app.bindShortcuts({ onKey })`).
-app.bindShortcuts();
-
-// Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
-runStyleValidationOnRequest(validateAllStyles);
-
-void app.start();

@@ -15,11 +15,14 @@ export type {
     StyleJitter,
     StyleLabelTreatment,
     StyleSparkles,
-    TypographyRole
+    TypographyRole,
 } from './core/types';
 
 export { RECIPES } from './core/recipes';
 export type { RecipeId, StyleRecipe } from './core/recipes';
+
+export { assembleStyle } from './core/style-assembly';
+export type { AssembleStyleOptions } from './core/style-assembly';
 
 export { STYLE_COLORS } from './core/colors';
 
@@ -28,7 +31,7 @@ export type {
     CanvasTokens,
     MindsetsCanvasTokens,
     PageCanvasTokens,
-    PlotCanvasTokens
+    PlotCanvasTokens,
 } from './core/canvas';
 
 export { CHROME_BASE, withFontUi } from './core/chrome';
@@ -59,7 +62,7 @@ export {
     removeGradientStop,
     shapeOpacity,
     styleGradientAt,
-    stylePatternAt
+    stylePatternAt,
 } from './core/fills';
 export type { FillContext, FillGradient, FillPattern, PatternTile, ShapeFill } from './core/fills';
 
@@ -69,13 +72,13 @@ export {
     fillOptionsFor,
     fillSelectionFor,
     isPatternName,
-    PATTERN_LABELS
+    PATTERN_LABELS,
 } from './core/fill-options';
 export type {
     FillChoice,
     FillChoiceContext,
     FillOption,
-    MutableShapeFill
+    MutableShapeFill,
 } from './core/fill-options';
 
 export { fillChipsFor } from './core/fill-chips';
@@ -94,12 +97,12 @@ export {
     parseHex,
     rgbToHsl,
     rgbToHsv,
-    toHex
+    toHex,
 } from './core/color';
 export type { Hsla, Hsva, Rgba } from './core/color';
 
-export { createStyleRegistry, DEFAULT_STYLE_ID } from './core/registry';
-export type { StyleRegistry } from './core/registry';
+export { createStyleRegistry, DEFAULT_STYLE_ID, defineStyleRegistry } from './core/registry';
+export type { StyleModule, StyleRegistry } from './core/registry';
 
 export { channelLuminance, contrastRatio, relativeLuminance } from './core/contrast';
 export type { StyleIssue } from './core/contrast';
@@ -109,7 +112,7 @@ export {
     defineStyleValidator,
     hasUnoutlinedSolidFills,
     standardTextPairs,
-    validateStyleAgainst
+    validateStyleAgainst,
 } from './core/validate';
 export type {
     DefineStyleValidatorOptions,
@@ -119,6 +122,5 @@ export type {
     StyleValidator,
     StyleValidatorOptions,
     TextPair,
-    ValidationConfig
+    ValidationConfig,
 } from './core/validate';
-

@@ -96,3 +96,14 @@ Index and rules: `model-builders.md`.
 - **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` inside the same
   `try` as the clipboard write; outside it, a rejected URL write abandoned the handler and the
   button kept saying "Copy link". Pinned by a `boot-url` test that stubs `replaceState` to throw.
+- **`describeStyleBaselines` is the one visual-baseline body (2026-11-08).** `@repo/e2e-support`
+  exports it; an app calls it with `{ gotoApp, canvas, styles: [{ id, title }] }` and keeps its own
+  snapshot names (`style <id|Name> in light and dark`) so existing baselines stay valid.
+  `assertShellFrame(page)` is the shared computed-style check: body reset, sticky/flex header, bold
+  title, flex controls/layout/toolbar, `#btn-share` radius **8px** (from chrome's `button` rule),
+  hidden warning banner, dialog radius.
+- **The visual helper names `data-theme`/`data-style`.** `describeStyleBaselines` asserts
+  `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
+  and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. The 15 matching
+  entries were removed from `audit-css-declarations.json` (only `[data-flat]` remains) — a selector
+  declared while it is still matched fails the audit.

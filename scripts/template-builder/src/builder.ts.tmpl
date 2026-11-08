@@ -5,14 +5,15 @@ boots from it — so a scanner, the shell or a test can discover this builder wi
 */
 import { defineBuilder, type Builder } from '@repo/builder';
 
+import { APP_META } from './app-meta';
 import { cloneModel, createDefaultModel, parseModel, type BuilderModel } from './model';
 import { renderSheet } from './render';
 import { DEFAULT_STYLE_ID, getStyle } from './style';
 import { decodeModel, encodeModel } from './url-state';
 
 export const builder: Builder<BuilderModel> = defineBuilder({
-    id: '__APP_NAME__',
-    title: '__APP_TITLE__',
+    id: APP_META.id,
+    title: APP_META.title,
     createDefaultModel,
     cloneModel,
     parseModel,

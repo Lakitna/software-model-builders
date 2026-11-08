@@ -7,13 +7,16 @@ export {
     makeCheck,
     makeElement,
     mustFind,
-    normalizeFilename
+    normalizeFilename,
 } from './ui';
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
 
 export { createModelHistory } from './model-history';
 export type { ModelHistory, ModelHistoryOptions } from './model-history';
+
+export { createBuilderEntry } from './builder-entry';
+export type { BuilderEntryOptions, EntryHost } from './builder-entry';
 
 export { createBuilderApp } from './builder-app';
 export type {
@@ -25,7 +28,7 @@ export type {
     EditableApp,
     EditorHandlers,
     FontFaceKey,
-    ShortcutOptions
+    ShortcutOptions,
 } from './builder-app';
 
 export { createThemeToggle } from './theme-toggle';
@@ -40,7 +43,10 @@ export type { HashReadResult, HashState, HashStateOptions } from './hash-state';
 export { createBuilderStyles } from './builder-styles';
 export type { BuilderStylesSource, RegistryStyle } from './builder-styles';
 
-export { createStyleState, pickStyleId } from './style-state';
+export { createBuilderStyleState } from './builder-style-state';
+export type { BuilderStyleState, BuilderStyleStateOptions } from './builder-style-state';
+
+export { createStyleState, pickStyleId, STYLE_STORAGE_KEY } from './style-state';
 export type { StyleState, StyleStateOptions, ThemedStyle } from './style-state';
 
 export { createExportPanel } from './export-panel';
@@ -48,7 +54,7 @@ export type {
     ExportPanel,
     ExportPanelOptions,
     ExportRenderOptions,
-    PanelSettings
+    PanelSettings,
 } from './export-panel';
 
 export { createShareMenu } from './share-menu';
@@ -63,7 +69,7 @@ export type {
     ColorPickerAlpha,
     ColorPickerAnchor,
     ColorPickerFills,
-    ColorPickerOptions
+    ColorPickerOptions,
 } from './color-picker';
 export { createShapeFillControls } from './fill-controls';
 export type { ShapeFillControls, ShapeFillHost } from './fill-controls';
@@ -89,7 +95,7 @@ export {
     pngWidthOr,
     textOr,
     themeOr,
-    validateExportSettings
+    validateExportSettings,
 } from './settings';
 export type { ExportSettingsBase, SettingsStore } from './settings';
 
@@ -105,7 +111,7 @@ export type {
     RenderedSheet,
     SheetExporter,
     SheetExporterOptions,
-    SheetRenderRequest
+    SheetRenderRequest,
 } from './sheet-export';
 
 export { createSheetExportPanels, PNG_SETTINGS_KEY, SVG_SETTINGS_KEY } from './sheet-export-panels';
@@ -113,7 +119,7 @@ export type {
     PngPanelSettings,
     SheetExportPanels,
     SheetExportPanelsOptions,
-    SheetExportSettings
+    SheetExportSettings,
 } from './sheet-export-panels';
 
 export { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from './png-size';
@@ -123,7 +129,7 @@ export {
     PREVIEW_STRIP,
     rasterPreviewHeight,
     reservePreviewHeight,
-    vectorPreviewHeight
+    vectorPreviewHeight,
 } from './preview-strip';
 export type { PreviewStripMetrics } from './preview-strip';
 
@@ -132,6 +138,5 @@ export type {
     CommonExportValues,
     DialogElements,
     ExportDialogOptions,
-    PreviewTarget
+    PreviewTarget,
 } from './export-dialog';
-

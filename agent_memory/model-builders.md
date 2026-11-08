@@ -1,12 +1,12 @@
 # model-builders — agent memory
 
-Standing rules, deliberate exceptions and durable facts for this repo: two WYSIWYG model builders
-(test pyramid, shift-left-right graph) shipped as one static site from one pnpm workspace. Each
-builder is its own `apps/` package (model, render, editor, styles); shared code is bundled at build
-time. Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
+Standing rules, deliberate exceptions and durable facts for this repo: a family of WYSIWYG model
+builders (test pyramid, shift-left-right graph, test automation mindsets, more added as data)
+shipped as one static site from one pnpm workspace. Each builder is its own `apps/` package (model,
+render, editor, styles) built from the shared kits; shared code is bundled at build time. Topics:
+`build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
-`design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md` (a third builder,
-scaffolded 2026-10-31, port finished and its plan closed 2026-11-08).
+`design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md`.
 
 `PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: deletable at any time, so nothing load-bearing
 (no test, script, build step, doc or code comment) may read them; knowledge that must survive is

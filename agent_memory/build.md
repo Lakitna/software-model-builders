@@ -106,3 +106,13 @@ Index and rules: `model-builders.md`. Site-wide.
   own; its REQ-04 (minification) and REQ-05 (the watch blind spot) are recorded as proven-elsewhere
   in `scripts/verify-requirements.mjs`, because one is an output check in `verify:dist` and the
   other is documentation.
+- **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** The template used to
+  copy the whole shell and drifted (it set `button { border-radius: 6px }`, overriding chrome's 8px,
+  which the shared shell assertion caught). Chrome owns tokens, body, header, controls, toolbar,
+  buttons, menus, dialogs, fields, layout and footer; `shell-drift.test.ts` fails if any
+  `apps/*/src/styles.css` re-declares one of those selectors. The template sheet keeps
+  `.canvas-column` (stacking is per builder) and the canvas card.
+- **The scaffold must be knip-clean.** Template files export exactly what the generated app's tests
+  import: no `export` on helper interfaces, no re-export of `contrastRatio`/ `validateStyle`, and
+  `tests/e2e/helpers.ts` only re-exports what its specs use (they import the rest straight from
+  `@repo/e2e-support`). A new template export that nothing uses fails `pnpm deadcode`.

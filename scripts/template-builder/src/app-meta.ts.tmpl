@@ -1,0 +1,23 @@
+/**
+The app's identity in one place: every name the build, the shell, the exporter and the tests need.
+No imports on purpose, so `tsdown.config.ts` can load it in Node without pulling in browser code.
+*/
+export const APP_META = {
+    id: '__APP_NAME__',
+    /**
+    The builder's own name (`builder.title`).
+    */
+    title: '__APP_TITLE__',
+    /**
+    The page's words (`<title>` and the `<h1>`).
+    */
+    pageTitle: '__APP_TITLE__',
+    canvasId: '__APP_NAME__-container',
+    canvasLabel: '__APP_TITLE__ canvas',
+    toolbarId: 'editor-toolbar',
+    toolbarLabel: '__APP_TITLE__ editing tools',
+    /**
+    Base name for downloads; `.png` / `.svg` is appended per format.
+    */
+    fileBase: '__APP_NAME__',
+} as const;

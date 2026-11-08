@@ -15,11 +15,11 @@
  * here pins that the two engines stay close to each other, which is the claim those two sets of
  * baselines make together. It is file-to-file work with a single page, so it runs ONCE (Chromium).
  */
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 
-import { expectEnginesAgree } from '@repo/e2e-support';
+import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
 
-import { STORAGE_KEYS, gotoApp } from './helpers';
+import { gotoApp } from './helpers';
 
 const STYLES = [
     'classic',
@@ -36,18 +36,11 @@ const CANVAS = '#pyramid-container svg';
 const THEMES = ['light', 'dark'] as const;
 const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
 
-for (const id of STYLES) {
-    test(`style ${id} in light and dark`, async ({ page }) => {
-        await gotoApp(page, { hash: `#s=${id}`, storage: { [STORAGE_KEYS.theme]: 'light' } });
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-        await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${id}-light.png`);
-
-        await page.locator('#btn-theme').click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${id}-dark.png`);
-    });
-}
-
+describeStyleBaselines({
+    gotoApp,
+    canvas: CANVAS,
+    styles: STYLES.map((id) => ({ id, title: `style ${id} in light and dark` })),
+});
 const SCREENSHOT_NAMES = STYLES.flatMap((id) => THEMES.map((theme) => `style-${id}-${theme}.png`));
 
 test.describe('REQ-app-pyr-06 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {

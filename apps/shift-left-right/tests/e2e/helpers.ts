@@ -37,7 +37,7 @@ export {
     settledHash,
     spyOnClipboardWrites,
     waitForHashChange,
-    waitForHashContaining
+    waitForHashContaining,
 } from '@repo/e2e-support';
 
 /**
@@ -204,6 +204,5 @@ export {
     captureDownloads,
     capturedDownloadCount,
     downloadTriggered,
-    type CapturedDownload
+    type CapturedDownload,
 } from '@repo/e2e-support';
-

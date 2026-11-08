@@ -39,6 +39,17 @@ export interface RenderedSheet extends PixelSize {
     readonly svg: SVGSVGElement;
 }
 
+/**
+What the exporter reads from a style: the faces to embed and the canvas ground.
+*/
+interface ExporterStyle {
+    readonly typography: { readonly fonts: readonly (readonly [string, number])[] };
+    readonly canvas: {
+        readonly light: { readonly background: string };
+        readonly dark: { readonly background: string };
+    };
+}
+
 export interface SheetExporterOptions<TModel> {
     /**
     Render a fresh sheet for the model, in the given color mode and background.
@@ -50,13 +61,14 @@ export interface SheetExporterOptions<TModel> {
     */
     measure?(model: TModel, request: SheetRenderRequest): PixelSize;
     /**
-    The faces to embed in exports, read at export time so a style switch is picked up.
+    The active style, read at export time so a style switch is picked up. Its faces are embedded in
+    the SVG and its ground colour paints the PNG backdrop — neither is re-derived per builder.
     */
-    fontFaces(): readonly (readonly [string, number])[];
+    style(): ExporterStyle;
     /**
-    The canvas ground colour for a theme; used to paint the PNG's backdrop.
+    Override the style's ground colour (rare: a sheet that is deliberately not the style's ground).
     */
-    groundColor(isDark: boolean): string;
+    groundColor?(isDark: boolean): string;
     /**
     Named in the rasterization error messages ('pyramid' / 'graph').
     */
@@ -95,11 +107,17 @@ export interface SheetExporter<TModel> {
 export function createSheetExporter<TModel>(
     options: SheetExporterOptions<TModel>
 ): SheetExporter<TModel> {
+    const fontFaces = (): readonly (readonly [string, number])[] =>
+        options.style().typography.fonts;
+    const groundColor = (isDark: boolean): string =>
+        options.groundColor?.(isDark) ??
+        options.style().canvas[isDark ? 'dark' : 'light'].background;
+
     async function buildPngSheet(model: TModel, request: SheetRenderRequest): Promise<PngSheet> {
         const sheet = options.render(model, request);
         return {
             svgString: serializeSvg(sheet.svg, {
-                embedFontCss: await embeddedFontFaceCss(options.fontFaces()),
+                embedFontCss: await embeddedFontFaceCss(fontFaces()),
             }),
             width: sheet.width,
             height: sheet.height,
@@ -110,7 +128,7 @@ export function createSheetExporter<TModel>(
     The backdrop: the style's ground, or none at all so the PNG keeps its alpha channel.
     */
     function backgroundFill(request: SheetRenderRequest): string | undefined {
-        return request.isTransparent ? undefined : options.groundColor(request.isDark);
+        return request.isTransparent ? undefined : groundColor(request.isDark);
     }
 
     async function rasterize(

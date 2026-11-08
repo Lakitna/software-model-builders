@@ -5,6 +5,7 @@ discover this builder without guessing at its modules.
 */
 import { defineBuilder } from '@repo/builder';
 
+import { APP_META } from './app-meta';
 import { type GraphModel, cloneModel, parseModel } from './model';
 import { PRESETS } from './presets';
 import { renderGraphSvg } from './render';
@@ -12,8 +13,8 @@ import { getActiveStyle } from './style-state';
 import { decodeModel, encodeModel } from './url-state';
 
 export const builder = defineBuilder<GraphModel>({
-    id: 'shift-left-right',
-    title: 'Shift-Left-Right',
+    id: APP_META.id,
+    title: APP_META.title,
     createDefaultModel: () => cloneModel(PRESETS[0].data),
     cloneModel,
     parseModel,

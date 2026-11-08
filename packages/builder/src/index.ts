@@ -30,7 +30,14 @@ The JSON guard vocabulary both model parsers narrow untrusted payloads with. Sha
 re-derives "is this a record" or "is this a colour" for itself, and so the `unknown` -> typed-model
 narrowing that `no-unsafe-type-assertion` demands has one implementation.
 */
-export { isFiniteNumber, isHexColor, isHexColorList, isOptionalString, isRecord } from './guards';
+export {
+    isFiniteNumber,
+    isHexColor,
+    isHexColorList,
+    isNonEmptyString,
+    isOptionalString,
+    isRecord,
+} from './guards';
 
 /**
 The optional fill overrides a layer or a curve may carry: validated once, then encoded with the

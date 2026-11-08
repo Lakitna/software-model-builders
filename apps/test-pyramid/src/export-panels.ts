@@ -6,6 +6,7 @@
 
 import { type SheetExportPanels, createAppExportPanels } from '@repo/ui';
 
+import { APP_META } from './app-meta';
 import { exporter } from './export';
 import type { PyramidModel } from './model';
 
@@ -23,7 +24,7 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
     return createAppExportPanels<PyramidModel>({
         model: () => host.model(),
         exporter,
-        baseName: 'test-pyramid',
+        baseName: APP_META.fileBase,
         warn: (message) => {
             host.warn(message);
         },

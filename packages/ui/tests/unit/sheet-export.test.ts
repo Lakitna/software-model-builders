@@ -22,8 +22,7 @@ describe('REQ-pkg-ui-11 createSheetExporter.measureSheet', () => {
         const exporter = createSheetExporter({
             render,
             measure,
-            fontFaces: () => [],
-            groundColor: () => '#ffffff',
+            style: fakeStyle,
             subject: 'test',
         });
 
@@ -36,8 +35,7 @@ describe('REQ-pkg-ui-11 createSheetExporter.measureSheet', () => {
         const render = vi.fn(() => ({ svg: placeholderSvg, width: 220, height: 140 }));
         const exporter = createSheetExporter({
             render,
-            fontFaces: () => [],
-            groundColor: () => '#ffffff',
+            style: fakeStyle,
             subject: 'test',
         });
 
@@ -49,3 +47,12 @@ describe('REQ-pkg-ui-11 createSheetExporter.measureSheet', () => {
 function request() {
     return { isDark: false, isTransparent: false, shouldIncludeLegend: true };
 }
+
+/**
+The exporter's only style input: the faces to embed and the canvas ground. A real style satisfies
+this structurally; the export e2e specs prove the values reach the file.
+*/
+const fakeStyle = () => ({
+    typography: { fonts: [] as (readonly [string, number])[] },
+    canvas: { light: { background: '#fafafa' }, dark: { background: '#111111' } },
+});

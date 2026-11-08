@@ -14,8 +14,7 @@
  *  - `engines.ts` — the cross-engine baseline comparison
  *  - `keys.ts`    — the site-wide `model-builders:*` storage keys
  *  - `toolbar.ts` — the shared toolbar controls (`applyPreset` via the picker's accessible name)
- *  - `shell-suites.ts` — the shell suite every builder registers (`describeShellFrame`)
- *
+ *  - `shell-suites.ts` — the shell suite every builder registers (`describeShellFrame`) *
  * App-specific locators and gestures (layer/curve handles, toolbar controls) stay in each app's own
  * `tests/e2e/helpers.ts`, which re-exports what is here.
  *
@@ -29,12 +28,15 @@ export { assertShellFrame } from './shell';
 export { describeShellFrame } from './shell-suites';
 export type { ShellSuiteConfig } from './shell-suites';
 
+export { describeStyleBaselines } from './visual-suites';
+export type { StyleBaseline, StyleBaselinesConfig } from './visual-suites';
+
 export {
     currentHash,
     settledHash,
     waitForHash,
     waitForHashChange,
-    waitForHashContaining
+    waitForHashContaining,
 } from './hash';
 
 export {
@@ -44,7 +46,7 @@ export {
     openColorPicker,
     openSelectedColorPicker,
     pickAlpha,
-    pickColor
+    pickColor,
 } from './picker';
 
 export {
@@ -54,7 +56,7 @@ export {
     elementCentre,
     mouseClick,
     mouseDrag,
-    numberAttribute
+    numberAttribute,
 } from './pointer';
 
 export { compareEngines, DEFAULT_CHANNEL_THRESHOLD, expectEnginesAgree } from './engines';

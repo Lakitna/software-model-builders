@@ -24,10 +24,6 @@ export const exporter = createSheetExporter<PyramidModel>({
         const { width, height } = svg.viewBox.baseVal;
         return { svg, width, height };
     },
-    fontFaces: () => getActiveStyle().typography.fonts,
-    groundColor: (isDark) => {
-        const { canvas } = getActiveStyle();
-        return isDark ? canvas.dark.background : canvas.light.background;
-    },
+    style: getActiveStyle,
     subject: 'pyramid',
 });

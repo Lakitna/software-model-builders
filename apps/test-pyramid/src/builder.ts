@@ -5,14 +5,15 @@ discover this builder without guessing at its modules.
 */
 import { defineBuilder } from '@repo/builder';
 
+import { APP_META } from './app-meta';
 import { PRESETS, type PyramidModel, cloneModel, parseModel } from './model';
 import { renderPyramidSvg } from './render';
 import { getActiveStyle } from './style-state';
 import { decodeModel, encodeModel } from './url-state';
 
 export const builder = defineBuilder<PyramidModel>({
-    id: 'test-pyramid',
-    title: 'Test Pyramid',
+    id: APP_META.id,
+    title: APP_META.title,
     createDefaultModel: () => cloneModel(PRESETS[2].data),
     cloneModel,
     parseModel,

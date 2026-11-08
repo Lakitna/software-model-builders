@@ -1,30 +1,27 @@
 /**
  * WCAG contrast utilities used to keep styles honest. Run from the console with `?validate-styles`
- * in the URL (see `index.ts`) — every style is checked and the result is logged. The `contrast`
- * style, when you add one, must pass AAA text ratios; every style must keep its fills ≥ 3:1 against
- * the canvas ground (WCAG 1.4.11).
+ * in the URL (see `index.ts`) — every style is checked and the result is logged.
  *
- * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
- * this builder's fill list and text pairs.
+ * The check machinery, the contrast maths and the standard text-pair wording are shared
+ * (`@repo/styles`); this wrapper supplies only this builder's palette key names.
  */
-import { defineStyleValidator } from '@repo/styles';
+import { defineStyleValidator, hasUnoutlinedSolidFills, standardTextPairs } from '@repo/styles';
 
 import { type SkeletonStyle, STYLES } from './style';
 
-export { contrastRatio, relativeLuminance } from '@repo/styles';
-
-export const { validateStyle, validateAllStyles } = defineStyleValidator<SkeletonStyle>({
+export const { validateAllStyles } = defineStyleValidator<SkeletonStyle>({
     styles: STYLES,
     fillList(style, theme) {
-        const palette = style.canvas[theme];
+        if (!hasUnoutlinedSolidFills(style.stroke.itemBorder, style.fills.mode)) {
+            return;
+        }
         return {
-            label: 'accent',
-            ground: palette.background,
-            colors: [palette.accent],
+            label: 'item',
+            ground: style.canvas[theme].background,
+            colors: [style.canvas[theme].ink],
         };
     },
     textPairList(style, theme) {
-        const palette = style.canvas[theme];
-        return [['text vs ground', palette.text, palette.background]];
+        return standardTextPairs(style.canvas[theme], { secondary: 'ink' });
     },
 });

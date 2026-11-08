@@ -1,33 +1,25 @@
-import { createBuilderStyles, createStyleState } from '@repo/ui';
-
-import { DEFAULT_STYLE_ID, type GraphStyle, STYLES, getStyle, isValidStyleId } from './styles';
-
 /**
- * Active style for the graph builder. The state machine — current id, stored preference, chrome
- * tokens and the `data-style` attribute — is shared (`@repo/ui`), as is the registry the shell reads.
- * This file only binds both to the graph's style list.
- *
- * `builderStyles` is built from this same `state`, so the editor, the renderers and the shell all
- * read one active style.
+ * Active style for the graph builder. The state machine, the registry the shell reads and the
+ * renderer's accessor are shared (`@repo/ui`); this file supplies the style list and the one thing
+ * that differs between builders — how a style's palette chips are derived.
  */
+import { createBuilderStyleState } from '@repo/ui';
 
-const state = createStyleState<GraphStyle>({
-    storageKey: 'model-builders:style',
+import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type GraphStyle } from './styles';
+
+const styleState = createBuilderStyleState<GraphStyle>({
+    styles: STYLES,
     defaultId: DEFAULT_STYLE_ID,
     resolve: getStyle,
     isValidId: isValidStyleId,
-});
-
-export const builderStyles = createBuilderStyles({
-    state,
-    styles: STYLES,
-    defaultId: DEFAULT_STYLE_ID,
     paletteOf: (style, isDark) => (isDark ? style.curves.palette.dark : style.curves.palette.light),
 });
+
+export const { builderStyles } = styleState;
 
 /**
 The active style, for the renderers.
 */
 export function getActiveStyle(): GraphStyle {
-    return state.getActiveStyle();
+    return styleState.getActiveStyle();
 }

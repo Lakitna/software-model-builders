@@ -142,6 +142,7 @@ blob-report/
 
 # Temporary agent files
 PLAN.md
-PLAN2.md
+PLAN*.md
+*_PLAN.md
 ISSUES.md
 TASKS.md

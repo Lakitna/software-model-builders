@@ -34,7 +34,7 @@ export {
     waitForHash,
     waitForHashChange,
     waitForHashContaining,
-    type CapturedDownload
+    type CapturedDownload,
 } from '@repo/e2e-support';
 
 /**

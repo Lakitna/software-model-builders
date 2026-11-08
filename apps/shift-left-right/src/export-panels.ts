@@ -11,6 +11,7 @@
 
 import { type SheetExportPanels, createAppExportPanels } from '@repo/ui';
 
+import { APP_META } from './app-meta';
 import { exporter } from './export';
 import type { GraphModel } from './model';
 
@@ -28,7 +29,7 @@ export function createExportPanels(host: ExportPanelsHost): ExportPanels {
     return createAppExportPanels<GraphModel>({
         model: () => host.model(),
         exporter,
-        baseName: 'shift-left-right',
+        baseName: APP_META.fileBase,
         warn: (message) => {
             host.warn(message);
         },

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectEnginesAgree } from '@repo/e2e-support';
+import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
 
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
@@ -64,20 +64,14 @@ test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
 });
 
 test.describe('REQ-app-slr-08 visual baseline: the seven styles', () => {
-    for (const style of STYLES) {
-        test(`style ${style.name} in light and dark`, async ({ page }) => {
-            await gotoApp(page, {
-                storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
-            });
-            await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
-            await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-            await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${style.id}-light.png`);
-
-            await page.locator('#btn-theme').click();
-            await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-            await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${style.id}-dark.png`);
-        });
-    }
+    describeStyleBaselines({
+        gotoApp,
+        canvas: CANVAS,
+        styles: STYLES.map((style) => ({
+            id: style.id,
+            title: `style ${style.name} in light and dark`,
+        })),
+    });
 });
 
 const SCREENSHOT_NAMES = [

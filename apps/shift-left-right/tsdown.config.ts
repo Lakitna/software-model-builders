@@ -1,6 +1,8 @@
 import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
+import { APP_META } from './src/app-meta.ts';
+
 /**
  * Web app bundle: src/index.ts -> dist/web/model-shift-left-right.js (ES module, minified).
  *
@@ -18,7 +20,7 @@ import { defineConfig } from 'tsdown';
  */
 export default defineConfig(
     defineWebBuild({
-        outName: 'model-shift-left-right',
+        outName: `model-${APP_META.id}`,
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
         chromeStyles: [
             '../../packages/theme/src/tokens.css',
@@ -27,18 +29,18 @@ export default defineConfig(
             '../../packages/styles/src/chrome/inline-editor.css',
         ],
         shell: createShellOptions({
-            outName: 'model-shift-left-right',
-            title: 'Shift-Left-Right Builder',
+            outName: `model-${APP_META.id}`,
+            title: APP_META.pageTitle,
             description:
                 'Build, edit and share your own shift-left / shift-right quality model as a graph. The full model lives in the page URL.',
             styleButtonTitle: 'Choose the visual style of the graph and the app',
             themeLabel: 'Switch to dark mode',
             shareButtonTitle: 'Copy a link to this model or download it as an image',
-            toolbarLabel: 'Graph editing tools',
-            canvasId: 'graph-container',
-            canvasLabel: 'Graph canvas',
-            pngFile: 'shift-left-right.png',
-            svgFile: 'shift-left-right.svg',
+            toolbarLabel: APP_META.toolbarLabel,
+            canvasId: APP_META.canvasId,
+            canvasLabel: APP_META.canvasLabel,
+            pngFile: `${APP_META.fileBase}.png`,
+            svgFile: `${APP_META.fileBase}.svg`,
             exportOptions: [{ id: 'legend', label: 'Include legend' }],
         }),
     })

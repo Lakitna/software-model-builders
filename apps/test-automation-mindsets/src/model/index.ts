@@ -6,7 +6,7 @@ Everything else (rendering, editing, the URL) goes through these three.
 keeps is copied, nothing is passed through by reference. A payload that is *nearly* right is not
 partly applied — it is rejected whole.
 */
-import { isFiniteNumber, isRecord } from '@repo/builder';
+import { isFiniteNumber, isNonEmptyString, isRecord } from '@repo/builder';
 import type { PatternName, ShapeFill } from '@repo/styles';
 
 import { createPresetModel } from './presets';
@@ -27,9 +27,6 @@ import {
 export * from './geometry';
 export * from './presets';
 export * from './types';
-
-const isNonEmptyString = (value: unknown): value is string =>
-    typeof value === 'string' && value.trim() !== '';
 
 const parsePoint = (value: unknown): ModelPoint | undefined =>
     isRecord(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y)

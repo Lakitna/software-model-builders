@@ -3,7 +3,7 @@
  * Ids are public API: they live in shared URLs (`#s=`) and localStorage — never rename.
  * The registry machinery is shared (`@repo/styles`); this file supplies the data.
  */
-import { createStyleRegistry } from '@repo/styles';
+import { defineStyleRegistry } from '@repo/styles';
 
 import { bartoszStyle } from './bartosz';
 import { classicStyle } from './classic';
@@ -17,7 +17,7 @@ import { unicornStyle } from './unicorn';
 export { DEFAULT_STYLE_ID } from '@repo/styles';
 export type { GraphStyle } from './types';
 
-const registry = createStyleRegistry<GraphStyle>([
+export const { STYLES, isValidStyleId, getStyle } = defineStyleRegistry<GraphStyle>([
     classicStyle,
     draftsmanStyle,
     contrastStyle,
@@ -26,18 +26,5 @@ const registry = createStyleRegistry<GraphStyle>([
     unicornStyle,
     bartoszStyle,
 ]);
-
-export const STYLES = registry.styles;
-
-export function isValidStyleId(id: string | null | undefined): id is string {
-    return registry.isValidStyleId(id);
-}
-
-/**
-Resolve a style by id, falling back to classic for unknown/absent ids (forward-compat).
-*/
-export function getStyle(id: string | null | undefined): GraphStyle {
-    return registry.getStyle(id);
-}
 
 export { classicStyle } from './classic';

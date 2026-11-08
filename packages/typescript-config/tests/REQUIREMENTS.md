@@ -31,3 +31,19 @@
   `tests/e2e/shell.spec.ts` is one call to it plus its literal `REQ-07`.
   `tests/unit/app-e2e-shell.test.ts` fails if an app is missing the registration, so app #4 cannot
   ship without the shared shell check.
+
+### REQ-pkg-tscfg-06 — an app's identity is declared once
+
+- Each app has a `src/app-meta.ts` of plain constants (`id`, `title`, `pageTitle`, `canvasId`,
+  `canvasLabel`, `toolbarId`, `toolbarLabel`, `fileBase`), loadable by `tsdown.config.ts` in Node.
+  The build, the entry, the builder descriptor and the exporter all derive from it, and
+  `tests/unit/app-meta.test.ts` asserts `id === fileBase === directory name` and that the canvas
+  selector in `styles.css` names the same `canvasId`.
+
+### REQ-pkg-tscfg-07 — the scaffold follows the current app pattern
+
+- `scripts/template-builder` emits the shared tsconfig chain, the `describeShellFrame` suite,
+  `src/app-meta.ts`, a `createBuilderEntry` boot, the shared canvas vocabulary and
+  `assembleStyle`/`defineStyleRegistry` — and no per-app export-panels wrapper.
+- `tests/unit/app-template.test.ts` reads the templates directly, so the next standardisation pass
+  cannot leave the scaffold behind again.

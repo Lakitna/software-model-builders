@@ -55,6 +55,13 @@ export function isFiniteNumber(value: unknown): value is number {
 }
 
 /**
+Narrow `unknown` to a non-empty string — the shape every id, label and title field needs.
+*/
+export function isNonEmptyString(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
 True for a string or `undefined`: the "optional text field" shape both models use.
 */
 export function isOptionalString(value: unknown): value is string | undefined {

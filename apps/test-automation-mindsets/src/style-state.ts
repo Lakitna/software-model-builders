@@ -1,27 +1,17 @@
 /**
- * Active style for this builder. The state machine — current id, stored preference, chrome tokens and
- * the `data-style` attribute — is shared (`@repo/ui`), as is the registry the shell reads. This file
- * only binds both to this builder's style list.
+ * Active style for this builder. The state machine, the registry the shell reads and the renderer's
+ * accessor are shared (`@repo/ui`); this file supplies the style list and the one thing that differs
+ * between builders — how a style's palette chips are derived.
  */
-
-import { createBuilderStyles, createStyleState } from '@repo/ui';
+import { createBuilderStyleState } from '@repo/ui';
 
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type MindsetsStyle } from './styles';
 
-const state = createStyleState<MindsetsStyle>({
-    storageKey: 'model-builders:style',
+const styleState = createBuilderStyleState<MindsetsStyle>({
+    styles: STYLES,
     defaultId: DEFAULT_STYLE_ID,
     resolve: getStyle,
     isValidId: isValidStyleId,
-});
-
-/**
- * The shell's view of the registry, built from the same `state` the renderer reads.
- */
-export const builderStyles = createBuilderStyles({
-    state,
-    styles: STYLES,
-    defaultId: DEFAULT_STYLE_ID,
     paletteOf: (style, isDark) => {
         const palette = style.canvas[isDark ? 'dark' : 'light'];
         const ramp = isDark ? style.regions.dark : style.regions.light;
@@ -29,9 +19,11 @@ export const builderStyles = createBuilderStyles({
     },
 });
 
+export const { builderStyles } = styleState;
+
 /**
 The active style, for the renderer and the editor.
 */
 export function getActiveStyle(): MindsetsStyle {
-    return state.getActiveStyle();
+    return styleState.getActiveStyle();
 }

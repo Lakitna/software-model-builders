@@ -25,14 +25,19 @@ import { PurgeCSS } from 'purgecss';
 const root = path.resolve(import.meta.dirname, '..');
 const DECLARATIONS = 'scripts/audit-css-declarations.json';
 
-const SHEETS = [
+const SHARED_SHEETS = [
     'packages/theme/src/tokens.css',
     'packages/styles/src/chrome/base.css',
     'packages/styles/src/chrome/color-picker.css',
     'packages/styles/src/chrome/inline-editor.css',
-    'apps/shift-left-right/src/styles.css',
-    'apps/test-pyramid/src/styles.css',
 ];
+
+// Every builder's own sheet, discovered — a scaffolded builder is audited without editing this.
+const APP_SHEETS = globSync('apps/*/src/styles.css', { cwd: root })
+    .map((file) => file.split(path.sep).join('/'))
+    .toSorted((left, right) => left.localeCompare(right));
+
+const SHEETS = [...SHARED_SHEETS, ...APP_SHEETS];
 
 // Every source whose text can name a selector, both apps included.
 const CONTENT_GLOBS = ['apps/*/src/**/*.ts', 'packages/*/src/**/*.ts', 'packages/*/src/*.html'];

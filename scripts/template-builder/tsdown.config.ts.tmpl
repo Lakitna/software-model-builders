@@ -1,6 +1,8 @@
 import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
+import { APP_META } from './src/app-meta.ts';
+
 /**
  * Web app bundle: src/index.ts -> dist/web/__BUNDLE_NAME__.js plus styles.css, index.html and the
  * bundled fonts.
@@ -11,7 +13,7 @@ import { defineConfig } from 'tsdown';
  */
 export default defineConfig(
     defineWebBuild({
-        outName: '__BUNDLE_NAME__',
+        outName: `model-${APP_META.id}`,
         // Concatenated in order before this app's own sheet, so an app rule of equal specificity
         // still wins. The shared chrome is three sheets: the frame, the colour picker, the inline
         // editor.
@@ -22,8 +24,8 @@ export default defineConfig(
             '../../packages/styles/src/chrome/inline-editor.css',
         ],
         shell: createShellOptions({
-            outName: '__BUNDLE_NAME__',
-            title: '__APP_TITLE__',
+            outName: `model-${APP_META.id}`,
+            title: APP_META.pageTitle,
             description:
                 'Build, edit and share your own __APP_TITLE_LOWER__. The full model lives in the page URL.',
             styleButtonTitle:
@@ -31,11 +33,11 @@ export default defineConfig(
             themeLabel: 'Switch to dark mode',
             shareButtonTitle:
                 'Copy a link to this __APP_TITLE_LOWER__ or download it as an image',
-            toolbarLabel: '__APP_TITLE__ editing tools',
-            canvasId: '__APP_NAME__-container',
-            canvasLabel: '__APP_TITLE__ canvas',
-            pngFile: '__APP_NAME__.png',
-            svgFile: '__APP_NAME__.svg',
+            toolbarLabel: APP_META.toolbarLabel,
+            canvasId: APP_META.canvasId,
+            canvasLabel: APP_META.canvasLabel,
+            pngFile: `${APP_META.fileBase}.png`,
+            svgFile: `${APP_META.fileBase}.svg`,
             // Only a builder whose exports have an option to toggle (the graph's legend) fills this
             // in; the shell renders one checkbox per entry and nothing when the list is empty.
             exportOptions: [],

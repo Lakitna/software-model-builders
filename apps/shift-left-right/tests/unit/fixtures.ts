@@ -5,6 +5,8 @@
  * `makeModel` produces a model that already satisfies the strict `parseModel` contract, so tests
  * can use it both as a valid input and as a known-good baseline to mutate.
  */
+import { isRecord } from '@repo/builder';
+
 import {
     type Curve,
     DEFAULT_OPACITY,
@@ -52,11 +54,10 @@ export function makeModel(overrides: Partial<GraphModel> = {}): GraphModel {
 }
 
 /**
-Narrow `unknown` to a plain object: arrays and `null` are not records.
+Narrow `unknown` to a plain object: arrays and `null` are not records. Re-exported from
+`@repo/builder` so the suite keeps one import site, without a second implementation.
 */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+export { isRecord } from '@repo/builder';
 
 /**
 A detached copy of a `makeModel` result, for feeding deliberately-broken payloads into parseModel.

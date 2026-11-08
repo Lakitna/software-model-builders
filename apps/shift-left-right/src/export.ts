@@ -37,10 +37,6 @@ export const exporter = createSheetExporter<GraphModel>({
         });
         return { width: geom.width, height: geom.height };
     },
-    fontFaces: () => getActiveStyle().typography.fonts,
-    groundColor: (isDark) => {
-        const { canvas } = getActiveStyle();
-        return isDark ? canvas.dark.background : canvas.light.background;
-    },
+    style: getActiveStyle,
     subject: 'graph',
 });

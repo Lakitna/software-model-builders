@@ -21,10 +21,6 @@ export const exporter = createSheetExporter<MindsetsModel>({
         });
         return { svg, width, height };
     },
-    fontFaces: () => getActiveStyle().typography.fonts,
-    groundColor: (isDark) => {
-        const { canvas } = getActiveStyle();
-        return isDark ? canvas.dark.background : canvas.light.background;
-    },
+    style: getActiveStyle,
     subject: 'test automation mindsets',
 });

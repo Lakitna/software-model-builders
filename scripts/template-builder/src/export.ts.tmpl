@@ -22,10 +22,6 @@ export const exporter = createSheetExporter<BuilderModel>({
         });
         return { svg, width, height };
     },
-    fontFaces: () => getActiveStyle().typography.fonts,
-    groundColor: (isDark) => {
-        const { canvas } = getActiveStyle();
-        return isDark ? canvas.dark.background : canvas.light.background;
-    },
+    style: getActiveStyle,
     subject: '__APP_TITLE_LOWER__',
 });

@@ -74,3 +74,17 @@ Index and rules: `model-builders.md`.
   genuinely differs; its `classic` seed reads `STYLE_COLORS.classic.mindsets`. Guarded by
   `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a fill array
   or a `background:` literal, or if a tam seed stops reading `STYLE_COLORS`.
+- **One registry, one assembly (2026-11-08).** Every app's `styles/index.ts` is now
+  `defineStyleRegistry<TStyle>([...styles], fallbackId)` -> `{ STYLES, isValidStyleId, getStyle }`
+  (tam passes `classic` as the fallback; its extra `regionColor` accessor stays local). A registry's
+  members are **function properties**, not methods: destructuring a method trips
+  `@typescript-eslint/unbound-method`.
+  `assembleStyle({ id, name, roles, fonts, fallback, canvas, treatment, stroke, layout, chrome, sparkles })`
+  builds the `BaseStyle` half; the app's `styles/style-kit.ts` adds its domain extras.
+- **Seeds override only what differs (pyr + slr, 2026-11-08).** `createPyramidStyle` /
+  `createGraphStyle` spread `BASE_LAYOUT` — which is **classic's exact values** — and the recipe
+  (omit it for classic's local treatment). A seed names its own `id` (typed
+  `keyof typeof CHROME_BASE`, so the chrome lookup needs no assertion) and a `Partial<layout>`.
+  **Transcribe every differing layout number**: the graph's other six looks all use `titleSpace: 44`
+  and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet by 2–6 px and
+  failed four pixel baselines. The canvas baselines are the only guard on a lost override.

@@ -39,3 +39,23 @@ Index and rules: `model-builders.md`. Site-wide.
   pattern matches a package's own `src/` also forbids that package's internal imports**: when
   `e2e-support` became six modules, `no-src-into-e2e-support` had to gain
   `pathNot: '^packages/e2e-support/src/'`.
+- **`src/app-meta.ts` is the app's identity (2026-11-08).** Plain constants only (`id`, `title`,
+  `pageTitle`, `canvasId`, `canvasLabel`, `toolbarId`, `toolbarLabel`, `fileBase`), **no imports**,
+  so `tsdown.config.ts` can load it in Node. `id === fileBase === directory`, enforced by
+  `packages/typescript-config/tests/unit/app-meta.test.ts`. Consequence: a config importing it must
+  write `./src/app-meta.ts` (extension included; `allowImportingTsExtensions` is set in every
+  `tsconfig.node.json`) — extensionless fails in tsdown.
+- **App entry points are three lines of wiring (2026-11-08).** `createBuilderEntry` (`@repo/ui`)
+  owns the export panels, `createBuilderApp`, the shortcuts (undo/redo + Escape, with
+  `isModalOpen`), the `?validate-styles` hook and `start()`; an app supplies `domIds`, `model`,
+  `styles`, `createEditor`, `exporter`, `fileBase`, `writeUrl`, `loadModel`, `invalidHashMessage`,
+  `validateStyles` and `onKey`. Its options are **function properties** (not method signatures) for
+  the same unbound-method reason.
+  `createBuilderStyleState({ styles, defaultId, resolve, isValidId, paletteOf })` is the shared
+  style-state factory (key: `STYLE_STORAGE_KEY`).
+- **Scaffolding:** `pnpm run create builder <name>` (the script is `create`). **Not
+  `pnpm create builder`** — that resolves the npm package `create-builder` and downloads it. The
+  generated app is expected to pass `typecheck`, `lint`, `test`, `format:check`,
+  `verify:requirements` and `build` with no edits;
+  `packages/typescript-config/tests/unit/app-template.test.ts` scans the templates so they cannot
+  drift from the preset.

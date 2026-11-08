@@ -36,3 +36,29 @@ export function createStyleRegistry<TStyle extends { id: string; name: string }>
         },
     };
 }
+
+/**
+The registry seen the way an app's `styles/index.ts` wants it, under the names every builder
+already exports (`STYLES`, `isValidStyleId`, `getStyle`). A builder supplies only its style list.
+*/
+export interface StyleModule<TStyle extends { id: string; name: string }> {
+    readonly STYLES: readonly TStyle[];
+    /**
+    Property syntax (not method syntax) so an app can destructure it without
+    `@typescript-eslint/unbound-method` warning about `this`.
+    */
+    readonly isValidStyleId: (id: string | null | undefined) => id is string;
+    readonly getStyle: (id: string | null | undefined) => TStyle;
+}
+
+export function defineStyleRegistry<TStyle extends { id: string; name: string }>(
+    styles: readonly TStyle[],
+    fallbackId: string = DEFAULT_STYLE_ID
+): StyleModule<TStyle> {
+    const registry = createStyleRegistry(styles, fallbackId);
+    return {
+        STYLES: registry.styles,
+        isValidStyleId: (id) => registry.isValidStyleId(id),
+        getStyle: (id) => registry.getStyle(id),
+    };
+}

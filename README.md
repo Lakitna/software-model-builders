@@ -1,7 +1,8 @@
 # model-builders
 
-One home for two WYSIWYG model builders — the **Test Pyramid Builder** and the **Shift-Left-Right
-Builder** — served as one website from one pnpm monorepo. Each builder ships as exactly three files
+One home for a family of WYSIWYG model builders — the **Test Pyramid Builder**, the
+**Shift-Left-Right Builder** and the **Test Automation Mindsets** builder, with more models added as
+data — served as one website from one pnpm monorepo. Each builder ships as exactly three files
 (`index.html`, `styles.css`, one JS bundle), and the bundled font set ships once for the whole site
 as `fonts/` at the site root (the pages ask for `../fonts/`); shared code is bundled at build time,
 never fetched at runtime. Durable working facts for agents live in
@@ -10,7 +11,7 @@ never fetched at runtime. Durable working facts for agents live in
 ## Status
 
 **Ready to deploy; deploying is a manual owner step.** The deployable site is `dist/` (landing page,
-`404.html`, both builders), served at the domain root of `https://tools.lakitna.nl`. Both builders'
+`404.html`, every builder), served at the domain root of `https://tools.lakitna.nl`. Every builder's
 "View source" links point at this monorepo.
 
 ## Quick start
@@ -27,7 +28,7 @@ pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify           # typecheck + lint + boundaries + build + verify:dist
 pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
-pnpm dev              # tsdown watch for both apps
+pnpm dev              # tsdown watch for every app
 ```
 
 `pnpm serve` exposes the landing page at `/` and the builders at `/test-pyramid/` and
@@ -73,7 +74,7 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   placeholders).
 - `site/` — the landing page (`index.html`, self-contained).
 - `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
-  `assemble-site.mjs` (copies both apps' `dist/web` + the landing page into `dist/`) and
+  `assemble-site.mjs` (copies every app's `dist/web` + the landing page into `dist/`) and
   `verify-build.mjs` (enforces the output contract).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.mjs` — the module-boundary rules behind `pnpm boundaries`.
@@ -93,7 +94,7 @@ storage, real blobs).
   keeps the layout numbers exact.
 - **GUI tier** (`apps/*/tests/e2e`, Playwright, Chromium + Firefox): interaction, painting, the
   export dialogs and the visual baselines.
-- **Site tier** (`tests/site`): the assembled deployable site — landing page, both builders,
+- **Site tier** (`tests/site`): the assembled deployable site — landing page, every builder,
   relative URLs.
 
 ## TODO(owner)

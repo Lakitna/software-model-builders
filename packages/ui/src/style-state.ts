@@ -36,6 +36,12 @@ export interface ThemedStyle {
     readonly chrome: { readonly light: ChromeTokens; readonly dark: ChromeTokens };
 }
 
+/**
+The one storage key every builder writes the viewer's style preference to. Site-wide on purpose:
+picking `toon` in one builder opens the next in `toon`.
+*/
+export const STYLE_STORAGE_KEY = 'model-builders:style';
+
 export interface StyleStateOptions<TStyle extends ThemedStyle> {
     /**
     localStorage key holding the viewer's own preference. Site-wide: the same key in both builders.
