@@ -18,7 +18,12 @@
  * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here. Primitives are
  * re-exported so `./types` remains the one import site for style data.
  */
-import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
+import type {
+    BaseStyle,
+    MultilineTypographyRole,
+    PlotCanvasTokens,
+    TypographyRole,
+} from '@repo/styles';
 
 export type { StyleJitter } from '@repo/styles';
 
@@ -51,60 +56,6 @@ interface GraphRoles {
 /**
 The graph's typography: the shared shape over its own role map.
 */
-
-export interface CanvasPalette {
-    background: string;
-    /**
-    Foreground for the white circular "+" editing badges. Defaults to eventLabel.
-    */
-    badgeForeground?: string;
-    /**
-    Axis lines + arrowheads.
-    */
-    axis: string;
-    /**
-    Numeric gridlines.
-    */
-    grid: string;
-    /**
-    Phase boundary separators.
-    */
-    phaseTick: string;
-    phaseLabel: string;
-    /**
-    Vertical gate line + baseline diamond marker for a moment-in-time event.
-    */
-    eventLine: string;
-    /**
-    Event callout label text (above the plot).
-    */
-    eventLabel: string;
-    tickLabel: string;
-    title: string;
-    axisTitle: string;
-    /**
-    In-plot curve label text color (plain-halo styles) and the halo drawn behind it.
-    */
-    curveLabel: string;
-    curveLabelHalo: string;
-    legendText: string;
-    legendMuted: string;
-    legendSwatchStroke: string;
-    /**
-    Ink for hand-drawn outlines, frames, leaders and hatch patterns.
-    */
-    ink: string;
-    /**
-    Label chip/plate/bubble ground, border and text.
-    */
-    chip: string;
-    chipStroke: string;
-    chipText: string;
-    /**
-    Dashed "click to edit" hint lines.
-    */
-    hint: string;
-}
 
 interface StyleStroke {
     /**
@@ -157,7 +108,7 @@ interface Layout {
  * The shared style contract specialized with the graph's canvas, stroke vocabulary, layout
  * geometry and role map, plus the graph-only extras.
  */
-export type GraphStyle = BaseStyle<CanvasPalette, StyleStroke, Layout, GraphRoles> & {
+export type GraphStyle = BaseStyle<PlotCanvasTokens, StyleStroke, Layout, GraphRoles> & {
     curves: {
         /**
          * 'data' honors each curve's stored color (classic — keeps old shared links and

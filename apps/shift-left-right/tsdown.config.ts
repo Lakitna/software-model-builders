@@ -1,4 +1,4 @@
-import { defineWebBuild } from '@repo/build-config';
+import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 /**
@@ -26,23 +26,20 @@ export default defineConfig(
             '../../packages/styles/src/chrome/color-picker.css',
             '../../packages/styles/src/chrome/inline-editor.css',
         ],
-        shell: {
-            template: '../../packages/ui/src/app-shell.html',
-            values: {
-                TITLE: 'Shift-Left-Right Builder',
-                DESCRIPTION:
-                    'Build, edit and share your own shift-left / shift-right quality model as a graph. The full model lives in the page URL.',
-                STYLE_BUTTON_TITLE: 'Choose the visual style of the graph and the app',
-                THEME_LABEL: 'Switch to dark mode',
-                SHARE_BUTTON_TITLE: 'Copy a link to this model or download it as an image',
-                TOOLBAR_LABEL: 'Graph editing tools',
-                CANVAS_ID: 'graph-container',
-                CANVAS_LABEL: 'Graph canvas',
-                PNG_FILE: 'shift-left-right.png',
-                SVG_FILE: 'shift-left-right.svg',
-                BUNDLE: 'model-shift-left-right.js',
-            },
+        shell: createShellOptions({
+            outName: 'model-shift-left-right',
+            title: 'Shift-Left-Right Builder',
+            description:
+                'Build, edit and share your own shift-left / shift-right quality model as a graph. The full model lives in the page URL.',
+            styleButtonTitle: 'Choose the visual style of the graph and the app',
+            themeLabel: 'Switch to dark mode',
+            shareButtonTitle: 'Copy a link to this model or download it as an image',
+            toolbarLabel: 'Graph editing tools',
+            canvasId: 'graph-container',
+            canvasLabel: 'Graph canvas',
+            pngFile: 'shift-left-right.png',
+            svgFile: 'shift-left-right.svg',
             exportOptions: [{ id: 'legend', label: 'Include legend' }],
-        },
+        }),
     })
 );

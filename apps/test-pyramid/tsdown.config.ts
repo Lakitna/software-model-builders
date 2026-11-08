@@ -1,4 +1,4 @@
-import { defineWebBuild } from '@repo/build-config';
+import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 /**
@@ -24,22 +24,19 @@ export default defineConfig(
             '../../packages/styles/src/chrome/color-picker.css',
             '../../packages/styles/src/chrome/inline-editor.css',
         ],
-        shell: {
-            template: '../../packages/ui/src/app-shell.html',
-            values: {
-                TITLE: 'Test Pyramid Builder',
-                DESCRIPTION:
-                    'Generate, edit and share your own test pyramid. The full pyramid lives in the page URL.',
-                STYLE_BUTTON_TITLE: 'Choose the visual style of the pyramid and the app',
-                THEME_LABEL: 'Switch to dark mode',
-                SHARE_BUTTON_TITLE: 'Copy a link to this pyramid or download it as an image',
-                TOOLBAR_LABEL: 'Pyramid editing tools',
-                CANVAS_ID: 'pyramid-container',
-                CANVAS_LABEL: 'Pyramid canvas',
-                PNG_FILE: 'test-pyramid.png',
-                SVG_FILE: 'test-pyramid.svg',
-                BUNDLE: 'model-test-pyramid.js',
-            },
-        },
+        shell: createShellOptions({
+            outName: 'model-test-pyramid',
+            title: 'Test Pyramid Builder',
+            description:
+                'Generate, edit and share your own test pyramid. The full pyramid lives in the page URL.',
+            styleButtonTitle: 'Choose the visual style of the pyramid and the app',
+            themeLabel: 'Switch to dark mode',
+            shareButtonTitle: 'Copy a link to this pyramid or download it as an image',
+            toolbarLabel: 'Pyramid editing tools',
+            canvasId: 'pyramid-container',
+            canvasLabel: 'Pyramid canvas',
+            pngFile: 'test-pyramid.png',
+            svgFile: 'test-pyramid.svg',
+        }),
     })
 );

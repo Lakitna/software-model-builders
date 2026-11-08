@@ -7,8 +7,10 @@ Index and rules: `model-builders.md`.
   the GUI tier (Playwright); `tests/site` is the assembled-site tier. Every package and app carries
   `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
-  — the gate reads only the `tests/` file, so a root copy silently drifts (app-tam carried both for
-  a week; the root one was deleted 2026-11-01).
+  — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
+  `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
+  ignoring it. (Requirements proven outside a package's own tests belong in the script's
+  `PROVEN_ELSEWHERE`; do not add a test tier to a package whose ids are only proven by the apps.)
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. The mapping
   is grep: a test's `describe`/`it` name carries the id. Scheme: `REQ-NN` (root file only),
@@ -63,7 +65,10 @@ Index and rules: `model-builders.md`.
   `openSelectedColorPicker`, `choosePickerFill`, `pickColor`, `pickAlpha`), the raw-pointer helpers,
   and `expectEnginesAgree` (both engines' committed PNGs compared in one page). App helpers
   re-export what their specs use — do not fork them. It is the only package with
-  `"types": ["node"]`, because it reads files.
+  `"types": ["node"]`, because it reads files. Since 2026-11-08 it also owns `applyPreset` /
+  `presetPicker` (by the picker's accessible name) and `describeShellFrame({ gotoApp })` — the one
+  shell suite every builder registers; `@repo/typescript-config` has a gate that fails if an app is
+  missing that call.
 - **`tests/unit/setup.ts` must stay** in each app (never per-test), but it is three lines:
   `installCanvasStub()` from `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context
   stub to take its `length * 8` branch, keeping geometry assertions exact; the stub throws for any

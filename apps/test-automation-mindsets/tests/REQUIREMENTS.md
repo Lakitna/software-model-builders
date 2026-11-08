@@ -48,9 +48,10 @@ before the test that proves it.
 
 ### REQ-app-tam-07 — Axes
 
-- One pair of axes serves every preset: x linear `0`–`100` with a `%` tick suffix, y logarithmic
-  `1`–`1000` labelled `person`/`people`, `team`/`teams`, `department`/`departments` and
-  `Organization` (`geometry.test.ts`).
+- One pair of axes serves every preset: x linear `0`–`100` with ticks at 0, 20, 40, 60, 80, 100 and
+  a `%` tick suffix, y logarithmic `1`–`1000` labelled `person`/`people`, `team`/`teams`,
+  `department`/`departments` and `Organization`. Both axes carry their name (`Test scope`,
+  `Organization scope`), the y name rotated (`geometry.test.ts`).
 - The y mapping is logarithmic and round-trips at every tick; halfway up is `10^1.5`, not `500`
   (`geometry.test.ts`).
 - The grid carries **every logarithmic subdivision** — 1–9, 10–90, 100–900 and 1000 — while the
@@ -67,13 +68,16 @@ before the test that proves it.
   unit test, so it is a CSS contract rather than a tested one).
 - The plane tiles: every sampled point is in exactly one region or one avoid zone, in both presets,
   and every region contains its own label anchor (`geometry.test.ts`).
+- A region's name is carried by its label and its icon — and, where a shape is ambiguous, by the
+  polygon's `aria-label` — never by colour alone, because colour is not a name (WCAG 1.4.1).
 - The list has no fixed length — a model with six regions still answers and still parses
   (`model.test.ts`).
 
 ### REQ-app-tam-09 — Avoid zones
 
 - The avoid zones are the model's own polygons: three bands in Full, one block in Simplified. They
-  are the complement of the mindsets, never a sixth one (`geometry.test.ts`).
+  are the complement of the mindsets, never a sixth one (`geometry.test.ts`). Each is cross-hatched
+  in the style's hatch or scrawl and labelled `Avoid` with its icon.
 - A point inside an avoid zone has no mindset, so a marker there wears the region its point would
   fall in (`geometry.test.ts`, `render.test.ts`).
 
@@ -84,7 +88,8 @@ before the test that proves it.
 - Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses
   (`markers.spec.ts`).
 - Dragging the body moves the marker, dragging its ring pulls a leader out of it, and `Delete`
-  removes the selected marker (`markers.spec.ts`; the keys are the shell's `REQ-pkg-ui-01`).
+  removes the selected marker (`markers.spec.ts`; the keys are the shell's `REQ-pkg-ui-01`). The
+  arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped to the axis ranges.
 - A marker's ring is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
 
 ### REQ-app-tam-11 — Rendering and the sheet
@@ -93,6 +98,7 @@ before the test that proves it.
   through this one renderer (`render.test.ts`; `REQ-app-tam-04`).
 - Bands collapse: an empty title or description keeps its space while editing and loses it on an
   export (`render.test.ts`).
+- A transparent export keeps the layout and drops only the ground (`REQ-06`).
 - No polygon coordinate is `NaN`/`Infinity` in either preset, and the sheet's width and plot do not
   depend on the model (`render.test.ts`).
 - The committed baselines describe the build as it stands, one per preset and theme
@@ -160,7 +166,8 @@ before the test that proves it.
 
 - A region and a marker body are colourable, through the shared picker, and a **pattern or
   gradient** the author picks reaches the sheet in every style — including those whose own fill mode
-  is solid (`fills.spec.ts`, `render.test.ts`).
+  is solid (`fills.spec.ts`, `render.test.ts`). A marker's leader is a stroke, so it takes a colour
+  and its alpha.
 - A fill choice repaints the sheet while the picker is still open, and survives being dismissed with
   a press on the canvas — the natural gesture, which must not clear the selection it is writing
   (`fills.spec.ts`). The commit is written to the region or marker the picker opened on, not to

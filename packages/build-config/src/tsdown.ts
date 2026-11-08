@@ -98,10 +98,64 @@ export interface ShellOptions {
 }
 
 /**
+ * The shell's words and ids, named the way an app thinks about them. `createShellOptions` fills the
+ * two values an app should never type: the shared template path and the bundle name.
+ */
+export interface ShellOptionsInput {
+    /**
+     * Bundle name without extension — also the `outName` passed to `defineWebBuild`.
+     */
+    readonly outName: string;
+    readonly title: string;
+    readonly description: string;
+    readonly styleButtonTitle: string;
+    readonly themeLabel: string;
+    readonly shareButtonTitle: string;
+    readonly toolbarLabel: string;
+    readonly canvasId: string;
+    readonly canvasLabel: string;
+    readonly pngFile: string;
+    readonly svgFile: string;
+    /**
+     * Template override. Defaults to the shared shell.
+     */
+    readonly template?: string;
+    readonly exportOptions?: readonly ExportOption[];
+}
+
+/**
+ * The shared shell template, app-relative (every app lives one level under the workspace root).
+ */
+export const DEFAULT_SHELL_TEMPLATE = '../../packages/ui/src/app-shell.html';
+
+/**
+ * Build a {@link ShellOptions} from an app's own words: `BUNDLE` is derived from `outName` and the
+ * template defaults to the shared shell, so neither can be forgotten or typo'd per app.
+ */
+export function createShellOptions(input: ShellOptionsInput): ShellOptions {
+    return {
+        template: input.template ?? DEFAULT_SHELL_TEMPLATE,
+        values: {
+            TITLE: input.title,
+            DESCRIPTION: input.description,
+            STYLE_BUTTON_TITLE: input.styleButtonTitle,
+            THEME_LABEL: input.themeLabel,
+            SHARE_BUTTON_TITLE: input.shareButtonTitle,
+            TOOLBAR_LABEL: input.toolbarLabel,
+            CANVAS_ID: input.canvasId,
+            CANVAS_LABEL: input.canvasLabel,
+            PNG_FILE: input.pngFile,
+            SVG_FILE: input.svgFile,
+            BUNDLE: `${input.outName}.js`,
+        },
+        ...(input.exportOptions && { exportOptions: input.exportOptions }),
+    };
+}
+
+/**
  * Join the shared sheets and the app's own: shared first (tokens → chrome), app rules last, so an
  * app rule of equal specificity still wins.
- */
-export function joinSheets(shared: readonly string[], appStyles: string): string {
+ */ export function joinSheets(shared: readonly string[], appStyles: string): string {
     return [...shared, appStyles].join('\n');
 }
 

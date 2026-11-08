@@ -14,44 +14,11 @@ import {
     type ChromeBaseTokens,
     type ChromeTokens,
     type FrameMode,
+    type MindsetsCanvasTokens,
     type MultilineTypographyRole,
     type RecipeId,
     type TypographyRole,
 } from '@repo/styles';
-
-/**
-What a mindset, an axis, a marker and the sheet itself are painted with. Every entry is a colour the
-renderer reads for the active theme; nothing here is a size.
-*/
-interface MindsetsPalette {
-    background: string;
-    title: string;
-    descriptor: string;
-    axis: string;
-    grid: string;
-    tickLabel: string;
-    axisTitle: string;
-    regionLabel: string;
-    /**
-    Hand-drawn outlines, leader lines, hatch ink and label halos.
-    */
-    ink: string;
-    chip: string;
-    chipStroke: string;
-    chipText: string;
-    /**
-    Line drawn between two regions, so a shared edge reads as one edge.
-    */
-    regionBorder: string;
-    markerInk: string;
-    markerGround: string;
-    markerText: string;
-    /**
-    The hatch over an avoid zone.
-    */
-    avoid: string;
-    hint: string;
-}
 
 interface MindsetsStroke {
     /**
@@ -106,7 +73,7 @@ The style, specialized with this builder's palette, stroke vocabulary, layout an
 one thing no other builder has: the region ramp.
 */
 export type MindsetsStyle = BaseStyle<
-    MindsetsPalette,
+    MindsetsCanvasTokens,
     MindsetsStroke,
     MindsetsLayout,
     MindsetsRoles
@@ -213,7 +180,7 @@ const chrome = (seed: StyleSeed): { light: ChromeTokens; dark: ChromeTokens } =>
     });
 };
 
-const palette = (seed: StyleSeed, theme: 'light' | 'dark'): MindsetsPalette => {
+const palette = (seed: StyleSeed, theme: 'light' | 'dark'): MindsetsCanvasTokens => {
     const text = (seed.text ?? seed.ink)[theme];
     const chip = (seed.chip ?? seed.paper)[theme];
     const ink = seed.ink[theme];

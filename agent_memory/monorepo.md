@@ -23,6 +23,16 @@ Index and rules: `model-builders.md`. Site-wide.
   recipes, validation — style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
   `builder` (the `Builder<TModel>` contract and the shape-fill wire codec), plus the tooling ones.
+- **`@repo/typescript-config` owns the compiler options; apps only extend it (2026-11-08).** Every
+  `apps/*/tsconfig.json` is `extends: "@repo/typescript-config/browser-app.json"` +
+  `include: ["src"]`
+    - the node reference; each `tests/tsconfig.json` extends the same preset with `types: ["node"]`.
+      `tests/unit/app-tsconfig.test.ts` fails if an app re-inlines `compilerOptions`. That test tier
+      forced one compromise: this package carries **no ESLint wrapper and no `lint` script**,
+      because `@repo/eslint-config` and `@repo/test-config` both dev-depend on it — the reverse
+      devDependency closes a workspace task cycle and `pnpm -r typecheck`/`lint` refuse to run. Its
+      vitest config is therefore self-contained. Do not "fix" the missing wrapper without breaking
+      that cycle first.
 - **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
   entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
   resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`

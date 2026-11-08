@@ -25,6 +25,7 @@ import { RENDER_TIMEOUT_MS, createGotoApp } from '@repo/e2e-support';
 export {
     RENDER_TIMEOUT_MS,
     STORAGE_KEYS,
+    applyPreset,
     captureDownloads,
     currentHash,
     downloadTriggered,
@@ -33,7 +34,7 @@ export {
     waitForHash,
     waitForHashChange,
     waitForHashContaining,
-    type CapturedDownload,
+    type CapturedDownload
 } from '@repo/e2e-support';
 
 /**
@@ -165,10 +166,6 @@ async function clickLayer(page: Page, index: number): Promise<void> {
 export async function selectLayer(page: Page, index: number): Promise<void> {
     await clickLayer(page, index);
     await expect(selection(page)).toHaveCount(1);
-}
-
-export async function applyPreset(page: Page, name: string): Promise<void> {
-    await presetSelect(page).selectOption({ label: name });
 }
 
 export async function applyShape(page: Page, name: string): Promise<void> {

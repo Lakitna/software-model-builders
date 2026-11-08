@@ -8,12 +8,11 @@ strip's height from the sheet the dialog is about to show. That reservation is n
 `preview-strip.ts` for the failure it prevents — so having two copies of the *wiring* meant two
 chances to forget it.
 
-The strip's geometry stays per app, deliberately: it mirrors that app's own `.modal-preview` rule in
-its `styles.css`, and the two are different by design (pyramid 150px/29px chrome, graph 120px/32px).
-Change the CSS and the constant together.
+The strip's geometry is the shared `.modal-preview` rule, so it comes from `PREVIEW_STRIP`: an app
+passes `strip` only when its own stylesheet genuinely differs.
  */
 
-import { type PreviewStripMetrics, reservePreviewHeight } from './preview-strip';
+import { PREVIEW_STRIP, type PreviewStripMetrics, reservePreviewHeight } from './preview-strip';
 import type { SheetExporter } from './sheet-export';
 import { type SheetExportPanels, createSheetExportPanels } from './sheet-export-panels';
 import { mustFind } from './ui';
@@ -29,9 +28,10 @@ export interface AppExportPanelsOptions<TModel> {
     */
     readonly baseName: string;
     /**
-    This app's `.modal-preview` geometry — keep in step with its `styles.css`.
+    The `.modal-preview` geometry. Defaults to the shared `PREVIEW_STRIP`; pass a value only when
+    this app's stylesheet deviates from the shared chrome.
     */
-    readonly strip: PreviewStripMetrics;
+    readonly strip?: PreviewStripMetrics;
     warn(message: string): void;
 }
 
@@ -53,7 +53,7 @@ export function createAppExportPanels<TModel>(
             options.warn(message);
         },
         onBeforeOpen: (format, sheet) => {
-            reservePreviewHeight(strips[format], sheet, format, options.strip);
+            reservePreviewHeight(strips[format], sheet, format, options.strip ?? PREVIEW_STRIP);
         },
     });
 }

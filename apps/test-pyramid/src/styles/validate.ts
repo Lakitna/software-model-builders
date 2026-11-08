@@ -4,10 +4,10 @@
  * logged. The 'contrast' style must pass AAA text ratios; all styles must keep layer
  * fills ≥ 3:1 against the canvas ground (WCAG 1.4.11 non-text contrast).
  *
- * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
- * the pyramid-specific fill lists and text pairs.
+ * The check machinery, the contrast maths and the standard text-pair wording are shared
+ * (`@repo/styles`); this wrapper supplies only the pyramid's palette key names.
  */
-import { createStyleValidator } from '@repo/styles';
+import { defineStyleValidator, hasUnoutlinedSolidFills, standardTextPairs } from '@repo/styles';
 
 import { STYLES } from './index';
 import type { PyramidStyle } from './types';
@@ -22,12 +22,13 @@ export { contrastRatio, relativeLuminance } from '@repo/styles';
  *   boundaries. Outlined/hatched styles (toon, de-stijl, draftsman) express boundaries
  *   with rules, so their fields are decorative and exempt by design.
  */
-export const { validateStyle, validateAllStyles } = createStyleValidator<PyramidStyle>({
+export const { validateStyle, validateAllStyles } = defineStyleValidator<PyramidStyle>({
     styles: STYLES,
-    fills(style, theme) {
-        const hasUnoutlinedSolidFills =
-            style.stroke.layerOutline === 0 && style.fills.mode === 'solid';
-        if (!hasUnoutlinedSolidFills || style.layers.colorSource !== 'palette') {
+    fillList(style, theme) {
+        if (
+            !hasUnoutlinedSolidFills(style.stroke.layerOutline, style.fills.mode) ||
+            style.layers.colorSource !== 'palette'
+        ) {
             return;
         }
         return {
@@ -36,13 +37,7 @@ export const { validateStyle, validateAllStyles } = createStyleValidator<Pyramid
             colors: style.layers.palette[theme],
         };
     },
-    textPairs(style, theme) {
-        const palette = style.canvas[theme];
-        return [
-            ['notes vs ground', palette.notes, palette.background],
-            ['title vs ground', palette.title, palette.background],
-            ['chipText vs chip', palette.chipText, palette.chip],
-            ['hint vs ground', palette.hint, palette.background],
-        ];
+    textPairList(style, theme) {
+        return standardTextPairs(style.canvas[theme], { secondary: 'notes', hint: 'hint' });
     },
 });

@@ -13,6 +13,8 @@
  *  - `pointer.ts` — raw mouse input, hit points and viewport safety
  *  - `engines.ts` — the cross-engine baseline comparison
  *  - `keys.ts`    — the site-wide `model-builders:*` storage keys
+ *  - `toolbar.ts` — the shared toolbar controls (`applyPreset` via the picker's accessible name)
+ *  - `shell-suites.ts` — the shell suite every builder registers (`describeShellFrame`)
  *
  * App-specific locators and gestures (layer/curve handles, toolbar controls) stay in each app's own
  * `tests/e2e/helpers.ts`, which re-exports what is here.
@@ -24,13 +26,15 @@ export { createGotoApp, RENDER_TIMEOUT_MS, spyOnClipboardWrites } from './boot';
 export type { GotoOptions } from './boot';
 
 export { assertShellFrame } from './shell';
+export { describeShellFrame } from './shell-suites';
+export type { ShellSuiteConfig } from './shell-suites';
 
 export {
     currentHash,
     settledHash,
     waitForHash,
     waitForHashChange,
-    waitForHashContaining,
+    waitForHashContaining
 } from './hash';
 
 export {
@@ -40,7 +44,7 @@ export {
     openColorPicker,
     openSelectedColorPicker,
     pickAlpha,
-    pickColor,
+    pickColor
 } from './picker';
 
 export {
@@ -50,7 +54,7 @@ export {
     elementCentre,
     mouseClick,
     mouseDrag,
-    numberAttribute,
+    numberAttribute
 } from './pointer';
 
 export { compareEngines, DEFAULT_CHANNEL_THRESHOLD, expectEnginesAgree } from './engines';
@@ -60,3 +64,5 @@ export { capturedDownloadCount, captureDownloads, downloadTriggered } from './do
 export type { CapturedDownload } from './downloads';
 
 export { STORAGE_KEYS } from './keys';
+
+export { applyPreset, presetPicker } from './toolbar';

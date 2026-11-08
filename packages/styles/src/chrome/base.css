@@ -238,10 +238,12 @@ input:focus-visible {
     min-height: 150px;
     padding: 14px;
     background-color: var(--background);
-    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
-            transparent 0 50%,
-            rgb(127 127 127 / 18%) 0 75%,
-            transparent 0);
+    background-image: conic-gradient(
+        rgb(127 127 127 / 18%) 0 25%,
+        transparent 0 50%,
+        rgb(127 127 127 / 18%) 0 75%,
+        transparent 0
+    );
     background-size: 16px 16px;
     border-bottom: 1px solid var(--border);
 }

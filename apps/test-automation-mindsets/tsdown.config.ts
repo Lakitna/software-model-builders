@@ -1,4 +1,4 @@
-import { defineWebBuild } from '@repo/build-config';
+import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 /**
@@ -19,24 +19,20 @@ export default defineConfig(
             '../../packages/styles/src/chrome/color-picker.css',
             '../../packages/styles/src/chrome/inline-editor.css',
         ],
-        shell: {
-            template: '../../packages/ui/src/app-shell.html',
-            values: {
-                TITLE: 'Test Automation Mindsets',
-                DESCRIPTION:
-                    'Build, edit and share your own test automation mindsets. The full model lives in the page URL.',
-                STYLE_BUTTON_TITLE:
-                    'Choose the visual style of the test automation mindsets and the app',
-                THEME_LABEL: 'Switch to dark mode',
-                SHARE_BUTTON_TITLE:
-                    'Copy a link to this test automation mindsets or download it as an image',
-                TOOLBAR_LABEL: 'Test Automation Mindsets editing tools',
-                CANVAS_ID: 'test-automation-mindsets-container',
-                CANVAS_LABEL: 'Test Automation Mindsets canvas',
-                PNG_FILE: 'test-automation-mindsets.png',
-                SVG_FILE: 'test-automation-mindsets.svg',
-                BUNDLE: 'model-test-automation-mindsets.js',
-            },
-        },
+        shell: createShellOptions({
+            outName: 'model-test-automation-mindsets',
+            title: 'Test Automation Mindsets',
+            description:
+                'Build, edit and share your own test automation mindsets. The full model lives in the page URL.',
+            styleButtonTitle: 'Choose the visual style of the test automation mindsets and the app',
+            themeLabel: 'Switch to dark mode',
+            shareButtonTitle:
+                'Copy a link to this test automation mindsets or download it as an image',
+            toolbarLabel: 'Test Automation Mindsets editing tools',
+            canvasId: 'test-automation-mindsets-container',
+            canvasLabel: 'Test Automation Mindsets canvas',
+            pngFile: 'test-automation-mindsets.png',
+            svgFile: 'test-automation-mindsets.svg',
+        }),
     })
 );

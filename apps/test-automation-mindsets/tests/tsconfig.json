@@ -1,6 +1,7 @@
 {
-  // Type-checks the test suites with the app's strict settings and Node globals.
-  "extends": "../tsconfig.json",
+  // Type-checks the test suites with the app's strict settings (from the shared preset) plus Node
+  // globals.
+  "extends": "@repo/typescript-config/browser-app.json",
   "compilerOptions": {
     "types": ["node"]
   },

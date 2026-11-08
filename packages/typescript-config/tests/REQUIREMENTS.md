@@ -16,3 +16,18 @@
 ### REQ-pkg-tscfg-03 — `node-tooling.json` is for scripts and test configs
 
 - Adds `@types/node`, and nothing else: tooling gets Node, code does not.
+
+### REQ-pkg-tscfg-04 — builder apps extend the preset, they do not copy it
+
+- Every `apps/*/tsconfig.json` extends `@repo/typescript-config/browser-app.json` and declares no
+  `compilerOptions` of its own; each app's `tests/tsconfig.json` extends the same preset and opts
+  back into `types: ["node"]`.
+- Proven by `tests/unit/app-tsconfig.test.ts`: a new app cannot re-inline the strict block, so
+  strictness cannot silently drift between builders.
+
+### REQ-pkg-tscfg-05 — every builder registers the shared shell suite
+
+- `@repo/e2e-support` exports `describeShellFrame({ gotoApp })`; each app's
+  `tests/e2e/shell.spec.ts` is one call to it plus its literal `REQ-07`.
+  `tests/unit/app-e2e-shell.test.ts` fails if an app is missing the registration, so app #4 cannot
+  ship without the shared shell check.

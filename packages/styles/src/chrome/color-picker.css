@@ -22,10 +22,12 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--background);
-    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
-            transparent 0 50%,
-            rgb(127 127 127 / 18%) 0 75%,
-            transparent 0);
+    background-image: conic-gradient(
+        rgb(127 127 127 / 18%) 0 25%,
+        transparent 0 50%,
+        rgb(127 127 127 / 18%) 0 75%,
+        transparent 0
+    );
     background-size: 8px 8px;
     cursor: pointer;
 }
@@ -192,10 +194,12 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--background);
-    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
-            transparent 0 50%,
-            rgb(127 127 127 / 18%) 0 75%,
-            transparent 0);
+    background-image: conic-gradient(
+        rgb(127 127 127 / 18%) 0 25%,
+        transparent 0 50%,
+        rgb(127 127 127 / 18%) 0 75%,
+        transparent 0
+    );
     background-size: 16px 16px;
 }
 
@@ -248,10 +252,12 @@
     background-color: var(--background);
     background-image:
         var(--track, none),
-        conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+        conic-gradient(
+            rgb(127 127 127 / 18%) 0 25%,
             transparent 0 50%,
             rgb(127 127 127 / 18%) 0 75%,
-            transparent 0);
+            transparent 0
+        );
     background-size:
         auto,
         8px 8px;

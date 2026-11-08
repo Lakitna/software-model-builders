@@ -81,7 +81,6 @@ const collectDeclarations = async () => {
             documents.push(path.join(ROOT, group, member, 'tests', 'REQUIREMENTS.md'));
         }
     }
-
     for (const document of documents) {
         let text;
         try {
@@ -145,6 +144,29 @@ const checkEveryDeclaredIdIsCited = async () => {
     }
 };
 
+/**
+A member's requirements live in exactly one place: `<member>/tests/REQUIREMENTS.md`. `tam` once
+carried a second copy at the app root, which this gate never read — dead weight that could silently
+disagree with the tested one. Fail loudly on any stray document instead.
+*/
+const checkRequirementDocumentsLiveInTests = async () => {
+    for (const group of GROUPS) {
+        const members = await subdirectories(path.join(ROOT, group));
+        for (const member of members) {
+            const stray = path.join(ROOT, group, member, 'REQUIREMENTS.md');
+            try {
+                await access(stray);
+                problems.push(
+                    `${group}/${member}/REQUIREMENTS.md: requirements live in tests/REQUIREMENTS.md — this gate reads no other copy`
+                );
+            } catch {
+                // No stray document: the expected case.
+            }
+        }
+    }
+};
+
+await checkRequirementDocumentsLiveInTests();
 await collectDeclarations();
 
 for (const group of GROUPS) {

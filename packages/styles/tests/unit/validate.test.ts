@@ -5,7 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { type ValidationConfig, createStyleValidator, validateStyleAgainst } from '../../src/index';
+import {
+    type ValidationConfig,
+    createStyleValidator,
+    defineStyleValidator,
+    hasUnoutlinedSolidFills,
+    standardTextPairs,
+    validateStyleAgainst,
+} from '../../src/index';
 
 interface FakeStyle {
     id: string;
@@ -117,5 +124,80 @@ describe('REQ-pkg-styles-07 createStyleValidator', () => {
 
         // The pair fails in the light theme only, so one issue — and only from `contrast`.
         expect(strict).toEqual(['contrast']);
+    });
+});
+
+/**
+The builder-facing half: the fill gate and the text-pair wording every `validate.ts` used to
+copy-paste, and the `fillList` / `textPairList` binding that replaced `createStyleValidator`.
+*/
+describe('REQ-pkg-styles-08 the builder-facing validator helpers', () => {
+    it('gates the fill check on a solid fill and no ink outline', () => {
+        expect(hasUnoutlinedSolidFills(0, 'solid')).toBe(true);
+        expect(hasUnoutlinedSolidFills(1, 'solid')).toBe(false);
+        expect(hasUnoutlinedSolidFills(0, 'pattern')).toBe(false);
+    });
+
+    it('builds the standard text pairs in one wording', () => {
+        const palette = {
+            background: '#ffffff',
+            title: '#000000',
+            ink: '#000000',
+            chip: '#eeeeee',
+            chipStroke: '#cccccc',
+            chipText: '#111111',
+            notes: '#222222',
+            hint: '#333333',
+        };
+
+        expect(standardTextPairs(palette, { secondary: 'notes', hint: 'hint' })).toEqual([
+            ['title vs ground', '#000000', '#ffffff'],
+            ['notes vs ground', '#222222', '#ffffff'],
+            ['hint vs ground', '#333333', '#ffffff'],
+            ['chipText vs chip', '#111111', '#eeeeee'],
+        ]);
+    });
+
+    it('adds extra ground roles and omits the hint when the palette has none', () => {
+        const palette = {
+            background: '#ffffff',
+            title: '#000000',
+            ink: '#000000',
+            chip: '#eeeeee',
+            chipStroke: '#cccccc',
+            chipText: '#111111',
+            descriptor: '#222222',
+            tickLabel: '#333333',
+            hint: '#444444',
+        };
+
+        expect(
+            standardTextPairs(palette, {
+                secondary: 'descriptor',
+                others: ['tickLabel'],
+            }).map(([what]) => what)
+        ).toEqual([
+            'title vs ground',
+            'descriptor vs ground',
+            'tickLabel vs ground',
+            'chipText vs chip',
+        ]);
+    });
+
+    it('binds fillList/textPairList exactly like createStyleValidator', () => {
+        const plainStyle = { id: 'plain' };
+        const validator = defineStyleValidator({
+            styles: [plainStyle],
+            fillList() {
+                return { label: 'fill', ground: '#000000', colors: ['#ffffff'] };
+            },
+            textPairList() {
+                return [['text vs ground', '#777777', '#ffffff']];
+            },
+        });
+
+        // The fill passes 3:1 in both themes; the text pair fails 7:1 in both.
+        expect(validator.validateStyle(plainStyle, false)).toHaveLength(0);
+        expect(validator.validateStyle(plainStyle, true)).toHaveLength(2);
     });
 });

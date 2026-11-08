@@ -4,10 +4,10 @@
  * logged. The 'contrast' style must pass AAA text ratios; all styles must keep curve
  * fills ≥ 3:1 against the canvas ground (WCAG 1.4.11 non-text contrast).
  *
- * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
- * the graph-specific fill lists and text pairs.
+ * The check machinery, the contrast maths and the standard text-pair wording are shared
+ * (`@repo/styles`); this wrapper supplies only the graph's palette key names.
  */
-import { createStyleValidator } from '@repo/styles';
+import { defineStyleValidator, hasUnoutlinedSolidFills, standardTextPairs } from '@repo/styles';
 
 import { STYLES } from './index';
 import type { GraphStyle } from './types';
@@ -22,12 +22,13 @@ export { contrastRatio, relativeLuminance } from '@repo/styles';
  *   Outlined/hatched/gradient styles (toon, de-stijl, draftsman, unicorn) express
  *   boundaries with rules or patterns, so their fields are decorative and exempt by design.
  */
-export const { validateStyle, validateAllStyles } = createStyleValidator<GraphStyle>({
+export const { validateStyle, validateAllStyles } = defineStyleValidator<GraphStyle>({
     styles: STYLES,
-    fills(style, theme) {
-        const hasUnoutlinedSolidFills =
-            style.stroke.curveOutline === 0 && style.fills.mode === 'solid';
-        if (!hasUnoutlinedSolidFills || style.curves.colorSource !== 'palette') {
+    fillList(style, theme) {
+        if (
+            !hasUnoutlinedSolidFills(style.stroke.curveOutline, style.fills.mode) ||
+            style.curves.colorSource !== 'palette'
+        ) {
             return;
         }
         return {
@@ -36,13 +37,10 @@ export const { validateStyle, validateAllStyles } = createStyleValidator<GraphSt
             colors: style.curves.palette[theme],
         };
     },
-    textPairs(style, theme) {
-        const palette = style.canvas[theme];
-        return [
-            ['legendMuted vs ground', palette.legendMuted, palette.background],
-            ['title vs ground', palette.title, palette.background],
-            ['chipText vs chip', palette.chipText, palette.chip],
-            ['hint vs ground', palette.hint, palette.background],
-        ];
+    textPairList(style, theme) {
+        return standardTextPairs(style.canvas[theme], {
+            secondary: 'legendMuted',
+            hint: 'hint',
+        });
     },
 });

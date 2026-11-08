@@ -9,8 +9,9 @@ Index and rules: `model-builders.md`. Site-wide.
   (ordered shared sheets: `@repo/theme` `tokens.css` then `@repo/styles` chrome, then the app
   sheet), copies the bundled fonts, and renders the app shell (`packages/ui/src/app-shell.html` +
   the app's `shell.values` + `shell.exportOptions`) into `dist/web/index.html`, then minifies both.
-  The bundle keeps its descriptive name — `BUNDLE` in the app's `tsdown.config.ts` is the only place
-  the page's words and ids are written. `renderShell` throws on an unfilled token.
+  An app builds `shell` with **`createShellOptions({ outName, title, description, canvasId, … })`**
+  (2026-11-08): `BUNDLE` is derived from `outName` and `template` defaults to the shared shell, so
+  an app types only its own words, ids and file names. `renderShell` throws on an unfilled token.
 - **`styles.css` and `fonts/` are owned ONLY by the `build:done` hook, never tsdown `copy`.** Two
   owners made every watch rebuild try to unlink a file the hook had just written —
   `EBUSY: unlink …styles.css` / `ENOENT: unlink …*.woff2` on Windows — which broke `pnpm dev` while

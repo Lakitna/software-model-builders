@@ -61,3 +61,21 @@
 - `validateStyleAgainst` / `createStyleValidator` report every failing token pair for a style ×
   theme, including strict text-id mode; they return findings instead of throwing, so a validator can
   run over all styles at once.
+
+### REQ-pkg-styles-08 — The builder-facing validator pieces live here
+
+- `hasUnoutlinedSolidFills(outlineWidth, fillMode)` is the one fill-vs-ground gate: true only for a
+  solid fill on a style that draws no ink outline.
+- `standardTextPairs(palette, keys)` owns the wording of the four pairs every builder audits (title,
+  its own secondary text, its hint where it has one, and text on the chip), taking the per-builder
+  palette key names. `defineStyleValidator({ styles, fillList, textPairList })` binds both to the
+  shared audit under the names a `validate.ts` reads as configuration.
+
+### REQ-pkg-styles-09 — One canvas vocabulary, read by role
+
+- `CanvasTokens` holds the tokens every painter has (ground, title, ink, chip trio, hint);
+  `PageCanvasTokens` / `PlotCanvasTokens` / `MindsetsCanvasTokens` add each domain's own tokens. No
+  app declares a canvas palette type locally.
+- Token names are unchanged, so no renderer or style table was rewritten; shared code reads a role
+  through `groundOf`, `inkOf`, `separatorOf` and `secondaryTextOf` instead (`separator` and
+  `regionBorder` are the same role).

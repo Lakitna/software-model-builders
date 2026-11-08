@@ -15,13 +15,21 @@ export type {
     StyleJitter,
     StyleLabelTreatment,
     StyleSparkles,
-    TypographyRole,
+    TypographyRole
 } from './core/types';
 
 export { RECIPES } from './core/recipes';
 export type { RecipeId, StyleRecipe } from './core/recipes';
 
 export { STYLE_COLORS } from './core/colors';
+
+export { groundOf, inkOf, secondaryTextOf, separatorOf } from './core/canvas';
+export type {
+    CanvasTokens,
+    MindsetsCanvasTokens,
+    PageCanvasTokens,
+    PlotCanvasTokens
+} from './core/canvas';
 
 export { CHROME_BASE, withFontUi } from './core/chrome';
 export type { ChromeBaseTokens, ThemedChrome } from './core/chrome';
@@ -51,7 +59,7 @@ export {
     removeGradientStop,
     shapeOpacity,
     styleGradientAt,
-    stylePatternAt,
+    stylePatternAt
 } from './core/fills';
 export type { FillContext, FillGradient, FillPattern, PatternTile, ShapeFill } from './core/fills';
 
@@ -61,13 +69,13 @@ export {
     fillOptionsFor,
     fillSelectionFor,
     isPatternName,
-    PATTERN_LABELS,
+    PATTERN_LABELS
 } from './core/fill-options';
 export type {
     FillChoice,
     FillChoiceContext,
     FillOption,
-    MutableShapeFill,
+    MutableShapeFill
 } from './core/fill-options';
 
 export { fillChipsFor } from './core/fill-chips';
@@ -86,7 +94,7 @@ export {
     parseHex,
     rgbToHsl,
     rgbToHsv,
-    toHex,
+    toHex
 } from './core/color';
 export type { Hsla, Hsva, Rgba } from './core/color';
 
@@ -96,12 +104,21 @@ export type { StyleRegistry } from './core/registry';
 export { channelLuminance, contrastRatio, relativeLuminance } from './core/contrast';
 export type { StyleIssue } from './core/contrast';
 
-export { createStyleValidator, validateStyleAgainst } from './core/validate';
+export {
+    createStyleValidator,
+    defineStyleValidator,
+    hasUnoutlinedSolidFills,
+    standardTextPairs,
+    validateStyleAgainst
+} from './core/validate';
 export type {
+    DefineStyleValidatorOptions,
     FillsCheck,
+    StandardTextPairKeys,
     StyleTheme,
     StyleValidator,
     StyleValidatorOptions,
     TextPair,
-    ValidationConfig,
+    ValidationConfig
 } from './core/validate';
+

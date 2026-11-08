@@ -42,3 +42,12 @@
   thresholds and the failure message, so a red still names the app's own screenshot.
 - A spec supplies its own `__screenshots__` root and folder name, so the helper knows nothing about
   which app it is comparing.
+
+### REQ-pkg-e2e-08 — Toolbar controls are found by name
+
+- `presetPicker` / `applyPreset` locate the preset picker by `createPresetPicker`'s accessible name
+  (`Use preset`), never by a positional `<select>` index. Both builders applied a preset with their
+  own copy of the call; a new builder re-exports this one.
+- The package has no GUI suite of its own (its helpers run inside the apps' suites), so its ids are
+  a recorded contract rather than cited from a `tests/` file; `app-e2e-shell.test.ts` in
+  `@repo/typescript-config` proves the registration side.

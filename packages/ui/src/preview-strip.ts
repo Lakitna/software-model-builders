@@ -30,10 +30,24 @@ export interface PreviewStripMetrics {
 }
 
 /**
+The canonical geometry of the shared `.modal-preview` rule (`packages/styles/src/chrome/base.css`):
+a 150px floor, 14px padding on every side, a 1px bottom border, and a preview capped at 320 × 240.
+
+Every builder draws that one dialog, so the numbers are shared — an app passes `strip` only to
+override them. `preview-strip-stylesheet.test.ts` derives these values from the stylesheet, so the
+constant cannot drift from the CSS it describes.
+*/
+export const PREVIEW_STRIP = {
+    minHeight: 150,
+    chrome: 14 * 2 + 1,
+    maxWidth: 320,
+    maxHeight: 240,
+} as const satisfies PreviewStripMetrics;
+
+/**
 Height of a rasterized preview as displayed: the image is drawn at the sheet's aspect ratio, fitted
 into `maxWidth`, then capped at `maxHeight`.
-*/
-export function rasterPreviewHeight(sheet: PixelSize, metrics: PreviewStripMetrics): number {
+*/ export function rasterPreviewHeight(sheet: PixelSize, metrics: PreviewStripMetrics): number {
     const scale = Math.min(1, metrics.maxWidth / sheet.width);
     return Math.min(Math.round(sheet.height * scale), metrics.maxHeight);
 }

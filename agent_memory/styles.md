@@ -2,6 +2,14 @@
 
 Index and rules: `model-builders.md`.
 
+- **The canvas vocabulary is owned here (2026-11-08).** `core/canvas.ts` holds `CanvasTokens`
+  (ground, title, ink, chip trio, hint) plus `PageCanvasTokens` / `PlotCanvasTokens` /
+  `MindsetsCanvasTokens`; the apps' `styles/types.ts` use those groups instead of declaring a
+  palette type. **No token was renamed** — `separator` (pyramid) and `regionBorder` (mindsets) are
+  the same _role_, read through `groundOf` / `inkOf` / `separatorOf` / `secondaryTextOf`. The style
+  validator's shared half is `defineStyleValidator({ styles, fillList, textPairList })`,
+  `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`, so a
+  `validate.ts` supplies only its palette key names.
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
   classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — they live
   in shared URLs and localStorage, so never rename (munch, monet, pride and sofius were removed and

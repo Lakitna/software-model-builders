@@ -26,3 +26,10 @@
 
 - `tsdown -w` copies `src/` only: a change to the shared chrome sheet or the shell template needs a
   restart. This is a limitation, documented here so it is not rediscovered as a "CSS bug".
+
+### REQ-pkg-buildcfg-06 — An app types its own words, not the shell's plumbing
+
+- `createShellOptions({ outName, title, … })` returns the `ShellOptions` `defineWebBuild` needs:
+  `BUNDLE` is derived from `outName` and `template` defaults to the shared shell, so an app cannot
+  forget or typo either. Everything an app passes is genuinely its own (its words, canvas id, file
+  names); it never repeats the template path or the bundle-with-extension.

@@ -16,7 +16,12 @@
  * The domain-agnostic primitives (typography roles, fills, jitter, label treatment, frame,
  * chrome tokens, sparkles) live in `@repo/styles`; the composites stay here.
  */
-import type { BaseStyle, MultilineTypographyRole, TypographyRole } from '@repo/styles';
+import type {
+    BaseStyle,
+    MultilineTypographyRole,
+    PageCanvasTokens,
+    TypographyRole,
+} from '@repo/styles';
 
 export type StyleRole = 'title' | 'label' | 'notes' | 'descriptor' | 'attribution';
 
@@ -34,21 +39,6 @@ interface PyramidRoles {
 /**
 The pyramid's typography: the shared shape over its own role map.
 */
-
-interface CanvasPalette {
-    background: string;
-    separator: string;
-    notes: string;
-    hint: string;
-    chip: string;
-    chipStroke: string;
-    chipText: string;
-    title: string;
-    /**
-    Ink for hand-drawn outlines, frames and hatch patterns.
-    */
-    ink: string;
-}
 
 interface StyleStroke {
     /**
@@ -84,7 +74,7 @@ interface StyleLayout {
  * The shared style contract specialized with the pyramid's canvas, stroke vocabulary, layout
  * geometry and role map, plus the pyramid-only extras.
  */
-export type PyramidStyle = BaseStyle<CanvasPalette, StyleStroke, StyleLayout, PyramidRoles> & {
+export type PyramidStyle = BaseStyle<PageCanvasTokens, StyleStroke, StyleLayout, PyramidRoles> & {
     /**
     Draw a vertical rule (in ink) between pyramid and legend.
     */

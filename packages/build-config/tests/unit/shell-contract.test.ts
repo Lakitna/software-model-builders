@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+    createShellOptions,
+    DEFAULT_SHELL_TEMPLATE,
     defineWebBuild,
     joinSheets,
     renderShell,
@@ -117,5 +119,51 @@ describe('REQ-pkg-buildcfg-03 the shell is generated, not copied', () => {
             /still contains \{\{NOPE\}\}/u
         );
         await rm(directory, { recursive: true, force: true });
+    });
+});
+
+/**
+REQ-pkg-buildcfg-06 — an app types its own words, never the shell's plumbing.
+*/
+describe('REQ-pkg-buildcfg-06 shell options are built, not typed', () => {
+    const input = {
+        outName: 'model-a',
+        title: 'Builder A',
+        description: 'A description.',
+        styleButtonTitle: 'Choose a style',
+        themeLabel: 'Switch to dark mode',
+        shareButtonTitle: 'Share',
+        toolbarLabel: 'Editing tools',
+        canvasId: 'a-container',
+        canvasLabel: 'A canvas',
+        pngFile: 'a.png',
+        svgFile: 'a.svg',
+    } as const;
+
+    it('derives BUNDLE from outName and defaults to the shared template', () => {
+        const shell = createShellOptions(input);
+
+        expect(shell.template).toBe(DEFAULT_SHELL_TEMPLATE);
+        expect(shell.values.BUNDLE).toBe('model-a.js');
+        expect(shell.exportOptions).toBeUndefined();
+    });
+
+    it('maps every camelCase word onto its shell token', () => {
+        const { values } = createShellOptions(input);
+
+        expect(values.CANVAS_ID).toBe('a-container');
+        expect(values.PNG_FILE).toBe('a.png');
+        expect(sorted(Object.keys(values))).toEqual(sorted(SHELL_VALUE_KEYS));
+    });
+
+    it('carries export options through, and honours a template override', () => {
+        const shell = createShellOptions({
+            ...input,
+            template: 'custom.html',
+            exportOptions: [{ id: 'legend', label: 'Include legend' }],
+        });
+
+        expect(shell.template).toBe('custom.html');
+        expect(shell.exportOptions).toEqual([{ id: 'legend', label: 'Include legend' }]);
     });
 });

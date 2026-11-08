@@ -7,7 +7,7 @@ export {
     makeCheck,
     makeElement,
     mustFind,
-    normalizeFilename,
+    normalizeFilename
 } from './ui';
 
 export { HISTORY_LIMIT, SnapshotHistory } from './history';
@@ -25,7 +25,7 @@ export type {
     EditableApp,
     EditorHandlers,
     FontFaceKey,
-    ShortcutOptions,
+    ShortcutOptions
 } from './builder-app';
 
 export { createThemeToggle } from './theme-toggle';
@@ -48,7 +48,7 @@ export type {
     ExportPanel,
     ExportPanelOptions,
     ExportRenderOptions,
-    PanelSettings,
+    PanelSettings
 } from './export-panel';
 
 export { createShareMenu } from './share-menu';
@@ -63,7 +63,7 @@ export type {
     ColorPickerAlpha,
     ColorPickerAnchor,
     ColorPickerFills,
-    ColorPickerOptions,
+    ColorPickerOptions
 } from './color-picker';
 export { createShapeFillControls } from './fill-controls';
 export type { ShapeFillControls, ShapeFillHost } from './fill-controls';
@@ -89,7 +89,7 @@ export {
     pngWidthOr,
     textOr,
     themeOr,
-    validateExportSettings,
+    validateExportSettings
 } from './settings';
 export type { ExportSettingsBase, SettingsStore } from './settings';
 
@@ -105,7 +105,7 @@ export type {
     RenderedSheet,
     SheetExporter,
     SheetExporterOptions,
-    SheetRenderRequest,
+    SheetRenderRequest
 } from './sheet-export';
 
 export { createSheetExportPanels, PNG_SETTINGS_KEY, SVG_SETTINGS_KEY } from './sheet-export-panels';
@@ -113,13 +113,18 @@ export type {
     PngPanelSettings,
     SheetExportPanels,
     SheetExportPanelsOptions,
-    SheetExportSettings,
+    SheetExportSettings
 } from './sheet-export-panels';
 
 export { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from './png-size';
 export type { PixelSize } from './png-size';
 
-export { rasterPreviewHeight, reservePreviewHeight, vectorPreviewHeight } from './preview-strip';
+export {
+    PREVIEW_STRIP,
+    rasterPreviewHeight,
+    reservePreviewHeight,
+    vectorPreviewHeight
+} from './preview-strip';
 export type { PreviewStripMetrics } from './preview-strip';
 
 export { collectDialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
@@ -127,5 +132,6 @@ export type {
     CommonExportValues,
     DialogElements,
     ExportDialogOptions,
-    PreviewTarget,
+    PreviewTarget
 } from './export-dialog';
+

@@ -7,15 +7,15 @@
  * The check machinery and contrast maths are shared (`@repo/styles`); this thin wrapper supplies
  * this builder's fill list and text pairs.
  */
-import { createStyleValidator } from '@repo/styles';
+import { defineStyleValidator } from '@repo/styles';
 
 import { type SkeletonStyle, STYLES } from './style';
 
 export { contrastRatio, relativeLuminance } from '@repo/styles';
 
-export const { validateStyle, validateAllStyles } = createStyleValidator<SkeletonStyle>({
+export const { validateStyle, validateAllStyles } = defineStyleValidator<SkeletonStyle>({
     styles: STYLES,
-    fills(style, theme) {
+    fillList(style, theme) {
         const palette = style.canvas[theme];
         return {
             label: 'accent',
@@ -23,7 +23,7 @@ export const { validateStyle, validateAllStyles } = createStyleValidator<Skeleto
             colors: [palette.accent],
         };
     },
-    textPairs(style, theme) {
+    textPairList(style, theme) {
         const palette = style.canvas[theme];
         return [['text vs ground', palette.text, palette.background]];
     },

@@ -28,6 +28,7 @@ import { RENDER_TIMEOUT_MS, createGotoApp, mouseDrag, numberAttribute } from '@r
 export {
     RENDER_TIMEOUT_MS,
     STORAGE_KEYS,
+    applyPreset,
     clickRevealedBadge,
     currentHash,
     dragElement,
@@ -36,7 +37,7 @@ export {
     settledHash,
     spyOnClipboardWrites,
     waitForHashChange,
-    waitForHashContaining,
+    waitForHashContaining
 } from '@repo/e2e-support';
 
 /**
@@ -55,18 +56,6 @@ export async function waitForGraph(page: Page): Promise<void> {
         timeout: RENDER_TIMEOUT_MS,
     });
     await expect(page.locator('#graph-container .curve-fill').first()).toBeAttached();
-}
-
-/**
-Apply one of the toolbar presets by its visible name.
-*/
-export async function applyPreset(
-    page: Page,
-    name: 'Schematic' | 'Detailed' | 'Empty'
-): Promise<void> {
-    await page
-        .locator('#editor-toolbar select[aria-label="Use preset"]')
-        .selectOption({ label: name });
 }
 
 /**
@@ -215,5 +204,6 @@ export {
     captureDownloads,
     capturedDownloadCount,
     downloadTriggered,
-    type CapturedDownload,
+    type CapturedDownload
 } from '@repo/e2e-support';
+
