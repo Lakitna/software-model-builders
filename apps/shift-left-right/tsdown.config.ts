@@ -22,7 +22,9 @@ export default defineConfig(
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
         chromeStyles: [
             '../../packages/theme/src/tokens.css',
-            '../../packages/styles/src/chrome.css',
+            '../../packages/styles/src/chrome/base.css',
+            '../../packages/styles/src/chrome/color-picker.css',
+            '../../packages/styles/src/chrome/inline-editor.css',
         ],
         shell: {
             template: '../../packages/ui/src/app-shell.html',

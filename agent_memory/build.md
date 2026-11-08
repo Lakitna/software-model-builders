@@ -70,16 +70,20 @@ Index and rules: `model-builders.md`. Site-wide.
   unresolved placeholders or unparsable `package.json` before writing anything. The port is parsed
   from each app's `defineBrowserTestConfig({ port })`, and the landing card is inserted at the
   marker line's own indentation. A scaffold is expected to pass `typecheck`, `lint`, `test`,
-  `format:check`, `verify:requirements`, `build` and `verify:dist` unchanged — that is what the
-  template is for, so prove it after touching it. **How to prove it:** scaffold a throwaway app
-  (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete `apps/zz-probe`,
-  `agent_memory/zz-probe.md` and its card in `site/index.html`, and `pnpm install --lockfile-only`.
-  Linting the rendered output inside the scaffolder is not an option: the typed rules need the app
-  linked into the workspace (`pnpm install`), which the render step cannot do. Linting inside the
-  scaffolder itself is not an option: the typed rules need the app linked into the workspace
-  (`pnpm install`), which the render step cannot do.
+  `format:check`, `verify:requirements` and `build` unchanged — that is what the template is for, so
+  prove it after touching it. **The one deliberate exception:** the card text it inserts is
+  `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
+  "scaffolded builder" / "describe it here"), so `verify:dist` stays red until a human writes the
+  card. Shipping a placeholder sentence to the published landing page is the worse failure, and the
+  scaffolder prints this reminder as the last line of its output. **How to prove it:** scaffold a
+  throwaway app (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete
+  `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and
+  `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
+  option: the typed rules need the app linked into the workspace (`pnpm install`), which the render
+  step cannot do. Linting inside the scaffolder itself is not an option: the typed rules need the
+  app linked into the workspace (`pnpm install`), which the render step cannot do.
 - **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps); watch covers `src/` only, so
-  a `chrome.css` or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
+  a chrome-sheet or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
   8080; **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument
   relative to the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled
   `dist/<app>/`.

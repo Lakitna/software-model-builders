@@ -69,6 +69,13 @@ async function verifyLandingPage() {
             fail(`dist/index.html does not link to ./${app}/`);
         }
     }
+    // A scaffolded builder inserts a card carrying a placeholder sentence. Shipping it means one card
+    // on the landing page describes nothing, so the build refuses rather than publishing it.
+    if (/scaffolded builder|describe it here|TODO[: ]/iu.test(landing)) {
+        fail(
+            'dist/index.html still carries scaffold placeholder copy — write the card text in site/index.html.'
+        );
+    }
 }
 
 async function verifyBuilder(app) {

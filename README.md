@@ -56,11 +56,11 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 
 ## Layout
 
-- `apps/test-pyramid/`, `apps/shift-left-right/` — the two builders (tests, visual baselines and
-  all). Inside each app, the three big concerns are directory modules with a barrel, so `./model`,
-  `./render` and `./editor` are imported unchanged: `model/` (wire format, parsing, operations),
-  `render/` (geometry + SVG assembly) and `editor/` (toolbar, pointer gestures, inline editing). No
-  hand-written source file is over 500 lines.
+- `apps/test-pyramid/`, `apps/shift-left-right/`, `apps/test-automation-mindsets/` — the three
+  builders (tests, visual baselines and all). Inside each app, the three big concerns are directory
+  modules with a barrel, so `./model`, `./render` and `./editor` are imported unchanged: `model/`
+  (wire format, parsing, operations), `render/` (geometry + SVG assembly) and `editor/` (toolbar,
+  pointer gestures, inline editing). No hand-written source file is over 500 lines.
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).

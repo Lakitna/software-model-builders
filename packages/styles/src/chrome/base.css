@@ -1,0 +1,498 @@
+/**
+ * The shared page frame: body, header, controls, toolbar, buttons, menus, dialogs, fields, warning
+ * banner and footer.
+ *
+ * One of the three chrome sheets every builder shares (see `defineWebBuild`'s `chromeStyles`); they
+ * are concatenated, in order, **before** each app's `styles.css`, so an app rule of equal
+ * specificity still wins. The design tokens come from `@repo/theme`'s `tokens.css`, which comes
+ * first.
+ *
+ * What lives here is the page frame as a whole, not only the rules that happened to be
+ * byte-identical. A builder that needs a different word or metric overrides it in its own sheet (an
+ * accent token, an app-specific canvas rule) rather than copying the block; a per-app copy of a rule
+ * these sheets own is what `packages/styles/tests/unit/shell-drift.test.ts` fails on.
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* --- Page frame: body, header controls, actions ------------------------- */
+
+body {
+    margin: 0;
+    font-family: var(--font-ui);
+    background: var(--background);
+    color: var(--text);
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+}
+
+/* --- Toolbar (the editing strip above the canvas) ----------------------- */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* Both vocabularies name the divider; keep one look. */
+.toolbar .divider,
+.toolbar .tool-divider {
+    width: 1px;
+    align-self: stretch;
+    min-height: 26px;
+    background: var(--border);
+}
+
+.toolbar button {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.toolbar button.active {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.toolbar select {
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* --- Buttons ------------------------------------------------------------ */
+
+button {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.primary {
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+button.primary:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(1.12);
+}
+
+/* Accessibility: a clear keyboard focus ring on every interactive control. */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* --- Share menu --------------------------------------------------------- */
+
+.share-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+    overflow: hidden;
+}
+
+.share-menu button {
+    padding: 10px 14px;
+    font-size: 14px;
+    text-align: left;
+    border: none;
+    border-radius: 0;
+    background: var(--surface);
+}
+
+.share-menu button:hover:not(:disabled) {
+    background: var(--hover);
+}
+
+.share-menu button:not(:last-child) {
+    border-bottom: 1px solid var(--border);
+}
+
+/* --- Warning banner ------------------------------------------------------ */
+
+.warning {
+    margin: 16px 24px 0;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: #8a5a00;
+    background: #fff4e5;
+    border: 1px solid #ffd8a8;
+    border-radius: 10px;
+}
+
+:root[data-theme='dark'] .warning {
+    color: #e8c07a;
+    background: #3a2d12;
+    border-color: #6b5114;
+}
+
+/* --- Layout -------------------------------------------------------------- */
+
+.layout {
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+}
+
+.canvas-column {
+    flex: 1;
+    min-width: 0;
+    max-width: 1240px;
+}
+
+/* --- Export dialog skin -------------------------------------------------- */
+
+.modal {
+    width: min(380px, calc(100vw - 32px));
+    padding: 0;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+}
+
+.modal::backdrop {
+    background: rgb(12 16 24 / 55%);
+}
+
+.modal-title {
+    margin: 0;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Checkerboard strip: the preview sits on it so transparent exports read as such. */
+.modal-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+    padding: 14px;
+    background-color: var(--background);
+    background-image: conic-gradient(rgb(127 127 127 / 18%) 0 25%,
+            transparent 0 50%,
+            rgb(127 127 127 / 18%) 0 75%,
+            transparent 0);
+    background-size: 16px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-preview img {
+    max-width: 320px;
+    max-height: 240px;
+}
+
+.modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+fieldset.field {
+    display: block;
+}
+
+.field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+legend.field-label {
+    padding: 0;
+    margin-bottom: 6px;
+}
+
+.field-hint {
+    margin: -8px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.field input[type='text'],
+.field input[type='number'],
+.field select {
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.field input[type='text']:focus-visible,
+.field input[type='number']:focus-visible,
+.field select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.segmented {
+    display: flex;
+    gap: 8px;
+}
+
+.segment {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.segment:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--hover);
+}
+
+.segment input,
+.field-inline input {
+    accent-color: var(--accent);
+}
+
+.field-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.field-inline input {
+    width: 16px;
+    height: 16px;
+}
+
+/* High contrast: the dialog keeps the style's promises — 2px borders, inverted primary. */
+:root[data-style='contrast'] .modal,
+:root[data-style='contrast'] .modal-title,
+:root[data-style='contrast'] .modal-actions,
+:root[data-style='contrast'] .modal-preview,
+:root[data-style='contrast'] .field input,
+:root[data-style='contrast'] .field select,
+:root[data-style='contrast'] .segment,
+:root[data-style='contrast'] .modal-actions button {
+    border-width: 2px;
+}
+
+/* --- Narrow screens ------------------------------------------------------ */
+
+@media (max-width: 900px) {
+    .layout {
+        padding: 12px;
+    }
+}
+
+.app-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -8px;
+    min-width: 0;
+}
+
+.app-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.app-back:hover {
+    color: var(--text);
+    background: var(--hover);
+}
+
+.app-back:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.github-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.github-link:hover {
+    background: var(--hover);
+}
+
+.share-wrap {
+    position: relative;
+}
+
+.style-wrap {
+    position: relative;
+}
+
+.share-menu[hidden] {
+    display: none;
+}
+
+.style-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.style-menu button.active {
+    font-weight: 700;
+    background: var(--hover);
+}
+
+.style-swatches {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 2px;
+}
+
+.style-swatch {
+    width: 10px;
+    height: 16px;
+    border-radius: 2px;
+    border: 1px solid rgb(0 0 0 / 20%);
+}
+
+button:hover:not(:disabled) {
+    background: var(--hover);
+}
+
+/* --- Footer -------------------------------------------------------------- */
+
+footer {
+    margin-top: 5em;
+    padding: 0 24px 6px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    opacity: 0.5;
+}
+
+footer:hover {
+    opacity: 1;
+}
+
+footer a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted currentColor;
+}
+
+footer a:hover {
+    color: var(--text);
+}
+
+/* High contrast inverts the primary button: its accent only reached 3.5:1 with white ink. */
+:root[data-style='contrast'] button.primary {
+    color: var(--surface);
+    background: var(--text);
+    border-color: var(--text);
+}
+
+:root[data-style='contrast'] button.primary:hover:not(:disabled) {
+    background: var(--text);
+    filter: none;
+}

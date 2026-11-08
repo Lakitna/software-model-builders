@@ -16,6 +16,11 @@ const TEMPLATE_DIR = path.join(import.meta.dirname, 'template-builder');
 const APPS_DIR = 'apps';
 const SITE_INDEX = path.join('site', 'index.html');
 const CARD_MARKER = '<!-- builders:end -->';
+/**
+The card text a new builder starts with. It is deliberately not a plausible sentence: `verify-build`
+fails on it, so a placeholder can never reach the published site unnoticed.
+*/
+const CARD_PLACEHOLDER = 'TODO: one sentence describing this builder.';
 
 /**
 Placeholders the scaffolder substitutes. Anything left of this shape after substitution is a typo
@@ -129,6 +134,9 @@ async function scaffold(appName, isDryRun) {
             '  2. read/replace tests/REQUIREMENTS.md — it is the contract, written before the tests',
             `  3. pnpm --filter @repo/app-${appName} test`,
             '  4. pnpm build && pnpm verify:dist',
+            '',
+            `Before step 4: replace the card text in ${SITE_INDEX} — it is the placeholder`,
+            `"${CARD_PLACEHOLDER}", and \`verify:dist\` fails while it is still there.`,
         ].join('\n')
     );
 }
@@ -228,7 +236,7 @@ async function addLandingCard(appName, title) {
         1,
         `${indent}<a class="card" href="./${appName}/">`,
         `${indent}    <h2>${title}</h2>`,
-        `${indent}    <p>Scaffolded builder — describe it here.</p>`,
+        `${indent}    <p>${CARD_PLACEHOLDER}</p>`,
         `${indent}    <span class="go">Open the builder</span>`,
         `${indent}</a>`,
         `${indent}${CARD_MARKER}`

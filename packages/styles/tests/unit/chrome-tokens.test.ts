@@ -15,7 +15,7 @@ const STYLE_IDS = Object.keys(CHROME_BY_STYLE);
 const THEMES = ['light', 'dark'] as const;
 
 /**
-The one optional token: `chrome.css`'s `:root` defaults `--accent-ink` to white, and a style/theme may
+The one optional token: the chrome sheets' `:root` defaults `--accent-ink` to white, and a style/theme may
 leave it out because its primary button inverts instead (High contrast does). A style that sets it
 must still set it to something.
 */

@@ -17,9 +17,9 @@ export interface WebBuildOptions {
      */
     readonly outName?: string;
     /**
-     * App-relative paths to the shared stylesheets, in load order (e.g. `tokens.css` then
-     * `chrome.css`). They are concatenated **before** the app's own `styles.css`, so an app rule of
-     * equal specificity still wins.
+     * App-relative paths to the shared stylesheets, in load order (e.g. `tokens.css`, then the
+     * three sheets under `packages/styles/src/chrome/`). They are concatenated **before** the app's
+     * own `styles.css`, so an app rule of equal specificity still wins.
      *
      * Watch-mode caveat: `tsdown -w` copies `src/` only, so a change to a shared sheet needs a
      * restart. Every normal build picks it up.

@@ -22,7 +22,6 @@ import {
     didRemoveCurve,
     didRemoveEvent,
     didRemovePhase,
-    didReorderCurve,
     didReorderPhase,
     didSetEventX,
     didSetPoint,
@@ -30,9 +29,10 @@ import {
     nearestPhaseX,
 } from '../model';
 import type { InlineEditor } from './editing';
+import { createLegendDrag } from './legend-drag';
 import type { EditorContext } from './state';
 import type { SwatchPicker } from './swatch-picker';
-import { afterMove, afterRemove, itemAt } from './utility';
+import { afterRemove, itemAt } from './utility';
 
 export interface PointerDependencies {
     readonly context: EditorContext;
@@ -55,6 +55,15 @@ export interface PointerHandling {
 
 export function createPointerHandling(dependencies: PointerDependencies): PointerHandling {
     const { context } = dependencies;
+
+    /**
+    The legend row drag, handed the curve a hit test below resolves. See `editor/legend-drag.ts`.
+    */
+    const legendDrag = createLegendDrag({
+        context,
+        host: dependencies.host,
+        model: () => dependencies.model(),
+    });
 
     function svgPointToModel(clientX: number, clientY: number): CurvePoint | undefined {
         if (context.svg === undefined || context.geom === undefined) {
@@ -211,7 +220,7 @@ Legend rows: the hover-reveal drag handle and the hover-reveal ✕.
         // Legend row hover-reveal drag handle: reorders the curve's paint layer.
         const curveDrag = target.closest<SVGElement>('[data-curve-drag]');
         if (curveDrag !== null) {
-            startLegendDrag(Number(curveDrag.dataset.curveDrag), event);
+            legendDrag.start(Number(curveDrag.dataset.curveDrag), event);
             return true;
         }
 
@@ -500,112 +509,6 @@ Drag the selected curve's top line to translate the whole curve horizontally (ri
         });
         // Without preventDefault the browser's default focus handling blurs the inline editor
         // a plain click opens (same fix as the other edit fields).
-        event.preventDefault();
-    }
-
-    function startLegendDrag(curveIndex: number, event: PointerEvent): void {
-        if (context.svg === undefined || context.geom === undefined) {
-            return;
-        }
-        const currentSvg = context.svg;
-        const blocks = [...currentSvg.querySelectorAll<SVGGElement>('.legend-block')];
-        // Display slot of the dragged curve (blocks are rendered front-most first).
-        const index = blocks.findIndex((b) => Number(b.dataset.curveIndex) === curveIndex);
-        const dragged = itemAt(blocks, index);
-        if (dragged === undefined) {
-            return;
-        }
-        // Only the row being dragged keeps its hover affordances; others stop reacting mid-drag.
-        currentSvg.classList.add('legend-dragging');
-
-        // SVG renders 1:1 inside the canvas, so layout units equal CSS pixels here.
-        const tops = context.geom.legendRows.map((row) => row.top);
-        // Preview shift for neighbours equals the dragged row's own slot size.
-        const shiftPx = Math.max(1, context.geom.legendRows[index].height);
-
-        const startY = event.clientY;
-        let currentTarget = index;
-
-        // Cumulative pointer distance against each crossed boundary of the original stack: to land
-        // k slots away the dragged row must travel the summed pitch between those slots.
-        const targetFor = (clientY: number): number => {
-            const dy = clientY - startY;
-            let t = index;
-            if (dy > 0) {
-                while (t < tops.length - 1 && dy >= tops[t + 1] - tops[index]) {
-                    t += 1;
-                }
-            } else if (dy < 0) {
-                while (t > 0 && -dy >= tops[index] - tops[t - 1]) {
-                    t -= 1;
-                }
-            }
-            return t;
-        };
-
-        // Shift the untouched rows out of the dragged row's slot while the pointer is over it.
-        const applyPreview = (targetIndex: number): void => {
-            if (targetIndex === currentTarget) {
-                return;
-            }
-            currentTarget = targetIndex;
-            for (const [index_, block] of blocks.entries()) {
-                if (index_ === index) {
-                    continue;
-                }
-                let shift = 0;
-                if (index < targetIndex && index_ > index && index_ <= targetIndex) {
-                    shift = -1;
-                }
-                if (index > targetIndex && index_ >= targetIndex && index_ < index) {
-                    shift = 1;
-                }
-                block.style.transform =
-                    shift === 0 ? '' : `translateY(${String(shift * shiftPx)}px)`;
-            }
-        };
-
-        const resetPreview = (): void => {
-            dragged.style.transform = '';
-            dragged.classList.remove('dragging');
-            for (const block of blocks) {
-                if (block !== dragged) {
-                    block.style.transform = '';
-                }
-            }
-            currentSvg.classList.remove('legend-dragging');
-        };
-
-        startGesture(event, {
-            threshold: 4,
-            onMove: (state) => {
-                dragged.style.transform = `translateY(${String(state.dy)}px)`;
-                dragged.classList.add('dragging');
-                applyPreview(targetFor(state.event.clientY));
-            },
-            onEnd: (state) => {
-                resetPreview();
-                if (!state.hasMoved) {
-                    return;
-                }
-                const targetSlot = targetFor(state.event.clientY);
-                if (targetSlot === index) {
-                    return;
-                }
-                // Display slots run front-to-back; the model array runs back-to-front, so moving a
-                // curve to display slot `targetSlot` is an insert-before in reversed coordinates.
-                const n = blocks.length;
-                const from = n - 1 - index;
-                const to = n - 1 - targetSlot;
-                if (!didReorderCurve(dependencies.model(), from, to)) {
-                    return;
-                }
-
-                // Keep selection glued to the same curve after the splice.
-                context.selectedCurve = afterMove(context.selectedCurve, from, to);
-                dependencies.host.onCommit();
-            },
-        });
         event.preventDefault();
     }
 

@@ -60,7 +60,7 @@ async function readShellFrame(page: Page): Promise<ShellFrame> {
 
 /**
 Assert the shared shell frame is styled on this page. Structural, not pixel-exact: it proves the
-header/controls/layout/toolbar/dialog skin came from `chrome.css` (or an app override), so a bare
+header/controls/layout/toolbar/dialog skin came from the chrome sheets (or an app override), so a bare
 browser widget default fails here even though the canvas baseline stays green.
 */
 export async function assertShellFrame(page: Page): Promise<void> {

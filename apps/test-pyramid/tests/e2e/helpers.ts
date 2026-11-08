@@ -25,12 +25,15 @@ import { RENDER_TIMEOUT_MS, createGotoApp } from '@repo/e2e-support';
 export {
     RENDER_TIMEOUT_MS,
     STORAGE_KEYS,
+    captureDownloads,
     currentHash,
+    downloadTriggered,
     settledHash,
     spyOnClipboardWrites,
     waitForHash,
     waitForHashChange,
     waitForHashContaining,
+    type CapturedDownload,
 } from '@repo/e2e-support';
 
 /**

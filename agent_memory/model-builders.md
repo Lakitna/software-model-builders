@@ -6,17 +6,21 @@ builder is its own `apps/` package (model, render, editor, styles); shared code 
 time. Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
 `design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md` (a third builder,
-scaffolded 2026-10-31, port not started).
+scaffolded 2026-10-31, port finished and its plan closed 2026-11-08).
 
 `PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: deletable at any time, so nothing load-bearing
 (no test, script, build step, doc or code comment) may read them; knowledge that must survive is
 written here. All of them are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too
-— a new plan picks its own letters, except `T`, which belongs to `TASKS.md`.
+— a new plan picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is
+deleted in the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove
+the file — a closed plan left on disk reads like live work.
 
 The post-migration audit (2026-10-31) concluded the shared code really is shared: no production
 duplication left between the apps beyond two wrappers, so what remained was god-files and
-conventions written twice. Its plan was executed and deleted; the two items it declined to churn
-(split `chrome.css`, split the graph editor) are `T1`/`T2` in `TASKS.md` with their measurements.
+conventions written twice. Its plan was executed and deleted. The two items it declined to churn
+(split `chrome.css`, split the graph editor) became `T1`/`T2` and both shipped on 2026-11-08, so
+`TASKS.md` is gone as well — `styles.md` records the sheet split and `chrome-ui.md` the graph's
+editor modules.
 
 ## Commits belong to the owner
 

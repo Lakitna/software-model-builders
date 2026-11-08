@@ -8,4 +8,8 @@ its port and the square viewport its tall pyramid needs.
 export default defineBrowserTestConfig({
     port: 8081,
     viewport: { width: 1280, height: 1280 },
+    // The export specs used to be Chromium-only because they waited on Playwright's `download`
+    // event, which Firefox drops. They now read the bytes the app handed the browser
+    // (`captureDownloads`), so both engines can prove the produced files.
+    crossEngineSpecs: ['**/visual.spec.ts', '**/downloads.spec.ts'],
 });

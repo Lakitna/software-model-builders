@@ -17,54 +17,28 @@
  * commit (history + full re-render) or just sync the URL (live drag).
  */
 
-import { type PresetSwatch, presetSwatchesFor } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
-import {
-    type ColorPicker,
-    type ColorPickerAnchor,
-    createColorPicker,
-    createHistoryControls,
-    createPresetPicker,
-    createShapeFillControls,
-} from '@repo/ui';
+import { type ColorPickerAnchor, createShapeFillControls } from '@repo/ui';
 import { createInlineEditor } from './editor/editing';
 import { createLiveUpdates } from './editor/live-updates';
 import { createPainting } from './editor/painting';
 import { createPointerHandling } from './editor/pointer';
 import type { EditorContext } from './editor/state';
 import { createSwatchPicker } from './editor/swatch-picker';
-import { createToolbarKit } from './editor/toolbar-kit';
-import { afterMove, itemAt } from './editor/utility';
+import { createGraphToolbar } from './editor/toolbar';
+import { itemAt } from './editor/utility';
 import {
-    canRemoveCurve,
-    canRemovePoint,
-    cloneModel,
     type Curve,
+    type GraphModel,
     DEFAULT_OPACITY,
-    didMoveCurve,
+    MAX_OPACITY,
+    MIN_OPACITY,
+    canRemovePoint,
     didRemoveCurve,
     didRemovePoint,
     didSetPoint,
-    type GraphModel,
-    MAX_OPACITY,
-    MIN_OPACITY,
 } from './model';
-import { PRESETS } from './presets';
 import { getActiveStyle } from './style-state';
-
-/**
-The active style's own colours — palette, hatch colours and gradient stops — for the picker's preset
-row. Same rule the renderer paints with (`@repo/styles`), so a preset is always a colour this style
-would have used. Module-level because it reads nothing from the editor's closure.
-*/
-function presetsForStyle(): PresetSwatch[] {
-    const style = getActiveStyle();
-    const isDark = isDarkMode();
-    // Presets are the style's palette even when the fill rule ignores it: classic is data-driven,
-    // but its palette is exactly what a user wants to pick from.
-    const palette = isDark ? style.curves.palette.dark : style.curves.palette.light;
-    return presetSwatchesFor({ fills: style.fills, palette });
-}
 
 export interface EditorHost {
     getModel(): GraphModel;
@@ -112,11 +86,6 @@ function patternInk(style: ReturnType<typeof getActiveStyle>): string {
     return isDarkMode() ? style.canvas.dark.ink : style.canvas.light.ink;
 }
 
-/**
-Where the curve's fill controls live in the toolbar. Gradients are authored inside the picker's
-Gradient tab (one swatch, not one per stop), so nothing here needs a per-stop input count.
-*/
-
 export function createEditor(
     toolbarElement: HTMLElement,
     canvasElement: HTMLElement,
@@ -136,28 +105,9 @@ export function createEditor(
     };
 
     /**
-     * The toolbar is data-driven. Each segment declares when it is visible; each control registers
-     * a `sync` closure that refreshes its enabled/checked/value state. `updateToolbar` just runs
-     * the registrations, so adding a control is a local change at its call site.
+     * The toolbar is data-driven; see `editor/toolbar.ts`, which owns the segments, the sync
+     * registrations and the curve fill picker they refresh.
      */
-    const toolbarSegments: {
-        element: HTMLElement;
-        /**
-        Divider rendered before this segment (undefined for the first); hides with it.
-        */
-        divider: HTMLElement | undefined;
-        visible(): boolean;
-    }[] = [];
-    const toolbarSyncs: (() => void)[] = [];
-
-    /**
-    The widget builders (segment, group, button, range, check). See `editor/toolbar-kit.ts`.
-    */
-    const toolbar = createToolbarKit({
-        element: toolbarElement,
-        segments: toolbarSegments,
-        syncs: toolbarSyncs,
-    });
 
     /**
     The legend swatch is another way into the *same* picker: it selects that curve and re-anchors the
@@ -166,12 +116,6 @@ export function createEditor(
     `editor/swatch-picker.ts`.
     */
     let swatchAnchor: ColorPickerAnchor | undefined;
-
-    /**
-    Signature of the preset row last handed to the pickers, so a sync only rebuilds them when the
-    style or the theme actually changed the colours.
-    */
-    let presetsSignature = '';
 
     /**
     Inline text editing: one input at a time, over the clicked label. See `editor/editing.ts`.
@@ -246,7 +190,19 @@ export function createEditor(
         },
     });
 
-    const curvePicker = buildToolbar();
+    /**
+    The formatting toolbar and the curve fill picker it owns. See `editor/toolbar.ts`.
+    */
+    const graphToolbar = createGraphToolbar({
+        element: toolbarElement,
+        context,
+        host,
+        model: () => model(),
+        shapeFill,
+        anchor: () => swatchAnchor,
+    });
+
+    const curvePicker = graphToolbar.colorPicker;
 
     /**
     The legend swatch, bridged onto that same picker: it selects the curve and re-anchors the popover
@@ -295,7 +251,7 @@ export function createEditor(
             liveUpdates.repositionHandles();
         },
         updateToolbar: () => {
-            updateToolbar();
+            graphToolbar.update();
         },
         inlineEditor,
         swatchPicker,
@@ -325,7 +281,7 @@ export function createEditor(
             painting.buildOverlay(m);
         },
         updateToolbar: () => {
-            updateToolbar();
+            graphToolbar.update();
         },
         repositionHandles: () => {
             liveUpdates.repositionHandles();
@@ -348,208 +304,6 @@ export function createEditor(
 
     function model(): GraphModel {
         return host.getModel();
-    }
-
-    // --- Toolbar -------------------------------------------------------------
-
-    function buildToolbar(): ColorPicker {
-        toolbarElement.textContent = '';
-        // Three segments separated by visual dividers: generic (always), curve (selection only),
-        // graph (always). Within the curve segment, controls that cannot apply to the current
-        // curve/selection are disabled rather than hidden, so nothing shifts.
-        const segGeneric = toolbar.segment();
-        const gHistory = toolbar.group(segGeneric);
-        const history = createHistoryControls(host);
-        gHistory.append(history.undo, history.redo);
-        toolbarSyncs.push(() => {
-            history.sync();
-        });
-
-        // Preset picker: applying replaces the whole model. The selection is cleared BEFORE the
-        // replace — replaceModel renders immediately, and stale selection state would paint
-        // handles on the new model's first curve.
-        const presetSelect = createPresetPicker({
-            presets: PRESETS,
-            title: 'Apply a preset',
-            placeholder: 'Preset…',
-            onPick: (index) => {
-                context.selectedCurve = undefined;
-                context.selectedPoint = undefined;
-                host.replaceModel(cloneModel(PRESETS[index].data));
-            },
-        });
-        segGeneric.append(presetSelect);
-
-        const segCurve = toolbar.segment(() => selected() !== undefined);
-        const gCurves = toolbar.group(segCurve);
-        toolbar.button(
-            gCurves,
-            '🗑',
-            'Delete selected curve',
-            () => {
-                const index = context.selectedCurve;
-                if (index === undefined || !didRemoveCurve(model(), index)) {
-                    return;
-                }
-
-                context.selectedCurve = undefined;
-                context.selectedPoint = undefined;
-                host.onCommit();
-            },
-            () => selected() !== undefined && canRemoveCurve(model())
-        );
-
-        /**
-        Fill controls, mirroring the pyramid's layer toolbar: one fill-tab picker per curve. It edits
-        the gradient's active stop when the curve paints a gradient, tints the hatch when hatched and
-        sets the curve colour otherwise — and it is the curve's only opacity control: there is no
-        separate opacity slider.
-        */
-        const gFill = toolbar.group(segCurve);
-
-        const colorPicker = createColorPicker({
-            ariaLabel: shapeFill.label(),
-            value: shapeFill.seed(),
-            // The legend swatch re-anchors this same popover on itself; the toolbar trigger leaves
-            // this undefined so the popover sits under the button. Read on every open.
-            anchor: () => swatchAnchor,
-            // The picker's alpha row is this app's only opacity control: the separate range slider
-            // is gone, so this reads the selected curve at open time.
-            alpha: {
-                min: MIN_OPACITY,
-                max: MAX_OPACITY,
-                read: () => shapeFill.opacity(),
-            },
-            presets: presetsForStyle(),
-            // An outside press on an editable label opens the inline editor; committing here would
-            // re-render and close it again (see `ColorPickerOptions.isEditableTarget`).
-            isEditableTarget: (target) =>
-                target instanceof Element && target.closest('[data-edit-field]') !== null,
-            onInput: (hex, alpha) => {
-                shapeFill.onInput(hex, alpha);
-            },
-            onChange: () => {
-                shapeFill.onChange();
-                host.onCommit();
-            },
-        });
-
-        gFill.append(colorPicker.element);
-
-        toolbarSyncs.push(() => {
-            const curve = selected();
-            if (curve === undefined) {
-                colorPicker.setFills(undefined);
-                colorPicker.close();
-                colorPicker.element.hidden = true;
-                return;
-            }
-            // The fill tabs are the shared fill menu: the shape's value plus the chips the style
-            // offers, rebuilt from the model on every sync.
-            colorPicker.setFills(shapeFill.fills());
-            // One swatch, whatever the fill: a gradient shows the stop the popover is editing, so the
-            // trigger and the popover can never disagree about which colour they are showing.
-            colorPicker.setValue(shapeFill.seed());
-            colorPicker.element.hidden = false;
-            colorPicker.element.setAttribute('aria-label', shapeFill.label());
-
-            // Presets depend on the style and the theme, so refresh them only when they change.
-            const presets = presetsForStyle();
-            const presetSignature = presets.map((swatch) => swatch.color).join(',');
-            if (presetSignature === presetsSignature) {
-                return;
-            }
-            presetsSignature = presetSignature;
-            colorPicker.setPresets(presets);
-        });
-
-        const gStyle = toolbar.group(segCurve);
-        toolbar.check(
-            gStyle,
-            'Smooth',
-            () => selected()?.smooth ?? false,
-            (checked) => {
-                const curve = selected();
-                if (curve === undefined) {
-                    return;
-                }
-
-                curve.smooth = checked;
-                host.onCommit();
-            }
-        );
-
-        const gOrder = toolbar.group(segCurve);
-        toolbar.button(
-            gOrder,
-            '⟨',
-            'Send curve backward',
-            () => {
-                const index = context.selectedCurve;
-                if (index === undefined || !didMoveCurve(model(), index, -1)) {
-                    return;
-                }
-
-                // Follow the moved curve so the selection stays on it.
-                context.selectedCurve = afterMove(index, index, index - 1);
-                host.onCommit();
-            },
-            () => context.selectedCurve !== undefined && context.selectedCurve > 0
-        );
-        toolbar.button(
-            gOrder,
-            '⟩',
-            'Bring curve forward',
-            () => {
-                const index = context.selectedCurve;
-                if (index === undefined || !didMoveCurve(model(), index, 1)) {
-                    return;
-                }
-
-                context.selectedCurve = afterMove(index, index, index + 1);
-                host.onCommit();
-            },
-            () =>
-                context.selectedCurve !== undefined &&
-                context.selectedCurve < model().curves.length - 1
-        );
-
-        const segGraph = toolbar.segment();
-        const gToggles = toolbar.group(segGraph);
-        toolbar.check(
-            gToggles,
-            'Snap to phases',
-            () => context.isSnapEnabled,
-            (checked) => {
-                context.isSnapEnabled = checked;
-            }
-        );
-        toolbar.check(
-            gToggles,
-            'Numeric axis',
-            () => model().numericAxis,
-            (checked) => {
-                model().numericAxis = checked;
-                host.onCommit();
-            }
-        );
-
-        return colorPicker;
-    }
-
-    function updateToolbar(): void {
-        for (const segment of toolbarSegments) {
-            const isVisible = segment.visible();
-            segment.element.style.display = isVisible ? '' : 'none';
-            // A hidden segment takes its leading divider with it, so the row never shows a
-            // dangling separator when the curve segment is collapsed.
-            if (segment.divider !== undefined) {
-                segment.divider.style.display = isVisible ? '' : 'none';
-            }
-        }
-        for (const sync of toolbarSyncs) {
-            sync();
-        }
     }
 
     // --- Public actions ------------------------------------------------------

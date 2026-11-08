@@ -27,10 +27,19 @@ Index and rules: `model-builders.md`.
   white/lilac chips + purple text, accent `#5A2CBC` light / `#9f7bea` dark with
   `--accent-ink #1B0E3F`, flat solid fills, `layerOutline 0`, Montserrat 400/600/700.
 - **Dead-selector gate:** `pnpm deadcss` (in `verify` and CI). Mechanism and baseline rules live in
-  `build.md`; what matters here is that the three sheets are the only CSS (the `site/*.html` inline
-  `<style>` blocks are out of scope) and that a **`chrome.css` deletion is not covered by the canvas
-  baselines** — they never see the shell, so a chrome deletion still needs the full-viewport hash
-  matrix.
+  `build.md`; what matters here is that the chrome sheets plus each app's sheet are the only CSS
+  (the `site/*.html` inline `<style>` blocks are out of scope) and that a **chrome-sheet deletion is
+  not covered by the canvas baselines** — they never see the shell, so a chrome deletion still needs
+  the full-viewport hash matrix.
+- **The shared chrome is three sheets (2026-11-08), in this order:**
+  `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
+  banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
+  `inline-editor.css`. `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first,
+  then those three, then the app's own sheet. They used to be one 1034-line `chrome.css`; the split
+  is the same rule set in the same order except that `footer` and the two contrast-primary blocks
+  moved above the picker, which touches no picker selector. `scripts/audit-css.mjs` lists all five
+  sheets, `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness
+  copies the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `contrast.ts`,
   `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` (`WHITE`/`BLACK`) and

@@ -19,21 +19,37 @@ colour picker.
   the title (`data-edit-field="region-label"` + `data-region-id`).
 - **A picker `repaint()` must write the draft before rendering.** `createShapeFillControls` mutates
   the shape and calls the host back; if the host renders from the model (not the draft), a picked
-  hatch or gradient never appears — and dismissing the popover with a press on the canvas clears the
-  selection first, so the commit lands nowhere. Fixes: write in `repaint()`, and leave the selection
-  alone while `colorPicker.isOpen()`.
+  hatch or gradient never appears. The press that dismisses the popover must also not throw the
+  choice away — so **remember what the draft was taken from** (`draftTarget`) and write to that. Do
+  NOT withhold pointer presses while `colorPicker.isOpen()`: that early return skips _every_
+  pointerdown, so after one fill the sheet has no selection and no hover at all. `fills.spec.ts`
+  pins both halves.
+- **Toolbar order is the same everywhere:** undo/redo, the preset picker, the add/remove marker pair
+  (mindsets only), the colour picker, then the view toggles — dividers between the groups.
+- **A region name selects before it edits:** a press on a name selects its region; only a press on
+  the _already selected_ region's name opens the editor, so one gesture never both moves the
+  selection and starts typing. Icon and text are ONE hit target, `<g data-region-label="<id>">`, and
+  both regions and names take the pointer cursor.
 - **The shell follows the style, not only the sheet:** each style takes its chrome tokens from
   `CHROME_BASE` in `@repo/styles` (per style, per theme) plus `withFontUi`. Hard-coding one neutral
   block for every style is what made the mindsets page look identical in all seven.
+- **The graph editor is six modules (2026-11-08):** `editor.ts` (334 lines: host contract, state,
+  wiring, public actions), `editor/toolbar.ts` (the data-driven toolbar and the curve fill picker it
+  owns), `editor/pointer.ts` (477: every hit test), `editor/legend-drag.ts`, `editor/painting.ts`,
+  `editor/live-updates.ts`, plus `editing.ts`/`swatch-picker.ts`/`state.ts`/`utility.ts`/
+  `toolbar-kit.ts`. `pointer.ts` keeps all hit-testing (its stated contract) and hands a resolved
+  curve to `legend-drag.ts`; the toolbar reaches the editor through
+  `createGraphToolbar({ context, host, model, shapeFill, anchor })`.
 - **History buttons lead every toolbar:** `↶` then `↷`, titles `Undo (Ctrl+Z)` and
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
   repaint. All three builders carry the same two buttons in the same place — the graph's title was
   the odd one out until 2026-11-01, so keep the strings in step (two specs locate them by title).
-- **Shell frame is fully shared (2026-11-06).** `chrome.css` owns the whole page frame: base design
-  tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`, `.controls`/`.actions`,
-  the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`, `.toolbar button` + `.active`,
-  `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`,
-  the `.canvas-column` base (max-width 1240), the export-dialog skin
+- **Shell frame is fully shared (2026-11-06; three sheets since 2026-11-08).** The chrome sheets
+  (`packages/styles/src/chrome/`: `base`, `color-picker`, `inline-editor`) own the whole page frame:
+  base design tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`,
+  `.controls`/`.actions`, the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`,
+  `.toolbar button` + `.active`, `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`,
+  `.warning` (+dark), `.layout`, the `.canvas-column` base (max-width 1240), the export-dialog skin
   (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
   rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
   canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`

@@ -2,7 +2,7 @@
 Fail on a CSS selector no shipped code can name.
 
 PurgeCSS matches selector text against the content of the apps and the shared packages. All three
-sheets are analysed in **one** call with the union of both apps' sources, so a `chrome.css` rule that
+sheets are analysed in **one** call with the union of both apps' sources, so a chrome-sheet rule that
 either app uses survives — that is what makes the shared sheet safe to check once instead of once per
 app.
 
@@ -27,7 +27,9 @@ const DECLARATIONS = 'scripts/audit-css-declarations.json';
 
 const SHEETS = [
     'packages/theme/src/tokens.css',
-    'packages/styles/src/chrome.css',
+    'packages/styles/src/chrome/base.css',
+    'packages/styles/src/chrome/color-picker.css',
+    'packages/styles/src/chrome/inline-editor.css',
     'apps/shift-left-right/src/styles.css',
     'apps/test-pyramid/src/styles.css',
 ];

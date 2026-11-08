@@ -8,7 +8,7 @@
  *
  * Two invariants, both learned in the app suites:
  * - the chrome custom properties must exist, because the popover's sizes, borders and track gradients
- *   come from `chrome.css` and would otherwise resolve to nothing. The apps write them per style
+ *   come from the chrome sheets and would otherwise resolve to nothing. The apps write them per style
  *   (`applyChromeVars`); here they are the fixed light theme in `./chrome.ts`, which is what makes the
  *   assertions deterministic.
  * - no fonts are loaded, so nothing here (or in the spec) may assert on text width.

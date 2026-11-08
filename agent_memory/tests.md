@@ -82,6 +82,9 @@ Index and rules: `model-builders.md`.
   wrapper then threw on every export while the app reported "export failed". **The export triggers
   live inside the share disclosure** (`#share-menu`, rendered `hidden`), so a spec clicks
   `#btn-share` first — otherwise Playwright waits on an invisible button until the test times out.
+  **All three apps now read the bytes**; the pyramid's `downloads.spec.ts` was the last holdout and
+  is in its `crossEngineSpecs` since 2026-11-08, because a spec that no longer waits on the event is
+  engine-safe. `export.spec.ts` there no longer touches bytes at all (it only awaits the event).
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
   hash helpers gate on it. Never reintroduce a bare `location.hash` poll.

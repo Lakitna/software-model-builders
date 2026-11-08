@@ -20,7 +20,7 @@ const FULL_PRESET: Preset = {
     name: 'Full',
     title: 'Test automation mindsets',
     descriptor:
-        'Test scope runs left to right, organisation scope grows upward. Every band has a shape that fits it, and an avoid zone beside it.',
+        'Test scope runs left to right, organisation scope grows upward. Every band has a shape that fits it, and the space between bands is just as deliberate.',
     params: FULL,
 };
 

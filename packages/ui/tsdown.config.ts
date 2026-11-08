@@ -8,9 +8,10 @@ import { defineConfig } from 'tsdown';
  * own page. Deliberately NOT `defineWebBuild`: that renders the shared app shell, i.e. the full GUI,
  * and a package suite exists to test one component.
  *
- * The harness also needs the page and the shared chrome sheet beside the bundle, because the popover's
- * sizes, borders and track gradients come from `chrome.css`. Those are `copy` entries here — the same
- * idiom `@repo/build-config` uses for an app's own sheet and fonts — so the npm script stays one word.
+ * The harness also needs the page and the shared chrome sheets beside the bundle, because the
+ * popover's sizes, borders and track gradients come from them. Those are `copy` entries here — the
+ * same idiom `@repo/build-config` uses for an app's own sheet and fonts — so the npm script stays one
+ * word.
  */
 export default defineConfig({
     entry: [
@@ -32,9 +33,11 @@ export default defineConfig({
         { from: 'tests/e2e/gesture.html', to: 'dist/e2e' },
         { from: 'tests/e2e/export.html', to: 'dist/e2e' },
         { from: 'tests/e2e/chrome.html', to: 'dist/e2e' },
-        // The one stylesheet a component suite cannot do without: every geometry assertion is
-        // computed against it.
-        { from: '../styles/src/chrome.css', to: 'dist/e2e' },
+        // The stylesheets a component suite cannot do without: every geometry assertion is
+        // computed against them. The same three sheets, in the same order, the apps concatenate.
+        { from: '../styles/src/chrome/base.css', to: 'dist/e2e' },
+        { from: '../styles/src/chrome/color-picker.css', to: 'dist/e2e' },
+        { from: '../styles/src/chrome/inline-editor.css', to: 'dist/e2e' },
     ],
     dts: false,
     sourcemap: false,

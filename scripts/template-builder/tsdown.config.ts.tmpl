@@ -12,8 +12,15 @@ import { defineConfig } from 'tsdown';
 export default defineConfig(
     defineWebBuild({
         outName: '__BUNDLE_NAME__',
-        // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
-        chromeStyles: '../../packages/styles/src/chrome.css',
+        // Concatenated in order before this app's own sheet, so an app rule of equal specificity
+        // still wins. The shared chrome is three sheets: the frame, the colour picker, the inline
+        // editor.
+        chromeStyles: [
+            '../../packages/theme/src/tokens.css',
+            '../../packages/styles/src/chrome/base.css',
+            '../../packages/styles/src/chrome/color-picker.css',
+            '../../packages/styles/src/chrome/inline-editor.css',
+        ],
         shell: {
             template: '../../packages/ui/src/app-shell.html',
             values: {
@@ -31,11 +38,10 @@ export default defineConfig(
                 PNG_FILE: '__APP_NAME__.png',
                 SVG_FILE: '__APP_NAME__.svg',
                 BUNDLE: '__BUNDLE_NAME__.js',
-                // Only a builder with a legend to toggle fills these in; an empty value renders
-                // nothing at all.
-                PNG_LEGEND: '',
-                SVG_LEGEND: '',
             },
+            // Only a builder whose exports have an option to toggle (the graph's legend) fills this
+            // in; the shell renders one checkbox per entry and nothing when the list is empty.
+            exportOptions: [],
         },
     })
 );

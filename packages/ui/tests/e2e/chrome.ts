@@ -2,7 +2,7 @@
  * The chrome custom properties a component harness needs.
  *
  * The popover's sizes, borders and track gradients, and the inline editor's surface and border, come
- * from `chrome.css` and would resolve to nothing without them. One table for every harness, so a
+ * from the chrome sheets and would resolve to nothing without them. One table for every harness, so a
  * component that starts depending on a new token shows up in one place instead of drifting per page.
  *
  * The values are the fixed light theme, not a real style: a component suite asserts structure and

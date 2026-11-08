@@ -2,9 +2,10 @@
  * REQ-pkg-styles-02 — the shared shell frame is owned once.
  *
  * The page frame used to be copy-pasted into every builder's `styles.css`, and it drifted: a rule
- * added in one app was missing in another, and the same block was retyped three times. `chrome.css`
- * now owns the frame; a builder may override a token or add a canvas rule, but re-declaring a shared
- * frame selector is how a copy silently re-enters. This fails loudly when it does.
+ * added in one app was missing in another, and the same block was retyped three times. The chrome
+ * sheets (`src/chrome/`: base, colour picker, inline editor) now own the frame; a builder may
+ * override a token or add a canvas rule, but re-declaring a shared frame selector is how a copy
+ * silently re-enters. This fails loudly when it does.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,11 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
 const APPS = path.join(ROOT, 'apps');
-const CHROME_FILE = 'packages/styles/src/chrome.css';
+const CHROME_FILES = [
+    'packages/styles/src/chrome/base.css',
+    'packages/styles/src/chrome/color-picker.css',
+    'packages/styles/src/chrome/inline-editor.css',
+];
 
 /**
 Selectors the shared chrome owns; a builder must not re-declare them. `.canvas-column` is
@@ -43,7 +48,9 @@ const SHARED_SELECTORS = [
     'body',
 ];
 
-const chromeText = readFileSync(path.join(ROOT, CHROME_FILE), 'utf8');
+const chromeText = CHROME_FILES.map((file) => readFileSync(path.join(ROOT, file), 'utf8')).join(
+    '\n'
+);
 
 const appSheets = readdirSync(APPS, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -55,9 +62,11 @@ const appSheets = readdirSync(APPS, { withFileTypes: true })
     }));
 
 describe('REQ-pkg-styles-02 the shared shell frame is owned once', () => {
-    it('declares each shared frame selector in chrome.css', () => {
+    it('declares each shared frame selector in the chrome sheets', () => {
         for (const selector of SHARED_SELECTORS) {
-            expect(chromeText, `chrome.css is missing ${selector}`).toContain(`${selector} {`);
+            expect(chromeText, `the chrome sheets are missing ${selector}`).toContain(
+                `${selector} {`
+            );
         }
     });
 
@@ -66,7 +75,7 @@ describe('REQ-pkg-styles-02 the shared shell frame is owned once', () => {
             for (const selector of SHARED_SELECTORS) {
                 expect(
                     sheet.text,
-                    `${sheet.name} re-declares ${selector} — move it to chrome.css instead`
+                    `${sheet.name} re-declares ${selector} — move it to the chrome sheets instead`
                 ).not.toContain(`${selector} {`);
             }
         }

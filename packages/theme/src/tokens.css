@@ -1,7 +1,7 @@
 /**
  * The base design tokens every builder inherits: the page/ground palette in both themes.
  *
- * Concatenated **before** `chrome.css` and each app's `styles.css` at build time (see
+ * Concatenated **before** the chrome sheets and each app's `styles.css` at build time (see
  * `defineWebBuild`), so later sheets can override. A builder whose accent is part of its identity
  * overrides `--accent` / `--accent-ink` in its own sheet; everything else here is common.
  */

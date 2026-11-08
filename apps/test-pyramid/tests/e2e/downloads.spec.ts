@@ -1,11 +1,20 @@
 /**
  * REQ-06 — the files the dialogs actually produce.
+ *
+ * The assertions read the exact bytes the app handed the browser instead of waiting for
+ * Playwright's `download` event, which Firefox drops often enough to red a run while the app is
+ * provably correct: `captureDownloads` records the anchor click and reads the object URL back.
  */
-import { readFile } from 'node:fs/promises';
-
 import { type Page, expect, test } from '@playwright/test';
 
-import { applyPreset, chooseStyle, gotoApp } from './helpers';
+import {
+    type CapturedDownload,
+    applyPreset,
+    captureDownloads,
+    chooseStyle,
+    downloadTriggered,
+    gotoApp,
+} from './helpers';
 
 /**
 PNG width and height from the IHDR chunk: 8-byte signature, then the length + type, then the
@@ -19,12 +28,8 @@ function pngHeight(buffer: Buffer): number {
     return buffer.readUInt32BE(20);
 }
 
-async function readDownload(download: { path(): Promise<string | null> }): Promise<Buffer> {
-    const downloadPath = await download.path();
-    if (downloadPath === null) {
-        throw new Error('Playwright kept no file for this download');
-    }
-    return readFile(downloadPath);
+async function downloadFrom(page: Page, selector: string): Promise<CapturedDownload> {
+    return downloadTriggered(page, async () => page.locator(selector).click());
 }
 
 async function openPngDialog(page: Page): Promise<void> {
@@ -34,17 +39,20 @@ async function openPngDialog(page: Page): Promise<void> {
 }
 
 test.describe('REQ-06 downloads', () => {
+    test.beforeEach(async ({ page }) => {
+        // Must precede the first navigation; a no-op once the reused page has the capture.
+        await captureDownloads(page);
+    });
+
     test('downloads a PNG at the requested width', async ({ page }) => {
         await gotoApp(page);
         await openPngDialog(page);
         await page.locator('#png-width').fill('600');
 
-        const downloaded = page.waitForEvent('download');
-        await page.locator('#png-download').click();
-        const download = await downloaded;
+        const download = await downloadFrom(page, '#png-download');
 
-        expect(download.suggestedFilename()).toBe('test-pyramid.png');
-        expect(pngWidth(await readDownload(download))).toBe(600);
+        expect(download.name).toBe('test-pyramid.png');
+        expect(pngWidth(download.bytes)).toBe(600);
     });
 
     test('downloads a standalone SVG with the style fonts embedded', async ({ page }) => {
@@ -54,13 +62,10 @@ test.describe('REQ-06 downloads', () => {
         await page.locator('#btn-export-svg').click();
         await expect(page.locator('#svg-dialog')).toBeVisible();
 
-        const downloaded = page.waitForEvent('download');
-        await page.locator('#svg-download').click();
-        const download = await downloaded;
+        const download = await downloadFrom(page, '#svg-download');
 
-        expect(download.suggestedFilename()).toBe('test-pyramid.svg');
-        const file = await readDownload(download);
-        const svg = file.toString('utf8');
+        expect(download.name).toBe('test-pyramid.svg');
+        const svg = download.bytes.toString('utf8');
 
         expect(svg.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg')).toBe(true);
         expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
@@ -90,11 +95,9 @@ test.describe('REQ-06 downloads', () => {
         // The sheet is only ~600 px wide, so the 10× raster cap bites at the top of the range.
         expect(hintWidth).toBeLessThan(8000);
 
-        const downloaded = page.waitForEvent('download');
-        await page.locator('#png-download').click();
-        const buffer = await readDownload(await downloaded);
+        const download = await downloadFrom(page, '#png-download');
 
-        expect(pngWidth(buffer)).toBe(hintWidth);
-        expect(pngHeight(buffer)).toBe(hintHeight);
+        expect(pngWidth(download.bytes)).toBe(hintWidth);
+        expect(pngHeight(download.bytes)).toBe(hintHeight);
     });
 });

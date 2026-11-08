@@ -1,10 +1,10 @@
 /*
  * The graph's own sheet. The app shell (header, controls, menus, dialogs, fields, footer) comes
- * from `packages/styles/src/chrome.css`, which the build concatenates **before** this file — so a
- * rule here of equal specificity still wins. Change shared chrome there, canvas/editor rules here.
+ * from `packages/styles/src/chrome/` — three sheets the build concatenates **before** this file — so
+ * a rule here of equal specificity still wins. Change shared chrome there, canvas/editor rules here.
  */
 
-/* The base design tokens live in `chrome.css`; only the accent pair is this builder's. */
+/* The base design tokens live in `chrome/base.css`; only the accent pair is this builder's. */
 
 :root {
     --accent: #002fa7;
@@ -16,8 +16,8 @@
 }
 
 /* The page frame (tokens, body, header controls, buttons, menus, warning banner, layout and the
-   export-dialog skin) is shared chrome — see `chrome.css`. Only the canvas and editor rules below
-   are this builder's. */
+   export-dialog skin) is shared chrome — see `chrome/base.css`. Only the canvas and editor rules
+   below are this builder's. */
 
 .canvas-column {
     display: flex;
@@ -238,9 +238,9 @@
 
 /* `.inline-editor` is styled by the shared chrome sheet — one look in every builder. */
 
-/* The export-dialog skin is shared chrome — see `chrome.css`. */
+/* The export-dialog skin is shared chrome — see `chrome/base.css`. */
 
-/* Focus rings are shared chrome — see `chrome.css`. */
+/* Focus rings are shared chrome — see `chrome/base.css`. */
 
 /* The selected curve's top line doubles as a horizontal move handle. */
 #graph-container .curve-move {
@@ -251,4 +251,4 @@
     cursor: grabbing;
 }
 
-/* High contrast dialog borders are shared chrome — see `chrome.css`. */
+/* High contrast dialog borders are shared chrome — see `chrome/base.css`. */
