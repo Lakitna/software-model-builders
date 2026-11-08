@@ -25,9 +25,9 @@ test('REQ-app-tam-13 the theme toggle repaints the sheet and stays out of the pa
 
     const dark = await ground();
     expect(dark).not.toBe(light);
-    // A dark sheet on a dark ground is the point: the two must not be the same colour.
-    expect(dark).toBe('#14171d');
-    expect(light).toBe('#fffdf8');
+    // Classic's converged ground: the pyramid's white / blue-slate, shared by every builder.
+    expect(dark).toBe('#1e232b');
+    expect(light).toBe('#ffffff');
 
     expect(await page.evaluate(() => globalThis.location.hash)).toBe(hashBefore);
 });

@@ -21,6 +21,8 @@ export type {
 export { RECIPES } from './core/recipes';
 export type { RecipeId, StyleRecipe } from './core/recipes';
 
+export { STYLE_COLORS } from './core/colors';
+
 export { CHROME_BASE, withFontUi } from './core/chrome';
 export type { ChromeBaseTokens, ThemedChrome } from './core/chrome';
 

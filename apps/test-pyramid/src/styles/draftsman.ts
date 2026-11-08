@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const HAND = "'Patrick Hand'";
@@ -27,29 +27,10 @@ export const draftsmanStyle: PyramidStyle = {
             ['IBM Plex Mono', 400],
         ],
     },
+    // The drawing-sheet palette is shared; the pyramid sets its own hint grey.
     canvas: {
-        light: {
-            background: '#fbfaf6',
-            separator: '#fbfaf6',
-            notes: '#3a382f',
-            hint: '#a8a49a',
-            chip: '#fbfaf6',
-            chipStroke: '#1c1c1a',
-            chipText: '#1c1c1a',
-            title: '#1c1c1a',
-            ink: '#1c1c1a',
-        },
-        dark: {
-            background: '#17181a',
-            separator: '#17181a',
-            notes: '#c9c5b8',
-            hint: '#6b675e',
-            chip: '#17181a',
-            chipStroke: '#f2efe6',
-            chipText: '#f2efe6',
-            title: '#f2efe6',
-            ink: '#f2efe6',
-        },
+        light: { ...STYLE_COLORS.draftsman.canvas.light, hint: '#a8a49a' },
+        dark: STYLE_COLORS.draftsman.canvas.dark,
     },
     ...RECIPES.draftsman,
     stroke: { layerOutline: 1.5, separatorWidth: 1 },
@@ -61,8 +42,8 @@ export const draftsmanStyle: PyramidStyle = {
         colorSource: 'palette',
         palette: {
             // Selector swatches: the pencil tin (layers themselves are hatched, not filled).
-            light: ['#b3455a', '#3f6fb5', '#4f8f5f', '#7a5fae', '#c07a2e', '#4a4a4a'],
-            dark: ['#d4607a', '#6c8fd8', '#6fae7f', '#9a80c8', '#d99a52', '#b8b5ac'],
+            light: STYLE_COLORS.draftsman.fills.light,
+            dark: STYLE_COLORS.draftsman.fills.dark,
         },
     },
     layout: {

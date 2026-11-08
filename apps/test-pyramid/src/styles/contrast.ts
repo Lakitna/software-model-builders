@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const HYPER = "'Atkinson Hyperlegible'";
@@ -27,30 +27,7 @@ export const contrastStyle: PyramidStyle = {
             ['Atkinson Hyperlegible', 700],
         ],
     },
-    canvas: {
-        light: {
-            background: '#ffffff',
-            separator: '#ffffff',
-            notes: '#000000',
-            hint: '#595959', // 7:1 on white
-            chip: '#ffffff',
-            chipStroke: '#000000',
-            chipText: '#000000', // 21:1 on chip
-            title: '#000000',
-            ink: '#000000',
-        },
-        dark: {
-            background: '#000000',
-            separator: '#000000',
-            notes: '#ffffff',
-            hint: '#a6a6a6', // 8.5:1 on black
-            chip: '#000000',
-            chipStroke: '#ffffff',
-            chipText: '#ffffff',
-            title: '#ffffff',
-            ink: '#ffffff',
-        },
-    },
+    canvas: STYLE_COLORS.contrast.canvas,
     ...RECIPES.contrast,
     // Wide ground-colored gaps between layers: every band reads as its own object.
     stroke: { layerOutline: 0, separatorWidth: 6 },
@@ -60,9 +37,9 @@ export const contrastStyle: PyramidStyle = {
         colorSource: 'palette',
         palette: {
             // All â‰¥ 3:1 against white; Klein blue leads (also â‰¥ 7:1, so chip-less text works).
-            light: ['#002fa7', '#b1000f', '#005e2e', '#5e0092', '#00676e', '#8a4b00'],
+            light: STYLE_COLORS.contrast.fills.light,
             // All â‰¥ 3:1 against black.
-            dark: ['#6c8cff', '#ff6b6b', '#58d68d', '#bb86fc', '#4dd0e1', '#ffb74d'],
+            dark: STYLE_COLORS.contrast.fills.dark,
         },
     },
     layout: {

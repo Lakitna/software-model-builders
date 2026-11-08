@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const JOST = "'Jost'";
@@ -27,29 +27,10 @@ export const deStijlStyle: PyramidStyle = {
             ['Jost', 600],
         ],
     },
+    // Paper, rule and ink tokens are shared; the pyramid sets its own hint grey.
     canvas: {
-        light: {
-            background: '#f4f1e8',
-            separator: '#111111',
-            notes: '#1c1a17',
-            hint: '#8d887c',
-            chip: '#ffffff',
-            chipStroke: '#111111',
-            chipText: '#111111',
-            title: '#111111',
-            ink: '#111111',
-        },
-        dark: {
-            background: '#0b0b0b',
-            separator: '#f4f1e8',
-            notes: '#d8d4c8',
-            hint: '#6b675e',
-            chip: '#f4f1e8',
-            chipStroke: '#111111',
-            chipText: '#0b0b0b',
-            title: '#f4f1e8',
-            ink: '#111111',
-        },
+        light: { ...STYLE_COLORS['de-stijl'].canvas.light, hint: '#8d887c' },
+        dark: STYLE_COLORS['de-stijl'].canvas.dark,
     },
     ...RECIPES['de-stijl'],
     stroke: { layerOutline: 10, separatorWidth: 6 },
@@ -58,8 +39,8 @@ export const deStijlStyle: PyramidStyle = {
     layers: {
         colorSource: 'palette',
         palette: {
-            light: ['#dd0100', '#002fa7', '#ffffff', '#e8b100'],
-            dark: ['#dd0100', '#3443e4', '#f4f1e8', '#e8b100'],
+            light: STYLE_COLORS['de-stijl'].fills.light,
+            dark: STYLE_COLORS['de-stijl'].fills.dark,
         },
     },
     layout: {

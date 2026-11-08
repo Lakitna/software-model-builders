@@ -2,7 +2,11 @@
 Unicorn: pastel gradient fields, rounded type and a pink sheet. The fills are gradients rather than
 flat colour, so the boundaries are drawn with a soft violet rule.
 */
+import { STYLE_COLORS } from '@repo/styles';
+
 import { createStyle } from './style-kit';
+
+const { canvas, fills } = STYLE_COLORS.unicorn;
 
 const FREDOKA = "'Fredoka'";
 const QUICKSAND = "'Quicksand'";
@@ -12,17 +16,16 @@ export const unicornStyle = createStyle({
     id: 'unicorn',
     name: 'Unicorn',
     recipe: 'unicorn',
-    paper: { light: '#ffe9fb', dark: '#241033' },
-    ink: { light: '#8a2b6b', dark: '#ff7ac6' },
-    text: { light: '#5b2a72', dark: '#e6d2f2' },
-    chip: { light: '#ffffff', dark: '#ffffff' },
-    muted: { light: '#c98fd6', dark: '#8a5fa8' },
-    accent: { light: '#a01a8c', dark: '#ffb3e6' },
+    paper: { light: canvas.light.background, dark: canvas.dark.background },
+    // Region labels need a deeper plum than the canvas ink at the light end of the sheet.
+    ink: { light: '#8a2b6b', dark: canvas.dark.ink },
+    text: { light: canvas.light.notes, dark: canvas.dark.notes },
+    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+    accent: { light: canvas.light.title, dark: canvas.dark.title },
     danger: { light: '#c2185b', dark: '#ff9ec4' },
-    regions: {
-        light: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#ffb3a7'],
-        dark: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#ffb3a7'],
-    },
+    // The mindsets are five, so the ramp is the first five of the shared pastels.
+    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
     outline: 3,
     fonts: [
         ['Fredoka', 400],

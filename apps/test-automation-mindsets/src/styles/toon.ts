@@ -5,7 +5,11 @@ on warm paper — the same look the pyramid and the graph ship, adapted to a pla
 The ink outline is what makes the loud fills legitimate: the boundaries are drawn, not implied by
 fill contrast (`./validate`).
 */
+import { STYLE_COLORS } from '@repo/styles';
+
 import { createStyle } from './style-kit';
+
+const { canvas, fills } = STYLE_COLORS.toon;
 
 const BALOO = "'Baloo 2'";
 const COMIC = "'Comic Neue'";
@@ -15,18 +19,16 @@ export const toonStyle = createStyle({
     id: 'toon',
     name: 'Cartoon',
     recipe: 'toon',
-    paper: { light: '#fff7ea', dark: '#191d2a' },
+    paper: { light: canvas.light.background, dark: canvas.dark.background },
     // Cartoon ink stays black day and night; the content turns light at night so it stays legible.
-    ink: { light: '#16130e', dark: '#0d0f16' },
-    text: { light: '#16130e', dark: '#e8ecf5' },
-    chip: { light: '#ffffff', dark: '#ffffff' },
-    muted: { light: '#b3a88f', dark: '#5f6b85' },
+    ink: { light: canvas.light.ink, dark: canvas.dark.ink },
+    text: { light: canvas.light.title, dark: canvas.dark.axis },
+    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
     accent: { light: '#118ab2', dark: '#4ec3e0' },
     danger: { light: '#d7263d', dark: '#ff6b81' },
-    regions: {
-        light: ['#ff5d5d', '#12b5a5', '#f7c948', '#4d96ff', '#9b5de5'],
-        dark: ['#ff4d4d', '#00d9b0', '#ffcc33', '#4d94ff', '#b366ff'],
-    },
+    // The mindsets are five, so the ramp is the first five of the shared candy fills.
+    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
     outline: 3,
     fonts: [
         ['Baloo 2', 600],

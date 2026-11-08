@@ -2,7 +2,11 @@
 Bartosz: white pill labels on violet fields, Montserrat throughout, no frame — the house's own
 button language, which is why its type reaches the chrome as well.
 */
+import { STYLE_COLORS } from '@repo/styles';
+
 import { createStyle } from './style-kit';
+
+const { canvas, fills } = STYLE_COLORS.bartosz;
 
 const MONTSERRAT = "'Montserrat'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -11,17 +15,16 @@ export const bartoszStyle = createStyle({
     id: 'bartosz',
     name: 'Bartosz',
     recipe: 'bartosz',
-    paper: { light: '#ffffff', dark: '#150c2e' },
-    ink: { light: '#5a2cbc', dark: '#c9b3f5' },
-    text: { light: '#5a2cbc', dark: '#e6dcfa' },
-    chip: { light: '#ffffff', dark: '#ffffff' },
+    paper: { light: canvas.light.background, dark: canvas.dark.background },
+    // The dark chip ink is the lighter lilac, so region labels still read on white pills.
+    ink: { light: canvas.light.ink, dark: '#c9b3f5' },
+    text: { light: canvas.light.title, dark: canvas.dark.notes },
+    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
     muted: { light: '#b9a8e8', dark: '#4a3a70' },
-    accent: { light: '#5a2cbc', dark: '#9f7bea' },
+    accent: { light: canvas.light.ink, dark: canvas.dark.ink },
     danger: { light: '#c62828', dark: '#ff8a80' },
-    regions: {
-        light: ['#5a2cbc', '#24124d', '#7a4fd0', '#3b1e78', '#9b6fe0'],
-        dark: ['#9f7bea', '#c9b3f5', '#7a52cc', '#b79cf0', '#e2d7fa'],
-    },
+    // The mindsets are five, so the ramp is the first five of the shared purple fills.
+    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
     outline: 2,
     fonts: [
         ['Montserrat', 400],

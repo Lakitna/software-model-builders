@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const HYPER = "'Atkinson Hyperlegible'";
@@ -31,53 +31,7 @@ export const contrastStyle: GraphStyle = {
             ['Atkinson Hyperlegible', 700],
         ],
     },
-    canvas: {
-        light: {
-            background: '#ffffff',
-            axis: '#000000',
-            grid: '#595959',
-            phaseTick: '#595959',
-            phaseLabel: '#000000',
-            eventLine: '#002fa7',
-            eventLabel: '#002fa7',
-            tickLabel: '#000000',
-            title: '#000000',
-            axisTitle: '#000000',
-            curveLabel: '#000000',
-            curveLabelHalo: '#ffffff',
-            legendText: '#000000',
-            legendMuted: '#000000',
-            legendSwatchStroke: '#000000',
-            ink: '#000000',
-            chip: '#ffffff',
-            chipStroke: '#000000',
-            chipText: '#000000', // 21:1 on chip
-            hint: '#595959', // 7:1 on white
-        },
-        dark: {
-            background: '#000000',
-            badgeForeground: '#000000',
-            axis: '#ffffff',
-            grid: '#a6a6a6',
-            phaseTick: '#a6a6a6',
-            phaseLabel: '#ffffff',
-            eventLine: '#6c8cff',
-            eventLabel: '#6c8cff',
-            tickLabel: '#ffffff',
-            title: '#ffffff',
-            axisTitle: '#ffffff',
-            curveLabel: '#ffffff',
-            curveLabelHalo: '#000000',
-            legendText: '#ffffff',
-            legendMuted: '#ffffff',
-            legendSwatchStroke: '#ffffff',
-            ink: '#ffffff',
-            chip: '#000000',
-            chipStroke: '#ffffff',
-            chipText: '#ffffff',
-            hint: '#a6a6a6', // 8.5:1 on black
-        },
-    },
+    canvas: STYLE_COLORS.contrast.canvas,
     ...RECIPES.contrast,
     stroke: { curveOutline: 0 },
     sparkles: undefined,
@@ -85,9 +39,9 @@ export const contrastStyle: GraphStyle = {
         colorSource: 'palette',
         palette: {
             // All â‰¥ 3:1 against white; Klein blue leads (also â‰¥ 7:1, so chip-less text works).
-            light: ['#002fa7', '#b1000f', '#005e2e', '#5e0092', '#00676e', '#8a4b00'],
+            light: STYLE_COLORS.contrast.fills.light,
             // All â‰¥ 3:1 against black.
-            dark: ['#6c8cff', '#ff6b6b', '#58d68d', '#bb86fc', '#4dd0e1', '#ffb74d'],
+            dark: STYLE_COLORS.contrast.fills.dark,
         },
     },
     layout: {

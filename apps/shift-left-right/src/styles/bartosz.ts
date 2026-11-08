@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const MONTSERRAT = "'Montserrat'";
@@ -37,55 +37,7 @@ export const bartoszStyle: GraphStyle = {
             ['Montserrat', 700],
         ],
     },
-    canvas: {
-        light: {
-            // White paper + purple ink; the pills are the site's outline style: white
-            // ground, purple border, purple text. No other hues â€” the brand has none.
-            background: '#ffffff',
-            axis: '#5a2cbc',
-            grid: '#eee9fa',
-            phaseTick: '#e2d9f6',
-            phaseLabel: '#5a2cbc',
-            eventLine: '#5a2cbc',
-            eventLabel: '#5a2cbc',
-            tickLabel: '#5a2cbc',
-            title: '#5a2cbc',
-            axisTitle: '#5a2cbc',
-            curveLabel: '#5a2cbc',
-            curveLabelHalo: '#ffffff',
-            legendText: '#5a2cbc',
-            legendMuted: '#5a2cbc',
-            legendSwatchStroke: '#5a2cbc',
-            ink: '#5a2cbc',
-            chip: '#ffffff',
-            chipStroke: '#5a2cbc',
-            chipText: '#5a2cbc',
-            hint: '#5a2cbc',
-        },
-        dark: {
-            background: '#150c2e',
-            axis: '#9f7bea',
-            grid: '#241645',
-            phaseTick: '#2f2058',
-            phaseLabel: '#efeafb',
-            eventLine: '#9f7bea',
-            eventLabel: '#9f7bea',
-            tickLabel: '#e6dcfa',
-            title: '#ffffff',
-            axisTitle: '#ffffff',
-            curveLabel: '#3b1e78',
-            curveLabelHalo: '#ffffff',
-            legendText: '#efeafb',
-            legendMuted: '#e6dcfa',
-            legendSwatchStroke: '#9f7bea',
-            ink: '#9f7bea',
-            chip: '#ffffff',
-            chipStroke: '#9f7bea',
-            chipText: '#3b1e78',
-            // The mint accent: brand mint reads 12:1 on night purple.
-            hint: '#92e8e3',
-        },
-    },
+    canvas: STYLE_COLORS.bartosz.canvas,
     ...RECIPES.bartosz,
     stroke: { curveOutline: 0 },
     sparkles: undefined,
@@ -93,9 +45,9 @@ export const bartoszStyle: GraphStyle = {
         colorSource: 'palette',
         palette: {
             // Shades of purple only â€” like their marketing diagrams. All â‰¥ 3:1 on white.
-            light: ['#5a2cbc', '#24124d', '#7a4fd0', '#3b1e78', '#9b6fe0', '#4a148c'],
+            light: STYLE_COLORS.bartosz.fills.light,
             // Shades of purple only. All â‰¥ 3:1 against the night-purple ground.
-            dark: ['#9f7bea', '#c9b3f5', '#7a52cc', '#b79cf0', '#e2d7fa', '#8a63e0'],
+            dark: STYLE_COLORS.bartosz.fills.dark,
         },
     },
     layout: {

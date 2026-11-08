@@ -1,4 +1,4 @@
-import { CHROME_BASE, PATTERN_STROKE, PATTERN_TILE, withFontUi } from '@repo/styles';
+import { CHROME_BASE, PATTERN_STROKE, PATTERN_TILE, STYLE_COLORS, withFontUi } from '@repo/styles';
 import { PALETTE } from '../model';
 import type { PyramidStyle } from './types';
 
@@ -23,30 +23,7 @@ export const classicStyle: PyramidStyle = {
         },
         fonts: [],
     },
-    canvas: {
-        light: {
-            background: '#ffffff',
-            separator: '#ffffff',
-            notes: '#555555',
-            hint: '#9aa5b1',
-            chip: '#ffffff',
-            chipStroke: '#00000022',
-            chipText: '#1c1c1c',
-            title: '#1c1c1c',
-            ink: '#1c1c1c',
-        },
-        dark: {
-            background: '#1e232b',
-            separator: '#1e232b',
-            notes: '#a9b3c0',
-            hint: '#5f6b7a',
-            chip: '#2a313c',
-            chipStroke: '#ffffff33',
-            chipText: '#e6e9ee',
-            title: '#e6e9ee',
-            ink: '#e6e9ee',
-        },
-    },
+    canvas: STYLE_COLORS.classic.canvas,
     fills: {
         mode: 'solid',
         patterns: [{ name: 'none' }],

@@ -2,7 +2,11 @@
 De Stijl: rectangles of primary colour with thick black rules, on cream. The planes are flat fields,
 so the 3px rule does the work a gradient would do elsewhere.
 */
+import { STYLE_COLORS } from '@repo/styles';
+
 import { createStyle } from './style-kit';
+
+const { canvas, red, blue, blueDeep, yellow, black, paper, paperWarm } = STYLE_COLORS['de-stijl'];
 
 const JOST = "'Jost'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -11,16 +15,17 @@ export const deStijlStyle = createStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     recipe: 'de-stijl',
-    paper: { light: '#f4f1e8', dark: '#0b0b0b' },
-    ink: { light: '#111111', dark: '#f4f1e8' },
-    text: { light: '#1c1a17', dark: '#d8d4c8' },
-    chip: { light: '#ffffff', dark: '#f4f1e8' },
-    muted: { light: '#8d887c', dark: '#6b675e' },
-    accent: { light: '#dd0100', dark: '#ff5a55' },
-    danger: { light: '#dd0100', dark: '#ff5a55' },
+    paper: { light: canvas.light.background, dark: canvas.dark.background },
+    ink: { light: canvas.light.ink, dark: canvas.dark.separator },
+    text: { light: canvas.light.notes, dark: canvas.dark.notes },
+    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+    accent: { light: red, dark: '#ff5a55' },
+    danger: { light: red, dark: '#ff5a55' },
+    // Fields of primary colour: the sheet's own five, in this app's reading order.
     regions: {
-        light: ['#dd0100', '#002fa7', '#e8b100', '#111111', '#ffffff'],
-        dark: ['#dd0100', '#3443e4', '#e8b100', '#f4f1e8', '#0b0b0b'],
+        light: [red, blue, yellow, black, paper],
+        dark: [red, blueDeep, yellow, paperWarm, canvas.dark.background],
     },
     outline: 3,
     // No shared base for this look: the shell takes the cream the model sits on.

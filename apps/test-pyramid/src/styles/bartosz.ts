@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const MONTSERRAT = "'Montserrat'";
@@ -33,34 +33,7 @@ export const bartoszStyle: PyramidStyle = {
             ['Montserrat', 700],
         ],
     },
-    canvas: {
-        light: {
-            // White paper + purple ink; the pills are the site's outline style: white
-            // ground, purple border, purple text. No other hues â€” the brand has none.
-            background: '#ffffff',
-            separator: '#ffffff',
-            notes: '#5a2cbc',
-            hint: '#5a2cbc',
-            chip: '#ffffff',
-            chipStroke: '#5a2cbc',
-            chipText: '#5a2cbc',
-            title: '#5a2cbc',
-            ink: '#5a2cbc',
-        },
-        dark: {
-            background: '#150c2e',
-            separator: '#150c2e',
-            notes: '#e6dcfa',
-            // The mint accent: brand mint reads 12:1 on night purple.
-            hint: '#92e8e3',
-            // Same pill language as light: white fill, purple outline, purple text.
-            chip: '#ffffff',
-            chipStroke: '#9f7bea',
-            chipText: '#3b1e78',
-            title: '#ffffff',
-            ink: '#9f7bea',
-        },
-    },
+    canvas: STYLE_COLORS.bartosz.canvas,
     ...RECIPES.bartosz,
     // Flat blocks separated by ground-colored gaps â€” the site's clean color-band look.
     stroke: { layerOutline: 0, separatorWidth: 4 },
@@ -70,9 +43,9 @@ export const bartoszStyle: PyramidStyle = {
         colorSource: 'palette',
         palette: {
             // Shades of purple only â€” like their marketing diagrams. All â‰¥ 3:1 on white.
-            light: ['#5a2cbc', '#24124d', '#7a4fd0', '#3b1e78', '#9b6fe0', '#4a148c'],
+            light: STYLE_COLORS.bartosz.fills.light,
             // Shades of purple only. All â‰¥ 3:1 against the night-purple ground.
-            dark: ['#9f7bea', '#c9b3f5', '#7a52cc', '#b79cf0', '#e2d7fa', '#8a63e0'],
+            dark: STYLE_COLORS.bartosz.fills.dark,
         },
     },
     layout: {

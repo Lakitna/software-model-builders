@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const FREDOKA = "'Fredoka'";
@@ -35,51 +35,10 @@ export const unicornStyle: GraphStyle = {
             ['Quicksand', 500],
         ],
     },
+    // Candy palette is shared; the plot keeps its own hint plum.
     canvas: {
-        light: {
-            background: '#ffe9fb',
-            axis: '#a01a8c',
-            grid: '#ffd9f2',
-            phaseTick: '#f7c6ec',
-            phaseLabel: '#5b2a72',
-            eventLine: '#ff5fbf',
-            eventLabel: '#a01a8c',
-            tickLabel: '#5b2a72',
-            title: '#a01a8c',
-            axisTitle: '#a01a8c',
-            curveLabel: '#5b1246',
-            curveLabelHalo: '#ffffff',
-            legendText: '#5b2a72',
-            legendMuted: '#5b2a72',
-            legendSwatchStroke: '#ff5fbf',
-            ink: '#ff5fbf',
-            chip: '#ffffff',
-            chipStroke: '#ff5fbf',
-            chipText: '#5b1246',
-            hint: '#835d8b',
-        },
-        dark: {
-            background: '#241033',
-            axis: '#ffb3e6',
-            grid: '#301646',
-            phaseTick: '#3d2159',
-            phaseLabel: '#e6d2f2',
-            eventLine: '#ff7ac6',
-            eventLabel: '#ffb3e6',
-            tickLabel: '#e6d2f2',
-            title: '#ffb3e6',
-            axisTitle: '#ffb3e6',
-            curveLabel: '#3d0c33',
-            curveLabelHalo: '#ffffff',
-            legendText: '#f5e6ff',
-            legendMuted: '#e6d2f2',
-            legendSwatchStroke: '#ff7ac6',
-            ink: '#ff7ac6',
-            chip: '#ffffff',
-            chipStroke: '#ff7ac6',
-            chipText: '#3d0c33',
-            hint: '#9a75b4',
-        },
+        light: { ...STYLE_COLORS.unicorn.canvas.light, hint: '#835d8b' },
+        dark: { ...STYLE_COLORS.unicorn.canvas.dark, hint: '#9a75b4' },
     },
     ...RECIPES.unicorn,
     stroke: { curveOutline: 4 },
@@ -94,8 +53,8 @@ export const unicornStyle: GraphStyle = {
         colorSource: 'palette',
         palette: {
             // Swatch strip + fallback fills: candy solids near the gradient midpoints.
-            light: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#c3aed6', '#ffb3a7'],
-            dark: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#c3aed6', '#ffb3a7'],
+            light: STYLE_COLORS.unicorn.fills.light,
+            dark: STYLE_COLORS.unicorn.fills.dark,
         },
     },
     layout: {

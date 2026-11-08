@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const HAND = "'Patrick Hand'";
@@ -31,52 +31,10 @@ export const draftsmanStyle: GraphStyle = {
             ['IBM Plex Mono', 400],
         ],
     },
+    // The drawing-sheet palette is shared; the plot keeps its own hint grey.
     canvas: {
-        light: {
-            background: '#fbfaf6',
-            axis: '#1c1c1a',
-            grid: '#e8e4d6',
-            phaseTick: '#ddd8c8',
-            phaseLabel: '#1c1c1a',
-            eventLine: '#1c1c1a',
-            eventLabel: '#1c1c1a',
-            tickLabel: '#3a382f',
-            title: '#1c1c1a',
-            axisTitle: '#1c1c1a',
-            curveLabel: '#1c1c1a',
-            curveLabelHalo: '#fbfaf6',
-            legendText: '#1c1c1a',
-            legendMuted: '#3a382f',
-            legendSwatchStroke: '#1c1c1a',
-            ink: '#1c1c1a',
-            chip: '#fbfaf6',
-            chipStroke: '#1c1c1a',
-            chipText: '#1c1c1a',
-            hint: '#74716a',
-        },
-        dark: {
-            background: '#17181a',
-            badgeForeground: '#17181a',
-            axis: '#f2efe6',
-            grid: '#2a2b2e',
-            phaseTick: '#33343a',
-            phaseLabel: '#f2efe6',
-            eventLine: '#f2efe6',
-            eventLabel: '#f2efe6',
-            tickLabel: '#c9c5b8',
-            title: '#f2efe6',
-            axisTitle: '#f2efe6',
-            curveLabel: '#f2efe6',
-            curveLabelHalo: '#17181a',
-            legendText: '#f2efe6',
-            legendMuted: '#c9c5b8',
-            legendSwatchStroke: '#f2efe6',
-            ink: '#f2efe6',
-            chip: '#17181a',
-            chipStroke: '#f2efe6',
-            chipText: '#f2efe6',
-            hint: '#86827b',
-        },
+        light: { ...STYLE_COLORS.draftsman.canvas.light, hint: '#74716a' },
+        dark: { ...STYLE_COLORS.draftsman.canvas.dark, hint: '#86827b' },
     },
     ...RECIPES.draftsman,
     stroke: { curveOutline: 1.5 },
@@ -85,8 +43,8 @@ export const draftsmanStyle: GraphStyle = {
         colorSource: 'palette',
         palette: {
             // Selector swatches: the pencil tin (curves themselves are hatched, not filled).
-            light: ['#b3455a', '#3f6fb5', '#4f8f5f', '#7a5fae', '#c07a2e', '#4a4a4a'],
-            dark: ['#d4607a', '#6c8fd8', '#6fae7f', '#9a80c8', '#d99a52', '#b8b5ac'],
+            light: STYLE_COLORS.draftsman.fills.light,
+            dark: STYLE_COLORS.draftsman.fills.dark,
         },
     },
     layout: {

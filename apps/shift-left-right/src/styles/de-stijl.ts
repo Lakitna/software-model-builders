@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const JOST = "'Jost'";
@@ -31,54 +31,10 @@ export const deStijlStyle: GraphStyle = {
             ['Jost', 600],
         ],
     },
+    // Paper, rule and ink tokens are shared; the plot keeps its own hint grey.
     canvas: {
-        light: {
-            background: '#f4f1e8',
-            axis: '#111111',
-            grid: '#d8d4c8',
-            phaseTick: '#111111',
-            phaseLabel: '#111111',
-            eventLine: '#111111',
-            eventLabel: '#111111',
-            tickLabel: '#1c1a17',
-            title: '#111111',
-            axisTitle: '#111111',
-            curveLabel: '#111111',
-            curveLabelHalo: '#ffffff',
-            legendText: '#111111',
-            legendMuted: '#1c1a17',
-            legendSwatchStroke: '#111111',
-            ink: '#111111',
-            chip: '#ffffff',
-            chipStroke: '#111111',
-            chipText: '#111111',
-            hint: '#6f6b62',
-        },
-        dark: {
-            background: '#0b0b0b',
-            badgeForeground: '#050505',
-            // The ink stays black for chips (they sit on paper-white plates); structural
-            // lines turn paper so they stay visible on the night ground.
-            axis: '#f4f1e8',
-            grid: '#1a1a17',
-            phaseTick: '#f4f1e8',
-            phaseLabel: '#f4f1e8',
-            eventLine: '#f4f1e8',
-            eventLabel: '#f4f1e8',
-            tickLabel: '#d8d4c8',
-            title: '#f4f1e8',
-            axisTitle: '#f4f1e8',
-            curveLabel: '#0b0b0b',
-            curveLabelHalo: '#f4f1e8',
-            legendText: '#f4f1e8',
-            legendMuted: '#d8d4c8',
-            legendSwatchStroke: '#f4f1e8',
-            ink: '#111111',
-            chip: '#f4f1e8',
-            chipStroke: '#111111',
-            chipText: '#0b0b0b',
-            hint: '#7e7b73',
-        },
+        light: { ...STYLE_COLORS['de-stijl'].canvas.light, hint: '#6f6b62' },
+        dark: { ...STYLE_COLORS['de-stijl'].canvas.dark, hint: '#7e7b73' },
     },
     ...RECIPES['de-stijl'],
     // Heavy black rules along the curve edges â€” the signature of the movement.
@@ -87,8 +43,8 @@ export const deStijlStyle: GraphStyle = {
     curves: {
         colorSource: 'palette',
         palette: {
-            light: ['#dd0100', '#002fa7', '#ffffff', '#e8b100'],
-            dark: ['#dd0100', '#3443e4', '#f4f1e8', '#e8b100'],
+            light: STYLE_COLORS['de-stijl'].fills.light,
+            dark: STYLE_COLORS['de-stijl'].fills.dark,
         },
     },
     layout: {

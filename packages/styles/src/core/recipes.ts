@@ -7,6 +7,7 @@
  * `classic` is deliberately absent: its label treatment genuinely diverged (a boxed `chip` in the
  * pyramid vs a haloed plain text in the graph), so each builder keeps its own.
  */
+import { STYLE_COLORS } from './colors';
 import { PATTERN_STROKE, PATTERN_TILE } from './fills';
 import type { FrameMode, StyleFills, StyleJitter, StyleLabelTreatment } from './types';
 
@@ -28,11 +29,11 @@ export const RECIPES: Record<RecipeId, StyleRecipe> = {
             // cycle, because "no fill" is the alpha row's job now — and users can re-tint any hatch
             // with the picker (it colors the pattern, never flattens it).
             patterns: [
-                { name: 'diag45', color: '#b3455a' },
-                { name: 'diag-45', color: '#3f6fb5' },
-                { name: 'cross', color: '#7a5fae' },
-                { name: 'horizontal', color: '#c07a2e' },
-                { name: 'dots', color: '#4f8f5f' },
+                { name: 'diag45', color: STYLE_COLORS.draftsman.pencils.red },
+                { name: 'diag-45', color: STYLE_COLORS.draftsman.pencils.blue },
+                { name: 'cross', color: STYLE_COLORS.draftsman.pencils.violet },
+                { name: 'horizontal', color: STYLE_COLORS.draftsman.pencils.ochre },
+                { name: 'dots', color: STYLE_COLORS.draftsman.pencils.green },
             ],
             patternSpacing: PATTERN_TILE,
             patternStroke: PATTERN_STROKE,

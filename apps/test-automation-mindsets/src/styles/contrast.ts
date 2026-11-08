@@ -3,7 +3,11 @@ High contrast: black on white (and white on black), 2px rules and Atkinson Hyper
 for a projector, a print-out or an eye that needs the extra weight. Its text pairs are held to AAA
 by the validator, because that is the promise the style makes.
 */
+import { STYLE_COLORS } from '@repo/styles';
+
 import { createStyle } from './style-kit';
+
+const { canvas, fills } = STYLE_COLORS.contrast;
 
 const HYPER = "'Atkinson Hyperlegible'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -12,15 +16,13 @@ export const contrastStyle = createStyle({
     id: 'contrast',
     name: 'High contrast',
     recipe: 'contrast',
-    paper: { light: '#ffffff', dark: '#000000' },
-    ink: { light: '#000000', dark: '#ffffff' },
-    muted: { light: '#595959', dark: '#a6a6a6' },
-    accent: { light: '#002fa7', dark: '#6c8cff' },
+    paper: { light: canvas.light.background, dark: canvas.dark.background },
+    ink: { light: canvas.light.ink, dark: canvas.dark.ink },
+    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+    accent: { light: canvas.light.eventLine, dark: canvas.dark.eventLine },
     danger: { light: '#b1000f', dark: '#ff6b6b' },
-    regions: {
-        light: ['#002fa7', '#b1000f', '#005e2e', '#5e0092', '#00676e'],
-        dark: ['#6c8cff', '#ff6b6b', '#58d68d', '#bb86fc', '#4dd0e1'],
-    },
+    // The mindsets are five, so the ramp is the first five of the shared fills.
+    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
     outline: 2,
     fonts: [
         ['Atkinson Hyperlegible', 400],

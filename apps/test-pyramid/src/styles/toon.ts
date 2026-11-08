@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const BALOO = "'Baloo 2'";
@@ -28,32 +28,10 @@ export const toonStyle: PyramidStyle = {
             ['Comic Neue', 700],
         ],
     },
+    // Warm-paper cartoon palette is shared; the pyramid sets its own hint grey.
     canvas: {
-        light: {
-            background: '#fff7ea',
-            separator: '#fff7ea',
-            notes: '#463c2e',
-            hint: '#b3a88f',
-            chip: '#ffffff',
-            chipStroke: '#16130e',
-            chipText: '#16130e',
-            title: '#16130e',
-            ink: '#16130e',
-        },
-        dark: {
-            // Night-time comic: the ink stays BLACK (cartoon means black lines, day or
-            // night) â€” it reads as seams between the saturated fills and borders the white
-            // bubbles. The title turns candy yellow so the sheet still feels lit up.
-            background: '#191d2a',
-            separator: '#191d2a',
-            notes: '#e8ecf5',
-            hint: '#5f6b85',
-            chip: '#ffffff',
-            chipStroke: '#0d0f16',
-            chipText: '#16130e',
-            title: '#ffd94d',
-            ink: '#0d0f16',
-        },
+        light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' },
+        dark: { ...STYLE_COLORS.toon.canvas.dark, hint: '#5f6b85' },
     },
     ...RECIPES.toon,
     stroke: { layerOutline: 4, separatorWidth: 2 },
@@ -63,9 +41,9 @@ export const toonStyle: PyramidStyle = {
     layers: {
         colorSource: 'palette',
         palette: {
-            light: ['#ff5d5d', '#12b5a5', '#f7c948', '#4d96ff', '#9b5de5', '#ff9f45'],
+            light: STYLE_COLORS.toon.fills.light,
             // Dark mode: same candy, pushed to maximum saturation so the fills glow.
-            dark: ['#ff4d4d', '#00d9b0', '#ffcc33', '#4d94ff', '#b366ff', '#ff8c1a'],
+            dark: STYLE_COLORS.toon.fills.dark,
         },
     },
     layout: {

@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { PyramidStyle } from './types';
 
 const FREDOKA = "'Fredoka'";
@@ -31,29 +31,10 @@ export const unicornStyle: PyramidStyle = {
             ['Quicksand', 500],
         ],
     },
+    // Candy palette is shared; the pyramid sets its own hint pink.
     canvas: {
-        light: {
-            background: '#ffe9fb',
-            separator: '#ffe9fb',
-            notes: '#5b2a72',
-            hint: '#c98fd6',
-            chip: '#ffffff',
-            chipStroke: '#ff5fbf',
-            chipText: '#5b1246',
-            title: '#a01a8c',
-            ink: '#ff5fbf',
-        },
-        dark: {
-            background: '#241033',
-            separator: '#241033',
-            notes: '#e6d2f2',
-            hint: '#8a5fa8',
-            chip: '#ffffff',
-            chipStroke: '#ff7ac6',
-            chipText: '#3d0c33',
-            title: '#ffb3e6',
-            ink: '#ff7ac6',
-        },
+        light: { ...STYLE_COLORS.unicorn.canvas.light, hint: '#c98fd6' },
+        dark: { ...STYLE_COLORS.unicorn.canvas.dark, hint: '#8a5fa8' },
     },
     ...RECIPES.unicorn,
     stroke: { layerOutline: 4, separatorWidth: 2 },
@@ -70,8 +51,8 @@ export const unicornStyle: PyramidStyle = {
         colorSource: 'palette',
         palette: {
             // Swatch strip + fallback fills: candy solids near the gradient midpoints.
-            light: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#c3aed6', '#ffb3a7'],
-            dark: ['#ff9ad5', '#c79bff', '#8fd0ff', '#95e6c3', '#c3aed6', '#ffb3a7'],
+            light: STYLE_COLORS.unicorn.fills.light,
+            dark: STYLE_COLORS.unicorn.fills.dark,
         },
     },
     layout: {

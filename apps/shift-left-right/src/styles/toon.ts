@@ -1,4 +1,4 @@
-import { CHROME_BASE, RECIPES, withFontUi } from '@repo/styles';
+import { CHROME_BASE, RECIPES, STYLE_COLORS, withFontUi } from '@repo/styles';
 import type { GraphStyle } from './types';
 
 const BALOO = "'Baloo 2'";
@@ -32,55 +32,10 @@ export const toonStyle: GraphStyle = {
             ['Comic Neue', 700],
         ],
     },
+    // Warm-paper cartoon palette is shared; the plot keeps its own hint grey.
     canvas: {
-        light: {
-            background: '#fff7ea',
-            axis: '#16130e',
-            grid: '#f0e2c8',
-            phaseTick: '#e6d5b3',
-            phaseLabel: '#16130e',
-            eventLine: '#16130e',
-            eventLabel: '#16130e',
-            tickLabel: '#463c2e',
-            title: '#16130e',
-            axisTitle: '#16130e',
-            curveLabel: '#16130e',
-            curveLabelHalo: '#ffffff',
-            legendText: '#16130e',
-            legendMuted: '#463c2e',
-            legendSwatchStroke: '#16130e',
-            ink: '#16130e',
-            chip: '#ffffff',
-            chipStroke: '#16130e',
-            chipText: '#16130e',
-            hint: '#766f5e',
-        },
-        dark: {
-            // Night-time comic: the ink stays BLACK (cartoon means black lines, day or
-            // night) â€” it reads as seams between the saturated fills and borders the white
-            // bubbles. The title turns candy yellow so the sheet still feels lit up.
-            background: '#191d2a',
-            badgeForeground: '#0d0f16',
-            axis: '#e8ecf5',
-            grid: '#232a3d',
-            phaseTick: '#2c3450',
-            phaseLabel: '#fff9ef',
-            eventLine: '#e8ecf5',
-            eventLabel: '#e8ecf5',
-            tickLabel: '#e8ecf5',
-            title: '#ffd94d',
-            axisTitle: '#ffd94d',
-            curveLabel: '#16130e',
-            curveLabelHalo: '#ffffff',
-            legendText: '#fff9ef',
-            legendMuted: '#e8ecf5',
-            legendSwatchStroke: '#0d0f16',
-            ink: '#0d0f16',
-            chip: '#ffffff',
-            chipStroke: '#0d0f16',
-            chipText: '#16130e',
-            hint: '#7d879c',
-        },
+        light: { ...STYLE_COLORS.toon.canvas.light, hint: '#766f5e' },
+        dark: { ...STYLE_COLORS.toon.canvas.dark, hint: '#7d879c' },
     },
     ...RECIPES.toon,
     stroke: { curveOutline: 4 },
@@ -88,9 +43,9 @@ export const toonStyle: GraphStyle = {
     curves: {
         colorSource: 'palette',
         palette: {
-            light: ['#ff5d5d', '#12b5a5', '#f7c948', '#4d96ff', '#9b5de5', '#ff9f45'],
+            light: STYLE_COLORS.toon.fills.light,
             // Dark mode: same candy, pushed to maximum saturation so the fills glow.
-            dark: ['#ff4d4d', '#00d9b0', '#ffcc33', '#4d94ff', '#b366ff', '#ff8c1a'],
+            dark: STYLE_COLORS.toon.fills.dark,
         },
     },
     layout: {

@@ -31,3 +31,29 @@ Index and rules: `model-builders.md`.
   `<style>` blocks are out of scope) and that a **`chrome.css` deletion is not covered by the canvas
   baselines** — they never see the shell, so a chrome deletion still needs the full-viewport hash
   matrix.
+- **`STYLE_COLORS` is the one home for per-style colour literals**
+  (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `contrast.ts`,
+  `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` (`WHITE`/`BLACK`) and
+  `index.ts`, which assembles `STYLE_COLORS`. Add or change a style's colours in its own file — do
+  not put literals back in the barrel. Two tables per palette-based style: `fills` (light/dark fill
+  arrays + draftsman pencils) and `canvas` (light/dark canvas token map). Both builders read the
+  same `canvas` table — the pyramid uses the page tokens (`background`, `separator`, `notes`,
+  `chip*`, `title`, `ink`, `hint`), the graph the plot tokens (`axis`, `grid`, `phase*`, `event*`,
+  `tick*`, `curve*`, `legend*`); the extra keys are inert on the other side. A builder writes
+  `canvas: STYLE_COLORS.<id>.canvas` or, when a value genuinely differs per surface, spreads the
+  table and overrides just that key
+  (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). In practice only `hint`
+  differs. **`classic` follows the same rule** (collapsed 2026-11-08): one `canvas` table serves the
+  pyramid and the graph, built from the pyramid's near-black ink on the white / `#1e232b` ground
+  with the graph's plot tokens derived from that ink — the graph's old navy ink is gone. Its
+  `accent`/`accentBright`/`accentInk` are the graph's chrome overrides; it has no `fills` because
+  both paint `classic` from their stored model `PALETTE` (`colorSource: 'data'`). Text pairs on both
+  grounds: notes/title/chipText/tickLabel/legendMuted ≥ 7.1:1, `hint` 5.43 light / 7.44 dark (the
+  shared value is the graph's; the pyramid's old hint was 2.47 light / 2.91 dark). Grid lines and
+  the chip plate stay decorative at 1.20 (`#2a313c` on `#1e232b`) — the pyramid's own shipped
+  pairing. The mindsets app (`app-tam`) has no canvas block of its own: its `styles/<id>.ts` seeds
+  alias the same tables (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` —
+  the first five entries, since the mindsets are five), keeping a literal only where that surface
+  genuinely differs; its `classic` seed reads `STYLE_COLORS.classic.mindsets`. Guarded by
+  `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a fill array
+  or a `background:` literal, or if a tam seed stops reading `STYLE_COLORS`.

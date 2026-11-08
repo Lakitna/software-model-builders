@@ -1,4 +1,4 @@
-import { CHROME_BASE, PATTERN_STROKE, PATTERN_TILE, withFontUi } from '@repo/styles';
+import { CHROME_BASE, PATTERN_STROKE, PATTERN_TILE, STYLE_COLORS, withFontUi } from '@repo/styles';
 import { PALETTE } from '../model';
 import type { GraphStyle } from './types';
 
@@ -29,52 +29,7 @@ export const classicStyle: GraphStyle = {
         },
         fonts: [],
     },
-    canvas: {
-        light: {
-            background: '#ffffff',
-            axis: '#243041',
-            grid: '#e7ebf0',
-            phaseTick: '#dfe3e8',
-            phaseLabel: '#243041',
-            eventLine: '#002fa7',
-            eventLabel: '#002fa7',
-            tickLabel: '#5f6b7a',
-            title: '#16213a',
-            axisTitle: '#243041',
-            curveLabel: '#12203a',
-            curveLabelHalo: '#ffffff',
-            legendText: '#243041',
-            legendMuted: '#5f6b7a',
-            legendSwatchStroke: '#00000022',
-            ink: '#243041',
-            chip: '#ffffff',
-            chipStroke: '#00000022',
-            chipText: '#12203a',
-            hint: '#5f6b7a',
-        },
-        dark: {
-            background: '#14171d',
-            axis: '#c7d0dc',
-            grid: '#2a313c',
-            phaseTick: '#2a313c',
-            phaseLabel: '#e6e9ee',
-            eventLine: '#6c8cff',
-            eventLabel: '#6c8cff',
-            tickLabel: '#9aa4b2',
-            title: '#eef2f7',
-            axisTitle: '#c7d0dc',
-            curveLabel: '#f2f5fa',
-            curveLabelHalo: '#0b1220',
-            legendText: '#e6e9ee',
-            legendMuted: '#9aa4b2',
-            legendSwatchStroke: '#ffffff33',
-            ink: '#c7d0dc',
-            chip: '#2a313c',
-            chipStroke: '#ffffff33',
-            chipText: '#e6e9ee',
-            hint: '#9aa4b2',
-        },
-    },
+    canvas: STYLE_COLORS.classic.canvas,
     fills: {
         mode: 'solid',
         patterns: [{ name: 'none' }],
@@ -116,11 +71,11 @@ export const classicStyle: GraphStyle = {
     },
     chrome: withFontUi(CHROME_BASE.classic, SYSTEM_STACK, {
         light: {
-            '--accent': '#002fa7',
-            '--accent-ink': '#ffffff',
+            '--accent': STYLE_COLORS.classic.accent,
+            '--accent-ink': STYLE_COLORS.classic.accentInk,
         },
         dark: {
-            '--accent': '#6c8cff',
+            '--accent': STYLE_COLORS.classic.accentBright,
         },
     }),
     curveStrokeWidth: 2.5,
