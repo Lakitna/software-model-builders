@@ -22,9 +22,15 @@ const TEST_TIER_CONFIGS = ['vitest.config.ts', 'playwright.config.ts'];
 
 /**
 Requirements proven outside a test on purpose: fonts REQ-02 is a bundling rule enforced by
-`pnpm verify:dist`.
+`pnpm verify:dist`, and buildcfg REQ-04 (minification) is checked the same way by looking at the
+built output. buildcfg REQ-05 documents a `tsdown -w` limitation — there is nothing runtime to
+assert, so it stays a recorded decision.
 */
-const PROVEN_ELSEWHERE = new Set(['REQ-pkg-fonts-02']);
+const PROVEN_ELSEWHERE = new Set([
+    'REQ-pkg-fonts-02',
+    'REQ-pkg-buildcfg-04',
+    'REQ-pkg-buildcfg-05',
+]);
 
 const declared = new Map();
 const cited = new Set();

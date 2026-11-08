@@ -91,3 +91,13 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the _new_ location **and** exclude names the module declares itself — verify
   with `tsc`, not by eye.
+- **The shell contract is typed and tested at three layers.** `ShellOptions.values` is
+  `Record<ShellValueKey, string>` (`packages/build-config/src/tsdown.ts`), so an app's
+  `tsdown.config.ts` cannot typo or omit a token — `tsc` fails. A `{{TOKEN}}` added to
+  `packages/ui/src/app-shell.html` without a key fails
+  `packages/build-config/tests/unit/shell-contract.test.ts`. And `renderShell` throws at build time
+  if any placeholder survives. So a new token means three edits at once: the template,
+  `SHELL_VALUE_KEYS`, and every app's `values`. `packages/build-config` has a vitest tier of its
+  own; its REQ-04 (minification) and REQ-05 (the watch blind spot) are recorded as proven-elsewhere
+  in `scripts/verify-requirements.mjs`, because one is an output check in `verify:dist` and the
+  other is documentation.

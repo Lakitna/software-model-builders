@@ -33,6 +33,31 @@ export interface WebBuildOptions {
 }
 
 /**
+ * The tokens every app fills itself. Typed, so a typo (`TITEL`) or a missing entry fails
+ * `tsc` instead of shipping a page whose `<title>` is empty.
+ */
+export const SHELL_VALUE_KEYS = [
+    'TITLE',
+    'DESCRIPTION',
+    'STYLE_BUTTON_TITLE',
+    'THEME_LABEL',
+    'SHARE_BUTTON_TITLE',
+    'TOOLBAR_LABEL',
+    'CANVAS_ID',
+    'CANVAS_LABEL',
+    'PNG_FILE',
+    'SVG_FILE',
+    'BUNDLE',
+] as const;
+
+export type ShellValueKey = (typeof SHELL_VALUE_KEYS)[number];
+
+/**
+ * Placeholders the shell renders from `exportOptions` — a builder never writes these.
+ */
+export const SHELL_OPTION_KEYS = ['PNG_OPTIONS', 'SVG_OPTIONS'] as const;
+
+/**
  * An extra, per-format export control rendered into both export dialogs — data, not markup.
  */
 export interface ExportOption {
@@ -58,10 +83,11 @@ export interface ShellOptions {
      */
     readonly template: string;
     /**
-     * Values for the template's `{{TOKEN}}` placeholders. A token left unreplaced is an error, not a
-     * silent empty string — a typo here would otherwise ship a page with no title.
+     * Values for the template's `{{TOKEN}}` placeholders — one per {@link SHELL_VALUE_KEYS} entry,
+     * enforced at type level. A token left unreplaced is an error at build time, not a silent empty
+     * string.
      */
-    readonly values: Readonly<Record<string, string>>;
+    readonly values: Readonly<Record<ShellValueKey, string>>;
     /**
      * Extra export controls rendered into both dialogs (e.g. an "Include legend" checkbox). Data,
      * not markup: the shell renders each as `<label class="field field-inline">` with a
@@ -69,6 +95,14 @@ export interface ShellOptions {
      * `tsdown.config.ts`. Omitted/empty renders nothing.
      */
     readonly exportOptions?: readonly ExportOption[];
+}
+
+/**
+ * Join the shared sheets and the app's own: shared first (tokens → chrome), app rules last, so an
+ * app rule of equal specificity still wins.
+ */
+export function joinSheets(shared: readonly string[], appStyles: string): string {
+    return [...shared, appStyles].join('\n');
 }
 
 /**
@@ -92,7 +126,7 @@ async function minifyStaticAssets(
     // Shared sheets first (tokens → chrome), app rules last: a same-specificity app rule keeps
     // winning, exactly as it did when the sheets were one file.
     const shared = await Promise.all(chromeStyles.map(async (file) => readFile(file, 'utf8')));
-    const css = [...shared, appStyles].join('\n');
+    const css = joinSheets(shared, appStyles);
     await writeFile(cssPath, new CleanCSS({ level: 1 }).minify(css).styles);
 
     if (shell !== undefined) {
@@ -154,8 +188,11 @@ async function copyFonts(directory = 'dist/web'): Promise<void> {
 /**
  * Substitute the shell's `{{TOKEN}}` placeholders. Throws on anything left over, because a typo in
  * `values` would otherwise ship a page with an empty `<title>` and nobody would notice.
+ *
+ * Exported for the contract test (`tests/unit/shell-contract.test.ts`), which renders the real
+ * template; the build itself only reaches it through `defineWebBuild`.
  */
-async function renderShell(shell: ShellOptions): Promise<string> {
+export async function renderShell(shell: ShellOptions): Promise<string> {
     const template = await readFile(shell.template, 'utf8');
     // `exportOptions` is data, rendered here into the two dialog placeholders.
     const values: Readonly<Record<string, string>> = {
