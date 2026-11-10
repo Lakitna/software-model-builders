@@ -11,20 +11,17 @@ import {
     PATTERN_STROKE,
     PATTERN_TILE,
     createStyleFactory,
-    createStyleValidator,
     defineStyleVocabulary,
     hasUnoutlinedSolidFills,
     standardTextPairs,
     withFontUi,
     type StyleRecipe,
-    type StyleValidator,
 } from '@repo/styles';
 
 import type {
     PyramidCanvas,
     PyramidExtra,
     PyramidRoles,
-    PyramidStyle,
     StyleLayout,
     StyleStroke,
 } from './styles/types';
@@ -132,17 +129,3 @@ export const vocabulary = defineStyleVocabulary<
 Turn a seed into a pyramid style.
 */
 export const defineStyle = createStyleFactory(vocabulary);
-
-/**
-The pyramid's contrast audit, bound to a style list. All three builders supply `textPairList`, so a
-missing validator is a wiring error rather than "nothing to check".
-*/
-export function createVocabularyValidator(
-    styles: readonly PyramidStyle[]
-): StyleValidator<PyramidStyle> {
-    const validator = createStyleValidator(vocabulary, styles);
-    if (validator === undefined) {
-        throw new Error('the pyramid vocabulary must supply textPairList');
-    }
-    return validator;
-}

@@ -17,9 +17,9 @@ Index and rules: `model-builders.md`.
   `defineStyle = createStyleFactory(vocabulary)`; `styles/<id>.ts` are pure seeds and
   `styles/index.ts` is a `Record<StyleId, T>` fed to `STYLE_MENU.map`. The three `style-kit.ts`,
   `validate.ts` and `render/text.ts` files are deleted; fonts come from `@repo/svg`'s
-  `styleFontSpec` / `styleFontStack`. Each app's vocabulary also exports a
-  `createVocabularyValidator(styles)` that throws if `textPairList` is missing (an explicit
-  invariant, not "validate nothing").
+  `styleFontSpec` / `styleFontStack`. Each app's `styles/index.ts` binds its audit with
+  `requireStyleValidator(vocabulary, STYLES)` (`@repo/styles`), which throws when the vocabulary
+  supplies no `textPairList` — the app no longer exports a `createVocabularyValidator` of its own.
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
   classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — they live
   in shared URLs and localStorage, so never rename (munch, monet, pride and sofius were removed and

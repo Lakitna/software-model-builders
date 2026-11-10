@@ -106,6 +106,7 @@ export {
     createStyleFactory,
     createStyleValidator,
     defineStyleVocabulary,
+    requireStyleValidator,
 } from './core/style-factory';
 export type { Styled, StyleSeed, StyleVocabulary } from './core/style-factory';
 

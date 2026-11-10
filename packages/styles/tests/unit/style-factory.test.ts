@@ -19,6 +19,7 @@ import {
     createStyleValidator,
     defineStyleVocabulary,
     isStyleId,
+    requireStyleValidator,
     withFontUi,
 } from '../../src/index';
 
@@ -165,6 +166,27 @@ describe('REQ-pkg-styles-10 createStyleValidator', () => {
         // White on white: the one pair fails the 7:1 strict-text rule in both themes.
         expect(validator?.validateStyle(style, true)).toHaveLength(2);
         expect(validator?.validateAllStyles()).toHaveLength(0);
+    });
+});
+
+describe('REQ-pkg-styles-10 requireStyleValidator', () => {
+    it('throws when the vocabulary supplies no textPairList', () => {
+        const style = defineStyle(baseSeed);
+        const bare = { ...vocabulary, textPairList: undefined };
+        expect(() => requireStyleValidator(bare, [style])).toThrow(/textPairList/u);
+    });
+
+    it('names the styles in the error so the failure points at the app', () => {
+        const style = defineStyle(baseSeed);
+        const bare = { ...vocabulary, textPairList: undefined };
+        expect(() => requireStyleValidator(bare, [style])).toThrow(/classic/u);
+    });
+
+    it('returns the bound validator when the vocabulary supplies textPairList', () => {
+        const style = defineStyle(baseSeed);
+        const validator = requireStyleValidator(vocabulary, [style]);
+        expect(validator.validateAllStyles()).toHaveLength(0);
+        expect(validator.validateStyle(style, true)).toHaveLength(2);
     });
 });
 

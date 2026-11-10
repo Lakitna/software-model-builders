@@ -89,3 +89,6 @@
   wins), takes `chrome(seed)` verbatim and spreads the seed's own `extra` slots over the result.
 - `createStyleValidator(vocabulary, styles)` binds the vocabulary's `fillList` / `textPairList` to
   the shared contrast audit, and is `undefined` when the vocabulary supplies neither.
+- `requireStyleValidator(vocabulary, styles)` is that audit with the wiring error made loud: a
+  vocabulary that supplies no `textPairList` throws, and the message names the style ids, so an app
+  that forgot the adapter fails at startup instead of silently validating nothing.

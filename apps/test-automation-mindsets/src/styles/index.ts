@@ -6,9 +6,9 @@ is shared with the other builders, so a viewer who picked `toon` on the pyramid 
 `toon` too). Never rename a shipped id — add a new one. The list is the same seven looks the graph and
 the pyramid ship, in the same order, so switching apps never loses the viewer's choice.
 */
-import { STYLE_MENU, defineStyleRegistry, type StyleId } from '@repo/styles';
+import { STYLE_MENU, defineStyleRegistry, requireStyleValidator, type StyleId } from '@repo/styles';
 
-import { createVocabularyValidator } from '../vocabulary';
+import { vocabulary } from '../vocabulary';
 import { bartoszStyle } from './bartosz';
 import { classicStyle } from './classic';
 import { contrastStyle } from './contrast';
@@ -39,7 +39,7 @@ export const { STYLES, isValidStyleId, getStyle } = defineStyleRegistry(
     STYLE_MENU.map((id) => BY_ID[id])
 );
 
-export const { validateAllStyles } = createVocabularyValidator(STYLES);
+export const { validateAllStyles } = requireStyleValidator(vocabulary, STYLES);
 
 /**
 The colour a region gets when it carries no override: the style's ramp, cycled so a model with more

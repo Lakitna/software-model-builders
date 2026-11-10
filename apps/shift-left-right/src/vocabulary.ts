@@ -12,23 +12,14 @@ import {
     PATTERN_STROKE,
     PATTERN_TILE,
     createStyleFactory,
-    createStyleValidator,
     defineStyleVocabulary,
     hasUnoutlinedSolidFills,
     standardTextPairs,
     withFontUi,
     type StyleRecipe,
-    type StyleValidator,
 } from '@repo/styles';
 
-import type {
-    GraphExtra,
-    GraphRoles,
-    GraphStyle,
-    Layout,
-    PlotCanvas,
-    StyleStroke,
-} from './styles/types';
+import type { GraphExtra, GraphRoles, Layout, PlotCanvas, StyleStroke } from './styles/types';
 
 /**
 System stack used when a bundled family is unavailable.
@@ -142,17 +133,3 @@ export const vocabulary = defineStyleVocabulary<
 Turn a seed into a graph style.
 */
 export const defineStyle = createStyleFactory(vocabulary);
-
-/**
-The graph's contrast audit, bound to a style list. All three builders supply `textPairList`, so a
-missing validator is a wiring error rather than "nothing to check".
-*/
-export function createVocabularyValidator(
-    styles: readonly GraphStyle[]
-): StyleValidator<GraphStyle> {
-    const validator = createStyleValidator(vocabulary, styles);
-    if (validator === undefined) {
-        throw new Error('the graph vocabulary must supply textPairList');
-    }
-    return validator;
-}

@@ -10,12 +10,10 @@ import {
     CHROME_BASE,
     RECIPES,
     createStyleFactory,
-    createStyleValidator,
     defineStyleVocabulary,
     hasUnoutlinedSolidFills,
     standardTextPairs,
     withFontUi,
-    type StyleValidator,
 } from '@repo/styles';
 
 import type {
@@ -24,7 +22,6 @@ import type {
     MindsetsLayout,
     MindsetsRoles,
     MindsetsStroke,
-    MindsetsStyle,
 } from './styles/types';
 
 /**
@@ -175,17 +172,3 @@ export const vocabulary = defineStyleVocabulary<
 Turn a seed into a style.
 */
 export const defineStyle = createStyleFactory(vocabulary);
-
-/**
-The plane's contrast audit, bound to a style list. Every builder supplies `textPairList`, so a
-missing validator is a wiring error rather than "nothing to check".
-*/
-export function createVocabularyValidator(
-    styles: readonly MindsetsStyle[]
-): StyleValidator<MindsetsStyle> {
-    const validator = createStyleValidator(vocabulary, styles);
-    if (validator === undefined) {
-        throw new Error('the mindsets vocabulary must supply textPairList');
-    }
-    return validator;
-}

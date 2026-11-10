@@ -163,3 +163,22 @@ export function createStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
         textPairList: (style, theme) => textPairList?.(style, theme) ?? [],
     });
 }
+
+/**
+`createStyleValidator` that treats a missing adapter as a wiring error. Every shipped builder
+supplies `textPairList`, so `undefined` always means a vocabulary was assembled wrong.
+*/
+export function requireStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
+    vocabulary: StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>,
+    styles: readonly Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>[]
+): StyleValidator<Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>> {
+    const validator = createStyleValidator(vocabulary, styles);
+    if (validator === undefined) {
+        throw new Error(
+            `the style vocabulary must supply textPairList; styles: ${styles
+                .map((style) => style.id)
+                .join(', ')}`
+        );
+    }
+    return validator;
+}

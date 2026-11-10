@@ -3,9 +3,9 @@
  * Ids are public API: they live in shared URLs (`#s=`) and localStorage — never rename.
  * The registry machinery and the menu order are shared (`@repo/styles`); this file supplies the data.
  */
-import { STYLE_MENU, defineStyleRegistry, type StyleId } from '@repo/styles';
+import { STYLE_MENU, defineStyleRegistry, requireStyleValidator, type StyleId } from '@repo/styles';
 
-import { createVocabularyValidator } from '../vocabulary';
+import { vocabulary } from '../vocabulary';
 import { bartoszStyle } from './bartosz';
 import { classicStyle } from './classic';
 import { contrastStyle } from './contrast';
@@ -36,4 +36,4 @@ export const { STYLES, isValidStyleId, getStyle } = defineStyleRegistry(
     STYLE_MENU.map((id) => BY_ID[id])
 );
 
-export const { validateStyle, validateAllStyles } = createVocabularyValidator(STYLES);
+export const { validateStyle, validateAllStyles } = requireStyleValidator(vocabulary, STYLES);
