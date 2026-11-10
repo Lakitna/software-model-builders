@@ -83,11 +83,14 @@ Index and rules: `model-builders.md`. Site-wide.
   option: the typed rules need the app linked into the workspace (`pnpm install`), which the render
   step cannot do. Linting inside the scaffolder itself is not an option: the typed rules need the
   app linked into the workspace (`pnpm install`), which the render step cannot do.
-- **`pnpm dev`** = `tsdown -w` (root `pnpm dev` runs it in both apps); watch covers `src/` only, so
-  a chrome-sheet or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
-  8080; **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument
-  relative to the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled
-  `dist/<app>/`.
+- **`pnpm dev`** = `build` plus `tsdown -w`: it runs the same `typecheck:config` + `typecheck:src`
+  first, so watch mode cannot hide an error `pnpm build` would reject, then watches (root `pnpm dev`
+  runs it in every app). The two scripts once drifted twice (`build` gained a typecheck `dev` never
+  got), so a **pkg-buildcfg REQ-07 test pins `dev` to `build` + `" -w"`** for every app and the
+  scaffold template — change one and the test fails. Watch covers `src/` only, so a chrome-sheet or
+  shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on 8080;
+  **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument relative to
+  the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled `dist/<app>/`.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` **undercounts** — trust
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`

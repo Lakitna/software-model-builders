@@ -33,7 +33,8 @@ const gridY = (y: number): number => Math.round(y) + 0.5;
 
 /**
 The two places the axis changes unit — one team (10 people) and one department (100). Drawn *over*
-regions and hatches: a filled region would otherwise hide the rule that explains the scale.
+regions and hatches: a filled region would otherwise hide the rule that explains the scale. Fully
+opaque: at half opacity the rule dissolved into a loud fill (the cartoon and unicorn palettes).
 */
 export function appendScaleBreaks(
     svg: SVGSVGElement,
@@ -52,7 +53,6 @@ export function appendScaleBreaks(
                 y2: gridY(y),
                 stroke: palette.axis,
                 'stroke-width': 1.5,
-                'stroke-opacity': 0.5,
                 'pointer-events': 'none',
             })
         );

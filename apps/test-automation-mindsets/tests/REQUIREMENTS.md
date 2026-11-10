@@ -57,7 +57,8 @@ before the test that proves it.
 - The grid carries **every logarithmic subdivision** — 1–9, 10–90, 100–900 and 1000 — while the
   labels stay on the tick list, so the scale reads as a scale (`geometry.test.ts`). The minor rules
   are solid and faint (a dashed grid at this density reads as noise); the rules at one team and one
-  department are bolder, and are drawn **over** the fills so no region can hide them.
+  department are bolder and **fully opaque**, and are drawn **over** the fills so no region can hide
+  them.
 
 ### REQ-app-tam-08 — Mindset regions
 
@@ -66,6 +67,9 @@ before the test that proves it.
 - Regions and their names show the pointer cursor and lift slightly on hover in both themes, so the
   sheet reads as interactive before anything is clicked (`styles.css`; hover is not assertable in a
   unit test, so it is a CSS contract rather than a tested one).
+- The selection indicator stays visible in every style: its dashed ink line is drawn over a
+  chip-coloured casing, so the styles whose region border is the same ink cannot hide it
+  (`fills.spec.ts`).
 - The plane tiles: every sampled point is in exactly one region or one avoid zone, in both presets,
   and every region contains its own label anchor (`geometry.test.ts`).
 - A region's name is carried by its label and its icon — and, where a shape is ambiguous, by the

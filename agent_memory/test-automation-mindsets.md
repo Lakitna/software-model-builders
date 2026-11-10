@@ -20,7 +20,13 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   every sheet): re-seed with `npm run test:e2e:update`, never by hand.
 - **One grid rule set:** every log subdivision (1–9, 10–90, 100–900, 1000) is a solid hairline at
   40% opacity snapped to a half pixel, drawn _under_ the fills; the unit changes (10 and 100) are
-  drawn _over_ them, or a region hides them. Dashed minor rules at 28 subdivisions read as noise.
+  **fully opaque** and drawn _over_ them, or a region hides them. Half opacity made the majors
+  dissolve into the loud fills (cartoon, unicorn), which is what the owner reported as invisible
+  ticks. Dashed minor rules at 28 subdivisions read as noise.
+- **Both themes and all seven styles are reseeded by one change to the axes.** The majors are drawn
+  on every sheet, so altering them moves **all** the canvas baselines; `npm run test:e2e:update`,
+  never by hand, and with the owner's agreement (owner rule: a baseline is only reseeded for an
+  intentional visual change).
 - **Settled by the owner (2026-10-31):** no pointer crosshair in v1 (their personal list, no `TASKS`
   entry); a title above and a description below, edited in place the way `app-pyr` does it; colours
   are the author's — region surfaces, marker bodies, leader arrows — through the shared picker; more
@@ -31,6 +37,13 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `regions` and `avoid` are closed polygons in model units (x = test scope %, y = people, log) —
   they **are** the mindset parameters, so no geometry id is looked up. A marker is
   `{ id, text, at, target, fill?, arrow? }` — see the plate rules below.
+- **The selection indicator rides a casing (2026-11-08).** Its dashed ink line was drawn on the
+  region border, and the outlined styles (`contrast`, `toon`, `de-stijl`) draw that border in the
+  same ink, so the selection vanished. `appendRegions` now emits a chip-coloured halo path
+  (`data-selection-halo`, width 5) under the dashed path (`data-selection="region"`); the chip
+  colour is the one token every style pairs with its ink, so it holds in all seven and both themes.
+  Pinned by the `fills.spec.ts` style loop; exports are unaffected (they re-render with no
+  selection).
 - **A marker is an auto-sized plate (2026-11-08), not a disc.** `render/marker-layout.ts` measures
   the text once and is the only geometry source for the renderer and the editor's hit test. Minimum
   48×40, text wraps at 168 px to at most 3 measured lines then ellipsises; the full text stays in

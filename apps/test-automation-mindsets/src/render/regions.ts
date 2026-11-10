@@ -59,12 +59,27 @@ export function appendRegions(svg: SVGSVGElement, options: RegionLayerOptions): 
     if (selected === undefined) {
         return;
     }
+    const selectionPath = polygonPath(selected.boundary, plot);
+    // The dashed line alone is invisible wherever the region's border is the same ink (contrast,
+    // toon, de-stijl): a chip-coloured casing under it keeps the selection readable in every style.
     svg.append(
         svgElement('path', {
-            d: polygonPath(selected.boundary, plot),
+            d: selectionPath,
+            fill: 'none',
+            stroke: palette.chip,
+            'stroke-width': 5,
+            'stroke-linejoin': 'round',
+            'data-selection-halo': '',
+            'pointer-events': 'none',
+        })
+    );
+    svg.append(
+        svgElement('path', {
+            d: selectionPath,
             fill: 'none',
             stroke: palette.ink,
             'stroke-width': 2,
+            'stroke-linejoin': 'round',
             'stroke-dasharray': '7 5',
             'data-selection': 'region',
             'pointer-events': 'none',

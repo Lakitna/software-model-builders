@@ -33,3 +33,10 @@
   `BUNDLE` is derived from `outName` and `template` defaults to the shared shell, so an app cannot
   forget or typo either. Everything an app passes is genuinely its own (its words, canvas id, file
   names); it never repeats the template path or the bundle-with-extension.
+
+### REQ-pkg-buildcfg-07 — `dev` is `build`, still watching
+
+- Every app's `dev` script is its `build` script plus the trailing ` -w`, so a watch session runs
+  the same typechecks a one-shot build does. The two drifted twice (`build` gained a typecheck step
+  `dev` never got), which let watch mode hide errors the build would reject; the parity is asserted
+  for every app and for the scaffold template, so a new builder cannot reintroduce the gap.

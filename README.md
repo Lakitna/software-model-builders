@@ -28,7 +28,7 @@ pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify           # typecheck + lint + boundaries + build + verify:dist
 pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
-pnpm dev              # tsdown watch for every app
+pnpm dev              # typecheck once, then tsdown watch for every app
 ```
 
 `pnpm serve` exposes the landing page at `/` and the builders at `/test-pyramid/` and

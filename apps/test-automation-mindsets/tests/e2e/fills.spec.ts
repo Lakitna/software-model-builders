@@ -55,6 +55,13 @@ for (const styleId of STYLES) {
             'd',
             (await sheet(page).locator('[data-region="cherry-pick"]').getAttribute('d')) ?? ''
         );
+        // An ink-outlined style would swallow that dashed line, so it rides on a chip casing.
+        const halo = sheet(page).locator('[data-selection-halo]');
+        await expect(halo).toHaveCount(1);
+        await expect(halo).toHaveAttribute(
+            'd',
+            (await sheet(page).locator('[data-region="cherry-pick"]').getAttribute('d')) ?? ''
+        );
         await trigger.click();
 
         await page.getByRole('tab', { name: 'Pattern' }).click();
