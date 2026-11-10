@@ -22,6 +22,9 @@
   explicit newline.
 - `fontSpec`, `round2` and `sparkleStar` are stable string/number formats: they are part of the
   exported markup, where a changed rounding is a changed file.
+- `styleFontSpec` / `styleFontStack` resolve a role name against a style's own role map and its
+  fallback stack, so a renderer names a role (`title`, `notes`) instead of carrying the font
+  plumbing.
 
 ### REQ-pkg-svg-04 — Gradient geometry
 

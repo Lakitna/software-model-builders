@@ -104,11 +104,20 @@ export type { Hsla, Hsva, Rgba } from './core/color';
 export { createStyleRegistry, DEFAULT_STYLE_ID, defineStyleRegistry } from './core/registry';
 export type { StyleModule, StyleRegistry } from './core/registry';
 
+export { isStyleId, STYLE_MENU } from './core/style-menu';
+export type { StyleId } from './core/style-menu';
+
+export {
+    createStyleFactory,
+    createStyleValidator,
+    defineStyleVocabulary,
+} from './core/style-factory';
+export type { Styled, StyleSeed, StyleVocabulary } from './core/style-factory';
+
 export { channelLuminance, contrastRatio, relativeLuminance } from './core/contrast';
 export type { StyleIssue } from './core/contrast';
 
 export {
-    createStyleValidator,
     defineStyleValidator,
     hasUnoutlinedSolidFills,
     standardTextPairs,

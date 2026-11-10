@@ -4,7 +4,9 @@
  * forward-compatible fallback; the style *data* stays in each app.
  */
 
-export const DEFAULT_STYLE_ID = 'classic';
+import type { StyleId } from './style-menu';
+
+export const DEFAULT_STYLE_ID: StyleId = 'classic';
 
 export interface StyleRegistry<TStyle extends { id: string; name: string }> {
     readonly styles: readonly TStyle[];

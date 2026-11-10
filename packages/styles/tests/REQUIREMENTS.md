@@ -79,3 +79,14 @@
 - Token names are unchanged, so no renderer or style table was rewritten; shared code reads a role
   through `groundOf`, `inkOf`, `separatorOf` and `secondaryTextOf` instead (`separator` and
   `regionBorder` are the same role).
+
+### REQ-pkg-styles-10 — One style factory over an app vocabulary
+
+- `STYLE_MENU` is the seven public style ids in menu order and `isStyleId` narrows a string to one
+  of them; the ids are shared because a stored `#s=` must mean the same look in every builder.
+- `defineStyleVocabulary(vocabulary)` freezes the app's naming and adds no defaults;
+  `createStyleFactory(vocabulary)` returns `defineStyle(seed)`, which resolves the classic treatment
+  when the seed names no recipe, merges `layout` / `roles` / `stroke` over the vocabulary (the seed
+  wins), takes `chrome(seed)` verbatim and spreads the seed's own `extra` slots over the result.
+- `createStyleValidator(vocabulary, styles)` binds the vocabulary's `fillList` / `textPairList` to
+  the shared contrast audit, and is `undefined` when the vocabulary supplies neither.

@@ -13,8 +13,8 @@ export {
 } from './svg';
 export type { Pt, SerializeOptions } from './svg';
 
-export { fontSpec, fontStack, textWidth, wrapToWidth } from './text';
-export type { FontRole } from './text';
+export { fontSpec, fontStack, styleFontSpec, styleFontStack, textWidth, wrapToWidth } from './text';
+export type { FontRole, StyledTypography } from './text';
 
 export { mulberry32, smoothNoise } from './noise';
 

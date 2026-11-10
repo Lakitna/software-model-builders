@@ -5,7 +5,15 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { fontSpec, round2, sparkleStar, textWidth, wrapToWidth } from '../../src/index';
+import {
+    fontSpec,
+    round2,
+    sparkleStar,
+    styleFontSpec,
+    styleFontStack,
+    textWidth,
+    wrapToWidth,
+} from '../../src/index';
 
 describe('REQ-pkg-svg-03 round2', () => {
     it('keeps two decimals', () => {
@@ -47,6 +55,28 @@ describe('REQ-pkg-svg-03 fontSpec', () => {
     it('falls back to the bare stack for an empty family', () => {
         const role = { family: '', weight: 400, size: 16 };
         expect(fontSpec(role, 'sans-serif')).toBe('400 16px sans-serif');
+    });
+});
+
+describe('REQ-pkg-svg-03 styleFontSpec / styleFontStack', () => {
+    const style = {
+        typography: {
+            fallback: 'sans-serif',
+            roles: {
+                title: { family: 'Jost', weight: 500, size: 20 },
+                notes: { family: '', weight: 400, size: 14 },
+            },
+        },
+    };
+
+    it('resolves a role through the style fallback', () => {
+        expect(styleFontStack(style, 'title')).toBe('Jost, sans-serif');
+        expect(styleFontSpec(style, 'title')).toBe('500 20px Jost, sans-serif');
+    });
+
+    it('falls back to the bare stack for an empty family', () => {
+        expect(styleFontStack(style, 'notes')).toBe('sans-serif');
+        expect(styleFontSpec(style, 'notes')).toBe('400 14px sans-serif');
     });
 });
 

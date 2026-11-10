@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { createStyleValidator } from '../../src/core/validate';
 import {
     type ValidationConfig,
-    createStyleValidator,
     defineStyleValidator,
     hasUnoutlinedSolidFills,
     standardTextPairs,

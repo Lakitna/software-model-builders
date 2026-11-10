@@ -88,3 +88,18 @@ Index and rules: `model-builders.md`.
   **Transcribe every differing layout number**: the graph's other six looks all use `titleSpace: 44`
   and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet by 2–6 px and
   failed four pixel baselines. The canvas baselines are the only guard on a lost override.
+
+- **One factory, one menu (chunk 2, 2026-11-10).** `@repo/styles` now exports `STYLE_MENU` /
+  `StyleId` / `isStyleId` (`core/style-menu.ts`; `DEFAULT_STYLE_ID` is typed against it) and
+  `defineStyleVocabulary` / `createStyleFactory` / `createStyleValidator` plus `Styled` /
+  `StyleSeed` / `StyleVocabulary` (`core/style-factory.ts`). A vocabulary freezes the app's names
+  and merges `layout`/`roles`/`stroke` under a seed, resolves the classic treatment when a seed
+  names no recipe, calls `chrome(seed)` verbatim and spreads the seed's `extra`. **Name collision
+  resolved:** the package-level `createStyleValidator` is the vocabulary-bound one (what the apps
+  will call); the older options-shaped factory of the same name stays in `core/validate.ts` and is
+  reached by `defineStyleValidator` — the index no longer re-exports it, and `validate.test.ts`
+  imports it from the module. Never import `Styled`/`StyleSeed` from an app without the five type
+  arguments in `<TCanvas, TStroke, TLayout, TRoles, TExtra>` order. Font resolution moved to
+  `@repo/svg` (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must
+  not import `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
+  `TRoles extends Record<keyof TRoles, FontRole>` constraint.

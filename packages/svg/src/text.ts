@@ -56,6 +56,38 @@ export function fontSpec(role: FontRole, fallback: string): string {
 }
 
 /**
+The slice of a style's typography the helpers below resolve a role from: its fallback stack and its
+role map. Each builder names its own roles, so the map is any object whose every member is a font
+role — not a fixed `Record<string, FontRole>`, which an interface would not satisfy.
+*/
+export interface StyledTypography<TRoles extends Record<keyof TRoles, FontRole>> {
+    readonly typography: {
+        readonly fallback: string;
+        readonly roles: TRoles;
+    };
+}
+
+/**
+A style role's font stack, resolved through the style's own fallback.
+*/
+export function styleFontStack<TRoles extends Record<keyof TRoles, FontRole>>(
+    style: StyledTypography<TRoles>,
+    role: keyof TRoles & string
+): string {
+    return fontStack(style.typography.roles[role], style.typography.fallback);
+}
+
+/**
+A style role's canvas font spec, resolved through the style's own fallback.
+*/
+export function styleFontSpec<TRoles extends Record<keyof TRoles, FontRole>>(
+    style: StyledTypography<TRoles>,
+    role: keyof TRoles & string
+): string {
+    return fontSpec(style.typography.roles[role], style.typography.fallback);
+}
+
+/**
  * Greedy word wrap by MEASURED width (works for any typeface — script and mono fonts vary
  * far too much for char-count heuristics). `\n` are explicit breaks; blank lines are kept so they
  * reserve vertical space; overlong words are hard-broken. Returns [] for empty text.
