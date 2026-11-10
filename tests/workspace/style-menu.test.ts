@@ -1,0 +1,40 @@
+/**
+The style menu is one list, and every app ships exactly it, in the same order. Today the list is
+repeated in three registries with nothing checking they agree (chunk 2 introduces the shared
+constant); this gate is what fails the moment one app grows, loses or reorders a look.
+*/
+import { describe, expect, it } from 'vitest';
+
+import { appNames, hasPath, read, STYLE_IDENTIFIERS, STYLE_IDS } from './helpers';
+
+/**
+The entries of `defineStyleRegistry<…>([ … ])`, in source order.
+
+Sliced from the array body, not the whole file: the imports above it list the same identifiers,
+alphabetically, so a whole-file scan would read the import order instead of the registry order.
+*/
+function registryEntries(app: string): string[] | undefined {
+    const text = read(`apps/${app}/src/styles/index.ts`);
+    const start = text.lastIndexOf('defineStyleRegistry');
+    if (start === -1) {
+        return undefined;
+    }
+
+    const body = text.slice(text.indexOf('([', start), text.indexOf('])', start));
+
+    return body.match(/\b\w+Style\b/gu) ?? [];
+}
+
+describe('the style menu is the same seven ids everywhere', () => {
+    it.each(appNames())('%s ships a style file for every id', (app) => {
+        const missing = STYLE_IDS.filter((id) => !hasPath(`apps/${app}/src/styles/${id}.ts`));
+
+        expect(missing, `${app} is missing a style file`).toEqual([]);
+    });
+
+    it.each(appNames())('%s registers every id in the house order, with no extras', (app) => {
+        // Presence, order and "no extra style" in one assertion: an equal array proves all three,
+        // and a failure prints the app's order next to the expected one.
+        expect(registryEntries(app), `${app} registry order`).toEqual([...STYLE_IDENTIFIERS]);
+    });
+});

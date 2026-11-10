@@ -107,3 +107,11 @@ Index and rules: `model-builders.md`.
   and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. The 15 matching
   entries were removed from `audit-css-declarations.json` (only `[data-flat]` remains) — a selector
   declared while it is still matched fails the audit.
+- **A fourth tier: the workspace conformance gates** (`tests/workspace`, since 2026-11-10). Root
+  `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` **after `boundaries`,
+  before `build`**. The root is not a workspace package, so `pnpm -r test` never reaches it. The
+  gates read the tree (never import app code) and assert only what is already true: the seven style
+  ids, their registry order, and the baseline matrix (mindsets' missing `classic` and dark is a
+  recorded exception until the suites chunk seeds them). A failing gate here means the gate is wrong
+  until a chunk deliberately changes the shape. The gates never import app code — an app's
+  `builder.ts` reaches browser code, so the tree is read instead.
