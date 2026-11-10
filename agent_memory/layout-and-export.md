@@ -25,9 +25,11 @@ Index and rules: `model-builders.md`.
   the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes. Settings are
   SITE-WIDE (`model-builders:png-export` / `-svg-export`), so a viewer's preferences follow them
   between builders. Plumbing is `createSheetExporter` + `createSheetExportPanels`; each app's
-  `export.ts` is declarative config. The PNG preview is ≤ scale 1 with a 150 ms debounce and a token
-  guard; the SVG preview is the exact export bytes as a blob URL; files go through
-  `normalizeFilename`. Keydown is a no-op while a dialog is open.
+  `export.ts` is declarative config. **No app has an `export-panels.ts` wrapper** — the three that
+  did were unreachable and were deleted 2026-11-10; the panels are built by the shell through
+  `createAppExportPanels`, so a new builder needs `export.ts` only. The PNG preview is ≤ scale 1
+  with a 150 ms debounce and a token guard; the SVG preview is the exact export bytes as a blob URL;
+  files go through `normalizeFilename`. Keydown is a no-op while a dialog is open.
 - **Preview strips are height-reserved at open:** inline `min-height` before `showModal()`
   (`reservePreviewHeight` from `measureSheet` via `onBeforeOpen`), because the image is `hidden`
   until the async render lands and the centred dialog then grows — a click aimed at Cancel landed

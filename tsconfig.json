@@ -1,9 +1,4 @@
 {
   "extends": "@repo/typescript-config/node-tooling.json",
-  "include": [
-    "playwright.config.ts",
-    "vitest.config.ts",
-    "tests/site",
-    "tests/workspace"
-  ]
+  "include": ["playwright.config.ts", "vitest.config.ts", "tests/site", "tests/workspace"]
 }
