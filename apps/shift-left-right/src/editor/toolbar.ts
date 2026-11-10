@@ -20,6 +20,7 @@ import {
     createColorPicker,
     createHistoryControls,
     createPresetPicker,
+    createToolbarComposer,
 } from '@repo/ui';
 import type { EditorHost } from '../editor';
 import {
@@ -35,7 +36,6 @@ import {
 import { PRESETS } from '../presets';
 import { getActiveStyle } from '../style-state';
 import type { EditorContext } from './state';
-import { createToolbarKit } from './toolbar-kit';
 import { afterMove } from './utility';
 
 /**
@@ -50,15 +50,6 @@ function presetsForStyle(): PresetSwatch[] {
     // but its palette is exactly what a user wants to pick from.
     const palette = isDark ? style.curves.palette.dark : style.curves.palette.light;
     return presetSwatchesFor({ fills: style.fills, palette });
-}
-
-/**
-One segment of the toolbar, with the divider that hides with it.
-*/
-interface ToolbarSegment {
-    readonly element: HTMLElement;
-    readonly divider: HTMLElement | undefined;
-    visible(): boolean;
 }
 
 export interface GraphToolbarOptions {
@@ -88,9 +79,7 @@ export interface GraphToolbar {
 export function createGraphToolbar(options: GraphToolbarOptions): GraphToolbar {
     const { context, host, element, shapeFill } = options;
 
-    const segments: ToolbarSegment[] = [];
-    const syncs: (() => void)[] = [];
-    const toolbar = createToolbarKit({ element, segments, syncs });
+    const toolbar = createToolbarComposer({ element });
 
     /**
     Signature of the preset row last handed to the picker, so a sync only rebuilds it when the style
@@ -117,7 +106,7 @@ export function createGraphToolbar(options: GraphToolbarOptions): GraphToolbar {
         const gHistory = toolbar.group(segGeneric);
         const history = createHistoryControls(host);
         gHistory.append(history.undo, history.redo);
-        syncs.push(() => {
+        toolbar.sync(() => {
             history.sync();
         });
 
@@ -192,7 +181,7 @@ export function createGraphToolbar(options: GraphToolbarOptions): GraphToolbar {
 
         gFill.append(picker.element);
 
-        syncs.push(() => {
+        toolbar.sync(() => {
             const curve = selected();
             if (curve === undefined) {
                 picker.setFills(undefined);
@@ -294,17 +283,6 @@ export function createGraphToolbar(options: GraphToolbarOptions): GraphToolbar {
     }
 
     function update(): void {
-        for (const segment of segments) {
-            const isVisible = segment.visible();
-            segment.element.style.display = isVisible ? '' : 'none';
-            // A hidden segment takes its leading divider with it, so the row never shows a
-            // dangling separator when the curve segment is collapsed.
-            if (segment.divider !== undefined) {
-                segment.divider.style.display = isVisible ? '' : 'none';
-            }
-        }
-        for (const sync of syncs) {
-            sync();
-        }
+        toolbar.update();
     }
 }

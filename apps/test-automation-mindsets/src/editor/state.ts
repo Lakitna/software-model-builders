@@ -1,0 +1,164 @@
+/**
+ * The mindsets editor's shared state and geometry.
+ *
+ * Every extracted module receives the same `MindsetsState` object, so a write through it is a write the
+ * editor sees — there is no second binding to keep in step. The geometry helpers map a pointer event
+ * onto the sheet/model using the SVG's own matrix (the sheet scales with its container).
+ */
+
+import { isDarkMode } from '@repo/theme';
+
+import type { MutableShapeFill } from '@repo/styles';
+import {
+    clampPoint,
+    fromScreenX,
+    fromScreenY,
+    mindsetAt,
+    type Marker,
+    type MindsetsModel,
+    type ModelPoint,
+} from '../model';
+import { layoutSheet, type RenderSelection } from '../render';
+import { markerHit, measureMarker } from '../render/marker-layout';
+import { getActiveStyle } from '../style-state';
+import { regionColor, type MindsetsStyle } from '../styles';
+
+/**
+A marker drag in progress.
+*/
+export interface DragState {
+    readonly marker: Marker;
+    readonly mode: 'body' | 'leader';
+    readonly startX: number;
+    readonly startY: number;
+    /**
+    The marker was already selected when the press landed, so a press that does not move is a
+    click on the selected marker — which types on it.
+    */
+    readonly wasSelected: boolean;
+    moved: boolean;
+}
+
+export interface MindsetsState {
+    selected: RenderSelection;
+    isArmed: boolean;
+    drag: DragState | undefined;
+    draft: MutableShapeFill | undefined;
+    /**
+    What `draft` was taken from. Separate from `selected`: the picker commits on the press that
+    dismisses it, by which time the selection may already have moved on.
+    */
+    draftTarget: RenderSelection;
+    pendingNewMarker: string | undefined;
+    svg: SVGSVGElement | undefined;
+}
+
+export function createState(): MindsetsState {
+    return {
+        selected: {},
+        isArmed: false,
+        drag: undefined,
+        draft: undefined,
+        draftTarget: {},
+        pendingNewMarker: undefined,
+        svg: undefined,
+    };
+}
+
+/**
+The active style, read at call time so a style switch is picked up without re-creating the editor.
+*/
+export const style = (): MindsetsStyle => getActiveStyle();
+
+export const sheetOf = (model: MindsetsModel) => layoutSheet(model, style(), { isEditing: true });
+
+const plotOf = (model: MindsetsModel) => sheetOf(model).plot;
+
+/**
+Client coordinates in sheet units. The sheet scales with its container, so this goes through the
+SVG's own matrix rather than dividing by a remembered width.
+*/
+function localPointOf(
+    state: MindsetsState,
+    event: MouseEvent | PointerEvent
+): DOMPoint | undefined {
+    const element = state.svg;
+    if (element === undefined) {
+        return undefined;
+    }
+    const matrix = element.getScreenCTM() ?? undefined;
+    if (matrix === undefined) {
+        return undefined;
+    }
+    const point = element.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(matrix.inverse());
+}
+
+/**
+The same press, in model units.
+*/
+export function toModelOf(
+    state: MindsetsState,
+    model: MindsetsModel,
+    event: MouseEvent | PointerEvent
+): ModelPoint | undefined {
+    const local = localPointOf(state, event);
+    if (local === undefined) {
+        return undefined;
+    }
+    const box = plotOf(model);
+    return clampPoint({
+        x: fromScreenX(local.x, box),
+        y: fromScreenY(local.y, box),
+    });
+}
+
+/**
+The marker under a press, topmost first. Screen distance, because a marker's disc is a pixel size
+and must stay easy to hit at any scale.
+*/
+export function markerUnder(
+    state: MindsetsState,
+    model: MindsetsModel,
+    event: MouseEvent
+): { marker: Marker; mode: DragState['mode'] } | undefined {
+    const local = localPointOf(state, event);
+    if (local === undefined) {
+        return undefined;
+    }
+    const layout = sheetOf(model);
+    // Topmost first, exactly as before: the last marker pushed wins an overlapping press.
+    for (let index = model.markers.length - 1; index >= 0; index -= 1) {
+        const marker = model.markers[index];
+        const measured = measureMarker({
+            marker,
+            model,
+            style: style(),
+            isDark: isDarkMode(),
+            plot: layout.plot,
+            bounds: layout,
+            index,
+        });
+        const mode = markerHit(measured, local);
+        if (mode !== undefined) {
+            return { marker, mode };
+        }
+    }
+    return undefined;
+}
+
+/**
+The default fill for a marker: the colour of the region it sits in, else the canvas marker ink.
+*/
+export function markerDefault(model: MindsetsModel, marker: Marker | undefined): string {
+    const ink = style().canvas[isDarkMode() ? 'dark' : 'light'].markerInk;
+    if (marker === undefined) {
+        return ink;
+    }
+    const index = model.regions.findIndex(
+        (region) => region.id === mindsetAt(model.regions, marker.at)?.id
+    );
+    return index === -1 ? ink : regionColor(style(), index, isDarkMode());
+}

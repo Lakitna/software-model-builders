@@ -92,6 +92,9 @@ export type { PresetPickerEntry, PresetPickerOptions } from './preset-picker';
 export { createHistoryControls, createToolbar } from './toolbar';
 export type { HistoryControls, Toolbar, ToolbarHistory, ToolbarOptions } from './toolbar';
 
+export { createToolbarComposer } from './toolbar-composer';
+export type { ToolbarComposer, ToolbarComposerOptions } from './toolbar-composer';
+
 export { runStyleValidationOnRequest } from './style-validation';
 
 export { createAppExportPanels } from './app-export-panels';

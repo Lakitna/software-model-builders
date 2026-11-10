@@ -1,0 +1,225 @@
+/**
+ * The mindsets pointer handling: placing markers, selecting a marker or region, and dragging a marker
+ * or its leader.
+ *
+ * Hit-testing lives here (`markerUnder`, region lookup by point); the geometry helpers come from
+ * `editor/state.ts` and the colour/draft bookkeeping from `editor/selection.ts`.
+ */
+
+import { isDarkMode } from '@repo/theme';
+
+import { MAX_MARKERS, type Marker, type MindsetsModel, mindsetAt, nextMarkerId } from '../model';
+import { clampMarkerAt } from '../render/marker-layout';
+import { style, markerUnder, sheetOf, toModelOf, type MindsetsState } from './state';
+import type { InlineEditor } from './editing';
+
+export interface PointerDependencies {
+    readonly state: MindsetsState;
+    readonly canvas: HTMLElement;
+    model(): MindsetsModel;
+    render(): void;
+    select(next: { marker?: string; region?: string }): void;
+    syncDraft(): void;
+    onCommit(): void;
+    syncToolbar(): void;
+    warn(message: string): void;
+    readonly inlineEditor: InlineEditor;
+}
+
+export interface PointerHandling {
+    attach(): void;
+}
+
+export function createPointer(dependencies: PointerDependencies): PointerHandling {
+    const { state, canvas } = dependencies;
+
+    function placeMarker(point: { x: number; y: number }): void {
+        const current = dependencies.model();
+        if (current.markers.length >= MAX_MARKERS) {
+            dependencies.warn(`A model holds at most ${String(MAX_MARKERS)} markers.`);
+            state.isArmed = false;
+            dependencies.syncToolbar();
+            return;
+        }
+        const marker: Marker = {
+            id: nextMarkerId(current.markers),
+            text: '',
+            at: point,
+            target: undefined,
+        };
+        const layout = sheetOf(current);
+        marker.at = clampMarkerAt(point, marker, {
+            model: current,
+            style: style(),
+            isDark: isDarkMode(),
+            plot: layout.plot,
+            bounds: layout,
+            index: current.markers.length,
+        });
+        current.markers.push(marker);
+        state.isArmed = false;
+        state.selected = { marker: marker.id };
+        state.pendingNewMarker = marker.id;
+        dependencies.syncDraft();
+        dependencies.onCommit();
+        const group = canvas.querySelector(`[data-marker-text="${CSS.escape(marker.id)}"]`);
+        if (group instanceof SVGElement) {
+            dependencies.inlineEditor.start(group);
+        }
+    }
+
+    function onPointerDown(event: PointerEvent): void {
+        if (event.button !== 0) {
+            return;
+        }
+        const { target } = event;
+        if (!state.isArmed && target instanceof Element) {
+            // Only the free-standing text fields edit on the first press; a region's name belongs to
+            // a thing you can select, so it follows the marker rule below.
+            const field = target.closest<SVGElement>('[data-edit-field]');
+            const fieldName = field?.dataset.editField;
+            if (field !== null && (fieldName === 'title' || fieldName === 'descriptor')) {
+                dependencies.inlineEditor.start(field);
+                return;
+            }
+        }
+        if (state.isArmed) {
+            const point = toModelOf(state, dependencies.model(), event);
+            if (point !== undefined) {
+                placeMarker(point);
+            }
+            return;
+        }
+        const hit = markerUnder(state, dependencies.model(), event);
+        if (hit !== undefined) {
+            const wasSelected = state.selected.marker === hit.marker.id;
+            state.selected = { marker: hit.marker.id };
+            dependencies.syncDraft();
+            state.drag = {
+                marker: hit.marker,
+                mode: hit.mode,
+                startX: event.clientX,
+                startY: event.clientY,
+                wasSelected,
+                moved: false,
+            };
+            canvas.setPointerCapture(event.pointerId);
+            // Re-rendering a marker that is already selected would destroy the node under the
+            // pointer — and with it the click the inline editor needs to open.
+            if (!wasSelected) {
+                dependencies.render();
+            }
+            return;
+        }
+        const pressedLabel =
+            target instanceof Element ? target.closest('[data-region-label]') : undefined;
+        const labelId =
+            pressedLabel instanceof SVGElement ? pressedLabel.dataset.regionLabel : undefined;
+        const labelRegion =
+            labelId === undefined
+                ? undefined
+                : dependencies.model().regions.find((entry) => entry.id === labelId);
+        if (labelRegion !== undefined) {
+            // A label sits on its own region, so it selects that region — the same rule as a marker:
+            // the first press selects, a press on the selected one types on it.
+            if (state.selected.region !== labelRegion.id) {
+                dependencies.select({ region: labelRegion.id });
+                return;
+            }
+            const text = canvas.querySelector(
+                `[data-edit-field="region-label"][data-region-id="${CSS.escape(labelRegion.id)}"]`
+            );
+            if (text instanceof SVGElement) {
+                dependencies.inlineEditor.start(text);
+            }
+            return;
+        }
+        const point = toModelOf(state, dependencies.model(), event);
+        const region =
+            point === undefined ? undefined : mindsetAt(dependencies.model().regions, point);
+        if (region !== undefined) {
+            dependencies.select({ region: region.id });
+            return;
+        }
+        dependencies.select({});
+    }
+
+    function onPointerMove(event: PointerEvent): void {
+        const gesture = state.drag;
+        if (gesture === undefined) {
+            return;
+        }
+        if (
+            !gesture.moved &&
+            Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < 3
+        ) {
+            return;
+        }
+        gesture.moved = true;
+        const point = toModelOf(state, dependencies.model(), event);
+        if (point === undefined) {
+            return;
+        }
+        if (gesture.mode === 'body') {
+            const current = dependencies.model();
+            const index = current.markers.findIndex((marker) => marker.id === gesture.marker.id);
+            if (index !== -1) {
+                const layout = sheetOf(current);
+                gesture.marker.at = clampMarkerAt(point, gesture.marker, {
+                    model: current,
+                    style: style(),
+                    isDark: isDarkMode(),
+                    plot: layout.plot,
+                    bounds: layout,
+                    index,
+                });
+            }
+        } else {
+            gesture.marker.target = point;
+        }
+        dependencies.render();
+    }
+
+    function onPointerUp(event: PointerEvent): void {
+        const gesture = state.drag;
+        if (gesture === undefined) {
+            return;
+        }
+        state.drag = undefined;
+        if (canvas.hasPointerCapture(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
+        if (gesture.moved) {
+            dependencies.onCommit();
+            return;
+        }
+        if (!gesture.wasSelected) {
+            return;
+        }
+        // A press that did not move on an already-selected marker is a click: type on it.
+        const group = canvas.querySelector(`[data-marker-text="${CSS.escape(gesture.marker.id)}"]`);
+        if (group instanceof SVGElement) {
+            dependencies.inlineEditor.start(group);
+        }
+    }
+
+    function onDoubleClick(event: MouseEvent): void {
+        const group =
+            event.target instanceof Element
+                ? event.target.closest('[data-marker-text]')
+                : undefined;
+        if (group instanceof SVGElement) {
+            dependencies.inlineEditor.start(group);
+        }
+    }
+
+    return {
+        attach(): void {
+            canvas.addEventListener('pointerdown', onPointerDown);
+            canvas.addEventListener('pointermove', onPointerMove);
+            canvas.addEventListener('pointerup', onPointerUp);
+            canvas.addEventListener('pointercancel', onPointerUp);
+            canvas.addEventListener('dblclick', onDoubleClick);
+        },
+    };
+}

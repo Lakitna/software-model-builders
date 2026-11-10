@@ -8,15 +8,15 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
-import { addBadge, svgElement } from '../dom';
-import { canAddPhase } from '../model';
-import type { GraphModel } from '../model';
-import { getActiveStyle } from '../style-state';
 import { isDarkMode } from '@repo/theme';
-import { curveLinePath, pointPx, renderGraphSvg, segmentMidpoint } from '../render';
-import type { EditorHost } from '../editor';
-import type { EditorContext } from './state';
-import { itemAt } from './utility';
+import { addBadge, svgElement } from '../../dom';
+import type { EditorHost } from '../../editor';
+import type { GraphModel } from '../../model';
+import { canAddPhase } from '../../model';
+import { curveLinePath, pointPx, renderGraphSvg, segmentMidpoint } from '../../render';
+import { getActiveStyle } from '../../style-state';
+import type { EditorContext } from '../state';
+import { itemAt } from '../utility';
 
 export interface PaintingDependencies {
     readonly context: EditorContext;

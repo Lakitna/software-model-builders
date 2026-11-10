@@ -2,51 +2,43 @@
  * Pointer handling: turning a click or drag on the canvas into an edit.
  *
  * `routePointer` maps a target element (a handle, a curve band, a phase label, an event gate, a
- * legend swatch, a draggable legend row, an editable label) to an interaction, and each `start*` runs
- * one gesture through `startGesture`. Hit-testing happens here and nowhere else, which is why the
- * renderer's contract is data attributes rather than event callbacks.
- *
- * Moved out of `editor.ts`; the editor's mutable state arrives as `EditorContext` and its helpers as
- * `dependencies`.
+ * legend swatch, a draggable legend row, an editable label) to an interaction. Hit-testing happens
+ * here and nowhere else, which is why the renderer's contract is data attributes rather than event
+ * callbacks; the drag mechanics live in `editor/domain/` (`curve-drag`, `axis-drag`, `legend-drag`)
+ * and the selected-curve commands in `editor/selection`.
  */
 
-import { startGesture } from '@repo/ui';
 import type { EditorHost } from '../editor';
-import type { CurvePoint, GraphModel } from '../model';
 import {
+    type GraphModel,
     addEvent,
-    clampCoord,
     didAddCurve,
     didAddPhase,
     didInsertPoint,
     didRemoveCurve,
     didRemoveEvent,
     didRemovePhase,
-    didReorderPhase,
-    didSetEventX,
-    didSetPoint,
-    nearestBoundaryX,
-    nearestPhaseX,
 } from '../model';
+import { createAxisDrag } from './domain/axis-drag';
+import { createCurveDrag } from './domain/curve-drag';
+import { createLegendDrag } from './domain/legend-drag';
+import type { SwatchPicker } from './domain/swatch-picker';
 import type { InlineEditor } from './editing';
-import { createLegendDrag } from './legend-drag';
+import type { Selection } from './selection';
 import type { EditorContext } from './state';
-import type { SwatchPicker } from './swatch-picker';
-import { afterRemove, itemAt } from './utility';
+import { afterRemove } from './utility';
 
 export interface PointerDependencies {
     readonly context: EditorContext;
     readonly host: EditorHost;
+    readonly inlineEditor: InlineEditor;
+    readonly swatchPicker: SwatchPicker;
+    readonly selection: Selection;
     model(): GraphModel;
     render(): void;
-    buildOverlay(model: GraphModel): void;
     updateCurve(index: number): void;
     updateEvent(index: number): void;
     repositionHandles(): void;
-    updateToolbar(): void;
-    readonly inlineEditor: InlineEditor;
-    readonly swatchPicker: SwatchPicker;
-    readonly canvas: HTMLElement;
 }
 
 export interface PointerHandling {
@@ -54,38 +46,48 @@ export interface PointerHandling {
 }
 
 export function createPointerHandling(dependencies: PointerDependencies): PointerHandling {
-    const { context } = dependencies;
+    const { context, selection, inlineEditor } = dependencies;
 
     /**
-    The legend row drag, handed the curve a hit test below resolves. See `editor/legend-drag.ts`.
+    The drag mechanics, each handed the index a hit test below resolves. See `editor/domain/`.
     */
     const legendDrag = createLegendDrag({
         context,
         host: dependencies.host,
         model: () => dependencies.model(),
     });
-
-    function svgPointToModel(clientX: number, clientY: number): CurvePoint | undefined {
-        if (context.svg === undefined || context.geom === undefined) {
-            return undefined;
-        }
-        const rect = context.svg.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) {
-            return undefined;
-        }
-        const ux = (clientX - rect.left) * (context.geom.width / rect.width);
-        const uy = (clientY - rect.top) * (context.geom.height / rect.height);
-        return context.geom.fromPx(ux, uy);
-    }
+    const curveDrag = createCurveDrag({
+        context,
+        host: dependencies.host,
+        model: () => dependencies.model(),
+        updateCurve: (index) => {
+            dependencies.updateCurve(index);
+        },
+        repositionHandles: () => {
+            dependencies.repositionHandles();
+        },
+    });
+    const axisDrag = createAxisDrag({
+        context,
+        host: dependencies.host,
+        inlineEditor,
+        model: () => dependencies.model(),
+        render: () => {
+            dependencies.render();
+        },
+        updateEvent: (index) => {
+            dependencies.updateEvent(index);
+        },
+    });
 
     function onPointerDown(event: PointerEvent): void {
-        if (dependencies.inlineEditor.hasActive()) {
+        if (inlineEditor.hasActive()) {
             const eventTarget = event.target instanceof Element ? event.target : undefined;
             // Clicks inside the open editor (caret placement, text selection) must not commit it.
             if (eventTarget !== undefined && eventTarget.closest('.inline-editor') !== null) {
                 return;
             }
-            dependencies.inlineEditor.commitActive();
+            inlineEditor.commitActive();
             // Route the same click to whatever is now under the pointer (the DOM was re-rendered),
             // so clicking another label while editing commits the first and opens the second.
             const fresh = document.elementFromPoint(event.clientX, event.clientY);
@@ -110,9 +112,9 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
             didHandleLabelInteraction(target, event) ||
             didHandleLegendControl(target, event) ||
             didStartFieldEdit(target, event) ||
-            didSelectCurve(target);
+            selection.didSelectCurve(target);
         if (!didConsume) {
-            clearCurveSelection();
+            selection.clear();
         }
     }
 
@@ -122,13 +124,13 @@ Drag handles, curve move handles, and the "+" that inserts a control point.
     function didHandleShapeControl(target: Element, event: PointerEvent): boolean {
         const handle = target.closest<SVGElement>('[data-handle-index]');
         if (handle !== null) {
-            startDrag(Number(handle.dataset.handleIndex), event);
+            curveDrag.startPointDrag(Number(handle.dataset.handleIndex), event);
             return true;
         }
 
         const moveHandle = target.closest<SVGElement>('[data-curve-move]');
         if (moveHandle !== null) {
-            startMoveCurve(Number(moveHandle.dataset.curveMove), event);
+            curveDrag.startMoveCurve(Number(moveHandle.dataset.curveMove), event);
             return true;
         }
 
@@ -198,7 +200,7 @@ Phase and event label text: click to edit, drag to reorder or delete.
         if (phaseText !== null) {
             // Phase labels carry three interactions on one element: a plain click edits the text,
             // a horizontal drag reorders the phase, and a drag below the label row deletes it.
-            startPhaseInteraction(Number(phaseText.dataset.phaseIndex), phaseText, event);
+            axisDrag.startPhaseInteraction(Number(phaseText.dataset.phaseIndex), phaseText, event);
             return true;
         }
 
@@ -206,7 +208,7 @@ Phase and event label text: click to edit, drag to reorder or delete.
         if (eventText !== null) {
             // Event labels are click-to-edit AND drag-to-reposition (snap to the nearest phase
             // boundary with Shift or the "Snap to phases" toggle).
-            startEventInteraction(Number(eventText.dataset.eventIndex), eventText, event);
+            axisDrag.startEventInteraction(Number(eventText.dataset.eventIndex), eventText, event);
             return true;
         }
 
@@ -218,9 +220,9 @@ Legend rows: the hover-reveal drag handle and the hover-reveal ✕.
 */
     function didHandleLegendControl(target: Element, event: PointerEvent): boolean {
         // Legend row hover-reveal drag handle: reorders the curve's paint layer.
-        const curveDrag = target.closest<SVGElement>('[data-curve-drag]');
-        if (curveDrag !== null) {
-            legendDrag.start(Number(curveDrag.dataset.curveDrag), event);
+        const curveDragElement = target.closest<SVGElement>('[data-curve-drag]');
+        if (curveDragElement !== null) {
+            legendDrag.start(Number(curveDragElement.dataset.curveDrag), event);
             return true;
         }
 
@@ -260,27 +262,7 @@ Editable text: the legend swatch opens the colour picker, everything else the in
         // Without preventDefault the browser's default focus handling blurs the freshly opened
         // editor, and its blur-commit closes it again in the same click.
         event.preventDefault();
-        dependencies.inlineEditor.start(edit);
-        return true;
-    }
-
-    /**
-The curve body itself: select it, repainting only when the selection really changes.
-*/
-    function didSelectCurve(target: Element): boolean {
-        const curveHit = target.closest<SVGElement>('[data-curve-index]');
-        if (curveHit === null) {
-            return false;
-        }
-        const index = Number(curveHit.dataset.curveIndex);
-        // Repaint only when the selection really changes. `render` replaces the whole SVG, and
-        // doing that on a pointerdown that changes nothing detaches the clicked element mid-click
-        // and costs a full layout pass for no visible difference.
-        if (index !== context.selectedCurve || context.selectedPoint !== undefined) {
-            context.selectedCurve = index;
-            context.selectedPoint = undefined;
-            dependencies.render();
-        }
+        inlineEditor.start(edit);
         return true;
     }
 
@@ -301,7 +283,7 @@ The curve body itself: select it, repainting only when the selection really chan
             `text[data-event-index="${CSS.escape(String(index))}"]`
         );
         if (label instanceof SVGElement) {
-            dependencies.inlineEditor.start(label);
+            inlineEditor.start(label);
         }
     }
 
@@ -317,199 +299,8 @@ The curve body itself: select it, repainting only when the selection really chan
             `.legend-block[data-curve-index="${CSS.escape(String(index))}"]`
         );
         if (block instanceof SVGElement) {
-            dependencies.inlineEditor.start(block);
+            inlineEditor.start(block);
         }
-    }
-
-    /**
-Empty canvas: drop the selection.
-*/
-    function clearCurveSelection(): void {
-        if (context.selectedCurve === undefined) {
-            return;
-        }
-        context.selectedCurve = undefined;
-        context.selectedPoint = undefined;
-        dependencies.render();
-    }
-
-    function startDrag(handleIndex: number, event: PointerEvent): void {
-        if (context.selectedCurve === undefined || context.geom === undefined) {
-            return;
-        }
-        const point = itemAt(context.handlePoints, handleIndex);
-        if (point === undefined) {
-            return;
-        }
-        context.selectedPoint = point;
-        const curveIndex = context.selectedCurve;
-
-        startGesture(event, {
-            onMove: (state) => {
-                const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) {
-                    return;
-                }
-                const x =
-                    context.isSnapEnabled || state.event.shiftKey
-                        ? nearestPhaseX(mapped.x, dependencies.model().phases.length)
-                        : mapped.x;
-                didSetPoint(dependencies.model(), curveIndex, {
-                    point,
-                    x: clampCoord(x),
-                    y: clampCoord(mapped.y),
-                });
-                dependencies.updateCurve(curveIndex);
-                dependencies.repositionHandles();
-                dependencies.host.onLive();
-            },
-            onEnd: () => {
-                dependencies.host.onCommit();
-            },
-        });
-        event.preventDefault();
-    }
-
-    /**
-Drag the selected curve's top line to translate the whole curve horizontally (rigid).
-*/
-    function startMoveCurve(curveIndex: number, event: PointerEvent): void {
-        const curve = itemAt(dependencies.model().curves, curveIndex);
-        if (curve === undefined) {
-            return;
-        }
-        const start = svgPointToModel(event.clientX, event.clientY);
-        if (start === undefined) {
-            return;
-        }
-        const snapshot = curve.points.map((point) => ({ point, x0: point.x }));
-        const minX = Math.min(...snapshot.map((s) => s.x0));
-        const maxX = Math.max(...snapshot.map((s) => s.x0));
-
-        startGesture(event, {
-            onMove: (state) => {
-                const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) {
-                    return;
-                }
-                const dx = Math.max(-minX, Math.min(100 - maxX, mapped.x - start.x));
-                for (const s of snapshot) {
-                    s.point.x = clampCoord(s.x0 + dx);
-                }
-                curve.points.sort((a, b) => a.x - b.x);
-                dependencies.updateCurve(curveIndex);
-                dependencies.repositionHandles();
-                dependencies.host.onLive();
-            },
-            onEnd: () => {
-                dependencies.host.onCommit();
-            },
-        });
-        event.preventDefault();
-    }
-
-    /**
-     * Click-vs-drag on a phase label: releasing without dragging opens the inline text editor;
-     * dragging follows the pointer and, on release, reorders the phase to the nearest tick. The
-     * ✕ revealed on hover (see `src/render/`) is the single way to remove a phase.
-     */
-    function startPhaseInteraction(index: number, element: SVGElement, event: PointerEvent): void {
-        if (context.svg === undefined || context.geom === undefined) {
-            return;
-        }
-        const g = context.geom;
-        const currentSvg = context.svg;
-
-        const toSvg = (clientX: number, clientY: number): { x: number; y: number } => {
-            const rect = currentSvg.getBoundingClientRect();
-            return {
-                x: (clientX - rect.left) * (g.width / rect.width),
-                y: (clientY - rect.top) * (g.height / rect.height),
-            };
-        };
-
-        startGesture(event, {
-            threshold: 6,
-            onMove: (state) => {
-                const p = toSvg(state.event.clientX, state.event.clientY);
-                const x = Math.min(g.plotX1, Math.max(g.plotX0, p.x));
-                element.setAttribute('x', String(x));
-            },
-            onEnd: (state) => {
-                // Releasing without dragging edits the label text.
-                if (!state.hasMoved) {
-                    dependencies.inlineEditor.start(element);
-                    return;
-                }
-                // Reorder to the phase tick nearest the release point.
-                const p = toSvg(state.event.clientX, state.event.clientY);
-                let targetIndex = index;
-                let best = Infinity;
-                for (const [index_, tickX] of g.phaseXs.entries()) {
-                    const distance = Math.abs(tickX - p.x);
-                    if (!(distance < best)) {
-                        continue;
-                    }
-
-                    best = distance;
-                    targetIndex = index_;
-                }
-                if (didReorderPhase(dependencies.model(), index, targetIndex)) {
-                    dependencies.host.onCommit();
-                } else {
-                    dependencies.render();
-                }
-            },
-        });
-        // Without preventDefault the browser's default focus handling blurs the inline editor
-        // a plain click opens (same fix as the other edit fields).
-        event.preventDefault();
-    }
-
-    /**
-     * Click-vs-drag on an event label: releasing without dragging opens the inline text editor;
-     * dragging moves the event along the timeline (snapping to the nearest phase BOUNDARY while
-     * Shift is held or "Snap to phases" is on) and commits on release. The ✕ revealed on hover
-     * (see `src/render/`) is the single way to remove an event.
-     */
-    function startEventInteraction(index: number, element: SVGElement, event: PointerEvent): void {
-        const target = itemAt(dependencies.model().events, index);
-        if (target === undefined) {
-            return;
-        }
-
-        startGesture(event, {
-            threshold: 6,
-            onMove: (state) => {
-                if (!state.hasMoved) {
-                    return;
-                }
-                const mapped = svgPointToModel(state.event.clientX, state.event.clientY);
-                if (mapped === undefined) {
-                    return;
-                }
-                const x =
-                    context.isSnapEnabled || state.event.shiftKey
-                        ? nearestBoundaryX(mapped.x, dependencies.model().phases.length)
-                        : mapped.x;
-                target.x = clampCoord(x);
-                dependencies.updateEvent(index);
-                dependencies.host.onLive();
-            },
-            onEnd: (state) => {
-                // Releasing without dragging edits the label + note.
-                if (!state.hasMoved) {
-                    dependencies.inlineEditor.start(element);
-                    return;
-                }
-                // Commit the final position (re-sorts the event list).
-                didSetEventX(dependencies.model(), target, target.x);
-                dependencies.host.onCommit();
-            },
-        });
-        // Without preventDefault the browser's default focus handling blurs the inline editor
-        // a plain click opens (same fix as the other edit fields).
-        event.preventDefault();
     }
 
     return { onPointerDown };

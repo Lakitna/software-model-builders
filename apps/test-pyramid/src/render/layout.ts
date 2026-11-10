@@ -1,0 +1,175 @@
+/**
+ * Sheet layout for the pyramid renderer: every number the paint passes need — bands, legend column,
+ * descriptor block and the caption band — computed once from the model and the style.
+ *
+ * Split out of `render/index.ts` so that file stays under the size budget; this is a pure move.
+ */
+
+import { styleFontSpec as fontSpec, wrapToWidth } from '@repo/svg';
+import type { PyramidModel } from '../model';
+import { classicStyle } from '../styles/classic';
+import type { PyramidStyle } from '../styles/types';
+import { layerHeightFor, unitFor } from './geometry';
+import type { RenderOptions } from './types';
+
+/**
+One legend row: the layer it belongs to, its wrapped notes, and where that block sits.
+*/
+interface LegendRow {
+    readonly index: number;
+    readonly layer: PyramidModel['layers'][number];
+    readonly notesLines: readonly string[];
+    readonly rowY: number;
+    readonly blockTop: number;
+    readonly blockHeight: number;
+}
+
+/**
+Everything the section renderers need: the model, the style, and the layout numbers, computed once.
+*/
+export interface PyramidSheet {
+    readonly model: PyramidModel;
+    readonly style: PyramidStyle;
+    readonly palette: PyramidStyle['canvas']['light'];
+    readonly options: RenderOptions;
+    readonly isDark: boolean;
+    readonly isEditing: boolean;
+    readonly layerHeight: number;
+    readonly hasLegend: boolean;
+    readonly legendWidth: number;
+    readonly legendGap: number;
+    readonly legendX: number;
+    readonly legendBottom: number;
+    readonly bandsTop: number;
+    readonly bandsBottom: number;
+    readonly centerX: number;
+    readonly totalWidth: number;
+    readonly totalHeight: number;
+    readonly contentHeight: number;
+    readonly titleY: number;
+    readonly descriptorTop: number;
+    readonly descriptorLines: readonly string[];
+    readonly rows: readonly LegendRow[];
+}
+
+/**
+Every number the sheet needs: bands, legend column, descriptor block and the caption band.
+*/
+export function layoutSheet(model: PyramidModel, options: RenderOptions): PyramidSheet {
+    const style = options.style ?? classicStyle;
+    const isDark = options.isDark === true;
+    const isEditing = options.isEditing === true;
+    const palette = isDark ? style.canvas.dark : style.canvas.light;
+    const { layers, widths } = model;
+    const { layout } = style;
+    const unit = unitFor(model, style);
+    const layerHeight = layerHeightFor(model, style);
+
+    // Exports (non-editing) drop reserved space for content that isn't there — a bare
+    // pyramid must not export with huge empty title/descriptor bands or a full-width
+    // empty legend column. The editing canvas keeps the full layout: placeholders need
+    // the room, and the page must not jump around while the user types.
+    const hasTitle = isEditing || (model.title ?? '') !== '';
+    const hasLegend = isEditing || layers.some((l) => l.notes !== '');
+    // Without a title, keep a symmetric top clearance (one sheet padding) — collapsing it
+    // to 0 jams the pyramid's apex against the frame and pulls the labels up with it.
+    const titleSpace = hasTitle ? layout.titleSpace : layout.padding;
+    const legendWidth = hasLegend ? layout.legendWidth : 0;
+    const legendGap = hasLegend ? layout.legendGap : 0;
+
+    const maxUnitWidth = Math.max(1, ...widths);
+    const pyramidWidth = maxUnitWidth * unit + 2 * layout.padding;
+    const bandsTop = layout.padding + titleSpace;
+    const bandsBottom = bandsTop + layers.length * layerHeight;
+    const centerX = pyramidWidth / 2;
+    const legendX = pyramidWidth + legendGap;
+
+    const rows = layoutLegendRows({ style, layers, layerHeight, bandsTop, legendWidth });
+    let legendBottom = 0;
+    for (const row of rows) {
+        legendBottom = Math.max(legendBottom, row.blockTop + row.blockHeight);
+    }
+    const totalWidth = pyramidWidth + legendGap + legendWidth + layout.padding;
+
+    // --- Descriptor layout: newlines are explicit breaks, long lines soft-wrap -----------
+    const descriptorRole = style.typography.roles.descriptor;
+    // descriptorSpace is the gap between the pyramid's bottom edge and the descriptor.
+    const descriptorTop = bandsBottom + layout.descriptorSpace;
+    const descriptorLines = wrapToWidth(
+        model.descriptor ?? '',
+        pyramidWidth - 8,
+        fontSpec(style, 'descriptor')
+    );
+
+    const hasDescriptor = isEditing || (model.descriptor ?? '') !== '';
+    // The sheet itself: everything the frame (or the implied box) contains.
+    const contentHeight = Math.max(
+        // Framed styles need breathing room below the descriptor — text must not touch
+        // the border (classic keeps its original 6px margin). Without a descriptor, the
+        // sheet ends right below the pyramid.
+        hasDescriptor
+            ? descriptorTop +
+                  Math.max(1, descriptorLines.length) * descriptorRole.lineHeight +
+                  (style.frame === 'none' ? 6 : 16)
+            : bandsBottom + layout.padding,
+        legendBottom + layout.padding
+    );
+    // The export attribution is a caption BELOW the sheet — outside the box holding the
+    // model, title, descriptor and notes — so it gets its own band under the content.
+    const attributionBand = options.shouldDrawAttribution === true ? 16 : 0;
+
+    return {
+        model,
+        style,
+        palette,
+        options,
+        isDark,
+        isEditing,
+        layerHeight,
+        hasLegend,
+        legendWidth,
+        legendGap,
+        legendX,
+        legendBottom,
+        bandsTop,
+        bandsBottom,
+        centerX,
+        totalWidth,
+        totalHeight: contentHeight + attributionBand,
+        contentHeight,
+        titleY: layout.padding + Math.round(layout.titleSpace * 0.625),
+        descriptorTop,
+        descriptorLines,
+        rows,
+    };
+}
+
+interface LegendRowInputs {
+    readonly style: PyramidStyle;
+    readonly layers: PyramidModel['layers'];
+    readonly layerHeight: number;
+    readonly bandsTop: number;
+    readonly legendWidth: number;
+}
+
+/**
+Wrap each layer's notes and centre the block in that layer's band.
+*/
+function layoutLegendRows(inputs: LegendRowInputs): LegendRow[] {
+    const { style, layers, layerHeight, bandsTop, legendWidth } = inputs;
+    const notesRole = style.typography.roles.notes;
+    return layers.map((layer, index) => {
+        // 3% safety factor: canvas measureText can run slightly narrower than SVG text
+        // rendering (hinting/kerning), which would otherwise let a line poke past the
+        // column edge and out of the viewBox.
+        const notesLines = wrapToWidth(
+            layer.notes,
+            (legendWidth - 8) * 0.97,
+            fontSpec(style, 'notes')
+        );
+        const blockHeight = notesLines.length * notesRole.lineHeight;
+        const rowY = bandsTop + index * layerHeight;
+        const blockTop = Math.max(rowY + 2, rowY + (layerHeight - blockHeight) / 2);
+        return { index, layer, notesLines, rowY, blockTop, blockHeight };
+    });
+}

@@ -80,6 +80,13 @@ body {
     background: var(--border);
 }
 
+/* The composer hides a segment (and its divider) with the `hidden` attribute, but
+   `.tool-segment` sets `display: flex`, which would otherwise win over `[hidden]`. */
+.toolbar .tool-segment[hidden],
+.toolbar .tool-divider[hidden] {
+    display: none;
+}
+
 .toolbar button {
     padding: 6px 10px;
     font-size: 13px;

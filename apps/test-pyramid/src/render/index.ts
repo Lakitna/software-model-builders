@@ -15,62 +15,19 @@ import {
     SVG_NS,
     appendFrame,
     appendSparkles,
-    styleFontSpec as fontSpec,
     hashNumbers,
     round2,
     smoothNoise,
     svgElement,
-    textWidth,
-    wrapToWidth,
 } from '@repo/svg';
 import type { PyramidModel } from '../model';
 import { DEFAULT_LAYER_OPACITY } from '../model';
-import { classicStyle } from '../styles/classic';
-import type { PyramidStyle } from '../styles/types';
+import { appendAttribution, appendDescriptor } from './caption';
 import { effectiveLayerFill, fillDefs } from './fills';
-import { edgeGeometry, layerHeightFor, layerShapePaths, unitFor } from './geometry';
+import { edgeGeometry, layerShapePaths } from './geometry';
 import { hintPlaceholder, renderLabel } from './labels';
+import { type PyramidSheet, layoutSheet } from './layout';
 import type { RenderOptions } from './types';
-
-/**
-One legend row: the layer it belongs to, its wrapped notes, and where that block sits.
-*/
-interface LegendRow {
-    readonly index: number;
-    readonly layer: PyramidModel['layers'][number];
-    readonly notesLines: readonly string[];
-    readonly rowY: number;
-    readonly blockTop: number;
-    readonly blockHeight: number;
-}
-
-/**
-Everything the section renderers need: the model, the style, and the layout numbers, computed once.
-*/
-interface PyramidSheet {
-    readonly model: PyramidModel;
-    readonly style: PyramidStyle;
-    readonly palette: PyramidStyle['canvas']['light'];
-    readonly options: RenderOptions;
-    readonly isDark: boolean;
-    readonly isEditing: boolean;
-    readonly layerHeight: number;
-    readonly hasLegend: boolean;
-    readonly legendWidth: number;
-    readonly legendGap: number;
-    readonly legendX: number;
-    readonly legendBottom: number;
-    readonly bandsTop: number;
-    readonly bandsBottom: number;
-    readonly centerX: number;
-    readonly totalWidth: number;
-    readonly totalHeight: number;
-    readonly contentHeight: number;
-    readonly titleY: number;
-    readonly descriptorTop: number;
-    readonly descriptorLines: readonly string[];
-    readonly rows: readonly LegendRow[];
-}
 
 export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {}): SVGSVGElement {
     const sheet = layoutSheet(model, options);
@@ -82,128 +39,6 @@ export function renderPyramidSvg(model: PyramidModel, options: RenderOptions = {
     appendDescriptor(sheet, svg);
     appendAttribution(sheet, svg);
     return svg;
-}
-
-/**
-Every number the sheet needs: bands, legend column, descriptor block and the caption band.
-*/
-function layoutSheet(model: PyramidModel, options: RenderOptions): PyramidSheet {
-    const style = options.style ?? classicStyle;
-    const isDark = options.isDark === true;
-    const isEditing = options.isEditing === true;
-    const palette = isDark ? style.canvas.dark : style.canvas.light;
-    const { layers, widths } = model;
-    const { layout } = style;
-    const unit = unitFor(model, style);
-    const layerHeight = layerHeightFor(model, style);
-
-    // Exports (non-editing) drop reserved space for content that isn't there — a bare
-    // pyramid must not export with huge empty title/descriptor bands or a full-width
-    // empty legend column. The editing canvas keeps the full layout: placeholders need
-    // the room, and the page must not jump around while the user types.
-    const hasTitle = isEditing || (model.title ?? '') !== '';
-    const hasLegend = isEditing || layers.some((l) => l.notes !== '');
-    // Without a title, keep a symmetric top clearance (one sheet padding) — collapsing it
-    // to 0 jams the pyramid's apex against the frame and pulls the labels up with it.
-    const titleSpace = hasTitle ? layout.titleSpace : layout.padding;
-    const legendWidth = hasLegend ? layout.legendWidth : 0;
-    const legendGap = hasLegend ? layout.legendGap : 0;
-
-    const maxUnitWidth = Math.max(1, ...widths);
-    const pyramidWidth = maxUnitWidth * unit + 2 * layout.padding;
-    const bandsTop = layout.padding + titleSpace;
-    const bandsBottom = bandsTop + layers.length * layerHeight;
-    const centerX = pyramidWidth / 2;
-    const legendX = pyramidWidth + legendGap;
-
-    const rows = layoutLegendRows({ style, layers, layerHeight, bandsTop, legendWidth });
-    let legendBottom = 0;
-    for (const row of rows) {
-        legendBottom = Math.max(legendBottom, row.blockTop + row.blockHeight);
-    }
-    const totalWidth = pyramidWidth + legendGap + legendWidth + layout.padding;
-
-    // --- Descriptor layout: newlines are explicit breaks, long lines soft-wrap -----------
-    const descriptorRole = style.typography.roles.descriptor;
-    // descriptorSpace is the gap between the pyramid's bottom edge and the descriptor.
-    const descriptorTop = bandsBottom + layout.descriptorSpace;
-    const descriptorLines = wrapToWidth(
-        model.descriptor ?? '',
-        pyramidWidth - 8,
-        fontSpec(style, 'descriptor')
-    );
-
-    const hasDescriptor = isEditing || (model.descriptor ?? '') !== '';
-    // The sheet itself: everything the frame (or the implied box) contains.
-    const contentHeight = Math.max(
-        // Framed styles need breathing room below the descriptor — text must not touch
-        // the border (classic keeps its original 6px margin). Without a descriptor, the
-        // sheet ends right below the pyramid.
-        hasDescriptor
-            ? descriptorTop +
-                  Math.max(1, descriptorLines.length) * descriptorRole.lineHeight +
-                  (style.frame === 'none' ? 6 : 16)
-            : bandsBottom + layout.padding,
-        legendBottom + layout.padding
-    );
-    // The export attribution is a caption BELOW the sheet — outside the box holding the
-    // model, title, descriptor and notes — so it gets its own band under the content.
-    const attributionBand = options.shouldDrawAttribution === true ? 16 : 0;
-
-    return {
-        model,
-        style,
-        palette,
-        options,
-        isDark,
-        isEditing,
-        layerHeight,
-        hasLegend,
-        legendWidth,
-        legendGap,
-        legendX,
-        legendBottom,
-        bandsTop,
-        bandsBottom,
-        centerX,
-        totalWidth,
-        totalHeight: contentHeight + attributionBand,
-        contentHeight,
-        titleY: layout.padding + Math.round(layout.titleSpace * 0.625),
-        descriptorTop,
-        descriptorLines,
-        rows,
-    };
-}
-
-interface LegendRowInputs {
-    readonly style: PyramidStyle;
-    readonly layers: PyramidModel['layers'];
-    readonly layerHeight: number;
-    readonly bandsTop: number;
-    readonly legendWidth: number;
-}
-
-/**
-Wrap each layer's notes and centre the block in that layer's band.
-*/
-function layoutLegendRows(inputs: LegendRowInputs): LegendRow[] {
-    const { style, layers, layerHeight, bandsTop, legendWidth } = inputs;
-    const notesRole = style.typography.roles.notes;
-    return layers.map((layer, index) => {
-        // 3% safety factor: canvas measureText can run slightly narrower than SVG text
-        // rendering (hinting/kerning), which would otherwise let a line poke past the
-        // column edge and out of the viewBox.
-        const notesLines = wrapToWidth(
-            layer.notes,
-            (legendWidth - 8) * 0.97,
-            fontSpec(style, 'notes')
-        );
-        const blockHeight = notesLines.length * notesRole.lineHeight;
-        const rowY = bandsTop + index * layerHeight;
-        const blockTop = Math.max(rowY + 2, rowY + (layerHeight - blockHeight) / 2);
-        return { index, layer, notesLines, rowY, blockTop, blockHeight };
-    });
 }
 
 function createSvgRoot(sheet: PyramidSheet): SVGSVGElement {
@@ -495,75 +330,6 @@ function appendLegendRows(sheet: PyramidSheet, svg: SVGSVGElement): void {
         }
         svg.append(notesGroup);
     }
-}
-
-function appendDescriptor(sheet: PyramidSheet, svg: SVGSVGElement): void {
-    const { style, palette, isEditing, totalWidth, descriptorTop, descriptorLines } = sheet;
-    if (descriptorLines.length === 0) {
-        if (isEditing) {
-            svg.append(
-                hintPlaceholder(totalWidth / 2, descriptorTop + 9, 60, palette.hint, {
-                    'data-edit-field': 'descriptor',
-                })
-            );
-        }
-        return;
-    }
-    const descriptorRole = style.typography.roles.descriptor;
-    // The block is centered under the pyramid, but its lines are left-aligned.
-    const descriptorFont = fontSpec(style, 'descriptor');
-    const blockWidth = Math.max(...descriptorLines.map((line) => textWidth(line, descriptorFont)));
-    const blockX = (totalWidth - blockWidth) / 2;
-    const descriptorBaseline = Math.round(descriptorRole.lineHeight * 0.71);
-    // Wrapped in a group so the whole multi-line block is one clickable edit target.
-    const group = svgElement('g', {
-        'data-edit-field': 'descriptor',
-        class: isEditing ? 'editable-text' : '',
-    });
-    // Transparent hit area covering every line, so even blank lines stay clickable.
-    group.append(
-        svgElement('rect', {
-            x: blockX - 8,
-            y: descriptorTop - 3,
-            width: blockWidth + 16,
-            height: descriptorLines.length * descriptorRole.lineHeight + 6,
-            fill: 'transparent',
-        })
-    );
-    for (const [lineIndex, line] of descriptorLines.entries()) {
-        const text = svgElement('text', {
-            x: blockX,
-            y: descriptorTop + lineIndex * descriptorRole.lineHeight + descriptorBaseline,
-            'text-anchor': 'start',
-            'font-size': descriptorRole.size,
-            'font-weight': descriptorRole.weight,
-            fill: palette.notes,
-        });
-        text.textContent = line;
-        group.append(text);
-    }
-    svg.append(group);
-}
-
-/**
-Caption below the framed sheet — exports only.
-*/
-function appendAttribution(sheet: PyramidSheet, svg: SVGSVGElement): void {
-    if (sheet.options.shouldDrawAttribution !== true) {
-        return;
-    }
-    const { style, palette, totalWidth, contentHeight } = sheet;
-    const role = style.typography.roles.attribution;
-    const text = svgElement('text', {
-        x: totalWidth - 4,
-        y: contentHeight + 10,
-        'text-anchor': 'end',
-        'font-size': role.size,
-        'font-weight': role.weight,
-        fill: palette.hint,
-    });
-    text.textContent = 'https://share.lakitna.nl/test-pyramid-builder';
-    svg.append(text);
 }
 
 // The public surface, re-exported so consumers keep importing './render' unchanged.

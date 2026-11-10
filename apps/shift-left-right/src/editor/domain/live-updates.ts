@@ -8,11 +8,11 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
-import type { EditorHost } from '../editor';
-import type { GraphModel } from '../model';
-import { calloutAnchor, curveAreaPath, curveLinePath, pointPx } from '../render';
-import type { EditorContext } from './state';
-import { itemAt } from './utility';
+import type { EditorHost } from '../../editor';
+import type { GraphModel } from '../../model';
+import { calloutAnchor, curveAreaPath, curveLinePath, pointPx } from '../../render';
+import type { EditorContext } from '../state';
+import { itemAt } from '../utility';
 
 /**
 The three path nodes a curve group carries: the filled band, the stroked top edge, and the wide

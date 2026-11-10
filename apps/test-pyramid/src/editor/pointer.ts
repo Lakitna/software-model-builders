@@ -1,28 +1,21 @@
 /**
- * Canvas events: selection, inline editing entry, inserts, and the three drags.
+ * The pyramid's pointer handling: hit-testing, gesture start and the drag lifecycle (width resize and
+ * layer reorder).
  *
  * The DOM under the canvas is rebuilt on every render, so a pointer event's original target may
  * already be detached — `hitElement` re-resolves it from coordinates. Delegation is attached once,
- * which is why this module owns the listeners rather than the renderer.
- *
- * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
+ * which is why this module owns the listeners rather than the renderer. State arrives as
+ * `EditorContext`; the selection chrome it moves is the `Selection` module's.
  */
 
-import { SVG_NS } from '@repo/svg';
 import type { EditorHost } from '../editor';
-import type { PyramidModel } from '../model';
-import { canAddLayer, clampWidth, insertLayer, reorderLayer } from '../model';
-import {
-    edgeGeometry,
-    layerHeightFor,
-    layerPolygonPoints,
-    layerShapePath,
-    unitFor,
-} from '../render';
+import { type PyramidModel, canAddLayer, clampWidth, insertLayer, reorderLayer } from '../model';
+import { edgeGeometry, layerHeightFor, unitFor } from '../render';
 import { getActiveStyle } from '../style-state';
+import { dataValue, hitElement } from './domain/utility';
 import type { InlineEdit } from './editing';
+import type { Selection } from './selection';
 import type { EditorContext } from './state';
-import { dataValue, hitElement } from './utility';
 
 /**
 The `data-layer-index` of the element or its nearest ancestor, when it has one.
@@ -32,18 +25,17 @@ function layerIndexOf(target: Element): number | undefined {
     return element === null ? undefined : Number(dataValue(element, 'layerIndex'));
 }
 
-export interface CanvasEventDependencies {
+export interface PointerDependencies {
     readonly context: EditorContext;
     readonly host: EditorHost;
     readonly inlineEdit: InlineEdit;
     readonly canvas: HTMLElement;
-    readonly toolbar: HTMLElement;
+    readonly selection: Selection;
     model(): PyramidModel;
     render(): void;
-    renderSelectionUi(): void;
 }
 
-export interface CanvasEvents {
+export interface PointerEvents {
     /**
     Attach the three canvas listeners. Called once, at editor construction.
     */
@@ -52,14 +44,10 @@ export interface CanvasEvents {
     Commit an open inline editor; called before a drag or a rebuild.
     */
     commitActive(): void;
-    updateGeometryLive(): void;
-    updateDragBadge(): void;
-    updateDropIndicator(): void;
-    updateHoverOutline(): void;
 }
 
-export function createCanvasEvents(dependencies: CanvasEventDependencies): CanvasEvents {
-    const { context } = dependencies;
+export function createPointerEvents(dependencies: PointerDependencies): PointerEvents {
+    const { context, selection } = dependencies;
 
     /**
      * Resolve the element under the cursor from coordinates. The DOM is rebuilt whenever an
@@ -124,41 +112,7 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             return;
         }
         context.hoveredLayer = index;
-        updateHoverOutline();
-    }
-
-    function updateHoverOutline(): void {
-        if (context.svg === undefined) {
-            return;
-        }
-        const ui = context.svg.querySelector('.editing-ui');
-        if (ui === null) {
-            return;
-        }
-        const m = dependencies.model();
-        let group = ui.querySelector('g.hover-ui');
-        if (
-            context.hoveredLayer === context.selected ||
-            context.hoveredLayer === undefined ||
-            context.hoveredLayer >= m.layers.length
-        ) {
-            group?.remove();
-            return;
-        }
-        if (group === null) {
-            group = document.createElementNS(SVG_NS, 'g');
-            group.setAttribute('class', 'hover-ui');
-            // Below the selection handles/tint but above all layer polygons.
-            ui.insertBefore(group, ui.firstChild);
-        }
-        group.textContent = '';
-        const points = layerPolygonPoints(m, context.hoveredLayer, getActiveStyle());
-        for (const cls of ['hover-inner', 'hover-outline']) {
-            const polygon = document.createElementNS(SVG_NS, 'polygon');
-            polygon.setAttribute('class', cls);
-            polygon.setAttribute('points', points);
-            group.append(polygon);
-        }
+        selection.updateHoverOutline();
     }
 
     // --- Pointer down: selection, inline editing, insert, drag start ----------
@@ -208,7 +162,7 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             edge: Number(dataValue(handle, 'edge')),
             side: dataValue(handle, 'side') === 'left' ? 'left' : 'right',
         };
-        updateDragBadge();
+        selection.updateDragBadge();
         // Capture on the persistent canvas so re-renders during the drag are safe.
         dependencies.canvas.setPointerCapture(event.pointerId);
         dependencies.canvas.addEventListener('pointermove', onDragMove);
@@ -342,7 +296,7 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             insertAt = within < layerHeight / 2 ? band : band + 1;
         }
         context.layerDrag.insertAt = insertAt;
-        updateDropIndicator();
+        selection.updateDropIndicator();
     }
 
     function onLayerDragEnd(): void {
@@ -389,7 +343,7 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
             return;
         }
         dependencies.model().widths[context.widthDrag.edge] = width;
-        updateGeometryLive();
+        selection.updateGeometryLive();
         dependencies.host.onLive();
     }
 
@@ -404,114 +358,6 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         dependencies.host.onCommit();
     }
 
-    /**
-     * Update geometry attributes in place (polygons, outline, handles, toolbar numbers)
-     * without rebuilding the toolbar DOM — keeps focused inputs alive.
-     */
-    function updateGeometryLive(): void {
-        if (context.svg === undefined) {
-            return;
-        }
-        const m = dependencies.model();
-        const style = getActiveStyle();
-        for (const index of m.layers.keys()) {
-            // Both the fill path and the overlay stroke path share the same geometry.
-            const d = layerShapePath(m, index, style);
-            context.svg
-                .querySelectorAll(`path[data-layer-index="${CSS.escape(String(index))}"]`)
-                .forEach((shape) => {
-                    shape.setAttribute('d', d);
-                });
-        }
-        if (context.selected !== undefined && context.selected < m.layers.length) {
-            const outline = context.svg.querySelector('.selection-outline');
-            if (outline !== null) {
-                outline.setAttribute('points', layerPolygonPoints(m, context.selected, style));
-            }
-            const inner = context.svg.querySelector('.selection-inner');
-            if (inner !== null) {
-                inner.setAttribute('points', layerPolygonPoints(m, context.selected, style));
-            }
-        }
-        updateHoverOutline();
-        context.svg.querySelectorAll<SVGCircleElement>('.width-handle').forEach((handle) => {
-            const edge = Number(handle.dataset.edge);
-            const geometry = edgeGeometry(m, edge, style);
-            handle.setAttribute(
-                'cx',
-                String(handle.dataset.side === 'left' ? geometry.leftX : geometry.rightX)
-            );
-            handle.setAttribute('cy', String(geometry.y));
-        });
-        dependencies.toolbar
-            .querySelectorAll<HTMLInputElement>('input[data-width-edge]')
-            .forEach((input) => {
-                const edge = Number(input.dataset.widthEdge);
-                if (document.activeElement !== input) {
-                    input.value = String(m.widths[edge] ?? 0);
-                }
-            });
-        updateDragBadge();
-    }
-
-    /**
-     * Create or move the live width badge in place — a drag pointermove must not rebuild the SVG.
-     * `renderSelectionUi` draws the same badge for full renders.
-     */
-    function updateDragBadge(): void {
-        if (context.svg === undefined) {
-            return;
-        }
-        const existing = context.svg.querySelector<SVGTextElement>('.drag-badge');
-        if (context.widthDrag === undefined) {
-            existing?.remove();
-            return;
-        }
-        const m = dependencies.model();
-        const style = getActiveStyle();
-        const geometry = edgeGeometry(m, context.widthDrag.edge, style);
-        let badge = existing;
-        if (badge === null) {
-            badge = document.createElementNS(SVG_NS, 'text');
-            badge.setAttribute('text-anchor', 'middle');
-            badge.setAttribute('class', 'drag-badge');
-            (context.svg.querySelector('.editing-ui') ?? context.svg).append(badge);
-        }
-        badge.setAttribute('x', String(geometry.rightX));
-        badge.setAttribute('y', String(geometry.y - 12));
-        badge.textContent = String(m.widths[context.widthDrag.edge] ?? 0);
-    }
-
-    /**
-     * Create or move the reorder drop line in place. `renderSelectionUi` calls this too, so a full
-     * render and a pointermove cannot disagree about where the line goes.
-     */
-    function updateDropIndicator(): void {
-        if (context.svg === undefined) {
-            return;
-        }
-        const existing = context.svg.querySelector<SVGLineElement>('.drop-indicator');
-        if (context.layerDrag?.started !== true) {
-            existing?.remove();
-            return;
-        }
-        const m = dependencies.model();
-        const style = getActiveStyle();
-        const indicatorY =
-            edgeGeometry(m, 0, style).y + context.layerDrag.insertAt * layerHeightFor(m, style);
-        let indicator = existing;
-        if (indicator === null) {
-            const pyramidWidth = edgeGeometry(m, 0, style).centerX * 2;
-            indicator = document.createElementNS(SVG_NS, 'line');
-            indicator.setAttribute('class', 'drop-indicator');
-            indicator.setAttribute('x1', '8');
-            indicator.setAttribute('x2', String(pyramidWidth - 8));
-            (context.svg.querySelector('.editing-ui') ?? context.svg).append(indicator);
-        }
-        indicator.setAttribute('y1', String(indicatorY));
-        indicator.setAttribute('y2', String(indicatorY));
-    }
-
     return {
         attach(): void {
             dependencies.canvas.addEventListener('dblclick', onCanvasDoubleClick);
@@ -521,9 +367,5 @@ export function createCanvasEvents(dependencies: CanvasEventDependencies): Canva
         commitActive(): void {
             dependencies.inlineEdit.commitActive();
         },
-        updateGeometryLive,
-        updateDragBadge,
-        updateDropIndicator,
-        updateHoverOutline,
     };
 }

@@ -11,10 +11,10 @@
  */
 
 import { startGesture } from '@repo/ui';
-import type { EditorHost } from '../editor';
-import { type GraphModel, didReorderCurve } from '../model';
-import type { EditorContext } from './state';
-import { afterMove, itemAt } from './utility';
+import type { EditorHost } from '../../editor';
+import { type GraphModel, didReorderCurve } from '../../model';
+import type { EditorContext } from '../state';
+import { afterMove, itemAt } from '../utility';
 
 export interface LegendDragOptions {
     readonly context: EditorContext;
