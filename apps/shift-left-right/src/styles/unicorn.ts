@@ -6,13 +6,13 @@ white bubbles) per the house rules.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const FREDOKA = "'Fredoka'";
 const QUICKSAND = "'Quicksand'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const unicornStyle = createGraphStyle({
+export const unicornStyle = defineStyle({
     id: 'unicorn',
     name: 'Unicorn',
     roles: {
@@ -47,16 +47,18 @@ export const unicornStyle = createGraphStyle({
         minSize: 3,
         maxSize: 8,
     },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            // Swatch strip + fallback fills: candy solids near the gradient midpoints.
-            light: STYLE_COLORS.unicorn.fills.light,
-            dark: STYLE_COLORS.unicorn.fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                // Swatch strip + fallback fills: candy solids near the gradient midpoints.
+                light: STYLE_COLORS.unicorn.fills.light,
+                dark: STYLE_COLORS.unicorn.fills.dark,
+            },
         },
+        curveStrokeWidth: 2,
+        pointRadius: 6,
     },
     layout: { titleSpace: 44, phaseLabelGap: 32, eventNoteLineH: 16 },
     chromeFontUi: `${FREDOKA}, ${STACK}`,
-    curveStrokeWidth: 2,
-    pointRadius: 6,
 });

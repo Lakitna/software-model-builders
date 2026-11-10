@@ -9,12 +9,12 @@ grensverleggend. Every fill reaches ≥ 3:1 against its ground; chips hit ≥ 7:
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const MONTSERRAT = "'Montserrat'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const bartoszStyle = createGraphStyle({
+export const bartoszStyle = defineStyle({
     id: 'bartosz',
     name: 'Bartosz',
     roles: {
@@ -36,14 +36,18 @@ export const bartoszStyle = createGraphStyle({
     canvas: STYLE_COLORS.bartosz.canvas,
     recipe: 'bartosz',
     stroke: { curveOutline: 0 },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            // Shades of purple only — like their marketing diagrams. All ≥ 3:1 on white.
-            light: STYLE_COLORS.bartosz.fills.light,
-            // Shades of purple only. All ≥ 3:1 against the night-purple ground.
-            dark: STYLE_COLORS.bartosz.fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                // Shades of purple only — like their marketing diagrams. All ≥ 3:1 on white.
+                light: STYLE_COLORS.bartosz.fills.light,
+                // Shades of purple only. All ≥ 3:1 against the night-purple ground.
+                dark: STYLE_COLORS.bartosz.fills.dark,
+            },
         },
+        curveStrokeWidth: 2.5,
+        pointRadius: 6,
     },
     // Montserrat runs wide.
     layout: {
@@ -53,6 +57,4 @@ export const bartoszStyle = createGraphStyle({
         eventCalloutMaxWidth: 210,
     },
     chromeFontUi: `${MONTSERRAT}, ${STACK}`,
-    curveStrokeWidth: 2.5,
-    pointRadius: 6,
 });

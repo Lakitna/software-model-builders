@@ -4,13 +4,13 @@ saturated playful palette on warm paper. Drawn by an enthusiastic inker.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const BALOO = "'Baloo 2'";
 const COMIC = "'Comic Neue'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const toonStyle = createPyramidStyle({
+export const toonStyle = defineStyle({
     id: 'toon',
     name: 'Cartoon',
     roles: {
@@ -33,14 +33,17 @@ export const toonStyle = createPyramidStyle({
     },
     recipe: 'toon',
     stroke: { layerOutline: 4, separatorWidth: 2 },
-    // Comic pointer lines: softer than the black outlines, so they guide without shouting.
-    legendLeaders: { width: 1.75, color: { light: '#463c2e', dark: '#e8ecf5ac' } },
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            light: STYLE_COLORS.toon.fills.light,
-            // Dark mode: same candy, pushed to maximum saturation so the fills glow.
-            dark: STYLE_COLORS.toon.fills.dark,
+    extra: {
+        legendRule: false,
+        // Comic pointer lines: softer than the black outlines, so they guide without shouting.
+        legendLeaders: { width: 1.75, color: { light: '#463c2e', dark: '#e8ecf5ac' } },
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                light: STYLE_COLORS.toon.fills.light,
+                // Dark mode: same candy, pushed to maximum saturation so the fills glow.
+                dark: STYLE_COLORS.toon.fills.dark,
+            },
         },
     },
     // Comic Neue at 13px ran wide; a narrower column keeps the notes block compact.

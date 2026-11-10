@@ -4,13 +4,15 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { type GraphStyle, STYLES, classicStyle } from '../../src/styles';
+import { contrastRatio, relativeLuminance } from '@repo/styles';
+
 import {
-    contrastRatio,
-    relativeLuminance,
+    STYLES,
+    classicStyle,
     validateAllStyles,
     validateStyle,
-} from '../../src/styles/validate';
+    type GraphStyle,
+} from '../../src/styles';
 
 /**
  * Classic's structure with the three conditions that make curve fills "carry the boundaries"

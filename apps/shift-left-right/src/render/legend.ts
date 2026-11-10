@@ -7,14 +7,13 @@ an export drops the legend, `geom.legendRows` is empty and this paints nothing.
 */
 
 import { shapeOpacity } from '@repo/styles';
-import { round2 as round, svgElement, textElement } from '@repo/svg';
+import { styleFontStack as fontStack, round2 as round, svgElement, textElement } from '@repo/svg';
 
 import { removeBadge } from '../dom';
 import type { GraphModel } from '../model';
 import { DEFAULT_OPACITY, MAX_CURVES } from '../model';
 import { effectiveCurveFill } from './fills';
 import { dashedHintLine } from './labels';
-import { fontStack } from './text';
 import type { GraphGeom, RenderOptions } from './types';
 
 export function renderLegend(

@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { createStyleValidator } from '../../src/core/validate';
 import {
     type ValidationConfig,
+    createValidator,
     defineStyleValidator,
     hasUnoutlinedSolidFills,
     standardTextPairs,
@@ -82,10 +82,10 @@ describe('REQ-pkg-styles-07 validateStyleAgainst', () => {
 The factory is what each app binds: same loop, same thresholds, only the two callbacks differ. The
 rule worth pinning here is that `contrast` is the strict-text style and nothing else is.
 */
-describe('REQ-pkg-styles-07 createStyleValidator', () => {
+describe('REQ-pkg-styles-07 createValidator', () => {
     const plainStyle = { id: 'plain' };
     const contrastStyle = { id: 'contrast' };
-    const validator = createStyleValidator({
+    const validator = createValidator({
         styles: [plainStyle, contrastStyle],
         fills(_style, theme) {
             return {
@@ -129,7 +129,7 @@ describe('REQ-pkg-styles-07 createStyleValidator', () => {
 
 /**
 The builder-facing half: the fill gate and the text-pair wording every `validate.ts` used to
-copy-paste, and the `fillList` / `textPairList` binding that replaced `createStyleValidator`.
+copy-paste, and the `fillList` / `textPairList` binding that replaced `createValidator`.
 */
 describe('REQ-pkg-styles-08 the builder-facing validator helpers', () => {
     it('gates the fill check on a solid fill and no ink outline', () => {
@@ -184,7 +184,7 @@ describe('REQ-pkg-styles-08 the builder-facing validator helpers', () => {
         ]);
     });
 
-    it('binds fillList/textPairList exactly like createStyleValidator', () => {
+    it('binds fillList/textPairList exactly like createValidator', () => {
         const plainStyle = { id: 'plain' };
         const validator = defineStyleValidator({
             styles: [plainStyle],

@@ -15,6 +15,7 @@ import {
     SVG_NS,
     appendFrame,
     appendSparkles,
+    styleFontSpec as fontSpec,
     hashNumbers,
     round2,
     smoothNoise,
@@ -29,7 +30,6 @@ import type { PyramidStyle } from '../styles/types';
 import { effectiveLayerFill, fillDefs } from './fills';
 import { edgeGeometry, layerHeightFor, layerShapePaths, unitFor } from './geometry';
 import { hintPlaceholder, renderLabel } from './labels';
-import { fontSpec } from './text';
 import type { RenderOptions } from './types';
 
 /**

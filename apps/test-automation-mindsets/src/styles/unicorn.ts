@@ -4,7 +4,7 @@ flat colour, so the boundaries are drawn with a soft violet rule.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createStyle } from './style-kit';
+import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
 const { canvas, fills } = STYLE_COLORS.unicorn;
 
@@ -12,21 +12,22 @@ const FREDOKA = "'Fredoka'";
 const QUICKSAND = "'Quicksand'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const unicornStyle = createStyle({
+const accent = { light: canvas.light.title, dark: canvas.dark.title };
+
+export const unicornStyle = defineStyle({
     id: 'unicorn',
     name: 'Unicorn',
     recipe: 'unicorn',
-    paper: { light: canvas.light.background, dark: canvas.dark.background },
-    // Region labels need a deeper plum than the canvas ink at the light end of the sheet.
-    ink: { light: '#8a2b6b', dark: canvas.dark.ink },
-    text: { light: canvas.light.notes, dark: canvas.dark.notes },
-    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
-    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
-    accent: { light: canvas.light.title, dark: canvas.dark.title },
-    danger: { light: '#c2185b', dark: '#ff9ec4' },
-    // The mindsets are five, so the ramp is the first five of the shared pastels.
-    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
-    outline: 3,
+    canvas: mindsetsCanvas({
+        paper: { light: canvas.light.background, dark: canvas.dark.background },
+        // Region labels need a deeper plum than the canvas ink at the light end of the sheet.
+        ink: { light: '#8a2b6b', dark: canvas.dark.ink },
+        text: { light: canvas.light.notes, dark: canvas.dark.notes },
+        chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+        danger: { light: '#c2185b', dark: '#ff9ec4' },
+    }),
+    stroke: { regionOutline: 3 },
     fonts: [
         ['Fredoka', 400],
         ['Fredoka', 600],
@@ -42,5 +43,13 @@ export const unicornStyle = createStyle({
         tickLabel: { family: QUICKSAND, weight: 500, size: 13 },
         markerLabel: { family: QUICKSAND, weight: 500, size: 13, lineHeight: 16 },
     },
-    uiFont: `${FREDOKA}, ${STACK}`,
+    chromeFontUi: `${FREDOKA}, ${STACK}`,
+    chrome: {
+        light: { '--accent': accent.light },
+        dark: { '--accent': accent.dark },
+    },
+    extra: {
+        // The mindsets are five, so the ramp is the first five of the shared pastels.
+        regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
+    },
 });

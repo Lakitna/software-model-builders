@@ -9,12 +9,12 @@ software, grensverleggend. Every fill reaches ≥ 3:1 against its ground; chips 
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const MONTSERRAT = "'Montserrat'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const bartoszStyle = createPyramidStyle({
+export const bartoszStyle = defineStyle({
     id: 'bartosz',
     name: 'Bartosz',
     roles: {
@@ -33,13 +33,17 @@ export const bartoszStyle = createPyramidStyle({
     recipe: 'bartosz',
     // Flat blocks separated by ground-colored gaps — the site's clean color-band look.
     stroke: { layerOutline: 0, separatorWidth: 4 },
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            // Shades of purple only — like their marketing diagrams. All ≥ 3:1 on white.
-            light: STYLE_COLORS.bartosz.fills.light,
-            // Shades of purple only. All ≥ 3:1 against the night-purple ground.
-            dark: STYLE_COLORS.bartosz.fills.dark,
+    extra: {
+        legendRule: false,
+        legendLeaders: undefined,
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                // Shades of purple only — like their marketing diagrams. All ≥ 3:1 on white.
+                light: STYLE_COLORS.bartosz.fills.light,
+                // Shades of purple only. All ≥ 3:1 against the night-purple ground.
+                dark: STYLE_COLORS.bartosz.fills.dark,
+            },
         },
     },
     layout: { titleSpace: 60, descriptorSpace: 20 },

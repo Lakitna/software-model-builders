@@ -6,8 +6,14 @@ colours, and passes the shared contrast check.
 */
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_STYLE_ID, STYLES, getStyle, isValidStyleId, regionColor } from '../../src/styles';
-import { validateAllStyles } from '../../src/styles/validate';
+import {
+    DEFAULT_STYLE_ID,
+    STYLES,
+    getStyle,
+    isValidStyleId,
+    regionColor,
+    validateAllStyles,
+} from '../../src/styles';
 
 describe('style registry', () => {
     it('ships exactly these ids', () => {

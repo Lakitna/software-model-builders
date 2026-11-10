@@ -5,25 +5,26 @@ by the validator, because that is the promise the style makes.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createStyle } from './style-kit';
+import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
 const { canvas, fills } = STYLE_COLORS.contrast;
 
 const HYPER = "'Atkinson Hyperlegible'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const contrastStyle = createStyle({
+const accent = { light: canvas.light.eventLine, dark: canvas.dark.eventLine };
+
+export const contrastStyle = defineStyle({
     id: 'contrast',
     name: 'High contrast',
     recipe: 'contrast',
-    paper: { light: canvas.light.background, dark: canvas.dark.background },
-    ink: { light: canvas.light.ink, dark: canvas.dark.ink },
-    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
-    accent: { light: canvas.light.eventLine, dark: canvas.dark.eventLine },
-    danger: { light: '#b1000f', dark: '#ff6b6b' },
-    // The mindsets are five, so the ramp is the first five of the shared fills.
-    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
-    outline: 2,
+    canvas: mindsetsCanvas({
+        paper: { light: canvas.light.background, dark: canvas.dark.background },
+        ink: { light: canvas.light.ink, dark: canvas.dark.ink },
+        muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+        danger: { light: '#b1000f', dark: '#ff6b6b' },
+    }),
+    stroke: { regionOutline: 2 },
     fonts: [
         ['Atkinson Hyperlegible', 400],
         ['Atkinson Hyperlegible', 700],
@@ -36,5 +37,13 @@ export const contrastStyle = createStyle({
         tickLabel: { family: HYPER, weight: 400, size: 13 },
         markerLabel: { family: HYPER, weight: 700, size: 13, lineHeight: 16 },
     },
-    uiFont: `${HYPER}, ${STACK}`,
+    chromeFontUi: `${HYPER}, ${STACK}`,
+    chrome: {
+        light: { '--accent': accent.light },
+        dark: { '--accent': accent.dark },
+    },
+    extra: {
+        // The mindsets are five, so the ramp is the first five of the shared fills.
+        regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
+    },
 });

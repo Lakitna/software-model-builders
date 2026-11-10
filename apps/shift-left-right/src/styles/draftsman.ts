@@ -5,13 +5,13 @@ annotations. The graph reads as a drawing sheet.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const HAND = "'Patrick Hand'";
 const MONO = "'IBM Plex Mono'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const draftsmanStyle = createGraphStyle({
+export const draftsmanStyle = defineStyle({
     id: 'draftsman',
     name: 'Draftsman',
     roles: {
@@ -36,16 +36,18 @@ export const draftsmanStyle = createGraphStyle({
     },
     recipe: 'draftsman',
     stroke: { curveOutline: 1.5 },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            // Selector swatches: the pencil tin (curves themselves are hatched, not filled).
-            light: STYLE_COLORS.draftsman.fills.light,
-            dark: STYLE_COLORS.draftsman.fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                // Selector swatches: the pencil tin (curves themselves are hatched, not filled).
+                light: STYLE_COLORS.draftsman.fills.light,
+                dark: STYLE_COLORS.draftsman.fills.dark,
+            },
         },
+        curveStrokeWidth: 1.5,
+        pointRadius: 6,
     },
     layout: { titleSpace: 44, phaseLabelGap: 32 },
     chromeFontUi: `${MONO}, ${STACK}`,
-    curveStrokeWidth: 1.5,
-    pointRadius: 6,
 });

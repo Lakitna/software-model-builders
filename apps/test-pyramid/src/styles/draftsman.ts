@@ -5,13 +5,13 @@ annotations. The pyramid reads as a drawing sheet.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const HAND = "'Patrick Hand'";
 const MONO = "'IBM Plex Mono'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const draftsmanStyle = createPyramidStyle({
+export const draftsmanStyle = defineStyle({
     id: 'draftsman',
     name: 'Draftsman',
     roles: {
@@ -32,15 +32,18 @@ export const draftsmanStyle = createPyramidStyle({
     },
     recipe: 'draftsman',
     stroke: { layerOutline: 1.5, separatorWidth: 1 },
-    // Engineering drawing: thin graphite-gray leader lines (lighter than the ink outlines)
-    // from each band to its annotation.
-    legendLeaders: { width: 0.9, color: { light: '#8a867c', dark: '#8a857a' } },
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            // Selector swatches: the pencil tin (layers themselves are hatched, not filled).
-            light: STYLE_COLORS.draftsman.fills.light,
-            dark: STYLE_COLORS.draftsman.fills.dark,
+    extra: {
+        legendRule: false,
+        // Engineering drawing: thin graphite-gray leader lines (lighter than the ink outlines)
+        // from each band to its annotation.
+        legendLeaders: { width: 0.9, color: { light: '#8a867c', dark: '#8a857a' } },
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                // Selector swatches: the pencil tin (layers themselves are hatched, not filled).
+                light: STYLE_COLORS.draftsman.fills.light,
+                dark: STYLE_COLORS.draftsman.fills.dark,
+            },
         },
     },
     layout: { padding: 20, titleSpace: 50 },

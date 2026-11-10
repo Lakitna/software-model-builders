@@ -4,28 +4,29 @@ button language, which is why its type reaches the chrome as well.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createStyle } from './style-kit';
+import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
 const { canvas, fills } = STYLE_COLORS.bartosz;
 
 const MONTSERRAT = "'Montserrat'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const bartoszStyle = createStyle({
+const accent = { light: canvas.light.ink, dark: canvas.dark.ink };
+
+export const bartoszStyle = defineStyle({
     id: 'bartosz',
     name: 'Bartosz',
     recipe: 'bartosz',
-    paper: { light: canvas.light.background, dark: canvas.dark.background },
-    // The dark chip ink is the lighter lilac, so region labels still read on white pills.
-    ink: { light: canvas.light.ink, dark: '#c9b3f5' },
-    text: { light: canvas.light.title, dark: canvas.dark.notes },
-    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
-    muted: { light: '#b9a8e8', dark: '#4a3a70' },
-    accent: { light: canvas.light.ink, dark: canvas.dark.ink },
-    danger: { light: '#c62828', dark: '#ff8a80' },
-    // The mindsets are five, so the ramp is the first five of the shared purple fills.
-    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
-    outline: 2,
+    canvas: mindsetsCanvas({
+        paper: { light: canvas.light.background, dark: canvas.dark.background },
+        // The dark chip ink is the lighter lilac, so region labels still read on white pills.
+        ink: { light: canvas.light.ink, dark: '#c9b3f5' },
+        text: { light: canvas.light.title, dark: canvas.dark.notes },
+        chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        muted: { light: '#b9a8e8', dark: '#4a3a70' },
+        danger: { light: '#c62828', dark: '#ff8a80' },
+    }),
+    stroke: { regionOutline: 2 },
     fonts: [
         ['Montserrat', 400],
         ['Montserrat', 600],
@@ -39,5 +40,13 @@ export const bartoszStyle = createStyle({
         tickLabel: { family: MONTSERRAT, weight: 400, size: 13 },
         markerLabel: { family: MONTSERRAT, weight: 600, size: 13, lineHeight: 16 },
     },
-    uiFont: `${MONTSERRAT}, ${STACK}`,
+    chromeFontUi: `${MONTSERRAT}, ${STACK}`,
+    chrome: {
+        light: { '--accent': accent.light },
+        dark: { '--accent': accent.dark },
+    },
+    extra: {
+        // The mindsets are five, so the ramp is the first five of the shared purple fills.
+        regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
+    },
 });

@@ -5,12 +5,12 @@ composition is a grid; the pyramid is just in it.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const JOST = "'Jost'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const deStijlStyle = createPyramidStyle({
+export const deStijlStyle = defineStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     roles: {
@@ -32,12 +32,15 @@ export const deStijlStyle = createPyramidStyle({
     },
     recipe: 'de-stijl',
     stroke: { layerOutline: 10, separatorWidth: 6 },
-    legendRule: true,
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            light: STYLE_COLORS['de-stijl'].fills.light,
-            dark: STYLE_COLORS['de-stijl'].fills.dark,
+    extra: {
+        legendRule: true,
+        legendLeaders: undefined,
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                light: STYLE_COLORS['de-stijl'].fills.light,
+                dark: STYLE_COLORS['de-stijl'].fills.dark,
+            },
         },
     },
     layout: { padding: 24, titleSpace: 64, legendGap: 28 },

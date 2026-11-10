@@ -20,28 +20,58 @@
  */
 import type {
     BaseStyle,
+    CanvasTokens,
     MultilineTypographyRole,
-    PlotCanvasTokens,
     TypographyRole,
 } from '@repo/styles';
 
 export type { StyleJitter } from '@repo/styles';
 
-export type StyleRole =
-    | 'title'
-    | 'axisTitle'
-    | 'phaseLabel'
-    | 'eventLabel'
-    | 'eventNote'
-    | 'tickLabel'
-    | 'curveLabel'
-    | 'legendLabel'
-    | 'legendNote';
+/**
+The graph's canvas: the shared sheet tokens plus the plot's own axes, phases, events and legend.
+*/
+export interface PlotCanvas extends CanvasTokens {
+    /**
+    Foreground for the circular "+" editing badges. Defaults to eventLabel.
+    */
+    badgeForeground?: string;
+    /**
+    Axis lines + arrowheads.
+    */
+    axis: string;
+    /**
+    Numeric gridlines.
+    */
+    grid: string;
+    /**
+    Phase boundary separators.
+    */
+    phaseTick: string;
+    phaseLabel: string;
+    /**
+    Vertical gate line + baseline diamond marker for a moment-in-time event.
+    */
+    eventLine: string;
+    /**
+    Event callout label text (above the plot).
+    */
+    eventLabel: string;
+    tickLabel: string;
+    axisTitle: string;
+    /**
+    In-plot curve label text colour (plain-halo styles) and the halo drawn behind it.
+    */
+    curveLabel: string;
+    curveLabelHalo: string;
+    legendText: string;
+    legendMuted: string;
+    legendSwatchStroke: string;
+}
 
 /**
 The graph's role map: which roles exist and which of them stack lines.
 */
-interface GraphRoles {
+export interface GraphRoles {
     title: TypographyRole;
     axisTitle: TypographyRole;
     phaseLabel: TypographyRole;
@@ -57,7 +87,7 @@ interface GraphRoles {
 The graph's typography: the shared shape over its own role map.
 */
 
-interface StyleStroke {
+export interface StyleStroke {
     /**
      * Width of the ink line drawn along each curve's top edge (0 = the line follows the
      * effective fill color at `curveStrokeWidth` instead).
@@ -68,7 +98,7 @@ interface StyleStroke {
 /**
  * Plot + legend geometry. Shared by all styles; per-style tweaks happen inside the values.
  */
-interface Layout {
+export interface Layout {
     plotWidth: number;
     plotHeight: number;
     margin: { top: number; right: number; bottom: number; left: number };
@@ -108,7 +138,12 @@ interface Layout {
  * The shared style contract specialized with the graph's canvas, stroke vocabulary, layout
  * geometry and role map, plus the graph-only extras.
  */
-export type GraphStyle = BaseStyle<PlotCanvasTokens, StyleStroke, Layout, GraphRoles> & {
+export type GraphStyle = BaseStyle<PlotCanvas, StyleStroke, Layout, GraphRoles> & GraphExtra;
+
+/**
+The graph's own slots: the curve ramp and the two metrics that ride beside it.
+*/
+export interface GraphExtra {
     curves: {
         /**
          * 'data' honors each curve's stored color (classic — keeps old shared links and
@@ -126,4 +161,4 @@ export type GraphStyle = BaseStyle<PlotCanvasTokens, StyleStroke, Layout, GraphR
     Radius of an editing control-point handle (px).
     */
     pointRadius: number;
-};
+}

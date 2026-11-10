@@ -4,12 +4,12 @@ only, geometric Jost lettering, an outer frame. The composition is a grid; the g
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const JOST = "'Jost'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const deStijlStyle = createGraphStyle({
+export const deStijlStyle = defineStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     roles: {
@@ -36,15 +36,17 @@ export const deStijlStyle = createGraphStyle({
     recipe: 'de-stijl',
     // Heavy black rules along the curve edges — the signature of the movement.
     stroke: { curveOutline: 10 },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            light: STYLE_COLORS['de-stijl'].fills.light,
-            dark: STYLE_COLORS['de-stijl'].fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                light: STYLE_COLORS['de-stijl'].fills.light,
+                dark: STYLE_COLORS['de-stijl'].fills.dark,
+            },
         },
+        curveStrokeWidth: 2,
+        pointRadius: 6,
     },
     layout: { titleSpace: 44, phaseLabelGap: 32, legendGap: 28, eventNoteLineH: 16 },
     chromeFontUi: `${JOST}, ${STACK}`,
-    curveStrokeWidth: 2,
-    pointRadius: 6,
 });

@@ -7,7 +7,7 @@
  * notes), only how it looks. Layer fills are resolved at render time: a layer keeps its own
  * color only when `colorCustom` is set; otherwise the style's palette (or hatch pattern) wins.
  *
- * Authoring rules (accessibility, see also styles/validate.ts):
+ * Authoring rules (accessibility, see also `../vocabulary`):
  * - No all-caps anywhere; no text-transform, tracking stays ≤ 0.01em.
  * - No acid/neon yellow as an accent; strong blues (Klein-class) are the safe accent.
  * - Text on chips/plates must reach 7:1 contrast; layer fills 3:1 against the ground.
@@ -18,17 +18,29 @@
  */
 import type {
     BaseStyle,
+    CanvasTokens,
     MultilineTypographyRole,
-    PageCanvasTokens,
     TypographyRole,
 } from '@repo/styles';
 
-export type StyleRole = 'title' | 'label' | 'notes' | 'descriptor' | 'attribution';
+/**
+The pyramid's canvas: the shared sheet tokens plus the vertical separator and the notes text.
+*/
+export interface PyramidCanvas extends CanvasTokens {
+    /**
+    Line drawn between two stacked fields.
+    */
+    separator: string;
+    /**
+    Secondary text under the sheet (the pyramid's notes).
+    */
+    notes: string;
+}
 
 /**
 The pyramid's role map: which roles exist and which of them stack lines.
 */
-interface PyramidRoles {
+export interface PyramidRoles {
     title: TypographyRole;
     label: TypographyRole;
     notes: MultilineTypographyRole;
@@ -40,7 +52,7 @@ interface PyramidRoles {
 The pyramid's typography: the shared shape over its own role map.
 */
 
-interface StyleStroke {
+export interface StyleStroke {
     /**
     Outline drawn around every layer in `ink` (0 = none; separators then apply).
     */
@@ -48,7 +60,7 @@ interface StyleStroke {
     separatorWidth: number;
 }
 
-interface StyleLayout {
+export interface StyleLayout {
     /**
     Pixels per relative width unit (widths range 0..100) at the reference size.
     */
@@ -74,7 +86,13 @@ interface StyleLayout {
  * The shared style contract specialized with the pyramid's canvas, stroke vocabulary, layout
  * geometry and role map, plus the pyramid-only extras.
  */
-export type PyramidStyle = BaseStyle<PageCanvasTokens, StyleStroke, StyleLayout, PyramidRoles> & {
+export type PyramidStyle = BaseStyle<PyramidCanvas, StyleStroke, StyleLayout, PyramidRoles> &
+    PyramidExtra;
+
+/**
+The pyramid's own slots: everything a style adds over the shared shape.
+*/
+export interface PyramidExtra {
     /**
     Draw a vertical rule (in ink) between pyramid and legend.
     */
@@ -94,4 +112,4 @@ export type PyramidStyle = BaseStyle<PageCanvasTokens, StyleStroke, StyleLayout,
         colorSource: 'data' | 'palette';
         palette: { light: string[]; dark: string[] };
     };
-};
+}

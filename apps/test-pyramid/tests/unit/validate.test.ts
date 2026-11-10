@@ -8,13 +8,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { getStyle } from '../../src/styles';
-import {
-    contrastRatio,
-    relativeLuminance,
-    validateAllStyles,
-    validateStyle,
-} from '../../src/styles/validate';
+import { contrastRatio, relativeLuminance } from '@repo/styles';
+
+import { getStyle, validateAllStyles, validateStyle } from '../../src/styles';
 
 describe('WCAG maths', () => {
     it('computes relative luminance', () => {

@@ -4,40 +4,38 @@ so the 3px rule does the work a gradient would do elsewhere.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createStyle } from './style-kit';
+import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
 const { canvas, red, blue, blueDeep, yellow, black, paper, paperWarm } = STYLE_COLORS['de-stijl'];
 
 const JOST = "'Jost'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const deStijlStyle = createStyle({
+export const deStijlStyle = defineStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     recipe: 'de-stijl',
-    paper: { light: canvas.light.background, dark: canvas.dark.background },
-    ink: { light: canvas.light.ink, dark: canvas.dark.separator },
-    text: { light: canvas.light.notes, dark: canvas.dark.notes },
-    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
-    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
-    accent: { light: red, dark: '#ff5a55' },
-    danger: { light: red, dark: '#ff5a55' },
-    // Fields of primary colour: the sheet's own five, in this app's reading order.
-    regions: {
-        light: [red, blue, yellow, black, paper],
-        dark: [red, blueDeep, yellow, paperWarm, canvas.dark.background],
-    },
-    outline: 3,
+    canvas: mindsetsCanvas({
+        paper: { light: canvas.light.background, dark: canvas.dark.background },
+        ink: { light: canvas.light.ink, dark: canvas.dark.separator },
+        text: { light: canvas.light.notes, dark: canvas.dark.notes },
+        chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+        danger: { light: red, dark: '#ff5a55' },
+    }),
+    stroke: { regionOutline: 3 },
     // No shared base for this look: the shell takes the cream the model sits on.
     chrome: {
         base: 'classic',
         light: {
+            '--accent': red,
             '--background': '#e9e4d6',
             '--surface': '#f4f1e8',
             '--border': '#111111',
             '--hover': '#e2ddcd',
         },
         dark: {
+            '--accent': '#ff5a55',
             '--background': '#080808',
             '--surface': '#161616',
             '--border': '#f4f1e8',
@@ -57,5 +55,12 @@ export const deStijlStyle = createStyle({
         tickLabel: { family: JOST, weight: 400, size: 13 },
         markerLabel: { family: JOST, weight: 500, size: 13, lineHeight: 16 },
     },
-    uiFont: `${JOST}, ${STACK}`,
+    chromeFontUi: `${JOST}, ${STACK}`,
+    extra: {
+        // Fields of primary colour: the sheet's own five, in this app's reading order.
+        regions: {
+            light: [red, blue, yellow, black, paper],
+            dark: [red, blueDeep, yellow, paperWarm, canvas.dark.background],
+        },
+    },
 });

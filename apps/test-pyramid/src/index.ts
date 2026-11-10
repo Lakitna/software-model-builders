@@ -26,7 +26,7 @@ import { type PyramidEditor, createEditor } from './editor';
 import { exporter } from './export';
 import type { PyramidModel } from './model';
 import { builderStyles } from './style-state';
-import { validateAllStyles } from './styles/validate';
+import { validateAllStyles } from './styles';
 import { readHash, writeStateToHash } from './url-state';
 
 export const app = createBuilderEntry<PyramidModel, PyramidEditor>({

@@ -4,10 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PATTERN_TILE } from '@repo/styles';
+import { PATTERN_TILE, contrastRatio } from '@repo/styles';
 
 import { DEFAULT_STYLE_ID, STYLES, classicStyle, getStyle, isValidStyleId } from '../../src/styles';
-import { contrastRatio } from '../../src/styles/validate';
 
 const PUBLIC_STYLE_IDS = [
     'classic',

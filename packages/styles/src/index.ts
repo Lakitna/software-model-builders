@@ -26,13 +26,8 @@ export type { AssembleStyleOptions } from './core/style-assembly';
 
 export { STYLE_COLORS } from './core/colors';
 
-export { groundOf, inkOf, secondaryTextOf, separatorOf } from './core/canvas';
-export type {
-    CanvasTokens,
-    MindsetsCanvasTokens,
-    PageCanvasTokens,
-    PlotCanvasTokens,
-} from './core/canvas';
+export { groundOf, inkOf } from './core/canvas';
+export type { CanvasTokens } from './core/canvas';
 
 export { CHROME_BASE, withFontUi } from './core/chrome';
 export type { ChromeBaseTokens, ThemedChrome } from './core/chrome';
@@ -118,6 +113,7 @@ export { channelLuminance, contrastRatio, relativeLuminance } from './core/contr
 export type { StyleIssue } from './core/contrast';
 
 export {
+    createValidator,
     defineStyleValidator,
     hasUnoutlinedSolidFills,
     standardTextPairs,

@@ -6,13 +6,13 @@ white bubbles) per the house rules.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const FREDOKA = "'Fredoka'";
 const QUICKSAND = "'Quicksand'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const unicornStyle = createPyramidStyle({
+export const unicornStyle = defineStyle({
     id: 'unicorn',
     name: 'Unicorn',
     roles: {
@@ -43,12 +43,16 @@ export const unicornStyle = createPyramidStyle({
         minSize: 3,
         maxSize: 8,
     },
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            // Swatch strip + fallback fills: candy solids near the gradient midpoints.
-            light: STYLE_COLORS.unicorn.fills.light,
-            dark: STYLE_COLORS.unicorn.fills.dark,
+    extra: {
+        legendRule: false,
+        legendLeaders: undefined,
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                // Swatch strip + fallback fills: candy solids near the gradient midpoints.
+                light: STYLE_COLORS.unicorn.fills.light,
+                dark: STYLE_COLORS.unicorn.fills.dark,
+            },
         },
     },
     layout: { padding: 18, minLayerHeight: 52 },

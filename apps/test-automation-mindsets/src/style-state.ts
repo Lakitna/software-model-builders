@@ -6,17 +6,14 @@
 import { createBuilderStyleState } from '@repo/ui';
 
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type MindsetsStyle } from './styles';
+import { vocabulary } from './vocabulary';
 
 const styleState = createBuilderStyleState<MindsetsStyle>({
     styles: STYLES,
     defaultId: DEFAULT_STYLE_ID,
     resolve: getStyle,
     isValidId: isValidStyleId,
-    paletteOf: (style, isDark) => {
-        const palette = style.canvas[isDark ? 'dark' : 'light'];
-        const ramp = isDark ? style.regions.dark : style.regions.light;
-        return [palette.background, ...ramp.slice(0, 3)];
-    },
+    paletteOf: vocabulary.paletteOf,
 });
 
 export const { builderStyles } = styleState;

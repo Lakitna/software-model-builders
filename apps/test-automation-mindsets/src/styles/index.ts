@@ -6,29 +6,40 @@ is shared with the other builders, so a viewer who picked `toon` on the pyramid 
 `toon` too). Never rename a shipped id — add a new one. The list is the same seven looks the graph and
 the pyramid ship, in the same order, so switching apps never loses the viewer's choice.
 */
-import { defineStyleRegistry } from '@repo/styles';
+import { STYLE_MENU, defineStyleRegistry, type StyleId } from '@repo/styles';
 
+import { createVocabularyValidator } from '../vocabulary';
 import { bartoszStyle } from './bartosz';
 import { classicStyle } from './classic';
 import { contrastStyle } from './contrast';
 import { deStijlStyle } from './de-stijl';
 import { draftsmanStyle } from './draftsman';
-import type { MindsetsStyle } from './style-kit';
 import { toonStyle } from './toon';
+import type { MindsetsStyle } from './types';
 import { unicornStyle } from './unicorn';
 
 export { DEFAULT_STYLE_ID } from '@repo/styles';
-export type { MindsetsStyle } from './style-kit';
+export type { MindsetsStyle } from './types';
 
-export const { STYLES, isValidStyleId, getStyle } = defineStyleRegistry<MindsetsStyle>([
-    classicStyle,
-    draftsmanStyle,
-    contrastStyle,
-    toonStyle,
-    deStijlStyle,
-    unicornStyle,
-    bartoszStyle,
-]);
+/**
+The styles keyed by the shared menu id; the `Record` is the exhaustiveness check — a missing style
+is a type error, and `STYLE_MENU` alone decides the order.
+*/
+const BY_ID: Record<StyleId, MindsetsStyle> = {
+    classic: classicStyle,
+    draftsman: draftsmanStyle,
+    contrast: contrastStyle,
+    toon: toonStyle,
+    'de-stijl': deStijlStyle,
+    unicorn: unicornStyle,
+    bartosz: bartoszStyle,
+};
+
+export const { STYLES, isValidStyleId, getStyle } = defineStyleRegistry(
+    STYLE_MENU.map((id) => BY_ID[id])
+);
+
+export const { validateAllStyles } = createVocabularyValidator(STYLES);
 
 /**
 The colour a region gets when it carries no override: the style's ramp, cycled so a model with more

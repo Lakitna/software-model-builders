@@ -7,7 +7,7 @@ fill contrast (`./validate`).
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createStyle } from './style-kit';
+import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
 const { canvas, fills } = STYLE_COLORS.toon;
 
@@ -15,21 +15,22 @@ const BALOO = "'Baloo 2'";
 const COMIC = "'Comic Neue'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const toonStyle = createStyle({
+const accent = { light: '#118ab2', dark: '#4ec3e0' };
+
+export const toonStyle = defineStyle({
     id: 'toon',
     name: 'Cartoon',
     recipe: 'toon',
-    paper: { light: canvas.light.background, dark: canvas.dark.background },
-    // Cartoon ink stays black day and night; the content turns light at night so it stays legible.
-    ink: { light: canvas.light.ink, dark: canvas.dark.ink },
-    text: { light: canvas.light.title, dark: canvas.dark.axis },
-    chip: { light: canvas.light.chip, dark: canvas.dark.chip },
-    muted: { light: canvas.light.hint, dark: canvas.dark.hint },
-    accent: { light: '#118ab2', dark: '#4ec3e0' },
-    danger: { light: '#d7263d', dark: '#ff6b81' },
-    // The mindsets are five, so the ramp is the first five of the shared candy fills.
-    regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
-    outline: 3,
+    canvas: mindsetsCanvas({
+        paper: { light: canvas.light.background, dark: canvas.dark.background },
+        // Cartoon ink stays black day and night; the content turns light at night so it stays legible.
+        ink: { light: canvas.light.ink, dark: canvas.dark.ink },
+        text: { light: canvas.light.title, dark: canvas.dark.axis },
+        chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        muted: { light: canvas.light.hint, dark: canvas.dark.hint },
+        danger: { light: '#d7263d', dark: '#ff6b81' },
+    }),
+    stroke: { regionOutline: 3 },
     fonts: [
         ['Baloo 2', 600],
         ['Baloo 2', 800],
@@ -44,5 +45,13 @@ export const toonStyle = createStyle({
         tickLabel: { family: COMIC, weight: 700, size: 13 },
         markerLabel: { family: COMIC, weight: 700, size: 13, lineHeight: 16 },
     },
-    uiFont: `${BALOO}, ${STACK}`,
+    chromeFontUi: `${BALOO}, ${STACK}`,
+    chrome: {
+        light: { '--accent': accent.light },
+        dark: { '--accent': accent.dark },
+    },
+    extra: {
+        // The mindsets are five, so the ramp is the first five of the shared candy fills.
+        regions: { light: fills.light.slice(0, 5), dark: fills.dark.slice(0, 5) },
+    },
 });

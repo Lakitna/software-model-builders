@@ -5,12 +5,9 @@ The original look, extracted verbatim from the pre-style-system renderer so that
 import { STYLE_COLORS } from '@repo/styles';
 
 import { PALETTE } from '../model';
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
-const SYSTEM_STACK =
-    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-
-export const classicStyle = createPyramidStyle({
+export const classicStyle = defineStyle({
     id: 'classic',
     name: 'Classic',
     roles: {
@@ -21,8 +18,11 @@ export const classicStyle = createPyramidStyle({
         attribution: { family: '', weight: 400, size: 10 },
     },
     fonts: [],
-    fallback: SYSTEM_STACK,
     canvas: STYLE_COLORS.classic.canvas,
     stroke: { layerOutline: 0, separatorWidth: 2 },
-    layers: { colorSource: 'data', palette: { light: PALETTE, dark: PALETTE } },
+    extra: {
+        legendRule: false,
+        legendLeaders: undefined,
+        layers: { colorSource: 'data', palette: { light: PALETTE, dark: PALETTE } },
+    },
 });

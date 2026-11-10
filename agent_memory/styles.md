@@ -2,14 +2,24 @@
 
 Index and rules: `model-builders.md`.
 
-- **The canvas vocabulary is owned here (2026-11-08).** `core/canvas.ts` holds `CanvasTokens`
-  (ground, title, ink, chip trio, hint) plus `PageCanvasTokens` / `PlotCanvasTokens` /
-  `MindsetsCanvasTokens`; the apps' `styles/types.ts` use those groups instead of declaring a
-  palette type. **No token was renamed** — `separator` (pyramid) and `regionBorder` (mindsets) are
-  the same _role_, read through `groundOf` / `inkOf` / `separatorOf` / `secondaryTextOf`. The style
-  validator's shared half is `defineStyleValidator({ styles, fillList, textPairList })`,
-  `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`, so a
-  `validate.ts` supplies only its palette key names.
+- **The canvas vocabulary is owned here (2026-11-08; trimmed 2026-11-10, chunk 3).**
+  `core/canvas.ts` holds `CanvasTokens` (ground, title, ink, chip trio, hint) and the two role
+  accessors `groundOf` / `inkOf`. Each app's `styles/types.ts` **extends** `CanvasTokens` with its
+  own tokens (`PyramidCanvas` keeps `separator`/`notes`; `PlotCanvas` the plot furniture;
+  `MindsetsCanvas` the plane's axes/markers) — `PageCanvasTokens` / `PlotCanvasTokens` /
+  `MindsetsCanvasTokens`, `separatorOf` and `secondaryTextOf` are gone; a renderer reads its own
+  token directly. **No token was renamed.** The style validator's shared half is
+  `defineStyleValidator({ styles, fillList, textPairList })`,
+  `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`; an app
+  supplies only its palette key names, from its `vocabulary.ts`.
+- **One vocabulary per app (chunk 3, 2026-11-10).** `src/vocabulary.ts` holds `BASE_LAYOUT`, the
+  classic treatment, the default roles/stroke, `paletteOf`, `fillList`/`textPairList` and
+  `defineStyle = createStyleFactory(vocabulary)`; `styles/<id>.ts` are pure seeds and
+  `styles/index.ts` is a `Record<StyleId, T>` fed to `STYLE_MENU.map`. The three `style-kit.ts`,
+  `validate.ts` and `render/text.ts` files are deleted; fonts come from `@repo/svg`'s
+  `styleFontSpec` / `styleFontStack`. Each app's vocabulary also exports a
+  `createVocabularyValidator(styles)` that throws if `textPairList` is missing (an explicit
+  invariant, not "validate nothing").
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
   classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — they live
   in shared URLs and localStorage, so never rename (munch, monet, pride and sofius were removed and
@@ -95,11 +105,12 @@ Index and rules: `model-builders.md`.
   `StyleSeed` / `StyleVocabulary` (`core/style-factory.ts`). A vocabulary freezes the app's names
   and merges `layout`/`roles`/`stroke` under a seed, resolves the classic treatment when a seed
   names no recipe, calls `chrome(seed)` verbatim and spreads the seed's `extra`. **Name collision
-  resolved:** the package-level `createStyleValidator` is the vocabulary-bound one (what the apps
-  will call); the older options-shaped factory of the same name stays in `core/validate.ts` and is
-  reached by `defineStyleValidator` — the index no longer re-exports it, and `validate.test.ts`
-  imports it from the module. Never import `Styled`/`StyleSeed` from an app without the five type
-  arguments in `<TCanvas, TStroke, TLayout, TRoles, TExtra>` order. Font resolution moved to
-  `@repo/svg` (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must
-  not import `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
+  resolved (chunk 2.5, 2026-11-10):** one public `createStyleValidator` lives in
+  `core/style-factory.ts` and is the vocabulary-bound one (what the apps call); the options-shaped
+  function it wraps is now `createValidator` in `core/validate.ts`, called by `defineStyleValidator`
+  and reached by its own test. Both are exported from the package entry point; nothing deep-imports.
+  Never import `Styled`/`StyleSeed` from an app without the five type arguments in
+  `<TCanvas, TStroke, TLayout, TRoles, TExtra>` order. Font resolution moved to `@repo/svg`
+  (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must not import
+  `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
   `TRoles extends Record<keyof TRoles, FontRole>` constraint.

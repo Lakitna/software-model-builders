@@ -7,12 +7,9 @@ Klein-blue accent chrome.
 import { STYLE_COLORS } from '@repo/styles';
 
 import { PALETTE } from '../model';
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
-const SYSTEM_STACK =
-    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-
-export const classicStyle = createGraphStyle({
+export const classicStyle = defineStyle({
     id: 'classic',
     name: 'Classic',
     roles: {
@@ -27,17 +24,18 @@ export const classicStyle = createGraphStyle({
         legendNote: { family: '', weight: 400, size: 13, lineHeight: 18 },
     },
     fonts: [],
-    fallback: SYSTEM_STACK,
     canvas: STYLE_COLORS.classic.canvas,
     stroke: { curveOutline: 0 },
-    curves: { colorSource: 'data', palette: { light: PALETTE, dark: PALETTE } },
-    chromeOverrides: {
+    extra: {
+        curves: { colorSource: 'data', palette: { light: PALETTE, dark: PALETTE } },
+        curveStrokeWidth: 2.5,
+        pointRadius: 6,
+    },
+    chrome: {
         light: {
             '--accent': STYLE_COLORS.classic.accent,
             '--accent-ink': STYLE_COLORS.classic.accentInk,
         },
         dark: { '--accent': STYLE_COLORS.classic.accentBright },
     },
-    curveStrokeWidth: 2.5,
-    pointRadius: 6,
 });

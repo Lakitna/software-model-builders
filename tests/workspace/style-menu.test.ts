@@ -8,19 +8,19 @@ import { describe, expect, it } from 'vitest';
 import { appNames, hasPath, read, STYLE_IDENTIFIERS, STYLE_IDS } from './helpers';
 
 /**
-The entries of `defineStyleRegistry<…>([ … ])`, in source order.
+The entries of the app's `BY_ID` style table, in source order — the table `STYLE_MENU.map` reads.
 
-Sliced from the array body, not the whole file: the imports above it list the same identifiers,
+Sliced from the object body, not the whole file: the imports above it list the same identifiers,
 alphabetically, so a whole-file scan would read the import order instead of the registry order.
 */
 function registryEntries(app: string): string[] | undefined {
     const text = read(`apps/${app}/src/styles/index.ts`);
-    const start = text.lastIndexOf('defineStyleRegistry');
+    const start = text.indexOf('const BY_ID');
     if (start === -1) {
         return undefined;
     }
 
-    const body = text.slice(text.indexOf('([', start), text.indexOf('])', start));
+    const body = text.slice(text.indexOf('{', start), text.indexOf('}', start));
 
     return body.match(/\b\w+Style\b/gu) ?? [];
 }

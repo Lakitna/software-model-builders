@@ -15,7 +15,7 @@ import {
     svgElement,
 } from '@repo/svg';
 
-import type { PlotCanvasTokens } from '@repo/styles';
+import type { PlotCanvas } from '../styles/types';
 import type { GraphGeom } from './types';
 
 /**
@@ -31,7 +31,7 @@ export interface HintRule {
 /**
 A dashed rule used as the "click to edit" placeholder for an empty field.
 */
-export function hintLine(rule: HintRule, palette: PlotCanvasTokens): SVGLineElement {
+export function hintLine(rule: HintRule, palette: PlotCanvas): SVGLineElement {
     const { x1, y1, x2, y2 } = rule;
     return svgElement('line', {
         x1: round(x1),
@@ -57,7 +57,7 @@ export interface HorizontalHint {
 /**
 Bare dashed horizontal hint line for empty fields inside an already-clickable group.
 */
-export function dashedHintLine(hint: HorizontalHint, palette: PlotCanvasTokens): SVGLineElement {
+export function dashedHintLine(hint: HorizontalHint, palette: PlotCanvas): SVGLineElement {
     return hintLine({ x1: hint.x1, y1: hint.y, x2: hint.x2, y2: hint.y }, palette);
 }
 
@@ -70,7 +70,7 @@ export function hintPlaceholder(
     cx: number,
     y: number,
     halfWidth: number,
-    palette: PlotCanvasTokens,
+    palette: PlotCanvas,
     attributes: Record<string, string | number>
 ): SVGGElement {
     const options: HintPlaceholderOptions = {

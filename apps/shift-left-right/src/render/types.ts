@@ -5,9 +5,8 @@ Shared shapes for the graph renderer, and the layout contract between geometry a
 reuses for handles and hit-testing.
 */
 
-import type { PlotCanvasTokens } from '@repo/styles';
 import type { Pt } from '@repo/svg';
-import type { GraphStyle } from '../styles/types';
+import type { GraphStyle, PlotCanvas } from '../styles/types';
 
 export interface RenderOptions {
     style?: GraphStyle;
@@ -125,7 +124,7 @@ export interface GraphGeom {
     */
     legendBottom: number;
     style: GraphStyle;
-    palette: PlotCanvasTokens;
+    palette: PlotCanvas;
     isDark: boolean;
     toPx(x: number, y: number): Pt;
     fromPx(px: number, py: number): Pt;

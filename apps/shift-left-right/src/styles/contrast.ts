@@ -6,12 +6,12 @@ decoration — maximum legibility.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const HYPER = "'Atkinson Hyperlegible'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const contrastStyle = createGraphStyle({
+export const contrastStyle = defineStyle({
     id: 'contrast',
     name: 'High contrast',
     roles: {
@@ -32,14 +32,18 @@ export const contrastStyle = createGraphStyle({
     canvas: STYLE_COLORS.contrast.canvas,
     recipe: 'contrast',
     stroke: { curveOutline: 0 },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            // All ≥ 3:1 against white; Klein blue leads (also ≥ 7:1, so chip-less text works).
-            light: STYLE_COLORS.contrast.fills.light,
-            // All ≥ 3:1 against black.
-            dark: STYLE_COLORS.contrast.fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                // All ≥ 3:1 against white; Klein blue leads (also ≥ 7:1, so chip-less text works).
+                light: STYLE_COLORS.contrast.fills.light,
+                // All ≥ 3:1 against black.
+                dark: STYLE_COLORS.contrast.fills.dark,
+            },
         },
+        curveStrokeWidth: 3.5,
+        pointRadius: 7,
     },
     // Atkinson runs wide; a wider callout and swatch keep the legend readable.
     layout: {
@@ -50,6 +54,4 @@ export const contrastStyle = createGraphStyle({
         legendSwatch: 18,
     },
     chromeFontUi: `${HYPER}, ${STACK}`,
-    curveStrokeWidth: 3.5,
-    pointRadius: 7,
 });

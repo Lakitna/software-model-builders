@@ -6,13 +6,14 @@
 import { createBuilderStyleState } from '@repo/ui';
 
 import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, STYLES, type GraphStyle } from './styles';
+import { vocabulary } from './vocabulary';
 
 const styleState = createBuilderStyleState<GraphStyle>({
     styles: STYLES,
     defaultId: DEFAULT_STYLE_ID,
     resolve: getStyle,
     isValidId: isValidStyleId,
-    paletteOf: (style, isDark) => (isDark ? style.curves.palette.dark : style.curves.palette.light),
+    paletteOf: vocabulary.paletteOf,
 });
 
 export const { builderStyles } = styleState;

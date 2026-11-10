@@ -12,7 +12,12 @@
  */
 
 import { shapeOpacity } from '@repo/styles';
-import { appendFrame, appendSparkles, round2 as round } from '@repo/svg';
+import {
+    appendFrame,
+    appendSparkles,
+    styleFontStack as fontStack,
+    round2 as round,
+} from '@repo/svg';
 
 import { SVG_NS, removeBadge, svgElement, textElement } from '../dom';
 
@@ -29,8 +34,6 @@ import { hintLine, hintPlaceholder, renderCurveLabel } from './labels';
 import { renderEvents } from './events';
 
 import { renderLegend } from './legend';
-
-import { fontStack } from './text';
 
 import type { GraphGeom, RenderOptions } from './types';
 

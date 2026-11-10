@@ -4,13 +4,13 @@ saturated playful palette on warm paper. Drawn by an enthusiastic inker.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createGraphStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const BALOO = "'Baloo 2'";
 const COMIC = "'Comic Neue'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const toonStyle = createGraphStyle({
+export const toonStyle = defineStyle({
     id: 'toon',
     name: 'Cartoon',
     roles: {
@@ -37,16 +37,18 @@ export const toonStyle = createGraphStyle({
     },
     recipe: 'toon',
     stroke: { curveOutline: 4 },
-    curves: {
-        colorSource: 'palette',
-        palette: {
-            light: STYLE_COLORS.toon.fills.light,
-            // Dark mode: same candy, pushed to maximum saturation so the fills glow.
-            dark: STYLE_COLORS.toon.fills.dark,
+    extra: {
+        curves: {
+            colorSource: 'palette',
+            palette: {
+                light: STYLE_COLORS.toon.fills.light,
+                // Dark mode: same candy, pushed to maximum saturation so the fills glow.
+                dark: STYLE_COLORS.toon.fills.dark,
+            },
         },
+        curveStrokeWidth: 2,
+        pointRadius: 6,
     },
     layout: { titleSpace: 44, phaseLabelGap: 32, eventNoteLineH: 17 },
     chromeFontUi: `${BALOO}, ${STACK}`,
-    curveStrokeWidth: 2,
-    pointRadius: 6,
 });

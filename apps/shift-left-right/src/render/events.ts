@@ -7,13 +7,12 @@ fills — a gate has to stay readable wherever a curve happens to run. Callouts 
 edit-mode affordances sit above everything.
 */
 
-import { round2 as round, svgElement, textElement } from '@repo/svg';
+import { styleFontStack as fontStack, round2 as round, svgElement, textElement } from '@repo/svg';
 
 import { addBadge, removeBadge } from '../dom';
 import type { GraphModel } from '../model';
 import { MAX_EVENTS } from '../model';
 import { hintPlaceholder } from './labels';
-import { fontStack } from './text';
 import type { GraphGeom, RenderOptions } from './types';
 
 export function renderEvents(

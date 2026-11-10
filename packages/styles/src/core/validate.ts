@@ -108,8 +108,12 @@ export interface StyleValidator<TStyle extends { id: string }> {
  * Bind the shared audit to one builder's style data. Each app keeps only its two callbacks — the
  * domain-specific fill list and text pairs — because the loop, the thresholds and the strict-text
  * rule are identical on both sides.
+ *
+ * This is the options-shaped binding, internal to this package. The public `createStyleValidator`
+ * lives in `style-factory.ts` and is the vocabulary-bound one; it wraps `defineStyleValidator`,
+ * which calls this function.
  */
-export function createStyleValidator<TStyle extends { id: string }>(
+export function createValidator<TStyle extends { id: string }>(
     options: StyleValidatorOptions<TStyle>
 ): StyleValidator<TStyle> {
     const config: ValidationConfig<TStyle> = {
@@ -152,12 +156,12 @@ export interface DefineStyleValidatorOptions<TStyle extends { id: string }> {
 }
 
 /**
-Bind the shared audit with `fillList` / `textPairList` naming. See `createStyleValidator`.
+Bind the shared audit with `fillList` / `textPairList` naming. See `createValidator`.
 */
 export function defineStyleValidator<TStyle extends { id: string }>(
     options: DefineStyleValidatorOptions<TStyle>
 ): StyleValidator<TStyle> {
-    return createStyleValidator<TStyle>({
+    return createValidator<TStyle>({
         styles: options.styles,
         fills: (style, theme) => options.fillList(style, theme),
         textPairs: (style, theme) => options.textPairList(style, theme),

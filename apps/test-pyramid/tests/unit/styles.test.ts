@@ -9,11 +9,10 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PATTERN_TILE } from '@repo/styles';
+import { PATTERN_TILE, contrastRatio } from '@repo/styles';
 
 import { DEFAULT_STYLE_ID, STYLES, getStyle, isValidStyleId } from '../../src/styles';
 import type { PyramidStyle } from '../../src/styles/types';
-import { contrastRatio } from '../../src/styles/validate';
 
 const EXPECTED_IDS = ['classic', 'draftsman', 'contrast', 'toon', 'de-stijl', 'unicorn', 'bartosz'];
 

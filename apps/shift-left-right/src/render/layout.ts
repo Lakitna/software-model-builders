@@ -5,10 +5,9 @@ Layout: every coordinate the renderer paints at, in one place.
 bands, the event callout band and the legend rows, and returns a `GraphGeom`. Nothing here paints.
 */
 
-import { type Pt, wrapToWidth as wrapText } from '@repo/svg';
+import { type Pt, styleFontSpec as fontSpec, wrapToWidth as wrapText } from '@repo/svg';
 import { type GraphEvent, type GraphModel, phasePositions } from '../model';
 import { getActiveStyle } from '../style-state';
-import { fontSpec } from './text';
 import {
     type EventCallout,
     type GraphGeom,

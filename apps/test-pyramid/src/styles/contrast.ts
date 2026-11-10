@@ -6,12 +6,12 @@ decoration — maximum legibility.
 */
 import { STYLE_COLORS } from '@repo/styles';
 
-import { createPyramidStyle } from './style-kit';
+import { defineStyle } from '../vocabulary';
 
 const HYPER = "'Atkinson Hyperlegible'";
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const contrastStyle = createPyramidStyle({
+export const contrastStyle = defineStyle({
     id: 'contrast',
     name: 'High contrast',
     roles: {
@@ -29,14 +29,17 @@ export const contrastStyle = createPyramidStyle({
     recipe: 'contrast',
     // Wide ground-colored gaps between layers: every band reads as its own object.
     stroke: { layerOutline: 0, separatorWidth: 6 },
-    legendRule: true,
-    layers: {
-        colorSource: 'palette',
-        palette: {
-            // All ≥ 3:1 against white; Klein blue leads (also ≥ 7:1, so chip-less text works).
-            light: STYLE_COLORS.contrast.fills.light,
-            // All ≥ 3:1 against black.
-            dark: STYLE_COLORS.contrast.fills.dark,
+    extra: {
+        legendRule: true,
+        legendLeaders: undefined,
+        layers: {
+            colorSource: 'palette',
+            palette: {
+                // All ≥ 3:1 against white; Klein blue leads (also ≥ 7:1, so chip-less text works).
+                light: STYLE_COLORS.contrast.fills.light,
+                // All ≥ 3:1 against black.
+                dark: STYLE_COLORS.contrast.fills.dark,
+            },
         },
     },
     layout: { titleSpace: 60 },

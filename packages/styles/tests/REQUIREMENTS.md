@@ -58,9 +58,9 @@
 
 - `relativeLuminance`, `contrastRatio` and `channelLuminance` implement WCAG maths, so a style's
   contrast claim is a number rather than an opinion.
-- `validateStyleAgainst` / `createStyleValidator` report every failing token pair for a style ×
-  theme, including strict text-id mode; they return findings instead of throwing, so a validator can
-  run over all styles at once.
+- `validateStyleAgainst` / `createValidator` report every failing token pair for a style × theme,
+  including strict text-id mode; they return findings instead of throwing, so a validator can run
+  over all styles at once.
 
 ### REQ-pkg-styles-08 — The builder-facing validator pieces live here
 
@@ -73,12 +73,11 @@
 
 ### REQ-pkg-styles-09 — One canvas vocabulary, read by role
 
-- `CanvasTokens` holds the tokens every painter has (ground, title, ink, chip trio, hint);
-  `PageCanvasTokens` / `PlotCanvasTokens` / `MindsetsCanvasTokens` add each domain's own tokens. No
-  app declares a canvas palette type locally.
-- Token names are unchanged, so no renderer or style table was rewritten; shared code reads a role
-  through `groundOf`, `inkOf`, `separatorOf` and `secondaryTextOf` instead (`separator` and
-  `regionBorder` are the same role).
+- `CanvasTokens` holds the tokens every painter has (ground, title, ink, chip trio, hint). Each app
+  extends it with its own tokens in its `styles/types.ts`, so no app declares the shared half of a
+  canvas palette locally.
+- Token names are unchanged, so no renderer or style table was rewritten; shared code reads the two
+  roles every painter shares through `groundOf` and `inkOf`.
 
 ### REQ-pkg-styles-10 — One style factory over an app vocabulary
 
