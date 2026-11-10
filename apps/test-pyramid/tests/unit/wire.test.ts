@@ -1,18 +1,39 @@
 /**
- * Component tests for URL state (REQ-app-pyr-01, REQ-05).
+ * Component tests for the pyramid's URL wire form (REQ-app-pyr-01, REQ-05).
  *
  * The contract: the payload is base64url DEFLATE of JSON (the shared `@repo/builder` envelope),
  * decoding is total (garbage in → `undefined`, never a throw), links written before the platform
  * compressed still decode, the `s` parameter is omitted for the default style, and writing the hash
  * replaces the history entry instead of pushing a new one.
+ *
+ * `readHash` / `writeStateToHash` are no longer exported by the app: the manifest's boot sequence
+ * builds them from the model's codec and the style registry, so the test builds the same binding the
+ * entry does and keeps the assertions identical.
  */
 import { encodeHashPayload } from '@repo/builder';
+import { type HashReadResult, createHashState } from '@repo/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_STYLE_ID } from '../../src/styles';
-import { decodeModel, encodeModel, readHash, writeStateToHash } from '../../src/url-state';
+import type { PyramidModel } from '../../src/model';
+import { decodeModel, encodeModel } from '../../src/model/wire';
+import { DEFAULT_STYLE_ID, isValidStyleId } from '../../src/styles';
 
 import { fourLayerModel } from './fixtures';
+
+const hashState = createHashState<PyramidModel>({
+    encodeModel,
+    decodeModel,
+    isValidStyleId,
+    defaultStyleId: DEFAULT_STYLE_ID,
+});
+
+async function readHash(): Promise<HashReadResult<PyramidModel>> {
+    return hashState.read();
+}
+
+async function writeStateToHash(model: PyramidModel, styleId: string): Promise<void> {
+    return hashState.write(model, styleId);
+}
 
 const replaceState = vi.fn();
 const pushState = vi.fn();

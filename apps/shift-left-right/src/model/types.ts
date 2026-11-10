@@ -2,7 +2,7 @@
 The graph model's shapes, and the bounds that keep them sane.
 
 The in-memory model is explicit (`{x, y}` points, `{label}` phases). The compact wire form used by
-the URL codec lives in `url-state.ts` — only that encoding is condensed.
+the URL codec lives in `model/wire.ts` — only that encoding is condensed.
 */
 
 import { clampOpacity as clampOpacityShared } from '@repo/styles';

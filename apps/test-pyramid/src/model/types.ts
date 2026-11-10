@@ -1,8 +1,8 @@
 /**
 The pyramid model's shapes and bounds.
 
-The in-memory model is explicit; the URL codec in `url-state.ts` serialises it verbatim, so there is no
-separate wire form here.
+The in-memory model is explicit; the URL codec in `model/wire.ts` serialises it verbatim, so there is
+no separate wire form here.
 */
 
 import { clampOpacity as clampOpacityShared } from '@repo/styles';

@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
+    "@repo/builder": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/styles": "workspace:*",

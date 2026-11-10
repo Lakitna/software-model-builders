@@ -17,7 +17,7 @@ before the test that proves it.
 
 - `#p=` carries the whole model losslessly — title, description, regions, avoid zones, colour
   overrides, and markers with their leaders — and junk is rejected instead of half-applied
-  (`url-state.test.ts`, `smoke.spec.ts`; the envelope is `REQ-pkg-ui-06`).
+  (`wire.test.ts`, `smoke.spec.ts`; the envelope is `REQ-pkg-ui-06`).
 
 ### REQ-app-tam-03 — Model validation
 

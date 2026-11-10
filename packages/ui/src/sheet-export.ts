@@ -42,7 +42,7 @@ export interface RenderedSheet extends PixelSize {
 /**
 What the exporter reads from a style: the faces to embed and the canvas ground.
 */
-interface ExporterStyle {
+export interface ExporterStyle {
     readonly typography: { readonly fonts: readonly (readonly [string, number])[] };
     readonly canvas: {
         readonly light: { readonly background: string };

@@ -1,10 +1,10 @@
 /**
- * URL state: the whole graph model travels in the page URL as base64url DEFLATE of the compact
- * wire JSON in the `#p=` hash parameter, so any model can be shared by copying the link.
- * Written with `history.replaceState` (no history entries) and read back + validated on load.
+ * The graph's URL wire form: base64url DEFLATE of the compact wire JSON in the `#p=` hash
+ * parameter, so any model can be shared by copying the link.
  *
  * Both the DEFLATE + base64url envelope and the `#p=`/`#s=` handling are shared (`@repo/builder`,
- * `@repo/ui`); this file owns only the graph's wire shape.
+ * `@repo/ui`); this file owns only the graph's wire shape. It lives under `model/` because the wire
+ * form is model knowledge — the manifest (and only the manifest) hands it to the shell.
  *
  * Wire format (version 1) is compact but still readable JSON:
  * - phases are plain strings ("Pre-merge"), not {label} objects;
@@ -22,7 +22,6 @@
 
 import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 import { type PatternName, shapeOpacity } from '@repo/styles';
-import { type HashReadResult, createHashState } from '@repo/ui';
 
 import {
     type CurvePoint,
@@ -30,8 +29,7 @@ import {
     type GraphModel,
     MODEL_VERSION,
     parseModel,
-} from './model';
-import { DEFAULT_STYLE_ID, isValidStyleId } from './styles';
+} from './index';
 
 interface WireCurve {
     label: string;
@@ -185,29 +183,4 @@ export async function decodeModel(encoded: string): Promise<GraphModel | undefin
     } catch {
         return undefined;
     }
-}
-
-/**
-The URL binding for this builder: `#p=` carries the graph's compact wire form, `#s=` its style.
-`createHashState` owns the presence check, the style validation and the default-style omission.
-*/
-const hashState = createHashState<GraphModel>({
-    encodeModel,
-    decodeModel,
-    isValidStyleId,
-    defaultStyleId: DEFAULT_STYLE_ID,
-});
-
-/**
-Read `#p=`/`#s=` for boot and for `hashchange`.
-*/
-export async function readHash(): Promise<HashReadResult<GraphModel>> {
-    return hashState.read();
-}
-
-/**
-Write the model + active style into the URL without a history entry.
-*/
-export async function writeStateToHash(model: GraphModel, styleId: string): Promise<void> {
-    return hashState.write(model, styleId);
 }

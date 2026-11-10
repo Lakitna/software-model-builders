@@ -1,90 +1,38 @@
 /**
- * The boot sequence every builder runs, once.
+ * The boot sequence every builder runs, once — derived from the app's manifest.
  *
- * Each app's `index.ts` used to repeat the same lines: build the two export panels, call
- * `createBuilderApp`, register undo/redo plus its own keys, run `?validate-styles`, start. Only four
- * things are genuinely the app's — its model descriptor, its style registry, its editor factory and
- * its own keys — so those are the options; everything else is ordered here.
+ * Each app's `index.ts` used to spell this out: build the hash binding, build the exporter, build
+ * the two export panels, call `createBuilderApp`, register undo/redo plus its own keys, run
+ * `?validate-styles`, start. None of those steps differs per builder; only their *inputs* do, so the
+ * manifest supplies those and this function owns the sequence.
  *
  * The order matters and is the reason this is one function: the panels must exist before the shell
  * (its export buttons open them), the shell must exist before shortcuts (a key handler reads its
  * editor), and `start()` runs last.
  */
 
-import type { StyleIssue } from '@repo/styles';
-
 import { createAppExportPanels } from './app-export-panels';
-import {
-    type BuilderApp,
-    type BuilderAppDom,
-    type BuilderAppDomIds,
-    type BuilderAppOptions,
-    type BuilderStyles,
-    createBuilderApp,
-    type EditableApp,
-    type EditorHandlers,
-} from './builder-app';
-import type { SheetExporter } from './sheet-export';
+import { type BuilderApp, type EditableApp, createBuilderApp } from './builder-app';
+import type { BuilderManifest } from './builder-manifest';
+import { createHashState } from './hash-state';
+import { bindKeymap } from './keymap';
+import { createSheetExporter } from './sheet-export';
 import { runStyleValidationOnRequest } from './style-validation';
 
 /**
-What the shell hands an editor that wants to surface a message (e.g. a failed export).
+Re-exported so the entry remains the place an app looks for what the shell hands its editor.
 */
-export interface EntryHost {
-    readonly warn: (message: string) => void;
-}
-
-export interface BuilderEntryOptions<TModel, TEditor extends EditableApp> {
-    /**
-    The two ids that differ per builder.
-    */
-    readonly domIds: BuilderAppDomIds;
-    /**
-    The model operations a `Builder` descriptor already provides.
-    */
-    readonly model: BuilderAppOptions<TModel, TEditor>['model'];
-    readonly styles: BuilderStyles;
-    /**
-    Build the app's editor. `host.warn` reports through the shell's banner; it is a function rather
-    than the app because the shell is still being constructed when the editor is created.
-    */
-    readonly createEditor: (
-        handlers: EditorHandlers<TModel>,
-        dom: BuilderAppDom,
-        host: EntryHost
-    ) => TEditor;
-    /**
-    The app's sheet exporter, wired into both export dialogs.
-    */
-    readonly exporter: SheetExporter<TModel>;
-    /**
-    Base file name for downloads (`.png` / `.svg` is appended per format).
-    */
-    readonly fileBase: string;
-    readonly writeUrl: (model: TModel, styleId: string) => Promise<void>;
-    readonly loadModel: () => Promise<{
-        model: TModel | undefined;
-        isPresent: boolean;
-        styleId: string | undefined;
-    }>;
-    readonly invalidHashMessage: string;
-    /**
-    Keys the app owns. Runs after the shell's own shortcuts have declined the event.
-    */
-    onKey?(event: KeyboardEvent, app: BuilderApp<TModel, TEditor>): boolean;
-    /**
-    The app's style audit (`validateAllStyles`), run only for `?validate-styles`.
-    */
-    readonly validateStyles: () => readonly StyleIssue[];
-}
+export type { EntryHost } from './builder-manifest';
 
 /**
 Assemble the shell for one builder and boot it. Returns the app for anything the entry wires after
 this call (nothing today; it is returned so a future builder is not forced to restructure).
 */
 export function createBuilderEntry<TModel, TEditor extends EditableApp>(
-    options: BuilderEntryOptions<TModel, TEditor>
+    manifest: BuilderManifest<TModel, TEditor>
 ): BuilderApp<TModel, TEditor> {
+    const { meta, builder, styleState } = manifest;
+
     // The shell reads itself back through its own key handler and the export panels, which are built
     // before it exists; a holder keeps the deferred read explicit instead of a `let`.
     const shell: { app?: BuilderApp<TModel, TEditor> } = {};
@@ -98,21 +46,43 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
         current().warn(message);
     };
 
+    // 1. The URL binding: `#p=` from the model's own codec, `#s=` validated by the style registry.
+    const hash = createHashState<TModel>({
+        encodeModel: async (model) => builder.encodeModel(model),
+        decodeModel: async (encoded) => builder.decodeModel(encoded),
+        isValidStyleId: manifest.isValidStyleId,
+        defaultStyleId: styleState.builderStyles.defaultId,
+    });
+
+    // 2. The sheet exporter: how this app builds a file, and whose style supplies fonts and ground.
+    const exporter = createSheetExporter<TModel>({
+        render: manifest.exportSheet.render,
+        ...(manifest.exportSheet.measure !== undefined && {
+            measure: manifest.exportSheet.measure,
+        }),
+        style: styleState.getActiveStyle,
+        subject: manifest.exportSheet.subject,
+    });
+
+    // 3. Both export dialogs, reading the LIVE model so a dialog opened after an edit is current.
     const panels = createAppExportPanels<TModel>({
         model: () => current().model(),
-        exporter: options.exporter,
-        baseName: options.fileBase,
+        exporter,
+        baseName: meta.fileBase,
         warn,
     });
 
+    // 4. The shell itself.
     const app = createBuilderApp<TModel, TEditor>({
-        domIds: options.domIds,
-        model: options.model,
-        styles: options.styles,
-        createEditor: (handlers, dom) => options.createEditor(handlers, dom, { warn }),
-        writeUrl: options.writeUrl,
-        loadModel: options.loadModel,
-        invalidHashMessage: options.invalidHashMessage,
+        domIds: { canvasId: meta.canvasId, toolbarId: meta.toolbarId },
+        model: builder,
+        styles: styleState.builderStyles,
+        createEditor: (handlers, dom) => manifest.editor.create(handlers, dom, { warn }),
+        writeUrl: async (model, styleId) => {
+            await hash.write(model, styleId);
+        },
+        loadModel: async () => hash.read(),
+        invalidHashMessage: manifest.invalidHashMessage,
         onExportPng: () => {
             panels.png.show();
         },
@@ -122,15 +92,16 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
     });
     shell.app = app;
 
-    // Undo/redo and Escape belong to the shell; the app adds only its own keys.
+    // 5. Undo/redo and Escape belong to the shell; the manifest adds only the app's own keys.
     app.bindShortcuts({
         isModalOpen: () => panels.png.isOpen() || panels.svg.isOpen(),
-        onKey: (event) => options.onKey?.(event, current()) ?? false,
+        onKey: bindKeymap(manifest.editor.keys, () => current().editor()),
     });
 
-    // Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
-    runStyleValidationOnRequest(options.validateStyles);
+    // 6. Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
+    runStyleValidationOnRequest(manifest.validateStyles ?? (() => []));
 
+    // 7. Boot last: theme, style, fonts, first render.
     void app.start();
     return app;
 }

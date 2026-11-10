@@ -6,7 +6,7 @@ Both halves are async (the shared envelope DEFLATEs through a stream), so every 
 import { describe, expect, it } from 'vitest';
 
 import { createDefaultModel, type MindsetsModel } from '../../src/model';
-import { decodeModel, encodeModel } from '../../src/url-state';
+import { decodeModel, encodeModel } from '../../src/model/wire';
 
 const withEverything = (): MindsetsModel => {
     const model = createDefaultModel();

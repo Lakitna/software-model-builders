@@ -16,7 +16,18 @@ export { createModelHistory } from './model-history';
 export type { ModelHistory, ModelHistoryOptions } from './model-history';
 
 export { createBuilderEntry } from './builder-entry';
-export type { BuilderEntryOptions, EntryHost } from './builder-entry';
+export type { EntryHost } from './builder-entry';
+
+export { defineBuilderManifest } from './builder-manifest';
+export type {
+    BuilderManifest,
+    BuilderManifestMeta,
+    ExportCheckbox,
+    ExportSheet,
+} from './builder-manifest';
+
+export { bindKeymap, defineKeymap } from './keymap';
+export type { KeyBinding } from './keymap';
 
 export { createBuilderApp } from './builder-app';
 export type {
@@ -107,6 +118,7 @@ export type { PngSheet, RasterizeOptions } from './export';
 
 export { createSheetExporter } from './sheet-export';
 export type {
+    ExporterStyle,
     ExportFormat,
     RenderedSheet,
     SheetExporter,

@@ -43,12 +43,15 @@ describe('REQ-pkg-tscfg-06 one app-meta per builder', () => {
         const directory = path.join(APPS, app);
         const canvasId = field(read(path.join(directory, 'src', 'app-meta.ts')), 'canvasId');
 
+        // The build reads the identity directly: bundle name, canvas id, download names.
         expect(read(path.join(directory, 'tsdown.config.ts'))).toContain('APP_META.id');
         expect(read(path.join(directory, 'tsdown.config.ts'))).toContain('APP_META.canvasId');
         expect(read(path.join(directory, 'tsdown.config.ts'))).toContain('APP_META.fileBase');
-        expect(read(path.join(directory, 'src', 'index.ts'))).toContain('APP_META.canvasId');
-        expect(read(path.join(directory, 'src', 'index.ts'))).toContain('APP_META.fileBase');
-        expect(read(path.join(directory, 'src', 'builder.ts'))).toContain('APP_META.id');
+        // `src/index.ts` is two lines now — it boots the manifest — so the wiring half is checked on
+        // the manifest itself: meta (canvas, toolbar, file base) plus the shared definition helper.
+        const manifest = read(path.join(directory, 'src', 'builder.ts'));
+        expect(manifest).toContain('APP_META');
+        expect(manifest).toContain('defineBuilderManifest');
         // The canvas selector cannot import the constant, so the gate ties it to the same value.
         expect(read(path.join(directory, 'src', 'styles.css'))).toContain(`#${String(canvasId)}`);
     });

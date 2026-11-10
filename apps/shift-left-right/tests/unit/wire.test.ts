@@ -2,8 +2,8 @@
  * Component tests for the URL wire format (REQ-app-slr-01, REQ-05).
  *
  * `encodeModel` / `decodeModel` only need `CompressionStream`, `TextEncoder` and `btoa`, all of
- * which Node provides, so the round-trip contract is testable without a browser. `readHash` /
- * `writeStateToHash` touch `window` and are covered by the GUI tier instead.
+ * which Node provides, so the round-trip contract is testable without a browser. The `#p=`/`#s=`
+ * binding belongs to the shell (`createHashState`) and is covered there and by the GUI tier.
  *
  * The wire JSON is inspected directly (via `node:zlib`) so the compact encoding itself — what is
  * always written and what is omitted — is pinned, not just the round-trip.
@@ -13,8 +13,8 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 import { MODEL_VERSION, cloneModel } from '../../src/model';
+import { decodeModel, encodeModel } from '../../src/model/wire';
 import { PRESETS } from '../../src/presets';
-import { decodeModel, encodeModel } from '../../src/url-state';
 import { firstRecord, isRecord, makeCurve, makeModel } from './fixtures';
 
 function inflateWire(encoded: string): Record<string, unknown> {
@@ -111,10 +111,10 @@ describe('REQ-app-slr-01 / REQ-05 URL encoding', () => {
     });
 
     // EXPECTED RED — desired behavior, not yet implemented.
-    // `pipeBytes` in url-state.ts starts `writer.write(...)` and `writer.close()` with `void`, so
-    // when the stream errors on a corrupt payload those promises reject with nobody listening.
-    // The decode still returns undefined, so the bug is invisible except as a leaked unhandled
-    // rejection on every malformed share link.
+    // `pipeBytes` in `@repo/builder`'s payload module starts `writer.write(...)` and
+    // `writer.close()` with `void`, so when the stream errors on a corrupt payload those promises
+    // reject with nobody listening. The decode still returns undefined, so the bug is invisible
+    // except as a leaked unhandled rejection on every malformed share link.
     it('leaks no unhandled rejection when a payload is corrupt', async () => {
         const leaks: unknown[] = [];
         const onLeak = (reason: unknown) => {

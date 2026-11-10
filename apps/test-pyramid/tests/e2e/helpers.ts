@@ -146,7 +146,8 @@ export function shapeSelect(page: Page): Locator {
 
 /**
 Build a `#p=` hash for a model without importing app code — the GUI tier treats the built app as a
-black box. Mirrors `encodeModel()` in `src/url-state.ts` (base64url of the UTF-8 JSON).
+black box. Mirrors the legacy branch of `decodeModel()` in `src/model/wire.ts` (base64url of the
+UTF-8 JSON).
 */
 export function modelHash(model: unknown): string {
     const payload = Buffer.from(JSON.stringify(model), 'utf8').toString('base64url');

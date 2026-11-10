@@ -149,8 +149,12 @@ over 500 lines.
 
 ## 5. Runtime: how a page boots and flows
 
-`apps/<app>/src/index.ts` is a single `createBuilderEntry({…})` call. That function
-(`packages/ui/src/builder-entry.ts`) owns the order, which is the reason it is one function:
+`apps/<app>/src/index.ts` is four lines: it imports the app's manifest and boots it. The manifest
+(`src/builder.ts`) is that app's whole wiring surface — its `Builder<TModel>` descriptor, its style
+handle, its editor factory and keymap, its sheet exporter and its `?validate-styles` audit — and
+`createBuilderEntry(manifest)` (`packages/ui/src/builder-entry.ts`) derives the rest in the one
+order that works: hash state → exporter → export panels → shell → shortcuts → validation hook →
+`start()`. `start()` itself then:
 
 1. `initTheme()` applies the stored or system theme **before** the first paint.
 2. The viewer's stored style is applied and its `@font-face` rules are injected.
@@ -160,24 +164,25 @@ over 500 lines.
    the wrong layout.
 6. `start()` installs the URL sync, the `hashchange` listener and the shortcuts.
 
-Undo/redo and `Escape` belong to the shell; an app adds only its own keys through `onKey`, which
-runs after the shell has declined the event.
+Undo/redo and `Escape` belong to the shell; an app declares only its own keys, as a `defineKeymap`
+binding list in its manifest. One dispatcher owns the typing and open-dialog guards, "stop at the
+first match", and "`preventDefault` only when the binding actually did something".
 
 ```mermaid
 flowchart TB
     subgraph app["apps/<builder>/src — what only this builder knows"]
-        MODEL["model/<br/>types, guards, presets"]
+        MANIFEST["builder.ts<br/>the manifest"]
+        MODEL["model/<br/>types, guards, presets, wire"]
         EDITOR["editor<br/>gestures, toolbar, inline text"]
         RENDER["render/<br/>geometry, labels, SVG sheet"]
-        STYLES["styles/<br/>style data + registry"]
-        URLS["url-state.ts"]
-        EXPO["export.ts"]
+        STYLES["styles/<br/>vocabulary, seeds, registry"]
     end
 
     subgraph shell["@repo/ui — the shell every builder shares"]
-        ENTRY["createBuilderEntry<br/>boot order"]
+        ENTRY["createBuilderEntry(manifest)<br/>boot order"]
         APP["createBuilderApp<br/>state, history, URL sync"]
         CHROME["theme toggle, style menu,<br/>share menu, export dialogs"]
+        KEYS["bindKeymap<br/>the app's keys, as data"]
     end
 
     subgraph kits["Shared kits"]
@@ -188,9 +193,15 @@ flowchart TB
         K5["@repo/builder"]
     end
 
+    MANIFEST --> ENTRY
+    MANIFEST --> MODEL
+    MANIFEST --> EDITOR
+    MANIFEST --> RENDER
+    MANIFEST --> STYLES
     ENTRY --> APP
     ENTRY --> CHROME
-    CHROME --> EXPO
+    ENTRY --> KEYS
+    KEYS --> EDITOR
     APP --> EDITOR
     EDITOR --> APP
     APP --> MODEL
@@ -201,24 +212,23 @@ flowchart TB
     RENDER --> K1
     APP --> K3
     APP --> K4
-    APP --> URLS
-    URLS --> K5
-    EXPO --> MODEL
-    EXPO --> RENDER
+    MODEL --> K5
 ```
 
 ### Responsibility split
 
-| Concern                                                                              | Owner                                                       |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| State container, undo/redo history, debounced URL write                              | `createBuilderApp` (`@repo/ui`)                             |
-| Theme, style menu, share menu, export dialogs, warning banner, shortcuts, boot order | `createBuilderEntry` (`@repo/ui`)                           |
-| Style state machine and the registry the shell reads                                 | `createBuilderStyleState` + `src/style-state.ts` per app    |
-| Model shape, validation, presets and default model                                   | app `model/`                                                |
-| Geometry, layout, label treatment, jitter                                            | app `render/` (building on `@repo/svg` primitives)          |
-| Style data (palettes, typography, frames, recipes)                                   | app `styles/`                                               |
-| Wire encoding                                                                        | app `url-state.ts` over `@repo/builder` + `createHashState` |
-| Export rendering and file plumbing                                                   | app `export.ts` + `createSheetExporter` (`@repo/ui`)        |
+| Concern                                                                                       | Owner                                                             |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The wiring surface itself (descriptor, style handle, editor factory, keymap, exporter, audit) | app `src/builder.ts` — the manifest                               |
+| State container, undo/redo history, debounced URL write                                       | `createBuilderApp` (`@repo/ui`)                                   |
+| Theme, style menu, share menu, export dialogs, warning banner, shortcuts, boot order          | `createBuilderEntry` (`@repo/ui`)                                 |
+| The app's own keys                                                                            | `defineKeymap` + `bindKeymap` (`@repo/ui`), declared by the app   |
+| Style state machine and the registry the shell reads                                          | `createBuilderStyleState` + `src/style-state.ts` per app          |
+| Model shape, validation, presets and default model                                            | app `model/`                                                      |
+| Geometry, layout, label treatment, jitter                                                     | app `render/` (building on `@repo/svg` primitives)                |
+| Style data (vocabulary, seeds, registry)                                                      | app `vocabulary.ts` + `styles/`                                   |
+| Wire encoding                                                                                 | app `model/wire.ts` over `@repo/builder` + `createHashState`      |
+| Export rendering and file plumbing                                                            | the manifest's `exportSheet` + `createSheetExporter` (`@repo/ui`) |
 
 ## 6. Model, URL and storage
 
@@ -226,7 +236,7 @@ The URL is the save file.
 
 - `#p=` carries the model, URL-safe base64 of DEFLATE'd JSON (`@repo/builder`). The pyramid and
   mindsets models are encoded verbatim; the graph has a compact wire form (phases as strings, points
-  as tuples, defaults omitted) that only `url-state.ts` knows about.
+  as tuples, defaults omitted) that only `model/wire.ts` knows about.
 - `#s=` carries the style id, omitted for the default style. An unknown `#s=` is ignored and
   removing it restores the stored style.
 - Writes use `history.replaceState`, so edits never add history entries. The shell mirrors URL
@@ -244,18 +254,19 @@ The theme is chrome, not model data: it never enters `#p=` or `#s=`.
 ## 7. Styling and rendering
 
 **One vocabulary, per-app renderers.** `@repo/styles` owns the style contract primitives, the shared
-pipeline (`STYLE_MENU`, `defineStyleVocabulary`, `createStyleFactory`, the vocabulary-bound
-`createStyleValidator`), the registry (`defineStyleRegistry`), fills, gradients, hatch patterns,
-colour maths, WCAG contrast checks and the external audit (`createValidator`,
-`defineStyleValidator`, `hasUnoutlinedSolidFills`, `standardTextPairs`).
+pipeline (`STYLE_MENU`, `defineStyleVocabulary`, `createStyleFactory`, and the vocabulary-bound
+`createStyleValidator` / `requireStyleValidator`), the registry (`defineStyleRegistry`), fills,
+gradients, hatch patterns, colour maths, WCAG contrast checks and the external audit
+(`createValidator`, `defineStyleValidator`, `hasUnoutlinedSolidFills`, `standardTextPairs`).
 
 Each app states its visual language once in `src/vocabulary.ts` — base layout, the classic
 treatment, the default roles and stroke, `paletteOf`, `fillList` / `textPairList` and its canvas
 shape — and writes each of the seven looks as a **seed** in `src/styles/<id>.ts`:
 `defineStyle({ id, name, canvas, stroke, roles, extra })`. `src/styles/index.ts` maps the shared
 `STYLE_MENU` over a `Record<StyleId, Style>`, so the order is shared, the data is local and a
-missing style is a type error. Adding a visual language is one file and one table entry; style ids
-are `#s=` and storage values.
+missing style is a type error; the same module binds the contrast audit with
+`requireStyleValidator(vocabulary, STYLES)`, which throws instead of silently validating nothing.
+Adding a visual language is one file and one table entry; style ids are `#s=` and storage values.
 
 **The domain boundary.** `@repo/styles` keeps only `CanvasTokens` plus the `groundOf` / `inkOf`
 accessors; each app extends it with the tokens its geometry paints (`PyramidCanvas`, `PlotCanvas`,
