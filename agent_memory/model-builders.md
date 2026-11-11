@@ -8,12 +8,12 @@ render, editor, styles) built from the shared kits; shared code is bundled at bu
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
 `design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md`.
 
-`PLAN*.md`, `TASKS.md`, `ISSUES.md` are **scratch**: deletable at any time, so nothing load-bearing
-(no test, script, build step, doc or code comment) may read them; knowledge that must survive is
-written here. All of them are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too
-— a new plan picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is
-deleted in the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove
-the file — a closed plan left on disk reads like live work.
+`PLAN*.md` and `TASKS.md` are **scratch**: deletable at any time, so nothing load-bearing (no test,
+script, build step, doc or code comment) may read them; knowledge that must survive is written here.
+Both are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too — a new plan picks
+its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the
+same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a
+closed plan left on disk reads like live work.
 
 The post-migration audit (2026-10-31) concluded the shared code really is shared: no production
 duplication left between the apps beyond two wrappers, so what remained was god-files and
@@ -29,12 +29,12 @@ verified, report the state and ask the owner to commit.
 
 ## A defect is not fixed inline
 
-**When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it in
-`ISSUES.md` (create it for the first defect) and delete that entry as part of the fix; when the last
-entry is gone, delete the file. What a resolved issue taught us belongs in the matching
-`agent_memory/` file — the log is scratch, the memory is the record, so code comments point here,
-never at `ISSUES.md`. A test that pins an expected-red defect states the observed value and its
-`REQ`.
+**When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
+the board as a **new** ticket with status `backlog` and the `to_analyze` tag (owner, 2026-11-14):
+the analyzer triages it into `todo`, and the fix closes it. What a resolved issue taught us belongs
+in the matching `agent_memory/` file — the board is the log, the memory is the record, so code
+comments point here, never at a ticket. A test that pins an expected-red defect states the observed
+value and its `REQ`.
 
 ## A batched request that partly cannot be done leaves an ID
 
@@ -48,10 +48,10 @@ single-task request never creates an entry: it is done, or it is asked about.
 
 **Never present a workaround as a fix unless the owner says so.** Lowering a worker pool,
 suppressing a lint rule, adding a retry or raising a timeout makes a symptom disappear while the
-defect stands. When you cannot fix a defect properly: leave the configuration as it is, record it in
-`ISSUES.md` with the evidence and the durable fix, and say plainly that it is unfixed. Only the
-owner can accept a workaround; it then belongs under "Deliberate exceptions" — never described as
-fixed.
+defect stands. When you cannot fix a defect properly: leave the configuration as it is, record it as
+`backlog` + `to_analyze` with the evidence and the durable fix, and say plainly that it is unfixed.
+Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" — never
+described as fixed.
 
 ## Deliberate exceptions (not bugs — do not "fix")
 

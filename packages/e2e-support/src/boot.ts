@@ -96,6 +96,70 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
 }
 
 /**
+How many consecutive animation frames an element's box must hold still before it counts as settled.
+
+Three, not two: two is what Playwright's own element-stability check requires, so two would leave
+the box free to move again on the very next frame — which is exactly how a screenshot ends up
+spending its whole budget "waiting for element to be stable".
+*/
+const SETTLED_FRAMES = 3;
+
+/**
+Wait until an element's box has stopped moving and no font is still in flight.
+
+The box of a *content-sized* canvas is not a constant: the page frame above it reflows when a face
+arrives, and a builder's style supplies the chrome font as a token (`--font-ui`), which the app writes
+onto the root before it paints — so the canvas shifts *after* its first paint when that face lands.
+A screenshot clipped to the canvas then starts on a moving target, and Playwright reports the
+symptom ("waiting for element to be stable") rather than the cause.
+
+`document.fonts.ready` alone is not enough: it resolves for the loads already requested, and the
+frame loop below re-checks `document.fonts.status` for the width of the settle window, so a face
+requested by the settled layout cannot slip in behind it.
+
+The budget is `RENDER_TIMEOUT_MS`, like every other render wait here — this is "wait for something
+to happen", not a timing constant.
+*/
+export async function waitForSettled(page: Page, selector: string): Promise<void> {
+    await page.evaluate(
+        async ({ target, frames, budget }) => {
+            await document.fonts.ready;
+            const element = document.querySelector(target);
+            if (element === null) {
+                throw new Error(`waitForSettled: nothing matches '${target}'`);
+            }
+            await new Promise<void>((resolve, reject) => {
+                let signature = '';
+                let held = 0;
+                const deadline = globalThis.performance.now() + budget;
+                const tick = (): void => {
+                    const box = element.getBoundingClientRect();
+                    const next = [box.x, box.y, box.width, box.height].join('|');
+                    const isStill = next === signature && document.fonts.status === 'loaded';
+                    held = isStill ? held + 1 : 0;
+                    signature = next;
+                    if (held >= frames) {
+                        resolve();
+                        return;
+                    }
+                    if (globalThis.performance.now() > deadline) {
+                        reject(
+                            new Error(
+                                `waitForSettled: '${target}' never held still (${next}, ${document.fonts.status})`
+                            )
+                        );
+                        return;
+                    }
+                    globalThis.requestAnimationFrame(tick);
+                };
+                globalThis.requestAnimationFrame(tick);
+            });
+        },
+        { target: selector, frames: SETTLED_FRAMES, budget: RENDER_TIMEOUT_MS }
+    );
+}
+
+/**
 Build this app's `gotoApp`.
 
 Opening the app is app-specific in exactly one respect — what "the model has been painted" means —

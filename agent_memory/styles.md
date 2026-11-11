@@ -44,7 +44,7 @@ Index and rules: `model-builders.md`.
   findings — do not reintroduce low-contrast fills as a "deliberate exception"). Pills are
   white/lilac chips + purple text, accent `#5A2CBC` light / `#9f7bea` dark with
   `--accent-ink #1B0E3F`, flat solid fills, `layerOutline 0`, Montserrat 400/600/700.
-- **Dead-selector gate:** `pnpm deadcss` (in `verify` and CI). Mechanism and baseline rules live in
+- **Dead-selector gate:** `pnpm deadcss` (in `verify`). Mechanism and baseline rules live in
   `build.md`; what matters here is that the chrome sheets plus each app's sheet are the only CSS
   (the `site/*.html` inline `<style>` blocks are out of scope) and that a **chrome-sheet deletion is
   not covered by the canvas baselines** — they never see the shell, so a chrome deletion still needs

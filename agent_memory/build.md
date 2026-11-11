@@ -45,18 +45,18 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
-  never sees CSS.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify` and CI: one PurgeCSS call
-  over all three sheets against the **union** of both apps' sources, with
-  `audit-css-declarations.json` holding **one** `declared` list — never a safelist plus an accepted
-  list — keyed by exact `file` + `selector` with a `reason`; an entry that stops being unused
-  **fails**. Traps that once went silently green: PurgeCSS treats `\` as a glob escape (absolute
-  Windows paths matched nothing → "clean"), and an absolute **content** glob hung the run — so
-  content comes from `fs.globSync` as an explicit list, paths are forward-slashed, and a short
-  result list throws.
+  never sees CSS.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify`: one PurgeCSS call over
+  all three sheets against the **union** of both apps' sources, with `audit-css-declarations.json`
+  holding **one** `declared` list — never a safelist plus an accepted list — keyed by exact `file` +
+  `selector` with a `reason`; an entry that stops being unused **fails**. Traps that once went
+  silently green: PurgeCSS treats `\` as a glob escape (absolute Windows paths matched nothing →
+  "clean"), and an absolute **content** glob hung the run — so content comes from `fs.globSync` as
+  an explicit list, paths are forward-slashed, and a short result list throws.
 - **`pnpm verify`** is the whole gate in order: `format:check` → `typecheck` → `lint` → `deadcode` →
-  `deadcss` → `verify:requirements` → `boundaries` → `build` → `verify:dist`. `pnpm test` is
-  separate (unit + e2e + site). `.github/workflows/ci.yml` repeats the chain by hand rather than
-  calling `verify` (each step keeps its own log), so **a new step belongs in both files**.
+  `deadcss` → `verify:requirements` → `boundaries` → `verify:workspace` → `build` → `verify:dist`.
+  `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
+  `verify` is the only gate: a new step belongs in `package.json` alone, and it must be green before
+  a ticket leaves the developer.
 - **Test configs cannot live in `@repo/build-config`** (tsdown's config loader imports that package
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an

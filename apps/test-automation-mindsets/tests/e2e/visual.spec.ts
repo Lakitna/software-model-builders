@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { STORAGE_KEYS } from '@repo/e2e-support';
+import { STORAGE_KEYS, waitForSettled } from '@repo/e2e-support';
 
 import { gotoApp } from './helpers';
 
@@ -30,12 +30,14 @@ for (const preset of PRESETS) {
             await page.getByLabel('Use preset').selectOption({ label: preset });
         }
 
+        await waitForSettled(page, CANVAS);
         await expect(page.locator(CANVAS)).toHaveScreenshot(
             `preset-${preset.toLowerCase()}-light.png`
         );
 
         await page.locator('#btn-theme').click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await waitForSettled(page, CANVAS);
         await expect(page.locator(CANVAS)).toHaveScreenshot(
             `preset-${preset.toLowerCase()}-dark.png`
         );
@@ -55,6 +57,7 @@ for (const style of [
             storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
         });
         await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
+        await waitForSettled(page, CANVAS);
         await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${style.id}-light.png`);
     });
 }
@@ -108,6 +111,7 @@ test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
     await editor.press('Enter');
     await expect(page.locator(`${CANVAS} [data-marker]`)).toHaveCount(1);
 
+    await waitForSettled(page, CANVAS);
     await expect(page.locator(CANVAS)).toHaveScreenshot('marker-light.png');
 });
 
@@ -124,6 +128,7 @@ test('REQ-app-tam-10 a long suite name', async ({ page }) => {
     await editor.press('Enter');
     await expect(page.locator(`${CANVAS} [data-marker]`)).toHaveCount(1);
 
+    await waitForSettled(page, CANVAS);
     await expect(page.locator(CANVAS)).toHaveScreenshot('marker-large.png');
 });
 
@@ -144,6 +149,7 @@ test('REQ-app-tam-10 a gradient marker', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator(`${CANVAS} [data-marker-pad]`)).toHaveCount(1);
 
+    await waitForSettled(page, CANVAS);
     await expect(page.locator(CANVAS)).toHaveScreenshot('marker-gradient.png');
 });
 
@@ -165,5 +171,6 @@ test('REQ-app-tam-10 a dark marker fill', async ({ page }) => {
     await hex.press('Enter');
     await page.keyboard.press('Escape');
 
+    await waitForSettled(page, CANVAS);
     await expect(page.locator(CANVAS)).toHaveScreenshot('marker-dark-fill.png');
 });

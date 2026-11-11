@@ -10,6 +10,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import type { GotoOptions } from './boot';
+import { waitForSettled } from './boot';
 import { STORAGE_KEYS } from './keys';
 
 export interface StyleBaseline {
@@ -32,6 +33,19 @@ export interface StyleBaselinesConfig {
     readonly styles: readonly StyleBaseline[];
 }
 
+/**
+Screenshot the canvas once it has provably settled.
+
+`waitForSettled` is what keeps this out of Playwright's own element-stability budget: a screenshot
+whose target is still moving spends that budget waiting and then reports "waiting for element to be
+stable", which says nothing about why. Settling first turns the same accident into either a normal
+comparison or a named `waitForSettled` timeout.
+*/
+async function expectBaseline(page: Page, canvas: string, name: string): Promise<void> {
+    await waitForSettled(page, canvas);
+    await expect(page.locator(canvas)).toHaveScreenshot(name);
+}
+
 export function describeStyleBaselines(config: StyleBaselinesConfig): void {
     for (const style of config.styles) {
         test(style.title, async ({ page }) => {
@@ -40,15 +54,11 @@ export function describeStyleBaselines(config: StyleBaselinesConfig): void {
             });
             await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-            await expect(page.locator(config.canvas)).toHaveScreenshot(
-                `style-${style.id}-light.png`
-            );
+            await expectBaseline(page, config.canvas, `style-${style.id}-light.png`);
 
             await page.locator('#btn-theme').click();
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-            await expect(page.locator(config.canvas)).toHaveScreenshot(
-                `style-${style.id}-dark.png`
-            );
+            await expectBaseline(page, config.canvas, `style-${style.id}-dark.png`);
         });
     }
 }

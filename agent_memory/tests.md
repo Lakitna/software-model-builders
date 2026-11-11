@@ -102,6 +102,22 @@ Index and rules: `model-builders.md`.
   `assertShellFrame(page)` is the shared computed-style check: body reset, sticky/flex header, bold
   title, flex controls/layout/toolbar, `#btn-share` radius **8px** (from chrome's `button` rule),
   hidden warning banner, dialog radius.
+- **A baseline is only taken from a settled canvas (2026-11-10).** `waitForSettled(page, selector)`
+  (REQ-pkg-e2e-09) awaits `document.fonts.ready`, then the box holding still for three frames _and_
+  `document.fonts.status === 'loaded'` on each. Call it before every `toHaveScreenshot` —
+  `describeStyleBaselines` does it for the shared loop, app specs call it for their own shots. A
+  canvas whose height follows its content is **not** a fixed box: a style supplies the chrome font
+  as `--font-ui`, the shell writes it onto the root _before_ painting, so the page frame above the
+  canvas reflows when that face lands. Without the wait that race is charged to Playwright's 5 s
+  element-stability budget and reported as "waiting for element to be stable", which names neither
+  the cause nor the app.
+- **"Element is not stable" in Firefox is usually the page, not the layout (2026-11-10).** The
+  `toon` visual flake needed ~2× the default worker count to reproduce and every failure was a stall
+  (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box
+  was byte-identical (`80,155,1240,913`) for ~980 frames with no pixel delta, and a 30 s screenshot
+  budget moved the failure to _earlier_ waits. So: before "fixing" a stability timeout, measure the
+  box; if it is constant, the budget expired in a page that stopped servicing frames and the levers
+  are worker count or duration, not test logic.
 - **The visual helper names `data-theme`/`data-style`.** `describeStyleBaselines` asserts
   `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
   and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. The 15 matching

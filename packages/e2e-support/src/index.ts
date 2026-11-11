@@ -21,7 +21,7 @@
  * Nothing under any app's `src/` may import this package: it is a devDependency of the suites only.
  */
 
-export { createGotoApp, RENDER_TIMEOUT_MS, spyOnClipboardWrites } from './boot';
+export { createGotoApp, RENDER_TIMEOUT_MS, spyOnClipboardWrites, waitForSettled } from './boot';
 export type { GotoOptions } from './boot';
 
 export { assertShellFrame } from './shell';
