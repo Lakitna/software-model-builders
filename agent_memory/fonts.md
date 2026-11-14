@@ -19,4 +19,9 @@ Index and rules: `model-builders.md`.
 - `embeddedFontFaceCss()` fetches the same URLs on demand as base64 data URIs for exports (in-memory
   cache, offline-faithful SVG/PNG). The export functions are async (`buildSvgString` / `exportSvg` /
   `exportPng`, all from `createSheetExporter`); `measureSheet` stays sync (viewBox only).
+- **An exported SVG has no page CSS, so a text node that names no `font-family` exports in the
+  browser default serif** — embedding the faces is not enough on its own. The canvas card inherits
+  `body { font-family: var(--font-ui) }` (each style's `chromeFontUi`), which is why such a hole is
+  invisible on screen and only shows in a downloaded file; `drawLabel` is the shared painter that
+  must name its role's stack for exactly that reason.
 - Keep the fonts OFL-licensed — they are redistributed as files.

@@ -40,8 +40,9 @@ const manifest = defineBuilderManifest<BuilderModel, EditableApp>({
     isValidStyleId,
     /**
      * This scaffold has no editing surface yet: the "view" only paints the model. Give it a real
-     * editor when the builder needs direct manipulation — the shell asks a view for exactly two
-     * things, `render()` and `clearSelection()`.
+     * editor when the builder needs direct manipulation — put it in `src/editor.ts`, the module the
+     * entry budget measures. The shell asks a view for exactly two things, `render()` and
+     * `clearSelection()`.
      */
     editor: {
         create: (handlers, dom) => ({

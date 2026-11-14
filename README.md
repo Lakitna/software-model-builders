@@ -66,7 +66,7 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   handle, editor factory and keymap, sheet exporter, `?validate-styles` audit) that `index.ts` boots
   in four lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its
   seeds. **Size budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines,
-  `editor.ts` within **120**.
+  `editor.ts` within **120** where an app ships one (a fresh scaffold has only the inline view).
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).

@@ -95,5 +95,6 @@ described as fixed.
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
   composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
   `STYLE_MENU` as the only style-id list. The size budget — **400** lines per app source file,
-  **120** for `editor.ts` — is a gate (`tests/workspace/file-size.test.ts`), not a guideline.
+  **120** for the `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a
+  gate (`tests/workspace/file-size.test.ts`), not a guideline.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

@@ -162,4 +162,6 @@ Index and rules: `model-builders.md`.
   exactly as `registryIdentifiers` slices a registry. `style-menu.test.ts` therefore runs its two
   "every id" assertions over `REGISTRY_APPS` and one "declares only menu styles, in house order"
   equality over every app — that equality is what still fails a shipped app on a reorder or an extra
-  id.
+  id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
+  `ENTRY_APPS` (the apps that ship `src/editor.ts`), while the 400-line rule still covers every
+  source file a scaffold does ship.
