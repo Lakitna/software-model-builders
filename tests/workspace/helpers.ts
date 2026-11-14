@@ -68,3 +68,39 @@ export const STYLE_IDENTIFIERS: readonly string[] = STYLE_MENU.map((id) => {
 
     return `${head}${tail}Style`;
 });
+
+/**
+The entries of an app's `BY_ID` style table, in source order — the table `STYLE_MENU.map` reads.
+Sliced from the object body, not the whole file: the imports above it list the same identifiers
+alphabetically, so a whole-file scan would read the import order instead of the registry order.
+`undefined` when the app has no registry table (a freshly scaffolded builder keeps one style in
+`style.ts`).
+*/
+export function registryIdentifiers(app: string): string[] | undefined {
+    const file = `apps/${app}/src/styles/index.ts`;
+    if (!hasPath(file)) {
+        return undefined;
+    }
+
+    const text = read(file);
+    const start = text.indexOf('const BY_ID');
+    if (start === -1) {
+        return undefined;
+    }
+
+    const body = text.slice(text.indexOf('{', start), text.indexOf('}', start));
+
+    return body.match(/\b\w+Style\b/gu) ?? [];
+}
+
+/**
+The style ids an app registers, in registry order. An identifier the shared order cannot resolve is
+returned as written, so the caller's assertion still shows the offending entry.
+*/
+export function registryIds(app: string): string[] {
+    return (registryIdentifiers(app) ?? []).map((identifier) => {
+        const index = STYLE_IDENTIFIERS.indexOf(identifier);
+
+        return index === -1 ? identifier : STYLE_IDS[index];
+    });
+}

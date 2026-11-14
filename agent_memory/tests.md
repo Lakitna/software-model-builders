@@ -129,10 +129,23 @@ Index and rules: `model-builders.md`.
   `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` **after `boundaries`,
   before `build`**. The root is not a workspace package, so `pnpm -r test` never reaches it. The
   gates read the tree and assert only what is already true: the seven style ids and their registry
-  order (both derived from `STYLE_MENU`, imported from `@repo/styles` — a root devDependency, as the
-  root is not a workspace package but pnpm still links it), and the baseline matrix, which since
-  2026-11-14 is the **same for every app**: `STYLE_MENU` × light/dark × both engines, no extras.
-  `suites.test.ts` also asserts every app calls `describeShellFrame(` and that any app with a
-  `visual.spec.ts` calls `describeStyleBaselines(`. A failing gate here means the gate is wrong
-  until a chunk deliberately changes the shape. The gates never import **app** code — a builder's
-  `src/` reaches the DOM and a manifest cannot be imported under Node, so the tree is read instead.
+  order, and how every app's suites and baselines are wired. **The baseline matrix is owned by
+  `baselines.test.ts` and derived, not literal (2026-11-14):** the apps it must cover are the ones
+  that own a `tests/e2e/visual.spec.ts` (that equality is asserted, so a spec cannot sit outside the
+  matrix), and each listed app's required ids are its own `BY_ID` registry, parsed by
+  `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads; the style-menu gate
+  is what keeps a shipped app's registry at the full seven). The three shipped builders therefore
+  stay seven looks × light/dark × both engines, and no `style-*.png` may fall outside it. A scaffold
+  ships one look and no visual spec, so it owes no baselines until it adds one. `suites.test.ts`
+  asserts every app calls `describeShellFrame(` and that any app with a `visual.spec.ts` calls
+  `describeStyleBaselines(`. A failing gate here means the gate is wrong until a chunk deliberately
+  changes the shape. The gates never import **app** code — a builder's `src/` reaches the DOM and a
+  manifest cannot be imported under Node, so the tree is read instead.
+- **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
+  full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
+  (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
+  the inline view inside `builder.ts`. A workspace gate therefore asserts the **full** shape only
+  for the registry apps and the **subset** shape (the ids it does ship, in house order) for a
+  scaffold — never the reverse. Obliging the scaffold to grow a registry or an editor module reopens
+  the settled chunk-7 shape, and skipping the check for an app that lost its registry is prevented
+  by `baselines.test.ts`, which derives its matrix from that registry.

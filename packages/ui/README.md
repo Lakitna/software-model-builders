@@ -3,6 +3,16 @@
 Chrome and behaviour utilities shared by both builders: the shell, the dialogs, the stores and the
 small DOM helpers. No domain rendering and no style data.
 
+**The manifest and the entry.**
+`defineBuilderManifest<Model, Editor>({ meta, builder, styleState, isValidStyleId, editor, exportSheet, invalidHashMessage, validateStyles })`
+is type-checked data, and `createBuilderEntry(manifest)` derives the whole boot sequence from it —
+hash state → exporter → export panels → shell → shortcuts → validation hook → `start()` — so an
+app's `index.ts` is four lines. `defineKeymap`/`bindKeymap` turn an app's own keys into data handled
+by one dispatcher (typing guard, open-dialog guard, first match, `preventDefault` only on
+consumption). `createToolbarComposer` is the one toolbar implementation behind all three builders:
+segments, groups, buttons, checks, dividers and registered `sync` closures, with segment visibility
+driven by data.
+
 **Exports.** `createBuilderApp()` (the whole shell: boot order, history, URL sync, theme, style
 menu, share menu), `createExportPanel()` / `createExportDialog()` and the settings store,
 `createStyleState()` + `pickStyleId()`, `createUrlSync()`, `SnapshotHistory` /

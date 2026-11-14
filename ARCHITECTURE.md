@@ -369,17 +369,17 @@ flowchart TB
     end
 
     subgraph workspace["Workspace tier — Vitest, node, reads the tree"]
-        W1["tests/workspace<br/>style ids and order, baseline matrix"]
+        W1["tests/workspace<br/>style ids and order, suite registration, baseline matrix"]
     end
 ```
 
-| Tier        | Runner                                        | Location                                          | Notes                                                                                                                                                                                                                                                                                                                                                             |
-| ----------- | --------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Component   | Vitest, `environment: 'node'`, shuffled order | `apps/*/tests/unit`, `packages/*/tests/unit`      | `tests/unit/setup.ts` installs `installCanvasStub` — a `document` that only supports `<canvas>` with a null 2D context, which keeps geometry assertions exact and font-independent                                                                                                                                                                                |
-| GUI         | Playwright, build-then-serve, 1x raster pin   | `apps/*/tests/e2e`                                | Both engines; `crossEngineSpecs` narrows Firefox to the engine-sensitive specs — the visual suite everywhere, plus downloads in the pyramid. Baselines are per spec **and** per engine                                                                                                                                                                            |
-| Package GUI | Playwright against static harness pages       | `packages/ui/tests/e2e`, `packages/svg/tests/e2e` | Isolates chrome, gestures, inline editing, export and SVG markup from any app                                                                                                                                                                                                                                                                                     |
-| Site        | Playwright, Chromium only                     | `tests/site`                                      | Guards the seams: landing links, subpath URLs, deep links, site-wide preference keys                                                                                                                                                                                                                                                                              |
-| Workspace   | Vitest, root config, `environment: 'node'`    | `tests/workspace`                                 | Reads the app tree and never imports app code (an app manifest reaches browser code). Asserts the seven style ids, their registry order, the baseline matrix, and the source size budget (400 lines per file, 120 per `editor.ts`). Runs from `verify:workspace`, inside `verify`, because the root is not a workspace package and `pnpm -r test` cannot reach it |
+| Tier        | Runner                                        | Location                                          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | --------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Component   | Vitest, `environment: 'node'`, shuffled order | `apps/*/tests/unit`, `packages/*/tests/unit`      | `tests/unit/setup.ts` installs `installCanvasStub` — a `document` that only supports `<canvas>` with a null 2D context, which keeps geometry assertions exact and font-independent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| GUI         | Playwright, build-then-serve, 1x raster pin   | `apps/*/tests/e2e`                                | Both engines; `crossEngineSpecs` narrows Firefox to the engine-sensitive specs — the visual suite everywhere, plus downloads in the pyramid. Baselines are per spec **and** per engine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Package GUI | Playwright against static harness pages       | `packages/ui/tests/e2e`, `packages/svg/tests/e2e` | Isolates chrome, gestures, inline editing, export and SVG markup from any app                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Site        | Playwright, Chromium only                     | `tests/site`                                      | Guards the seams: landing links, subpath URLs, deep links, site-wide preference keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Workspace   | Vitest, root config, `environment: 'node'`    | `tests/workspace`                                 | Reads the app tree and never imports app code (an app manifest reaches browser code); the one import is `STYLE_MENU` from `@repo/styles`, Node-safe primitives, so the gates measure the apps against the constant the apps themselves read instead of repeating the list. Asserts the seven style ids and their registry order, that every builder registers the shared suites (`describeShellFrame`, plus `describeStyleBaselines` wherever a visual spec exists), the baseline matrix (every app that ships a visual spec is listed, and must own every id in its own registry × light/dark × both engines with no `style-*.png` outside it), and the source size budget (400 lines per file, 120 per `editor.ts`). Runs from `verify:workspace`, inside `verify`, because the root is not a workspace package and `pnpm -r test` cannot reach it |
 
 Ports: pyramid 8081, graph 8082, `@repo/ui` 8083, `@repo/svg` 8084, site 8090, mindsets 8100;
 `pnpm serve` uses 8080. The root `test` script runs the workspace suites with
@@ -393,8 +393,10 @@ Requirements are ids, not prose: `REQ-NN` in the root `REQUIREMENTS.md`, `REQ-ap
 id in a package with a test tier is cited.
 
 `@repo/e2e-support` holds the shared GUI plumbing that is easy to get subtly wrong: the boot and
-`data-url-state` handshake, hash settling, clipboard capture, raw pointer input, storage keys and
-the cross-engine baseline comparison.
+`data-url-state` handshake, hash settling, clipboard capture, raw pointer input, storage keys, the
+shared suites (`describeStyleBaselines` — the caller passes style ids, the helper derives the title
+and the `style-<id>-<theme>.png` names — and `describeShellFrame`) and the cross-engine baseline
+comparison.
 
 ## 10. Verification pipeline
 
@@ -416,7 +418,8 @@ format:check → typecheck → lint → deadcode → deadcss
   (one entry per package), no `src/` into `@repo/e2e-support`, no cycles, no path imports into
   `node_modules`.
 - `verify:workspace` is the root Vitest project: the conformance gates that keep the three builders
-  in one shape (see §9).
+  in one shape — style menu and registry order, suite registration, the baseline matrix, the source
+  size budget (see §9).
 
 ## 11. Repository map
 
@@ -441,9 +444,13 @@ The shape is already scripted: `pnpm run create builder <name>` copies `scripts/
 into `apps/<name>/`, assigns the next free GUI port, registers the package name, and inserts a
 landing card. The template ships the lint wrapper, the shared tsconfig chain, the tsdown build, unit
 and GUI harnesses, a `tests/REQUIREMENTS.md` written before the tests, an `agent_memory/` topic file
-and a placeholder card sentence that `verify-build` refuses to publish. The remaining work is the
-model, the renderer and the editor — the shell, URL handling, styles, exports and tests come from
-the shared packages.
+and a placeholder card sentence that `verify-build` refuses to publish. It emits the delivered
+anatomy — an import-free `app-meta.ts`, the manifest in `builder.ts` (`defineBuilder` +
+`defineBuilderManifest`) that `index.ts` boots in four lines, a `vocabulary.ts`, one `classic` style
+seed, and `model.ts` carrying its `#p=` codec — so a builder created tomorrow cannot start
+off-shape. The scaffold ships one look and no visual spec, so it owes no baselines until it grows a
+`tests/e2e/visual.spec.ts`. The remaining work is the model, the renderer and the editor — the
+shell, URL handling, styles, exports and tests come from the shared packages.
 
 For the reasoning behind any of the above, and for the decisions that are not to be reopened, read
 [`agent_memory/model-builders.md`](./agent_memory/model-builders.md) first.

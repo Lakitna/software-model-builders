@@ -1,18 +1,22 @@
 /**
-Every style ships a visual baseline, or the look is unproven. This gate encodes the matrix as it
-exists today, so a style (or a theme, or an engine) that loses its baselines fails loudly, and a
-baseline added outside the matrix forces the matrix to be updated instead of being ignored.
+Every style an app registers ships a visual baseline, or the look is unproven. This gate encodes the
+matrix so a style (or a theme, or an engine) that loses its baselines fails loudly, and a baseline
+added outside the matrix forces the matrix to be updated instead of being ignored.
 
-The matrix is the same for every builder: every id in `STYLE_MENU`, light and dark, both engines.
-The mindsets builder used to be a recorded exception (no `classic`, light only); chunk 6 seeded
-those baselines, so the gate is now strict.
+**Who owns the matrix:** an app that owns a `tests/e2e/visual.spec.ts` must be listed here, and the
+ids it must prove come from that app's own `BY_ID` registry (the table `style-menu.test.ts` already
+parses), in the shared menu order. The three shipped builders register the full `STYLE_MENU`, so
+their matrix stays all seven looks; `style-menu.test.ts` is what stops a shipped app from shrinking
+its registry. A freshly scaffolded builder ships no visual spec, so it owes no baselines yet — the
+day it adds one, this list must grow with it.
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, STYLE_IDS } from './helpers';
+import { appNames, hasPath, listFiles, registryIds } from './helpers';
 
 const ENGINES = ['chromium', 'firefox'];
 const SUITE = 'visual.spec.ts';
+const THEMES = ['light', 'dark'];
 
 interface Expected {
     readonly ids: readonly string[];
@@ -20,19 +24,22 @@ interface Expected {
 }
 
 /**
-The one matrix every builder must satisfy.
-*/
-const MATRIX: Expected = { ids: STYLE_IDS, themes: ['light', 'dark'] };
-
-/**
-Named app by app on purpose: a new builder has to be added here (with its baselines) rather than
-inheriting a matrix nobody looked at.
+Named app by app on purpose: a new builder has to be added here the moment it ships a visual spec,
+rather than inheriting a matrix nobody looked at. Its ids are its registry, so the matrix cannot
+claim a look the app does not ship.
 */
 const EXPECTED: Record<string, Expected> = {
-    'test-pyramid': MATRIX,
-    'shift-left-right': MATRIX,
-    'test-automation-mindsets': MATRIX,
+    'test-pyramid': { ids: registryIds('test-pyramid'), themes: THEMES },
+    'shift-left-right': { ids: registryIds('shift-left-right'), themes: THEMES },
+    'test-automation-mindsets': { ids: registryIds('test-automation-mindsets'), themes: THEMES },
 };
+
+/**
+Every app that owns a visual spec — the apps that must appear in `EXPECTED`.
+*/
+function appsWithVisualSpec(): string[] {
+    return appNames().filter((app) => hasPath(`apps/${app}/tests/e2e/${SUITE}`));
+}
 
 /**
 The baseline files the matrix says must exist, as root-relative forward-slash paths.
@@ -49,9 +56,9 @@ function expectedBaselines(app: string, { ids, themes }: Expected): string[] {
 }
 
 describe('the visual baseline matrix is complete and closed', () => {
-    it('covers every app in the workspace', () => {
+    it('covers every app that ships a visual spec', () => {
         expect(Object.keys(EXPECTED).toSorted((left, right) => left.localeCompare(right))).toEqual(
-            appNames()
+            appsWithVisualSpec()
         );
     });
 

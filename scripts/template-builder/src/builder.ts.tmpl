@@ -1,17 +1,27 @@
 /**
-The builder descriptor: the one place that names what this app is.
-`defineBuilder` type-checks it against the shared `Builder<TModel>` contract, and the entry file
-boots from it — so a scanner, the shell or a test can discover this builder without guessing.
+The manifest: the one place that names what this app is, in two halves. `defineBuilder` type-checks
+the model half against the shared `Builder<TModel>` contract, and `defineBuilderManifest`
+type-checks the wiring half, so the shell, the scaffolding and the tests can discover this builder
+without guessing at its modules.
 */
-import { defineBuilder, type Builder } from '@repo/builder';
+import { type Builder, defineBuilder } from '@repo/builder';
+import { isDarkMode } from '@repo/theme';
+import { type EditableApp, defineBuilderManifest } from '@repo/ui';
 
 import { APP_META } from './app-meta';
-import { cloneModel, createDefaultModel, parseModel, type BuilderModel } from './model';
+import {
+    type BuilderModel,
+    cloneModel,
+    createDefaultModel,
+    decodeModel,
+    encodeModel,
+    parseModel,
+} from './model';
 import { renderSheet } from './render';
-import { DEFAULT_STYLE_ID, getStyle } from './style';
-import { decodeModel, encodeModel } from './url-state';
+import { isValidStyleId, validateAllStyles } from './style';
+import { builderStyles, getActiveStyle } from './style-state';
 
-export const builder: Builder<BuilderModel> = defineBuilder({
+const builder: Builder<BuilderModel> = defineBuilder({
     id: APP_META.id,
     title: APP_META.title,
     createDefaultModel,
@@ -20,5 +30,44 @@ export const builder: Builder<BuilderModel> = defineBuilder({
     encodeModel,
     decodeModel,
     render: (model, options) =>
-        renderSheet(model, { style: getStyle(DEFAULT_STYLE_ID), isDark: options.isDark }),
+        renderSheet(model, { style: getActiveStyle(), isDark: options.isDark }),
 });
+
+const manifest = defineBuilderManifest<BuilderModel, EditableApp>({
+    meta: APP_META,
+    builder,
+    styleState: { builderStyles, getActiveStyle },
+    isValidStyleId,
+    /**
+     * This scaffold has no editing surface yet: the "view" only paints the model. Give it a real
+     * editor when the builder needs direct manipulation — the shell asks a view for exactly two
+     * things, `render()` and `clearSelection()`.
+     */
+    editor: {
+        create: (handlers, dom) => ({
+            render() {
+                const { svg } = builder.render(handlers.getModel(), { isDark: isDarkMode() });
+                dom.canvas.replaceChildren(svg);
+            },
+            clearSelection() {
+                // Nothing selectable yet.
+            },
+        }),
+    },
+    exportSheet: {
+        subject: '__APP_TITLE_LOWER__',
+        render(model, request) {
+            const { svg, width, height } = renderSheet(model, {
+                style: getActiveStyle(),
+                isDark: request.isDark,
+                isTransparent: request.isTransparent,
+            });
+            return { svg, width, height };
+        },
+    },
+    invalidHashMessage:
+        'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.',
+    validateStyles: validateAllStyles,
+});
+
+export default manifest;

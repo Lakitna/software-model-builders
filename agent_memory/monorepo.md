@@ -45,17 +45,30 @@ Index and rules: `model-builders.md`. Site-wide.
   `packages/typescript-config/tests/unit/app-meta.test.ts`. Consequence: a config importing it must
   write `./src/app-meta.ts` (extension included; `allowImportingTsExtensions` is set in every
   `tsconfig.node.json`) — extensionless fails in tsdown.
-- **App entry points are three lines of wiring (2026-11-08).** `createBuilderEntry` (`@repo/ui`)
-  owns the export panels, `createBuilderApp`, the shortcuts (undo/redo + Escape, with
-  `isModalOpen`), the `?validate-styles` hook and `start()`; an app supplies `domIds`, `model`,
-  `styles`, `createEditor`, `exporter`, `fileBase`, `writeUrl`, `loadModel`, `invalidHashMessage`,
-  `validateStyles` and `onKey`. Its options are **function properties** (not method signatures) for
-  the same unbound-method reason.
+- **App entry points are four lines of wiring.** `index.ts` imports the manifest and calls
+  `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
+  wiring surface — `defineBuilder` descriptor, `defineBuilderManifest` with `meta`, `builder`,
+  `styleState`, `isValidStyleId`, `editor` (factory + optional `defineKeymap` bindings),
+  `exportSheet` (subject/render/measure/options), `invalidHashMessage` and `validateStyles`. The
+  entry derives hash state, exporter, export panels, `createBuilderApp`, the shortcuts (undo/redo +
+  Escape, with `isModalOpen`), the `?validate-styles` hook and `start()`. Their options are
+  **function properties** (not method signatures) for the same unbound-method reason.
   `createBuilderStyleState({ styles, defaultId, resolve, isValidId, paletteOf })` is the shared
-  style-state factory (key: `STYLE_STORAGE_KEY`).
+  style-state factory (key: `STYLE_STORAGE_KEY`). **Deliberate deviation:** every app keeps a thin
+  `src/style-state.ts` that calls the factory with its own `STYLES`/`paletteOf` and re-exports
+  `builderStyles` + `getActiveStyle`; the manifest hands that handle to the shell, so the module
+  stays even though the machinery is shared.
+- **One composer, one set of workspace gates.** The toolbar is one `createToolbarComposer` —
+  segments, groups, buttons, checks and registered `sync` closures, with visibility driven by data —
+  so no app hand-builds a toolbar. The `tests/workspace` Vitest project (`pnpm verify:workspace`,
+  run inside `pnpm verify`) reads the tree and asserts the shape every app shares: the seven style
+  ids and their registry order, shared suite registration, the baseline matrix, and the 400/120 size
+  budget.
 - **Scaffolding:** `pnpm run create builder <name>` (the script is `create`). **Not
   `pnpm create builder`** — that resolves the npm package `create-builder` and downloads it. The
-  generated app is expected to pass `typecheck`, `lint`, `test`, `format:check`,
-  `verify:requirements` and `build` with no edits;
-  `packages/typescript-config/tests/unit/app-template.test.ts` scans the templates so they cannot
-  drift from the preset.
+  template emits the delivered anatomy (import-free `app-meta.ts`, a `builder.ts` manifest that
+  `index.ts` boots in four lines, `vocabulary.ts`, one `classic` style seed, `model.ts` with the
+  `#p=` codec), and a generated app is expected to pass `typecheck`, `lint`, `test`, `format:check`,
+  `verify:requirements` and `build` with no edits. It ships one look and no visual spec, so it owes
+  no baselines; `packages/typescript-config/tests/unit/app-template.test.ts` scans the templates so
+  they cannot drift from the preset.

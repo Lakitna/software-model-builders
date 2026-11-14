@@ -1,0 +1,130 @@
+/**
+ * This builder's visual language — the single place it states what its styles are made of.
+ *
+ * A style is a seed (`defineStyle`); the assembly order, the layout/roles/stroke merges, the chrome
+ * call and the classic fallback happen once in `@repo/styles`' factory. What stays here is this
+ * builder's own vocabulary: the canvas type, the layout it starts from, the classic treatment, the
+ * default roles and stroke, the style-menu chips and the validator key names.
+ */
+import {
+    CHROME_BASE,
+    PATTERN_STROKE,
+    PATTERN_TILE,
+    createStyleFactory,
+    defineStyleVocabulary,
+    standardTextPairs,
+    withFontUi,
+    type CanvasTokens,
+    type StyleRecipe,
+    type TypographyRole,
+} from '@repo/styles';
+
+/**
+The canvas this builder paints: the shared token names plus the tokens its geometry needs. A builder
+extends the shared `CanvasTokens` locally — `@repo/styles` never learns an app's canvas shape.
+*/
+export interface SkeletonCanvas extends CanvasTokens {
+    /**
+    The rule drawn under each list item.
+    */
+    rule: string;
+}
+
+export interface SkeletonStroke {
+    itemBorder: number;
+}
+
+export interface SkeletonLayout {
+    padding: number;
+    rowGap: number;
+    titleSize: number;
+}
+
+export interface SkeletonRoles {
+    title: TypographyRole;
+    label: TypographyRole;
+}
+
+/**
+The vocabulary's own slot for data a renderer needs beyond the shared shape (the graph's `curves`,
+the pyramid's `layers`). A scaffold has none; fill this in when the model grows.
+*/
+export type SkeletonExtra = Record<string, never>;
+
+/**
+System stack used when a bundled family is unavailable.
+*/
+const SYSTEM_STACK =
+    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+/**
+The layout every style of this builder starts from; a seed overrides only what its look needs.
+*/
+const BASE_LAYOUT: SkeletonLayout = { padding: 24, rowGap: 12, titleSize: 44 };
+
+/**
+`classic`'s treatment: the shared flat recipe with haloed plain text.
+*/
+const CLASSIC_TREATMENT: StyleRecipe = {
+    fills: {
+        mode: 'solid',
+        patterns: [{ name: 'none' }],
+        patternSpacing: PATTERN_TILE,
+        patternStroke: PATTERN_STROKE,
+        patternOpacity: 1,
+    },
+    jitter: { amplitude: 0, segmentLength: 24, salt: 0 },
+    label: {
+        mode: 'plain-halo',
+        rx: 5,
+        padX: 7,
+        height: 29,
+        borderWidth: 1,
+        shadowOffset: 0,
+        haloWidth: 4,
+    },
+    frame: 'none',
+};
+
+/**
+Classic's roles, used as the default for a seed that overrides nothing.
+*/
+const CLASSIC_ROLES: SkeletonRoles = {
+    title: { family: '', weight: 700, size: 22 },
+    label: { family: '', weight: 400, size: 15 },
+};
+
+/**
+Classic's stroke: a hairline above each rule.
+*/
+const CLASSIC_STROKE: SkeletonStroke = { itemBorder: 1 };
+
+export const vocabulary = defineStyleVocabulary<
+    SkeletonCanvas,
+    SkeletonStroke,
+    SkeletonLayout,
+    SkeletonRoles,
+    SkeletonExtra
+>({
+    baseLayout: BASE_LAYOUT,
+    classicTreatment: CLASSIC_TREATMENT,
+    roles: CLASSIC_ROLES,
+    stroke: CLASSIC_STROKE,
+    fallback: SYSTEM_STACK,
+    chrome: (seed) =>
+        withFontUi(CHROME_BASE[seed.chrome?.base ?? seed.id], seed.chromeFontUi ?? SYSTEM_STACK, {
+            light: seed.chrome?.light,
+            dark: seed.chrome?.dark,
+        }),
+    paletteOf: (style, isDark) => {
+        const palette = isDark ? style.canvas.dark : style.canvas.light;
+        return [palette.background, palette.title, palette.ink, palette.chip];
+    },
+    textPairList: (style, theme) =>
+        standardTextPairs(style.canvas[theme], { secondary: 'ink', hint: 'hint' }),
+});
+
+/**
+Turn a seed into a style of this builder.
+*/
+export const defineStyle = createStyleFactory(vocabulary);

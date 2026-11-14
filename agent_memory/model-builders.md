@@ -77,4 +77,10 @@ described as fixed.
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
   `@repo/svg` is the other one.
 - **Payoff is one implementation, not fewer lines** — the expected shape of plumbing work.
+- **The delivered shape (chunks 1–7, 2026-11-10; do not reopen):** one style pipeline per app
+  (`vocabulary.ts` + `defineStyle` seeds + `defineStyleRegistry`), one manifest per app
+  (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
+  composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
+  `STYLE_MENU` as the only style-id list. The size budget — **400** lines per app source file,
+  **120** for `editor.ts` — is a gate (`tests/workspace/file-size.test.ts`), not a guideline.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

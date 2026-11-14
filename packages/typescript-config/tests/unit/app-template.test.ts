@@ -49,18 +49,35 @@ describe('REQ-pkg-tscfg-07 the scaffold follows the current app pattern', () => 
 
     it('declares identity in app-meta and boots through the shared entry', () => {
         expect(existsSync(path.join(TEMPLATE, 'src', 'app-meta.ts.tmpl'))).toBe(true);
-        expect(read('src/builder.ts.tmpl')).toContain('APP_META.id');
+        expect(read('src/builder.ts.tmpl')).toContain('defineBuilderManifest');
+        expect(read('src/builder.ts.tmpl')).toContain('APP_META');
         expect(read('src/index.ts.tmpl')).toContain('createBuilderEntry');
         expect(read('tsdown.config.ts.tmpl')).toContain('APP_META.canvasId');
         expect(existsSync(path.join(TEMPLATE, 'src', 'export-panels.ts.tmpl'))).toBe(false);
     });
 
-    it('uses the shared canvas vocabulary and the style assembler', () => {
+    it('states the visual language in a vocabulary and seeds through the factory', () => {
+        const vocabulary = path.join(TEMPLATE, 'src', 'vocabulary.ts.tmpl');
+
+        expect(existsSync(vocabulary), 'src/vocabulary.ts.tmpl is missing').toBe(true);
+        expect(readFileSync(vocabulary, 'utf8')).toContain('defineStyleVocabulary');
+
         const style = read('src/style.ts.tmpl');
 
-        expect(style).not.toMatch(/interface \w*Palette\b/u);
+        expect(style).toContain('defineStyle(');
         expect(style).toContain('CanvasTokens');
-        expect(style).toContain('assembleStyle');
         expect(style).toContain('defineStyleRegistry');
+        expect(style).toContain('requireStyleValidator');
+        // The factory owns the assembly order; a seed that calls the assembler has bypassed it.
+        expect(style).not.toContain('assembleStyle');
+    });
+
+    it('ships no module the manifest replaced', () => {
+        for (const obsolete of ['export', 'url-state', 'validate']) {
+            expect(
+                existsSync(path.join(TEMPLATE, 'src', `${obsolete}.ts.tmpl`)),
+                `src/${obsolete}.ts.tmpl should be gone`
+            ).toBe(false);
+        }
     });
 });

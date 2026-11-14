@@ -13,4 +13,10 @@ there is none — that fallback is what makes the geometry unit tests exact. Jit
 model, so the same model always draws the same wobble: re-renders must not shimmer and exports must
 match the canvas.
 
+**Style typography is resolved here.** `styleFontSpec` / `styleFontStack` take a style's role map
+and fallback stack and return the `font` shorthand / `font-family` for a named role, so a renderer
+names a role (`title`, `curveLabel`) instead of carrying the font plumbing. They live here, not in
+`@repo/styles`, because `styles` must not import `svg`; the role map is generic, so any builder's
+roles work.
+
 **Belongs elsewhere.** Layout numbers, palettes, and anything that knows what is being drawn.

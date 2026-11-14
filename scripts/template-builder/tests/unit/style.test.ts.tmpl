@@ -8,8 +8,8 @@ import { DEFAULT_STYLE_ID, STYLES, getStyle, isValidStyleId } from '../../src/st
 
 describe('style registry', () => {
     it('ships exactly these ids', () => {
-        expect(STYLES.map((style) => style.id)).toEqual(['skeleton']);
-        expect(DEFAULT_STYLE_ID).toBe('skeleton');
+        expect(STYLES.map((style) => style.id)).toEqual(['classic']);
+        expect(DEFAULT_STYLE_ID).toBe('classic');
     });
 
     it('falls back to the default for an unknown or missing id', () => {
@@ -17,6 +17,6 @@ describe('style registry', () => {
         expect(getStyle(undefined)).toBe(STYLES[0]);
         expect(isValidStyleId('nope')).toBe(false);
         expect(isValidStyleId(undefined)).toBe(false);
-        expect(isValidStyleId('skeleton')).toBe(true);
+        expect(isValidStyleId('classic')).toBe(true);
     });
 });

@@ -26,7 +26,8 @@ pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and th
 pnpm lint             # root scripts/configs + the one strict flat config, per package
 pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify:dist      # deployable-output contract check on dist/
-pnpm verify           # typecheck + lint + boundaries + build + verify:dist
+pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
+pnpm verify           # typecheck + lint + boundaries + verify:workspace + build + verify:dist
 pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
 pnpm dev              # typecheck once, then tsdown watch for every app
 ```
@@ -61,7 +62,11 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   builders (tests, visual baselines and all). Inside each app, the three big concerns are directory
   modules with a barrel, so `./model`, `./render` and `./editor` are imported unchanged: `model/`
   (wire format, parsing, operations), `render/` (geometry + SVG assembly) and `editor/` (toolbar,
-  pointer gestures, inline editing). No hand-written source file is over 500 lines.
+  pointer gestures, inline editing). The wiring is one `builder.ts` manifest (descriptor, style
+  handle, editor factory and keymap, sheet exporter, `?validate-styles` audit) that `index.ts` boots
+  in four lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its
+  seeds. **Size budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines,
+  `editor.ts` within **120**.
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).
@@ -94,6 +99,9 @@ storage, real blobs).
   export dialogs and the visual baselines.
 - **Site tier** (`tests/site`): the assembled deployable site — landing page, every builder,
   relative URLs.
+- **Workspace tier** (`tests/workspace`, root Vitest, `node`): the conformance gates that read the
+  tree — style ids and registry order, suite registration, the baseline matrix, the source size
+  budget. Run by `pnpm verify:workspace` as part of `pnpm verify`, not by `pnpm test`.
 
 ## TODO(owner)
 

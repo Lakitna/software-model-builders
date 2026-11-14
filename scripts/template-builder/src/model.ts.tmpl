@@ -1,7 +1,13 @@
 /**
 Skeleton model: a title and a list of items. Replace it with the real domain model — everything
-else (URL state, render, exports) flows from here.
+else (render, exports, the `#p=` codec below) flows from here.
+
+This scaffold keeps the types and the codec in one flat module on purpose. A builder whose model
+grows (presets, guards, operations) splits it into `model/` the way the shipped apps do — `types.ts`,
+`parse.ts`, `wire.ts` — and leaves a barrel at `model/index.ts`.
 */
+import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
+
 export interface BuilderModel {
     version: 1;
     title: string;
@@ -32,4 +38,24 @@ export function parseModel(raw: unknown): BuilderModel | undefined {
         Array.isArray(items) &&
         items.every((item: unknown) => typeof item === 'string');
     return isValid ? { version: 1, title, items: [...items] } : undefined;
+}
+
+/**
+Encode the model for the URL's `#p=`. The DEFLATE + base64url envelope is shared (`@repo/builder`);
+only the model's shape is this builder's.
+*/
+export async function encodeModel(model: BuilderModel): Promise<string> {
+    return encodeHashPayload(model);
+}
+
+/**
+Decode a `#p=` payload; `undefined` for junk, a bumped version or another app's share link — the
+shell then boots the default model and shows its banner.
+*/
+export async function decodeModel(encoded: string): Promise<BuilderModel | undefined> {
+    try {
+        return parseModel(await decodeHashPayload(encoded));
+    } catch {
+        return undefined;
+    }
 }

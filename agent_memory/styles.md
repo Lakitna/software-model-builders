@@ -114,3 +114,19 @@ Index and rules: `model-builders.md`.
   (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must not import
   `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
   `TRoles extends Record<keyof TRoles, FontRole>` constraint.
+- **The delivered style shape, and the scaffold (chunk 7, 2026-11-10; do not reopen):** one factory
+  (`createStyleFactory(vocabulary)` exported as the app's `defineStyle`), one vocabulary per app
+  (`src/vocabulary.ts`: every canvas/stroke/layout/roles type plus `paletteOf` and the validator
+  adapters), one id list (`STYLE_MENU`) with a `Record<StyleId, T>` in `styles/index.ts`, and the
+  audit bound by `requireStyleValidator(vocabulary, STYLES)`. **Canvas types live in the apps**, not
+  in `@repo/styles` (which keeps only `CanvasTokens` + `groundOf`/`inkOf`). The scaffold follows the
+  same shape with one `classic` seed and no `styles/` directory yet: its `style.ts` keeps a
+  `Partial<Record<StyleId, …>>` in `STYLE_MENU` order, so adding looks is data, not wiring.
+- **A region label is two tokens, and they are not interchangeable (mindsets).** The words are
+  `chipText` painted on the `chip` ground; the icon beside them is `regionLabel`, which
+  `mindsetsCanvas` derives from the seed's `ink` and draws on the plane, outside the chip. So a
+  palette cannot fix label legibility by moving `ink` — that repaints the icon over the region fill.
+  A seed that needs a label colour of its own states it as its own chip-text slot (default: `ink`),
+  and the invariant is asserted over the palettes (4.5:1 of `chipText` on `chip`, both themes, every
+  style), never eyeballed. Each `STYLE_COLORS.<id>.canvas.<theme>.chipText` is the intended label
+  colour for that look — read it rather than inventing one.
