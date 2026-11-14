@@ -104,3 +104,31 @@ export function registryIds(app: string): string[] {
         return index === -1 ? identifier : STYLE_IDS[index];
     });
 }
+
+/**
+The style ids an app declares, in declared order. A shipped builder owns a registry
+(`src/styles/index.ts`), so its ids are `registryIds`; a freshly scaffolded builder keeps one
+`classic` seed in `src/style.ts` and no `styles/` directory, so the keys of that file's `BY_ID` table
+are what it declares. Sliced from the object body exactly as `registryIdentifiers` slices a registry,
+so a whole-file scan cannot read a type parameter or an import.
+*/
+export function declaredStyleIds(app: string): string[] {
+    if (hasPath(`apps/${app}/src/styles/index.ts`)) {
+        return registryIds(app);
+    }
+
+    const file = `apps/${app}/src/style.ts`;
+    if (!hasPath(file)) {
+        return [];
+    }
+
+    const text = read(file);
+    const start = text.indexOf('const BY_ID');
+    if (start === -1) {
+        return [];
+    }
+
+    const body = text.slice(text.indexOf('{', start), text.indexOf('}', start));
+
+    return body.match(/[a-z][a-z\d]*(?:-[a-z\d]+)*\b(?=\s*:)/gu) ?? [];
+}
