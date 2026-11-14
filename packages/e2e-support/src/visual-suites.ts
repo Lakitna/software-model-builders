@@ -2,9 +2,10 @@
  * The style-baseline loop every builder shares.
  *
  * Each builder screenshots every style in both themes from one boot: the theme toggle only swaps CSS
- * custom properties and re-renders, so a second boot per theme bought nothing. The titles and
- * snapshot names are the caller's — `snapshotPathTemplate` includes the test title, so a helper that
- * renamed them would move every baseline.
+ * custom properties and re-renders, so a second boot per theme bought nothing. The caller supplies
+ * only the ids; the title is derived here, and the snapshot names are `style-<id>-<theme>.png` —
+ * `snapshotPathTemplate` keys the folder on the test title but the file on the explicit name passed
+ * to `toHaveScreenshot`, so a title may change without moving a single baseline file.
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -18,10 +19,6 @@ export interface StyleBaseline {
     Public style id (`#s=`), also the snapshot's file-name stem.
     */
     readonly id: string;
-    /**
-    The test title. Keep it stable: it is part of the snapshot path.
-    */
-    readonly title: string;
 }
 
 export interface StyleBaselinesConfig {
@@ -48,7 +45,7 @@ async function expectBaseline(page: Page, canvas: string, name: string): Promise
 
 export function describeStyleBaselines(config: StyleBaselinesConfig): void {
     for (const style of config.styles) {
-        test(style.title, async ({ page }) => {
+        test(`style ${style.id} in light and dark`, async ({ page }) => {
             await config.gotoApp(page, {
                 storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
             });

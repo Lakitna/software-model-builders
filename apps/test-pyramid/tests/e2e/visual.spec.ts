@@ -19,29 +19,18 @@ import { test } from '@playwright/test';
 
 import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
 
+import { STYLES } from '../../src/styles';
 import { gotoApp } from './helpers';
-
-const STYLES = [
-    'classic',
-    'draftsman',
-    'contrast',
-    'toon',
-    'de-stijl',
-    'unicorn',
-    'bartosz',
-] as const;
 
 const CANVAS = '#pyramid-container svg';
 
 const THEMES = ['light', 'dark'] as const;
 const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
 
-describeStyleBaselines({
-    gotoApp,
-    canvas: CANVAS,
-    styles: STYLES.map((id) => ({ id, title: `style ${id} in light and dark` })),
-});
-const SCREENSHOT_NAMES = STYLES.flatMap((id) => THEMES.map((theme) => `style-${id}-${theme}.png`));
+describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
+const SCREENSHOT_NAMES = STYLES.flatMap(({ id }) =>
+    THEMES.map((theme) => `style-${id}-${theme}.png`)
+);
 
 test.describe('REQ-app-pyr-06 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {

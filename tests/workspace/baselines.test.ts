@@ -3,8 +3,9 @@ Every style ships a visual baseline, or the look is unproven. This gate encodes 
 exists today, so a style (or a theme, or an engine) that loses its baselines fails loudly, and a
 baseline added outside the matrix forces the matrix to be updated instead of being ignored.
 
-The mindsets gap — no `classic`, and light only — is a **recorded exception**, not an oversight:
-chunk 6 seeds those baselines in their own commit and then makes this gate strict.
+The matrix is the same for every builder: every id in `STYLE_MENU`, light and dark, both engines.
+The mindsets builder used to be a recorded exception (no `classic`, light only); chunk 6 seeded
+those baselines, so the gate is now strict.
 */
 import { describe, expect, it } from 'vitest';
 
@@ -18,13 +19,19 @@ interface Expected {
     readonly themes: readonly string[];
 }
 
+/**
+The one matrix every builder must satisfy.
+*/
+const MATRIX: Expected = { ids: STYLE_IDS, themes: ['light', 'dark'] };
+
+/**
+Named app by app on purpose: a new builder has to be added here (with its baselines) rather than
+inheriting a matrix nobody looked at.
+*/
 const EXPECTED: Record<string, Expected> = {
-    'test-pyramid': { ids: STYLE_IDS, themes: ['light', 'dark'] },
-    'shift-left-right': { ids: STYLE_IDS, themes: ['light', 'dark'] },
-    'test-automation-mindsets': {
-        ids: STYLE_IDS.filter((id) => id !== 'classic'),
-        themes: ['light'],
-    },
+    'test-pyramid': MATRIX,
+    'shift-left-right': MATRIX,
+    'test-automation-mindsets': MATRIX,
 };
 
 /**

@@ -1,7 +1,7 @@
 /**
-The style menu is one list, and every app ships exactly it, in the same order. Today the list is
-repeated in three registries with nothing checking they agree (chunk 2 introduces the shared
-constant); this gate is what fails the moment one app grows, loses or reorders a look.
+The style menu is one list, and every app ships exactly it, in the same order. Both sides are the
+shared `STYLE_MENU` (`@repo/styles`): the apps read it to build their `BY_ID` table, and this gate
+reads it to derive the expected order, so one app growing, losing or reordering a look fails.
 */
 import { describe, expect, it } from 'vitest';
 

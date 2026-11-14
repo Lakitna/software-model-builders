@@ -7,6 +7,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { STYLE_MENU } from '@repo/styles';
+
 /**
 Repository root, resolved from this file so the gates run from any working directory.
 */
@@ -50,30 +52,19 @@ export function appNames(): string[] {
 }
 
 /**
-The seven style ids, in the order every registry lists them — the measured truth on 2026-11-10.
+The seven style ids, in the order every registry lists them.
 
-Chunk 6 replaces this literal with the shared `STYLE_MENU` from `@repo/styles`, once that constant
-exists and the registries read it instead of repeating the list.
+Read from the shared `STYLE_MENU`: the gates measure the apps against the same constant the apps
+themselves read, so a fourth look added there is a fourth look every app must ship.
 */
-export const STYLE_IDS = [
-    'classic',
-    'draftsman',
-    'contrast',
-    'toon',
-    'de-stijl',
-    'unicorn',
-    'bartosz',
-] as const;
+export const STYLE_IDS: readonly string[] = STYLE_MENU;
 
 /**
 The registry identifier for each id, in the same order (`de-stijl` → `deStijlStyle`).
 */
-export const STYLE_IDENTIFIERS = [
-    'classicStyle',
-    'draftsmanStyle',
-    'contrastStyle',
-    'toonStyle',
-    'deStijlStyle',
-    'unicornStyle',
-    'bartoszStyle',
-] as const;
+export const STYLE_IDENTIFIERS: readonly string[] = STYLE_MENU.map((id) => {
+    const [head, ...rest] = id.split('-');
+    const tail = rest.map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`).join('');
+
+    return `${head}${tail}Style`;
+});

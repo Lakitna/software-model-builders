@@ -5,10 +5,16 @@ REQ-app-tam-19 — a region can be painted with a custom hatch, in any style.
  * the sheet in every one of them, including the styles whose own fill mode is solid.
 */
 import { expect, test, type Page } from '@playwright/test';
+import { STYLE_MENU } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
 
-const STYLES = ['classic', 'draftsman', 'contrast', 'toon'] as const;
+/**
+A deliberate subset: these four exercise every fill mode.
+*/
+const FILL_STYLES = STYLE_MENU.filter((id) =>
+    ['classic', 'draftsman', 'contrast', 'toon'].includes(id)
+);
 
 /**
 A pressable point inside a region: scan the sheet until the topmost element there is that region's
@@ -40,7 +46,7 @@ async function pressablePoint(page: Page, regionId: string): Promise<{ x: number
     return point;
 }
 
-for (const styleId of STYLES) {
+for (const styleId of FILL_STYLES) {
     test(`REQ-app-tam-19 a region takes a custom hatch (${styleId})`, async ({ page }) => {
         await gotoApp(page, { storage: { 'model-builders:style': styleId } });
 

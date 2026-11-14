@@ -31,6 +31,7 @@
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
+    "@repo/styles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "dependency-cruiser": "catalog:",

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { STORAGE_KEYS, waitForSettled } from '@repo/e2e-support';
+import { STORAGE_KEYS, describeStyleBaselines, waitForSettled } from '@repo/e2e-support';
 
+import { STYLES } from '../../src/styles';
 import { gotoApp } from './helpers';
 
 /**
@@ -44,57 +45,15 @@ for (const preset of PRESETS) {
     });
 }
 
-for (const style of [
-    { id: 'draftsman', name: 'Draftsman' },
-    { id: 'contrast', name: 'High contrast' },
-    { id: 'toon', name: 'Cartoon' },
-    { id: 'de-stijl', name: 'De Stijl' },
-    { id: 'unicorn', name: 'Unicorn' },
-    { id: 'bartosz', name: 'Bartosz' },
-] as const) {
-    test(`REQ-app-tam-12 style ${style.name} in light`, async ({ page }) => {
-        await gotoApp(page, {
-            storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
-        });
-        await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
-        await waitForSettled(page, CANVAS);
-        await expect(page.locator(CANVAS)).toHaveScreenshot(`style-${style.id}-light.png`);
-    });
-}
-
 /**
- * The shell's own sheet, not just the canvas.
+ * REQ-app-tam-12 — every style in the registry, in both themes.
  *
- * These assertions exist because the canvas baseline cannot see the page around it: the sheet was
- * shipped once with this app's stylesheet missing the shared frame, so every control rendered as a
- * bare browser widget while the canvas screenshots stayed perfect. Computed styles are used rather
- * than more pixels — deterministic, no network, and they name what broke.
+ * The list is the app's own registry, which is `STYLE_MENU` order — the same seven looks the other
+ * builders ship. The helper owns the test titles and the `style-<id>-<theme>.png` names; the shell
+ * chrome gets its own assertions in `shell.spec.ts` because a canvas screenshot cannot see the page
+ * around it.
  */
-test('REQ-app-tam-11 the shared shell chrome is applied', async ({ page }) => {
-    await gotoApp(page);
-
-    const shell = await page.evaluate(() => {
-        const style = (selector: string) => {
-            const element = document.querySelector(selector);
-            return element === null ? undefined : getComputedStyle(element);
-        };
-        return {
-            bodyMargin: getComputedStyle(document.body).margin,
-            headerDisplay: style('.app-header')?.display,
-            headerBackground: style('.app-header')?.backgroundColor,
-            columnMaxWidth: style('.canvas-column')?.maxWidth,
-            shareRadius: style('#btn-share')?.borderRadius,
-            toolbarDisplay: style('#editor-toolbar')?.display,
-        };
-    });
-
-    expect(shell.bodyMargin).toBe('0px');
-    expect(shell.headerDisplay).toBe('flex');
-    expect(shell.headerBackground).not.toBe('rgba(0, 0, 0, 0)');
-    expect(shell.columnMaxWidth).toBe('1240px');
-    expect(shell.shareRadius).toBe('8px');
-    expect(shell.toolbarDisplay).toBe('flex');
-});
+describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
 
 /**
  * A marker on its region: the plate is the sheet's paper with the region's colour as its border, and

@@ -96,12 +96,14 @@ Index and rules: `model-builders.md`.
 - **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` inside the same
   `try` as the clipboard write; outside it, a rejected URL write abandoned the handler and the
   button kept saying "Copy link". Pinned by a `boot-url` test that stubs `replaceState` to throw.
-- **`describeStyleBaselines` is the one visual-baseline body (2026-11-08).** `@repo/e2e-support`
-  exports it; an app calls it with `{ gotoApp, canvas, styles: [{ id, title }] }` and keeps its own
-  snapshot names (`style <id|Name> in light and dark`) so existing baselines stay valid.
-  `assertShellFrame(page)` is the shared computed-style check: body reset, sticky/flex header, bold
-  title, flex controls/layout/toolbar, `#btn-share` radius **8px** (from chrome's `button` rule),
-  hidden warning banner, dialog radius.
+- **`describeStyleBaselines` is the one visual-baseline body (2026-11-08; ids only since
+  2026-11-14).** `@repo/e2e-support` exports it; an app calls it with `{ gotoApp, canvas, styles }`
+  where `styles` is its own registry (`STYLES` from `../../src/styles`, i.e. `STYLE_MENU` order) and
+  the helper derives the title `style <id> in light and dark`. Snapshot names are
+  `style-<id>-<theme>.png`; that file name is passed explicitly, so a title change moves no
+  baseline. No spec may hand-type a style id list. `assertShellFrame(page)` is the shared
+  computed-style check: body reset, sticky/flex header, bold title, flex controls/layout/toolbar,
+  `#btn-share` radius **8px** (from chrome's `button` rule), hidden warning banner, dialog radius.
 - **A baseline is only taken from a settled canvas (2026-11-10).** `waitForSettled(page, selector)`
   (REQ-pkg-e2e-09) awaits `document.fonts.ready`, then the box holding still for three frames _and_
   `document.fonts.status === 'loaded'` on each. Call it before every `toHaveScreenshot` —
@@ -126,8 +128,11 @@ Index and rules: `model-builders.md`.
 - **A fourth tier: the workspace conformance gates** (`tests/workspace`, since 2026-11-10). Root
   `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` **after `boundaries`,
   before `build`**. The root is not a workspace package, so `pnpm -r test` never reaches it. The
-  gates read the tree (never import app code) and assert only what is already true: the seven style
-  ids, their registry order, and the baseline matrix (mindsets' missing `classic` and dark is a
-  recorded exception until the suites chunk seeds them). A failing gate here means the gate is wrong
-  until a chunk deliberately changes the shape. The gates never import app code — an app's
-  `builder.ts` reaches browser code, so the tree is read instead.
+  gates read the tree and assert only what is already true: the seven style ids and their registry
+  order (both derived from `STYLE_MENU`, imported from `@repo/styles` — a root devDependency, as the
+  root is not a workspace package but pnpm still links it), and the baseline matrix, which since
+  2026-11-14 is the **same for every app**: `STYLE_MENU` × light/dark × both engines, no extras.
+  `suites.test.ts` also asserts every app calls `describeShellFrame(` and that any app with a
+  `visual.spec.ts` calls `describeStyleBaselines(`. A failing gate here means the gate is wrong
+  until a chunk deliberately changes the shape. The gates never import **app** code — a builder's
+  `src/` reaches the DOM and a manifest cannot be imported under Node, so the tree is read instead.

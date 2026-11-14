@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
 
+import { STYLES } from '../../src/styles';
 import { STORAGE_KEYS, applyPreset, gotoApp, waitForSettled } from './helpers';
 
 /**
@@ -30,19 +31,6 @@ const CANVAS = '#graph-container';
 const PRESETS = ['Schematic', 'Detailed', 'Empty'] as const;
 const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
 
-/**
-Menu label paired with the public style id — the id is what travels in URLs and localStorage.
-*/
-const STYLES = [
-    { id: 'classic', name: 'Classic' },
-    { id: 'draftsman', name: 'Draftsman' },
-    { id: 'contrast', name: 'High contrast' },
-    { id: 'toon', name: 'Cartoon' },
-    { id: 'de-stijl', name: 'De Stijl' },
-    { id: 'unicorn', name: 'Unicorn' },
-    { id: 'bartosz', name: 'Bartosz' },
-] as const;
-
 test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
     for (const preset of PRESETS) {
         test(`preset ${preset} in light and dark`, async ({ page }) => {
@@ -66,14 +54,7 @@ test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
 });
 
 test.describe('REQ-app-slr-08 visual baseline: the seven styles', () => {
-    describeStyleBaselines({
-        gotoApp,
-        canvas: CANVAS,
-        styles: STYLES.map((style) => ({
-            id: style.id,
-            title: `style ${style.name} in light and dark`,
-        })),
-    });
+    describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
 });
 
 const SCREENSHOT_NAMES = [
@@ -81,7 +62,7 @@ const SCREENSHOT_NAMES = [
         `preset-${preset.toLowerCase()}-light.png`,
         `preset-${preset.toLowerCase()}-dark.png`,
     ]),
-    ...STYLES.flatMap((style) => [`style-${style.id}-light.png`, `style-${style.id}-dark.png`]),
+    ...STYLES.flatMap(({ id }) => [`style-${id}-light.png`, `style-${id}-dark.png`]),
 ];
 
 test.describe('REQ-app-slr-08 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {
