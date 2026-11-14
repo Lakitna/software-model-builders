@@ -78,8 +78,6 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   `verify-build.mjs` (enforces the output contract).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.mjs` — the module-boundary rules behind `pnpm boundaries`.
-- `.github/workflows/ci.yml` — the full gate on Windows runners, headless (format, types, lint, dead
-  code, boundaries, build, the deployable-output contract, then every test tier).
 
 ## Testing
 

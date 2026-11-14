@@ -398,7 +398,7 @@ the cross-engine baseline comparison.
 
 ## 10. Verification pipeline
 
-`pnpm verify` is the local gate and mirrors CI (`windows-latest`):
+`pnpm verify` is the gate:
 
 ```
 format:check → typecheck → lint → deadcode → deadcss
