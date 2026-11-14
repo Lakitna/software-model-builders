@@ -20,6 +20,9 @@ export const deStijlStyle = defineStyle({
         ink: { light: canvas.light.ink, dark: canvas.dark.separator },
         text: { light: canvas.light.notes, dark: canvas.dark.notes },
         chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        // Dark ink is the cream separator (an icon on the plane); labels need the dark chipText
+        // (#0b0b0b on the cream chip, 17.4:1).
+        chipText: { light: canvas.light.chipText, dark: canvas.dark.chipText },
         muted: { light: canvas.light.hint, dark: canvas.dark.hint },
         danger: { light: red, dark: '#ff5a55' },
     }),

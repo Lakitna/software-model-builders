@@ -128,5 +128,23 @@ Index and rules: `model-builders.md`.
   palette cannot fix label legibility by moving `ink` — that repaints the icon over the region fill.
   A seed that needs a label colour of its own states it as its own chip-text slot (default: `ink`),
   and the invariant is asserted over the palettes (4.5:1 of `chipText` on `chip`, both themes, every
-  style), never eyeballed. Each `STYLE_COLORS.<id>.canvas.<theme>.chipText` is the intended label
-  colour for that look — read it rather than inventing one.
+  style), never eyeballed (`REQ-app-tam-22`, `tests/unit/style.test.ts`). Each
+  `STYLE_COLORS.<id>.canvas.<theme>.chipText` is the intended label colour for that look — read it
+  rather than inventing one. The dark half is the one that bites: de-stijl, unicorn and bartosz
+  shipped a dark `chipText` equal to a plane colour (cream separator / bright pink / lilac) and read
+  invisible on the cream chip until each seed named its own `chipText` from that table.
+- **A boxed label's edge is not always `chipStroke` (2026-11-14).** `drawLabel`
+  (`packages/svg/src/label.ts`) strokes a box with `chipStroke` only for `mode: 'chip'`; every other
+  boxed treatment (`plate` — de-stijl, `bubble` — toon and unicorn) strokes with `colors.ink`, which
+  the mindsets app passes as the palette's plane ink. So "the chip stroke is invisible, change
+  `chipStroke`" does nothing for de-stijl: `chipStroke` is read from one place (`labels.ts`) and
+  only reaches the `chip` treatment. A style that needs its plate edge to differ from its plane ink
+  states an optional `chipStroke` seed slot and the app feeds the plate branch that token — never
+  the shared helper, which the pyramid and the graph would follow.
+- **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
+  (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
+  five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,
+  six of the seven looks have at least one icon below 3:1 on its fill (de-stijl and bartosz hit
+  1.00:1 where a fill equals the icon colour). Any fix is therefore a per-fill colour or a casing
+  behind the icon — a look the owner must choose, because it repaints every style and reseeds every
+  canvas baseline.

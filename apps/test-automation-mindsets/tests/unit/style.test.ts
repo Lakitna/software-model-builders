@@ -3,8 +3,11 @@ REQ-app-tam-05 — style ids are public API: they live in share links and stored
 shipped list is pinned literally and an unknown id falls back to the default.
 REQ-app-tam-12 — every style carries a region ramp that can serve a model with more mindsets than
 colours, and passes the shared contrast check.
+REQ-app-tam-22 — the words on a region's chip reach 4.5:1 in both themes in every style.
 */
 import { describe, expect, it } from 'vitest';
+
+import { contrastRatio } from '@repo/styles';
 
 import {
     DEFAULT_STYLE_ID,
@@ -53,6 +56,19 @@ describe('style registry', () => {
 
     it('passes the shared contrast check in both themes', () => {
         expect(validateAllStyles()).toEqual([]);
+    });
+
+    it('keeps every region label legible on its chip, in both themes', () => {
+        for (const style of STYLES) {
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                const ratio = contrastRatio(canvas.chipText, canvas.chip);
+                expect(
+                    ratio,
+                    `${style.id} ${theme}: chipText ${canvas.chipText} on chip ${canvas.chip}`
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 
     it('never forces all-caps or wide tracking', () => {

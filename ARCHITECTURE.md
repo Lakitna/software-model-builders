@@ -272,6 +272,10 @@ shape — and writes each of the seven looks as a **seed** in `src/styles/<id>.t
 missing style is a type error; the same module binds the contrast audit with
 `requireStyleValidator(vocabulary, STYLES)`, which throws instead of silently validating nothing.
 Adding a visual language is one file and one table entry; style ids are `#s=` and storage values.
+Each canvas token has one job, and the pairs that must stay readable are separate tokens: in the
+mindsets vocabulary `ink` paints the region icon and the chip stroke, `chipText` the words on that
+chip — a style whose `ink` must stay light on a dark plane names its own `chipText` seed (default:
+`ink`), and a style test asserts 4.5:1 of `chipText` on `chip` in both themes (`REQ-app-tam-22`).
 
 **The domain boundary.** `@repo/styles` keeps only `CanvasTokens` plus the `groundOf` / `inkOf`
 accessors; each app extends it with the tokens its geometry paints (`PyramidCanvas`, `PlotCanvas`,

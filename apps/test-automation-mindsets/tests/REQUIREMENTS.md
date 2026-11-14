@@ -213,3 +213,8 @@ before the test that proves it.
   opens the editor. One gesture therefore cannot both move the selection and start typing, and a
   label is one hit target — icon and text together (`markers.spec.ts`).
 - The new name is the model's — it survives the share round-trip (`markers.spec.ts`).
+
+### REQ-app-tam-22 — Region-label legibility
+
+- The words on a region's chip reach 4.5:1 against that chip in both themes in every style, asserted
+  over the palettes rather than eyeballed (`style.test.ts`).

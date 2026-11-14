@@ -113,6 +113,13 @@ Index and rules: `model-builders.md`.
   canvas reflows when that face lands. Without the wait that race is charged to Playwright's 5 s
   element-stability budget and reported as "waiting for element to be stable", which names neither
   the cause nor the app.
+- **The change that moves pixels reseeds them (owner, 2026-11-14).** A ticket that intentionally
+  alters rendering runs `npm run test:e2e:update` (or the app's `test:e2e:update`) in the same
+  change, inspects the PNGs, and lists them in the ticket's Result; the owner reviews the pixels in
+  Git. The old hand-off — developer stops, a separate owner-approved ticket reseeds — left
+  `pnpm test` red and the change incomplete, which is indistinguishable from a regression to the
+  next agent. A reseed is still never how an _unintended_ pixel change disappears: if a PNG the
+  ticket did not name moves, stop and file that instead.
 - **"Element is not stable" in Firefox is usually the page, not the layout (2026-11-10).** The
   `toon` visual flake needed ~2× the default worker count to reproduce and every failure was a stall
   (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box

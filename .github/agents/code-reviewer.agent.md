@@ -82,12 +82,15 @@ fix yourself.
       made false; delete one that has become noise.
 9. **File a ticket for every defect you will not fix.** Never fix it here, never leave it only in
    chat.
-    - Look for the developer's `backlog` + `to_analyze` tickets first. If the defect is already
-      logged there, **leave it in `backlog`** and name it in the verdict with what it blocks — the
-      analyzer promotes it, not you. Never file a second copy: one defect, one record.
-    - Otherwise create it with the kanban-markdown skill: `status: todo`, an `order` after the
-      ticket it blocks, `priority` from the severity, and labels for the area. You triage what you
-      find; the analyzer triages the developer's log.
+    - Look for existing `backlog` + `to_analyze` tickets first. If the defect is already logged
+      there, **leave it in `backlog`** and name it in the verdict with what it blocks — the analyzer
+      promotes it, not you. Never file a second copy: one defect, one record.
+    - Otherwise create it with the kanban-markdown skill: **`status: backlog` and the `to_analyze`
+      label, always and without exception** — a ticket without that tag is invisible to the analyzer
+      queue, so it is never triaged and never fixed (owner, 2026-11-14). Never file straight into
+      `todo`, and never promote a ticket: the analyzer is the only role that moves one out of
+      `backlog`. Also set `priority` from the severity, labels for the area, and an `order` that
+      appends to the column.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
 10. **Close the ticket only if the review is approved.** A review is approved when there are no

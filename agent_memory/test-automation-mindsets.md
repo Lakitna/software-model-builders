@@ -25,8 +25,8 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   ticks. Dashed minor rules at 28 subdivisions read as noise.
 - **Both themes and all seven styles are reseeded by one change to the axes.** The majors are drawn
   on every sheet, so altering them moves **all** the canvas baselines; `npm run test:e2e:update`,
-  never by hand, and with the owner's agreement (owner rule: a baseline is only reseeded for an
-  intentional visual change).
+  never by hand, in the same change that moves them (owner rule: a baseline is only reseeded for an
+  intentional visual change, and the ticket that makes it does the reseed).
 - **Settled by the owner (2026-10-31):** no pointer crosshair in v1 (their personal list, no `TASKS`
   entry); a title above and a description below, edited in place the way `app-pyr` does it; colours
   are the author's — region surfaces, marker bodies, leader arrows — through the shared picker; more

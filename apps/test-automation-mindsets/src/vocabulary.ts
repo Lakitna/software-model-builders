@@ -81,6 +81,11 @@ export interface MindsetsPalette {
     Ground for labels, the marker disc and the bubbles. Defaults to `paper`.
     */
     readonly chip?: ThemePair;
+    /**
+    The region label's colour on the chip; defaults to `ink`, so a style whose ink must stay light on
+    the plane needs a dark one on a light chip.
+    */
+    readonly chipText?: ThemePair;
     readonly muted: ThemePair;
     readonly danger: ThemePair;
 }
@@ -96,6 +101,7 @@ export function mindsetsCanvas(seed: MindsetsPalette): {
     const palette = (theme: 'light' | 'dark'): MindsetsCanvas => {
         const text = (seed.text ?? seed.ink)[theme];
         const chip = (seed.chip ?? seed.paper)[theme];
+        const chipText = (seed.chipText ?? seed.ink)[theme];
         const ink = seed.ink[theme];
         return {
             background: seed.paper[theme],
@@ -110,7 +116,7 @@ export function mindsetsCanvas(seed: MindsetsPalette): {
             ink,
             chip,
             chipStroke: ink,
-            chipText: ink,
+            chipText,
             // The gap between two regions is the paper showing through, as in the original.
             regionBorder: seed.paper[theme],
             markerInk: ink,

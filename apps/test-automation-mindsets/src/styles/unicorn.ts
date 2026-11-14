@@ -24,6 +24,9 @@ export const unicornStyle = defineStyle({
         ink: { light: '#8a2b6b', dark: canvas.dark.ink },
         text: { light: canvas.light.notes, dark: canvas.dark.notes },
         chip: { light: canvas.light.chip, dark: canvas.dark.chip },
+        // Light repeats ink so no light baseline moves; dark needs the chip's own deep plum because
+        // ink is the bright pink that sits on the plane, not on the white chip.
+        chipText: { light: '#8a2b6b', dark: canvas.dark.chipText },
         muted: { light: canvas.light.hint, dark: canvas.dark.hint },
         danger: { light: '#c2185b', dark: '#ff9ec4' },
     }),

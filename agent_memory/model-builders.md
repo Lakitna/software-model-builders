@@ -31,10 +31,22 @@ verified, report the state and ask the owner to commit.
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
 the board as a **new** ticket with status `backlog` and the `to_analyze` tag (owner, 2026-11-14):
-the analyzer triages it into `todo`, and the fix closes it. What a resolved issue taught us belongs
-in the matching `agent_memory/` file — the board is the log, the memory is the record, so code
-comments point here, never at a ticket. A test that pins an expected-red defect states the observed
-value and its `REQ`.
+the analyzer triages it into `todo`, and the fix closes it. **Every role that files a ticket adds
+that tag, the reviewer included** (owner, 2026-11-14) — an untagged ticket is invisible to the
+analyzer queue, so it is never triaged and never fixed. No role files straight into `todo` except
+the analyzer. What a resolved issue taught us belongs in the matching `agent_memory/` file — the
+board is the log, the memory is the record, so code comments point here, never at a ticket. A test
+that pins an expected-red defect states the observed value and its `REQ`.
+
+## A ticket that needs the owner is parked, not left in the queue
+
+**When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14):** status
+`backlog`, and `to_analyze` swapped for the `open_questions` label, with the questions written under
+`## Open questions for owner` — numbered, answerable in one pass, each saying what the answer
+changes. The two labels are states of one ticket, never both: `to_analyze` means "the analyzer may
+work", `open_questions` means "waiting on the owner", and the analyzer skips anything carrying it.
+The owner answers inline and swaps the label back; the hand-back line sits at the top of the section
+so it is not folklore.
 
 ## A batched request that partly cannot be done leaves an ID
 
@@ -72,8 +84,9 @@ described as fixed.
 - **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
   bundle names, `data-*` editor attributes.
 - **The e2e worker count, timeouts, retries and `maxDiffPixels` are not refactoring levers**, and a
-  **visual baseline is only reseeded for an intentional visual change**, in its own change, with the
-  owner's agreement.
+  **visual baseline is only reseeded for an intentional visual change**, in its own change — and
+  **the developer does that reseed** when the ticket calls for it (owner, 2026-11-14: the owner
+  reviews the pixels in Git, so leaving the suite red for a later hand-off is not deferred work).
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
   `@repo/svg` is the other one.
 - **Payoff is one implementation, not fewer lines** — the expected shape of plumbing work.
