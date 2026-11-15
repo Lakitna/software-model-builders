@@ -34,6 +34,9 @@ fix yourself.
 - **Evidence that contradicts the diff is Blocking even when the code looks right:** a "zero
   baselines changed" claim with a baseline diff, a gate reported green that is plainly red, or an
   acceptance criterion with no test behind it.
+- **Every ticket body you edit or file follows the `kanban-write-ticket` skill.** Repo rules and
+  durable facts are pointed at from their `agent_memory/` home, never restated; correct a pasted
+  rule into a pointer while you are in the file.
 
 ## Approach
 
@@ -96,12 +99,12 @@ fix yourself.
     - Look for existing `backlog` + `to_analyze` tickets first. If the defect is already logged
       there, **leave it in `backlog`** and name it in the verdict with what it blocks — the analyzer
       promotes it, not you. Never file a second copy: one defect, one record.
-    - Otherwise create it with the kanban-markdown skill: **`status: backlog` and the `to_analyze`
-      label, always and without exception** — a ticket without that tag is invisible to the analyzer
-      queue, so it is never triaged and never fixed (owner, 2026-11-14). Never file straight into
-      `todo`, and never promote a ticket: the analyzer is the only role that moves one out of
-      `backlog`. Also set `priority` from the severity, labels for the area, and an `order` that
-      appends to the column.
+    - Otherwise create it with the kanban-markdown skill, shaped by `kanban-write-ticket`:
+      **`status: backlog` and the `to_analyze` label, always and without exception** — a ticket
+      without that tag is invisible to the analyzer queue, so it is never triaged and never fixed
+      (owner, 2026-11-14). Never file straight into `todo`, and never promote a ticket: the analyzer
+      is the only role that moves one out of `backlog`. Also set `priority` from the severity,
+      labels for the area, and an `order` that appends to the column.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
 10. **Close the ticket only if the review is approved.** A review is approved when there are no

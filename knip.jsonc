@@ -1,5 +1,8 @@
 {
     "$schema": "https://raw.githubusercontent.com/webpro-nl/knip/main/packages/knip/schema.json",
+    // Agent skills under .agents/ ship CLI scripts that agents run through a shell; nothing imports
+    // them, so knip can only ever see them as dead files.
+    "ignore": [".agents/**"],
     // packages/fonts resolves these packages by path arithmetic inside
     // scripts/build-font.mjs, so there is no static import for knip to follow.
     "ignoreDependencies": ["@fontsource/*"],

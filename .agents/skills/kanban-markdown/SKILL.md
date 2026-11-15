@@ -59,6 +59,25 @@ Default: `.devtool/features/` relative to workspace root. Configurable via VS Co
 - Active features (backlog, todo, in-progress, review): `{featuresDir}/{id}.md`
 - Completed features (done): `{featuresDir}/done/{id}.md`
 
+## Querying the Board
+
+Do not read every feature file to answer "what needs analysis?" or "what is next?" Run the query
+script instead. It parses frontmatter only, has no dependencies, and needs Node 18+:
+
+```sh
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+```
+
+Recipes for common questions:
+
+```sh
+# The analysis queue
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage backlog --label to_analyze
+
+# The next ticket to implement
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1
+```
+
 ## Fractional Index Ordering
 
 The `order` field uses fractional indexing — lexicographically sortable strings that allow inserting

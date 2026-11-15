@@ -34,6 +34,7 @@ big, and stamped with its assumptions.
   package-boundary or dependency change, or removing a feature.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
+- **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
 
 ## Approach
 
@@ -65,20 +66,22 @@ big, and stamped with its assumptions.
    as `Chunk 1/N — <title>` and create `Chunk 2/N …` siblings in the board root, each
    `status: todo`, each with `Preconditions` naming the chunk before it, labels and priority copied
    from the parent, and sequential `order` keys appended after the current top of the `todo` column.
-   Ids follow the skill's scheme (`<slug>-YYYY-MM-DD`); never reuse or renumber the original id.
-7. **Write the spec in the board's shape.** `## Goal`, `## Read first` (files and memory sections),
-   `## Preconditions`, `## Hard constraints`, `## Work` (ordered and code-level: exact files,
-   signatures, names, and what must stay untouched), `## Assumptions`, `## Manual checklist`,
-   `## Evidence` (what green looks like for this ticket type). The checklist is what the owner
-   exercises once the ticket is `done`, in the language of the app — open each builder, toggle the
-   theme, cycle every style, copy a link, export PNG and SVG — not in the language of the code; an
-   empty list is valid only when nothing observable can reach the change, and the reviewer will not
-   close a ticket whose checklist is unanswered. Respect the developer's gates: `REQ-*` ids in the
-   owning `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the one seeding, gate
-   evidence quoted in the Result. If the ticket is already developer-ready, say so and change only
-   the label and status. A parked ticket instead gains `## Open questions for owner`: numbered
-   questions the owner can answer in one pass, each saying what the answer changes, closing with the
-   hand-back line — "remove `open_questions`, add `to_analyze`".
+   Each chunk is shaped by `kanban-write-ticket`. Ids follow the skill's scheme
+   (`<slug>-YYYY-MM-DD`); never reuse or renumber the original id.
+7. **Write the spec in the board's shape, following the `kanban-write-ticket` skill**. `## Goal`,
+   `## Read first` (files and memory sections), `## Preconditions`, `## Hard constraints`
+   (ticket-specific only), `## Work` (ordered and code-level: exact files, signatures, names, and
+   what must stay untouched), `## Assumptions`, `## Manual checklist`, `## Evidence` (what green
+   looks like for this ticket type). The checklist is what the owner exercises once the ticket is
+   `done`, in the language of the app — open each builder, toggle the theme, cycle every style, copy
+   a link, export PNG and SVG — not in the language of the code; an empty list is valid only when
+   nothing observable can reach the change, and the reviewer will not close a ticket whose checklist
+   is unanswered. Respect the developer's gates: `REQ-*` ids in the owning `tests/REQUIREMENTS.md`,
+   no baseline reseed unless this ticket is the one seeding, gate evidence quoted in the Result. If
+   the ticket is already developer-ready, say so and change only the label and status. A parked
+   ticket instead gains `## Open questions for owner`: numbered questions the owner can answer in
+   one pass, each saying what the answer changes, closing with the hand-back line — "remove
+   `open_questions`, add `to_analyze`".
 8. **Promote it.** Remove `to_analyze`, keep every other label, set `status: todo`, update
    `modified`, and set `priority` only when the ticket is clearly misprioritised (say why in the
    report). Leave `id` and `created` alone. Keep `order` — unless another ticket's `Preconditions`

@@ -1,0 +1,384 @@
+#!/usr/bin/env node
+/**
+Board queries for the kanban-markdown skill.
+
+  node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+
+Prints the tickets matching `--stage` (default every stage; repeat the flag for
+several) and `--label` (repeat for several, any-of; default no filter), sorted by
+column `order`. So `--stage todo --limit 1` is the next ticket to implement, and
+`--label to_analyze` is the analysis queue.
+
+Reads only the top-level frontmatter lines it needs plus the first `# Title`
+heading. No dependencies, so it runs anywhere Node runs.
+*/
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const DEFAULT_FEATURES_DIR = '.devtool/features';
+const STAGES = ['backlog', 'todo', 'in-progress', 'review', 'done'];
+const QUOTES = new Set(['"', "'"]);
+// YAML `key:` with nothing after it parses to no value at all. A symbol keeps "absent" distinct
+// from every string a ticket could legitimately contain, and the key is dropped rather than stored.
+const NO_VALUE = Symbol('no-value');
+const FRONTMATTER_BLOCK = /^---\r?\n(?<body>[\s\S]*?)\r?\n---/u;
+const HEADING = /^#\s+(?<title>.+)$/mu;
+
+const USAGE = `Usage:
+  node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+
+  <dir>          Features directory (default: $KANBAN_FEATURES_DIR or ${DEFAULT_FEATURES_DIR})
+  --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several. Default: every stage
+  --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
+  --limit <n>    Print at most n tickets, from the top of the column
+  --json         Print machine-readable JSON instead of the default text
+  -h, --help     Show this message
+
+Examples:
+  node kanban-query.mjs --label to_analyze        # the analysis queue
+  node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
+  node kanban-query.mjs --stage backlog --stage todo --label to_analyze --json`;
+
+main();
+
+function main() {
+    const options = parseArguments(process.argv.slice(2));
+    const isAnyStage = options.stages.length === 0;
+    const featuresDirectory = path.resolve(
+        options.directory ?? process.env.KANBAN_FEATURES_DIR ?? DEFAULT_FEATURES_DIR
+    );
+
+    const matches = readTickets(featuresDirectory)
+        .filter((ticket) => isAnyStage || options.stages.includes(ticket.status))
+        .filter((ticket) => matchesLabels(ticket, options.labels))
+        .toSorted(compareTickets);
+    const shown = matches.slice(0, options.limit);
+
+    if (options.isJson) {
+        printJson(shown);
+        return;
+    }
+
+    const filter = describeFilter(options.stages, options.labels, isAnyStage);
+    if (shown.length === 0) {
+        console.log(`No ticket matches ${filter}.`);
+        return;
+    }
+
+    const count =
+        shown.length === matches.length
+            ? `${matches.length} ticket(s)`
+            : `${shown.length} of ${matches.length} ticket(s)`;
+    console.log(`${filter} - ${count}:`);
+    for (const [index, ticket] of shown.entries()) {
+        printTicket(ticket, index + 1);
+    }
+}
+
+function parseArguments(arguments_) {
+    const options = {
+        directory: undefined,
+        stages: [],
+        labels: [],
+        limit: Infinity,
+        isJson: false,
+    };
+
+    for (let index = 0; index < arguments_.length; index += 1) {
+        index = applyArgument(arguments_, index, options);
+    }
+
+    for (const stage of options.stages) {
+        if (!STAGES.includes(stage)) {
+            fail(`Unknown stage "${stage}". Use ${STAGES.join(', ')}.`);
+        }
+    }
+
+    return options;
+}
+
+/**
+Reads one argument into `options` and reports the index of the last argument consumed.
+*/
+function applyArgument(arguments_, index, options) {
+    const argument = arguments_[index];
+
+    switch (argument) {
+        case '--json': {
+            options.isJson = true;
+            return index;
+        }
+        case '--stage': {
+            return consumeValue(arguments_, index, options.stages);
+        }
+        case '--label': {
+            return consumeValue(arguments_, index, options.labels);
+        }
+        case '--limit': {
+            options.limit = parseLimit(takeValue(arguments_, index + 1, argument));
+            return index + 1;
+        }
+        case '--help':
+        case '-h': {
+            showUsage();
+            return index;
+        }
+        default: {
+            assignDirectory(argument, options);
+            return index;
+        }
+    }
+}
+
+/**
+Pushes the flag's value onto `list`, lowercased so stages and labels compare case-insensitively.
+*/
+function consumeValue(arguments_, index, list) {
+    list.push(takeValue(arguments_, index + 1, arguments_[index]).toLowerCase());
+    return index + 1;
+}
+
+/**
+Refuse anything that is neither a flag with a value nor the single directory argument.
+*/
+function assignDirectory(argument, options) {
+    if (argument.startsWith('-')) {
+        fail(`Unknown option "${argument}".\n\n${USAGE}`);
+    }
+    if (options.directory !== undefined) {
+        fail(`Unexpected argument "${argument}".\n\n${USAGE}`);
+    }
+    options.directory = argument;
+}
+
+function showUsage() {
+    console.log(USAGE);
+    process.exit(0);
+}
+
+function takeValue(arguments_, index, option) {
+    const value = arguments_[index];
+    if (value === undefined || value === '') {
+        fail(`${option} needs a value.\n\n${USAGE}`);
+    }
+    return value;
+}
+
+function parseLimit(value) {
+    const limit = Number(value);
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+        fail(`--limit needs a positive integer, got "${value}".`);
+    }
+    return limit;
+}
+
+/**
+Any-of: a ticket matches when it carries at least one of the requested labels.
+*/
+function matchesLabels(ticket, wanted) {
+    return (
+        wanted.length === 0 || ticket.labels.some((label) => wanted.includes(label.toLowerCase()))
+    );
+}
+
+function describeFilter(stages, labels, isAnyStage) {
+    const stage = isAnyStage ? 'any stage' : stages.join(' or ');
+    return labels.length === 0 ? stage : `${stage} + ${describeLabels(labels)}`;
+}
+
+function describeLabels(labels) {
+    const [first] = labels;
+    return labels.length > 1 ? `(${labels.join(' or ')})` : first;
+}
+
+/**
+Every `.md` under the features directory, including `done/` and other subfolders.
+*/
+function readFeatureFiles(directory) {
+    const files = [];
+    const entries = readdirSync(directory, { withFileTypes: true });
+    for (const entry of entries) {
+        const entryPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+            files.push(...readFeatureFiles(entryPath));
+        } else if (entry.name.endsWith('.md')) {
+            files.push(entryPath);
+        }
+    }
+    return files;
+}
+
+function readTickets(directory) {
+    const tickets = [];
+    const files = tryReadDirectory(directory);
+    for (const file of files) {
+        const ticket = loadTicket(file);
+        if (ticket !== undefined) {
+            tickets.push(ticket);
+        }
+    }
+    return tickets;
+}
+
+/**
+The features directory is the one thing this cannot recover from: without it there is no board.
+*/
+function tryReadDirectory(directory) {
+    try {
+        return readFeatureFiles(directory);
+    } catch (error) {
+        fail(`Cannot read features directory ${directory}\n${error.message}`);
+    }
+}
+
+function loadTicket(file) {
+    const text = readFileSync(file, 'utf8');
+    const frontmatter = parseFrontmatter(text);
+    if (frontmatter === undefined) {
+        return;
+    }
+
+    return {
+        id: frontmatter.id,
+        status: frontmatter.status,
+        priority: frontmatter.priority,
+        labels: frontmatter.labels ?? [],
+        order: frontmatter.order,
+        title: firstHeading(text) ?? frontmatter.id,
+        path: toPosix(displayPath(file)),
+    };
+}
+
+/**
+Path relative to the working directory, or absolute when the file sits outside it.
+*/
+function displayPath(file) {
+    const relativePath = path.relative(process.cwd(), file);
+    return relativePath.startsWith('..') ? file : relativePath;
+}
+
+/**
+Top-level `key: value` lines only; nested or indented YAML is ignored.
+*/
+function parseFrontmatter(text) {
+    const body = FRONTMATTER_BLOCK.exec(text)?.groups?.body;
+    if (body === undefined) {
+        return;
+    }
+
+    const fields = {};
+    for (const line of body.split(/\r?\n/u)) {
+        if (line.trim() === '' || /^\s/u.test(line)) {
+            continue;
+        }
+        const colon = line.indexOf(':');
+        if (colon <= 0) {
+            continue;
+        }
+        const key = line.slice(0, colon).trim();
+        const value = parseValue(line.slice(colon + 1).trim());
+        if (value !== NO_VALUE) {
+            fields[key] = value;
+        }
+    }
+    return fields;
+}
+
+/**
+YAML `key:` with nothing after it has no value; `NO_VALUE` is that case, and the key is dropped.
+*/
+function parseValue(raw) {
+    const hasNoValue = raw === '' || ['null', '~'].includes(raw);
+    return hasNoValue ? NO_VALUE : parseScalar(raw);
+}
+
+function parseScalar(raw) {
+    return raw.startsWith('[') && raw.endsWith(']')
+        ? parseInlineList(raw.slice(1, -1))
+        : unquote(raw);
+}
+
+function parseInlineList(inner) {
+    const trimmed = inner.trim();
+    return trimmed === ''
+        ? []
+        : trimmed
+            .split(',')
+            .map((item) => unquote(item.trim()))
+            .filter((item) => item !== '' && item !== NO_VALUE);
+}
+
+/**
+Strips one layer of matching single or double quotes.
+*/
+function unquote(value) {
+    const [first] = value;
+    const last = value.at(-1);
+    const isQuoted = QUOTES.has(first) && first === last;
+    return isQuoted ? value.slice(1, -1) : value;
+}
+
+function firstHeading(text) {
+    return HEADING.exec(text)?.groups?.title?.trim();
+}
+
+/**
+Column order first (backlog to done), then `order` within the column, ties broken by id.
+*/
+function compareTickets(a, b) {
+    const stage = stageRank(a.status) - stageRank(b.status);
+    if (stage !== 0) {
+        return stage;
+    }
+    const order = compareOrder(a.order, b.order);
+    return order === 0 ? compareStrings(a.id ?? '', b.id ?? '') : order;
+}
+
+/**
+Unknown or missing statuses sort after every real column.
+*/
+function stageRank(status) {
+    const index = STAGES.indexOf(status);
+    return index === -1 ? STAGES.length : index;
+}
+
+function compareOrder(a, b) {
+    if (a === b) {
+        return 0;
+    }
+    if (a === undefined || b === undefined) {
+        // A ticket without an `order` sorts last in its column.
+        return a === undefined ? 1 : -1;
+    }
+    return /^\d+$/u.test(a) && /^\d+$/u.test(b) ? Number(a) - Number(b) : compareStrings(a, b);
+}
+
+function compareStrings(a, b) {
+    if (a === b) {
+        return 0;
+    }
+    return a < b ? -1 : 1;
+}
+
+function printTicket(ticket, index) {
+    const priority = ticket.priority === undefined ? '' : `priority: ${ticket.priority}, `;
+    const labels = ticket.labels.length === 0 ? '(none)' : ticket.labels.join(', ');
+    console.log(`${index}. ${ticket.id ?? ticket.path}  (${priority}order: ${ticket.order})`);
+    console.log(`   title: ${ticket.title ?? '(none)'}`);
+    console.log(`   labels: ${labels}`);
+    console.log(`   path: ${ticket.path}`);
+    console.log('');
+}
+
+function printJson(value) {
+    console.log(JSON.stringify(value, (key, item) => item, 2));
+}
+
+function toPosix(filePath) {
+    return filePath.replaceAll('\\', '/');
+}
+
+function fail(message) {
+    console.error(message);
+    process.exit(1);
+}

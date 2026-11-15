@@ -8,7 +8,22 @@ import { strictConfig } from '@repo/eslint-config';
  * `apps/**` and `packages/**` carry their own thin wrapper configs; ignoring them here keeps the
  * root pass from double-linting files their configs own.
  */
-export default strictConfig({
-    rootDir: import.meta.dirname,
-    ignores: ['apps/**', 'packages/**'],
-});
+export default [
+    ...strictConfig({
+        rootDir: import.meta.dirname,
+        ignores: ['apps/**', 'packages/**'],
+    }),
+    {
+        // Agent skill scripts are command-line tools that agents run through a shell, exactly like
+        // the root `scripts/` the factory already configures, so they get the same globals and the
+        // same console allowance: `console` is their output channel.
+        files: ['.agents/**/*.mjs'],
+        languageOptions: {
+            globals: {
+                console: 'readonly',
+                process: 'readonly',
+            },
+        },
+        rules: { 'no-console': 'off' },
+    },
+];
