@@ -77,6 +77,17 @@ fix yourself.
       command or line count this change touched, and correct it. A ticket the developer named in its
       Result is in scope whatever its status. An instruction that no longer compiles is worse than
       no instruction; a future agent gets only the ticket.
+    - **`todo` order** — you own the sequence of the `todo` column, so you may re-sequence it when
+      this change makes the current order wrong: a ticket whose `Preconditions` now need a ticket
+      below it landed first, a ticket that must now ship before the one it depends on, a ticket this
+      change made urgent (it unblocks or re-blocks a gate), or one it made unsafe to run first. Only
+      tickets already `todo` move. Usually that means writing an `order` key that sorts **between
+      the intended neighbours** — fractional indexing, base-62 in ASCII order (`0-9A-Za-z`), so a
+      key like `a9V` sorts after `a9` and before `aA`; the kanban-markdown skill's append rule only
+      covers adding at the end, so compute the between-key yourself. Update `modified` and keep
+      every other frontmatter field and its quoting. Reorder by `order` alone: never change a
+      ticket's `status` to move it, and never promote a `backlog` ticket into `todo` — the analyzer
+      owns promotion and `to_analyze` triage.
     - **`agent_memory/`** — record the durable fact a future agent needs. Never record transient
       status ("gate X is red right now") — that belongs to the ticket. Update a sentence the change
       made false; delete one that has become noise.
@@ -98,7 +109,8 @@ fix yourself.
     explicit `none` when the ticket has none. A checklist left unanswered is Blocking — the owner
     reads it once the ticket is `done`. Before closing:
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
-      what you verified and how, findings handled, docs and tickets you changed;
+      what you verified and how, findings handled, docs and tickets you changed, and every `todo`
+      ticket you re-sequenced with its new `order` and the reason;
     - move it to the done column with the kanban-markdown skill;
     - `done/` and `archived/` are the same place to you. When changing a ticket state, always use
       `done`;
@@ -122,5 +134,5 @@ Should-fix items (not applied), or **applied** for Nits (say so). Cite the `agen
 `ARCHITECTURE.md` section you are enforcing.
 
 End with: the ticket(s) moved to `done` (or left in `review` because of Blocking findings); the nits
-you applied; the tickets you filed; the docs and tickets you updated; and the checks you did _not_
-run, and why.
+you applied; the tickets you filed; the `todo` tickets you re-sequenced, each with its new `order`
+and why; the docs and tickets you updated; and the checks you did _not_ run, and why.

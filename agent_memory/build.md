@@ -114,7 +114,8 @@ Index and rules: `model-builders.md`. Site-wide.
   which the shared shell assertion caught). Chrome owns tokens, body, header, controls, toolbar,
   buttons, menus, dialogs, fields, layout and footer; `shell-drift.test.ts` fails if any
   `apps/*/src/styles.css` re-declares one of those selectors. The template sheet keeps
-  `.canvas-column` (stacking is per builder) and the canvas card.
+  `.canvas-column` (stacking is per builder) and the canvas card; each shipped app also overrides
+  the chrome's `--canvas-column-width` with its own drawing + 26 px.
 - **The scaffold must be knip-clean.** Template files export exactly what the generated app's tests
   import: no `export` on helper interfaces, no re-export of `contrastRatio`/ `validateStyle`, and
   `tests/e2e/helpers.ts` only re-exports what its specs use (they import the rest straight from

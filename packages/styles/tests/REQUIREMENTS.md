@@ -16,6 +16,10 @@
   token has a documented base in `CHROME_BASE`.
 - A style may override individual tokens for one theme (the graph's classic does) without forking
   the rest.
+- The canvas column has one fixed width per app — `--canvas-column-width`, defaulting to 1240 px —
+  set by each app to its drawing's width plus the card's 12 px padding and 1 px border each side. A
+  window narrower than the column scrolls the canvas frame (`.layout`), never the sheet: the
+  document itself does not scroll sideways.
 
 ### REQ-pkg-styles-03 — THE fill rule
 

@@ -288,6 +288,15 @@ accessors; each app extends it with the tokens its geometry paints (`PyramidCanv
 ahead of an app's own `src/styles.css` at build time, so an app rule of equal specificity still
 wins. A theme flip rewrites the theme-dependent custom properties rather than reloading a sheet.
 
+The canvas column is sized by one shared property, `--canvas-column-width` (default 1240 px), which
+every shipped app sets in its own sheet to its drawing's width plus the card's 26 px of chrome (12
+px padding + 1 px border each side); the drawing width itself lives in the app's `vocabulary.ts` as
+`SHEET_WIDTH`, and a unit test per app pins the two together. `.layout` is the horizontal scroll
+owner — `justify-content: safe center` plus `overflow-x: auto` — so a window narrower than the
+column scrolls the canvas frame rather than the document, and a sheet is never downscaled to fit.
+Each app's `tests/e2e/layout.spec.ts` proves that never-downscaled half at a 600 px viewport
+(`REQ-08`); no baseline can, because a downscaled sheet shows up as a reseed, not as a red.
+
 **Fonts.** `@repo/fonts` owns the woff2 files and a generated manifest of content-hashed names.
 `@font-face` rules are injected per style on demand — browsers fetch every `src` in a document, so
 only the faces in use download — and `ensureFontFaces` must run before `document.fonts.load` or

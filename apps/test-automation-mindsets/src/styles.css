@@ -9,8 +9,10 @@
 
 /* The base design tokens live in `chrome/base.css`; only the accent pair is this builder's. */
 
+/* The card hugs the drawing: 1224 px sheet + 12 px padding and 1 px border each side. */
 :root {
     --accent: #1f4e79;
+    --canvas-column-width: 1250px;
 }
 
 :root[data-theme='dark'] {

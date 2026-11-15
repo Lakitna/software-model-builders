@@ -49,6 +49,13 @@ Index and rules: `model-builders.md`.
   Traps: a menu must be `position: absolute` (in flow, dismissing one shifts the page and the
   retried click reads as "the menu never opened"), the reset control must clear **every** input, and
   a `@repo/svg` harness page must be named `index.html`.
+- **`#reset` resets the DOM, not time (2026-11-15).** The page is shared for the whole file, and
+  `flashButton` (`packages/ui/src/ui.ts`) restores the copy button on a 1200 ms `setTimeout` that
+  the reset handler cannot cancel, so the two chrome tests that end on `Copied!` / `Copy failed`
+  each leave a timer that fires during the _next_ test. Two consequences, both of which the tier now
+  follows: a reset must drain what a timer can still change, and a spec may never wait on a state
+  that is designed to expire — the expiring label is asserted from the page's `#events` log (which
+  does not expire), while the restored label and enabled state are asserted live.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` →
   "element(s) not found" inside `gotoApp`/`waitForGraph` is a **boot** failure, not a mised click;
   `trace: 'retain-on-failure'` is on, so decide from the artefact. If `visibleBox` exhausts 15 s,

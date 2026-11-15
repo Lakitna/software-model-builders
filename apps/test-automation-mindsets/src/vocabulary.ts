@@ -59,6 +59,12 @@ const LAYOUT: MindsetsLayout = {
 };
 
 /**
+The width of the drawing the sheet produces: the plot plus its margins. The canvas column is this
+plus the card's chrome, so the pair cannot drift silently.
+*/
+export const SHEET_WIDTH = LAYOUT.margin.left + LAYOUT.plotWidth + LAYOUT.margin.right;
+
+/**
 A light/dark pair, as every seed colour comes in.
 */
 interface ThemePair {

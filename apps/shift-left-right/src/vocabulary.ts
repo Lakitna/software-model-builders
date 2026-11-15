@@ -50,6 +50,13 @@ const BASE_LAYOUT: Layout = {
 };
 
 /**
+The width of the drawing the sheet produces: the plot plus its margins. The canvas column is this
+plus the card's chrome, so the pair cannot drift silently.
+*/
+export const SHEET_WIDTH =
+    BASE_LAYOUT.margin.left + BASE_LAYOUT.plotWidth + BASE_LAYOUT.margin.right;
+
+/**
 `classic`'s treatment: haloed plain text, which is the graph's own (the pyramid's classic is a chip).
 */
 const CLASSIC_TREATMENT: StyleRecipe = {

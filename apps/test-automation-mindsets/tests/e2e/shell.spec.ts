@@ -41,7 +41,7 @@ test('REQ-app-tam-11 the shared shell chrome is applied', async ({ page }) => {
     expect(shell.bodyMargin).toBe('0px');
     expect(shell.headerDisplay).toBe('flex');
     expect(shell.headerBackground).not.toBe('rgba(0, 0, 0, 0)');
-    expect(shell.columnMaxWidth).toBe('1240px');
+    expect(shell.columnMaxWidth).toBe('1250px');
     expect(shell.shareRadius).toBe('8px');
     expect(shell.toolbarDisplay).toBe('flex');
 });

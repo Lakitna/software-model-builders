@@ -8,6 +8,11 @@
    export-dialog skin) is shared chrome — see `chrome/base.css`. Only the canvas and editor rules
    below are this builder's. */
 
+/* The card hugs the drawing: 1100 px sheet + 12 px padding and 1 px border each side. */
+:root {
+    --canvas-column-width: 1126px;
+}
+
 /* --- Inline insert handles & drop indicator ---------------------------------- */
 
 .add-layer {

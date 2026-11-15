@@ -49,6 +49,13 @@ const BASE_LAYOUT: StyleLayout = {
 };
 
 /**
+The widest editing sheet the shipped presets and the seven styles produce (de-stijl, five layers);
+the drawing's width is model-derived, so it cannot be the layout expression below. The canvas
+column is this plus the card's chrome, so the pair cannot drift silently.
+*/
+export const SHEET_WIDTH = 1100;
+
+/**
 `classic`'s treatment. It is not in `RECIPES` because the pyramid's boxed chip is its own (the graph's
 classic is haloed), and its label treatment diverged on purpose.
 */

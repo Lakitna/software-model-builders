@@ -203,14 +203,19 @@ input:focus-visible {
 
 .layout {
     display: flex;
-    justify-content: center;
+    /* `safe` keeps an overflowing column reachable from its left edge instead of centring it into
+       a clip; with free space it still centres. */
+    justify-content: safe center;
     padding: 24px;
+    overflow-x: auto;
 }
 
 .canvas-column {
     flex: 1;
-    min-width: 0;
-    max-width: 1240px;
+    /* One width per app: an app sets `--canvas-column-width` to its drawing plus the card's
+       12 px padding and 1 px border each side. A window narrower than it scrolls, never shrinks. */
+    min-width: var(--canvas-column-width, 1240px);
+    max-width: var(--canvas-column-width, 1240px);
 }
 
 /* --- Export dialog skin -------------------------------------------------- */

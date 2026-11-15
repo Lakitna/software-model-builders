@@ -19,12 +19,13 @@ test.describe('REQ-08 canvas sizing', () => {
             viewBox: element instanceof SVGSVGElement ? element.viewBox.baseVal.width : 0,
         }));
 
-        // The sheet is wider than the column here, which is exactly the case that used to scale.
+        // The sheet is wider than the viewport here, which is exactly the case that used to scale.
         expect(size.viewBox).toBeGreaterThan(600);
         expect(Math.abs(size.rendered - size.viewBox)).toBeLessThan(1);
 
+        // The column keeps its fixed width, so the frame around it — not the card — scrolls.
         const hasOverflow = await page
-            .locator('#pyramid-container')
+            .locator('.layout')
             .evaluate((element) => element.scrollWidth > element.clientWidth);
         expect(hasOverflow).toBe(true);
     });

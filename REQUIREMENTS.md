@@ -91,8 +91,9 @@ proves.
 
 - The canvas shows the sheet at its intrinsic (export) size — 1:1, never downscaled — so on-screen
   text and rules match what a download produces.
-- When the column is narrower than the sheet, the app's canvas container scrolls horizontally
-  instead of shrinking the sheet.
+- The canvas column has one fixed width per app (`REQ-pkg-styles-02`). When the window is narrower
+  than it, the canvas frame (`.layout`) scrolls horizontally instead of shrinking the sheet; the
+  page itself does not scroll sideways.
 
 ### REQ-09 — Visual regression baselines
 

@@ -49,7 +49,10 @@ colour picker.
   base design tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`,
   `.controls`/`.actions`, the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`,
   `.toolbar button` + `.active`, `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`,
-  `.warning` (+dark), `.layout`, the `.canvas-column` base (max-width 1240), the export-dialog skin
+  `.warning` (+dark), `.layout`, the `.canvas-column` base
+  (`min`/`max-width: var(--canvas-column-width, 1240px)`; every shipped app sets that property to
+  its drawing + 26 px — a scaffold keeps the 1240 px default — and `.layout` scrolls a narrower
+  window instead of shrinking the sheet), the export-dialog skin
   (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
   rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
   canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
@@ -64,7 +67,15 @@ colour picker.
   check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
   bare widgets, 2026-11-01).
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
-  downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`.
+  downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`. The column is sized
+  from `--canvas-column-width`, never from a measured drawing: "one width per app" is the owner's
+  decision (2026-11-14), and the 26 px of card chrome (12 px padding + 1 px border each side) lives
+  in each app's own sheet, so a card's padding and its app's column width must move together. Every
+  app proves the never-downscaled half in its own `tests/e2e/layout.spec.ts` (`REQ-08`): at a 600 px
+  viewport the sheet's rendered width must equal its own `viewBox`, and `.layout` must overflow (the
+  graph and the mindsets app also pin the svg's `width` attribute; the pyramid's sheet is a fixed
+  `viewBox` render, so that assertion would add nothing there). No baseline can prove that — a
+  regression here shows up as a reseed, not as a red.
 - **The picker is ten modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
   `paint()`, the returned API — 585 lines), `dom.ts` is every element and no state, then `model.ts`,
   `channels.ts`, `placement.ts`, `presets.ts`, `fills-panel.ts`, and three that own a rule of their
