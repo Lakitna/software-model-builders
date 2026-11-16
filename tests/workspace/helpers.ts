@@ -132,3 +132,255 @@ export function declaredStyleIds(app: string): string[] {
 
     return body.match(/[a-z][a-z\d]*(?:-[a-z\d]+)*\b(?=\s*:)/gu) ?? [];
 }
+
+/**
+The text between the bracket at `openIndex` and its matching close, exclusive, or `undefined` when
+the brackets do not balance. Lets a gate slice one argument out of a call instead of scanning a
+whole file, so an unrelated `styles:` in a comment or another call cannot be read by mistake.
+*/
+function balanced(text: string, openIndex: number, open = '(', close = ')'): string | undefined {
+    let depth = 0;
+
+    for (let index = openIndex; index < text.length; index += 1) {
+        if (text[index] === open) {
+            depth += 1;
+        } else if (text[index] === close) {
+            depth -= 1;
+            if (depth === 0) {
+                return text.slice(openIndex + 1, index);
+            }
+        }
+    }
+
+    return undefined;
+}
+
+/**
+The quote characters a scan tracks, and the brackets it counts, so a separator inside a string or a
+nested object cannot be read as the object's own.
+*/
+const QUOTES = new Set(['"', "'", '`']);
+const OPENERS = new Set(['(', '[', '{']);
+const CLOSERS = new Set([')', ']', '}']);
+
+/**
+The text with every comment blanked out, character for character, so an index in the result is the
+same index in the source and a `styles:` that only appears in a comment is not text at all. Quotes
+are tracked, so a `//` inside a string literal (a URL, a glob) survives; a template literal is
+treated as one string, which is all these gates need.
+*/
+function withoutComments(source: string): string {
+    const characters = source.split('');
+    let quote: string | undefined;
+    let index = 0;
+
+    while (index < source.length) {
+        const character = source[index];
+
+        if (quote !== undefined) {
+            if (character === '\\') {
+                index += 2;
+                continue;
+            }
+
+            if (character === quote) {
+                quote = undefined;
+            }
+
+            index += 1;
+            continue;
+        }
+
+        if (QUOTES.has(character)) {
+            quote = character;
+            index += 1;
+            continue;
+        }
+
+        if (character === '/' && source[index + 1] === '/') {
+            while (index < source.length && source[index] !== '\n') {
+                characters[index] = ' ';
+                index += 1;
+            }
+            continue;
+        }
+
+        if (character === '/' && source[index + 1] === '*') {
+            characters[index] = ' ';
+            characters[index + 1] = ' ';
+            index += 2;
+
+            while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
+                if (source[index] !== '\n') {
+                    characters[index] = ' ';
+                }
+                index += 1;
+            }
+
+            if (index < source.length) {
+                characters[index] = ' ';
+                characters[index + 1] = ' ';
+                index += 2;
+            }
+            continue;
+        }
+
+        index += 1;
+    }
+
+    return characters.join('');
+}
+
+/**
+Whether the text at `index` is `name` as a whole word followed by a colon.
+*/
+function isPropertyAt(body: string, name: string, index: number): boolean {
+    if (!body.startsWith(name, index)) {
+        return false;
+    }
+
+    const boundary = /\w/u;
+    const before = index > 0 ? body[index - 1] : '';
+    const after = index + name.length < body.length ? body[index + name.length] : '';
+
+    return (
+        !boundary.test(before) &&
+        !boundary.test(after) &&
+        body
+            .slice(index + name.length)
+            .trimStart()
+            .startsWith(':')
+    );
+}
+
+/**
+The index of the object's own `name:` property, or `-1` when it has none. Only a property at the
+object's top level counts: a `styles:` nested in another object, list, call or string belongs to
+something else, and a gate that read it would compare the wrong argument.
+*/
+function topLevelIndex(body: string, name: string): number {
+    let depth = 0;
+    let quote: string | undefined;
+
+    for (let index = 0; index < body.length; index += 1) {
+        const character = body[index];
+
+        if (quote !== undefined) {
+            if (character === '\\') {
+                index += 1;
+            } else if (character === quote) {
+                quote = undefined;
+            }
+            continue;
+        }
+
+        if (QUOTES.has(character)) {
+            quote = character;
+            continue;
+        }
+
+        if (OPENERS.has(character)) {
+            depth += 1;
+            continue;
+        }
+
+        if (CLOSERS.has(character)) {
+            depth -= 1;
+            continue;
+        }
+
+        if (depth === 0 && isPropertyAt(body, name, index)) {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+/**
+The text after the object's own `name:` property, or `undefined` when it has none.
+*/
+function topLevelProperty(body: string, name: string): string | undefined {
+    const index = topLevelIndex(body, name);
+
+    return index === -1
+        ? undefined
+        : body
+              .slice(index + name.length)
+              .trimStart()
+              .slice(1);
+}
+
+/**
+The style ids one `describeStyleBaselines` call registers, or `undefined` when its `styles:` argument
+is not one this reader understands — a gate that cannot read the argument must fail, not pass.
+`STYLES` resolves to the app's own registry (`declaredStyleIds`), which is the call all three
+builders make; a literal `[{ id: '…' }]` list resolves to the ids it names, so a spec that registers
+a subset is compared with the registry instead of slipping through as "the call exists".
+*/
+function callStyleIds(app: string, text: string, call: number): string[] | undefined {
+    const callArguments = balanced(text, call + 'describeStyleBaselines'.length);
+    if (callArguments === undefined) {
+        return undefined;
+    }
+
+    const objectStart = callArguments.indexOf('{');
+    if (objectStart === -1) {
+        return undefined;
+    }
+
+    const body = balanced(callArguments, objectStart, '{', '}');
+    if (body === undefined) {
+        return undefined;
+    }
+
+    const argument = topLevelProperty(body, 'styles');
+    if (argument === undefined) {
+        return undefined;
+    }
+
+    const value = argument.trimStart();
+    // The bare identifier and nothing else — `,`, `}` or the end of the object body. `STYLES.slice(0,
+    // 1)` is a subset, not the registry.
+    if (/^STYLES\s*(?:[,}]|$)/u.test(value)) {
+        return declaredStyleIds(app);
+    }
+
+    const list = value.startsWith('[') ? balanced(value, 0, '[', ']') : undefined;
+
+    return list === undefined
+        ? undefined
+        : Array.from(
+              list.matchAll(/\bid:\s*(?<quote>['"])(?<id>[^'"]+)\k<quote>/gu),
+              (entry) => entry.groups?.id
+          ).filter((id): id is string => id !== undefined);
+}
+
+/**
+The style ids **every** `describeStyleBaselines` call in a spec registers, one entry per call site in
+source order, or `undefined` when the file has no such call or any call's `styles:` argument cannot
+be read (fail closed). Every call is read, not just the first: a second registration is a second
+screenshot loop, and one that registers a subset must not hide behind the first one's full registry.
+*/
+export function visualStyleIds(app: string, file: string): string[][] | undefined {
+    const text = withoutComments(read(file));
+    const registrations: string[][] = [];
+    let from = 0;
+
+    for (;;) {
+        const call = text.indexOf('describeStyleBaselines(', from);
+        if (call === -1) {
+            break;
+        }
+
+        const ids = callStyleIds(app, text, call);
+        if (ids === undefined) {
+            return undefined;
+        }
+
+        registrations.push(ids);
+        from = call + 'describeStyleBaselines('.length;
+    }
+
+    return registrations.length === 0 ? undefined : registrations;
+}

@@ -153,9 +153,17 @@ Index and rules: `model-builders.md`.
   builders therefore stay seven looks × light/dark × both engines, and no `style-*.png` may fall
   outside it. A scaffold ships one look and no visual spec, so it owes no baselines until it adds
   one. `suites.test.ts` asserts every app calls `describeShellFrame(` and that any app with a
-  `visual.spec.ts` calls `describeStyleBaselines(`. A failing gate here means the gate is wrong
-  until a chunk deliberately changes the shape. The gates never import **app** code — a builder's
-  `src/` reaches the DOM and a manifest cannot be imported under Node, so the tree is read instead.
+  `visual.spec.ts` calls `describeStyleBaselines(`; since 2026-11-16 it also reads **every** call
+  site's `styles:` argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and
+  only the argument object's own top-level property is read, then the value must be the bare
+  `STYLES` identifier or a literal `{ id }` list — anything else fails closed) and requires each
+  registration to cover exactly the app's `declaredStyleIds`; an app that ships a visual spec with
+  an empty registry fails rather than passing vacuously, so **`suites.test.ts` owns the spec ↔
+  registry tie and `baselines.test.ts` owns the registry ↔ PNG tie** — a spec that screenshots one
+  look can no longer hide behind the PNGs a full registry left on disk. A failing gate here means
+  the gate is wrong until a chunk deliberately changes the shape. The gates never import **app**
+  code — a builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the
+  tree is read instead.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through

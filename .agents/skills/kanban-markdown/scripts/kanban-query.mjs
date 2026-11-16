@@ -303,9 +303,9 @@ function parseInlineList(inner) {
     return trimmed === ''
         ? []
         : trimmed
-            .split(',')
-            .map((item) => unquote(item.trim()))
-            .filter((item) => item !== '' && item !== NO_VALUE);
+              .split(',')
+              .map((item) => unquote(item.trim()))
+              .filter((item) => item !== '' && item !== NO_VALUE);
 }
 
 /**
