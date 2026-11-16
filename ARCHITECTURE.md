@@ -285,7 +285,9 @@ themes (`REQ-app-tam-23`).
 
 **The domain boundary.** `@repo/styles` keeps only `CanvasTokens` plus the `groundOf` / `inkOf`
 accessors; each app extends it with the tokens its geometry paints (`PyramidCanvas`, `PlotCanvas`,
-`MindsetsCanvas`). No separator accessor, and no app-shaped canvas type, is left in the package.
+`MindsetsCanvas`). No app-shaped canvas type is left in the package. One hook is:
+`StyleVocabulary.separatorOf`, which no app supplies and no renderer calls
+(`styles-package-still-declares-a-dead-separatorof-2026-11-16`).
 
 **Chrome tokens and stylesheets.** `packages/theme/src/tokens.css` and the three sheets in
 `packages/styles/src/chrome/` (`base.css`, `color-picker.css`, `inline-editor.css`) are concatenated
@@ -401,10 +403,13 @@ flowchart TB
 | Workspace   | Vitest, root config, `environment: 'node'`    | `tests/workspace`                                 | Reads the app tree and never imports app code (an app manifest reaches browser code); the one import is `STYLE_MENU` from `@repo/styles`, Node-safe primitives, so the gates measure the apps against the constant the apps themselves read instead of repeating the list. Asserts the style ids and their menu order — the full seven in house order for a shipped registry app (`REGISTRY_APPS`), and, for a scaffold, only that the ids it does declare are menu ids in house order (`declaredStyleIds`, which reads `src/styles/index.ts` when present and otherwise the `BY_ID` keys of `src/style.ts`) — that every builder registers the shared suites (`describeShellFrame`, plus `describeStyleBaselines` wherever a visual spec exists, whose `styles:` argument in every registration must name that app's own registry and ship at least one style), the baseline matrix (every app that ships a visual spec is listed, and must own every id in its own registry × light/dark × both engines with no `style-*.png` outside it), and the source size budget (400 lines per file, 120 per `editor.ts` for the apps that ship one — `ENTRY_APPS`). Runs from `verify:workspace`, inside `verify`, because the root is not a workspace package and `pnpm -r test` cannot reach it |
 
 Ports: pyramid 8081, graph 8082, `@repo/ui` 8083, `@repo/svg` 8084, site 8090, mindsets 8100;
-`pnpm serve` uses 8080. The root `test` script runs the workspace suites with
-`--workspace-concurrency=1` (two browser suites at once starve each other), then the package GUI
-suite, then the site suite. The workspace tier has no port and no browser: it is a root Vitest
-project run by `pnpm verify:workspace`, so it runs in `verify` rather than in `pnpm test`.
+`pnpm serve` uses 8080. The root `test` script runs every workspace package's own `test` with
+`--workspace-concurrency=1` (two browser suites at once starve each other) — each app's component
+and GUI suites, each package's component suite — then `@repo/ui`'s GUI suite, then the site suite.
+Two suites sit outside it: `packages/svg`'s markup suite, which today only a manual
+`pnpm --filter @repo/svg test:e2e` reaches, and the workspace tier, which has no port and no browser
+— it is a root Vitest project run by `pnpm verify:workspace`, so it runs in `verify` rather than in
+`pnpm test`.
 
 Requirements are ids, not prose: `REQ-NN` in the root `REQUIREMENTS.md`, `REQ-app-<name>-NN` and
 `REQ-pkg-<name>-NN` elsewhere. A spec's `describe` carries the id it proves, and

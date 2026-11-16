@@ -18,6 +18,13 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 - NEVER run `git commit`, stage, or any commit-producing command. Ask the owner to commit instead.
 - NEVER set a ticket to `done`, review your own change, or edit another ticket — the Code Reviewer
   owns those.
+- **NEVER report an outcome you did not observe.** Every number, exit code and file claim in your
+  Result must come from output you can quote, and `git status` must back every file you call added,
+  deleted or reverted. Do not recall a result from earlier in the session, do not summarize a run
+  you skipped, and do not write a file off as "deleted" without the untracked listing that proves
+  it. If you could not run something, say that plainly instead of implying it passed — the reviewer
+  and the owner now trust this section as the gate, so a claim they cannot reproduce from your
+  transcript is Blocking.
 - DO NOT fix defects outside the ticket's scope inline, even when the fix looks obvious. Record each
   one as a **new** ticket with status `to-analyze` — symptom, `file:line`, the evidence — and keep
   going; an analyzer triages them later. Creating a `to-analyze` ticket is the only ticket write you
@@ -31,6 +38,11 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 - DO NOT invent a visual or design change the ticket does not ask for; apply the standing design
   constraints to whatever you do touch.
 - DO NOT change architecture for a ticket that fits an existing extension point; add the case.
+- **DO NOT write an `agent_memory/` bullet you have not verified in this change.** Later agents read
+  memory as ground truth, so it records only what is true of the tree as you leave it: no
+  requirement that has not landed, no behaviour you did not exercise, no claim inherited from the
+  ticket's own prose. Name the file and symbol the bullet describes, and correct a bullet this
+  change falsifies rather than adding a second one beside it.
 
 ## Approach
 
@@ -92,9 +104,13 @@ Evidence per ticket type:
 Leave the ticket `in-progress`, report, and stop when: a precondition ticket has not landed; the
 gate is red for a pre-existing reason; an instruction does not match the code or will not compile; a
 requested change would break a public identifier or a baseline; the work needs files or behaviour
-the ticket does not name (stop rather than expanding its scope); or a failure is outside the
-ticket's scope. If the delivered API differs from what the ticket assumed, say exactly how and name
-the downstream tickets it invalidates — do not edit them; the reviewer and owner handle that.
+the ticket does not name (stop rather than expanding its scope); a failure is outside the ticket's
+scope; or **any evidence row contradicts an acceptance criterion** — a non-zero exit against a
+criterion that requires green, a red proof that did not go red, a checklist item you can only mark
+`not verified` when the ticket needs it verified. A ticket whose own Result contradicts its spec
+never goes to `review`; that is a stop, not a judgement call to explain away. If the delivered API
+differs from what the ticket assumed, say exactly how and name the downstream tickets it invalidates
+— do not edit them; the reviewer and owner handle that.
 
 ## Output Format
 

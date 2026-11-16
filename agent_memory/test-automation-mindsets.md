@@ -65,6 +65,17 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
   fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
+- **A double-click places a marker at the pointer (2026-11-16).** `pointer.ts`'s `onDoubleClick`
+  runs `placeMarker` after its marker-editor branch, so a double-click on the free plane lands a
+  marker where the armed control would put it — same clamp, `MAX_MARKERS` warning and
+  `pendingNewMarker` bookkeeping. It returns early when an inline editor is active
+  (`inlineEditor.hasActive()`: the first click of a marker double-click opens the editor, so the
+  `dblclick` then targets the editor input, which no `data-*` selector matches), when armed or
+  mid-drag, and on `[data-region-label]`/`[data-edit-field]`/`[data-marker-text]`. **The gesture
+  only fires because `selection.select()` short-circuits when the selection is unchanged:** a region
+  press re-renders, and `render()` replaces the whole SVG (`replaceChildren`), so if that happens
+  between the two clicks the browser emits no `click`/`dblclick` at all. Remove that guard and the
+  gesture dies silently (the pyramid has the same guard for the same reason).
 - **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
   the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
   typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.

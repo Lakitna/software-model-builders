@@ -13,4 +13,7 @@ pnpm-lock.yaml
 # Tool configs format themselves.
 .prettierrc
 
+# Agent scratch ledger: hand-maintained, gitignored, never shipped.
+FLAKY_TEST.md
+
 .vscode/

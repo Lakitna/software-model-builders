@@ -30,23 +30,24 @@ verified, report the state and ask the owner to commit.
 ## A defect is not fixed inline
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
-the board as a **new** ticket with status `backlog` and the `to_analyze` tag (owner, 2026-11-14):
-the analyzer triages it into `todo`, and the fix closes it. **Every role that files a ticket adds
-that tag, the reviewer included** (owner, 2026-11-14) — an untagged ticket is invisible to the
-analyzer queue, so it is never triaged and never fixed. No role files straight into `todo` except
-the analyzer. What a resolved issue taught us belongs in the matching `agent_memory/` file — the
-board is the log, the memory is the record, so code comments point here, never at a ticket. A test
-that pins an expected-red defect states the observed value and its `REQ`.
+the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14; mechanism corrected
+2026-11-16 — the queue is the status the query script filters on, not a tag): that is the analyzer's
+queue, the analyzer triages it into `todo`, and the fix closes it. **Every role that files a ticket
+uses that status, the reviewer included** — a ticket filed in any other column is invisible to the
+analyzer, so it is never triaged and never fixed. No role files straight into `todo` except the
+analyzer. What a resolved issue taught us belongs in the matching `agent_memory/` file — the board
+is the log, the memory is the record, so code comments point here, never at a ticket. A test that
+pins an expected-red defect states the observed value and its `REQ`.
 
 ## A ticket that needs the owner is parked, not left in the queue
 
-**When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14):** status
-`backlog`, and `to_analyze` swapped for the `open_questions` label, with the questions written under
+**When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14; mechanism
+corrected 2026-11-16):** `status: questions`, with the questions written under
 `## Open questions for owner` — numbered, answerable in one pass, each saying what the answer
-changes. The two labels are states of one ticket, never both: `to_analyze` means "the analyzer may
-work", `open_questions` means "waiting on the owner", and the analyzer skips anything carrying it.
-The owner answers inline and swaps the label back; the hand-back line sits at the top of the section
-so it is not folklore.
+changes. `to-analyze` and `questions` are two states of one ticket, never both: `to-analyze` means
+"the analyzer may work", `questions` means "waiting on the owner", and the analyzer skips anything
+in `questions`. The owner answers inline and moves it back to `to-analyze`; the hand-back line sits
+at the top of the section so it is not folklore.
 
 ## A batched request that partly cannot be done leaves an ID
 

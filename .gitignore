@@ -146,4 +146,5 @@ PLAN*.md
 *_PLAN.md
 ISSUES.md
 TASKS.md
+FLAKY_TEST.md
 .devtool

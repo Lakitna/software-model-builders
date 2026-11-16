@@ -7,8 +7,11 @@ Index and rules: `model-builders.md`.
   accessors `groundOf` / `inkOf`. Each app's `styles/types.ts` **extends** `CanvasTokens` with its
   own tokens (`PyramidCanvas` keeps `separator`/`notes`; `PlotCanvas` the plot furniture;
   `MindsetsCanvas` the plane's axes/markers) — `PageCanvasTokens` / `PlotCanvasTokens` /
-  `MindsetsCanvasTokens`, `separatorOf` and `secondaryTextOf` are gone; a renderer reads its own
-  token directly. **No token was renamed.** The style validator's shared half is
+  `MindsetsCanvasTokens` and `secondaryTextOf` are gone, and a renderer reads its own token
+  directly. `separatorOf` is not gone: it is still an optional `StyleVocabulary` member in
+  `packages/styles/src/core/style-factory.ts` and no app supplies it, so the shared vocabulary
+  carries one dead hook (`styles-package-still-declares-a-dead-separatorof-2026-11-16`) — remove it
+  rather than revive it. **No token was renamed.** The style validator's shared half is
   `defineStyleValidator({ styles, fillList, textPairList })`,
   `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`; an app
   supplies only its palette key names, from its `vocabulary.ts`.
@@ -50,14 +53,13 @@ Index and rules: `model-builders.md`.
   not covered by the canvas baselines** — they never see the shell, so a chrome deletion still needs
   the full-viewport hash matrix.
 - **The sheet is a drawing: its `svg` carries `user-select: none` (2026-11-16).** The pyramid has
-  had it from the start and the mindsets sheet now matches it — a drag moves what it grabbed instead
-  of painting a native selection over the plates and axis labels. The Shift graph is the outlier:
-  its only `user-select: none` sits on the `.tool-check` toolbar label, never on
-  `#graph-container svg.graph-svg`, so its sheet still selects
-  (`slr-graph-sheet-still-paints-a-text-selection-2026-11-16`). The rule is scoped to the `svg`,
-  never the container: the inline editor is a sibling of the svg and its text must stay selectable.
-  Do not fix this with `preventDefault()` on `pointerdown` — that kills the compatibility mouse
-  events the click path and the inline editor rely on.
+  had it from the start, the mindsets sheet matches it, and since 2026-11-16 so does the Shift graph
+  — a drag moves what it grabbed instead of painting a native selection over the plates and axis
+  labels. The graph scopes it to `#graph-container svg.graph-svg` and keeps its `.tool-check`
+  `user-select: none` as well (that one is the WCAG 2.5.8 pointer-target rule, not this one). The
+  rule is scoped to the `svg`, never the container: the inline editor is a sibling of the svg and
+  its text must stay selectable. Do not fix this with `preventDefault()` on `pointerdown` — that
+  kills the compatibility mouse events the click path and the inline editor rely on.
 - **The shared chrome is three sheets (2026-11-08), in this order:**
   `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
   banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
@@ -90,9 +92,11 @@ Index and rules: `model-builders.md`.
   pairing. The mindsets app (`app-tam`) has no canvas block of its own: its `styles/<id>.ts` seeds
   alias the same tables (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` —
   the first five entries, since the mindsets are five), keeping a literal only where that surface
-  genuinely differs; its `classic` seed reads `STYLE_COLORS.classic.mindsets`. Guarded by
-  `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a fill array
-  or a `background:` literal, or if a tam seed stops reading `STYLE_COLORS`.
+  genuinely differs; its `classic` seed reads `STYLE_COLORS.classic.mindsets`. **The owner removed
+  that carve-out on 2026-11-16:** no app-named key may live in `STYLE_COLORS` — the mindsets classic
+  palette moves into the app (`styles-package-carries-an-app-named-classic-palette-2026-11-16`).
+  Guarded by `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a
+  fill array or a `background:` literal, or if a tam seed stops reading `STYLE_COLORS`.
 - **One registry, one assembly (2026-11-08).** Every app's `styles/index.ts` is now
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` -> `{ STYLES, isValidStyleId, getStyle }`
   (tam passes `classic` as the fallback; its extra `regionColor` accessor stays local). A registry's

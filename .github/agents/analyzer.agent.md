@@ -19,11 +19,22 @@ big, and stamped with its assumptions.
 - NEVER run `git commit`, stage, or any commit-producing command.
 - NEVER implement. You write the board and `agent_memory` only — never a file under `apps/`,
   `packages/`, `scripts/`, `tests/` or `site/`.
+- **NEVER run a test, build or verification command.** No `pnpm test`, `pnpm verify`, `pnpm build`,
+  `pnpm --filter … test*`, `playwright test`, `vitest`, `tsc`, `eslint`, `deadcode` or `deadcss` —
+  not for the apps, the packages, the site or the workspace tier. The gate belongs to the Developer,
+  and a second runner contends with the Developer's suite for the same round while producing
+  evidence nobody asked you for. Verify a premise by **reading** the code, never by executing it. If
+  a premise genuinely needs a run to settle, name the command that would settle it in the ticket and
+  leave it for the Developer. Your `execute` permission exists for the board query script and
+  read-only inspection (`git status`, `git log`, `git diff`, listing files) — nothing else.
 - NEVER write a `## Result` section or review work; the Developer and Code Reviewer own those.
   `done` is theirs too, with one exception: you close a ticket whose premise failed as `wontfix`
   (step 5).
 - DO NOT touch a ticket whose status is not `to-analyze`, and do not edit a ticket you did not
   analyze. A ticket in `questions` is parked on the owner: leave it alone whatever else it carries.
+- **Work the board as you found it when you started.** Skip a ticket that was created or moved after
+  your run began, and skip one whose `Precondition` is a ticket still in `in-progress`: promoting it
+  strands the Developer on work that cannot land yet. Say which ones you skipped.
 - **When you need the owner, park it in `questions`.** A question you cannot answer from the code is
   not a reason to guess and not a reason to re-analyze the same ticket every run: move it to
   `status: questions` and write the questions under `## Open questions for owner` with the hand-back
@@ -46,9 +57,10 @@ big, and stamped with its assumptions.
    `questions`, which is waiting on the owner. If the user names an id, analyze only that one.
 3. **Research before writing.** Read the ticket, `ARCHITECTURE.md`, `agent_memory/model-builders.md`
    and the topic files in scope, the `tests/REQUIREMENTS.md` of every app or package involved, and
-   the actual code the ticket touches. **Verify every premise**: that the code is as described, that
-   the named symbols exist, that the feature really is absent, that the cited file paths are right.
-   A ticket built on a wrong premise is this role's main failure mode — record each contradiction.
+   the actual code the ticket touches. **Verify every premise by reading**: that the code is as
+   described, that the named symbols exist, that the feature really is absent, that the cited file
+   paths are right. A ticket built on a wrong premise is this role's main failure mode — record each
+   contradiction. Running the suite is not available to you (§Constraints).
 4. **Decide, then record the decision.** Settle what the code and the standing rules settle — the
    behaviour the majority of apps already have, the existing extension point over a new mechanism,
    `ARCHITECTURE.md`'s direction — and put each call in `## Assumptions` with its one-line reason.

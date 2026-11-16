@@ -72,7 +72,12 @@ Index and rules: `model-builders.md`.
   red. A re-render on the same press does _not_ stop it: pressing an axis tick label runs
   `select({})` → `render()`, replaces the node, and the selection still paints (measured
   2026-11-16). Sweep along a tick row from an axis tick label — that is what paints the whole
-  sheet's words without the rule.
+  sheet's words without the rule. **In the Shift graph the sweep must run downward and needs a
+  viewport tall enough for both labels** (measured 2026-11-16): pressing the `100` tick and sweeping
+  down to the `0` tick selects `0 | 25 | 50 | 75 | 10`, while the same drag upward collapses to a
+  caret even with `user-select: auto` (a placebo), and at the default 720 px viewport the `0` tick
+  sits below the fold — `elementFromPoint` returns `null` there, the pointer never reaches the page,
+  and nothing can go red. `inline-edit.spec.ts` therefore sets `1400×1200` before `gotoApp`.
 - **Shared helpers live in `@repo/e2e-support`, one module per concern** behind its single entry
   (`boot` / `hash` / `picker` / `pointer` / `engines` / `keys`): `createGotoApp` with the storage
   seeding and the clipboard spy, the URL handshake, the picker contract (`openColorPicker`,
