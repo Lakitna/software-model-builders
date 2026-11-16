@@ -51,6 +51,17 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   Ground is a solid colour or a gradient; a gradient keeps its ramp as a frame around an inset solid
   paper text pad, and the ink is the first palette colour at 4.5:1 on that pad. The border is the
   region colour, or the ink when that would fall below 3:1. `style.layout.markerRadius` is gone.
+- **The marker's edit hook measures the plate, not the group (2026-11-16).** `[data-marker-text]` is
+  the element `createInlineTextEditor` centres the input on, so it must wrap the plate, its optional
+  text pad and the words only — never the leader line or the arrowhead, or a marker with an arrow
+  types on with its box parked halfway to the tip. The outer `[data-marker]` group keeps the leader,
+  the head and the selection ring; the ring stays outside the hook as well, because it is the plate
+  plus 6 px on every side and so cannot move the centre.
+- **A marker-only change moves four PNGs at most (2026-11-16).** Both presets and every style
+  baseline ship `markers: []`, so the preset and style captures can never hold a marker or a leader:
+  only `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill` can move, and they
+  capture a _selected_ marker — so a new selected-state affordance reseeds them, while a leader-only
+  change reseeds nothing.
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
   fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.

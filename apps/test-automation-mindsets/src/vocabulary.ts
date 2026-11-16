@@ -92,6 +92,11 @@ export interface MindsetsPalette {
     the plane needs a dark one on a light chip.
     */
     readonly chipText?: ThemePair;
+    /**
+    The region-label plate's edge; defaults to `ink`, so a style whose ink must stay light on the plane
+    needs a darker edge on a light plate.
+    */
+    readonly chipStroke?: ThemePair;
     readonly muted: ThemePair;
     readonly danger: ThemePair;
 }
@@ -108,6 +113,7 @@ export function mindsetsCanvas(seed: MindsetsPalette): {
         const text = (seed.text ?? seed.ink)[theme];
         const chip = (seed.chip ?? seed.paper)[theme];
         const chipText = (seed.chipText ?? seed.ink)[theme];
+        const chipStroke = (seed.chipStroke ?? seed.ink)[theme];
         const ink = seed.ink[theme];
         return {
             background: seed.paper[theme],
@@ -121,7 +127,7 @@ export function mindsetsCanvas(seed: MindsetsPalette): {
             regionLabel: ink,
             ink,
             chip,
-            chipStroke: ink,
+            chipStroke,
             chipText,
             // The gap between two regions is the paper showing through, as in the original.
             regionBorder: seed.paper[theme],

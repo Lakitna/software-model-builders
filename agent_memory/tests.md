@@ -66,6 +66,13 @@ Index and rules: `model-builders.md`.
 - **The Shift graph is driven with `mouseClick`/`dragElement`** (trusted input, no actionability
   re-checks): every control survives a real click except `[data-curve-add]`, whose handler replaces
   the SVG inside its own pointerdown. Header buttons take ordinary clicks (`openHeaderMenu`).
+- **A native-selection assertion needs a drag that starts on real SVG text (2026-11-16).** Chromium
+  anchors a selection only when the mousedown target is the `<text>` itself, so a press on a
+  `pointer-events: none` plate (a marker's words) selects nothing and that half of a test cannot go
+  red. A re-render on the same press does _not_ stop it: pressing an axis tick label runs
+  `select({})` → `render()`, replaces the node, and the selection still paints (measured
+  2026-11-16). Sweep along a tick row from an axis tick label — that is what paints the whole
+  sheet's words without the rule.
 - **Shared helpers live in `@repo/e2e-support`, one module per concern** behind its single entry
   (`boot` / `hash` / `picker` / `pointer` / `engines` / `keys`): `createGotoApp` with the storage
   seeding and the clipboard spy, the URL handshake, the picker contract (`openColorPicker`,
@@ -129,7 +136,7 @@ Index and rules: `model-builders.md`.
   scroll change, frames serviced (two-frame wait 10–73 ms), zero pixel diff — and that budget cannot
   survive it: measured 4–6 failures per 25 runs of one preset at 8 workers, 0 per 25 at 4, and 0 per
   25 for the plain capture at 8. The tolerance is `expect.toMatchSnapshot.maxDiffPixels`, which
-  `@repo/test-config` keeps equal to the `toHaveScreenshot` one from a single constant.
+  `@repo/test-config` sets from the single `BASELINE_PIXEL_TOLERANCE` constant.
 - **The change that moves pixels reseeds them (owner, 2026-11-14).** A ticket that intentionally
   alters rendering runs `npm run test:e2e:update` (or the app's `test:e2e:update`) in the same
   change, inspects the PNGs, and lists them in the ticket's Result; the owner reviews the pixels in
@@ -137,6 +144,18 @@ Index and rules: `model-builders.md`.
   `pnpm test` red and the change incomplete, which is indistinguishable from a regression to the
   next agent. A reseed is still never how an _unintended_ pixel change disappears: if a PNG the
   ticket did not name moves, stop and file that instead.
+- **A low-contrast recolour is invisible to the snapshot matcher (2026-11-16).** `toMatchSnapshot`
+  compares through `maxDiffPixels` (150, `@repo/test-config`) **and** a per-pixel colour `threshold`
+  (Playwright's default 0.2), so a small shift in hue can change thousands of pixels and still score
+  zero diffs: the bartosz dark label-chip edge `#c9b3f5` → `#9f7bea` changed 3905 px exactly (1277
+  of them the solid edge colour) and produced **0** diffs past the threshold, so `test:e2e:update`
+  silently does **not** rewrite the baseline and the suite stays green, though the render did
+  change. Measure before believing a bare `test:e2e:update`; when a change is that small, reseed by
+  deleting the baseline file so the harness writes its own actual (`--update-snapshots` writes a
+  missing snapshot), confirm the new file, and say so in the Result — never trust a bare
+  `test:e2e:update` to have captured it. (Separately, a running `tsdown -w` dev watcher races the
+  test's own build and can serve a stale `dist`, masking the change entirely; stop it before
+  reseeding.)
 - **"Element is not stable" in Firefox is usually the page, not the layout (2026-11-10).** The
   `toon` visual flake needed ~2× the default worker count to reproduce and every failure was a stall
   (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box

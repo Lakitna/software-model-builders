@@ -221,3 +221,8 @@ before the test that proves it.
 
 - The words on a region's chip reach 4.5:1 against that chip in both themes in every style, asserted
   over the palettes rather than eyeballed (`style.test.ts`).
+
+### REQ-app-tam-23 — Label-plate edge
+
+- A `chip` or `plate` label's edge reaches 3:1 against its own ground in both themes in every style
+  that uses that treatment, asserted over the palettes rather than eyeballed (`style.test.ts`).

@@ -4,6 +4,8 @@ shipped list is pinned literally and an unknown id falls back to the default.
 REQ-app-tam-12 — every style carries a region ramp that can serve a model with more mindsets than
 colours, and passes the shared contrast check.
 REQ-app-tam-22 — the words on a region's chip reach 4.5:1 in both themes in every style.
+REQ-app-tam-23 — a `chip` or `plate` label's edge reaches 3:1 against its own ground in both themes
+in every style that uses that treatment.
 */
 import { describe, expect, it } from 'vitest';
 
@@ -67,6 +69,22 @@ describe('style registry', () => {
                     ratio,
                     `${style.id} ${theme}: chipText ${canvas.chipText} on chip ${canvas.chip}`
                 ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('REQ-app-tam-23 keeps every boxed label edge visible on its plate, in both themes', () => {
+        for (const style of STYLES) {
+            if (style.label.mode !== 'chip' && style.label.mode !== 'plate') {
+                continue;
+            }
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                const ratio = contrastRatio(canvas.chipStroke, canvas.chip);
+                expect(
+                    ratio,
+                    `${style.id} ${theme}: chipStroke ${canvas.chipStroke} on chip ${canvas.chip}`
+                ).toBeGreaterThanOrEqual(3);
             }
         }
     });

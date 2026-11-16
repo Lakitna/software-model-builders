@@ -58,6 +58,9 @@
     display: block;
     width: 100%;
     height: auto;
+    /* A drawing, not a document: a drag moves what it grabbed instead of painting a text
+       selection over the marker plates and the axis labels (the pyramid ships the same rule). */
+    user-select: none;
 }
 
 /* --- Editing affordances ---------------------------------------------------- */

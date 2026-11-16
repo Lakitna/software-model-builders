@@ -49,6 +49,15 @@ Index and rules: `model-builders.md`.
   (the `site/*.html` inline `<style>` blocks are out of scope) and that a **chrome-sheet deletion is
   not covered by the canvas baselines** — they never see the shell, so a chrome deletion still needs
   the full-viewport hash matrix.
+- **The sheet is a drawing: its `svg` carries `user-select: none` (2026-11-16).** The pyramid has
+  had it from the start and the mindsets sheet now matches it — a drag moves what it grabbed instead
+  of painting a native selection over the plates and axis labels. The Shift graph is the outlier:
+  its only `user-select: none` sits on the `.tool-check` toolbar label, never on
+  `#graph-container svg.graph-svg`, so its sheet still selects
+  (`slr-graph-sheet-still-paints-a-text-selection-2026-11-16`). The rule is scoped to the `svg`,
+  never the container: the inline editor is a sibling of the svg and its text must stay selectable.
+  Do not fix this with `preventDefault()` on `pointerdown` — that kills the compatibility mouse
+  events the click path and the inline editor rely on.
 - **The shared chrome is three sheets (2026-11-08), in this order:**
   `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
   banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
@@ -141,6 +150,16 @@ Index and rules: `model-builders.md`.
   only reaches the `chip` treatment. A style that needs its plate edge to differ from its plane ink
   states an optional `chipStroke` seed slot and the app feeds the plate branch that token — never
   the shared helper, which the pyramid and the graph would follow.
+- **The chip edge is a seeded token, and both `chip` styles now seed it (2026-11-16).**
+  `MindsetsPalette.chipStroke` (default `ink`) feeds `mindsetsCanvas`'s `chipStroke` token, and
+  `appendIconLabel` passes it as `colors.ink` for `mode: 'plate'` only. A style that overrides `ink`
+  for the plane must therefore seed `chipStroke` too, or the edge inherits the override: bartosz
+  dark's plane ink is `#c9b3f5` (1.87:1 on the white pill), so its seed names the table's own
+  `canvas.dark.chipStroke` (`#9f7bea`, 3.23:1), and de-stijl dark's plate edge is the table's black
+  on the cream `#f4f1e8` plate (16.7:1). Light is pixel-identical in both because
+  `canvas.light.chipStroke === canvas.light.ink` (`#5a2cbc` / `#111111`). `REQ-app-tam-23` asserts ≥
+  3:1 of `chipStroke` on `chip` for every `chip` and `plate` style in both themes. **The six-dark
+  reseed ticket is closed**: a change that moves a dark style baseline owns that reseed itself.
 - **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
   (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
   five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,

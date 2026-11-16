@@ -85,7 +85,9 @@ function appendIconLabel(svg: SVGSVGElement, options: IconLabelOptions): void {
             chip: palette.chip,
             chipStroke: palette.chipStroke,
             chipText: textColor,
-            ink: palette.ink,
+            // `drawLabel` strokes a non-`chip` box with `colors.ink`, and a plate's edge is this
+            // app's `chipStroke` token; every other mode keeps the plane ink.
+            ink: style.label.mode === 'plate' ? palette.chipStroke : palette.ink,
         },
         textAttributes: options.editAttributes ?? {},
         boxAttributes: {},

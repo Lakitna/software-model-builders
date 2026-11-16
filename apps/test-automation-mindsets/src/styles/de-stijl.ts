@@ -23,6 +23,9 @@ export const deStijlStyle = defineStyle({
         // Dark ink is the cream separator (an icon on the plane); labels need the dark chipText
         // (#0b0b0b on the cream chip, 17.4:1).
         chipText: { light: canvas.light.chipText, dark: canvas.dark.chipText },
+        // The plate's edge is black on the cream plate (16.7:1); light repeats today's ink so it
+        // stays pixel-identical.
+        chipStroke: { light: canvas.light.chipStroke, dark: canvas.dark.chipStroke },
         muted: { light: canvas.light.hint, dark: canvas.dark.hint },
         danger: { light: red, dark: '#ff5a55' },
     }),

@@ -19,12 +19,13 @@ export const bartoszStyle = defineStyle({
     recipe: 'bartosz',
     canvas: mindsetsCanvas({
         paper: { light: canvas.light.background, dark: canvas.dark.background },
-        // The lilac is the chip stroke and the icon colour on the plane; the words are `deep` so
-        // they read on the white pill.
+        // The lilac is the icon colour on the night plane; the words are `deep` so they read on the
+        // white pill, and the pill's edge is its own token from the table (3.23:1 on the white pill).
         ink: { light: canvas.light.ink, dark: '#c9b3f5' },
         text: { light: canvas.light.title, dark: canvas.dark.notes },
         chip: { light: canvas.light.chip, dark: canvas.dark.chip },
         chipText: { light: canvas.light.chipText, dark: canvas.dark.chipText },
+        chipStroke: { light: canvas.light.chipStroke, dark: canvas.dark.chipStroke },
         muted: { light: '#b9a8e8', dark: '#4a3a70' },
         danger: { light: '#c62828', dark: '#ff8a80' },
     }),

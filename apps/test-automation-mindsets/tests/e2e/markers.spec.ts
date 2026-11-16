@@ -84,6 +84,56 @@ test('REQ-app-tam-10 clicking a selected marker types on it again', async ({ pag
     await expect(svg.locator('[data-marker]')).toContainText('Contract');
 });
 
+test('REQ-app-tam-10 dragging never selects the text on the sheet', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    // The sheet is a drawing: its words follow the pyramid's sheet rule and are never selectable,
+    // so the inline editor — a sibling of the svg — keeps typing selectable.
+    await expect(svg).toHaveCSS('user-select', 'none');
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const selection = async () => page.evaluate(() => globalThis.getSelection()?.toString() ?? '');
+
+    // Start the drag on the marker's own words: the plate moves and leaves no highlight behind.
+    const plate = svg.locator('[data-marker-body]');
+    const wordsBox = await svg.locator('[data-marker] text').first().boundingBox();
+    if (wordsBox === null) {
+        throw new Error('the marker text has no box');
+    }
+    const beforeX = await plate.getAttribute('x');
+    await page.mouse.move(wordsBox.x + wordsBox.width / 2, wordsBox.y + wordsBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+        wordsBox.x + wordsBox.width / 2 + 120,
+        wordsBox.y + wordsBox.height / 2 + 60,
+        { steps: 6 }
+    );
+    await page.mouse.up();
+    await expect(plate).not.toHaveAttribute('x', beforeX ?? '');
+    expect(await selection()).toBe('');
+
+    // A press that starts on an axis label is a press on the sheet, not on a document: sweeping
+    // along the tick row would otherwise select the whole sheet's words.
+    const zero = await svg.getByText('0%', { exact: true }).boundingBox();
+    const hundred = await svg.getByText('100%', { exact: true }).boundingBox();
+    if (zero === null || hundred === null) {
+        throw new Error('the axis labels have no box');
+    }
+    await page.mouse.move(zero.x + zero.width / 2, zero.y + zero.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(hundred.x + hundred.width / 2, hundred.y + hundred.height / 2, {
+        steps: 10,
+    });
+    await page.mouse.up();
+    expect(await selection()).toBe('');
+});
+
 test('REQ-app-tam-21 a region name is editable and survives the round trip', async ({ page }) => {
     await gotoApp(page);
     const label = () =>
