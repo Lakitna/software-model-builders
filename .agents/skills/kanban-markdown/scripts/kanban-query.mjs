@@ -7,7 +7,10 @@ Board queries for the kanban-markdown skill.
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
 column `order`. So `--stage todo --limit 1` is the next ticket to implement, and
-`--stage to-analyze` is the analysis queue.
+`--stage to-analyze` is the analysis queue. Two checks print `warning:` lines to
+stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
+`id` that two files on disk share, and one per file whose name is not
+`<id>.md` when it is that id's only file (`<id>-1.md` with no base).
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
@@ -57,7 +60,11 @@ function main() {
         options.directory ?? process.env.KANBAN_FEATURES_DIR ?? DEFAULT_FEATURES_DIR
     );
 
-    const matches = readTickets(featuresDirectory)
+    const tickets = readTickets(featuresDirectory);
+    warnDuplicateIds(tickets);
+    warnMisnamedTickets(tickets);
+
+    const matches = tickets
         .filter((ticket) => isAnyStage || options.stages.includes(ticket.status))
         .filter((ticket) => matchesLabels(ticket, options.labels))
         .toSorted(compareTickets);
@@ -227,6 +234,58 @@ function readTickets(directory) {
         }
     }
     return tickets;
+}
+
+/**
+The board is one file per id. When two files carry the same `id`, print one `warning:` line per id to
+stderr, leaving stdout (including `--json`) and the exit code untouched. Reported after the read so
+every query surfaces it without changing what it returns, and nothing is ever deleted.
+*/
+function warnDuplicateIds(tickets) {
+    const pathsById = new Map();
+    for (const ticket of tickets) {
+        if (typeof ticket.id !== 'string' || ticket.id === '') {
+            continue;
+        }
+        const paths = pathsById.get(ticket.id) ?? [];
+        paths.push(ticket.path);
+        pathsById.set(ticket.id, paths);
+    }
+
+    for (const [id, paths] of pathsById) {
+        if (paths.length > 1) {
+            console.error(`warning: ${id} is on disk twice: ${paths.join(', ')}`);
+        }
+    }
+}
+
+/**
+A file is named after the id it carries. When it is that id's only file, a name that differs from
+the id is a stray nothing renames and `warnDuplicateIds()` cannot see; print one `warning:` line per
+such file to stderr, leaving stdout (including `--json`) and the exit code untouched. An id with
+several files is left to `warnDuplicateIds()` so a numbered sibling keeps one warning, not two. The
+comparison is stem against `id`, never a `-<n>.md` pattern: canonical ids end in a date.
+*/
+function warnMisnamedTickets(tickets) {
+    const countById = new Map();
+    for (const ticket of tickets) {
+        if (typeof ticket.id !== 'string' || ticket.id === '') {
+            continue;
+        }
+        countById.set(ticket.id, (countById.get(ticket.id) ?? 0) + 1);
+    }
+
+    for (const ticket of tickets) {
+        if (countById.get(ticket.id) !== 1) {
+            continue;
+        }
+        const stem = path.basename(ticket.path, '.md');
+        if (stem !== ticket.id) {
+            console.error(
+                `warning: ${ticket.path} is named ${stem}.md but carries id ${ticket.id}`
+            );
+        }
+    }
 }
 
 /**

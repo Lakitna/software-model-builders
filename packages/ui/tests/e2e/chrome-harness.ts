@@ -37,6 +37,31 @@ const log = (line: string): void => {
 };
 
 /**
+The two labels `flashButton` writes. They expire on a 1200 ms timer, so a spec that polls the
+button's text can miss one; the observer reports them as they are written, through `log()`, whose
+line does not expire. Only these two are logged: the restore writes `Copy link` (and so does the
+`#reset` handler), which must never reach `#events` — the harness's reset assertion expects it to
+end empty.
+
+Each mutation record is read for *its own* new text rather than the button's current text, so a
+label overwritten in a later task (a `flashButton` timer left over from an earlier test) cannot
+erase the report of the label that was written.
+*/
+const FLASH_LABELS = new Set(['Copied!', 'Copy failed']);
+
+new MutationObserver((records) => {
+    for (const record of records) {
+        const text =
+            record.type === 'characterData'
+                ? (record.target.textContent ?? '')
+                : [...record.addedNodes].map((node) => node.textContent).join('');
+        if (FLASH_LABELS.has(text)) {
+            log(`label:${text}`);
+        }
+    }
+}).observe(copyButton, { characterData: true, childList: true, subtree: true });
+
+/**
 A clipboard that reports instead of writing: the real one needs a permission this page does not ask
 for, and the point is what the button does with either answer.
 */

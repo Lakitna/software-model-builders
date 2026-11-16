@@ -301,6 +301,14 @@ Round to two decimals, the precision a model unit is stored at.
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /**
+Round a point to the model's stored precision without restricting it to the plane: a marker may sit
+outside the axes, over the sheet's margin (`MARKER_EDGE_INSET` in `render/marker-layout.ts`).
+*/
+export function roundPoint(subject: ModelPoint): ModelPoint {
+    return { x: round2(subject.x), y: round2(subject.y) };
+}
+
+/**
 Every logarithmic subdivision inside the axis, so the grid shows the scale rather than only the
 labelled values: 1–9, 10–90, 100–900 and 1000. The labels stay on `AXIS_Y.ticks`.
 */
@@ -374,8 +382,8 @@ export function mindsetAt(
 Clamp a point into the plane, so a drag or a nudge can never leave it.
 */
 export function clampPoint(subject: ModelPoint): ModelPoint {
-    return {
-        x: round2(Math.min(AXIS_X.max, Math.max(AXIS_X.min, subject.x))),
-        y: round2(Math.min(AXIS_Y.max, Math.max(AXIS_Y.min, subject.y))),
-    };
+    return roundPoint({
+        x: Math.min(AXIS_X.max, Math.max(AXIS_X.min, subject.x)),
+        y: Math.min(AXIS_Y.max, Math.max(AXIS_Y.min, subject.y)),
+    });
 }

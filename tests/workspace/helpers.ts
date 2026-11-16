@@ -52,6 +52,19 @@ export function appNames(): string[] {
 }
 
 /**
+A gate's subject list, asserted non-empty at the point it is iterated. The list is discovered from
+the tree, so an empty one means the gate would iterate nothing and pass vacuously; the throw names
+the collection, which is what a reviewer needs to act on.
+*/
+export function nonEmpty<T>(items: readonly T[], what: string): T[] {
+    if (items.length === 0) {
+        throw new Error(`the workspace tier found no ${what}`);
+    }
+
+    return [...items];
+}
+
+/**
 The seven style ids, in the order every registry lists them.
 
 Read from the shared `STYLE_MENU`: the gates measure the apps against the same constant the apps
@@ -316,7 +329,8 @@ The style ids one `describeStyleBaselines` call registers, or `undefined` when i
 is not one this reader understands — a gate that cannot read the argument must fail, not pass.
 `STYLES` resolves to the app's own registry (`declaredStyleIds`), which is the call all three
 builders make; a literal `[{ id: '…' }]` list resolves to the ids it names, so a spec that registers
-a subset is compared with the registry instead of slipping through as "the call exists".
+a subset is compared with the registry instead of slipping through as "the call exists". An
+unreadable bracketed argument (`[...BASE_STYLES]`) is not an empty registration.
 */
 function callStyleIds(app: string, text: string, call: number): string[] | undefined {
     const callArguments = balanced(text, call + 'describeStyleBaselines'.length);
@@ -347,13 +361,18 @@ function callStyleIds(app: string, text: string, call: number): string[] | undef
     }
 
     const list = value.startsWith('[') ? balanced(value, 0, '[', ']') : undefined;
+    if (list === undefined) {
+        return undefined;
+    }
 
-    return list === undefined
-        ? undefined
-        : Array.from(
-              list.matchAll(/\bid:\s*(?<quote>['"])(?<id>[^'"]+)\k<quote>/gu),
-              (entry) => entry.groups?.id
-          ).filter((id): id is string => id !== undefined);
+    const ids = Array.from(
+        list.matchAll(/\bid:\s*(?<quote>['"])(?<id>[^'"]+)\k<quote>/gu),
+        (entry) => entry.groups?.id
+    ).filter((id): id is string => id !== undefined);
+
+    // A bracketed argument that names no `id:` entry is one this scanner cannot read
+    // (`[...BASE_STYLES]`), not a registration of nothing; only a blank list registers nothing.
+    return ids.length === 0 && list.trim() !== '' ? undefined : ids;
 }
 
 /**

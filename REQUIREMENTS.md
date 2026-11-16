@@ -67,6 +67,8 @@ proves.
 - The SVG is standalone: no editing overlays, the attribution URL kept, the style's faces embedded
   as base64 `@font-face` data URIs (a style that ships no faces carries none). The PNG is rasterised
   at the requested width without tainting the canvas.
+- Every text node in the file names its face — a label included — so nothing a viewer paints depends
+  on a page it does not have (`REQ-pkg-svg-05`).
 - Settings persist per dialog; Cancel and backdrop close without exporting; closing releases the
   preview blob URL; a failed export is announced in the warning banner; global shortcuts are inert
   while a dialog is open.

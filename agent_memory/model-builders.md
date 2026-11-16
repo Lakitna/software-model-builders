@@ -15,13 +15,6 @@ its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes i
 same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a
 closed plan left on disk reads like live work.
 
-The post-migration audit (2026-10-31) concluded the shared code really is shared: no production
-duplication left between the apps beyond two wrappers, so what remained was god-files and
-conventions written twice. Its plan was executed and deleted. The two items it declined to churn
-(split `chrome.css`, split the graph editor) became `T1`/`T2` and both shipped on 2026-11-08, so
-`TASKS.md` is gone as well — `styles.md` records the sheet split and `chrome-ui.md` the graph's
-editor modules.
-
 ## Commits belong to the owner
 
 **Never run `git commit` (or any commit-producing command).** When a change is complete and
@@ -65,6 +58,25 @@ defect stands. When you cannot fix a defect properly: leave the configuration as
 `backlog` + `to_analyze` with the evidence and the durable fix, and say plainly that it is unfixed.
 Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" — never
 described as fixed.
+
+## The board is one file per id, and `done/` is where a done ticket lives
+
+**A `done` ticket belongs in `done/{id}.md`; `archived/` is not a folder the skill defines.** The
+`kanban-markdown` skill defines `done/` as the home of a `done` feature and never mentions
+`archived/`. The query still reads every subfolder of the features directory, so a ticket left in
+`archived/` is a board ticket in the wrong place, not an invisible one, and `warnDuplicateIds()` in
+`kanban-query.mjs` reports any id it finds twice on disk. When the same id exists in both places,
+delete the `archived/` copy and leave `done/` untouched: deleting the `done/` copy instead removes
+the ticket from the extension's done column (verified 2026-11-16 — the `done/` file's bytes are
+unchanged and the query lists the id once, with no `warning:`). The files were identical modulo
+Prettier wrapping, so nothing was lost.
+
+**A file whose name is not `<id>.md` is reported too, when it is that id's only file**
+(`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
+2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`
+pattern, because canonical ids end in a date (`missing-fonts-in-export-2026-11-14`). An id with
+several files is left to `warnDuplicateIds()` so a numbered sibling gets one warning, not two. The
+fix is a rename to `<id>.md`, not a deletion: the file may be the id's only record.
 
 ## Deliberate exceptions (not bugs — do not "fix")
 

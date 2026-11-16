@@ -13,6 +13,8 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
     testDir: './tests/site',
+    // Same probe convention as the app and package tiers: a `*.probe.ts` is never collected.
+    testMatch: ['**/*.spec.ts'],
     fullyParallel: true,
     forbidOnly: process.env.CI !== undefined,
     retries: 0,

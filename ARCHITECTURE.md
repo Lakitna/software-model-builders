@@ -269,25 +269,25 @@ gradients, hatch patterns, colour maths, WCAG contrast checks and the external a
 Each app states its visual language once in `src/vocabulary.ts` — base layout, the classic
 treatment, the default roles and stroke, `paletteOf`, `fillList` / `textPairList` and its canvas
 shape — and writes each of the seven looks as a **seed** in `src/styles/<id>.ts`:
-`defineStyle({ id, name, canvas, stroke, roles, extra })`. `src/styles/index.ts` maps the shared
-`STYLE_MENU` over a `Record<StyleId, Style>`, so the order is shared, the data is local and a
-missing style is a type error; the same module binds the contrast audit with
-`requireStyleValidator(vocabulary, STYLES)`, which throws instead of silently validating nothing.
-Adding a visual language is one file and one table entry; style ids are `#s=` and storage values.
-Each canvas token has one job, and the pairs that must stay readable are separate tokens: in the
-mindsets vocabulary `ink` paints the region icon and, by default, a boxed label's edge; `chipText`
-paints the words on that chip and `chipStroke` paints the edge itself (both default to `ink`). A
-style whose `ink` must stay light on a dark plane names its own `chipText` and/or `chipStroke` seed,
-and a `plate` label's edge is fed `chipStroke` rather than the plane ink (`drawLabel` strokes a
-non-`chip` box with `colors.ink`). Style tests assert 4.5:1 of `chipText` on `chip`
-(`REQ-app-tam-22`) and 3:1 of `chipStroke` on `chip` for the `chip` and `plate` treatments in both
-themes (`REQ-app-tam-23`).
+`defineStyle({ id, name, canvas, stroke, roles, extra })`. A seed may read its own colours from a
+sibling module beside it: `apps/test-automation-mindsets/src/styles/classic-palette.ts` holds that
+app's classic palette, because `@repo/styles` carries no app-shaped colour table.
+`src/styles/index.ts` maps the shared `STYLE_MENU` over a `Record<StyleId, Style>`, so the order is
+shared, the data is local and a missing style is a type error; the same module binds the contrast
+audit with `requireStyleValidator(vocabulary, STYLES)`, which throws instead of silently validating
+nothing. Adding a visual language is one file and one table entry; style ids are `#s=` and storage
+values. Each canvas token has one job, and the pairs that must stay readable are separate tokens: in
+the mindsets vocabulary `ink` paints the region icon and, by default, a boxed label's edge;
+`chipText` paints the words on that chip and `chipStroke` paints the edge itself (both default to
+`ink`). A style whose `ink` must stay light on a dark plane names its own `chipText` and/or
+`chipStroke` seed, and a `plate` label's edge is fed `chipStroke` rather than the plane ink
+(`drawLabel` strokes a non-`chip` box with `colors.ink`). Style tests assert 4.5:1 of `chipText` on
+`chip` (`REQ-app-tam-22`) and 3:1 of `chipStroke` on `chip` for the `chip` and `plate` treatments in
+both themes (`REQ-app-tam-23`).
 
 **The domain boundary.** `@repo/styles` keeps only `CanvasTokens` plus the `groundOf` / `inkOf`
 accessors; each app extends it with the tokens its geometry paints (`PyramidCanvas`, `PlotCanvas`,
-`MindsetsCanvas`). No app-shaped canvas type is left in the package. One hook is:
-`StyleVocabulary.separatorOf`, which no app supplies and no renderer calls
-(`styles-package-still-declares-a-dead-separatorof-2026-11-16`).
+`MindsetsCanvas`). No app-shaped canvas type is left in the package.
 
 **Chrome tokens and stylesheets.** `packages/theme/src/tokens.css` and the three sheets in
 `packages/styles/src/chrome/` (`base.css`, `color-picker.css`, `inline-editor.css`) are concatenated
@@ -405,11 +405,12 @@ flowchart TB
 Ports: pyramid 8081, graph 8082, `@repo/ui` 8083, `@repo/svg` 8084, site 8090, mindsets 8100;
 `pnpm serve` uses 8080. The root `test` script runs every workspace package's own `test` with
 `--workspace-concurrency=1` (two browser suites at once starve each other) — each app's component
-and GUI suites, each package's component suite — then `@repo/ui`'s GUI suite, then the site suite.
-Two suites sit outside it: `packages/svg`'s markup suite, which today only a manual
-`pnpm --filter @repo/svg test:e2e` reaches, and the workspace tier, which has no port and no browser
-— it is a root Vitest project run by `pnpm verify:workspace`, so it runs in `verify` rather than in
-`pnpm test`.
+and GUI suites, each package's component suite — then the two package GUI suites one at a time
+through `pnpm test:packages` (`@repo/ui`, then `@repo/svg`), then the site suite. Each package GUI
+suite serves itself: `build:e2e` → `dist/e2e` inside its own `webServer`, so the root chain prepares
+nothing for them. Only the workspace tier sits outside `pnpm test`: it has no port and no browser —
+a root Vitest project run by `pnpm verify:workspace`, so it runs in `verify` instead. No browser
+suite runs in `verify`; it is the build gate.
 
 Requirements are ids, not prose: `REQ-NN` in the root `REQUIREMENTS.md`, `REQ-app-<name>-NN` and
 `REQ-pkg-<name>-NN` elsewhere. A spec's `describe` carries the id it proves, and

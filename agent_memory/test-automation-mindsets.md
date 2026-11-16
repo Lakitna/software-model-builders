@@ -51,6 +51,13 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   Ground is a solid colour or a gradient; a gradient keeps its ramp as a frame around an inset solid
   paper text pad, and the ink is the first palette colour at 4.5:1 on that pad. The border is the
   region colour, or the ink when that would fall below 3:1. `style.layout.markerRadius` is gone.
+- **A placed marker keeps the press point (2026-11-16).** `editor/state.ts`'s `placementPointOf`
+  clamps the press to the **sheet**, not the plot, and `placeMarker` stores that point directly; a
+  plate that must shift to stay on the sheet is shifted by `measureMarker`'s `clampBox`, never by
+  rewriting `marker.at`. Clamping the press into the plot was a real placement offset — a press 12
+  px into the right margin landed 12 px left of the cursor (measured in Chromium), and the same
+  again on the left axis margin. `clampMarkerAt` is still the drag/nudge path and still measures the
+  plate, because those two keep their "stop when the plate would leave the sheet" behaviour.
 - **The marker's edit hook measures the plate, not the group (2026-11-16).** `[data-marker-text]` is
   the element `createInlineTextEditor` centres the input on, so it must wrap the plate, its optional
   text pad and the words only — never the leader line or the arrowhead, or a marker with an arrow

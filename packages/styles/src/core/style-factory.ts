@@ -86,13 +86,6 @@ export interface StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra> {
         isDark: boolean
     ) => readonly string[];
     /**
-    Only for apps whose canvas has a separator role; omit otherwise.
-    */
-    readonly separatorOf?: (
-        style: Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>,
-        theme: StyleTheme
-    ) => string;
-    /**
     Validator adapters; omit when the app has no extra fill rule.
     */
     readonly fillList?: (

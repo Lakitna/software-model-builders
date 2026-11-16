@@ -3,9 +3,15 @@
 Index and rules: `model-builders.md`.
 
 - **Three tiers.** `packages/*/tests/unit` + `apps/*/tests/unit` are the component tier (vitest,
-  `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` + `packages/ui/tests/e2e` are
-  the GUI tier (Playwright); `tests/site` is the assembled-site tier. Every package and app carries
-  `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
+  `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
+  `packages/{ui,svg}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the assembled-site
+  tier. Every package and app carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded
+  decision rather than a gap.
+- **Both package GUI suites are in the aggregate run (2026-11-16).** Root `pnpm test` calls
+  `pnpm test:packages`, which runs `@repo/ui`'s then `@repo/svg`'s `test:e2e` serially — one browser
+  suite at a time — and each serves itself (`build:e2e` → `dist/e2e` in its own `webServer`), so the
+  root chain prepares nothing. `pnpm --filter @repo/svg test:e2e` still runs the markup suite alone.
+  `verify` stays browser-free: no e2e step belongs there.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
   `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
@@ -25,6 +31,11 @@ Index and rules: `model-builders.md`.
 - **Boundary rule (owner's, standing):** pure logic is a **unit** test, and an e2e test that can be
   expressed as one is converted and deleted. A browser is only for what a browser uniquely proves:
   painting, pointer input, real storage, real blobs. Hooks in `src/` are `data-*` attributes.
+- **A static source gate asserts a module specifier, never the file text (2026-11-16).** To prove a
+  file reads a shared table, strip comments and read its `import … from '<spec>'` specifiers —
+  AST-free, the `tests/workspace/helpers.ts` way — so a comment naming the table cannot satisfy it.
+  Inline-literal bans stay separate scans over the stripped text; a provenance gate and a no-literal
+  gate are two cases, never one textual `toMatch`.
 - **A component gets a package-level browser tier** (the colour picker, the inline editor):
   `packages/ui` owns the contract — node tests for the pure rules, ONE page plus ONE bundle entry
   per component under `tests/e2e/`. App specs keep wiring only.
@@ -42,6 +53,15 @@ Index and rules: `model-builders.md`.
   it. Preference order **unit → package component e2e → app e2e**; run tests only when code changed,
   only the affected project while working, and ONE full regression per feature or plan — never gate
   twice.
+- **A throwaway proof is `*.probe.ts` (2026-11-16).** Both runners collect by suffix — `*.spec.ts`
+  for Playwright (pinned as `testMatch` in `@repo/test-config`'s two factories and the root
+  `playwright.config.ts`, so it no longer rests on a Playwright default) — and
+  `tests/unit/**/*.test.ts` for Vitest — so a probe file is never collected: a forgotten probe is
+  inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
+  in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`.
+  This is the failure the round-8 leftover (`apps/shift-left-right/tests/e2e/probe/visual.spec.ts`)
+  removes: it read as a flake because it was a collected spec. It is a naming rule, not a clean-tree
+  gate — nothing here reads `git status`.
 - **A red suite is re-run before it is believed**, and a real reflow/timing defect is the assumption
   until proven otherwise: the one "contention flake" story was a dialog that grew under the pointer.
 - **`packages/ui` has a chrome harness** (`tests/e2e/chrome.html` + `harness-kit.ts` + `dom.ts`'s
@@ -52,10 +72,14 @@ Index and rules: `model-builders.md`.
 - **`#reset` resets the DOM, not time (2026-11-15).** The page is shared for the whole file, and
   `flashButton` (`packages/ui/src/ui.ts`) restores the copy button on a 1200 ms `setTimeout` that
   the reset handler cannot cancel, so the two chrome tests that end on `Copied!` / `Copy failed`
-  each leave a timer that fires during the _next_ test. Two consequences, both of which the tier now
-  follows: a reset must drain what a timer can still change, and a spec may never wait on a state
-  that is designed to expire — the expiring label is asserted from the page's `#events` log (which
-  does not expire), while the restored label and enabled state are asserted live.
+  each leave a timer that fires during the _next_ test. **Nothing drains it** — the reset writes
+  `Copy link` and clears `#events`, and a leaked timer can still clobber the label mid-test (the
+  2026-11-16 repeats caught it at the flash test's _second_ copy). So a spec may never wait on a
+  state that is designed to expire: `chrome-harness.ts` reports `label:<message>` into `#events`
+  through a `MutationObserver` filtered to the two flash messages (reading each record's own text,
+  so a later clobber cannot erase the report, and keeping `Copy link` out so the reset assertion
+  still ends empty), the specs assert the flash from that log, and the restored label and enabled
+  state are asserted live.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` →
   "element(s) not found" inside `gotoApp`/`waitForGraph` is a **boot** failure, not a mised click;
   `trace: 'retain-on-failure'` is on, so decide from the artefact. If `visibleBox` exhausts 15 s,
@@ -98,6 +122,9 @@ Index and rules: `model-builders.md`.
   on `document.fonts.status === 'loaded'` plus painted paths; DPI is pinned to 1, so it stays in
   step with the 1x baselines; both suites `reuseContext` (per-test Firefox teardown is what reds a
   run on Windows), which is why seeding happens after boot + reload and page spies install once.
+- **`--shuffle` is a command-line flag, not a config key.** Playwright's `TestConfig` has no
+  `shuffle` property, so shuffled order lives in each `test:e2e` script; `@repo/test-config`'s
+  factories can pin `testMatch` but cannot switch shuffling on.
 - **Export specs assert the exported blob, not `download`** (Firefox drops the event while the app
   is correct): `captureDownloads` + `downloadTriggered` live in `@repo/e2e-support`, install before
   the first navigation, and read the bytes back from the object URL — which
@@ -197,7 +224,16 @@ Index and rules: `model-builders.md`.
   look can no longer hide behind the PNGs a full registry left on disk. A failing gate here means
   the gate is wrong until a chunk deliberately changes the shape. The gates never import **app**
   code — a builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the
-  tree is read instead.
+  tree is read instead. **The reader is a scanner, not a parser — these are its bounds, discovered
+  not defects (2026-11-16):** a string or template literal containing the text
+  `describeStyleBaselines(` is read as a call site (over-strict, fails closed); an unbalanced
+  `{`/`}`/`)` inside a string literal can truncate `balanced` (fails closed); a duplicate `styles:`
+  key resolves to the first (fails open, but TS1117 forbids the shape); a spread beside literal
+  entries resolves to the literals alone (`[{ id: 'classic' }, ...BASE_STYLES]` → `classic`), which
+  the coverage assertion then reds. The empty-list rule is part of the same bound: a bracketed
+  `styles:` body that names no `id:` entry (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot
+  read the styles argument…"), while only a blank body (`[]`) registers nothing (`[]`). Leave the
+  behaviour alone unless one becomes reachable in a real spec.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -214,3 +250,19 @@ Index and rules: `model-builders.md`.
   id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
   `ENTRY_APPS` (the apps that ship `src/editor.ts`), while the 400-line rule still covers every
   source file a scaffold does ship.
+- **A gate that iterates a discovered collection asserts it non-empty (2026-11-16).** A workspace
+  gate's subject is discovered from the tree, so it iterates through `nonEmpty(collection, what)`
+  from `tests/workspace/helpers.ts`, never the collection bare: the helper returns the items
+  unchanged or throws `the workspace tier found no <what>`, naming the collection so
+  `verify:workspace` reports a red file with the cause in the message. Without it a gate whose
+  discovery came back empty passed green — demonstrated on 2026-11-16 by `ENTRY_APPS` and by a
+  registry that parsed to nothing — and the count of apps is what will grow.
+- **No repository command deletes a tracked source file (2026-11-16).** Every destructive call site
+  is scoped to an output directory: `scripts/assemble-site.mjs:34` removes `dist`, `build-font.mjs`
+  removes the package's `out`, and tsdown's default `clean` empties `dist/web`
+  (`packages/build-config/src/tsdown.ts:286`). Nothing in the workspace runs `git checkout`,
+  `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
+  only test that deletes anything does so inside an `mkdtemp` directory
+  (`packages/build-config/tests/unit/shell-contract.test.ts:121`). A tracked file that disappears
+  from the working tree is therefore external to the repo — the owner's shell is known to receive
+  injected keystrokes — so do not hunt for a script that removed it.

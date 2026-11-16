@@ -13,9 +13,11 @@
  *   (`axis`, `grid`, `phase*`, `event*`, `tick*`, `curve*`, `legend*`) plus the ones both use. A
  *   builder references the table and overrides only a value that genuinely differs in that app.
  *
- * `classic` is the exception: the pyramid and the graph keep separate legacy canvases there, so its
- * entry carries `pyramid` and `graph` maps instead of a single shared `canvas`, and no `fills`
- * (both paint `classic` from their stored model `PALETTE`, `colorSource: 'data'`).
+ * `classic` carries no `fills`: the pyramid and the graph both paint it from their stored model
+ * `PALETTE` (`colorSource: 'data'`), so there is no style-owned fill cycle to keep. Its `canvas` is
+ * the one shared table every app's classic reads, plus the graph's `accent`/`accentBright`/
+ * `accentInk` chrome overrides. It holds no app-named member: a plane's own palette belongs to the
+ * app that paints it.
  */
 import { bartosz } from './bartosz';
 import { classic } from './classic';

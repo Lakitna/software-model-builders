@@ -11,7 +11,14 @@ import { isDarkMode } from '@repo/theme';
 import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel } from '../model';
 import { clampMarkerAt } from '../render/marker-layout';
 import type { InlineEditor } from './editing';
-import { markerUnder, sheetOf, style, toModelOf, type MindsetsState } from './state';
+import {
+    markerUnder,
+    placementPointOf,
+    sheetOf,
+    style,
+    toModelOf,
+    type MindsetsState,
+} from './state';
 
 export interface PointerDependencies {
     readonly state: MindsetsState;
@@ -47,15 +54,6 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             at: point,
             target: undefined,
         };
-        const layout = sheetOf(current);
-        marker.at = clampMarkerAt(point, marker, {
-            model: current,
-            style: style(),
-            isDark: isDarkMode(),
-            plot: layout.plot,
-            bounds: layout,
-            index: current.markers.length,
-        });
         current.markers.push(marker);
         state.isArmed = false;
         state.selected = { marker: marker.id };
@@ -84,7 +82,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             }
         }
         if (state.isArmed) {
-            const point = toModelOf(state, dependencies.model(), event);
+            const point = placementPointOf(state, dependencies.model(), event);
             if (point !== undefined) {
                 placeMarker(point);
             }
@@ -229,7 +227,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         }
         // Otherwise a double-click on the plane places a marker at the pointer, the same result the
         // armed toolbar control produces.
-        const point = toModelOf(state, dependencies.model(), event);
+        const point = placementPointOf(state, dependencies.model(), event);
         if (point !== undefined) {
             placeMarker(point);
         }

@@ -14,6 +14,7 @@ import {
     appNames,
     declaredStyleIds,
     hasPath,
+    nonEmpty,
     registryIdentifiers,
     STYLE_IDENTIFIERS,
     STYLE_IDS,
@@ -25,19 +26,27 @@ The apps that ship the full registry — the only shape the "every id" assertion
 const REGISTRY_APPS = appNames().filter((app) => hasPath(`apps/${app}/src/styles/index.ts`));
 
 describe('the style menu is the same seven ids everywhere', () => {
-    it.each(REGISTRY_APPS)('%s ships a style file for every id', (app) => {
-        const missing = STYLE_IDS.filter((id) => !hasPath(`apps/${app}/src/styles/${id}.ts`));
+    it.each(nonEmpty(REGISTRY_APPS, 'apps with a style registry'))(
+        '%s ships a style file for every id',
+        (app) => {
+            const missing = STYLE_IDS.filter((id) => !hasPath(`apps/${app}/src/styles/${id}.ts`));
 
-        expect(missing, `${app} is missing a style file`).toEqual([]);
-    });
+            expect(missing, `${app} is missing a style file`).toEqual([]);
+        }
+    );
 
-    it.each(REGISTRY_APPS)('%s registers every id in the house order, with no extras', (app) => {
-        // Presence, order and "no extra style" in one assertion: an equal array proves all three,
-        // and a failure prints the app's order next to the expected one.
-        expect(registryIdentifiers(app), `${app} registry order`).toEqual([...STYLE_IDENTIFIERS]);
-    });
+    it.each(nonEmpty(REGISTRY_APPS, 'apps with a style registry'))(
+        '%s registers every id in the house order, with no extras',
+        (app) => {
+            // Presence, order and "no extra style" in one assertion: an equal array proves all three,
+            // and a failure prints the app's order next to the expected one.
+            expect(registryIdentifiers(app), `${app} registry order`).toEqual([
+                ...STYLE_IDENTIFIERS,
+            ]);
+        }
+    );
 
-    it.each(appNames())('%s declares only menu styles, in house order', (app) => {
+    it.each(nonEmpty(appNames(), 'apps'))('%s declares only menu styles, in house order', (app) => {
         // The equal array proves the subset (no foreign id), the house order and no duplicate in
         // one assertion; the non-empty check stops an app from passing by declaring nothing.
         const declared = declaredStyleIds(app);

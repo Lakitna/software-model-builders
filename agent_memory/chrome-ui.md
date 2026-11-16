@@ -33,12 +33,8 @@ colour picker.
 - **The shell follows the style, not only the sheet:** each style takes its chrome tokens from
   `CHROME_BASE` in `@repo/styles` (per style, per theme) plus `withFontUi`. Hard-coding one neutral
   block for every style is what made the mindsets page look identical in all seven.
-- **The graph editor is six modules (2026-11-08):** `editor.ts` (334 lines: host contract, state,
-  wiring, public actions), `editor/toolbar.ts` (the data-driven toolbar and the curve fill picker it
-  owns), `editor/pointer.ts` (477: every hit test), `editor/legend-drag.ts`, `editor/painting.ts`,
-  `editor/live-updates.ts`, plus `editing.ts`/`swatch-picker.ts`/`state.ts`/`utility.ts`/
-  `toolbar-kit.ts`. `pointer.ts` keeps all hit-testing (its stated contract) and hands a resolved
-  curve to `legend-drag.ts`; the toolbar reaches the editor through
+- **The graph editor:** `pointer.ts` keeps all hit-testing (its stated contract) and hands a
+  resolved curve to `legend-drag.ts`; the toolbar reaches the editor through
   `createGraphToolbar({ context, host, model, shapeFill, anchor })`.
 - **History buttons lead every toolbar:** `↶` then `↷`, titles `Undo (Ctrl+Z)` and
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every

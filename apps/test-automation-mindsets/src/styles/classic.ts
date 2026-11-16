@@ -1,27 +1,23 @@
 /**
 The original's palette, kept: orange, red, magenta, violet and deep blue for the five mindsets.
-Flat fills, boxed labels, no frame — the quiet default a shared link should look like.
+Flat fills, boxed labels, no frame — the quiet default a shared link should look like. The colours
+are the app's own (`classic-palette.ts`); `@repo/styles` keeps only the shared classic canvas.
 */
-import { STYLE_COLORS } from '@repo/styles';
-
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
-const { mindsets } = STYLE_COLORS.classic;
+import { classicPalette } from './classic-palette';
+
+const { paper, ink, muted, danger, accent, regions } = classicPalette;
 
 export const classicStyle = defineStyle({
     id: 'classic',
     name: 'Classic',
     // This builder's classic is the plain high-contrast treatment.
     recipe: 'contrast',
-    canvas: mindsetsCanvas({
-        paper: mindsets.paper,
-        ink: mindsets.ink,
-        muted: mindsets.muted,
-        danger: mindsets.danger,
-    }),
+    canvas: mindsetsCanvas({ paper, ink, muted, danger }),
     chrome: {
-        light: { '--accent': mindsets.accent.light },
-        dark: { '--accent': mindsets.accent.dark },
+        light: { '--accent': accent.light },
+        dark: { '--accent': accent.dark },
     },
-    extra: { regions: mindsets.regions },
+    extra: { regions },
 });

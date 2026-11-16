@@ -20,7 +20,7 @@ never fetched at runtime. Durable working facts for agents live in
 pnpm install          # Node >= 22.18, pnpm 12 (packageManager pinned)
 pnpm build            # per-app bundles + assembles the deployable site into dist/
 pnpm serve            # serves dist/ on http://localhost:8080 (zero-dependency script)
-pnpm test             # unit + per-app e2e (chromium + firefox) + the site-level e2e
+pnpm test             # unit + per-app e2e (chromium + firefox) + package GUI suites + the site-level e2e
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
 pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
 pnpm lint             # root scripts/configs + the one strict flat config, per package

@@ -13,7 +13,7 @@ proves every look.
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, declaredStyleIds, listFiles, read, visualStyleIds } from './helpers';
+import { appNames, declaredStyleIds, listFiles, nonEmpty, read, visualStyleIds } from './helpers';
 
 const SHELL_REGISTRATION = 'describeShellFrame(';
 const STYLE_REGISTRATION = 'describeStyleBaselines(';
@@ -26,7 +26,7 @@ function specFiles(app: string): string[] {
 }
 
 describe('every builder registers the shared suites', () => {
-    it.each(appNames())('%s registers the shared shell frame', (app) => {
+    it.each(nonEmpty(appNames(), 'apps'))('%s registers the shared shell frame', (app) => {
         const registering = specFiles(app).filter((file) =>
             read(file).includes(SHELL_REGISTRATION)
         );
@@ -34,21 +34,24 @@ describe('every builder registers the shared suites', () => {
         expect(registering, `${app} does not call describeShellFrame`).not.toEqual([]);
     });
 
-    it.each(appNames())('%s feeds its visual spec from the shared style loop', (app) => {
-        const visual = specFiles(app).filter((file) => file.endsWith('/visual.spec.ts'));
-        if (visual.length === 0) {
-            // The template ships no visual spec: nothing to register, and nothing to check.
-            return;
+    it.each(nonEmpty(appNames(), 'apps'))(
+        '%s feeds its visual spec from the shared style loop',
+        (app) => {
+            const visual = specFiles(app).filter((file) => file.endsWith('/visual.spec.ts'));
+            if (visual.length === 0) {
+                // The template ships no visual spec: nothing to register, and nothing to check.
+                return;
+            }
+
+            const registering = visual.filter((file) => read(file).includes(STYLE_REGISTRATION));
+
+            expect(registering, `${app} visual spec does not call describeStyleBaselines`).toEqual(
+                visual
+            );
         }
+    );
 
-        const registering = visual.filter((file) => read(file).includes(STYLE_REGISTRATION));
-
-        expect(registering, `${app} visual spec does not call describeStyleBaselines`).toEqual(
-            visual
-        );
-    });
-
-    it.each(appNames())('%s proves every style its own registry ships', (app) => {
+    it.each(nonEmpty(appNames(), 'apps'))('%s proves every style its own registry ships', (app) => {
         const shipped = declaredStyleIds(app);
         const visual = specFiles(app).filter((file) => file.endsWith('/visual.spec.ts'));
 

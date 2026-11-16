@@ -73,6 +73,17 @@ test.describe('REQ-06 downloads', () => {
         // Fonts travel with the file, as data URIs.
         expect(svg).toContain('@font-face');
         expect(svg).toContain('data:font/woff2');
+        // A layer label names the face it is painted in: a file has no page to inherit from.
+        const layerLabels = svg
+            .matchAll(/<text\b[^>]*>/gu)
+            .map((match) => match[0])
+            .filter((tag) => tag.includes('data-edit-field="label"'))
+            .toArray();
+        expect(layerLabels.length).toBeGreaterThan(0);
+        for (const tag of layerLabels) {
+            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            expect(family.split(',', 1)[0].trim()).toBe("'Patrick Hand'");
+        }
         // No editing affordances leak into the export.
         expect(svg).not.toContain('editing-ui');
         expect(svg).not.toContain('width-handle');

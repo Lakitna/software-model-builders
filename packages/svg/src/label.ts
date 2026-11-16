@@ -17,7 +17,7 @@
 import type { StyleLabelTreatment } from '@repo/styles';
 
 import { svgElement, textElement } from './svg';
-import { type FontRole, fontSpec, textWidth } from './text';
+import { type FontRole, fontSpec, fontStack, textWidth } from './text';
 
 function identity(value: number): number {
     return value;
@@ -73,6 +73,9 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
     const { text, centerX, textY, role, fallback, treatment, colors } = options;
     const { textAttributes, boxAttributes } = options;
     const round = options.round ?? identity;
+    // The label names its face in the file: an exported SVG has no page to inherit from, so a
+    // `<text>` that leaves `font-family` unset reaches every viewer in the reader's serif.
+    const family = fontStack(role, fallback);
 
     if (treatment.mode === 'plain-halo') {
         // Ink text with a ground-coloured halo instead of a box. The floor of 3px keeps a thin or
@@ -82,6 +85,7 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
                 x: round(centerX),
                 y: round(textY),
                 'text-anchor': 'middle',
+                'font-family': family,
                 'font-size': role.size,
                 'font-weight': role.weight,
                 fill: colors.haloText,
@@ -132,6 +136,7 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
             x: round(centerX),
             y: round(textY),
             'text-anchor': 'middle',
+            'font-family': family,
             'font-size': role.size,
             'font-weight': role.weight,
             fill: colors.chipText,

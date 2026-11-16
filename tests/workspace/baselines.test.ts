@@ -12,7 +12,7 @@ day it adds one, this list must grow with it.
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, registryIds } from './helpers';
+import { appNames, hasPath, listFiles, nonEmpty, registryIds } from './helpers';
 
 const ENGINES = ['chromium', 'firefox'];
 const SUITE = 'visual.spec.ts';
@@ -29,9 +29,21 @@ rather than inheriting a matrix nobody looked at. Its ids are its registry, so t
 claim a look the app does not ship.
 */
 const EXPECTED: Record<string, Expected> = {
-    'test-pyramid': { ids: registryIds('test-pyramid'), themes: THEMES },
-    'shift-left-right': { ids: registryIds('shift-left-right'), themes: THEMES },
-    'test-automation-mindsets': { ids: registryIds('test-automation-mindsets'), themes: THEMES },
+    'test-pyramid': {
+        ids: nonEmpty(registryIds('test-pyramid'), "test-pyramid's style registry"),
+        themes: THEMES,
+    },
+    'shift-left-right': {
+        ids: nonEmpty(registryIds('shift-left-right'), "shift-left-right's style registry"),
+        themes: THEMES,
+    },
+    'test-automation-mindsets': {
+        ids: nonEmpty(
+            registryIds('test-automation-mindsets'),
+            "test-automation-mindsets's style registry"
+        ),
+        themes: THEMES,
+    },
 };
 
 /**

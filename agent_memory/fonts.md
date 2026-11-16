@@ -22,6 +22,8 @@ Index and rules: `model-builders.md`.
 - **An exported SVG has no page CSS, so a text node that names no `font-family` exports in the
   browser default serif** — embedding the faces is not enough on its own. The canvas card inherits
   `body { font-family: var(--font-ui) }` (each style's `chromeFontUi`), which is why such a hole is
-  invisible on screen and only shows in a downloaded file; `drawLabel` is the shared painter that
-  must name its role's stack for exactly that reason.
+  invisible on screen and only shows in a downloaded file. `drawLabel` (`packages/svg/src/label.ts`)
+  now sets `fontStack(role, fallback)` on its `<text>` in **both** treatments, so a label cannot
+  export fontless even where only the root `<svg>` or the individual painters name a family; the
+  chip box is still sized by `textWidth(text, fontSpec(role, fallback))`.
 - Keep the fonts OFL-licensed — they are redistributed as files.

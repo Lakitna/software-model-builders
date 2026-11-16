@@ -8,11 +8,9 @@ Index and rules: `model-builders.md`.
   own tokens (`PyramidCanvas` keeps `separator`/`notes`; `PlotCanvas` the plot furniture;
   `MindsetsCanvas` the plane's axes/markers) — `PageCanvasTokens` / `PlotCanvasTokens` /
   `MindsetsCanvasTokens` and `secondaryTextOf` are gone, and a renderer reads its own token
-  directly. `separatorOf` is not gone: it is still an optional `StyleVocabulary` member in
-  `packages/styles/src/core/style-factory.ts` and no app supplies it, so the shared vocabulary
-  carries one dead hook (`styles-package-still-declares-a-dead-separatorof-2026-11-16`) — remove it
-  rather than revive it. **No token was renamed.** The style validator's shared half is
-  `defineStyleValidator({ styles, fillList, textPairList })`,
+  directly. `separatorOf` is gone: the shared vocabulary carries no optional app-shaped hook, and an
+  optional member with no supplier must not come back. **No token was renamed.** The style
+  validator's shared half is `defineStyleValidator({ styles, fillList, textPairList })`,
   `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`; an app
   supplies only its palette key names, from its `vocabulary.ts`.
 - **One vocabulary per app (chunk 3, 2026-11-10).** `src/vocabulary.ts` holds `BASE_LAYOUT`, the
@@ -92,11 +90,22 @@ Index and rules: `model-builders.md`.
   pairing. The mindsets app (`app-tam`) has no canvas block of its own: its `styles/<id>.ts` seeds
   alias the same tables (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` —
   the first five entries, since the mindsets are five), keeping a literal only where that surface
-  genuinely differs; its `classic` seed reads `STYLE_COLORS.classic.mindsets`. **The owner removed
-  that carve-out on 2026-11-16:** no app-named key may live in `STYLE_COLORS` — the mindsets classic
-  palette moves into the app (`styles-package-carries-an-app-named-classic-palette-2026-11-16`).
+  genuinely differs. **No app-named key lives in `STYLE_COLORS` (owner, 2026-11-16):** the mindsets
+  classic palette — its warm `ink`, `muted`/`danger` pairs, chrome `accent` and five-field `regions`
+  ramp — is the app's own `classicPalette` in
+  `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by `styles/classic.ts`;
+  `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and the shared `canvas`.
   Guarded by `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a
-  fill array or a `background:` literal, or if a tam seed stops reading `STYLE_COLORS`.
+  fill array or a `background:` literal, or if a tam seed does not **value-import** the table by
+  name — `STYLE_COLORS` from `@repo/styles`, or `classicPalette` from a **relative**
+  `./classic-palette` (`moduleImports` keeps each statement's specifier, `typeOnly` flag and
+  bindings). A comment naming either reads no table, and neither does a whole-statement
+  `import type` / `export type` or an all-`type` brace clause. **The provenance gate is per
+  statement and stays that way** (wontfix, 2026-11-16): a `type`-marked binding inside a mixed brace
+  clause and an `export … from` re-export would satisfy it, but no seed can occupy either shape — no
+  seed imports a second value from `@repo/styles`, only `styles/index.ts` writes a mixed clause or a
+  re-export — and a seed that reads no table and types its own colours reddens the two literal scans
+  first. Do not re-file it as a hardening ticket.
 - **One registry, one assembly (2026-11-08).** Every app's `styles/index.ts` is now
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` -> `{ STYLES, isValidStyleId, getStyle }`
   (tam passes `classic` as the fallback; its extra `regionColor` accessor stays local). A registry's

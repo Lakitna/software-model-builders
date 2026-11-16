@@ -139,6 +139,10 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
 
     return {
         testDir: './tests/e2e',
+        // Pinned rather than left to Playwright's default: a `*.probe.ts` throwaway proof is never
+        // collected, so a forgotten probe is inert instead of a red suite (probe convention in
+        // `agent_memory/tests.md`).
+        testMatch: ['**/*.spec.ts'],
         fullyParallel: true,
         forbidOnly: process.env.CI !== undefined,
         retries: 0,
@@ -231,6 +235,8 @@ export function defineComponentTestConfig(
 
     return {
         testDir: './tests/e2e',
+        // Same probe convention as `defineBrowserTestConfig`: a `*.probe.ts` is never collected.
+        testMatch: ['**/*.spec.ts'],
         fullyParallel: false,
         retries: 0,
         forbidOnly: process.env.CI !== undefined,

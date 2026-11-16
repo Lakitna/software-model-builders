@@ -78,7 +78,8 @@ test.describe('REQ-pkg-ui-14 chrome', () => {
         // Exactly this order: the flush must land before the URL is read into the clipboard.
         expect(lines[0]).toBe('prepare');
         expect(lines[1]).toMatch(/^write http/u);
-        await expect(page.locator(COPY)).toHaveText('Copied!');
+        // The label itself expires on a timer; the log line the harness records does not.
+        await expect(page.locator('#events')).toContainText('label:Copied!');
     });
 
     test('a rejected clipboard write reads as a failure, never as success', async () => {
@@ -88,7 +89,9 @@ test.describe('REQ-pkg-ui-14 chrome', () => {
         await page.locator(SHARE_BUTTON).click();
         await page.locator(COPY).click();
 
-        await expect(page.locator(COPY)).toHaveText('Copy failed');
+        await expect(page.locator('#events')).toContainText('label:Copy failed');
+        // A failure must never look like success, however short the flash was.
+        expect(await logLines()).not.toContain('label:Copied!');
         // The menu closes either way: the button is what reports the outcome.
         await expect(page.locator(SHARE_MENU)).toBeHidden();
     });
@@ -98,14 +101,22 @@ test.describe('REQ-pkg-ui-14 chrome', () => {
 
         await page.locator(SHARE_BUTTON).click();
         await page.locator(COPY).click();
-        await expect(page.locator(COPY)).toHaveText('Copied!');
+        // The flash label expires; the log line it leaves behind does not.
+        await expect(page.locator('#events')).toContainText('label:Copied!');
 
         // `flashButton` restores the label and re-enables the control; a second copy must work.
+        // Both are live state and waiting for a late restore is the safe direction.
         await expect(page.locator(COPY)).toHaveText('Copy link');
         await expect(page.locator(COPY)).toBeEnabled();
 
         await page.locator(SHARE_BUTTON).click();
         await page.locator(COPY).click();
-        await expect(page.locator(COPY)).toHaveText('Copied!');
+        // Two flashes in the log is the "usable again" proof, and no timer can take a line back.
+        await expect
+            .poll(async () => {
+                const lines = await logLines();
+                return lines.filter((line) => line === 'label:Copied!').length;
+            })
+            .toBe(2);
     });
 });

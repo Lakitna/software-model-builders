@@ -387,3 +387,103 @@ test('REQ-app-tam-10 editing an existing marker down to nothing drops it', async
     await editor.press('Enter');
     await expect(svg.locator('[data-marker]')).toHaveCount(0);
 });
+
+/**
+The press is the marker: a plate may be pinned against the sheet's edge when it has to fit, but the
+point the marker stores is the point the author pressed — including over an axis or the margin, where
+a plate is allowed to sit (`measureMarker` clamps to the sheet, not the plot).
+*/
+test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the margin too', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    // The default (classic) sheet in user units. The svg is scaled by CSS, so every press is mapped
+    // through the live matrix rather than assuming CSS px are user units.
+    const plot = { x: 176, y: 92, width: 1000, height: 560 };
+    const atScope = (scope: number, people: number) => ({
+        x: plot.x + (scope / 100) * plot.width,
+        y: plot.y + (1 - Math.log10(people) / 3) * plot.height,
+    });
+
+    async function clientOf(local: { x: number; y: number }): Promise<{ x: number; y: number }> {
+        return svg.evaluate((element, point) => {
+            if (!(element instanceof SVGSVGElement)) {
+                throw new TypeError('the sheet is not an svg');
+            }
+            const matrix = element.getScreenCTM();
+            if (matrix === null) {
+                throw new Error('the sheet has no matrix');
+            }
+            const client = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+            return { x: client.x, y: client.y };
+        }, local);
+    }
+
+    // The sheet is taller than the viewport, and `page.mouse` does not scroll: shift the page so the
+    // plot's whole height is on screen, then map the press through the live matrix.
+    async function showPlot(): Promise<void> {
+        await page.evaluate(() => {
+            window.scrollBy(0, 150);
+        });
+    }
+
+    async function doubleClickAt(local: { x: number; y: number }): Promise<void> {
+        await showPlot();
+        const client = await clientOf(local);
+        await page.mouse.dblclick(client.x, client.y);
+    }
+
+    async function plateCentre(): Promise<{ x: number; y: number }> {
+        const plate = svg.locator('[data-marker-body]');
+        await expect(plate).toHaveCount(1);
+        const box = {
+            x: Number(await plate.getAttribute('x')),
+            y: Number(await plate.getAttribute('y')),
+            width: Number(await plate.getAttribute('width')),
+            height: Number(await plate.getAttribute('height')),
+        };
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+
+    // 2 px: a model point keeps two decimals and a log axis turns 0.01 into about 0.8 px.
+    async function expectCentred(local: { x: number; y: number }): Promise<void> {
+        const centre = await plateCentre();
+        expect(Math.abs(centre.x - local.x)).toBeLessThanOrEqual(2);
+        expect(Math.abs(centre.y - local.y)).toBeLessThanOrEqual(2);
+    }
+
+    async function dismiss(): Promise<void> {
+        await page.locator('.inline-editor').press('Escape');
+        await expect(svg.locator('[data-marker]')).toHaveCount(0);
+    }
+
+    // The double-click, mid-plane.
+    const midPlane = { x: 600, y: 372 };
+    await doubleClickAt(midPlane);
+    await expectCentred(midPlane);
+    await dismiss();
+
+    // The double-click inside the person avoid band (70–100 % scope, 1–10 people).
+    const band = atScope(70, 3.16);
+    await doubleClickAt(band);
+    await expectCentred(band);
+    await dismiss();
+
+    // Beside the band's right-hand end, 12 px past the plot's edge on the sheet's margin: a plate may
+    // sit over the margin, so the marker has to stay under the press there as well. (Closer than half
+    // a plate to the sheet's edge the plate has to shift to fit, and that shift is the drawing's.)
+    const margin = { x: plot.x + plot.width + 12, y: band.y };
+    await doubleClickAt(margin);
+    await expectCentred(margin);
+    await dismiss();
+
+    // The armed control reaches the same `placeMarker`, so it must land in the same place.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await showPlot();
+    const armedClient = await clientOf(margin);
+    await page.mouse.click(armedClient.x, armedClient.y);
+    await expectCentred(margin);
+    await dismiss();
+});

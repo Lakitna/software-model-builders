@@ -131,6 +131,19 @@ test.describe('REQ-06 export dialogs', () => {
         // Standalone means self-contained: the style's faces travel as base64 data URIs.
         expect(svg).toContain('@font-face');
         expect(svg).toContain('data:font/woff2;base64,');
+
+        // ...and the label text names the face it is set in, so a viewer with no page to inherit
+        // from cannot paint it in the reader's serif.
+        const curveLabels = svg
+            .matchAll(/<text\b[^>]*>/gu)
+            .map((match) => match[0])
+            .filter((tag) => tag.includes('data-edit-field="curve-label"'))
+            .toArray();
+        expect(curveLabels.length).toBeGreaterThan(0);
+        for (const tag of curveLabels) {
+            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            expect(family.split(',', 1)[0].trim()).toBe("'Baloo 2'");
+        }
     });
 
     test('drops the legend only when the option is unchecked', async ({ page }) => {

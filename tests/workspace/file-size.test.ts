@@ -9,7 +9,7 @@ weigh until it grows one — while every file it does ship is still held to 400 
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, read } from './helpers';
+import { appNames, hasPath, listFiles, nonEmpty, read } from './helpers';
 
 /**
 The budget for any app source file, in lines.
@@ -36,22 +36,28 @@ function lineCount(relativePath: string): number {
 }
 
 describe('the app source size budget', () => {
-    it.each(SOURCE_FILES)('%s is within the 400-line budget', (file) => {
-        const lines = lineCount(file);
+    it.each(nonEmpty(SOURCE_FILES, 'app source files'))(
+        '%s is within the 400-line budget',
+        (file) => {
+            const lines = lineCount(file);
 
-        expect(
-            lines,
-            `${file} has ${lines} lines (budget ${String(FILE_BUDGET)})`
-        ).toBeLessThanOrEqual(FILE_BUDGET);
-    });
+            expect(
+                lines,
+                `${file} has ${lines} lines (budget ${String(FILE_BUDGET)})`
+            ).toBeLessThanOrEqual(FILE_BUDGET);
+        }
+    );
 
-    it.each(ENTRY_APPS)('%s/src/editor.ts is within the 120-line entry budget', (app) => {
-        const file = `apps/${app}/src/editor.ts`;
-        const lines = lineCount(file);
+    it.each(nonEmpty(ENTRY_APPS, 'apps that ship src/editor.ts'))(
+        '%s/src/editor.ts is within the 120-line entry budget',
+        (app) => {
+            const file = `apps/${app}/src/editor.ts`;
+            const lines = lineCount(file);
 
-        expect(
-            lines,
-            `${file} has ${lines} lines (budget ${String(ENTRY_BUDGET)})`
-        ).toBeLessThanOrEqual(ENTRY_BUDGET);
-    });
+            expect(
+                lines,
+                `${file} has ${lines} lines (budget ${String(ENTRY_BUDGET)})`
+            ).toBeLessThanOrEqual(ENTRY_BUDGET);
+        }
+    );
 });

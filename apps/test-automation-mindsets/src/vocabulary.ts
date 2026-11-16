@@ -67,7 +67,7 @@ export const SHEET_WIDTH = LAYOUT.margin.left + LAYOUT.plotWidth + LAYOUT.margin
 /**
 A light/dark pair, as every seed colour comes in.
 */
-interface ThemePair {
+export interface ThemePair {
     readonly light: string;
     readonly dark: string;
 }

@@ -99,6 +99,9 @@ before the test that proves it.
   chart at the pointer; either way it opens in the inline editor, and a marker whose text is blank
   when committed is dropped — whether it was just placed or edited down to nothing
   (`markers.spec.ts`).
+- The point the author pressed is the point the marker stores — including over an axis or the
+  sheet's margin, where a plate is allowed to sit — so a plate that has to shift to stay on the
+  sheet shifts in the drawing, not in the model (`markers.spec.ts`).
 - Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses
   (`markers.spec.ts`).
 - Dragging the body moves the marker, dragging its border band pulls a leader out of it, and
@@ -164,6 +167,8 @@ before the test that proves it.
 - The downloaded SVG is standalone: it parses as XML on its own, carries no editing overlay
   (`data-selection`, the inline editor), and every icon in it is a drawn path rather than a
   character (`export-details.spec.ts`; `REQ-pkg-fonts-01`).
+- Every text node in it names its face, so a label in a file with no page to inherit from never
+  falls back to the reader's serif (`export-details.spec.ts`; `REQ-pkg-svg-05`).
 - There is no third format and no legend toggle: the sheet has no legend axis (`smoke.spec.ts`).
 
 ### REQ-app-tam-17 — Keyboard and accessibility

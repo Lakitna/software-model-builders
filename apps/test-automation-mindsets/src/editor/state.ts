@@ -14,6 +14,7 @@ import {
     fromScreenX,
     fromScreenY,
     mindsetAt,
+    roundPoint,
     type Marker,
     type MindsetsModel,
     type ModelPoint,
@@ -75,6 +76,11 @@ export const sheetOf = (model: MindsetsModel) => layoutSheet(model, style(), { i
 const plotOf = (model: MindsetsModel) => sheetOf(model).plot;
 
 /**
+Keep a sheet coordinate inside the drawing, for a press that arrives from a synthetic event.
+*/
+const insideSheet = (value: number, limit: number): number => Math.min(Math.max(value, 0), limit);
+
+/**
 Client coordinates in sheet units. The sheet scales with its container, so this goes through the
 SVG's own matrix rather than dividing by a remembered width.
 */
@@ -112,6 +118,30 @@ export function toModelOf(
     return clampPoint({
         x: fromScreenX(local.x, box),
         y: fromScreenY(local.y, box),
+    });
+}
+
+/**
+The same press, in model units, clamped to the **sheet** rather than the plot.
+
+A marker's plate is allowed to sit over an axis or the margin — `measureMarker` clamps the plate to
+the SVG, not to the plot — so a press there keeps its own point: clamping it into the plot would
+move a marker placed beside an axis by that margin's width before its plate had to fit anything.
+Keeping the plate on the sheet is the drawing's business (`clampBox`), not the author's point.
+*/
+export function placementPointOf(
+    state: MindsetsState,
+    model: MindsetsModel,
+    event: MouseEvent | PointerEvent
+): ModelPoint | undefined {
+    const local = localPointOf(state, event);
+    if (local === undefined) {
+        return undefined;
+    }
+    const sheet = sheetOf(model);
+    return roundPoint({
+        x: fromScreenX(insideSheet(local.x, sheet.width), sheet.plot),
+        y: fromScreenY(insideSheet(local.y, sheet.height), sheet.plot),
     });
 }
 
