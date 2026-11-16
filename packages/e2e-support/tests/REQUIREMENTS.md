@@ -58,11 +58,24 @@
 - `waitForSettled(page, selector)` returns only once no font is in flight (`document.fonts.ready`,
   re-checked as `document.fonts.status` inside the frame loop) and the element's box has been
   identical for three consecutive animation frames.
-- Every baseline screenshot in every builder goes through it first: `describeStyleBaselines` does it
-  for the shared style loop, and each app's own preset/marker shots call it directly. Skipping it
-  spends Playwright's 5 s element-stability budget instead, and the failure it produces ("waiting
-  for element to be stable") names neither the cause nor the app.
+- It is never called on its own: the capture that follows it is `expectSettledScreenshot`
+  (REQ-pkg-e2e-10), which owns the pair for every baseline in every builder.
 - A canvas whose height follows its content is not a fixed box: a builder's style supplies the
   chrome font (`--font-ui`), the app writes it onto the root _before_ it paints, and the page frame
   above the canvas reflows when that face lands — so the box a screenshot is clipped to can move
   after the first paint.
+
+### REQ-pkg-e2e-10 — A baseline is captured, not re-settled
+
+- `expectSettledScreenshot(page, canvas, name)` is the one capture every baseline goes through:
+  `waitForSettled` proves the canvas is settled, then a plain page screenshot clipped to the
+  element's document box (`fullPage`, animations disabled) is compared with `name` through
+  `toMatchSnapshot`. The tolerance is the suite's `expect.toMatchSnapshot.maxDiffPixels`; the file
+  is the same `snapshotPathTemplate` path a `toHaveScreenshot` would have used.
+- `toHaveScreenshot` is not used for a baseline: it re-proves element stability itself inside its
+  own 5 s budget, which is a second, weaker copy of a wait that already succeeded. Under the load a
+  full GUI tier creates, Firefox stops answering the driver for seconds while the page is provably
+  still (constant box, frames serviced, zero pixel diff); that budget cannot survive it and the red
+  names neither the cause nor the app.
+- `describeStyleBaselines` captures through it, and each app's own preset/marker shots call it
+  directly — never `waitForSettled` followed by `toHaveScreenshot`.

@@ -113,13 +113,23 @@ Index and rules: `model-builders.md`.
   `#btn-share` radius **8px** (from chrome's `button` rule), hidden warning banner, dialog radius.
 - **A baseline is only taken from a settled canvas (2026-11-10).** `waitForSettled(page, selector)`
   (REQ-pkg-e2e-09) awaits `document.fonts.ready`, then the box holding still for three frames _and_
-  `document.fonts.status === 'loaded'` on each. Call it before every `toHaveScreenshot` —
-  `describeStyleBaselines` does it for the shared loop, app specs call it for their own shots. A
-  canvas whose height follows its content is **not** a fixed box: a style supplies the chrome font
-  as `--font-ui`, the shell writes it onto the root _before_ painting, so the page frame above the
-  canvas reflows when that face lands. Without the wait that race is charged to Playwright's 5 s
-  element-stability budget and reported as "waiting for element to be stable", which names neither
-  the cause nor the app.
+  `document.fonts.status === 'loaded'` on each. It is never called on its own: the capture is
+  `expectSettledScreenshot` (next bullet), which owns the pair. A canvas whose height follows its
+  content is **not** a fixed box: a style supplies the chrome font as `--font-ui`, the shell writes
+  it onto the root _before_ painting, so the page frame above the canvas reflows when that face
+  lands. Without the wait that race is charged to Playwright's element-stability budget and reported
+  as "waiting for element to be stable", which names neither the cause nor the app.
+- **A baseline is captured, not re-settled (2026-11-16, REQ-pkg-e2e-10).**
+  `expectSettledScreenshot(page, canvas, name)` (`@repo/e2e-support`) is the one capture:
+  `waitForSettled`, then a plain page screenshot clipped to the element's document box (`fullPage`,
+  animations off), compared through `toMatchSnapshot` against the same committed file and path.
+  `toHaveScreenshot` is **not** used for a baseline: it re-proves element stability inside its own 5
+  s budget, a second and weaker copy of the wait that just succeeded. At eight parallel engines
+  Firefox stops answering the driver for seconds while the page is provably still — box constant, no
+  scroll change, frames serviced (two-frame wait 10–73 ms), zero pixel diff — and that budget cannot
+  survive it: measured 4–6 failures per 25 runs of one preset at 8 workers, 0 per 25 at 4, and 0 per
+  25 for the plain capture at 8. The tolerance is `expect.toMatchSnapshot.maxDiffPixels`, which
+  `@repo/test-config` keeps equal to the `toHaveScreenshot` one from a single constant.
 - **The change that moves pixels reseeds them (owner, 2026-11-14).** A ticket that intentionally
   alters rendering runs `npm run test:e2e:update` (or the app's `test:e2e:update`) in the same
   change, inspects the PNGs, and lists them in the ticket's Result; the owner reviews the pixels in
@@ -132,8 +142,8 @@ Index and rules: `model-builders.md`.
   (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box
   was byte-identical (`80,155,1240,913`) for ~980 frames with no pixel delta, and a 30 s screenshot
   budget moved the failure to _earlier_ waits. So: before "fixing" a stability timeout, measure the
-  box; if it is constant, the budget expired in a page that stopped servicing frames and the levers
-  are worker count or duration, not test logic.
+  box. If it is constant the page stopped servicing frames, and the lever is the capture mechanism —
+  the 2026-11-16 `expectSettledScreenshot` bullet above — not the worker count or a longer budget.
 - **The visual helper names `data-theme`/`data-style`.** `describeStyleBaselines` asserts
   `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
   and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. The 15 matching

@@ -38,7 +38,6 @@ export {
     spyOnClipboardWrites,
     waitForHashChange,
     waitForHashContaining,
-    waitForSettled,
 } from '@repo/e2e-support';
 
 /**

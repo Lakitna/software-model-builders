@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
+import {
+    describeStyleBaselines,
+    expectEnginesAgree,
+    expectSettledScreenshot,
+} from '@repo/e2e-support';
 
 import { STYLES } from '../../src/styles';
-import { STORAGE_KEYS, applyPreset, gotoApp, waitForSettled } from './helpers';
+import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
 /**
  * REQ-app-slr-08 — visual regression baseline.
@@ -38,17 +42,11 @@ test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
             await applyPreset(page, preset);
-            await waitForSettled(page, CANVAS);
-            await expect(page.locator(CANVAS)).toHaveScreenshot(
-                `preset-${preset.toLowerCase()}-light.png`
-            );
+            await expectSettledScreenshot(page, CANVAS, `preset-${preset.toLowerCase()}-light.png`);
 
             await page.locator('#btn-theme').click();
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-            await waitForSettled(page, CANVAS);
-            await expect(page.locator(CANVAS)).toHaveScreenshot(
-                `preset-${preset.toLowerCase()}-dark.png`
-            );
+            await expectSettledScreenshot(page, CANVAS, `preset-${preset.toLowerCase()}-dark.png`);
         });
     }
 });

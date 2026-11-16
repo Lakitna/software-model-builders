@@ -28,7 +28,7 @@ export { assertShellFrame } from './shell';
 export { describeShellFrame } from './shell-suites';
 export type { ShellSuiteConfig } from './shell-suites';
 
-export { describeStyleBaselines } from './visual-suites';
+export { describeStyleBaselines, expectSettledScreenshot } from './visual-suites';
 export type { StyleBaseline, StyleBaselinesConfig } from './visual-suites';
 
 export {

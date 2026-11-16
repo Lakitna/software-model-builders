@@ -62,7 +62,7 @@ Two properties shape everything else:
 | `@repo/test-config`       | Vitest and Playwright config factories, plus the canvas stub                                                                                                     | `src/index.ts`  |
 | `@repo/eslint-config`     | The one strict, type-aware flat-config factory                                                                                                                   | `src/index.ts`  |
 | `@repo/typescript-config` | Shared `compilerOptions` bases (`base`, `browser-app`, `node-tooling`)                                                                                           | `*.json`        |
-| `@repo/e2e-support`       | Playwright helpers for the GUI suites: boot, hash settling, clipboard, pointer, engine comparison                                                                | `src/index.ts`  |
+| `@repo/e2e-support`       | Playwright helpers for the GUI suites: boot, hash settling, clipboard, pointer, the one baseline capture, engine comparison                                      | `src/index.ts`  |
 
 ### Dependency direction
 
@@ -410,8 +410,9 @@ id in a package with a test tier is cited.
 `@repo/e2e-support` holds the shared GUI plumbing that is easy to get subtly wrong: the boot and
 `data-url-state` handshake, hash settling, clipboard capture, raw pointer input, storage keys, the
 shared suites (`describeStyleBaselines` — the caller passes style ids, the helper derives the title
-and the `style-<id>-<theme>.png` names — and `describeShellFrame`) and the cross-engine baseline
-comparison.
+and the `style-<id>-<theme>.png` names — and `describeShellFrame`), the one baseline capture every
+baseline goes through (`expectSettledScreenshot`: settle, then compare a clipped page shot through
+`toMatchSnapshot`) and the cross-engine baseline comparison.
 
 ## 10. Verification pipeline
 

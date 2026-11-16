@@ -15,6 +15,12 @@ import { defineConfig } from 'vitest/config';
 
 // ---------------------------------------------------------------- component tier
 
+/**
+Pixels a baseline may differ by — web fonts, hatch patterns and gradients rasterise differently
+across sessions and machines. Shared by both matchers the GUI tier compares through.
+*/
+const BASELINE_PIXEL_TOLERANCE = 150;
+
 export interface UnitTestConfigOptions {
     /**
     Setup files relative to the app root. Defaults to the repo's canvas stub.
@@ -141,10 +147,15 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
         reporter: [['list']],
         snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}{ext}',
         expect: {
+            // Both matchers need the tolerance: `toHaveScreenshot` for a spec that shoots directly,
+            // `toMatchSnapshot` for the settled capture every baseline goes through
+            // (`expectSettledScreenshot` in `@repo/e2e-support`).
             toHaveScreenshot: {
-                // Web fonts, hatch patterns and gradients make pixel-exact comparison unrealistic.
-                maxDiffPixels: 150,
+                maxDiffPixels: BASELINE_PIXEL_TOLERANCE,
                 animations: 'disabled',
+            },
+            toMatchSnapshot: {
+                maxDiffPixels: BASELINE_PIXEL_TOLERANCE,
             },
         },
         use: {

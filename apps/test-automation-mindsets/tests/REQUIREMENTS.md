@@ -104,6 +104,9 @@ before the test that proves it.
   `Delete` removes the selected marker (`markers.spec.ts`; the keys are the shell's
   `REQ-pkg-ui-01`). The arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped so its
   plate stays inside the SVG.
+- Dragging never selects the sheet's text: the svg is `user-select: none`, so a press that starts on
+  a marker's words or an axis label moves what it grabbed and leaves no selection behind
+  (`markers.spec.ts`).
 - A marker's border is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
 
 ### REQ-app-tam-11 — Rendering and the sheet
