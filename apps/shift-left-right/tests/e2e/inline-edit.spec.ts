@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { gotoApp, mouseClick } from './helpers';
+import { gotoApp, mouseClick, toolbarCheck } from './helpers';
 
 /**
  * REQ-app-slr-07 — every editable text on the canvas is edited in place, the graph's side of it.
@@ -74,5 +74,45 @@ test.describe('REQ-app-slr-07 inline WYSIWYG text editing', () => {
         await expect(
             page.locator('.legend-block').filter({ hasText: 'Earlier feedback loops' })
         ).toHaveCount(1);
+    });
+
+    /**
+     * REQ-app-slr-07 — the sheet is a drawing, so a press on its own `<text>` moves or selects what
+     * it grabbed and paints no native selection, while the inline editor (a sibling of the svg)
+     * keeps its text selectable. The numeric axis is the only state that puts un-hooked `<text>` on
+     * the sheet, and a tick label carries no `data-edit-field`, so the press is a press on the
+     * sheet rather than on a field.
+     */
+    test('dragging on the sheet never paints a native text selection', async ({ page }) => {
+        // Both tick labels have to be inside the viewport, or the pointer lands outside the page.
+        await page.setViewportSize({ width: 1400, height: 1200 });
+        await gotoApp(page);
+        await toolbarCheck(page, 'Numeric axis').check();
+
+        const svg = page.locator('#graph-container svg.graph-svg');
+        await expect(svg).toHaveCSS('user-select', 'none');
+
+        const tickCentre = async (value: string) => {
+            const box = await svg
+                .locator('text')
+                .filter({ hasText: new RegExp(`^${value}$`, 'u') })
+                .first()
+                .boundingBox();
+            if (box === null) {
+                throw new TypeError(`the ${value} tick label has no box`);
+            }
+            return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        };
+        // Sweep *down* the tick row: an upward drag from `0` collapses to a caret in Chromium even
+        // without the rule, so it would prove nothing.
+        const start = await tickCentre('100');
+        const end = await tickCentre('0');
+
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(end.x, end.y, { steps: 10 });
+        await page.mouse.up();
+
+        expect(await page.evaluate(() => globalThis.getSelection()?.toString() ?? '')).toBe('');
     });
 });

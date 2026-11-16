@@ -80,6 +80,9 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 
 - Chart title, y-axis title, phase labels, curve labels, event labels/notes and curve notes are all
   edited in place on the canvas, from an ordinary mouse click (the click must not be swallowed).
+- A press that starts on the sheet's own text moves or selects what it grabbed and paints no native
+  selection — the sheet's `svg` is `user-select: none` — while the inline editor and the legend's
+  fields stay selectable (`inline-edit.spec.ts`).
 - The editor's keyboard contract, centring, focus and one-editor-at-a-time rule are `REQ-pkg-ui-09`.
 
 ### REQ-app-slr-08 — Visual regression baselines

@@ -10,14 +10,14 @@
 import { MAX_OPACITY, MIN_OPACITY, type MutableShapeFill } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
 import {
-    type ColorPicker,
-    type ShapeFillControls,
     createColorPicker,
     createShapeFillControls,
+    type ColorPicker,
+    type ShapeFillControls,
 } from '@repo/ui';
 
-import { clampMarkerAt } from '../render/marker-layout';
 import type { MindsetsModel } from '../model';
+import { clampMarkerAt } from '../render/marker-layout';
 import { regionColor } from '../styles';
 import { presetsForStyle, toMutable } from './domain/marker';
 import { markerDefault, sheetOf, style, type MindsetsState } from './state';
@@ -114,6 +114,9 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     }
 
     function select(next: { marker?: string; region?: string }): void {
+        if (state.selected.marker === next.marker && state.selected.region === next.region) {
+            return;
+        }
         state.selected = next;
         syncDraft();
         dependencies.render();

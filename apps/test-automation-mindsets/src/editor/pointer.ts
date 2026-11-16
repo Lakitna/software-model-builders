@@ -8,10 +8,10 @@
 
 import { isDarkMode } from '@repo/theme';
 
-import { MAX_MARKERS, type Marker, type MindsetsModel, mindsetAt, nextMarkerId } from '../model';
+import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel } from '../model';
 import { clampMarkerAt } from '../render/marker-layout';
-import { style, markerUnder, sheetOf, toModelOf, type MindsetsState } from './state';
 import type { InlineEditor } from './editing';
+import { markerUnder, sheetOf, style, toModelOf, type MindsetsState } from './state';
 
 export interface PointerDependencies {
     readonly state: MindsetsState;
@@ -210,6 +210,28 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
                 : undefined;
         if (group instanceof SVGElement) {
             dependencies.inlineEditor.start(group);
+        }
+        // The press that opened the editor owns the gesture: a double-click on a marker (or any
+        // editable text) types on it, and the editor's input then sits over the plane, so it must
+        // not also place a marker (`REQ-app-tam-21`). The armed control places on the first press,
+        // and a drag that ends in a double-click must not add a marker; both already own their
+        // gesture too.
+        if (dependencies.inlineEditor.hasActive() || state.isArmed || state.drag !== undefined) {
+            return;
+        }
+        // A region name and an editable field already select or type on the press; one gesture does
+        // one thing (`REQ-app-tam-21`).
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[data-region-label], [data-edit-field], [data-marker-text]')
+        ) {
+            return;
+        }
+        // Otherwise a double-click on the plane places a marker at the pointer, the same result the
+        // armed toolbar control produces.
+        const point = toModelOf(state, dependencies.model(), event);
+        if (point !== undefined) {
+            placeMarker(point);
         }
     }
 

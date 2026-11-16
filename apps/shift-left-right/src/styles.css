@@ -68,6 +68,8 @@
 #graph-container svg.graph-svg {
     display: block;
     max-width: none;
+    /* A drawing, not a document: a drag moves what it grabbed instead of painting a selection. */
+    user-select: none;
 }
 
 #graph-container .point-handle {

@@ -45,6 +45,48 @@ test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }
     await expect(svg.locator('[data-marker]')).toHaveCount(0);
 });
 
+test('REQ-app-tam-10 double-clicking the plane places a marker at the pointer', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    // No arming: the double-click itself is the gesture. Same spot the armed placement tests use.
+    await svg.dblclick({ position: { x: 320, y: 500 } });
+
+    const marker = svg.locator('[data-marker]');
+    await expect(marker).toHaveCount(1);
+
+    // It opens in the inline editor, focused, exactly as an armed placement does.
+    const editor = page.locator('.inline-editor');
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+    await expect(marker).toContainText('Smoke suite');
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+});
+
+test('REQ-app-tam-10 double-clicking a marker keeps its click and adds nothing', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    // Place one marker the armed way, then commit its text.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // A double-click on the marker's own plate types on that marker; the new branch must not also
+    // place a marker under the pointer.
+    await svg.locator('[data-marker-body]').dblclick();
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect(editor).toBeVisible();
+});
+
 test('REQ-app-tam-15 the Simplified preset swaps the mindset parameters', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);

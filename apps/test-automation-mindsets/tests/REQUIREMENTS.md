@@ -95,9 +95,10 @@ before the test that proves it.
   around an inset solid text pad. Its text is the first palette colour that reaches 4.5:1 against
   that ground, and its border is the region's colour, or the ink when that would fall below 3:1
   (`marker-layout.test.ts`). The marker fill picker offers Colour and Gradient, never Pattern.
-- A marker is placed by arming the toolbar control and pressing the chart; it opens in the inline
-  editor, and a marker whose text is blank when committed is dropped — whether it was just placed or
-  edited down to nothing (`markers.spec.ts`).
+- A marker is placed by arming the toolbar control and pressing the chart, or by double-clicking the
+  chart at the pointer; either way it opens in the inline editor, and a marker whose text is blank
+  when committed is dropped — whether it was just placed or edited down to nothing
+  (`markers.spec.ts`).
 - Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses
   (`markers.spec.ts`).
 - Dragging the body moves the marker, dragging its border band pulls a leader out of it, and
