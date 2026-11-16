@@ -9,5 +9,47 @@
   "chat.tools.terminal.autoApprove": {
     "npx eslint": true,
     "Out-File": true
-  }
+  },
+  "kanban-markdown.columns": [
+    {
+      "id": "backlog",
+      "name": "Backlog",
+      "color": "#6b7280"
+    },
+    {
+      "id": "questions",
+      "name": "Open questions",
+      "color": "#6b7280"
+    },
+    {
+      "id": "to-analyze",
+      "name": "To analyze",
+      "color": "#6b7280"
+    },
+    {
+      "id": "todo",
+      "name": "To Do",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "in-progress",
+      "name": "In Progress",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "review",
+      "name": "Agent Review",
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "owner-review",
+      "name": "Owner review",
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "color": "#22c55e"
+    }
+  ],
 }

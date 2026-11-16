@@ -7,7 +7,7 @@ Board queries for the kanban-markdown skill.
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
 column `order`. So `--stage todo --limit 1` is the next ticket to implement, and
-`--label to_analyze` is the analysis queue.
+`--stage to-analyze` is the analysis queue.
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
@@ -16,7 +16,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_FEATURES_DIR = '.devtool/features';
-const STAGES = ['backlog', 'todo', 'in-progress', 'review', 'done'];
+const STAGES = [
+    'backlog',
+    'questions',
+    'to-analyze',
+    'todo',
+    'in-progress',
+    'review',
+    'owner-review',
+    'done',
+];
 const QUOTES = new Set(['"', "'"]);
 // YAML `key:` with nothing after it parses to no value at all. A symbol keeps "absent" distinct
 // from every string a ticket could legitimately contain, and the key is dropped rather than stored.
@@ -35,9 +44,9 @@ const USAGE = `Usage:
   -h, --help     Show this message
 
 Examples:
-  node kanban-query.mjs --label to_analyze        # the analysis queue
+  node kanban-query.mjs --stage to-analyze        # the analysis queue
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
-  node kanban-query.mjs --stage backlog --stage todo --label to_analyze --json`;
+  node kanban-query.mjs --stage review --stage owner-review --json`;
 
 main();
 

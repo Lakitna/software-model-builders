@@ -22,19 +22,23 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 
 ### Enum Values
 
-**status**: `backlog` | `todo` | `in-progress` | `review` | `done`
+**status**: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review` |
+`owner-review` | `done`
 
 **priority**: `critical` | `high` | `medium` | `low`
 
 ### Columns (display order)
 
-| ID            | Display Name | Color     |
-| ------------- | ------------ | --------- |
-| `backlog`     | Backlog      | `#6b7280` |
-| `todo`        | To Do        | `#3b82f6` |
-| `in-progress` | In Progress  | `#f59e0b` |
-| `review`      | Review       | `#8b5cf6` |
-| `done`        | Done         | `#22c55e` |
+| ID             | Display Name   | Color     |
+| -------------- | -------------- | --------- |
+| `backlog`      | Backlog        | `#6b7280` |
+| `questions`    | Open questions | `#6b7280` |
+| `to-analyze`   | To analyze     | `#6b7280` |
+| `todo`         | To Do          | `#3b82f6` |
+| `in-progress`  | In Progress    | `#f59e0b` |
+| `review`       | Agent Review   | `#8b5cf6` |
+| `owner-review` | Owner review   | `#8b5cf6` |
+| `done`         | Done           | `#22c55e` |
 
 ## ID Generation
 
@@ -95,8 +99,8 @@ other items.
 
 ## File Storage
 
-- **Active features** (backlog, todo, in-progress, review): `{featuresDir}/{id}.md`
-- **Completed features** (done): `{featuresDir}/done/{id}.md`
+- **Active features** (every status except `done`): `{featuresDir}/{id}.md`
+- **Completed features** (`done`): `{featuresDir}/done/{id}.md`
 - Default features directory: `.devtool/features/` relative to workspace root
 - Configurable via VS Code setting `kanban-markdown.featuresDirectory`
 

@@ -46,7 +46,8 @@ Description and details here.
 
 **Valid values:**
 
-- status: `backlog` | `todo` | `in-progress` | `review` | `done`
+- status: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review` |
+  `owner-review` | `done`
 - priority: `critical` | `high` | `medium` | `low`
 
 For full field specs, see [references/data-model.md](references/data-model.md).
@@ -56,8 +57,8 @@ For full field specs, see [references/data-model.md](references/data-model.md).
 Default: `.devtool/features/` relative to workspace root. Configurable via VS Code setting
 `kanban-markdown.featuresDirectory`.
 
-- Active features (backlog, todo, in-progress, review): `{featuresDir}/{id}.md`
-- Completed features (done): `{featuresDir}/done/{id}.md`
+- Active features (every status except `done`): `{featuresDir}/{id}.md`
+- Completed features (`done`): `{featuresDir}/done/{id}.md`
 
 ## Querying the Board
 
@@ -72,7 +73,10 @@ Recipes for common questions:
 
 ```sh
 # The analysis queue
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage backlog --label to_analyze
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze
+
+# Tickets parked on the owner
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage questions --stage owner-review
 
 # The next ticket to implement
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1

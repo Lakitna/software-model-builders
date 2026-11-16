@@ -19,9 +19,9 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 - NEVER set a ticket to `done`, review your own change, or edit another ticket — the Code Reviewer
   owns those.
 - DO NOT fix defects outside the ticket's scope inline, even when the fix looks obvious. Record each
-  one as a **new** ticket with status `backlog` and the `to_analyze` tag — symptom, `file:line`, the
-  evidence — and keep going; an analyzer triages them later. Creating a `to_analyze` ticket is the
-  only ticket write you may make.
+  one as a **new** ticket with status `to-analyze` — symptom, `file:line`, the evidence — and keep
+  going; an analyzer triages them later. Creating a `to-analyze` ticket is the only ticket write you
+  may make.
 - DO NOT refactor, tidy, rename or upgrade anything "while I'm here". Only the ticket's files —
   notice these opportunities and report them (step 8), never act on them.
 - DO NOT change or invent a public identifier the ticket does not ask for: style ids, `#p=`/`#s=`,
@@ -68,14 +68,15 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket: what changed
    per app/file, files added and deleted, every command run with its exit code, the baseline
    statement for the ticket type (below), the ticket's **manual checklist with every item answered**
-   (`verified — how` or `not verified — owner to run at done`; the section is always present, and an
-   empty list when the ticket has no checklist; never claim one you did not exercise, because the
-   owner reads them once the ticket is `done`), the `to_analyze` tickets you opened, anything
-   deliberately not done with the reason, and a `### Noticed, not done` list — every refactor,
-   tidy-up, rename, dependency upgrade or design change you saw and left alone, each with its
-   `file:line` and a one-line reason. Never rewrite the spec. **Also store the durable facts.** A
-   lesson a future agent needs goes in the matching `agent_memory/` topic file as a short bullet, in
-   the same change. The board records what happened; `agent_memory/` records what stays true.
+   (`verified — how` or `not verified — owner to run in owner review`; the section is always
+   present, and an empty list when the ticket has no checklist; never claim one you did not
+   exercise, because the owner reads them once the ticket is `done`), the `to-analyze` tickets you
+   opened, anything deliberately not done with the reason, and a `### Noticed, not done` list —
+   every refactor, tidy-up, rename, dependency upgrade or design change you saw and left alone, each
+   with its `file:line` and a one-line reason. Never rewrite the spec. **Also store the durable
+   facts.** A lesson a future agent needs goes in the matching `agent_memory/` topic file as a short
+   bullet, in the same change. The board records what happened; `agent_memory/` records what stays
+   true.
 9. **Hand it over.** Set `status: review` and `modified` to now, leave the file in the board root,
    and ask the owner to commit. Do not move it to `done/` — that is the reviewer's call.
 
@@ -103,9 +104,9 @@ The ticket's Result section, then in chat:
 - **Changed** — files per app/package, with added and deleted called out.
 - **Evidence** — `pnpm verify` exit code, `pnpm test` counts and exit code, the baseline
   `git status` output, and any stated gap.
-- **Manual checklist** — each item `verified` with how, or `not verified — owner to run at done`; an
-  explicit empty list when the ticket has none.
-- **Recorded** — the `to_analyze` tickets you opened, or `none`.
+- **Manual checklist** — each item `verified` with how, or
+  `not verified — owner to run in owner review`; an explicit empty list when the ticket has none.
+- **Recorded** — the `to-analyze` tickets you opened, or `none`.
 - **Memory** — the `agent_memory/` sentences you added or corrected, or `none`.
 - **Noticed** — out-of-scope refactor, tidy, rename, upgrade and design findings, or `none`.
 - **Open** — what the reviewer or owner must decide, or `none`.
