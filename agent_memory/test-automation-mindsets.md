@@ -58,6 +58,24 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   px into the right margin landed 12 px left of the cursor (measured in Chromium), and the same
   again on the left axis margin. `clampMarkerAt` is still the drag/nudge path and still measures the
   plate, because those two keep their "stop when the plate would leave the sheet" behaviour.
+- **A press commits the open inline editor before it repaints (2026-11-17).** `pointer.ts`'s
+  `onPointerDown` calls `inlineEditor.commitActive()` (skipping a press inside `.inline-editor`, so
+  caret placement does not commit) and then re-reads the press target with
+  `document.elementFromPoint`, because the commit replaced the canvas and the pressed node with it —
+  the same shape `shift-left-right` and `test-pyramid` use. Without it, `select()`'s repaint removed
+  the open input mid-press; the input's removal fired `blur`, whose commit called `onCommit` → the
+  app's `render()` from _inside_ `replaceChildren`, and the outer repaint then won the DOM while
+  `state.svg` kept the inner (now detached) element. Every later press then mapped through the
+  detached sheet's stale `getScreenCTM()` — a marker placed there landed where the pre-repaint sheet
+  was, and the stale and live matrices disagreed about the region under the pointer, so the two
+  presses of a double-click repainted alternately and the browser emitted no `dblclick` at all.
+  Measured in Chromium: `state.svg.isConnected === false` at that press, and a press at local
+  `450,280` stored as local `487,115` — 37 px right and 165 px down, the vertical part of which is
+  the 150 px page scroll. Two repaint entries take no blur first and so reach a paint with an editor
+  still open: the shell's `hashchange` listener (`builder-app.ts`, which reloads from the URL) and
+  `warn()` on an async export failure. The app's own URL writes use `history.replaceState`, so they
+  never fire `hashchange`; every other entry (toolbar, preset picker, history, theme and style
+  menus) takes the mousedown that blurs, and so commits, the input first.
 - **The marker's edit hook measures the plate, not the group (2026-11-16).** `[data-marker-text]` is
   the element `createInlineTextEditor` centres the input on, so it must wrap the plate, its optional
   text pad and the words only — never the leader line or the arrowhead, or a marker with an arrow

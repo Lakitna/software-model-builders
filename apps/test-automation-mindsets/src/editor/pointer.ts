@@ -37,6 +37,18 @@ export interface PointerHandling {
     attach(): void;
 }
 
+/**
+What a press lands on. Committing an open editor replaces the canvas, so the pressed node can be
+gone by the time a branch reads it: the pointer is asked again, as the pyramid and graph builders do.
+*/
+function pressTargetOf(event: PointerEvent): Element | undefined {
+    const underPointer = document.elementFromPoint(event.clientX, event.clientY);
+    if (underPointer !== null) {
+        return underPointer;
+    }
+    return event.target instanceof Element ? event.target : undefined;
+}
+
 export function createPointer(dependencies: PointerDependencies): PointerHandling {
     const { state, canvas } = dependencies;
 
@@ -66,20 +78,53 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         }
     }
 
+    /**
+    Commit the open inline editor before this press repaints, and say whether the press belongs to
+    the editor itself.
+
+    One editor at a time: a repaint while its input is open removes the input, and the commit that
+    removal fires then repaints from within a repaint — leaving `state.svg` naming an element that is
+    no longer on the sheet, so every later press would map through a stale matrix. (`inline-text.ts`
+    asks callers to commit before anything rebuilds the canvas.)
+    */
+    function didDeferToEditor(event: PointerEvent): boolean {
+        if (!dependencies.inlineEditor.hasActive()) {
+            return false;
+        }
+        if (event.target instanceof Element && event.target.closest('.inline-editor') !== null) {
+            // A press inside the open editor places the caret; that is the browser's business.
+            return true;
+        }
+        dependencies.inlineEditor.commitActive();
+        return false;
+    }
+
+    /**
+    Only the free-standing text fields edit on the first press; a region's name belongs to a thing
+    you can select, so it follows the marker rule below.
+    */
+    function didStartTextField(target: Element | undefined): boolean {
+        if (target === undefined || state.isArmed) {
+            return false;
+        }
+        const field = target.closest<SVGElement>('[data-edit-field]');
+        const fieldName = field?.dataset.editField;
+        if (field === null || (fieldName !== 'title' && fieldName !== 'descriptor')) {
+            return false;
+        }
+        dependencies.inlineEditor.start(field);
+        return true;
+    }
+
     function onPointerDown(event: PointerEvent): void {
-        if (event.button !== 0) {
+        // A press that is not the primary button, and a press that only defers to the open editor,
+        // both end the gesture here.
+        if (event.button !== 0 || didDeferToEditor(event)) {
             return;
         }
-        const { target } = event;
-        if (!state.isArmed && target instanceof Element) {
-            // Only the free-standing text fields edit on the first press; a region's name belongs to
-            // a thing you can select, so it follows the marker rule below.
-            const field = target.closest<SVGElement>('[data-edit-field]');
-            const fieldName = field?.dataset.editField;
-            if (field !== null && (fieldName === 'title' || fieldName === 'descriptor')) {
-                dependencies.inlineEditor.start(field);
-                return;
-            }
+        const target = pressTargetOf(event);
+        if (didStartTextField(target)) {
+            return;
         }
         if (state.isArmed) {
             const point = placementPointOf(state, dependencies.model(), event);
@@ -110,7 +155,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             return;
         }
         const pressedLabel =
-            target instanceof Element ? target.closest('[data-region-label]') : undefined;
+            target === undefined ? undefined : target.closest('[data-region-label]');
         const labelId =
             pressedLabel instanceof SVGElement ? pressedLabel.dataset.regionLabel : undefined;
         const labelRegion =

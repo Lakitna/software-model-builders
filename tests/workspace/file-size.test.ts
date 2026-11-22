@@ -26,10 +26,26 @@ const SOURCE_FILES = appNames().flatMap((app) =>
 );
 
 /**
-The apps that carry the entry module. A shipped builder owns `src/editor.ts`; a scaffold paints
+The import every shipped manifest makes to its entry. TypeScript resolves `./editor` to
+`src/editor.ts` or `src/editor/index.ts`; only the former is what the budget weighs.
+*/
+const ENTRY_IMPORT = "from './editor'";
+
+function hasEntryImport(app: string): boolean {
+    const manifest = `apps/${app}/src/builder.ts`;
+    return hasPath(manifest) && read(manifest).includes(ENTRY_IMPORT);
+}
+
+/**
+The apps whose manifest imports its entry. A shipped builder owns `src/editor.ts`; a scaffold paints
 through the inline view in `builder.ts` and grows the entry when it needs one.
 */
-const ENTRY_APPS = appNames().filter((app) => hasPath(`apps/${app}/src/editor.ts`));
+const ENTRY_APPS = appNames().filter((app) => hasEntryImport(app));
+
+/**
+The apps that ship the full registry — the shape §8 pairs with an entry module.
+*/
+const SHIPPED_APPS = appNames().filter((app) => hasPath(`apps/${app}/src/styles/index.ts`));
 
 function lineCount(relativePath: string): number {
     return read(relativePath).split('\n').length;
@@ -47,6 +63,21 @@ describe('the app source size budget', () => {
             ).toBeLessThanOrEqual(FILE_BUDGET);
         }
     );
+
+    it('the entry budget measures every shipped builder, and nothing else', () => {
+        expect(
+            SHIPPED_APPS,
+            'no shipped builder found — the entry budget would measure nothing'
+        ).not.toEqual([]);
+        expect(ENTRY_APPS, 'the entry set must be the shipped builders').toEqual(SHIPPED_APPS);
+    });
+
+    it.each(ENTRY_APPS)('%s/src/editor.ts is the module its manifest imports', (app) => {
+        expect(
+            hasPath(`apps/${app}/src/editor.ts`),
+            `${app}/src/builder.ts imports ./editor but there is no src/editor.ts to weigh`
+        ).toBe(true);
+    });
 
     it.each(nonEmpty(ENTRY_APPS, 'apps that ship src/editor.ts'))(
         '%s/src/editor.ts is within the 120-line entry budget',

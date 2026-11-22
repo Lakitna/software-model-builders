@@ -7,7 +7,7 @@
 
 import { isDarkMode } from '@repo/theme';
 
-import { type MindsetsModel, mindsetAt } from '../model';
+import { mindsetAt, type MindsetsModel } from '../model';
 import { renderSheet } from '../render';
 import { style, type MindsetsState } from './state';
 

@@ -8,8 +8,10 @@ render, editor, styles) built from the shared kits; shared code is bundled at bu
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
 `design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md`.
 
-`PLAN*.md` and `TASKS.md` are **scratch**: deletable at any time, so nothing load-bearing (no test,
-script, build step, doc or code comment) may read them; knowledge that must survive is written here.
+`PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
+time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
+knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
+`ARCHITECTURE.md`, never at a scratch plan or target.
 Both are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too — a new plan picks
 its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the
 same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a

@@ -1,39 +1,29 @@
 /**
- * The picker's fill tabs: `Colour` / `Pattern` / `Gradient`, their chips, the gradient stop row, the
- * hatch-density and gradient-direction rows, and the preview each chip paints.
+ * The picker's fill tabs: `Colour` / `Pattern` / `Gradient`, the pattern and gradient panels, the
+ * hatch-density and gradient-direction rows, and the style-default reset.
  *
  * It is a *view over the app's data*: the app owns the fill vocabulary and performs every mutation
  * (`fills.select`, `pattern.setScale`, `gradient.*`), handing the chips back. This module never
  * touches a model — which is why it can be driven by tests with a fake `ColorPickerFills`.
+ *
+ * The tab vocabulary lives in `fill-kind.ts`, and the stop row with the chip painter in
+ * `fill-stops.ts`; this module slots them into the panel.
  */
 
-import type { FillChip, FillChipGroups } from '@repo/styles';
-
 import { createChannelRow, syncRow } from './channels';
+import {
+    activeChipValue,
+    FILL_TAB_HEADINGS,
+    FILL_TAB_LABELS,
+    FILL_TABS,
+    fillForTab,
+    firstFillTab,
+    type FillTab,
+} from './fill-kind';
+import { createFillStops, renderChipRow } from './fill-stops';
 import type { ColorPickerFills } from './index';
 
-/**
-Kinds of fill the picker can offer. `colour` is the custom-colour tab; the other two come from the
-style, so they only exist when the app supplies fill data.
-*/
-const FILL_TABS = ['color', 'pattern', 'gradient'] as const;
-type FillTab = (typeof FILL_TABS)[number];
-
-const FILL_TAB_LABELS: Record<FillTab, string> = {
-    color: 'Colour',
-    pattern: 'Pattern',
-    gradient: 'Gradient',
-};
-
-/**
-What the shared editor below the tabs is editing — the heading that makes it obvious that the
-channels tint a hatch rather than the shape behind it.
-*/
-const FILL_TAB_HEADINGS: Record<FillTab, string> = {
-    color: 'Colour',
-    pattern: 'Pattern colour',
-    gradient: 'Gradient colour',
-};
+export { firstFillTab, hatchChipFor } from './fill-kind';
 
 /**
 The fill panel's own state. The active stop is here (not in the colour model) because the app's
@@ -114,81 +104,11 @@ export interface FillPanel {
 }
 
 /**
-A quiet button for a fill panel — the same shape as the style-default reset, so a stop action reads
-as part of the panel rather than as another control row.
+The fill panel: the kind tabs, the two panels they show, the style-default reset, and the rows that
+follow the chips.
 */
-function fillAction(label: string, title: string, onClick: () => void): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'color-fill-action';
-    button.textContent = label;
-    button.title = title;
-    button.setAttribute('aria-label', title);
-    button.addEventListener('click', onClick);
-    return button;
-}
-
-/**
- * The fill a tab stands for: its own kind's entry, skipping `none` for patterns so a tab click always
- * leaves something visible on the canvas.
- */
-function fillForTab(tab: FillTab, fills: ColorPickerFills): string | undefined {
-    if (tab === 'gradient') {
-        return fills.chips.gradients.at(0)?.value;
-    }
-    if (tab !== 'pattern') {
-        return fills.chips.color.value;
-    }
-    // Picking Pattern on a style-default shape keeps the hatch the style already paints, so the tab
-    // changes nothing on screen. Only a style with no hatch of its own needs a guess.
-    const { defaultPattern } = fills.chips;
-    const styleHatch = defaultPattern === undefined ? undefined : `pat:${defaultPattern}`;
-    return (
-        fills.chips.patterns.find((chip) => chip.value === styleHatch)?.value ??
-        fills.chips.patterns.at(0)?.value
-    );
-}
-
-/**
-The value to mark as active. `Style default` has no chip of its own in the pattern row, so the hatch
-the style paints for this shape stands in for it — otherwise a style-default shape opens with no chip
-selected and a preview of some other pattern.
-*/
-function activeChipValue(fills: ColorPickerFills | undefined): string | undefined {
-    if (fills === undefined) {
-        return undefined;
-    }
-    return fills.value === fills.chips.styleDefault.value &&
-        fills.chips.defaultPattern !== undefined
-        ? `pat:${fills.chips.defaultPattern}`
-        : fills.value;
-}
-
-/**
-The chip that paints `value` as a hatch, if there is one.
-*/
-export function hatchChipFor(fills: ColorPickerFills, value: string): FillChip | undefined {
-    return fills.chips.patterns.find((chip) => chip.value === value && chip.mask !== undefined);
-}
-
-/**
-The tab a style-default shape should open on: the kind the **style** paints.
-Exported for the node tier (`tests/unit/fill-tab.test.ts`), which pins all three kinds; the browser
-tier only has one fixture, so it checks the wiring instead.
-*/
-export function firstFillTab(fills: ColorPickerFills): FillTab {
-    if (fills.value.startsWith('pat:')) {
-        return 'pattern';
-    }
-    if (fills.value.startsWith('grad:')) {
-        return 'gradient';
-    }
-    return fills.value === fills.chips.styleDefault.value ? fills.chips.defaultKind : 'color';
-}
-
 export function createFillPanel(host: FillPanelDependencies): FillPanel {
     let activeFillTab: FillTab = 'color';
-    const stopButtons: HTMLButtonElement[] = [];
 
     // --- Fill-kind tabs ------------------------------------------------------
     const fillTabs = document.createElement('div');
@@ -235,31 +155,11 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     gradientChips.className = 'color-fill-chips';
     gradientChips.setAttribute('role', 'group');
     gradientChips.setAttribute('aria-label', 'Gradients');
-    const gradientStops = document.createElement('div');
-    gradientStops.className = 'color-fill-chips';
-    gradientStops.setAttribute('role', 'group');
-    gradientStops.setAttribute('aria-label', 'Gradient stops');
-    const stopActions = document.createElement('div');
-    stopActions.className = 'color-fill-chips';
-    stopActions.setAttribute('role', 'group');
-    stopActions.setAttribute('aria-label', 'Gradient stop actions');
-    const stopAdd = fillAction('＋ Add stop', 'Add a stop after the selected one', () => {
-        applyGradientAction(
-            (gradient) => gradient.addStop(),
-            () => host.state.activeStop + 1
-        );
-    });
-    const stopRemove = fillAction('－ Remove stop', 'Remove the selected stop', () => {
-        applyGradientAction(
-            (gradient) => gradient.removeStop(),
-            () => host.state.activeStop
-        );
-    });
-    stopActions.append(stopAdd, stopRemove);
+    const stops = createFillStops(host);
     const gradientAngleRow = createChannelRow(
         { label: 'Angle', name: 'Gradient angle', min: 0, max: 360, step: 1, unit: '°' },
         (value) => {
-            applyGradientAction(
+            stops.apply(
                 (gradient) => gradient.setAngle(value),
                 () => host.state.activeStop
             );
@@ -271,7 +171,7 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     gradientPanel.className = 'color-fill-panel';
     gradientPanel.setAttribute('role', 'tabpanel');
     gradientPanel.hidden = true;
-    gradientPanel.append(gradientChips, gradientStops, stopActions, gradientAngleRow.element);
+    gradientPanel.append(gradientChips, stops.row, stops.actions, gradientAngleRow.element);
 
     const defaultButton = document.createElement('button');
     defaultButton.type = 'button';
@@ -373,34 +273,6 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     }
 
     /**
-    A gradient mutation: the app stores it and hands the chips back, the panel merges them in and
-    repaints from the fresh data. `nextStop` says where the editor should point afterwards, because
-    adding or removing a stop moves it — and the app is told, or `onInput` would write the wrong one.
-    */
-    function applyGradientAction(
-        mutate: (gradient: NonNullable<ColorPickerFills['gradient']>) => FillChipGroups | undefined,
-        nextStop: () => number
-    ): void {
-        const fills = host.fills();
-        if (fills?.gradient === undefined) {
-            return;
-        }
-        const chips = mutate(fills.gradient);
-        const current = host.fills() ?? fills;
-        host.setFills({ ...current, chips: chips ?? current.chips });
-        const next = host.fills();
-        if (next === undefined) {
-            return;
-        }
-        host.state.stopColours = next.chips.gradientStops.map((chip) => chip.background);
-        const lastStop = Math.max(0, host.state.stopColours.length - 1);
-        host.state.activeStop = Math.min(Math.max(nextStop(), 0), lastStop);
-        renderStops();
-        host.selectStop(host.state.activeStop, true);
-        repaint();
-    }
-
-    /**
     Hatch density, as a percentage of the style's own tile. The app stores the multiplier and hands
     the chips back, because the tile size is baked into each chip's mask — so the chips and the
     preview resize with the slider instead of lying about the density.
@@ -418,80 +290,14 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
         host.setFills({ ...current, chips: chips ?? current.chips });
         const next = host.fills();
         if (next !== undefined) {
-            renderChips(patternChips, next.chips.patterns, 'This style offers no patterns.');
+            renderChipRow(
+                patternChips,
+                next.chips.patterns,
+                'This style offers no patterns.',
+                host
+            );
         }
         repaint();
-    }
-
-    /**
-     * One row of chips: a hatch (its tick is a mask, its ink `currentColor`), a gradient ramp, or a
-     * solid colour. `emptyNote` is shown when the style offers none.
-     */
-    function renderChips(
-        container: HTMLElement,
-        chips: readonly FillChip[],
-        emptyNote: string
-    ): void {
-        container.textContent = '';
-        if (chips.length === 0) {
-            const note = document.createElement('span');
-            note.className = 'color-note';
-            note.textContent = emptyNote;
-            container.append(note);
-            return;
-        }
-        const active = activeChipValue(host.fills());
-        for (const chip of chips) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'color-fill-chip';
-            button.style.background = chip.background;
-            button.title = chip.label;
-            button.setAttribute('aria-label', chip.label);
-            button.classList.toggle('is-active', chip.value === active);
-            if (chip.mask !== undefined) {
-                // Hatch: the tile is a mask, the ink is `currentColor` (kept in step by `paint()`).
-                button.dataset.pattern = '';
-                button.style.setProperty('--pattern-mask', chip.mask);
-                button.style.setProperty('--pattern-size', chip.maskSize ?? 'auto');
-                button.style.color = host.currentHex();
-            }
-            button.addEventListener('click', () => {
-                host.chooseFill(chip.value);
-            });
-            container.append(button);
-        }
-    }
-
-    /**
-    The Gradient tab's stop row: one chip per stop, in painting order, each showing its own colour.
-    Clicking one points the shared editor at it, so the whole gradient is authored here.
-    */
-    function renderStops(): void {
-        const fills = host.fills();
-        const stops = fills?.chips.gradientStops ?? [];
-        stopButtons.length = 0;
-        gradientStops.textContent = '';
-        gradientStops.hidden = stops.length === 0;
-        // The bounds belong to the chips, not the picker: a stop is added or removed only where the
-        // app can actually store the result.
-        stopAdd.disabled = fills?.chips.canAddStop !== true;
-        stopRemove.disabled = fills?.chips.canRemoveStop !== true;
-        for (const [index, stop] of stops.entries()) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'color-fill-chip color-stop-chip';
-            button.style.background = host.state.stopColours.at(index) ?? stop.background;
-            button.title = stop.label;
-            button.setAttribute('aria-label', stop.label);
-            button.classList.toggle('is-active', index === host.state.activeStop);
-            button.addEventListener('click', () => {
-                host.selectStop(index, true);
-                repaint();
-            });
-            stopButtons.push(button);
-            gradientStops.append(button);
-        }
     }
 
     return {
@@ -503,18 +309,11 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
         activeValue: () => activeChipValue(host.fills()),
 
         syncStops(): void {
-            for (const [index, button] of stopButtons.entries()) {
-                const colour = host.state.stopColours.at(index);
-                if (colour !== undefined) {
-                    button.style.background = colour;
-                }
-            }
+            stops.sync();
         },
 
         markActiveStop(index: number): void {
-            for (const [position, button] of stopButtons.entries()) {
-                button.classList.toggle('is-active', position === index);
-            }
+            stops.markActive(index);
         },
 
         refreshHeading(): void {
@@ -539,12 +338,12 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
             // The Scale row exists only where an app can store a density; a colour-only picker has
             // no business showing a disabled control. Same rule for the gradient's stop actions.
             patternScaleRow.element.hidden = fills?.pattern === undefined;
-            stopActions.hidden = fills?.gradient === undefined;
+            stops.actions.hidden = fills?.gradient === undefined;
             gradientAngleRow.element.hidden = fills?.gradient === undefined;
             if (fills === undefined) {
                 host.state.stopColours = [];
                 host.state.activeStop = 0;
-                renderStops();
+                stops.render();
                 applyFillTab('color');
                 patternPanel.hidden = true;
                 gradientPanel.hidden = true;
@@ -563,10 +362,20 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
                 host.state.activeStop,
                 Math.max(0, host.state.stopColours.length - 1)
             );
-            renderStops();
+            stops.render();
             fills.selectStop(host.state.activeStop);
-            renderChips(patternChips, fills.chips.patterns, 'This style offers no patterns.');
-            renderChips(gradientChips, fills.chips.gradients, 'This style offers no gradients.');
+            renderChipRow(
+                patternChips,
+                fills.chips.patterns,
+                'This style offers no patterns.',
+                host
+            );
+            renderChipRow(
+                gradientChips,
+                fills.chips.gradients,
+                'This style offers no gradients.',
+                host
+            );
             defaultButton.hidden = fills.value === fills.chips.styleDefault.value;
             applyFillTab(firstFillTab(fills));
         },

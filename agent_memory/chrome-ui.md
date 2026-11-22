@@ -66,20 +66,27 @@ colour picker.
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`. The column is sized
   from `--canvas-column-width`, never from a measured drawing: "one width per app" is the owner's
   decision (2026-11-14), and the 26 px of card chrome (12 px padding + 1 px border each side) lives
-  in each app's own sheet, so a card's padding and its app's column width must move together. Every
-  app proves the never-downscaled half in its own `tests/e2e/layout.spec.ts` (`REQ-08`): at a 600 px
-  viewport the sheet's rendered width must equal its own `viewBox`, and `.layout` must overflow (the
-  graph and the mindsets app also pin the svg's `width` attribute; the pyramid's sheet is a fixed
-  `viewBox` render, so that assertion would add nothing there). No baseline can prove that — a
-  regression here shows up as a reseed, not as a red.
-- **The picker is ten modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly (state,
-  `paint()`, the returned API — 585 lines), `dom.ts` is every element and no state, then `model.ts`,
-  `channels.ts`, `placement.ts`, `presets.ts`, `fills-panel.ts`, and three that own a rule of their
-  own: `fill-bridge.ts` (what a fill choice does; what the swatches wear), `lifecycle.ts`
-  (visibility, the listener set, the focus rules, the dismiss guard) and `live-edit.ts` (one
-  `onInput` per frame, one `onChange` per interaction). `dom.ts` reports _which_ channel moved and
-  `index.ts` decides what that writes — behaviour must not migrate back into the DOM module, and a
-  new rule goes into the module above, never into `index.ts`.
+  in each app's own sheet, so a card's padding and its app's column width must move together.
+  `apps/<app>/tests/unit/column-width.test.ts` reads that chrome back out of the card rule —
+  `cardChrome()` parses `padding` and `border` from the app's own `CARD` selector — so raising a
+  card's padding reddens that app's test instead of shipping a card that stops hugging its sheet
+  (2026-11-17). Every app proves the never-downscaled half in its own `tests/e2e/layout.spec.ts`
+  (`REQ-08`): at a 600 px viewport the sheet's rendered width must equal its own `viewBox`, and
+  `.layout` must overflow (the graph and the mindsets app also pin the svg's `width` attribute; the
+  pyramid's sheet is a fixed `viewBox` render, so that assertion would add nothing there). No
+  baseline can prove that — a regression here shows up as a reseed, not as a red.
+- **The picker is fifteen modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly
+  (state, the DOM wiring, the commit/dismiss lifecycle — 368 lines), `assemble.ts` is the public
+  contract and the returned handle, `dom.ts` is every element and no state, `paint.ts` owns the
+  render pass, `interaction.ts` the handlers that mutate the model, then `model.ts`, `channels.ts`,
+  `placement.ts`, `presets.ts`, `fills-panel.ts` (tabs and panels), `fill-kind.ts` (the tab
+  vocabulary and the tab a fill implies), `fill-stops.ts` (the stop row and the chip-preview
+  painter), and three that own a rule of their own: `fill-bridge.ts` (what a fill choice does; what
+  the swatches wear), `lifecycle.ts` (visibility, the listener set, the focus rules, the dismiss
+  guard) and `live-edit.ts` (one `onInput` per frame, one `onChange` per interaction). `dom.ts`
+  reports _which_ channel moved and `interaction.ts` decides what that writes — behaviour must not
+  migrate back into the DOM module, and a new rule goes into the module above, never into
+  `index.ts`.
 - **Preset pickers are `@repo/ui`'s `createPresetPicker`:** it owns the `Use preset` accessible name
   (the suites' locator — never find this control by tag) and the reset-to-placeholder after a pick;
   each app passes only `onPick` and its own title/placeholder text.

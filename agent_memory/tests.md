@@ -248,8 +248,22 @@ Index and rules: `model-builders.md`.
   "every id" assertions over `REGISTRY_APPS` and one "declares only menu styles, in house order"
   equality over every app — that equality is what still fails a shipped app on a reorder or an extra
   id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
-  `ENTRY_APPS` (the apps that ship `src/editor.ts`), while the 400-line rule still covers every
-  source file a scaffold does ship.
+  `ENTRY_APPS` (derived from each manifest's `from './editor'` import — see the entry-set bullet),
+  while the 400-line rule still covers every source file a scaffold does ship.
+- **The entry budget's app set is derived from the manifest, and equated to the registry apps
+  (2026-11-17).** `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest
+  `apps/<app>/src/builder.ts` whose text includes the `ENTRY_IMPORT` constant `"from './editor'"`),
+  not by `hasPath('…/src/editor.ts')`, and the
+  `the entry budget measures every shipped builder, and nothing else` case asserts `ENTRY_APPS`
+  equals `SHIPPED_APPS` (the apps with `src/styles/index.ts`) and that `SHIPPED_APPS` is non-empty.
+  A builder that moves its entry to `src/editor/index.ts` keeps compiling and **stays** in
+  `ENTRY_APPS` (its manifest still imports `./editor`), so the
+  `%s/src/editor.ts is the module its manifest imports` case reds and names the app; what the set
+  equality catches is the other direction — an app whose manifest stops importing its entry drops
+  out of `ENTRY_APPS` and reds the equality instead of passing with a smaller set. Both paths are
+  loud; neither skips the budget. The manifest is the discriminator because it is the only place an
+  app states it ships an entry; the `ENTRY_IMPORT` string match is not widened to a directory entry
+  (a red test is the cheaper signal than a second filename policy).
 - **A gate that iterates a discovered collection asserts it non-empty (2026-11-16).** A workspace
   gate's subject is discovered from the tree, so it iterates through `nonEmpty(collection, what)`
   from `tests/workspace/helpers.ts`, never the collection bare: the helper returns the items

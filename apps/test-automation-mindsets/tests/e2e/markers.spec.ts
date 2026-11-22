@@ -2,7 +2,7 @@
 REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The pointer path only; what a
 marker *is* is the unit tier's business.
 */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { contrastRatio } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
@@ -486,4 +486,138 @@ test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the 
     await page.mouse.click(armedClient.x, armedClient.y);
     await expectCentred(margin);
     await dismiss();
+});
+
+/**
+The owner's three-step repro (2026-11-16): place a marker, unselect it, place a second. Two
+placements in a row must leave the first on the sheet and put each plate under the press that made
+it — the unselect press is also the press that commits whatever editor the first marker left open,
+and that commit must not move either marker.
+*/
+
+// The default (classic) sheet in user units; presses are mapped through the live matrix.
+const secondPlacementPlot = { x: 176, y: 92, width: 1000, height: 560 };
+const firstPress = { x: 600, y: 372 };
+const secondPress = { x: 450, y: 280 };
+const unselectPress = { x: 900, y: 640 };
+
+async function secondPlacementClient(
+    page: Page,
+    local: { x: number; y: number }
+): Promise<{ x: number; y: number }> {
+    return sheet(page).evaluate((element, point) => {
+        if (!(element instanceof SVGSVGElement)) {
+            throw new TypeError('the sheet is not an svg');
+        }
+        const matrix = element.getScreenCTM();
+        if (matrix === null) {
+            throw new Error('the sheet has no matrix');
+        }
+        const client = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+        return { x: client.x, y: client.y };
+    }, local);
+}
+
+// The sheet is taller than the viewport, and `page.mouse` does not scroll: shift the page so the
+// plot's whole height is on screen, then map the press through the live matrix.
+async function showSecondPlacementPlot(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        window.scrollBy(0, 150);
+    });
+}
+
+async function secondPlacementDoubleClick(
+    page: Page,
+    local: { x: number; y: number }
+): Promise<void> {
+    await showSecondPlacementPlot(page);
+    const client = await secondPlacementClient(page, local);
+    await page.mouse.dblclick(client.x, client.y);
+}
+
+// The unselect press: one click on the empty plane, the owner's step 2.
+async function secondPlacementUnselect(page: Page): Promise<void> {
+    await showSecondPlacementPlot(page);
+    const client = await secondPlacementClient(page, unselectPress);
+    await page.mouse.click(client.x, client.y);
+}
+
+async function secondPlacementCentres(page: Page): Promise<{ x: number; y: number }[]> {
+    return sheet(page).evaluate((element) =>
+        [...element.querySelectorAll(':scope [data-marker] [data-marker-body]')].map((plate) => ({
+            x: Number(plate.getAttribute('x')) + Number(plate.getAttribute('width')) / 2,
+            y: Number(plate.getAttribute('y')) + Number(plate.getAttribute('height')) / 2,
+        }))
+    );
+}
+
+// 2 px: a model point keeps two decimals and a log axis turns 0.01 into about 0.8 px.
+async function expectSecondPlacementCentred(
+    page: Page,
+    local: { x: number; y: number },
+    index: number
+): Promise<void> {
+    const centres = await secondPlacementCentres(page);
+    expect(centres.length).toBeGreaterThan(index);
+    expect(Math.abs(centres[index].x - local.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(centres[index].y - local.y)).toBeLessThanOrEqual(2);
+}
+
+test('REQ-app-tam-10 a second placement keeps a named first marker under its own press', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const editor = page.locator('.inline-editor');
+
+    await secondPlacementDoubleClick(page, firstPress);
+    await expect(editor).toBeVisible();
+    await editor.fill('First');
+    await editor.press('Enter');
+
+    // Unselect it — the owner's step 2.
+    await secondPlacementUnselect(page);
+    await expect(editor).toHaveCount(0);
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+
+    await secondPlacementDoubleClick(page, secondPress);
+    await expect(editor).toBeVisible();
+    await editor.fill('Second');
+    await editor.press('Enter');
+
+    await expect(svg.locator('[data-marker]')).toHaveCount(2);
+    await expect(svg.locator('[data-marker]').nth(0)).toContainText('First');
+    await expect(svg.locator('[data-marker]').nth(1)).toContainText('Second');
+    // Each plate is still centred on the press that made it: the first did not move either.
+    await expectSecondPlacementCentred(page, firstPress, 0);
+    await expectSecondPlacementCentred(page, secondPress, 1);
+});
+
+test('REQ-app-tam-10 a second placement drops a blank first marker and centres the second', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const editor = page.locator('.inline-editor');
+    // Inside the team avoid band: the plot's vertical middle is 10^1.5, so about 31.6 people.
+    const band = {
+        x: secondPlacementPlot.x + 0.7 * secondPlacementPlot.width,
+        y: secondPlacementPlot.y + 0.5 * secondPlacementPlot.height,
+    };
+
+    // Left blank, then unselected: a marker whose text is blank when committed is dropped.
+    await secondPlacementDoubleClick(page, firstPress);
+    await expect(editor).toBeVisible();
+    await secondPlacementUnselect(page);
+    await expect(editor).toHaveCount(0);
+    await expect(svg.locator('[data-marker]')).toHaveCount(0);
+
+    await secondPlacementDoubleClick(page, band);
+    await expect(editor).toBeVisible();
+    await editor.fill('Second');
+    await editor.press('Enter');
+
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect(svg.locator('[data-marker]').nth(0)).toContainText('Second');
+    await expectSecondPlacementCentred(page, band, 0);
 });

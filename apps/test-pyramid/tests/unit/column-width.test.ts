@@ -1,9 +1,10 @@
 /**
  * REQ-pkg-styles-02 — the canvas column matches the drawing.
  *
- * The column is one fixed width per app, and it is the drawing plus the card's 12 px padding and
- * 1 px border each side. This reads the stylesheet the app actually ships, not a constant, so an
- * edit to either side without the other fails here instead of shipping a card that does not hug its
+ * The column is one fixed width per app, and it is `SHEET_WIDTH` plus the card's own chrome: the
+ * padding and border on each side, read from the app's card rule. The drawing width comes from
+ * `vocabulary.ts` and the chrome from `src/styles.css`, so an edit to the drawing, the card's
+ * padding or border, or the column fails here instead of shipping a card that does not hug its
  * sheet.
  */
 import { readFileSync } from 'node:fs';
@@ -28,10 +29,40 @@ function rootBlock(): string {
     return SHEET.slice(start, SHEET.indexOf('}', start));
 }
 
+/**
+The app's sheet-card rule: the drawing plus its chrome.
+*/
+const CARD = '#pyramid-container';
+
+function cardBlock(): string {
+    const start = SHEET.indexOf(`${CARD} {`);
+    if (start === -1) {
+        throw new Error(`src/styles.css has no \`${CARD}\` rule`);
+    }
+    return SHEET.slice(start, SHEET.indexOf('}', start));
+}
+
+/**
+The card's chrome per side, read from the rule that sets it.
+*/
+function cardChrome(): number {
+    const block = cardBlock();
+    const padding = /(?:^|\n)\s*padding:\s*(?<px>\d+)px;/u.exec(block)?.groups?.px;
+    const border = /(?:^|\n)\s*border:\s*(?<px>\d+)px\s+\S/u.exec(block)?.groups?.px;
+
+    expect(padding, `${CARD} has no one-value padding: 12px`).toBeDefined();
+    expect(border, `${CARD} has no border width`).toBeDefined();
+    expect(block, `${CARD} must not set box-sizing — chrome owns border-box`).not.toContain(
+        'box-sizing'
+    );
+
+    return 2 * (Number(padding) + Number(border));
+}
+
 describe('REQ-pkg-styles-02 the canvas column width', () => {
     it('pins --canvas-column-width to the drawing plus the card chrome', () => {
         const value = /--canvas-column-width:\s*(?<width>\d+)px;/u.exec(rootBlock())?.groups?.width;
         expect(value, 'src/styles.css has no --canvas-column-width in :root').toBeDefined();
-        expect(Number(value)).toBe(SHEET_WIDTH + 26);
+        expect(Number(value)).toBe(SHEET_WIDTH + cardChrome());
     });
 });

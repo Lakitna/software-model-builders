@@ -149,10 +149,13 @@ codec), `render/`, the editor skeleton — `editor.ts` plus
 `index.ts` and `style-state.ts`.
 
 **Size budget, enforced by `tests/workspace/file-size.test.ts`:** no `apps/*/src/**/*.ts` file may
-exceed **400** lines, and every `editor.ts` an app ships must stay within **120** — the entry is
-wiring only, and an 834-line monolith cannot quietly return. An app that ships no `editor.ts` (a
-fresh scaffold paints through the inline view in `builder.ts`) is held only to the 400-line rule;
-the 120-line entry budget starts when it grows an entry module.
+exceed **400** lines, and the `src/editor.ts` of every app whose manifest imports `from './editor'`
+must stay within **120** — the entry is wiring only, and an 834-line monolith cannot quietly return.
+The gate derives that set from the manifests (`ENTRY_APPS`), requires it to equal the registry apps
+(`SHIPPED_APPS`, those shipping `src/styles/index.ts`), and requires every member to actually ship
+`src/editor.ts`, so a directory entry (`editor/index.ts`) is a red test, not a silent skip. A
+scaffold imports no entry (it paints through the inline view in `builder.ts`) and ships no registry,
+so it is held only to the 400-line rule until it grows an entry module.
 
 ## 5. Runtime: how a page boots and flows
 
