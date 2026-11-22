@@ -75,13 +75,18 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   still open: the shell's `hashchange` listener (`builder-app.ts`, which reloads from the URL) and
   `warn()` on an async export failure. The app's own URL writes use `history.replaceState`, so they
   never fire `hashchange`; every other entry (toolbar, preset picker, history, theme and style
-  menus) takes the mousedown that blurs, and so commits, the input first.
+  menus) takes the mousedown that blurs, and so commits, the input first. The renderer itself is
+  re-entrant-safe: `createRenderer`'s closure flags defer a repaint that arrives during a paint to
+  one more paint, and `state.svg` is assigned after the insertion so it names the sheet on the page.
 - **The marker's edit hook measures the plate, not the group (2026-11-16).** `[data-marker-text]` is
   the element `createInlineTextEditor` centres the input on, so it must wrap the plate, its optional
   text pad and the words only — never the leader line or the arrowhead, or a marker with an arrow
   types on with its box parked halfway to the tip. The outer `[data-marker]` group keeps the leader,
   the head and the selection ring; the ring stays outside the hook as well, because it is the plate
-  plus 6 px on every side and so cannot move the centre.
+  plus 6 px on every side and so cannot move the centre. The plate is that group's only pointer
+  target and keeps `cursor: grab`: a marker is dragged as well as typed on, so no `pointer` rule
+  belongs on the group (the `[data-marker-text] { cursor: pointer }` leftover was dead CSS,
+  2026-11-22, and `shift-left-right`'s phase and event labels follow the same grab rule).
 - **A marker-only change moves four PNGs at most (2026-11-16).** Both presets and every style
   baseline ship `markers: []`, so the preset and style captures can never hold a marker or a leader:
   only `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill` can move, and they
@@ -101,6 +106,16 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   press re-renders, and `render()` replaces the whole SVG (`replaceChildren`), so if that happens
   between the two clicks the browser emits no `click`/`dblclick` at all. Remove that guard and the
   gesture dies silently (the pyramid has the same guard for the same reason).
+- **A marker double-click is recognised on the second `pointerdown`, before the drag is set up
+  (2026-11-22).** `pointer.ts`'s `onPointerDown` keeps `state.lastMarkerPress: { id, time }` and, if
+  the same marker is pressed again within `DOUBLE_PRESS_MS` (400, module-local) of
+  `event.timeStamp`, clears `state.drag` and opens the inline editor instead of dragging. It must
+  run before the drag is created: the first press re-renders the sheet (replacing the plate) and
+  selects the marker, so a second press that drifts a few px — above the 3 px drag threshold, but a
+  double-click — would otherwise start a body drag and nudge the plate by that drift.
+  `markers.spec.ts`'s "a double-click on a marker opens its editor and does not nudge it" drifts the
+  second press 6 px and asserts both the field opened and the plate did not move; it is green with
+  the branch and red without it.
 - **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
   the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
   typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.

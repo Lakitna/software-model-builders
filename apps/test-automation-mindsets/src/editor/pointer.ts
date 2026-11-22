@@ -38,6 +38,12 @@ export interface PointerHandling {
 }
 
 /**
+The window in which a second press on the same marker counts as a double-click. Measured from
+`event.timeStamp` (monotonic, unaffected by clock changes).
+*/
+const DOUBLE_PRESS_MS = 400;
+
+/**
 What a press lands on. Committing an open editor replaces the canvas, so the pressed node can be
 gone by the time a branch reads it: the pointer is asked again, as the pyramid and graph builders do.
 */
@@ -135,6 +141,20 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         }
         const hit = markerUnder(state, dependencies.model(), event);
         if (hit !== undefined) {
+            const last = state.lastMarkerPress;
+            if (last?.id === hit.marker.id && event.timeStamp - last.time <= DOUBLE_PRESS_MS) {
+                // The second press of a pair opens the editor in one gesture, whether or not the
+                // marker was selected. Do not start a drag: a quick double-click must not nudge it.
+                state.drag = undefined;
+                const element = canvas.querySelector(
+                    `[data-marker-text="${CSS.escape(hit.marker.id)}"]`
+                );
+                if (element instanceof SVGElement) {
+                    dependencies.inlineEditor.start(element);
+                }
+                return;
+            }
+            state.lastMarkerPress = { id: hit.marker.id, time: event.timeStamp };
             const wasSelected = state.selected.marker === hit.marker.id;
             state.selected = { marker: hit.marker.id };
             dependencies.syncDraft();

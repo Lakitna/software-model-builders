@@ -24,16 +24,37 @@ export interface Renderer {
 
 export function createRenderer(dependencies: RendererDependencies): Renderer {
     const { state } = dependencies;
+    let isRendering = false;
+    let isDirty = false;
 
     function render(): void {
-        const result = renderSheet(dependencies.model(), {
-            style: style(),
-            isDark: isDarkMode(),
-            isEditing: true,
-            selected: state.selected,
-        });
-        state.svg = result.svg;
-        dependencies.canvas.replaceChildren(result.svg, markerSummary(dependencies.model()));
+        // A commit fired by the open input's removal — the blur `canvas.replaceChildren` triggers —
+        // calls back in here from inside a paint. Painting now would leave the outer insertion last
+        // and `state.svg` on the wrong sheet, so the current paint finishes and this request becomes
+        // one more paint.
+        if (isRendering) {
+            isDirty = true;
+            return;
+        }
+        isRendering = true;
+        try {
+            const result = renderSheet(dependencies.model(), {
+                style: style(),
+                isDark: isDarkMode(),
+                isEditing: true,
+                selected: state.selected,
+            });
+            dependencies.canvas.replaceChildren(result.svg, markerSummary(dependencies.model()));
+            // Assign after the insertion: the sheet the editor maps presses through is the one that
+            // landed, and the insertion is exactly where a commit can fire.
+            state.svg = result.svg;
+        } finally {
+            isRendering = false;
+        }
+        if (isDirty) {
+            isDirty = false;
+            render();
+        }
         dependencies.syncToolbar();
     }
 

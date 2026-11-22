@@ -52,6 +52,11 @@ export interface MindsetsState {
     draftTarget: RenderSelection;
     pendingNewMarker: string | undefined;
     svg: SVGSVGElement | undefined;
+    /**
+    The marker a press last landed on. The second press of a pair must be recognised without relying
+    on the DOM node, because the first press re-renders the sheet and replaces it.
+    */
+    lastMarkerPress: { readonly id: string; readonly time: number } | undefined;
 }
 
 export function createState(): MindsetsState {
@@ -63,6 +68,7 @@ export function createState(): MindsetsState {
         draftTarget: {},
         pendingNewMarker: undefined,
         svg: undefined,
+        lastMarkerPress: undefined,
     };
 }
 

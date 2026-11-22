@@ -3,6 +3,7 @@ REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The point
 marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
+import { RENDER_TIMEOUT_MS, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
@@ -349,6 +350,63 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     await expect(marker.locator('path')).toHaveCount(1);
 });
 
+/**
+The editor's hook `[data-marker-text]` wraps only the plate and its words, so a marker that has an
+arrow types on with the field over its own words. The union `[data-marker]` still carries the leader
+and the arrowhead, so its centre is the one the field must *not* sit on.
+*/
+const centreOf = (b: { x: number; y: number; width: number; height: number }) => ({
+    x: b.x + b.width / 2,
+    y: b.y + b.height / 2,
+});
+
+test('REQ-app-tam-10 the marker editor centres on the plate, not the leader', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+
+    // Pull a leader out of the marker's left border band, so the group's box is plate ∪ arrow.
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+    await expect(marker.locator('path')).toHaveCount(1);
+
+    // The marker stays selected, so a press on the plate reopens the field over its words.
+    await plate.click();
+    await expect(editor).toBeVisible();
+
+    const field = await editor.boundingBox();
+    const plateBox = await plate.boundingBox();
+    const unionBox = await marker.boundingBox();
+    if (field === null || plateBox === null || unionBox === null) {
+        throw new Error('the editor, plate or marker has no box');
+    }
+
+    // Centred on the plate…
+    expect(Math.abs(centreOf(field).x - centreOf(plateBox).x)).toBeLessThan(3);
+    expect(Math.abs(centreOf(field).y - centreOf(plateBox).y)).toBeLessThan(3);
+    // …and clear of the plate ∪ leader centre, which an arrow shifts away from the plate.
+    expect(
+        Math.hypot(
+            centreOf(field).x - centreOf(unionBox).x,
+            centreOf(field).y - centreOf(unionBox).y
+        )
+    ).toBeGreaterThan(3);
+});
+
 test('REQ-app-tam-10 the arrow keys nudge the selected marker', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -620,4 +678,103 @@ test('REQ-app-tam-10 a second placement drops a blank first marker and centres t
     await expect(svg.locator('[data-marker]')).toHaveCount(1);
     await expect(svg.locator('[data-marker]').nth(0)).toContainText('Second');
     await expectSecondPlacementCentred(page, band, 0);
+});
+
+/**
+A repaint that arrives while the sheet is being replaced must not swap which sheet the editor keeps:
+the blur `replaceChildren` fires commits the open editor from inside the paint, and the commit's own
+repaint has to be folded into one more paint rather than win the DOM.
+*/
+test('REQ-app-tam-10 a repaint that lands inside a repaint keeps the sheet on the page', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const editor = page.locator('.inline-editor');
+
+    // A fresh marker opens its field focused; without focus the input's removal fires no blur and the
+    // test would be a placebo.
+    await secondPlacementDoubleClick(page, firstPress);
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+
+    // The URL has to hold the blank marker before the reload, or the repaint paints a sheet with no
+    // marker and the assertion cannot go red.
+    await settledHash(page);
+
+    // The shell's own programmatic repaint route. `hash-state.ts`'s `replaceState` means the app
+    // never fires this event itself, so nothing else can be blamed for the paint.
+    await page.evaluate(() => {
+        globalThis.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    // The box closed and the blank sweep is painted. Before the renderer guard this is 1: the outer
+    // sheet, built before the commit, was inserted last.
+    await expect(editor).toHaveCount(0, { timeout: RENDER_TIMEOUT_MS });
+    await expect(svg.locator('[data-marker]')).toHaveCount(0, { timeout: RENDER_TIMEOUT_MS });
+
+    // Presses still map through the sheet on the page.
+    await secondPlacementDoubleClick(page, secondPress);
+    await expect(editor).toBeVisible();
+    await editor.fill('Second');
+    await editor.press('Enter');
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expectSecondPlacementCentred(page, secondPress, 0);
+});
+
+/**
+A double-click on a marker opens its editor in one gesture and does not nudge it. This is the
+behaviour `state.lastMarkerPress` adds (`REQ-app-tam-10`): the first press selects the marker and
+re-renders the sheet, so the second press has to be recognised in `onPointerDown` *before* the drag
+is set up. Without that branch a second press that drifts a few pixels — above the 3 px drag
+threshold, but a double-click and not a drag — starts a body drag and moves the plate by that drift.
+The test drifts the second press 6 px and asserts both halves: the field opened, and the plate is
+exactly where the first press left it.
+*/
+test('REQ-app-tam-10 a double-click on a marker opens its editor and does not nudge it', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const editor = page.locator('.inline-editor');
+    const full =
+        'Contract tests for the checkout service and its payment adapters, plus refunds and webhooks';
+
+    // A long label, so the plate wraps to several lines.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    await editor.fill(full);
+    await editor.press('Enter');
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+
+    // Deselect it first, so the first press of the pair is the one that selects it.
+    await svg.click({ position: { x: 900, y: 200 } });
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(0);
+
+    const plate = svg.locator('[data-marker-body]');
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const beforeX = await plate.getAttribute('x');
+    const beforeY = await plate.getAttribute('y');
+
+    // First press: selects the marker and re-renders the sheet, replacing the plate node.
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.up();
+
+    // Second press within the double-click window, drifting 6 px before release.
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 6, centre.y, { steps: 2 });
+    await page.mouse.up();
+
+    // It opened the field…
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue(full);
+    // …and the drift did not drag the plate.
+    await expect(plate).toHaveAttribute('x', beforeX ?? '');
+    await expect(plate).toHaveAttribute('y', beforeY ?? '');
 });

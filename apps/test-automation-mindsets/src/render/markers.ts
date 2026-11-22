@@ -81,8 +81,10 @@ function appendMarker(
     const palette = style.canvas[isDark ? 'dark' : 'light'];
     const role = style.typography.roles.markerLabel;
 
-    // `data-marker-text` is the inline editor's hook: double-clicking the marker types on it.
-    const group = svgElement('g', { 'data-marker': marker.id, 'data-marker-text': marker.id });
+    // `data-marker` names the marker; the leader, the head and the selection ring live directly in
+    // it. The editor's hook, `data-marker-text`, is an inner group that wraps only the plate and its
+    // words, so the inline editor centres on the plate rather than the plate and its leader.
+    const group = svgElement('g', { 'data-marker': marker.id });
     const title = svgElement('title', {});
     title.textContent = marker.text.trim() === '' ? 'Empty suite' : marker.text.trim();
     group.append(title);
@@ -132,6 +134,11 @@ function appendMarker(
         );
     }
 
+    // The plate, its optional text pad and its words are what the inline editor centres on; the
+    // leader, the head and the ring above and below stay outside this hook.
+    const plateGroup = svgElement('g', { 'data-marker-text': marker.id });
+    group.append(plateGroup);
+
     const plate: Record<string, string | number> = {
         ...boxAttributes(layout.box),
         fill: layout.ground,
@@ -145,10 +152,10 @@ function appendMarker(
     if (layout.placeholder) {
         plate['stroke-dasharray'] = '4 4';
     }
-    group.append(svgElement('rect', plate));
+    plateGroup.append(svgElement('rect', plate));
 
     if (layout.textPad !== undefined) {
-        group.append(
+        plateGroup.append(
             svgElement('rect', {
                 ...boxAttributes(layout.textPad),
                 fill: palette.markerGround,
@@ -159,7 +166,7 @@ function appendMarker(
     }
 
     for (const line of layout.lines) {
-        group.append(
+        plateGroup.append(
             textElement(line.text, {
                 x: line.x,
                 y: line.y,
