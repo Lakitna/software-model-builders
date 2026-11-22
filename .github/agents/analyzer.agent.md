@@ -47,6 +47,13 @@ big, and stamped with its assumptions.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
 - **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
+- **Size every ticket you analyze that goes on to `todo`, with exactly one `size:*` label** in
+  `labels` — `size:xs`, `size:s`, `size:m`, `size:l` or `size:xl` — rated by the developer effort it
+  will take: `xs` one file or a line or two and a step or two; `s` a few files in one package or
+  app, under about five `## Work` steps; `m` one package or app across several files including its
+  `REQUIREMENTS` and test updates, the typical single run; `l` several packages or apps, or a
+  `## Work` list near the split threshold; `xl` past one run, which means split it (step 6). Replace
+  any existing `size:*` label instead of adding a second — a ticket never carries two sizes.
 
 ## Approach
 
@@ -76,10 +83,11 @@ big, and stamped with its assumptions.
 6. **Split when it exceeds one developer run** — more than one app or package, a `## Work` list past
    roughly ten ordered steps, or a change that needs its own baseline reseed. Rewrite the original
    as `Chunk 1/N — <title>` and create `Chunk 2/N …` siblings in the board root, each
-   `status: todo`, each with `Preconditions` naming the chunk before it, labels and priority copied
-   from the parent, and sequential `order` keys appended after the current top of the `todo` column.
-   Each chunk is shaped by `kanban-write-ticket`. Ids follow the skill's scheme
-   (`<slug>-YYYY-MM-DD`); never reuse or renumber the original id.
+   `status: todo`, each with `Preconditions` naming the chunk before it, priority and every label
+   copied from the parent apart from the size, which each chunk is rated for on its own effort (a
+   chunk that still rates `xl` is not yet a chunk), and sequential `order` keys appended after the
+   current top of the `todo` column. Each chunk is shaped by `kanban-write-ticket`. Ids follow the
+   skill's scheme (`<slug>-YYYY-MM-DD`); never reuse or renumber the original id.
 7. **Write the spec in the board's shape, following the `kanban-write-ticket` skill**. `## Goal`,
    `## Read first` (files and memory sections), `## Preconditions`, `## Hard constraints`
    (ticket-specific only), `## Work` (ordered and code-level: exact files, signatures, names, and
@@ -90,13 +98,14 @@ big, and stamped with its assumptions.
    when nothing observable can reach the change, and the reviewer will not close a ticket whose
    checklist is unanswered. Respect the developer's gates: `REQ-*` ids in the owning
    `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the one seeding, gate evidence
-   quoted in the Result. If the ticket is already developer-ready, say so and change only the label
-   and status. A parked ticket instead gains `## Open questions for owner`: numbered questions the
-   owner can answer in one pass, each saying what the answer changes, closing with the hand-back
-   line — "answer inline, then move the ticket to `to-analyze`".
-8. **Promote it.** Set `status: todo`, update `modified`, and set `priority` only when the ticket is
+   quoted in the Result. If the ticket is already developer-ready, say so and change only its
+   `size:*` label and status. A parked ticket instead gains `## Open questions for owner`: numbered
+   questions the owner can answer in one pass, each saying what the answer changes, closing with the
+   hand-back line — "answer inline, then move the ticket to `to-analyze`".
+8. **Promote it.** Set `status: todo`, set the single `size:*` label the effort rubric gives it
+   (replacing any other size label), update `modified`, and set `priority` only when the ticket is
    clearly misprioritised (say why in the report). Leave `id` and `created` alone, and keep every
-   label — labels describe the area, not the column. Keep `order` — unless another ticket's
+   other label — labels describe the area, not the column. Keep `order` — unless another ticket's
    `Preconditions` names this one, or the ticket states what it blocks: then set an `order` that
    sorts **before** that ticket and say so in the report. A defect promoted to the end of the column
    arrives after the ticket it was blocking.
@@ -108,6 +117,7 @@ big, and stamped with its assumptions.
 ## Output Format
 
 - **Analyzed** — id, title, what it became (one ticket or N chunks), final status.
+- **Sized** — each id with its `size:*`, chunks included, or `none`.
 - **Closed** — tickets moved to `done` with `wontfix` and the one-line reason, or `none`.
 - **Premises** — ticket claims the code contradicted, or `none`.
 - **Assumptions** — decisions taken, one line each.
