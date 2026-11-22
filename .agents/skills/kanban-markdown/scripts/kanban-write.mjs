@@ -344,9 +344,9 @@ function commit(directory, ticket) {
 function readAll(directory) {
     return existsSync(directory)
         ? readdirSync(directory, { withFileTypes: true, recursive: true })
-            .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-            .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
-            .filter((ticket) => ticket.fields.has('id'))
+              .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+              .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
+              .filter((ticket) => ticket.fields.has('id'))
         : [];
 }
 
