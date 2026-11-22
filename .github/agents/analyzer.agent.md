@@ -102,13 +102,14 @@ big, and stamped with its assumptions.
    `size:*` label and status. A parked ticket instead gains `## Open questions for owner`: numbered
    questions the owner can answer in one pass, each saying what the answer changes, closing with the
    hand-back line — "answer inline, then move the ticket to `to-analyze`".
-8. **Promote it.** Set `status: todo`, set the single `size:*` label the effort rubric gives it
-   (replacing any other size label), update `modified`, and set `priority` only when the ticket is
-   clearly misprioritised (say why in the report). Leave `id` and `created` alone, and keep every
-   other label — labels describe the area, not the column. Keep `order` — unless another ticket's
-   `Preconditions` names this one, or the ticket states what it blocks: then set an `order` that
-   sorts **before** that ticket and say so in the report. A defect promoted to the end of the column
-   arrives after the ticket it was blocking.
+8. **Promote it.** `kanban-write.mjs move <id> todo --labels <size>` — never edit the frontmatter by
+   hand — giving the single `size:*` label the effort rubric assigns (replacing any other size
+   label). Set `priority` only when the ticket is clearly misprioritised (say why in the report).
+   Leave `id` and `created` alone, and keep every other label — labels describe the area, not the
+   column. **Placement is `order`, and only `place` changes it** (skill: **Order is the queue**):
+   when another ticket's `Preconditions` names this one, or the ticket states what it blocks, run
+   `kanban-write.mjs place <id> --before <blocked id>` and say so in the report — a defect promoted
+   to the end of the column arrives after the ticket it was blocking.
 9. **Record durable facts** in the matching `agent_memory` topic file — but only if they will still
    be true next month: a decision that constrains future work, a boundary, an assumption the code
    overturned. Never status, a plan, or a defect.

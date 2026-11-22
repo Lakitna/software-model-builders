@@ -11,11 +11,10 @@ render, editor, styles) built from the shared kits; shared code is bundled at bu
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
 time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
 knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
-`ARCHITECTURE.md`, never at a scratch plan or target.
-Both are in `.gitignore` (owner, 2026-10-31). A plan's ID series is scratch too — a new plan picks
-its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the
-same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a
-closed plan left on disk reads like live work.
+`ARCHITECTURE.md`, never at a scratch plan or target. Both are in `.gitignore` (owner, 2026-10-31).
+A plan's ID series is scratch too — a new plan picks its own letters, except `T`, which belongs to
+`TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule, 2026-11-08): move its
+durable half here first, then remove the file — a closed plan left on disk reads like live work.
 
 ## Commits belong to the owner
 
@@ -43,6 +42,40 @@ changes. `to-analyze` and `questions` are two states of one ticket, never both: 
 "the analyzer may work", `questions` means "waiting on the owner", and the analyzer skips anything
 in `questions`. The owner answers inline and moves it back to `to-analyze`; the hand-back line sits
 at the top of the section so it is not folklore.
+
+**A parked ticket is never raised again by an agent** (owner, 2026-11-22): a ticket the owner puts
+in `questions` — or in `backlog` labelled `open_questions` — is there deliberately and with a
+reason. No role dispatches it, re-options it, moves it, reports its age, or names it as a risk. The
+owner dismisses that noise every round and it buys nothing, so the rule is silence, not "mention it
+once more". A ticket escalated _this_ round is reported once with its options; after that it is
+silent too.
+
+## Report only what the tooling can prove
+
+**A claim about a file's bytes must come from a tool that reads those bytes correctly.** A
+`Get-Content`/`Select-String` dump in Windows PowerShell 5.1 decodes UTF-8 as ANSI and prints `â€”`
+for the em dash in a perfectly clean file; a mojibake or line-ending report built on that dump is a
+false defect, and acting on one corrupts the file it accused (orchestrator, 2026-11-22: two rounds
+reporting `FLAKY_TEST.md` as mojibake when it was clean UTF-8). **Both directions are solvable, so
+use the tool rather than avoiding the topic:** `Get-Content -Encoding utf8` reads correctly;
+`Out-File -Encoding utf8` writes UTF-8 on 5.1 (with a BOM — `.NET`'s
+`[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))` is the BOM-less form), and
+a bare `>` still writes UTF-16LE whatever the encoding.
+
+**A killed run is neither red nor green.** Windows PowerShell loses the exit code when a command is
+interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
+`Terminate batch job (Y/N)?` — the shell then sits on that prompt and every later command is
+swallowed (orchestrator, 2026-11-22). Answer `N` (or kill the terminal) rather than debugging the
+"hang". Redirect every gate to `./tmp` and echo its own code:
+`pnpm verify *> ./tmp/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"`. `./tmp/` is gitignored, and
+**the log stays until hand-over** — read it back as often as needed, then clear it once with
+`Remove-Item ./tmp/*.log` and prove `(Get-ChildItem ./tmp -File).Count` is 0. A run with with no
+`*_EXIT=` line was killed; re-run it.
+
+**`pnpm --filter <pkg> <script> -- <args>` drops the args** (observed 2026-11-20): the separator is
+consumed before the script sees it, so Playwright runs the whole suite and a filtered run looks
+green for the wrong reason. Use `pnpm --filter <pkg> exec <bin> <args>` — verified in this repo —
+and treat any other form as unproven.
 
 ## A batched request that partly cannot be done leaves an ID
 

@@ -9,121 +9,71 @@ description:
 
 # Kanban Markdown
 
-Manage kanban board features stored as markdown files with YAML frontmatter. Each feature is a `.md`
-file; the VS Code kanban-markdown extension renders them as a board.
-
-## File Format
-
-Every feature file follows this exact format:
+One `.md` file per feature in `.devtool/features/` (VS Code setting
+`kanban-markdown.featuresDirectory`), `done` features in `done/`. The extension renders them as a
+board.
 
 ```markdown
 ---
 id: 'my-feature-2026-02-20'
-status: 'backlog'
+status: 'todo'
 priority: 'medium'
 assignee: null
 dueDate: null
 created: '2026-02-20T10:00:00.000Z'
 modified: '2026-02-20T10:00:00.000Z'
 completedAt: null
-labels: []
+labels: ['bug']
 order: 'a0'
 ---
 
 # My Feature
-
-Description and details here.
 ```
 
-**Serialization rules** (must match exactly for the extension to parse correctly):
+Strings are double-quoted, nullable fields are bare `null`, labels are an inline array, fields stay
+in that order. `status`: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review`
+| `owner-review` | `done`. `priority`: `critical` | `high` | `medium` | `low`. Field specs:
+[references/data-model.md](references/data-model.md).
 
-- String fields: always `"double-quoted"`
-- Nullable fields (`assignee`, `dueDate`, `completedAt`): bare `null` when unset
-- Labels: inline array `["bug", "ui"]` or `[]`
-- Order: `"double-quoted"` string — fractional index for lexicographic sorting (see below)
-- Field order: `id`, `status`, `priority`, `assignee`, `dueDate`, `created`, `modified`,
-  `completedAt`, `labels`, `order`
+## Query
 
-**Valid values:**
-
-- status: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review` |
-  `owner-review` | `done`
-- priority: `critical` | `high` | `medium` | `low`
-
-For full field specs, see [references/data-model.md](references/data-model.md).
-
-## Features Directory
-
-Default: `.devtool/features/` relative to workspace root. Configurable via VS Code setting
-`kanban-markdown.featuresDirectory`.
-
-- Active features (every status except `done`): `{featuresDir}/{id}.md`
-- Completed features (`done`): `{featuresDir}/done/{id}.md`
-
-## Querying the Board
-
-Do not read every feature file to answer "what needs analysis?" or "what is next?" Run the query
-script instead. It parses frontmatter only, has no dependencies, and needs Node 18+:
+`kanban-query.mjs` is the authority on what a column holds and in what order; never derive "next"
+from a file read by hand.
 
 ```sh
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze      # the queue
 ```
 
-Recipes for common questions:
+## Write
+
+`kanban-write.mjs` owns every frontmatter field. The body, `# Title` first, is yours.
 
 ```sh
-# The analysis queue
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze
-
-# Tickets parked on the owner
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage questions --stage owner-review
-
-# The next ticket to implement
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1
+node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>]
+node .agents/skills/kanban-markdown/scripts/kanban-write.mjs new --title "<title>" [--status <s>]
+node .agents/skills/kanban-markdown/scripts/kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 ```
 
-## Fractional Index Ordering
+- `move` stamps `modified`, maintains `completedAt`, relocates between `{dir}/` and `done/`, and
+  takes the two fields anyone changes: `--priority`, `--labels`.
+- `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
+- `place` is the only way to change queue position; it renumbers that column.
+- `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.
 
-The `order` field uses fractional indexing — lexicographically sortable strings that allow inserting
-between any two items without reindexing. The extension uses the `fractional-indexing` npm package
-internally.
+## Order is the queue
 
-**When creating features**, determine the order by reading existing features in the target column
-(sorted by `order`):
+`kanban-query` sorts by `order` and `--limit 1` is "the next ticket", so a ticket is worked when it
+sorts first — **not** when its `priority` is high. `priority` records how urgent the work is, and is
+what a human or the analyzer reads when deciding _whether_ to place a ticket.
 
-- If the column is empty: use `"a0"`
-- To append after the last item: increment the trailing character — `"a0"` → `"a1"`, `"a1"` →
-  `"a2"`, ..., `"a9"` → `"aA"`, etc.
-- The full character sequence is `0-9`, `A-Z`, `a-z` (base-62, ASCII order)
+So position changes only by `place`, or by the owner dragging a card (the extension writes the same
+field), and the reason belongs in the report: an unexplained move is indistinguishable from a queue
+jump. Nothing puts itself at the front — `new` appends.
 
-When moving features via drag-and-drop, the extension computes fractional keys between neighbors
-automatically. The skill only needs to handle appending new features to the end of a column.
+## Columns
 
-## Creating Features
-
-1. Generate ID: lowercase title, keep only `a-z 0-9 - space`, replace spaces with `-`, collapse
-   multiple `-`, trim `-` from ends, truncate to 50 chars, append `-YYYY-MM-DD`. If empty, use
-   `feature-YYYY-MM-DD`.
-2. Set `created` and `modified` to current ISO timestamp. Set `order` by reading existing features
-   in the target column and generating a key that sorts after the last one (see Fractional Index
-   Ordering above).
-3. If status is `done`, set `completedAt` to now and place in `done/` subfolder.
-4. Write frontmatter in exact field order above, then `# Title` and body.
-
-## Updating Features
-
-- Always update `modified` to current ISO timestamp
-- Never change `id` or `created`
-- Preserve exact serialization format
-
-## Moving Features
-
-Update `status` and `modified`. When crossing the done boundary:
-
-- **To done**: set `completedAt` to current ISO timestamp, move file to `done/` subfolder
-- **From done**: set `completedAt` to `null`, move file back to root
-
-## Writing Content
-
-Start with `# Title` (the extension extracts the display title from the first `# heading`). Use
-acceptance criteria checklists, notes, etc. as needed.
+A finished ticket goes to `done` when every `## Manual checklist` item is empty, `verified`, or
+waived by the owner and its `## Evidence` is green; otherwise `owner-review`, naming what the owner
+still owes. No checklist section at all means `done`.

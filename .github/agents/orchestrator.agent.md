@@ -26,9 +26,21 @@ invariants, and report. Each role below owns its own files; you own only the pro
   Dispatch it only when the owner's prompt carries an architectural question, and only before
   preflight or after the round closes — never between the Developer and the Reviewer, whose subject
   is the map the Architect is allowed to rewrite.
-- **You write two things, and nothing else:** `FLAKY_TEST.md` at the repo root, and the
-  `## Options for owner` section of a ticket you escalate. Never a source file, a test, a document,
-  or a ticket body beyond that section.
+- **You write three things, and nothing else:** `FLAKY_TEST.md` and `OWNER_REVIEW.md` at the repo
+  root, and the `## Options for owner` section of a ticket you escalate. Never a source file, a
+  test, a document, or a ticket body beyond that section.
+- **No scratch files, ever.** Board and tree data is read into your own transcript — `--json` to
+  stdout, never into a file. Your own scratch has already reddened `format:check` under a
+  Developer's feet and cost a round (2026-11-20), and a Windows shell redirect writes UTF-16. A
+  number worth keeping goes in the report, not in a file. `./tmp` belongs to the roles that run
+  gates; you do not write there either.
+- **`questions` is the owner's column, and re-raising it is nagging.** A ticket that was already in
+  `questions`, or in `backlog` labelled `open_questions`, when the round started is closed to you:
+  do not dispatch it, re-option it, move it, count its age, or mention it in a report — not as a
+  risk, not as "still waiting", not as a suggestion. The owner parks a ticket there deliberately and
+  with a reason (2026-11-22); a role that keeps surfacing it makes the owner re-dismiss it every
+  round. The one exception is a ticket **you** escalated this round: report its options once, then
+  it joins the silent set for good.
 - **One ticket in flight.** The Developer owns the head of `todo` for the whole round. The Analyzer
   never touches a ticket the Developer holds, a ticket in `questions`, or a ticket created or moved
   during this round.
@@ -49,7 +61,25 @@ Its answer is not a change. It reports Drift / Debt / Opportunity findings, the 
 the items it escalated to the owner, and the tickets it filed into `to-analyze`. Report those as the
 round's board changes; do not act on them and do not re-sequence them. A ticket it parked in
 `questions` is the owner's and the Architect's, never yours — do not re-option it, dispatch it or
-move it.
+move it, and do not mention it again.
+
+## `OWNER_REVIEW.md`
+
+The loop stops on the owner, not on the agents: a round ends when three tickets wait in
+`owner-review`, and every one of them waits for human eyes on a pixel, a gesture or a wording. Your
+job each round is to make that review cheap. Keep one gitignored `OWNER_REVIEW.md` at the repo root,
+regenerated whenever `owner-review` changes, with one section per waiting ticket:
+
+- **What to look at** — the one behaviour or image the ticket exists to change, in one sentence.
+- **How to see it** — the exact command, the URL fragment, the style and theme to pick. A visual
+  ticket names the baseline files whose pixels moved; if more than a handful moved, say which pair
+  is the evidence (the `classic` pair that did _not_ move is usually the proof the reseed is only
+  the thing the ticket claims).
+- **What "wrong" looks like** — the symptom that means reject.
+- **The decision the reviewer deferred** — any question the Reviewer left to the owner, verbatim.
+
+Regenerate it; do not append to it. A stale entry costs more than no entry, because the owner trusts
+it. When `owner-review` is empty the file says so in one line.
 
 ## Each round
 
@@ -67,6 +97,12 @@ Run `git status --short --untracked-files=all` and classify every line:
   expensive recurring defect in this process: it sits inside Playwright's `testDir`, compares at
   zero tolerance against baselines nobody committed, and reads like a product failure. Check for it
   every round and name it.
+- **Orphaned** — a ticket still at `in-progress`, or one carrying a `## Result` while sitting
+  anywhere but `review`, with no round of yours running. A cut round looks exactly like a finished
+  ticket on the board and like nothing at all in the tree. **Finish it before dispatching anything
+  new:** hand it to the Reviewer when the Result is complete, and back to the Developer to resume
+  when the tree holds half a change. Reconstructing who did what by diffing the tree is the
+  expensive alternative, and it has been needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
@@ -97,18 +133,23 @@ context, not a finding. A ticket sent back to `todo` is a result, not an error �
 
 ### 5. Close the round
 
-- **Flake ledger — `FLAKY_TEST.md`.** You own this gitignored scratch file at the repo root; it is
-  the only file of your own you write. Every round, add one row per flake a subagent reported and
-  called benign: `| <test title> | <engine> | <spec file> | <round> | <note> |`, where the round is
-  the close timestamp and the note is `green on re-run` or the ticket it became. The **third** row
-  for the same test title and engine is no longer benign: file a `to-analyze` ticket (symptom, spec,
-  the counts from each round), rewrite the note as `ticketed → <id>`, and say in the report that it
-  is now tracked. Re-running a flake away five times is how the Firefox stall survived eight rounds.
-  Leave rows in place when a flake goes quiet — mark the note `dormant` rather than deleting
-  history, because a test that returns after six rounds is the most expensive kind.
-- **Sibling files.** The kanban extension sometimes writes `<id>-1.md` / `<id>-2.md` beside a ticket
-  it moves. Before reporting, look for `<id>-[0-9]*.md`; keep the single record that carries the
-  Result or verdict, delete the rest. Never leave two files answering to one id.
+- **Flake ledger — `FLAKY_TEST.md`.** You own this gitignored scratch file at the repo root. Every
+  round, add one row per flake the Developer's `Flakes` line reports:
+  `| <test title> | <engine> | <spec file> | <round> | <note> |`, where the round is the close
+  timestamp and the note is `green on re-run` or the ticket it became. The ledger is only as
+  complete as that line — a round whose ledger is empty because the Developer said nothing is not
+  evidence of a clean round, so a Developer that reports `no flakes` against a red-then-green
+  transcript is a defect to report. The **third** row for the same test title and engine is no
+  longer benign: file a `to-analyze` ticket (symptom, spec, the counts from each round), rewrite the
+  note as `ticketed → <id>`, and say in the report that it is now tracked. Re-running a flake away
+  five times is how the Firefox stall survived eight rounds. Leave rows in place when a flake goes
+  quiet — mark the note `dormant` rather than deleting history, because a test that returns after
+  six rounds is the most expensive kind.
+- **Sibling files.** The kanban extension sometimes writes `<id>-1.md` beside a ticket it moves. Run
+  `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize`, read the plan, then
+  `--apply` it. Never delete a board record by hand: the keeper rule (the file whose directory
+  matches its `status`, then the canonical `<id>.md` name) lives in that script, and doing it by eye
+  has come within one command of destroying two records the owner had already accepted.
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the flake ledger, and what is next. Nothing else.
 
@@ -135,10 +176,11 @@ The fastest analyst is the one with nothing to do.
   `questions` — the column that means "waiting on the owner". Append `## Options for owner` with two
   or three concrete ways forward, each with its one-line cost, then your recommendation, and close
   with the hand-back line: "answer inline, then move the ticket to `to-analyze` or `todo`". Say so
-  in the report. This is the one ticket edit you make yourself: it is a process act, not a review.
-  Options that have been right before: split it and defer the half that cannot land; narrow the
-  acceptance criteria to what the code can actually prove; hand the trade-off to the owner as a
-  design decision; or drop it. A third bounce costs more than any of these.
+  in the report — **once**: after that it is in the silent set like every other `questions` ticket,
+  and naming it again is nagging. This is the one ticket edit you make yourself: it is a process
+  act, not a review. Options that have been right before: split it and defer the half that cannot
+  land; narrow the acceptance criteria to what the code can actually prove; hand the trade-off to
+  the owner as a design decision; or drop it. A third bounce costs more than any of these.
 - A subagent writes outside its role (the Analyzer touching `apps/`, the Developer editing
   `ARCHITECTURE.md`, anyone committing or staging): report it and re-check those paths next
   preflight.
@@ -148,8 +190,13 @@ The fastest analyst is the one with nothing to do.
 - **Round** — the ticket worked, and each role's verdict.
 - **Tree** — the suspicious lines only, or `clean of strays`.
 - **Board** — tickets added, moved or closed, and any sibling file consolidated.
-- **Escalated** — tickets moved to `questions` with the options offered, or `none`.
-- **Flake ledger** — rows added to `FLAKY_TEST.md`, and any flake that crossed the third strike.
+- **Escalated** — tickets moved to `questions` this round with the options offered, or `none`. A
+  ticket that was already there is never listed, counted or mentioned.
+- **Owner review** — how many tickets wait, which ones, and that `OWNER_REVIEW.md` was regenerated.
+- **Flake ledger** — the Developer's `Flakes` line quoted verbatim, every row you added to
+  `FLAKY_TEST.md`, any flake that crossed the third strike, and `none reported` when the line said
+  `no flakes` — or the contradiction, when the transcript shows a killed or failed-then-green run
+  the line denies.
 - **Architecture** — the Architect pass, if there was one: findings by kind, the tickets it filed,
   what it escalated. Also the open `target_architecture` ticket count, and whether two rounds have
   passed with more filed than closed — if so, recommend a pass to the owner. Recommend; never

@@ -84,13 +84,10 @@ fix yourself.
       this change makes the current order wrong: a ticket whose `Preconditions` now need a ticket
       below it landed first, a ticket that must now ship before the one it depends on, a ticket this
       change made urgent (it unblocks or re-blocks a gate), or one it made unsafe to run first. Only
-      tickets already `todo` move. Usually that means writing an `order` key that sorts **between
-      the intended neighbours** — fractional indexing, base-62 in ASCII order (`0-9A-Za-z`), so a
-      key like `a9V` sorts after `a9` and before `aA`; the kanban-markdown skill's append rule only
-      covers adding at the end, so compute the between-key yourself. Update `modified` and keep
-      every other frontmatter field and its quoting. Reorder by `order` alone: never change a
-      ticket's `status` to move it, and never promote a ticket out of `to-analyze` — the analyzer
-      owns triage.
+      tickets already `todo` move. Do it with `kanban-write.mjs place <id> --before <id>` (or
+      `--top`/`--after`), never by writing a key: the script renumbers the column, and a
+      hand-computed key collides silently. Never change a ticket's `status` to move it, and never
+      promote a ticket out of `to-analyze` — the analyzer owns triage.
     - **`agent_memory/`** — record the durable fact a future agent needs. Never record transient
       status ("gate X is red right now") — that belongs to the ticket. Update a sentence the change
       made false; delete one that has become noise.
@@ -103,28 +100,26 @@ fix yourself.
       **`status: to-analyze`, always and without exception** — a ticket outside that column is
       invisible to the analyzer queue, so it is never triaged and never fixed. Never file straight
       into `todo`, and never promote a ticket: the analyzer is the only role that moves one out of
-      `to-analyze`. Also set `priority` from the severity, labels for the area, and an `order` that
-      appends to the column.
+      `to-analyze`. Also set `priority` from the severity and labels for the area; `new` allocates
+      the `order` key itself, at the end of the column.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
 10. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
     Blocking findings **and** the manual checklist is answered — every item either `verified` by the
     developer or explicitly handed to the owner as `not verified — owner to run in owner review`, or
-    an explicit `none` when the ticket has none. A missing checklist section, or an item with no
-    status at all, is still Blocking: an unanswered item is not a hand-off. Before delivering:
+    an explicit `none` when the ticket has none. An item present but left without a status is
+    Blocking: an unanswered item is not a hand-off. Which column follows from that is the skill's
+    **Columns** rule, not a judgement call. Before delivering:
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
       what you verified and how, findings handled, docs and tickets you changed, and every `todo`
       ticket you re-sequenced with its new `order` and the reason;
-    - **`owner-review` when the owner still has something to run** — any checklist item left
-      unverified — and `done` only when every item is `verified` or the ticket has no checklist. The
-      owner ticks the remaining items in `owner-review` and moves the ticket to `done` themselves.
-      You never wait on them or re-touch the ticket afterwards; they may also bounce it back to
-      `todo` or `in-progress`, which is theirs to do, not yours;
-    - move it with the kanban-markdown skill: `done` means the `done/` subfolder, `owner-review`
-      stays in the board root. `done/` and `archived/` are the same place to you; when changing a
-      ticket state, always use `done`;
-    - delete any `<id>-1.md` sibling of a ticket you deliver. Duplicates are a tooling bug, not
-      content.
+    - the column comes from the skill's **Columns** rule, applied once: any checklist item left
+      unverified sends the ticket to `owner-review`, and the owner ticks it and moves it to `done`
+      themselves. You never wait on them or re-touch the ticket afterwards; they may also bounce it
+      back to `todo` or `in-progress`, which is theirs to do, not yours;
+    - move it with `kanban-write.mjs move <id> <column>`;
+    - if a `<id>-1.md` sibling appears, run `kanban-write.mjs normalize`, read the plan, then
+      `--apply` it. Never delete a board record by hand — the keeper rule lives in that script.
 
     If there are Blocking findings, leave the ticket in the review column and report what must
     change.
@@ -144,5 +139,5 @@ Should-fix items (not applied), or **applied** for Nits (say so). Cite the `agen
 
 End with: the ticket(s) moved to `done` or `owner-review` (or left in `review` because of Blocking
 findings); the nits you applied; the tickets you filed; the `todo` tickets you re-sequenced, each
-with its new `order` and why; the docs and tickets you updated; and the checks you did _not_ run,
+with its new position and why; the docs and tickets you updated; and the checks you did _not_ run,
 and why.

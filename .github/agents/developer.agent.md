@@ -52,8 +52,10 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 2. **Pick one ticket.** The `todo` ticket with the lowest `order` (top of the column), or the id the
    user named. Read it whole: its "Hard constraints", "Preconditions" and acceptance criteria are
    the spec and outrank your judgement.
-3. **Start it.** Set `status: in-progress` and `modified` to now; leave the file in place. If a
-   precondition has not landed, stop instead (see Stop conditions).
+3. **Start it.**
+   `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> in-progress` — the script
+   owns every frontmatter write, so never edit the block by hand. If a precondition has not landed,
+   stop instead (see Stop conditions).
 4. **Load the rules before writing code.** `ARCHITECTURE.md`, `agent_memory/model-builders.md`, the
    topic files the ticket touches (`build.md`, `monorepo.md`, `tests.md`, `styles.md`,
    `chrome-ui.md`, `model-and-shapes.md`, `rendering.md`, `layout-and-export.md`,
@@ -77,6 +79,28 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    `git status --short -- "apps/*/tests/e2e/__screenshots__"`. Quote the output — a claim the
    reviewer cannot reproduce from the diff is Blocking — and if you could not run something, state
    that gap plainly.
+
+    **Redirect each gate to `./tmp` and echo its own exit code**, because an interrupted terminal
+    loses the code and a half-written log reads like a pass:
+
+    ```powershell
+    pnpm verify *> ./tmp/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"
+    ```
+
+    `./tmp/` is gitignored, so a log left behind can never be committed — and **leaving it in place
+    is the point**: read it back as often as you need
+    (`Select-String -Path ./tmp/verify.log -Pattern 'error|failed'`,
+    `Get-Content ./tmp/verify.log -Tail 40`) and quote from it in the Result. A run that prints no
+    `*_EXIT=` line was killed, not passed: re-run it.
+
+    **Clear `./tmp` once, at hand-over** — `Remove-Item ./tmp/*.log` immediately before step 9 — and
+    prove it with `(Get-ChildItem ./tmp -File).Count` = 0 in the Result. Never delete a log right
+    after the run: the log you threw away is the evidence the reviewer asks you to reproduce.
+
+    Use `pnpm --filter <pkg> exec <bin> <args>` for a single suite.
+    `pnpm --filter <pkg> <script> -- <args>` silently drops the args, so Playwright runs the whole
+    suite and the filtered run looks green for the wrong reason.
+
 8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket: what changed
    per app/file, files added and deleted, every command run with its exit code, the baseline
    statement for the ticket type (below), the ticket's **manual checklist with every item answered**
@@ -89,8 +113,10 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    facts.** A lesson a future agent needs goes in the matching `agent_memory/` topic file as a short
    bullet, in the same change. The board records what happened; `agent_memory/` records what stays
    true.
-9. **Hand it over.** Set `status: review` and `modified` to now, leave the file in the board root,
-   and ask the owner to commit. Do not move it to `done/` — that is the reviewer's call.
+9. **Hand it over.**
+   `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
+   owner to commit. Do not move it to `done/` — the column is the reviewer's call, decided by the
+   kanban-markdown skill's **Columns** rule.
 
 Evidence per ticket type:
 
@@ -123,6 +149,10 @@ The ticket's Result section, then in chat:
 - **Manual checklist** — each item `verified` with how, or
   `not verified — owner to run in owner review`; an explicit empty list when the ticket has none.
 - **Recorded** — the `to-analyze` tickets you opened, or `none`.
+- **Flakes** — every test that failed and then passed on a re-run of the same tree, as
+  `<test title> | <engine> | <spec file>`, or `no flakes`. The orchestrator's ledger is built from
+  this line and nothing else, so a silent `no flakes` next to a red-then-green transcript is a
+  defect: the third sighting of one test is what turns a flake into a ticket.
 - **Memory** — the `agent_memory/` sentences you added or corrected, or `none`.
 - **Noticed** — out-of-scope refactor, tidy, rename, upgrade and design findings, or `none`.
 - **Open** — what the reviewer or owner must decide, or `none`.

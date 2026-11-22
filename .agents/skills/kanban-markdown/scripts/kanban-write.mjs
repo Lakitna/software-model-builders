@@ -1,0 +1,471 @@
+#!/usr/bin/env node
+/**
+Board writes for the kanban-markdown skill: the only writer of ticket frontmatter.
+
+  node kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>] [--dir <dir>]
+  node kanban-write.mjs new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>]
+  node kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+  node kanban-write.mjs normalize [--apply] [--dir <dir>]
+
+One writer means two hands cannot disagree about quoting, field order or a timestamp. `move` sets the
+status, maintains `completedAt` and relocates the file between `{dir}/` and `{dir}/done/`; `new`
+allocates the id, the column `order` and every timestamp; `place` is the only way to change queue
+position, and it renumbers the column rather than computing a key between two neighbours, so a
+placement can never collide or land between two keys that have no room left; `normalize` finds an id
+that has several files on disk and repairs it only with `--apply`. The ticket body is never touched.
+
+The rules these commands implement live in `SKILL.md`. No dependencies, Node 18+.
+*/
+import {
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+
+const FEATURES = '.devtool/features';
+const DONE = 'done';
+const STAGES = [
+    'backlog',
+    'questions',
+    'to-analyze',
+    'todo',
+    'in-progress',
+    'review',
+    'owner-review',
+    'done',
+];
+const PRIORITIES = ['critical', 'high', 'medium', 'low'];
+const FIELDS = [
+    'id',
+    'status',
+    'priority',
+    'assignee',
+    'dueDate',
+    'created',
+    'modified',
+    'completedAt',
+    'labels',
+    'order',
+];
+const UNSET = new Set(['assignee', 'dueDate', 'completedAt']);
+const VALUELESS = new Set(['apply', 'top', 'bottom']);
+const ORDER_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---\r?\n?/u;
+const FIELD = /^(?<key>[A-Za-z][\w-]*):\s?(?<value>.*)$/u;
+
+const USAGE = `Usage:
+  node kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>] [--dir <dir>]
+  node kanban-write.mjs new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>]
+  node kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+  node kanban-write.mjs normalize [--apply] [--dir <dir>]
+
+  status    ${STAGES.join(' | ')}
+  priority  ${PRIORITIES.join(' | ')}`;
+
+main();
+
+function main() {
+    const [command, ...rest] = process.argv.slice(2);
+    if (command === undefined || ['-h', '--help'].includes(command)) {
+        console.log(USAGE);
+        return;
+    }
+
+    const { flags, positional } = parseFlags(rest);
+    const directory = path.resolve(flags.dir ?? process.env.KANBAN_FEATURES_DIR ?? FEATURES);
+
+    switch (command) {
+        case 'move': {
+            moveTicket(directory, positional, flags);
+            break;
+        }
+        case 'new': {
+            createTicket(directory, flags);
+            break;
+        }
+        case 'place': {
+            placeTicket(directory, positional, flags);
+            break;
+        }
+        case 'normalize': {
+            normalize(directory, flags.apply === true);
+            break;
+        }
+        default: {
+            fail(`Unknown command "${command}". Use move, new, place or normalize.`);
+        }
+    }
+}
+
+/**
+Splits `--name value` pairs from positionals; `--apply`, `--top` and `--bottom` take no value.
+*/
+function parseFlags(arguments_) {
+    const flags = {};
+    const positional = [];
+
+    for (let index = 0; index < arguments_.length; index += 1) {
+        const argument = arguments_[index];
+        if (!argument.startsWith('--')) {
+            positional.push(argument);
+            continue;
+        }
+        const name = argument.slice(2);
+        if (VALUELESS.has(name)) {
+            flags[name] = true;
+            continue;
+        }
+        const value = arguments_.at(index + 1);
+        if (value === undefined) {
+            fail(`--${name} needs a value.`);
+        }
+        flags[name] = value;
+        index += 1;
+    }
+
+    return { flags, positional };
+}
+
+function moveTicket(directory, positional, flags) {
+    const [id, status] = positional;
+    if (id === undefined || status === undefined) {
+        fail('Usage: move <id> <status>');
+    }
+    assertOneOf(status, STAGES, 'status');
+
+    const ticket = find(directory, id);
+    ticket.fields.set('status', status);
+    ticket.fields.set('modified', now());
+    if (status === DONE) {
+        ticket.fields.set('completedAt', now());
+    } else if (ticket.folder === DONE) {
+        ticket.fields.set('completedAt', '');
+    }
+    if (flags.priority !== undefined) {
+        assertOneOf(flags.priority, PRIORITIES, 'priority');
+        ticket.fields.set('priority', flags.priority);
+    }
+    if (flags.labels !== undefined) {
+        ticket.fields.set('labels', flags.labels);
+    }
+
+    commit(directory, ticket);
+}
+
+function createTicket(directory, flags) {
+    if (flags.title === undefined) {
+        fail('Usage: new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>]');
+    }
+    const status = flags.status ?? 'backlog';
+    assertOneOf(status, STAGES, 'status');
+    const priority = flags.priority ?? 'medium';
+    assertOneOf(priority, PRIORITIES, 'priority');
+
+    const id = slug(flags.title);
+    const stamp = now();
+    const fields = new Map([
+        ['id', id],
+        ['status', status],
+        ['priority', priority],
+        ['assignee', ''],
+        ['dueDate', ''],
+        ['created', stamp],
+        ['modified', stamp],
+        ['completedAt', status === DONE ? stamp : ''],
+        ['labels', flags.labels ?? ''],
+        ['order', nextOrder(directory, status)],
+    ]);
+
+    commit(directory, {
+        fields,
+        body: `\n# ${flags.title}\n`,
+        filePath: path.join(directory, status === DONE ? DONE : '', `${id}.md`),
+    });
+}
+
+/**
+The only way to change queue position: insert the ticket into its column and renumber that column, so
+a placement can never collide, never runs out of room between two keys, and never has to interpret a
+key the extension wrote.
+*/
+function placeTicket(directory, positional, flags) {
+    const [id] = positional;
+    if (id === undefined) {
+        fail('Usage: place <id> --top | --bottom | --before <id> | --after <id>');
+    }
+
+    const ticket = find(directory, id);
+    const column = readAll(directory)
+        .filter((other) => other.fields.get('status') === ticket.fields.get('status'))
+        .toSorted(byOrder);
+    const others = column.filter((other) => other.filePath !== ticket.filePath);
+    const anchor = flags.before ?? flags.after;
+    const index = insertionIndex(others, flags, anchor);
+    const ordered = [...others.slice(0, index), ticket, ...others.slice(index)];
+
+    for (const [position, each] of ordered.entries()) {
+        const key = keyOf(position);
+        // Only a ticket whose key actually moved is rewritten: a placement deep in a long column
+        // would otherwise bump `modified` on every ticket and redraw the board for nothing.
+        if (each.fields.get('order') === key) {
+            continue;
+        }
+        each.fields.set('order', key);
+        each.fields.set('modified', now());
+        writeFileSync(each.filePath, serialize(each), 'utf8');
+    }
+    console.log(
+        `${ticket.fields.get('id')} placed at ${index + 1} of ${ordered.length} in ${ticket.fields.get(
+            'status'
+        )} (column renumbered)`
+    );
+}
+
+function insertionIndex(others, flags, anchor) {
+    if (flags.top === true) {
+        return 0;
+    }
+    if (flags.bottom === true) {
+        return others.length;
+    }
+    if (anchor === undefined) {
+        fail('place needs --top, --bottom, --before <id> or --after <id>.');
+    }
+
+    const index = others.findIndex((ticket) => ticket.fields.get('id') === anchor);
+    if (index === -1) {
+        fail(`No ticket "${anchor}" in that column.`);
+    }
+    return flags.before === undefined ? index + 1 : index;
+}
+
+function byOrder(left, right) {
+    return (left.fields.get('order') ?? '').localeCompare(right.fields.get('order') ?? '');
+}
+
+/**
+Column positions as fixed-width keys: `a00`, `a01`, … so every renumber is total and collides never.
+*/
+function keyOf(position) {
+    const low = position % ORDER_CHARS.length;
+    const high = Math.floor(position / ORDER_CHARS.length);
+    return `a${ORDER_CHARS[high]}${ORDER_CHARS[low]}`;
+}
+
+function normalize(directory, isApply) {
+    const groups = new Map();
+    for (const ticket of readAll(directory)) {
+        const id = ticket.fields.get('id');
+        groups.set(id, [...(groups.get(id) ?? []), ticket]);
+    }
+
+    const plans = groups
+        .values()
+        .filter((group) => group.length > 1)
+        .map((group) => {
+            const [keeper] = group.toSorted(compareCandidates);
+            const others = group.filter((ticket) => ticket.filePath !== keeper.filePath);
+            return { id: keeper.fields.get('id'), keeper, others };
+        })
+        .toArray();
+
+    if (plans.length === 0) {
+        console.log(`Clean: ${groups.size} id(s), one file each.`);
+        return;
+    }
+
+    for (const plan of plans) {
+        const removed = plan.others.map((ticket) => relative(ticket.filePath)).join(', ');
+        console.log(`${plan.id}: keep ${relative(plan.keeper.filePath)}, remove ${removed}`);
+    }
+
+    if (!isApply) {
+        console.log(`\n${plans.length} duplicate id(s). Re-run with --apply to repair.`);
+        return;
+    }
+
+    for (const plan of plans) {
+        for (const ticket of plan.others) {
+            rmSync(ticket.filePath);
+        }
+    }
+    console.log(`\nRepaired ${plans.length} duplicate id(s).`);
+}
+
+/**
+The file whose directory matches its own `status` wins (a `done` ticket belongs in `done/`); then the
+canonical `<id>.md` name over a `<id>-1.md` sibling; then the later `modified`.
+*/
+function compareCandidates(left, right) {
+    const checks = [(ticket) => isInItsFolder(ticket), (ticket) => isBaseName(ticket)];
+    for (const check of checks) {
+        const difference = Number(check(right)) - Number(check(left));
+        if (difference !== 0) {
+            return difference;
+        }
+    }
+    return (right.fields.get('modified') ?? '').localeCompare(left.fields.get('modified') ?? '');
+}
+
+function isBaseName(ticket) {
+    return path.basename(ticket.filePath) === `${ticket.fields.get('id')}.md`;
+}
+
+function isInItsFolder(ticket) {
+    return ticket.folder === (ticket.fields.get('status') === DONE ? DONE : '');
+}
+
+function commit(directory, ticket) {
+    const target = path.join(
+        directory,
+        ticket.fields.get('status') === DONE ? DONE : '',
+        `${ticket.fields.get('id')}.md`
+    );
+    const isSameFile = path.resolve(target) === path.resolve(ticket.filePath);
+    if (!isSameFile && existsSync(target)) {
+        fail(`Refusing: ${relative(target)} exists. Run \`normalize\`.`);
+    }
+
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(ticket.filePath, serialize(ticket), 'utf8');
+    if (!isSameFile) {
+        renameSync(ticket.filePath, target);
+    }
+    console.log(
+        `${ticket.fields.get('id')} -> ${ticket.fields.get('status')} (${relative(target)})`
+    );
+}
+
+function readAll(directory) {
+    return existsSync(directory)
+        ? readdirSync(directory, { withFileTypes: true, recursive: true })
+            .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+            .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
+            .filter((ticket) => ticket.fields.has('id'))
+        : [];
+}
+
+function find(directory, id) {
+    const ticket = readAll(directory).find((candidate) => candidate.fields.get('id') === id);
+    if (ticket === undefined) {
+        fail(`No ticket with id "${id}" under ${relative(directory)}.`);
+    }
+    return ticket;
+}
+
+function readTicket(filePath) {
+    const text = readFileSync(filePath, 'utf8');
+    const match = FRONTMATTER.exec(text);
+    if (match === null) {
+        fail(`${relative(filePath)} has no YAML frontmatter block.`);
+    }
+
+    const fields = new Map();
+    for (const line of match.groups.body.split(/\r?\n/u)) {
+        const field = FIELD.exec(line);
+        if (field === null) {
+            continue;
+        }
+        const { key } = field.groups;
+        const value = unquote(field.groups.value.trim());
+        // Bare `null` and "null" both mean unset, so a re-read ticket serialises back to bare `null`.
+        fields.set(key, value === 'null' && UNSET.has(key) ? '' : value);
+    }
+
+    return {
+        fields,
+        body: text.slice(match[0].length),
+        filePath,
+        folder: path.basename(path.dirname(filePath)),
+    };
+}
+
+/**
+Canonical order, double quotes and bare nulls: what the extension parses.
+*/
+function serialize(ticket) {
+    const extra = ticket.fields
+        .keys()
+        .filter((field) => !FIELDS.includes(field))
+        .toArray();
+    const keys = [...FIELDS.filter((field) => ticket.fields.has(field)), ...extra];
+    const lines = keys.map((field) => `${field}: ${format(field, ticket.fields.get(field))}`);
+    return `---\n${lines.join('\n')}\n---\n${ticket.body}`;
+}
+
+function format(field, value = '') {
+    if (field === 'labels') {
+        const labels = splitLabels(value);
+        return `[${labels.map((label) => JSON.stringify(label)).join(', ')}]`;
+    }
+    return value === '' && UNSET.has(field) ? 'null' : JSON.stringify(value);
+}
+
+function unquote(value) {
+    const [quote] = value;
+    return (quote === '"' || quote === "'") && value.endsWith(quote) ? value.slice(1, -1) : value;
+}
+
+function splitLabels(value = '') {
+    return value
+        .replaceAll(/^\[|\]$/gu, '')
+        .split(',')
+        .map((label) => unquote(label.trim()))
+        .filter((label) => label.length > 0);
+}
+
+/**
+The key that sorts after every key already in the column, by the skill's append rule.
+*/
+function nextOrder(directory, status) {
+    const keys = readAll(directory)
+        .filter((ticket) => ticket.fields.get('status') === status)
+        .map((ticket) => ticket.fields.get('order') ?? '')
+        .filter((key) => key.length > 0)
+        .toSorted((left, right) => left.localeCompare(right));
+    const last = keys.at(-1);
+    if (last === undefined) {
+        return 'a0';
+    }
+
+    const next = ORDER_CHARS.indexOf(last.at(-1)) + 1;
+    // Past the end of the alphabet, append a mid character: it sorts after the key and can never wrap
+    // back below it, which incrementing would do.
+    return next < ORDER_CHARS.length ? `${last.slice(0, -1)}${ORDER_CHARS[next]}` : `${last}V`;
+}
+
+function slug(title) {
+    const body = title
+        .toLowerCase()
+        .replaceAll(/[^a-z0-9 -]/gu, '')
+        .replaceAll(/\s+/gu, '-')
+        .replaceAll(/-+/gu, '-')
+        .replaceAll(/^-|-$/gu, '')
+        .slice(0, 50)
+        .replaceAll(/-$/gu, '');
+    return `${body.length > 0 ? body : 'feature'}-${now().slice(0, 10)}`;
+}
+
+function now() {
+    return new Date().toISOString();
+}
+
+function relative(filePath) {
+    return path.relative(process.cwd(), filePath).split(path.sep).join('/');
+}
+
+function assertOneOf(value, allowed, what) {
+    if (!allowed.includes(value)) {
+        fail(`Unknown ${what} "${value}". Use ${allowed.join(', ')}.`);
+    }
+}
+
+function fail(message) {
+    console.error(`error: ${message}`);
+    process.exit(1);
+}
