@@ -9,6 +9,7 @@ import { defineBuilderManifest, defineKeymap } from '@repo/ui';
 
 import { APP_META } from './app-meta';
 import { type PyramidEditor, createEditor } from './editor';
+import { EXPORT_OPTIONS } from './export-options';
 import { PRESETS, type PyramidModel, cloneModel, parseModel } from './model';
 import { decodeModel, encodeModel } from './model/wire';
 import { renderPyramidSvg } from './render';
@@ -54,12 +55,14 @@ const manifest = defineBuilderManifest<PyramidModel, PyramidEditor>({
     },
     exportSheet: {
         subject: 'pyramid',
+        options: EXPORT_OPTIONS,
         render(model, request) {
             const svg = renderPyramidSvg(model, {
                 style: getActiveStyle(),
                 isDark: request.isDark,
                 shouldDrawAttribution: true,
                 isTransparentBackground: request.isTransparent,
+                shouldIncludeLegend: request.shouldIncludeLegend,
             });
             const { width, height } = svg.viewBox.baseVal;
             return { svg, width, height };

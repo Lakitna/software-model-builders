@@ -20,14 +20,14 @@ import {
     type ModelPoint,
 } from '../model';
 import { layoutSheet, type RenderSelection } from '../render';
-import { markerHit, measureMarker } from '../render/marker-layout';
+import { markerHit, measureMarker, type MarkerHit } from '../render/marker-layout';
 import { getActiveStyle } from '../style-state';
 import { regionColor, type MindsetsStyle } from '../styles';
 
 /**
 A marker drag in progress.
 */
-export interface DragState {
+interface DragState {
     readonly marker: Marker;
     readonly mode: 'body' | 'leader';
     readonly startX: number;
@@ -43,6 +43,11 @@ export interface DragState {
 export interface MindsetsState {
     selected: RenderSelection;
     isArmed: boolean;
+    /**
+    The marker whose arrow the next press on the sheet sets — the arrow sibling of `isArmed`. Cleared
+    whenever the selection changes, so `Escape` (which clears the selection) disarms it too.
+    */
+    armedLeader: string | undefined;
     drag: DragState | undefined;
     draft: MutableShapeFill | undefined;
     /**
@@ -63,6 +68,7 @@ export function createState(): MindsetsState {
     return {
         selected: {},
         isArmed: false,
+        armedLeader: undefined,
         drag: undefined,
         draft: undefined,
         draftTarget: {},
@@ -159,7 +165,7 @@ export function markerUnder(
     state: MindsetsState,
     model: MindsetsModel,
     event: MouseEvent
-): { marker: Marker; mode: DragState['mode'] } | undefined {
+): { marker: Marker; mode: MarkerHit } | undefined {
     const local = localPointOf(state, event);
     if (local === undefined) {
         return undefined;
@@ -177,7 +183,7 @@ export function markerUnder(
             bounds: layout,
             index,
         });
-        const mode = markerHit(measured, local);
+        const mode = markerHit(measured, local, marker.id === state.selected.marker);
         if (mode !== undefined) {
             return { marker, mode };
         }

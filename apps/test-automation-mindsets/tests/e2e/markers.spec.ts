@@ -346,8 +346,139 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     await page.mouse.up();
 
     // A casing line and the coloured line, plus the filled arrowhead.
-    await expect(marker.locator('line')).toHaveCount(2);
-    await expect(marker.locator('path')).toHaveCount(1);
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+});
+
+test('REQ-app-tam-10 a band press inside the double-click window still pulls a leader', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+
+    // Deselect first: a press on an already-selected plate opens the field on pointerup, which
+    // would defeat the case.
+    await svg.click({ position: { x: 900, y: 200 } });
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(0);
+
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+
+    // First press: selects the marker and re-renders the sheet, replacing the plate node.
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.up();
+
+    // Second press within the double-click window, this time on the border band and dragged: it
+    // must stay a leader gesture, not open the field.
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.move(band.x - 60, band.y + 20, { steps: 6 });
+    await page.mouse.up();
+
+    // A casing line and the coloured line, plus the filled arrowhead.
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+    await expect(editor).not.toBeVisible();
+});
+
+test('REQ-app-tam-10 the arrow control arms the press that sets the tip', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // A selected marker shows the control; an unselected one never does.
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    await expect(control).toBeVisible();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // The next press anywhere on the sheet is the arrow's tip, 80 px out from the control.
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2 + 80,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // The leader grew with its arrowhead, and its tip carries a visible handle.
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+    await expect(svg.locator('[data-marker-leader-grip]')).toBeVisible();
+
+    // Deselecting hides both affordances; nothing is painted on an unselected marker.
+    await svg.click({ position: { x: 1100, y: 120 } });
+    await expect(svg.locator('[data-marker-arrow-arm]')).toHaveCount(0);
+    await expect(svg.locator('[data-marker-leader-grip]')).toHaveCount(0);
+});
+
+test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2 + 80,
+        controlBox.y + controlBox.height / 2
+    );
+
+    const grip = svg.locator('[data-marker-leader-grip]');
+    await expect(grip).toBeVisible();
+    const line = marker.locator('line').first();
+    const beforeX = await line.getAttribute('x2');
+    const beforeY = await line.getAttribute('y2');
+
+    const gripBox = await grip.boundingBox();
+    if (gripBox === null) {
+        throw new Error('the tip handle has no box');
+    }
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gripBox.x + gripBox.width / 2 + 60, gripBox.y + gripBox.height / 2 + 40, {
+        steps: 6,
+    });
+    await page.mouse.up();
+
+    await expect(line).not.toHaveAttribute('x2', beforeX ?? '');
+    await expect(line).not.toHaveAttribute('y2', beforeY ?? '');
 });
 
 /**
@@ -382,7 +513,7 @@ test('REQ-app-tam-10 the marker editor centres on the plate, not the leader', as
     await page.mouse.down();
     await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
     await page.mouse.up();
-    await expect(marker.locator('path')).toHaveCount(1);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
 
     // The marker stays selected, so a press on the plate reopens the field over its words.
     await plate.click();

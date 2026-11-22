@@ -61,6 +61,9 @@ const DRAW: Record<string, (group: SVGGElement) => void> = {
             svgElement('path', { d: 'M -6 0 L 6 0' })
         );
     },
+    arrow(group) {
+        group.append(svgElement('path', { d: 'M -8 0 L 6 0 M 1 -6 L 6 0 L 1 6' }));
+    },
 };
 
 /**

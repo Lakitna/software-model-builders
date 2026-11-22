@@ -36,6 +36,8 @@ const MARKER_TEXT_PAD = 5;
 const MARKER_EDGE_INSET = 4;
 const MARKER_BODY_INSET = 6;
 const MARKER_GRIP_RADIUS = 12;
+export const MARKER_ARROW_BUTTON_RADIUS = 10;
+export const MARKER_ARROW_BUTTON_GAP = 6;
 
 /**
 The most characters an author may type into one marker. Older links may carry more; the renderer
@@ -74,6 +76,11 @@ export interface MarkerLayout {
     */
     readonly textPad?: MarkerBox;
     readonly leader?: { readonly from: ModelPoint; readonly to: ModelPoint };
+    /**
+    Where the selected marker's arrow control sits, measured against the same sheet bounds the plate
+    is clamped to. The renderer draws exactly this disc and the hit test tests exactly this disc.
+    */
+    readonly arrowButton?: { readonly x: number; readonly y: number; readonly radius: number };
     readonly isGradient: boolean;
     /**
     The text is empty, so the plate is a dashed hint.
@@ -139,6 +146,29 @@ function clampBox(box: MarkerBox, bounds: SheetBounds): MarkerBox {
 }
 
 /**
+Where a selected marker's arrow control sits: vertically centred on the plate, just to the right of
+it, mirrored to the left when the right side would leave the sheet, and clamped inside it when the
+plate already fills both edges. Pure (no DOM) so the unit test can call it, and placed through the
+same `SheetBounds` the plate is clamped to, so the control never leaves the sheet.
+*/
+export function arrowButtonOf(
+    box: MarkerBox,
+    bounds: SheetBounds
+): { x: number; y: number; radius: number } {
+    const radius = MARKER_ARROW_BUTTON_RADIUS;
+    const y = box.y + box.height / 2;
+    const minX = radius + 2;
+    const maxX = bounds.width - radius - 2;
+    const right = box.x + box.width + MARKER_ARROW_BUTTON_GAP + radius;
+    const left = box.x - MARKER_ARROW_BUTTON_GAP - radius;
+    const isRoomRight = right <= maxX;
+    const isRoomLeft = left >= minX;
+    const preferred = isRoomRight ? right : left;
+    const x = isRoomRight || isRoomLeft ? preferred : clamp(right, minX, maxX);
+    return { x, y, radius };
+}
+
+/**
 Measure one marker against the sheet it will be drawn on.
 */
 export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
@@ -201,6 +231,7 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
                       y: toScreenY(marker.target.y, plot),
                   },
               };
+    const arrowButton = arrowButtonOf(box, bounds);
 
     return {
         box,
@@ -210,21 +241,32 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
         ground,
         ...(textPad !== undefined && { textPad }),
         ...(leader !== undefined && { leader }),
+        arrowButton,
         isGradient: colors.isGradient,
         placeholder,
     };
 }
 
-export type MarkerHit = 'body' | 'leader';
+export type MarkerHit = 'body' | 'leader' | 'arrow-arm';
 
 /**
-Which part of a marker a screen point lands on. The plate's inner area moves it; its border band —
-the old ring — pulls a leader, and so does the arrowhead.
+Which part of a marker a screen point lands on. A selected marker's arrow control is tested first —
+it sits outside the plate, so it cannot shadow a body or border press — then the plate's inner area
+moves the marker and its border band — the old ring — pulls a leader, and so does the arrowhead.
 */
 export function markerHit(
     layout: MarkerLayout,
-    point: { readonly x: number; readonly y: number }
+    point: { readonly x: number; readonly y: number },
+    isSelected = false
 ): MarkerHit | undefined {
+    const button = layout.arrowButton;
+    if (
+        isSelected &&
+        button !== undefined &&
+        Math.hypot(point.x - button.x, point.y - button.y) <= button.radius
+    ) {
+        return 'arrow-arm';
+    }
     const { box } = layout;
     const isInside =
         point.x >= box.x &&

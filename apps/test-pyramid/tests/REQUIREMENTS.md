@@ -82,3 +82,8 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 - Every style keeps its structural signature: Classic chips on data colours, Draftsman
   hatch/frame/halo labels, High contrast AAA palette with 2 px borders and an inverted primary,
   Cartoon bubbles, De Stijl plates, Unicorn gradients, Bartosz bands with pill labels.
+
+### REQ-app-pyr-07 — Export legend option
+
+- Both export dialogs offer an on-by-default "Include legend" control; unchecking drops the legend
+  column (rule, leaders, rows) and narrows the sheet in both formats, while the canvas keeps it.

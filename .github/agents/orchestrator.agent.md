@@ -47,6 +47,14 @@ invariants, and report. Each role below owns its own files; you own only the pro
   with a reason (2026-11-22); a role that keeps surfacing it makes the owner re-dismiss it every
   round. The one exception is a ticket **you** escalated this round: report its options once, then
   it joins the silent set for good.
+- **Never replay a remembered status.** The board is the file on disk, not the note you took earlier
+  in the round. Every move you make is decided by a read taken in that same act, and a ticket whose
+  `modified` is newer than the note you are acting on has been touched by someone else since — the
+  owner's value wins, so leave it and report the discrepancy instead of enforcing your record. Two
+  hands legitimately hold one ticket: the owner answers a `questions` ticket and drags it to
+  `to-analyze` while you are still running. A close-out that "reconciled" three answered tickets
+  back to `questions` a second after the round ended destroyed the owner's moves (2026-11-22) — the
+  answers survived in the body, the column did not, and the owner had to drag them again.
 - **One ticket in flight.** The Developer owns the head of `todo` for the whole round. The Analyzer
   never touches a ticket the Developer holds, a ticket in `questions`, or a ticket created or moved
   during this round.
@@ -187,6 +195,11 @@ The fastest analyst is the one with nothing to do.
   act, not a review. Options that have been right before: split it and defer the half that cannot
   land; narrow the acceptance criteria to what the code can actually prove; hand the trade-off to
   the owner as a design decision; or drop it. A third bounce costs more than any of these.
+- **The escalation move happens once, at the bounce, and never again.** Make it at the moment you
+  decide, from a read in the same act — never as a closing sweep over tickets you remember parking.
+  Re-read before writing: if the ticket already sits in `questions`, or in `to-analyze` because the
+  owner answered it and moved it, do not move it back and do not re-option it. Same for a ticket the
+  Analyzer parked earlier in the round: your note that it was parked is history, not authority.
 - A subagent writes outside its role (the Analyzer touching `apps/`, the Developer editing
   `ARCHITECTURE.md`, anyone committing or staging): report it and re-check those paths next
   preflight.
@@ -197,7 +210,9 @@ The fastest analyst is the one with nothing to do.
 - **Tree** — the suspicious lines only, or `clean of strays`.
 - **Board** — tickets added, moved or closed, and any sibling file consolidated.
 - **Escalated** — tickets moved to `questions` this round with the options offered, or `none`. A
-  ticket that was already there is never listed, counted or mentioned.
+  ticket that was already there is never listed, counted or mentioned, and neither is one the owner
+  moved out of `questions` while the round ran — that is the owner's answer, not a puzzle to
+  reconcile.
 - **Owner review** — how many tickets wait, which ones, and that `OWNER_REVIEW.md` was regenerated.
 - **Flake ledger** — the Developer's `Flakes` line quoted verbatim, every row you added to
   `FLAKY_TEST.md`, any flake that crossed the third strike, and `none reported` when the line said

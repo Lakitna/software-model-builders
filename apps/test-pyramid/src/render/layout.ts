@@ -70,7 +70,8 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     // empty legend column. The editing canvas keeps the full layout: placeholders need
     // the room, and the page must not jump around while the user types.
     const hasTitle = isEditing || (model.title ?? '') !== '';
-    const hasLegend = isEditing || layers.some((l) => l.notes !== '');
+    const hasLegend =
+        isEditing || ((options.shouldIncludeLegend ?? true) && layers.some((l) => l.notes !== ''));
     // Without a title, keep a symmetric top clearance (one sheet padding) — collapsing it
     // to 0 jams the pyramid's apex against the frame and pulls the labels up with it.
     const titleSpace = hasTitle ? layout.titleSpace : layout.padding;

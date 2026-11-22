@@ -38,6 +38,10 @@ export interface RenderOptions {
     Omit the canvas background rect so the sheet stays transparent (PNG exports).
     */
     isTransparentBackground?: boolean;
+    /**
+    Drop the right-hand legend/notes column from an export. The editing canvas always shows it.
+    */
+    shouldIncludeLegend?: boolean;
 }
 
 /**

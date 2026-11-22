@@ -12,9 +12,12 @@ import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel, type Marker } from '../../src/model';
 import {
+    MARKER_ARROW_BUTTON_GAP,
+    MARKER_ARROW_BUTTON_RADIUS,
     MARKER_MAX_LINES,
     MARKER_MIN_HEIGHT,
     MARKER_MIN_WIDTH,
+    arrowButtonOf,
     clampMarkerAt,
     markerHit,
     measureMarker,
@@ -158,6 +161,54 @@ describe('markerHit', () => {
         expect(markerHit(layout, { x: layout.box.x + 1, y: center.y })).toBe('leader');
         expect(markerHit(layout, layout.leader?.to ?? { x: 0, y: 0 })).toBe('leader');
         expect(markerHit(layout, { x: -100, y: -100 })).toBeUndefined();
+    });
+
+    it('reports the arrow control only on a selected marker', () => {
+        const layout = measure(marker('CI'));
+        const button = layout.arrowButton;
+        if (button === undefined) {
+            throw new Error('the layout has no arrow button');
+        }
+        const center = { x: button.x, y: button.y };
+        expect(markerHit(layout, center, true)).toBe('arrow-arm');
+        expect(markerHit(layout, center, false)).not.toBe('arrow-arm');
+
+        const plateCenter = {
+            x: layout.box.x + layout.box.width / 2,
+            y: layout.box.y + layout.box.height / 2,
+        };
+        expect(markerHit(layout, plateCenter, true)).toBe('body');
+        expect(markerHit(layout, plateCenter, false)).toBe('body');
+        expect(markerHit(layout, { x: layout.box.x + 1, y: plateCenter.y }, true)).toBe('leader');
+    });
+});
+
+describe('arrowButtonOf', () => {
+    it('sits just right of the plate and inside the sheet', () => {
+        const layout = measure(marker('CI', { x: 20, y: 5 }));
+        const button = arrowButtonOf(layout.box, BOUNDS);
+        expect(button.radius).toBe(MARKER_ARROW_BUTTON_RADIUS);
+        expect(button.x).toBe(
+            layout.box.x + layout.box.width + MARKER_ARROW_BUTTON_GAP + MARKER_ARROW_BUTTON_RADIUS
+        );
+        expect(button.y).toBe(layout.box.y + layout.box.height / 2);
+        expect(button.x - button.radius).toBeGreaterThanOrEqual(2);
+        expect(button.x + button.radius).toBeLessThanOrEqual(BOUNDS.width - 2);
+    });
+
+    it('mirrors to the left of a plate clamped at the right edge', () => {
+        const box = { x: BOUNDS.width - 60, y: 100, width: 56, height: 40, rx: 6 };
+        const button = arrowButtonOf(box, BOUNDS);
+        expect(button.x).toBeLessThan(box.x);
+        expect(button.x - button.radius).toBeGreaterThanOrEqual(2);
+        expect(button.x + button.radius).toBeLessThanOrEqual(BOUNDS.width - 2);
+    });
+
+    it('clamps inside the sheet when the plate spans both edges', () => {
+        const box = { x: 4, y: 100, width: BOUNDS.width - 8, height: 40, rx: 6 };
+        const button = arrowButtonOf(box, BOUNDS);
+        expect(button.x - button.radius).toBeGreaterThanOrEqual(2);
+        expect(button.x + button.radius).toBeLessThanOrEqual(BOUNDS.width - 2);
     });
 });
 

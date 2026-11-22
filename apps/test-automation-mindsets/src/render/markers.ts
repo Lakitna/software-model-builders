@@ -10,6 +10,7 @@ import { fontStack, svgElement, textElement } from '@repo/svg';
 
 import type { MindsetsModel, PlotBox } from '../model';
 import type { MindsetsStyle } from '../styles';
+import { appendIcon } from './icons';
 import type { MarkerBox, MarkerLayout } from './marker-layout';
 import { measureMarker } from './marker-layout';
 
@@ -81,9 +82,10 @@ function appendMarker(
     const palette = style.canvas[isDark ? 'dark' : 'light'];
     const role = style.typography.roles.markerLabel;
 
-    // `data-marker` names the marker; the leader, the head and the selection ring live directly in
-    // it. The editor's hook, `data-marker-text`, is an inner group that wraps only the plate and its
-    // words, so the inline editor centres on the plate rather than the plate and its leader.
+    // `data-marker` names the marker; the leader and its head sit in a `[data-marker-leader]` group
+    // inside it, and the selection ring is direct. The editor's hook, `data-marker-text`, is an inner
+    // group that wraps only the plate and its words, so the inline editor centres on the plate rather
+    // than the plate and its leader.
     const group = svgElement('g', { 'data-marker': marker.id });
     const title = svgElement('title', {});
     title.textContent = marker.text.trim() === '' ? 'Empty suite' : marker.text.trim();
@@ -92,7 +94,11 @@ function appendMarker(
     if (layout.leader !== undefined) {
         const ink = marker.arrow ?? palette.markerInk;
         const { from, to } = layout.leader;
-        group.append(
+        // The leader's own two lines and its arrowhead live in one group, `[data-marker-leader]`,
+        // so the specs can count them without also counting any glyph the selection adds.
+        const leaderGroup = svgElement('g', { 'data-marker-leader': '' });
+        group.append(leaderGroup);
+        leaderGroup.append(
             svgElement('line', {
                 x1: from.x,
                 y1: from.y,
@@ -104,7 +110,7 @@ function appendMarker(
                 'pointer-events': 'none',
             })
         );
-        group.append(
+        leaderGroup.append(
             svgElement('line', {
                 x1: from.x,
                 y1: from.y,
@@ -116,7 +122,7 @@ function appendMarker(
                 'pointer-events': 'none',
             })
         );
-        appendArrowHead(group, from, to, ink);
+        appendArrowHead(leaderGroup, from, to, ink);
     }
 
     const shadow = style.label.shadowOffset;
@@ -181,6 +187,51 @@ function appendMarker(
     }
 
     if (marker.id === selectedMarkerId) {
+        // The selection-only affordances: a grip on an existing arrow's tip, and the control that
+        // arms the next press as the arrow's tip. Only the selected marker draws them, so an export
+        // (no `selected`) cannot carry a handle. Hit-testing is geometric (`markerHit`), so the
+        // nodes take no pointer events; the glyph is the shared `icons.ts` arrow, and the leader's
+        // own nodes live in `[data-marker-leader]` so this glyph never reaches their counts.
+        if (layout.leader !== undefined) {
+            group.append(
+                svgElement('circle', {
+                    cx: layout.leader.to.x,
+                    cy: layout.leader.to.y,
+                    r: 6,
+                    fill: palette.markerGround,
+                    stroke: palette.ink,
+                    'stroke-width': 2,
+                    'data-marker-leader-grip': '',
+                    'pointer-events': 'none',
+                })
+            );
+        }
+        const button = layout.arrowButton;
+        if (button !== undefined) {
+            group.append(
+                svgElement('circle', {
+                    cx: button.x,
+                    cy: button.y,
+                    r: button.radius,
+                    fill: palette.markerGround,
+                    stroke: palette.markerInk,
+                    'stroke-width': 1.5,
+                    'data-marker-arrow-arm': '',
+                    'pointer-events': 'none',
+                })
+            );
+            const wrapper = svgElement('g', {
+                'data-marker-arrow-arm': '',
+                'pointer-events': 'none',
+            });
+            appendIcon(wrapper, 'arrow', {
+                cx: button.x,
+                cy: button.y,
+                size: 14,
+                color: palette.markerInk,
+            });
+            group.append(wrapper);
+        }
         group.append(
             svgElement('rect', {
                 ...boxAttributes({

@@ -29,6 +29,15 @@ Index and rules: `model-builders.md`.
   the panels are built by the shell through `createAppExportPanels`. The PNG preview is ≤ scale 1
   with a 150 ms debounce and a token guard; the SVG preview is the exact export bytes as a blob URL;
   files go through `normalizeFilename`. Keydown is a no-op while a dialog is open.
+- **Only the `legend` export-option id is wired.** `collectDialogElements` special-cases
+  `#{png,svg}-legend` into `legendInput`, which becomes `shouldIncludeLegend` on
+  `SheetRenderRequest`/`ExportRenderOptions`; the generic `optionInputs` (`data-export-option`) map
+  is collected and never read. So a legend-less export reuses the `legend` id (declare one
+  import-free `src/export-options.ts` literal, pass it to `createShellOptions` and
+  `exportSheet.options`, then honour `shouldIncludeLegend` in the app's renderer) — a _new_ id would
+  also need threading through those two shared types. Both builders ship it now: the graph sizes its
+  legend in `computeLayout`, the pyramid gates `hasLegend` in `src/render/layout.ts` (zeroed
+  `legendWidth`/`legendGap` collapse the column and shrink `totalWidth`).
 - **Preview strips are height-reserved at open:** inline `min-height` before `showModal()`
   (`reservePreviewHeight` from `measureSheet` via `onBeforeOpen`), because the image is `hidden`
   until the async render lands and the centred dialog then grows — a click aimed at Cancel landed

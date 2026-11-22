@@ -114,6 +114,10 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     }
 
     function select(next: { marker?: string; region?: string }): void {
+        // An armed arrow waits for the next press on the sheet, but it belongs to the selection it
+        // was armed from: any selection change abandons it, so `Escape` (`clearSelection`) and a
+        // press on the empty sheet both disarm it.
+        state.armedLeader = undefined;
         if (state.selected.marker === next.marker && state.selected.region === next.region) {
             return;
         }
@@ -204,6 +208,9 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             return;
         }
         current.markers = current.markers.filter((marker) => marker.id !== id);
+        // Deletion clears the selection directly, so it must disarm the arrow too: an armed past the
+        // deleted marker would otherwise commit a no-op on the next sheet press.
+        state.armedLeader = undefined;
         state.selected = {};
         syncDraft();
         dependencies.onCommit();

@@ -3,7 +3,13 @@
  */
 import { type Page, expect, test } from '@playwright/test';
 
-import { gotoApp, RENDER_TIMEOUT_MS, spyOnRevokedBlobs } from './helpers';
+import {
+    captureDownloads,
+    downloadTriggered,
+    gotoApp,
+    RENDER_TIMEOUT_MS,
+    spyOnRevokedBlobs,
+} from './helpers';
 
 async function openPngDialog(page: Page): Promise<void> {
     await page.locator('#btn-share').click();
@@ -15,6 +21,18 @@ async function openSvgDialog(page: Page): Promise<void> {
     await page.locator('#btn-share').click();
     await page.locator('#btn-export-svg').click();
     await expect(page.locator('#svg-dialog')).toBeVisible();
+}
+
+/**
+The first number in an SVG's `viewBox` — its width in CSS pixels.
+*/
+function svgViewBoxWidth(svg: string): number {
+    const match = /viewBox="0 0 (?<width>\d+(?:\.\d+)?) /u.exec(svg);
+    const width = match?.groups?.width;
+    if (width === undefined) {
+        throw new Error('The exported SVG has no numeric viewBox width');
+    }
+    return Number(width);
 }
 
 test.describe('REQ-06 PNG dialog', () => {
@@ -120,5 +138,38 @@ test.describe('REQ-06 SVG dialog', () => {
 
         // Same asynchronous `close` task as the PNG dialog; poll rather than read once.
         await expect.poll(revoked).toContain(blobUrl);
+    });
+});
+
+test.describe('REQ-app-pyr-07 export legend option', () => {
+    test.beforeEach(async ({ page }) => {
+        // Must precede the first navigation; a no-op once the reused page has the capture.
+        await captureDownloads(page);
+    });
+
+    test('drops the legend column from the SVG export when unchecked', async ({ page }) => {
+        await gotoApp(page);
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-legend')).toBeChecked();
+
+        const withLegend = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+        const withLegendSvg = withLegend.bytes.toString('utf8');
+        expect(withLegendSvg).toContain('data-legend-row');
+
+        await openSvgDialog(page);
+        await page.locator('#svg-legend').uncheck();
+
+        const withoutLegend = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+        const withoutLegendSvg = withoutLegend.bytes.toString('utf8');
+        expect(withoutLegendSvg).not.toContain('data-legend-row');
+        expect(svgViewBoxWidth(withoutLegendSvg)).toBeLessThan(svgViewBoxWidth(withLegendSvg));
+
+        // The choice is remembered: reopening the dialog shows the box still unchecked.
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-legend')).not.toBeChecked();
     });
 });

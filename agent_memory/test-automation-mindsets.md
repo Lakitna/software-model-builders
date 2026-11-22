@@ -91,7 +91,24 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   baseline ship `markers: []`, so the preset and style captures can never hold a marker or a leader:
   only `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill` can move, and they
   capture a _selected_ marker — so a new selected-state affordance reseeds them, while a leader-only
-  change reseeds nothing.
+  change reseeds nothing. `marker-dark-fill` is the exception: it presses `Escape` after the picker
+  and is deselected, so a selection affordance does not move it (2026-11-22 reseeded the other
+  three).
+- **A selected marker shows its arrow affordances (2026-11-22).** `render/markers.ts`'s selected
+  block draws `[data-marker-leader-grip]` (a circle on an existing leader's tip) and
+  `[data-marker-arrow-arm]` (a disc plus glyph beside the plate); both are `pointer-events: none`
+  and drawn only when `marker.id === selectedMarkerId`, so an export (no `selected`) cannot carry
+  them. `render/marker-layout.ts`'s pure `arrowButtonOf(box, bounds)` places the disc (right of the
+  plate, mirrored left at the sheet edge, clamped when both sides fail) and adds it to
+  `MarkerLayout`; `markerHit(layout, point, isSelected)` returns `'arrow-arm'` first inside that
+  disc. `editor/pointer.ts` arms `state.armedLeader` — the arrow sibling of `isArmed` — so the next
+  press on the sheet sets that marker's tip via `placementPointOf`; `selection.select()` and
+  `selection.deleteSelected()` both clear `armedLeader` (deletion clears the selection directly, so
+  it must disarm too), so `Escape` (via `clearSelection`), a press on the empty sheet and `Delete`
+  disarm it; `pointer.ts`'s armed branch commits only when it actually wrote a tip. The leader's two
+  `line`s and its arrowhead `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and
+  the specs count them through that group (2026-11-22); the control's glyph is the `arrow` entry in
+  `render/icons.ts`, drawn with `appendIcon`, so it no longer has to avoid the leader's node counts.
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
   fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
@@ -108,14 +125,20 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   gesture dies silently (the pyramid has the same guard for the same reason).
 - **A marker double-click is recognised on the second `pointerdown`, before the drag is set up
   (2026-11-22).** `pointer.ts`'s `onPointerDown` keeps `state.lastMarkerPress: { id, time }` and, if
-  the same marker is pressed again within `DOUBLE_PRESS_MS` (400, module-local) of
-  `event.timeStamp`, clears `state.drag` and opens the inline editor instead of dragging. It must
-  run before the drag is created: the first press re-renders the sheet (replacing the plate) and
-  selects the marker, so a second press that drifts a few px — above the 3 px drag threshold, but a
+  the same marker is pressed again within `DOUBLE_PRESS_MS` (400, module-local) of `event.timeStamp`
+  **and the second press lands on the plate's body (`hit.mode === 'body'`)**, clears `state.drag`
+  and opens the inline editor instead of dragging. The mode gate keeps a band or leader-grip press
+  inside the window the gesture it was — a drag still pulls or moves a leader (`REQ-app-tam-10`) —
+  so no mode is recorded in `lastMarkerPress`; a stationary band press on a selected marker still
+  opens the field via `onPointerUp`. The `'arrow-arm'` branch above it returns first, so a press on
+  a selected marker's arrow control inside the window arms the arrow instead of typing. It must run
+  before the drag is created: the first press re-renders the sheet (replacing the plate) and selects
+  the marker, so a second press that drifts a few px — above the 3 px drag threshold, but a
   double-click — would otherwise start a body drag and nudge the plate by that drift.
   `markers.spec.ts`'s "a double-click on a marker opens its editor and does not nudge it" drifts the
   second press 6 px and asserts both the field opened and the plate did not move; it is green with
-  the branch and red without it.
+  the branch and red without it, and "a band press inside the double-click window still pulls a
+  leader" pins the mode gate (red when the gate is removed).
 - **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
   the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
   typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.

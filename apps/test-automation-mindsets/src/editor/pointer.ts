@@ -122,6 +122,65 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         return true;
     }
 
+    /**
+    Resolve a press that an armed control owns: an armed placement puts a marker at the press, and an
+    armed arrow sets that marker's tip — both take `placementPointOf`, not the plot-clamped
+    `toModelOf`. Returns whether the press was consumed.
+    */
+    function didConsumeArmedPress(event: PointerEvent): boolean {
+        if (state.isArmed) {
+            const point = placementPointOf(state, dependencies.model(), event);
+            if (point !== undefined) {
+                placeMarker(point);
+            }
+            return true;
+        }
+        if (state.armedLeader !== undefined) {
+            const point = placementPointOf(state, dependencies.model(), event);
+            const current = dependencies.model();
+            const marker = current.markers.find((entry) => entry.id === state.armedLeader);
+            // The marker may be gone (deleted while armed); commit only when a tip was written, so
+            // the history does not record a press that changed nothing.
+            state.armedLeader = undefined;
+            if (point !== undefined && marker !== undefined) {
+                marker.target = point;
+                dependencies.onCommit();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+    A region label sits on its own region, so pressing it selects that region — the same rule as a
+    marker: the first press selects, a press on the selected one types on it. Returns whether the
+    press was consumed.
+    */
+    function didPressRegionLabel(target: Element | undefined): boolean {
+        const pressedLabel =
+            target === undefined ? undefined : target.closest('[data-region-label]');
+        const labelId =
+            pressedLabel instanceof SVGElement ? pressedLabel.dataset.regionLabel : undefined;
+        const labelRegion =
+            labelId === undefined
+                ? undefined
+                : dependencies.model().regions.find((entry) => entry.id === labelId);
+        if (labelRegion === undefined) {
+            return false;
+        }
+        if (state.selected.region !== labelRegion.id) {
+            dependencies.select({ region: labelRegion.id });
+            return true;
+        }
+        const text = canvas.querySelector(
+            `[data-edit-field="region-label"][data-region-id="${CSS.escape(labelRegion.id)}"]`
+        );
+        if (text instanceof SVGElement) {
+            dependencies.inlineEditor.start(text);
+        }
+        return true;
+    }
+
     function onPointerDown(event: PointerEvent): void {
         // A press that is not the primary button, and a press that only defers to the open editor,
         // both end the gesture here.
@@ -129,22 +188,34 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             return;
         }
         const target = pressTargetOf(event);
-        if (didStartTextField(target)) {
-            return;
-        }
-        if (state.isArmed) {
-            const point = placementPointOf(state, dependencies.model(), event);
-            if (point !== undefined) {
-                placeMarker(point);
-            }
+        if (didStartTextField(target) || didConsumeArmedPress(event)) {
             return;
         }
         const hit = markerUnder(state, dependencies.model(), event);
+        if (hit?.mode === 'arrow-arm') {
+            // Arming, not dragging: the control sits outside the plate on a 10 px disc, so the arrow
+            // gesture borrows the app's existing "armed, then the next press places it" shape. This
+            // test must run above the double-press check: a press on the control within
+            // `DOUBLE_PRESS_MS` of the press that selected the marker would otherwise be read as
+            // the second press of a double-click and open the editor.
+            dependencies.select({ marker: hit.marker.id });
+            state.armedLeader = hit.marker.id;
+            dependencies.syncDraft();
+            dependencies.render();
+            return;
+        }
         if (hit !== undefined) {
             const last = state.lastMarkerPress;
-            if (last?.id === hit.marker.id && event.timeStamp - last.time <= DOUBLE_PRESS_MS) {
+            if (
+                hit.mode === 'body' &&
+                last?.id === hit.marker.id &&
+                event.timeStamp - last.time <= DOUBLE_PRESS_MS
+            ) {
                 // The second press of a pair opens the editor in one gesture, whether or not the
                 // marker was selected. Do not start a drag: a quick double-click must not nudge it.
+                // Only a press on the plate's body is a double-click: a press on the border band (or
+                // the leader tip's grip) stays the gesture it was, so a drag inside the window still
+                // pulls or moves a leader (`REQ-app-tam-10`).
                 state.drag = undefined;
                 const element = canvas.querySelector(
                     `[data-marker-text="${CSS.escape(hit.marker.id)}"]`
@@ -174,27 +245,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             }
             return;
         }
-        const pressedLabel =
-            target === undefined ? undefined : target.closest('[data-region-label]');
-        const labelId =
-            pressedLabel instanceof SVGElement ? pressedLabel.dataset.regionLabel : undefined;
-        const labelRegion =
-            labelId === undefined
-                ? undefined
-                : dependencies.model().regions.find((entry) => entry.id === labelId);
-        if (labelRegion !== undefined) {
-            // A label sits on its own region, so it selects that region — the same rule as a marker:
-            // the first press selects, a press on the selected one types on it.
-            if (state.selected.region !== labelRegion.id) {
-                dependencies.select({ region: labelRegion.id });
-                return;
-            }
-            const text = canvas.querySelector(
-                `[data-edit-field="region-label"][data-region-id="${CSS.escape(labelRegion.id)}"]`
-            );
-            if (text instanceof SVGElement) {
-                dependencies.inlineEditor.start(text);
-            }
+        if (didPressRegionLabel(target)) {
             return;
         }
         const point = toModelOf(state, dependencies.model(), event);

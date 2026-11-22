@@ -39,6 +39,48 @@ test('REQ-app-tam-16 the SVG export is standalone with no editing overlay', asyn
     expect(svg).not.toContain('class="editable-text');
 });
 
+test('REQ-app-tam-10 an exported SVG carries no marker affordances', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    // Place a marker and pull a leader with the border band, so the live sheet carries both the
+    // arrow control and the handle on the arrow's tip — the two overlays an export must not have.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const plate = svg.locator('[data-marker-body]');
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+
+    // Both affordances are painted on the live sheet: the selected marker's control and, now that
+    // the arrow exists, the handle on its tip.
+    await expect(svg.locator('[data-marker-arrow-arm]').first()).toBeVisible();
+    await expect(svg.locator('[data-marker-leader-grip]')).toBeVisible();
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-dialog')).toBeVisible();
+
+    const started = page.waitForEvent('download');
+    await page.locator('#svg-download').click();
+    const download = await started;
+    const exported = await readFile(await download.path(), 'utf8');
+
+    // An export passes no selection, so neither affordance reaches the file. (The PNG half of the
+    // claim cannot be asserted textually.)
+    expect(exported).not.toContain('data-marker-arrow-arm');
+    expect(exported).not.toContain('data-marker-leader-grip');
+});
+
 /**
 The `font-family` of every `<text>` tag in an exported SVG whose attributes contain `fragment`.
 */
