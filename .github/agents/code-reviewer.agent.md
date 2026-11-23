@@ -107,16 +107,20 @@ fix yourself.
 10. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
     Blocking findings **and** the manual checklist is answered — every item either `verified` by the
     developer or explicitly handed to the owner as `not verified — owner to run in owner review`, or
-    an explicit `none` when the ticket has none. An item present but left without a status is
-    Blocking: an unanswered item is not a hand-off. Which column follows from that is the skill's
-    **Columns** rule, not a judgement call. Before delivering:
+    an explicit `none` when the ticket has none. **Before approving, read the checklist: an
+    unasserted, untagged item is a finding — leave it in `review` as a Blocking finding, or have the
+    item tagged `subjective`.** An item present but left without a status is Blocking: an unanswered
+    item is not a hand-off. Which column follows from that is the skill's **Columns** rule, not a
+    judgement call. Before delivering:
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
       what you verified and how, findings handled, docs and tickets you changed, and every `todo`
       ticket you re-sequenced with its new `order` and the reason;
-    - the column comes from the skill's **Columns** rule, applied once: any checklist item left
-      unverified sends the ticket to `owner-review`, and the owner ticks it and moves it to `done`
-      themselves. You never wait on them or re-touch the ticket afterwards; they may also bounce it
-      back to `todo` or `in-progress`, which is theirs to do, not yours;
+    - the column comes from the skill's **Columns** rule, applied once: a checklist item tagged
+      `subjective` or explicitly handed to the owner as
+      `not verified — owner to run in owner review` sends the ticket to `owner-review`, and the
+      owner ticks it and moves it to `done` themselves; an unasserted, untagged item stays in
+      `review` until the test is written. You never wait on them or re-touch the ticket afterwards;
+      they may also bounce it back to `todo` or `in-progress`, which is theirs to do, not yours;
     - move it with `kanban-write.mjs move <id> <column>`;
     - if a `<id>-1.md` sibling appears, run `kanban-write.mjs normalize`, read the plan, then
       `--apply` it. Never delete a board record by hand — the keeper rule lives in that script.

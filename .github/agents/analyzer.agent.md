@@ -96,7 +96,9 @@ big, and stamped with its assumptions.
    delivered, in the language of the app — open each builder, toggle the theme, cycle every style,
    copy a link, export PNG and SVG — not in the language of the code; an empty list is valid only
    when nothing observable can reach the change, and the reviewer will not close a ticket whose
-   checklist is unanswered. Respect the developer's gates: `REQ-*` ids in the owning
+   checklist is unanswered. **A checklist item is either a test or a judgement. If a test can prove
+   it, name that test on the same line; if it cannot, tag it `subjective` and say why. Never hand a
+   machine-checkable fact to the owner.** Respect the developer's gates: `REQ-*` ids in the owning
    `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the one seeding, gate evidence
    quoted in the Result. If the ticket is already developer-ready, say so and change only its
    `size:*` label and status. A parked ticket instead gains `## Open questions for owner`: numbered

@@ -34,6 +34,9 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 - DO NOT change or invent a public identifier the ticket does not ask for: style ids, `#p=`/`#s=`,
   `model-builders:*` storage keys, bundle/out names, `data-*` hooks, or class names tests select.
 - DO NOT reseed a visual baseline unless the ticket is the one that seeds them.
+- **DO NOT run the test suites for a docs-only change.** When the ticket's whole change set is `.md`
+  files — the ticket, `agent_memory/`, a `REQUIREMENTS.md`, `ARCHITECTURE.md`, docs — `pnpm test`
+  proves nothing; skip it and say so in the Result. `pnpm verify` still runs as the gate.
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
 - DO NOT invent a visual or design change the ticket does not ask for; apply the standing design
   constraints to whatever you do touch.
@@ -70,15 +73,17 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    parallel mechanism.
 6. **Test as you go.** Unit tests for pure logic; a browser test only for what a browser uniquely
    proves (painting, pointer input, real storage, real blobs). Run only the affected project while
-   working; one full regression at the end, never the gate twice.
+   working; one full regression at the end, never the gate twice. **A docs-only change adds no test
+   and runs none:** when the ticket's whole change set is `.md` files, there is no behaviour to
+   prove, so skip this step entirely.
 7. **Format, then prove the gate.** Run `pnpm format` once after the last hand edit — it must come
    before `verify`, whose first step is `format:check`. It formats the **whole repo** by design, so
    it may touch files outside the ticket: that is expected, not something to revert, but list those
-   files in the Result so the owner sees them. Then run `pnpm verify` and `pnpm test` and capture
-   the raw evidence: both exit codes, the test counts, and
-   `git status --short -- "apps/*/tests/e2e/__screenshots__"`. Quote the output — a claim the
-   reviewer cannot reproduce from the diff is Blocking — and if you could not run something, state
-   that gap plainly.
+   files in the Result so the owner sees them. Then run `pnpm verify` and, **only when the change
+   touched code**, `pnpm test`; capture the raw evidence: the exit codes, the test counts (or
+   `skipped — docs-only change`), and `git status --short -- "apps/*/tests/e2e/__screenshots__"`.
+   Quote the output — a claim the reviewer cannot reproduce from the diff is Blocking — and if you
+   could not run something, state that gap plainly.
 
     **Redirect each gate to `./tmp` and echo its own exit code**, because an interrupted terminal
     loses the code and a half-written log reads like a pass:
@@ -123,6 +128,7 @@ Evidence per ticket type:
 - **Behaviour-preserving refactor** — zero baseline changes; all suites green.
 - **Intentional visual change** — the reseeded files listed (added only) and one line on what moved.
 - **New gate** — green on arrival and wired into the `verify` chain, which is the only gate.
+- **Docs-only change** — `pnpm verify` green; `pnpm test` skipped as not applicable.
 - **Deleted files** — `pnpm deadcode` clean, no orphaned imports.
 
 ## Stop conditions
@@ -144,8 +150,8 @@ The ticket's Result section, then in chat:
 
 - **Ticket** — id, title, final status.
 - **Changed** — files per app/package, with added and deleted called out.
-- **Evidence** — `pnpm verify` exit code, `pnpm test` counts and exit code, the baseline
-  `git status` output, and any stated gap.
+- **Evidence** — `pnpm verify` exit code, `pnpm test` counts and exit code (or
+  `skipped — docs-only change`), the baseline `git status` output, and any stated gap.
 - **Manual checklist** — each item `verified` with how, or
   `not verified — owner to run in owner review`; an explicit empty list when the ticket has none.
 - **Recorded** — the `to-analyze` tickets you opened, or `none`.
