@@ -69,6 +69,9 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
         model: () => current().model(),
         exporter,
         baseName: meta.fileBase,
+        ...(manifest.exportSheet.legendAvailable !== undefined && {
+            legendAvailable: manifest.exportSheet.legendAvailable,
+        }),
         warn,
     });
 

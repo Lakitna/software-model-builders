@@ -4,9 +4,12 @@
 import { type Page, expect, test } from '@playwright/test';
 
 import {
+    applyPreset,
     captureDownloads,
     downloadTriggered,
     gotoApp,
+    parseSizeHint,
+    pngSize,
     RENDER_TIMEOUT_MS,
     spyOnRevokedBlobs,
 } from './helpers';
@@ -33,6 +36,18 @@ function svgViewBoxWidth(svg: string): number {
         throw new Error('The exported SVG has no numeric viewBox width');
     }
     return Number(width);
+}
+
+/**
+The `viewBox`'s second dimension — the sheet's height in CSS pixels.
+*/
+function svgViewBoxHeight(svg: string): number {
+    const match = /viewBox="0 0 \d+(?:\.\d+)? (?<height>\d+(?:\.\d+)?)"/u.exec(svg);
+    const height = match?.groups?.height;
+    if (height === undefined) {
+        throw new Error('The exported SVG has no numeric viewBox height');
+    }
+    return Number(height);
 }
 
 test.describe('REQ-06 PNG dialog', () => {
@@ -167,9 +182,98 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         const withoutLegendSvg = withoutLegend.bytes.toString('utf8');
         expect(withoutLegendSvg).not.toContain('data-legend-row');
         expect(svgViewBoxWidth(withoutLegendSvg)).toBeLessThan(svgViewBoxWidth(withLegendSvg));
+        // The hidden column reserves no height: wrapping those notes against a zero-width
+        // column would put every character on its own line and balloon the sheet.
+        expect(svgViewBoxHeight(withoutLegendSvg)).toBeLessThanOrEqual(
+            svgViewBoxHeight(withLegendSvg)
+        );
 
         // The choice is remembered: reopening the dialog shows the box still unchecked.
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).not.toBeChecked();
+    });
+
+    test('disables the legend control in both dialogs when the sheet has no legend', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+
+        // The default model has notes on every layer, so the control is live and on.
+        await openPngDialog(page);
+        await expect(page.locator('#png-legend')).toBeEnabled();
+        await expect(page.locator('#png-legend')).toBeChecked();
+        await page.locator('#png-cancel').click();
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-legend')).toBeEnabled();
+        await page.locator('#svg-cancel').click();
+
+        // The Empty preset has three layers, all with empty notes: no legend to draw.
+        await applyPreset(page, 'Empty');
+        await openPngDialog(page);
+        await expect(page.locator('#png-legend')).toBeDisabled();
+        await expect(page.locator('#png-legend')).toHaveAttribute(
+            'title',
+            'No layer notes, so there is no legend'
+        );
+        await page.locator('#png-cancel').click();
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-legend')).toBeDisabled();
+        await expect(page.locator('#svg-legend')).toHaveAttribute(
+            'title',
+            'No layer notes, so there is no legend'
+        );
+        await page.locator('#svg-cancel').click();
+
+        // Adding notes back turns the control on again in both dialogs.
+        await applyPreset(page, 'Better pyramid');
+        await openPngDialog(page);
+        await expect(page.locator('#png-legend')).toBeEnabled();
+        await expect(page.locator('#png-legend')).toBeChecked();
+        await page.locator('#png-cancel').click();
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-legend')).toBeEnabled();
+        await expect(page.locator('#svg-legend')).toBeChecked();
+        await page.locator('#svg-cancel').click();
+    });
+});
+
+test.describe('REQ-06 PNG size hint', () => {
+    test.beforeEach(async ({ page }) => {
+        // Must precede the first navigation; a no-op once the reused page has the capture.
+        await captureDownloads(page);
+    });
+
+    test('the downloaded file is exactly the width the hint promised', async ({ page }) => {
+        await gotoApp(page);
+        await openPngDialog(page);
+        await page.locator('#png-width').fill('600');
+
+        const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const download = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+
+        expect(pngSize(download.bytes).width).toBe(promised.width);
+    });
+
+    test('dropping the legend column narrows the file at the raster cap', async ({ page }) => {
+        await gotoApp(page);
+
+        // At the 10× cap the file width follows the sheet's own width, so the legend column — which
+        // adds horizontal extent — is the only thing that can make one export wider than the other.
+        await openPngDialog(page);
+        await page.locator('#png-width').fill('8000');
+        const withLegend = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+
+        await openPngDialog(page);
+        await page.locator('#png-width').fill('8000');
+        await page.locator('#png-legend').uncheck();
+        const withoutLegend = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+
+        expect(pngSize(withoutLegend.bytes).width).toBeLessThan(pngSize(withLegend.bytes).width);
     });
 });

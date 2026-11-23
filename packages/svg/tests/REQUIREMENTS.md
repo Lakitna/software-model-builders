@@ -19,7 +19,8 @@
 - `textWidth` measures with a canvas when one is available and falls back to `length * 8` when it is
   not (Node, or a context-less page), which is what makes wrap assertions exact in the unit tier.
 - `wrapToWidth` breaks on words, never returns an empty line for non-empty text, and respects an
-  explicit newline.
+  explicit newline. A non-positive `maxWidth` is "no wrap": each paragraph is returned unwrapped so
+  the function stays total instead of throwing or emitting one character per line.
 - `fontSpec`, `round2` and `sparkleStar` are stable string/number formats: they are part of the
   exported markup, where a changed rounding is a changed file.
 - `styleFontSpec` / `styleFontStack` resolve a role name against a style's own role map and its

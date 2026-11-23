@@ -123,3 +123,50 @@ test('REQ-app-tam-10 a dark marker fill', async ({ page }) => {
 
     await expectSettledScreenshot(page, CANVAS, 'marker-dark-fill.png');
 });
+
+/**
+ * A selected marker on a loud dark sheet: the arrow control beside the plate and the handle on the
+ * leader's tip are the two affordances a viewer is asked to judge legible, and unicorn in dark is
+ * the fill the owner keeps being asked to eyeball. Seeded rather than toggled so the shot never
+ * depends on menu interaction, and the leader is pulled from the arrow control rather than the
+ * plate's 2 px border band, which selects the region instead on Firefox.
+ */
+test('REQ-app-tam-10 a selected marker in dark mode', async ({ page }) => {
+    await gotoApp(page, {
+        storage: { [STORAGE_KEYS.style]: 'unicorn', [STORAGE_KEYS.theme]: 'dark' },
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await page.locator(`${CANVAS} svg`).click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const svg = page.locator(`${CANVAS} svg`);
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    await expect(control).toBeVisible();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+
+    // The control arms the next press, which sets the leader's tip 80 px to its right and leaves
+    // the marker selected, so the control, the leader and its tip handle all paint.
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2 + 80,
+        controlBox.y + controlBox.height / 2
+    );
+
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(svg.locator('[data-marker-leader-grip]')).toBeVisible();
+    await expect(control).toBeVisible();
+
+    await expectSettledScreenshot(page, CANVAS, 'marker-selected-dark.png');
+});

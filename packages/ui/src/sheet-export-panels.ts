@@ -87,6 +87,11 @@ export interface SheetExportPanelsOptions<TModel> {
     image arrives.
     */
     onBeforeOpen?(format: ExportFormat, sheet: PixelSize): void;
+    /**
+    Whether this model's sheet can draw a legend at all. When it returns false the dialog's legend
+    control is disabled and explains why; an omitted callback means the control is always available.
+    */
+    readonly legendAvailable?: (model: TModel) => boolean;
 }
 
 export interface SheetExportPanels {
@@ -108,13 +113,25 @@ export function createSheetExportPanels<TModel>(
 
     /**
     The sheet the dialog is about to preview, handed to the builder's open hook — or nothing at all
-    when it registered none, so a builder that does not reserve preview space pays no measurement.
+    when it registered neither a hook nor a legend availability rule, so a builder with neither pays
+    no measurement.
     */
     function openHook(format: ExportFormat, dialog: DialogElements): (() => void) | undefined {
-        if (options.onBeforeOpen === undefined) {
+        if (options.onBeforeOpen === undefined && options.legendAvailable === undefined) {
             return undefined;
         }
         return () => {
+            // A sheet that cannot draw a legend gets a disabled control that names the reason,
+            // rather than an enabled box toggling a column that is already collapsed.
+            if (dialog.legendInput !== undefined) {
+                const hasLegend = options.legendAvailable?.(options.model()) ?? true;
+                dialog.legendInput.disabled = !hasLegend;
+                if (hasLegend) {
+                    dialog.legendInput.removeAttribute('title');
+                } else {
+                    dialog.legendInput.title = 'No layer notes, so there is no legend';
+                }
+            }
             // Called through `options` so the callback keeps its receiver (`unbound-method`).
             options.onBeforeOpen?.(
                 format,

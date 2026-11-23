@@ -44,6 +44,15 @@ describe('REQ-pkg-svg-03 wrapToWidth', () => {
     it('returns no lines for empty text', () => {
         expect(wrapToWidth('', 24, 'x')).toEqual([]);
     });
+
+    it('returns each paragraph unwrapped for a non-positive width', () => {
+        expect(wrapToWidth('aaa bbb ccc', 0, 'x')).toEqual(['aaa bbb ccc']);
+        expect(wrapToWidth('aaa bbb ccc', -8, 'x')).toEqual(['aaa bbb ccc']);
+    });
+
+    it('keeps one line per paragraph for a non-positive width', () => {
+        expect(wrapToWidth('aaa bbb\nccc', 0, 'x')).toEqual(['aaa bbb', 'ccc']);
+    });
 });
 
 describe('REQ-pkg-svg-03 fontSpec', () => {

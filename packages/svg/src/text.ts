@@ -102,6 +102,12 @@ export function wrapToWidth(text: string, maxWidth: number, font: string): strin
             lines.push('');
             continue;
         }
+        // Never wrap a collapsed column: a non-positive width returns the paragraph unwrapped
+        // (agent_memory/layout-and-export.md).
+        if (maxWidth <= 0) {
+            lines.push(paragraph);
+            continue;
+        }
         let current = '';
         const flush = (): void => {
             if (current === '') {

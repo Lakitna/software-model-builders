@@ -53,6 +53,14 @@ export interface PyramidSheet {
 }
 
 /**
+Whether this model's sheet can draw a legend at all: at least one layer carries notes. The export
+rule and the dialog's legend control both read this, so the two cannot drift.
+*/
+export function hasLegendContent(model: PyramidModel): boolean {
+    return model.layers.some((layer) => layer.notes !== '');
+}
+
+/**
 Every number the sheet needs: bands, legend column, descriptor block and the caption band.
 */
 export function layoutSheet(model: PyramidModel, options: RenderOptions): PyramidSheet {
@@ -71,7 +79,7 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     // the room, and the page must not jump around while the user types.
     const hasTitle = isEditing || (model.title ?? '') !== '';
     const hasLegend =
-        isEditing || ((options.shouldIncludeLegend ?? true) && layers.some((l) => l.notes !== ''));
+        isEditing || ((options.shouldIncludeLegend ?? true) && hasLegendContent(model));
     // Without a title, keep a symmetric top clearance (one sheet padding) — collapsing it
     // to 0 jams the pyramid's apex against the frame and pulls the labels up with it.
     const titleSpace = hasTitle ? layout.titleSpace : layout.padding;
@@ -85,7 +93,12 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     const centerX = pyramidWidth / 2;
     const legendX = pyramidWidth + legendGap;
 
-    const rows = layoutLegendRows({ style, layers, layerHeight, bandsTop, legendWidth });
+    // Only lay out the legend rows when the column is drawn: with `legendWidth = 0` the
+    // notes would wrap against a non-positive width, putting every character on its own
+    // line, and `legendBottom` would then inflate `contentHeight` by a whole column of text.
+    const rows = hasLegend
+        ? layoutLegendRows({ style, layers, layerHeight, bandsTop, legendWidth })
+        : [];
     let legendBottom = 0;
     for (const row of rows) {
         legendBottom = Math.max(legendBottom, row.blockTop + row.blockHeight);

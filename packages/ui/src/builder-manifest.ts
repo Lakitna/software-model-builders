@@ -69,6 +69,11 @@ export interface ExportSheet<TModel> {
     */
     readonly measure?: (model: TModel, request: SheetRenderRequest) => PixelSize;
     /**
+    Whether this model's sheet can draw a legend at all; the shell disables the legend control when
+    false, and an omitted member means always available.
+    */
+    readonly legendAvailable?: (model: TModel) => boolean;
+    /**
     Extra export controls this app's markup offers. The same literal is read by the build, which
     renders the checkboxes — see the app's import-free `src/export-options.ts`.
     */

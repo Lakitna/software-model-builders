@@ -112,13 +112,17 @@ before the test that proves it.
 - Dragging the body moves the marker, and `Delete` removes the selected marker (`markers.spec.ts`;
   the keys are the shell's `REQ-pkg-ui-01`). A leader is pulled by dragging the plate's border band
   **or** by a selected marker's arrow control followed by a press on the sheet, and a selected
-  marker shows a draggable handle on an existing arrow's tip; a press on the band that arrives
-  inside the double-click window still pulls a leader rather than opening the field, only a press on
-  the plate's body counting as a double-click; none of these affordances is painted on an unselected
-  marker or in an exported SVG (`markers.spec.ts`, `marker-layout.test.ts`; the SVG half is
-  `export-details.spec.ts`), while an exported PNG cannot be asserted textually and is not covered
-  here. The arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped so its plate stays
-  inside the SVG.
+  marker shows a draggable handle on an existing arrow's tip, and the drawn line stops at the base
+  of its arrowhead, so no line end or casing shows past the point (`markers.spec.ts`); a **dragged**
+  press on the band that arrives inside the double-click window still pulls or moves a leader and
+  never opens the field, while a **stationary** press on a selected marker's band inside the window
+  opens the field through the press-did-not-move path — only a press on the plate's body counting as
+  a double-click, which is the recognition the body gate decides, not the stationary click; none of
+  these affordances is painted on an unselected marker or in an exported SVG (`markers.spec.ts`,
+  `marker-layout.test.ts`; the SVG half is `export-details.spec.ts`), while an affordance inside a
+  raster PNG cannot be asserted textually and is not covered here — the dialog's PNG _dimensions_
+  are `REQ-06` (`export-details.spec.ts`). The arrow keys nudge a selected marker by 1 unit, 5 with
+  Shift, clamped so its plate stays inside the SVG.
 - Dragging never selects the sheet's text: the svg is `user-select: none`, so a press that starts on
   a marker's words or an axis label moves what it grabbed and leaves no selection behind
   (`markers.spec.ts`).

@@ -17,31 +17,54 @@ import { measureMarker } from './marker-layout';
 const ARROW_HEAD = 11;
 const ARROW_HALF = 4.5;
 
+interface LeaderGeometry {
+    /**
+    The leader's drawn end: the head's base when it has one, otherwise the tip.
+    */
+    readonly end: { readonly x: number; readonly y: number };
+    /**
+    The arrowhead's apex, where the leader points.
+    */
+    readonly tip: { readonly x: number; readonly y: number };
+    readonly hasHead: boolean;
+}
+
 /**
-The arrowhead as a filled triangle at the leader's end — a path rather than an SVG `<marker>`, so its
-colour cannot drift from the line's.
+The leader's geometry, computed once so the two drawn lines and the head agree by construction: the
+line stops at `end` and the triangle's apex is `tip`. A leader shorter than `ARROW_HEAD` has no head,
+so its line keeps full length and ends at `tip`.
 */
-function appendArrowHead(
-    svg: SVGElement,
+function leaderGeometry(
     from: { readonly x: number; readonly y: number },
-    to: { readonly x: number; readonly y: number },
-    color: string
-): void {
+    to: { readonly x: number; readonly y: number }
+): LeaderGeometry {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const length = Math.hypot(dx, dy);
-    if (length < ARROW_HEAD) {
-        return;
-    }
+    const hasHead = length >= ARROW_HEAD;
     const ux = dx / length;
     const uy = dy / length;
-    const baseX = to.x - ux * ARROW_HEAD;
-    const baseY = to.y - uy * ARROW_HEAD;
+    const end = hasHead ? { x: to.x - ux * ARROW_HEAD, y: to.y - uy * ARROW_HEAD } : to;
+    return { end, tip: to, hasHead };
+}
+
+/**
+The arrowhead as a filled triangle whose apex is the leader's `tip` and whose base sits on the line's
+`end` — a path rather than an SVG `<marker>`, so its colour cannot drift from the line's.
+*/
+function appendArrowHead(svg: SVGElement, geometry: LeaderGeometry, color: string): void {
+    const { end, tip, hasHead } = geometry;
+    if (!hasHead) {
+        return;
+    }
+    // The base-to-tip segment is exactly one `ARROW_HEAD` long, so its unit vector is the line's.
+    const ux = (tip.x - end.x) / ARROW_HEAD;
+    const uy = (tip.y - end.y) / ARROW_HEAD;
     const wing = (side: number): string =>
-        `${String(baseX - uy * ARROW_HALF * side)} ${String(baseY + ux * ARROW_HALF * side)}`;
+        `${String(end.x - uy * ARROW_HALF * side)} ${String(end.y + ux * ARROW_HALF * side)}`;
     svg.append(
         svgElement('path', {
-            d: `M${String(to.x)} ${String(to.y)} L${wing(1)} L${wing(-1)} Z`,
+            d: `M${String(tip.x)} ${String(tip.y)} L${wing(1)} L${wing(-1)} Z`,
             fill: color,
             'pointer-events': 'none',
         })
@@ -94,6 +117,10 @@ function appendMarker(
     if (layout.leader !== undefined) {
         const ink = marker.arrow ?? palette.markerInk;
         const { from, to } = layout.leader;
+        // One geometry serves the lines and the head, so the line's end and the head's base are the
+        // same point: the round (`stroke-linecap`) cap now sits inside the triangle, not past it.
+        const geometry = leaderGeometry(from, to);
+        const { end } = geometry;
         // The leader's own two lines and its arrowhead live in one group, `[data-marker-leader]`,
         // so the specs can count them without also counting any glyph the selection adds.
         const leaderGroup = svgElement('g', { 'data-marker-leader': '' });
@@ -102,8 +129,8 @@ function appendMarker(
             svgElement('line', {
                 x1: from.x,
                 y1: from.y,
-                x2: to.x,
-                y2: to.y,
+                x2: end.x,
+                y2: end.y,
                 stroke: palette.markerGround,
                 'stroke-width': style.stroke.leader + 2,
                 'stroke-linecap': 'round',
@@ -114,15 +141,15 @@ function appendMarker(
             svgElement('line', {
                 x1: from.x,
                 y1: from.y,
-                x2: to.x,
-                y2: to.y,
+                x2: end.x,
+                y2: end.y,
                 stroke: ink,
                 'stroke-width': style.stroke.leader,
                 'stroke-linecap': 'round',
                 'pointer-events': 'none',
             })
         );
-        appendArrowHead(leaderGroup, from, to, ink);
+        appendArrowHead(leaderGroup, geometry, ink);
     }
 
     const shadow = style.label.shadowOffset;

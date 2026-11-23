@@ -32,6 +32,11 @@ export interface AppExportPanelsOptions<TModel> {
     this app's stylesheet deviates from the shared chrome.
     */
     readonly strip?: PreviewStripMetrics;
+    /**
+    Whether this model's sheet can draw a legend at all; the legend control is disabled when false.
+    An omitted member means always available.
+    */
+    readonly legendAvailable?: (model: TModel) => boolean;
     warn(message: string): void;
 }
 
@@ -49,6 +54,9 @@ export function createAppExportPanels<TModel>(
         model: () => options.model(),
         exporter: options.exporter,
         baseName: options.baseName,
+        ...(options.legendAvailable !== undefined && {
+            legendAvailable: options.legendAvailable,
+        }),
         warn: (message) => {
             options.warn(message);
         },

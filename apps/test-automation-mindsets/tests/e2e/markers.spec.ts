@@ -127,6 +127,49 @@ test('REQ-app-tam-10 clicking a selected marker types on it again', async ({ pag
     await expect(svg.locator('[data-marker]')).toContainText('Contract');
 });
 
+test('REQ-app-tam-10 a stationary band press on a selected marker opens the field', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // Deselect first: the first press of the pair is the one that selects the marker.
+    await svg.click({ position: { x: 900, y: 200 } });
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(0);
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+
+    // First press: selects the marker and re-renders the sheet, replacing the plate node.
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.up();
+
+    // Second press within the double-click window, with no move at all: it lands on the border
+    // band, so `onPointerDown`'s body gate keeps it a band gesture and `onPointerUp`'s
+    // not-moved-and-selected tail opens the field.
+    await page.mouse.down();
+    await page.mouse.up();
+
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue('Smoke suite');
+    // The band press opened the field and did not pull a leader. Count under the leader group:
+    // the marker is selected here, so it carries the arrow-arm glyph whether or not a leader exists.
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+});
+
 test('REQ-app-tam-10 dragging never selects the text on the sheet', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -348,6 +391,34 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     // A casing line and the coloured line, plus the filled arrowhead.
     await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
     await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+
+    // The drawn line stops at the base of the arrowhead, not at its apex: the ink line (the thinner
+    // of the two) ends about an `ARROW_HEAD` (11 px) short of the head's tip, so no round cap or
+    // casing shows past the point.
+    const lines = await marker.locator('[data-marker-leader] line').evaluateAll((nodes) =>
+        nodes.map((node) => ({
+            x2: Number(node.getAttribute('x2')),
+            y2: Number(node.getAttribute('y2')),
+            strokeWidth: Number(node.getAttribute('stroke-width')),
+        }))
+    );
+    let [ink] = lines;
+    for (const line of lines) {
+        if (line.strokeWidth < ink.strokeWidth) {
+            ink = line;
+        }
+    }
+    const d = await marker.locator('[data-marker-leader] path').getAttribute('d');
+    if (d === null) {
+        throw new Error('the arrowhead path has no d');
+    }
+    const tipMatch = /^M(?<tipX>\S+)\s+(?<tipY>\S+)/u.exec(d);
+    if (tipMatch?.groups === undefined) {
+        throw new Error('the arrowhead path does not begin at a point');
+    }
+    const tipX = Number(tipMatch.groups.tipX);
+    const tipY = Number(tipMatch.groups.tipY);
+    expect(Math.hypot(ink.x2 - tipX, ink.y2 - tipY)).toBeGreaterThanOrEqual(10);
 });
 
 test('REQ-app-tam-10 a band press inside the double-click window still pulls a leader', async ({
@@ -392,6 +463,59 @@ test('REQ-app-tam-10 a band press inside the double-click window still pulls a l
     // A casing line and the coloured line, plus the filled arrowhead.
     await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
     await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+    await expect(editor).not.toBeVisible();
+});
+
+test('REQ-app-tam-10 a band press inside the double-click window pulls an existing leader again', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+
+    // Pull a leader out of the border band with a single move (no `steps`, which would cost enough
+    // round trips to fall out of the window).
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.move(band.x - 80, band.y + 30);
+    await page.mouse.up();
+
+    // Nothing but the two attribute reads may sit between the pull press and the re-grab press: an
+    // `expect` here costs a round trip and, on a loaded runner, delays the re-grab past the
+    // `DOUBLE_PRESS_MS` window, so the case would pass for the wrong reason.
+    const line = marker.locator('[data-marker-leader] line').first();
+    const beforeX = await line.getAttribute('x2');
+    const beforeY = await line.getAttribute('y2');
+
+    // Immediately re-grab the band inside the double-click window and drag: it must move the
+    // existing leader, not open the field.
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.move(band.x - 40, band.y - 20);
+    await page.mouse.up();
+
+    // A casing line and the coloured line, plus the filled arrowhead. The leader group persists
+    // through a move, so these counts belong after the re-grab, not between the presses.
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+
+    await expect(line).not.toHaveAttribute('x2', beforeX ?? '');
+    await expect(line).not.toHaveAttribute('y2', beforeY ?? '');
     await expect(editor).not.toBeVisible();
 });
 

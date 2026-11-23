@@ -425,7 +425,10 @@ id in a package with a test tier is cited.
 shared suites (`describeStyleBaselines` — the caller passes style ids, the helper derives the title
 and the `style-<id>-<theme>.png` names — and `describeShellFrame`), the one baseline capture every
 baseline goes through (`expectSettledScreenshot`: settle, then compare a clipped page shot through
-`toMatchSnapshot`) and the cross-engine baseline comparison.
+`toMatchSnapshot`), the cross-engine baseline comparison, the raw download capture
+(`captureDownloads`, which reads the blob instead of Playwright's `download` event) and the PNG
+arithmetic a spec asserts an export against (`parseSizeHint` for the dialog's rendered hint,
+`pngSize` for the file's `IHDR`).
 
 ## 10. Verification pipeline
 

@@ -135,7 +135,10 @@ Index and rules: `model-builders.md`.
   `#btn-share` first — otherwise Playwright waits on an invisible button until the test times out.
   **All three apps now read the bytes**; the pyramid's `downloads.spec.ts` was the last holdout and
   is in its `crossEngineSpecs` since 2026-11-08, because a spec that no longer waits on the event is
-  engine-safe. `export.spec.ts` there no longer touches bytes at all (it only awaits the event).
+  engine-safe. The pyramid's `export.spec.ts` now reads the blob too, through the shared
+  `parseSizeHint`/`pngSize` (`packages/e2e-support/src/png.ts`), so a PNG dialog's rendered size
+  hint is checked against the file's `IHDR` width. `test-automation-mindsets`'s
+  `export-details.spec.ts` uses the same pair for its PNG export.
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
   hash helpers gate on it. Never reintroduce a bare `location.hash` poll.
@@ -280,3 +283,8 @@ Index and rules: `model-builders.md`.
   (`packages/build-config/tests/unit/shell-contract.test.ts:121`). A tracked file that disappears
   from the working tree is therefore external to the repo — the owner's shell is known to receive
   injected keystrokes — so do not hunt for a script that removed it.
+- **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case
+  that asserts it, or it is tagged `subjective — <reason>`; an item that is neither is a
+  **Blocking** finding that keeps the ticket in `review` until the test is written, not a pass to
+  `owner-review`. The rule lives in `.github/agents/analyzer.agent.md` (step 7) and
+  `.github/agents/code-reviewer.agent.md` (step 10).

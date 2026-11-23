@@ -29,6 +29,8 @@ export {
     captureDownloads,
     currentHash,
     downloadTriggered,
+    parseSizeHint,
+    pngSize,
     settledHash,
     spyOnClipboardWrites,
     waitForHash,

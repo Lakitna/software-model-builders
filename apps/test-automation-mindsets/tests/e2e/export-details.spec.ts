@@ -8,6 +8,7 @@ REQ-app-tam-16 — the downloaded SVG is standalone and carries no editing overl
 import { readFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
+import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@repo/e2e-support';
 
 import { gotoApp, sheet } from './helpers';
 
@@ -113,4 +114,22 @@ test('REQ-app-tam-16 region labels name the style face', async ({ page }) => {
     for (const family of families) {
         expect(family.split(',', 1)[0].trim()).toBe("'Jost'");
     }
+});
+
+test('REQ-06 the PNG is exactly the width the dialog promised', async ({ page }) => {
+    // Must precede the first navigation; a no-op once the reused page already has the capture.
+    await captureDownloads(page);
+    await gotoApp(page);
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-png').click();
+    await expect(page.locator('#png-dialog')).toBeVisible();
+    await expect(page.locator('#png-size-hint')).toContainText('Exports at about');
+
+    const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
+    const download = await downloadTriggered(page, async () =>
+        page.locator('#png-download').click()
+    );
+
+    expect(pngSize(download.bytes).width).toBe(promised.width);
 });

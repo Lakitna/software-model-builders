@@ -13,6 +13,7 @@ import { EXPORT_OPTIONS } from './export-options';
 import { PRESETS, type PyramidModel, cloneModel, parseModel } from './model';
 import { decodeModel, encodeModel } from './model/wire';
 import { renderPyramidSvg } from './render';
+import { hasLegendContent } from './render/layout';
 import { builderStyles, getActiveStyle } from './style-state';
 import { isValidStyleId, validateAllStyles } from './styles';
 
@@ -56,6 +57,7 @@ const manifest = defineBuilderManifest<PyramidModel, PyramidEditor>({
     exportSheet: {
         subject: 'pyramid',
         options: EXPORT_OPTIONS,
+        legendAvailable: hasLegendContent,
         render(model, request) {
             const svg = renderPyramidSvg(model, {
                 style: getActiveStyle(),

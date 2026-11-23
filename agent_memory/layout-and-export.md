@@ -6,7 +6,12 @@ Index and rules: `model-builders.md`.
   text, so lines overflow the viewBox without it. Framed styles: padding ≥18, descriptor bottom
   margin 16 (classic keeps 6/12). `legendRule` is guarded by `hasLegend` (no floating rule when the
   legend column collapses); `legendLeaders` is `{ width, color: { light, dark } } | null` —
-  draftsman 0.9, toon 1.75 — with margins edge+10 → legendX−10.
+  draftsman 0.9, toon 1.75 — with margins edge+10 → legendX−10. **Never wrap a collapsed column:**
+  `wrapToWidth` returns each paragraph unwrapped when `maxWidth <= 0` (it stays total and never
+  throws), so `layoutSheet` must still lay the legend rows out only when `hasLegend` — a hidden
+  column whose rows are laid out still inflates `legendBottom`/`contentHeight` (the default
+  pyramid's "no legend" PNG hint read 1500 × 3165 at width 1500 before the gate and 1500 × 1318
+  after; the SVG `viewBox` height is the intrinsic one).
 - `layout.descriptorSpace` is the live gap between the pyramid's bottom edge and the descriptor
   block; `layout.titleSpace` is the band above it (baseline at 62.5%). Multi-line roles (notes,
   descriptor) carry a `lineHeight`; the descriptor is centred under the canvas with left-aligned
@@ -16,6 +21,10 @@ Index and rules: `model-builders.md`.
   title keeps ONE padding of top clearance so the sheet stays symmetric. Attribution is a CAPTION
   BAND below the frame: totalHeight = contentHeight + 22, baseline at contentHeight+16. The editing
   canvas keeps the full layout (placeholders, no jump while typing).
+- **Sheet width (owner ruling, 2026-11-22):** one fixed `SHEET_WIDTH` on the _editing canvas only_,
+  so the frame spans the 1126 px card whatever the layer count; a model wider than `SHEET_WIDTH`
+  keeps its own width and the card scrolls. Exports stay content-aware — pinning the export width
+  would break the legend option's narrowing (`REQ-app-pyr-07`).
 - **CRITICAL:** `edgeGeometry` / `sketchGeometry` / `layerShapePaths` take an optional `bandsTop`
   (default = padding+titleSpace) and `renderPyramidSvg` MUST pass its content-aware value — paths
   and sheet need one top offset. A desync was the "model too high / labels shifted up" export bug.
@@ -38,6 +47,11 @@ Index and rules: `model-builders.md`.
   also need threading through those two shared types. Both builders ship it now: the graph sizes its
   legend in `computeLayout`, the pyramid gates `hasLegend` in `src/render/layout.ts` (zeroed
   `legendWidth`/`legendGap` collapse the column and shrink `totalWidth`).
+- **A sheet that can never draw a legend disables the control.** `ExportSheet.legendAvailable`
+  (`builder-manifest.ts`) threads through `createAppExportPanels` into `createSheetExportPanels`'s
+  `openHook`, which sets `disabled` and a `title` ("No layer notes, so there is no legend") on the
+  dialog's `legendInput`. The pyramid passes `hasLegendContent` (`src/render/layout.ts`) — the same
+  predicate `layoutSheet` uses — so the dialog's control and the exported sheet cannot drift.
 - **Preview strips are height-reserved at open:** inline `min-height` before `showModal()`
   (`reservePreviewHeight` from `measureSheet` via `onBeforeOpen`), because the image is `hidden`
   until the async render lands and the centred dialog then grows — a click aimed at Cancel landed

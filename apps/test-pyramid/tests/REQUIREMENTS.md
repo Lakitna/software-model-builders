@@ -87,3 +87,9 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 
 - Both export dialogs offer an on-by-default "Include legend" control; unchecking drops the legend
   column (rule, leaders, rows) and narrows the sheet in both formats, while the canvas keeps it.
+- Unchecking reserves no height for the hidden rows either: the exported sheet's `viewBox` is never
+  taller than the checked one (only narrower), because the rows are laid out only when the column is
+  drawn (`export.spec.ts`).
+- When the model has no layer notes — so the export can never draw a legend — the "Include legend"
+  control is disabled in both dialogs and explains why on hover (`export.spec.ts`, "disables the
+  legend control in both dialogs when the sheet has no legend").

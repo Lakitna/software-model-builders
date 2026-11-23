@@ -109,6 +109,15 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `line`s and its arrowhead `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and
   the specs count them through that group (2026-11-22); the control's glyph is the `arrow` entry in
   `render/icons.ts`, drawn with `appendIcon`, so it no longer has to avoid the leader's node counts.
+- **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
+  `leaderGeometry(from, to)` is the one geometry source for the leader:
+  `hasHead = length >= ARROW_HEAD`, the two `line`s end at `end` (the head's base, `ARROW_HEAD` back
+  from the tip) and the head's apex is `tip` (`= to`), so the `stroke-linecap: round` cap and its
+  casing sit inside the triangle instead of past the point. A leader shorter than `ARROW_HEAD` draws
+  no head and keeps a full-length line ending at `tip`. The selected marker's
+  `[data-marker-leader-grip]` stays at `layout.leader.to` (the apex), not `end`. `markers.spec.ts`'s
+  "dragging the border band pulls a leader with an arrowhead" asserts the ink line's end is ≥ 10 px
+  from the apex (red at 0 before the trim).
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
   fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
@@ -138,15 +147,26 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `markers.spec.ts`'s "a double-click on a marker opens its editor and does not nudge it" drifts the
   second press 6 px and asserts both the field opened and the plate did not move; it is green with
   the branch and red without it, and "a band press inside the double-click window still pulls a
-  leader" pins the mode gate (red when the gate is removed).
+  leader" pins the mode gate (red when the gate is removed). Two further committed cases guard the
+  rest of the window: "a stationary band press on a selected marker opens the field" pins the
+  `onPointerUp` not-moved-and-selected tail (red when the tail is removed — the field never opens),
+  and "a band press inside the double-click window pulls an existing leader again" re-grabs an
+  existing leader inside the window and moves it. Its red proof is distinct from the create case:
+  with `onPointerMove` refusing to move an existing target the tip stays put and this case goes red,
+  while "a band press inside the double-click window still pulls a leader" (which creates the
+  leader) stays green — so it pins the move-an-existing-target path, not just the mode gate.
 - **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
   the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
   typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.
 - **Marker baselines** were reseeded 2026-11-08 (`marker-light`) and `marker-large` /
-  `marker-gradient` / `marker-dark-fill` added, both engines. Coverage includes the plate minimum,
-  long-label ellipsis, leader drag, arrow-key nudge, blank-marker drop, border-contrast fallback,
-  gradient pad and dark-fill ink flip. **Deferred:** keyboard selection of markers (owner D6),
-  pointer crosshair, markers-on-a-shape.
+  `marker-gradient` / `marker-dark-fill` added, both engines. `marker-selected-dark` was added
+  2026-11-22 (`visual.spec.ts`, "a selected marker in dark mode"): unicorn in dark mode, seeded via
+  storage, with a leader pulled from the arrow control so the painted shots carry the selected
+  marker's `[data-marker-arrow-arm]` and `[data-marker-leader-grip]` — the band drag's 2 px target
+  selects the region instead on Firefox, so the control's disc is the engine-safe gesture. Coverage
+  includes the plate minimum, long-label ellipsis, leader drag, arrow-key nudge, blank-marker drop,
+  border-contrast fallback, gradient pad and dark-fill ink flip. **Deferred:** keyboard selection of
+  markers (owner D6), pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the interesting model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves

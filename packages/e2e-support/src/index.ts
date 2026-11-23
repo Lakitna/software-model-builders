@@ -65,6 +65,9 @@ export type { CrossEngineComparison, EngineAgreementOptions, EngineComparison } 
 export { capturedDownloadCount, captureDownloads, downloadTriggered } from './downloads';
 export type { CapturedDownload } from './downloads';
 
+export { parseSizeHint, pngSize } from './png';
+export type { PngSize } from './png';
+
 export { STORAGE_KEYS } from './keys';
 
 export { applyPreset, presetPicker } from './toolbar';

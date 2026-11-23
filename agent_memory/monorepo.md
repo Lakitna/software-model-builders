@@ -49,13 +49,13 @@ Index and rules: `model-builders.md`. Site-wide.
   `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
   wiring surface — `defineBuilder` descriptor, `defineBuilderManifest` with `meta`, `builder`,
   `styleState`, `isValidStyleId`, `editor` (factory + optional `defineKeymap` bindings),
-  `exportSheet` (subject/render/measure/options), `invalidHashMessage` and `validateStyles`. The
-  entry derives hash state, exporter, export panels, `createBuilderApp`, the shortcuts (undo/redo +
-  Escape, with `isModalOpen`), the `?validate-styles` hook and `start()`. Their options are
-  **function properties** (not method signatures) for the same unbound-method reason.
-  `createBuilderStyleState({ styles, defaultId, resolve, isValidId, paletteOf })` is the shared
-  style-state factory (key: `STYLE_STORAGE_KEY`). **Deliberate deviation:** every app keeps a thin
-  `src/style-state.ts` that calls the factory with its own `STYLES`/`paletteOf` and re-exports
+  `exportSheet` (subject/render/measure/options/legendAvailable), `invalidHashMessage` and
+  `validateStyles`. The entry derives hash state, exporter, export panels, `createBuilderApp`, the
+  shortcuts (undo/redo + Escape, with `isModalOpen`), the `?validate-styles` hook and `start()`.
+  Their options are **function properties** (not method signatures) for the same unbound-method
+  reason. `createBuilderStyleState({ styles, defaultId, resolve, isValidId, paletteOf })` is the
+  shared style-state factory (key: `STYLE_STORAGE_KEY`). **Deliberate deviation:** every app keeps a
+  thin `src/style-state.ts` that calls the factory with its own `STYLES`/`paletteOf` and re-exports
   `builderStyles` + `getActiveStyle`; the manifest hands that handle to the shell, so the module
   stays even though the machinery is shared.
 - **One composer, one set of workspace gates.** The toolbar is one `createToolbarComposer` —
