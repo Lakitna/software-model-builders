@@ -27,7 +27,8 @@ pnpm lint             # root scripts/configs + the one strict flat config, per p
 pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
-pnpm verify           # typecheck + lint + boundaries + verify:workspace + build + verify:dist
+pnpm verify           # the whole gate: format, typecheck, lint, deadcode, deadcss, requirements,
+                      # boundaries, workspace tests, build, dist — parallel where it can be
 pnpm create builder <name>  # scaffold a new builder from scripts/template-builder
 pnpm dev              # typecheck once, then tsdown watch for every app
 ```

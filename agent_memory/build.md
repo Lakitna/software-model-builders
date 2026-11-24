@@ -57,11 +57,18 @@ Index and rules: `model-builders.md`. Site-wide.
   silently green: PurgeCSS treats `\` as a glob escape (absolute Windows paths matched nothing →
   "clean"), and an absolute **content** glob hung the run — so content comes from `fs.globSync` as
   an explicit list, paths are forward-slashed, and a short result list throws.
-- **`pnpm verify`** is the whole gate in order: `format:check` → `typecheck` → `lint` → `deadcode` →
-  `deadcss` → `verify:requirements` → `boundaries` → `verify:workspace` → `build` → `verify:dist`.
+- **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
+  alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
+  `verify:requirements`, `boundaries` and `verify:workspace` in parallel, then `build` →
+  `verify:dist` serially. A failed phase skips the rest (`--keep-going` runs them anyway, `--only=`
+  probes one). The one real edge is `build` → `verify:dist`; `typecheck` needs no built `dist/`
+  because every package exports `./src/*.ts`, and it may not overlap `build` because both write the
+  same `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency
+  order needed, worth ~5s) and lint is the floor of the gate: ~5s of ESLint startup per package, and
+  `--workspace-concurrency` 4, 8, 12 all land near 50s — do not chase it with more workers.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
-  `verify` is the only gate: a new step belongs in `package.json` alone, and it must be green before
-  a ticket leaves the developer.
+  `verify` is the only gate: a new step belongs in `scripts/verify.mjs` plus `package.json`, and it
+  must be green before a ticket leaves the developer.
 - **Test configs cannot live in `@repo/build-config`** (tsdown's config loader imports that package
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an

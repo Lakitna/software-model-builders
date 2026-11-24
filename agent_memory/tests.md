@@ -216,19 +216,19 @@ Index and rules: `model-builders.md`.
   entries were removed from `audit-css-declarations.json` (only `[data-flat]` remains) — a selector
   declared while it is still matched fails the audit.
 - **A fourth tier: the workspace conformance gates** (`tests/workspace`, since 2026-11-10). Root
-  `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` **after `boundaries`,
-  before `build`**. The root is not a workspace package, so `pnpm -r test` never reaches it. The
-  gates read the tree and assert only what is already true: the style ids and their house order —
-  the full seven in house order for a registry app, the declared subset in house order for a
-  scaffold (see the two-shapes bullet) — and how every app's suites and baselines are wired. **The
-  baseline matrix is owned by `baselines.test.ts` and derived, not literal (2026-11-14):** the apps
-  it must cover are the ones that own a `tests/e2e/visual.spec.ts` (that equality is asserted, so a
-  spec cannot sit outside the matrix), and each listed app's required ids are its own `BY_ID`
-  registry, parsed by `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads;
-  the style-menu gate is what keeps a shipped app's registry at the full seven). The three shipped
-  builders therefore stay seven looks × light/dark × both engines, and no `style-*.png` may fall
-  outside it. A scaffold ships one look and no visual spec, so it owes no baselines until it adds
-  one. `suites.test.ts` asserts every app calls `describeShellFrame(` and that any app with a
+  `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` beside `boundaries`,
+  before `build`. The root is not a workspace package, so `pnpm -r test` never reaches it. The gates
+  read the tree and assert only what is already true: the style ids and their house order — the full
+  seven in house order for a registry app, the declared subset in house order for a scaffold (see
+  the two-shapes bullet) — and how every app's suites and baselines are wired. **The baseline matrix
+  is owned by `baselines.test.ts` and derived, not literal (2026-11-14):** the apps it must cover
+  are the ones that own a `tests/e2e/visual.spec.ts` (that equality is asserted, so a spec cannot
+  sit outside the matrix), and each listed app's required ids are its own `BY_ID` registry, parsed
+  by `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads; the style-menu
+  gate is what keeps a shipped app's registry at the full seven). The three shipped builders
+  therefore stay seven looks × light/dark × both engines, and no `style-*.png` may fall outside it.
+  A scaffold ships one look and no visual spec, so it owes no baselines until it adds one.
+  `suites.test.ts` asserts every app calls `describeShellFrame(` and that any app with a
   `visual.spec.ts` calls `describeStyleBaselines(`; since 2026-11-16 it also reads **every** call
   site's `styles:` argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and
   only the argument object's own top-level property is read, then the value must be the bare

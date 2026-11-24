@@ -26,7 +26,7 @@
     "test:site": "playwright test --shuffle",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm deadcss && pnpm verify:requirements && pnpm boundaries && pnpm verify:workspace && pnpm build && pnpm verify:dist",
+    "verify": "node scripts/verify.mjs",
     "verify:dist": "node scripts/verify-build.mjs",
     "create": "node scripts/create-builder.mjs"
   },

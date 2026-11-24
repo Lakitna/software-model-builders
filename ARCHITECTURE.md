@@ -432,17 +432,36 @@ arithmetic a spec asserts an export against (`parseSizeHint` for the dialog's re
 
 ## 10. Verification pipeline
 
-`pnpm verify` is the gate:
+`pnpm verify` is the gate, and it is `scripts/verify.mjs`: one dependency graph with a single real
+edge, run in three phases.
 
 ```
-format:check → typecheck → lint → deadcode → deadcss
-             → verify:requirements → boundaries → verify:workspace → build → verify:dist
+format:check                             serial — a formatting drift is cheap to see and cheap to fix
+
+typecheck · lint:root · lint:packages    parallel, 4 at a time — src/ and the manifests only
+deadcode · deadcss · verify:requirements
+boundaries · verify:workspace
+
+build ──► verify:dist                    serial — assemble-site.mjs wipes dist/ before repopulating it
 ```
+
+A failed phase skips the phases after it, so a lint slip does not pay for a build (`--keep-going`
+runs everything anyway, `--only=` runs one phase). Each task streams one prefixed line at a time and
+keeps its full output in `tmp/verify-parallel/<task>.log`; the summary prints per-task time, the sum
+of task time, and wall clock, so overlapping is visible rather than assumed (1m 09s against 1m 58s
+of task time when it landed). Three divisions are deliberate: `lint` is split into `lint:root` and
+`lint:packages` because the root config ignores `apps/**` and `packages/**` and each package lints
+only itself, and the packages run `--parallel` because lint needs no dependency order; `typecheck`
+shares a phase with lint because every package exports `./src/*.ts`, so nothing needs a built
+`dist/`; and `build` cannot overlap `typecheck`, because both write the same
+`tsconfig.node.tsbuildinfo` per package.
 
 - `typecheck` runs every package's `tsc --noEmit`, each config project and each test project, then
   the root tooling project.
 - `lint` is one strict factory (`@repo/eslint-config`) with `@eslint/js` all, `typescript-eslint`
-  all and unicorn recommended, applied per package with that package's `rootDir`.
+  all and unicorn recommended, applied per package with that package's `rootDir`. It is the floor of
+  the gate: every package pays ~5s of ESLint startup and TypeScript program construction, and
+  `--workspace-concurrency` 4, 8 and 12 all land near 50s.
 - `deadcode` is knip; `deadcss` runs PurgeCSS over the shared and app sheets and fails on a selector
   no shipped code can name, with `scripts/audit-css-declarations.json` holding the tolerated
   exceptions.
@@ -455,20 +474,20 @@ format:check → typecheck → lint → deadcode → deadcss
 
 ## 11. Repository map
 
-| Path                             | Contents                                                                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `apps/<name>/src/`               | One builder: model, render, editor, styles, wiring                                                                     |
-| `apps/<name>/tests/`             | Unit and GUI suites, `REQUIREMENTS.md`, tsconfig                                                                       |
-| `packages/*/src/`                | Shared runtime or tooling package (JIT `.ts` exports)                                                                  |
-| `packages/*/tests/`              | Unit tier, plus `tests/e2e` harnesses in `ui` and `svg`                                                                |
-| `packages/ui/src/app-shell.html` | The one page shell every builder is rendered into                                                                      |
-| `scripts/`                       | `serve.mjs`, `assemble-site.mjs`, `verify-build.mjs`, `verify-requirements.mjs`, `audit-css.mjs`, `create-builder.mjs` |
-| `scripts/template-builder/`      | The scaffold template behind `pnpm run create builder <name>`                                                          |
-| `site/`                          | Landing page and 404 page, copied to `dist/` as-is                                                                     |
-| `tests/site/`                    | Site-tier Playwright suite                                                                                             |
-| `tests/workspace/`               | Workspace conformance gates (root Vitest project, run by `verify:workspace`)                                           |
-| `dist/`                          | Build output — the deployable artifact                                                                                 |
-| `agent_memory/`                  | Durable working knowledge: rules, exceptions, topic notes                                                              |
+| Path                             | Contents                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/<name>/src/`               | One builder: model, render, editor, styles, wiring                                                                                               |
+| `apps/<name>/tests/`             | Unit and GUI suites, `REQUIREMENTS.md`, tsconfig                                                                                                 |
+| `packages/*/src/`                | Shared runtime or tooling package (JIT `.ts` exports)                                                                                            |
+| `packages/*/tests/`              | Unit tier, plus `tests/e2e` harnesses in `ui` and `svg`                                                                                          |
+| `packages/ui/src/app-shell.html` | The one page shell every builder is rendered into                                                                                                |
+| `scripts/`                       | `verify.mjs`, `gate.mjs`, `serve.mjs`, `assemble-site.mjs`, `verify-build.mjs`, `verify-requirements.mjs`, `audit-css.mjs`, `create-builder.mjs` |
+| `scripts/template-builder/`      | The scaffold template behind `pnpm run create builder <name>`                                                                                    |
+| `site/`                          | Landing page and 404 page, copied to `dist/` as-is                                                                                               |
+| `tests/site/`                    | Site-tier Playwright suite                                                                                                                       |
+| `tests/workspace/`               | Workspace conformance gates (root Vitest project, run by `verify:workspace`)                                                                     |
+| `dist/`                          | Build output — the deployable artifact                                                                                                           |
+| `agent_memory/`                  | Durable working knowledge: rules, exceptions, topic notes                                                                                        |
 
 ## 12. Adding a builder
 
