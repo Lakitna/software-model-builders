@@ -19,6 +19,17 @@ Bad:  - **Never run `git commit`.**
 Good: - Repo rules apply (`agent_memory/model-builders.md`).
 ```
 
+## Supersede in place
+
+Keep the history a ticket accumulates — a Result, a verdict — but mark what it overrides, so no
+reader works out which section is current:
+
+```
+Supersedes the `## Goal` target: deletion cannot reach 50,000 bytes — see `## Assumptions`.
+```
+
+Same for a reversed verdict or a spec rewritten after an owner answer.
+
 ## Shape
 
 `## Goal` · `## Read first` (paths and memory pointers) · `## Preconditions` · `## Hard constraints`

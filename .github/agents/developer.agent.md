@@ -85,22 +85,24 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    Quote the output — a claim the reviewer cannot reproduce from the diff is Blocking — and if you
    could not run something, state that gap plainly.
 
-    **Redirect each gate to `./tmp` and echo its own exit code**, because an interrupted terminal
-    loses the code and a half-written log reads like a pass:
+    **Run each gate through `scripts/gate.mjs`.** It streams the output and writes the evidence to
+    disk, so a turn that ends mid-run still leaves a record:
 
     ```powershell
-    pnpm verify *> ./tmp/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"
+    node scripts/gate.mjs verify     # -> tmp/verify.log + tmp/verify.exit.json
+    node scripts/gate.mjs test       # -> tmp/test.log   + tmp/test.exit.json
     ```
 
-    `./tmp/` is gitignored, so a log left behind can never be committed — and **leaving it in place
-    is the point**: read it back as often as you need
-    (`Select-String -Path ./tmp/verify.log -Pattern 'error|failed'`,
-    `Get-Content ./tmp/verify.log -Tail 40`) and quote from it in the Result. A run that prints no
-    `*_EXIT=` line was killed, not passed: re-run it.
+    Start it in **background mode** and end your turn if you need to; the record outlives the
+    terminal. Then read `tmp/<gate>.exit.json`: `exit` is the code and `tree` fingerprints the
+    working tree the run proved. **A missing record means the gate was never run; a record whose
+    `tree` no longer matches the tree on disk proves nothing about the current code and must be
+    re-run.** Quote `exit` and `tree` in the Result. Never infer a pass from a log that stops
+    mid-output.
 
-    **Clear `./tmp` once, at hand-over** — `Remove-Item ./tmp/*.log` immediately before step 9 — and
-    prove it with `(Get-ChildItem ./tmp -File).Count` = 0 in the Result. Never delete a log right
-    after the run: the log you threw away is the evidence the reviewer asks you to reproduce.
+    **Leave those two files in place at hand-over** — they are the evidence the reviewer and the
+    owner read. Delete only your own scratch files (anything else you put in `./tmp`), and if you
+    created any, say so and prove the directory is back to just the gate records.
 
     Use `pnpm --filter <pkg> exec <bin> <args>` for a single suite.
     `pnpm --filter <pkg> <script> -- <args>` silently drops the args, so Playwright runs the whole
