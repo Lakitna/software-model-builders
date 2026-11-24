@@ -6,10 +6,7 @@
       "source.organizeImports": "explicit"
     }
   },
-  "chat.tools.terminal.autoApprove": {
-    "npx eslint": true,
-    "Out-File": true
-  },
+  "kanban-markdown.featuresDirectory": ".devtool/features",
   "kanban-markdown.columns": [
     {
       "id": "backlog",

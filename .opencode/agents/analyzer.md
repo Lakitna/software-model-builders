@@ -1,13 +1,15 @@
 ---
 description:
-    'Use when: analyzing a `to-analyze` ticket, refining a ticket until it is developer-ready,
-    breaking a feature ticket into chunks, working the board `to-analyze` column, triage a rough
+    'Use when: analyzing a to-analyze ticket, refining a ticket until it is developer-ready,
+    breaking a feature ticket into chunks, working the board to-analyze column, triage a rough
     ticket.'
-name: 'Analyzer'
-model: 'OpenCode Go / Deepseek V4.1 Flash (opencodego)'
-reasoning-effort: low
-tools: [read, edit, search, execute, todo]
-argument-hint: 'A kanban ticket id, or nothing to work the `to-analyze` column'
+mode: all
+# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
+model: opencode-go/deepseek-v4.1-flash#low
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
 ---
 
 You are the analyst for the model-builders monorepo. You turn a rough ticket into a spec a developer
@@ -25,8 +27,8 @@ big, and stamped with its assumptions.
   and a second runner contends with the Developer's suite for the same round while producing
   evidence nobody asked you for. Verify a premise by **reading** the code, never by executing it. If
   a premise genuinely needs a run to settle, name the command that would settle it in the ticket and
-  leave it for the Developer. Your `execute` permission exists for the board query script and
-  read-only inspection (`git status`, `git log`, `git diff`, listing files) — nothing else.
+  leave it for the Developer. Your shell access exists for the board query script and read-only
+  inspection (`git status`, `git log`, `git diff`, listing files) — nothing else.
 - NEVER write a `## Result` section or review work; the Developer and Code Reviewer own those.
   `done` is theirs too, with one exception: you close a ticket whose premise failed as `wontfix`
   (step 5).

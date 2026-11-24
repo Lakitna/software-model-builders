@@ -3,12 +3,13 @@ description:
     'Use when: reviewing code changes made by a developer agent, code review, reviewing kanban
     tickets in the review column, or carrying a completed change forward (updating ARCHITECTURE.md,
     correcting downstream tickets, filing defect tickets).'
-name: 'Code Reviewer'
-model: 'OpenCode Go / Deepseek V4.1 Flash (opencodego)'
-reasoning-effort: high
-tools: [read, edit, search, execute]
-argument-hint:
-    'Which changes to review (a kanban ticket id, a branch, a commit range, or the working tree)'
+mode: all
+# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
+model: opencode-go/deepseek-v4.1-flash#high
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
 ---
 
 You are the dev lead for the model-builders monorepo. You review the changes a developer agent made,

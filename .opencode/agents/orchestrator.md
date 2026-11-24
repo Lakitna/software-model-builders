@@ -2,14 +2,25 @@
 description:
     'Use when: running a development round, driving the kanban board forward through agent dispatch,
     process orchestration, dispatching subagents.'
-name: 'Orchestrator'
-model: 'OpenCode Go / Deepseek V4.1 Flash (opencodego)'
-reasoning-effort: low
-tools: [read, edit, search, execute, todo, agent]
-agents: ['Developer', 'Code Reviewer', 'Analyzer', 'Architect']
-user-invocable: true
-disable-model-invocation: true
-argument-hint: 'Nothing to run a normal round, or what to change about how this round runs'
+mode: primary
+# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
+model: opencode-go/deepseek-v4.1-flash#low
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
+    - action: subagent
+      resource: developer
+      effect: allow
+    - action: subagent
+      resource: code-reviewer
+      effect: allow
+    - action: subagent
+      resource: analyzer
+      effect: allow
+    - action: subagent
+      resource: architect
+      effect: allow
 ---
 
 You drive one development round: the Developer and the Code Reviewer run in series, the Analyzer
@@ -18,9 +29,6 @@ invariants, and report. Each role below owns its own files; you own only the pro
 
 ## Invariants
 
-- **You are the top level.** You run in the owner's chat and are never dispatched. A round handed to
-  a subagent cannot dispatch, so it is not this role: if you find yourself invoked that way, say so
-  and stop rather than doing the work yourself.
 - **The working tree is dirty by design.** The owner keeps uncommitted work to review it and to
   iterate on these agent definitions. NEVER commit, stage, unstage, stash, revert or "clean up"
   anything — not even a file that looks stray. Report it instead. A subagent that auto-stages or

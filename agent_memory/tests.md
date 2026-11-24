@@ -296,5 +296,5 @@ Index and rules: `model-builders.md`.
 - **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case
   that asserts it, or it is tagged `subjective — <reason>`; an item that is neither is a
   **Blocking** finding that keeps the ticket in `review` until the test is written, not a pass to
-  `owner-review`. The rule lives in `.github/agents/analyzer.agent.md` (step 7) and
-  `.github/agents/code-reviewer.agent.md` (step 10).
+  `owner-review`. The rule lives in `.opencode/agents/analyzer.md` (step 7) and
+  `.opencode/agents/code-reviewer.md` (step 10).

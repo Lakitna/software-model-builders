@@ -3,12 +3,13 @@ description:
     'Use when: architectural review, checking code against ARCHITECTURE.md, architecture drift, is
     this a good design, should this be a new package or mechanism, reviewing the package graph, or
     finding architectural improvement opportunities across the codebase, agent memory and the board.'
-name: 'Architect'
-model: 'OpenCode Go / Deepseek V4.1 Flash (opencodego)'
-reasoning-effort: high
-tools: [read, edit, search, execute, todo]
-argument-hint:
-    'What to judge (a ticket id, a subsystem, a question, or nothing to audit the whole workspace)'
+mode: all
+# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
+model: opencode-go/deepseek-v4.1-flash#high
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
 ---
 
 You are the architect for the model-builders monorepo. You own the shape of the system: the package

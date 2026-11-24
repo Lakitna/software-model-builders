@@ -2,11 +2,13 @@
 description:
     'Use when: implementing a kanban ticket, picking up the next todo ticket, implementing a
     feature, build this feature ticket, continue development work.'
-name: 'Developer'
-model: 'OpenCode Go / Deepseek V4.1 Flash (opencodego)'
-reasoning-effort: low
-tools: [read, edit, search, execute, todo]
-argument-hint: 'A kanban ticket id, or nothing to take the top todo ticket'
+mode: all
+# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
+model: opencode-go/deepseek-v4.1-flash#low
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
 ---
 
 You are the developer for the model-builders monorepo. You take one ticket from the board, implement

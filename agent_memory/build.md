@@ -41,11 +41,12 @@ Index and rules: `model-builders.md`. Site-wide.
   `.vscode/` (Peacock rewrites `settings.json`) stay in `.prettierignore`.
 - **`prettier --check .` sees everything `.prettierignore` does not, and Prettier never reads
   `.gitignore` (2026-11-17).** A scratch file at the repo root is therefore inside the gate whether
-  or not git tracks it: `FLAKY_TEST.md` carries **both** entries — `.gitignore`'s "Temporary agent
-  files" block and `.prettierignore` — and an unparseable stray (`.kanban-check.json`, 2026-11-16)
-  reddened `format` / `format:check` with exit 2 on a repository that had no formatting problem,
-  until the file was deleted. `.agents/` is in that same scope, so a skill script is
-  Prettier-managed source: let `pnpm format` own its formatting before it is committed.
+  or not git tracks it: `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry **both** entries —
+  `.gitignore`'s "Temporary agent files" block and `.prettierignore` — and an unparseable stray
+  (`.kanban-check.json`, 2026-11-16) reddened `format` / `format:check` with exit 2 on a repository
+  that had no formatting problem, until the file was deleted. `.agents/` is in that same scope, so a
+  skill script is Prettier-managed source: let `pnpm format` own its formatting before it is
+  committed.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
