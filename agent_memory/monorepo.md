@@ -36,9 +36,14 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
   entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
   resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`
-  pattern matches a package's own `src/` also forbids that package's internal imports**: when
-  `e2e-support` became six modules, `no-src-into-e2e-support` had to gain
-  `pathNot: '^packages/e2e-support/src/'`.
+  pattern matches a package's own `src/` also forbids that package's internal imports.**
+- **A new hook in a shared runtime package is opt-in and app-neutral (2026-11-23).** When `@repo/ui`
+  (or `@repo/svg`/`@repo/styles`) grows an option that acts on the caller's DOM, an omitted option
+  must leave the caller's own markup untouched — never a shared default that applies a rule no app
+  opted into — and any copy the package writes names no app's model; the change that adds the hook
+  carries its own proving test, because a hook added in one change and made safe in the next has
+  already reached a builder that did not ask for it. An app-specific rule belongs in the app's
+  manifest, reaching the shell through the extension point.
 - **`src/app-meta.ts` is the app's identity (2026-11-08).** Plain constants only (`id`, `title`,
   `pageTitle`, `canvasId`, `canvasLabel`, `toolbarId`, `toolbarLabel`, `fileBase`), **no imports**,
   so `tsdown.config.ts` can load it in Node. `id === fileBase === directory`, enforced by

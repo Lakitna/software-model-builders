@@ -9,9 +9,7 @@ Index and rules: `model-builders.md`.
   draftsman 0.9, toon 1.75 — with margins edge+10 → legendX−10. **Never wrap a collapsed column:**
   `wrapToWidth` returns each paragraph unwrapped when `maxWidth <= 0` (it stays total and never
   throws), so `layoutSheet` must still lay the legend rows out only when `hasLegend` — a hidden
-  column whose rows are laid out still inflates `legendBottom`/`contentHeight` (the default
-  pyramid's "no legend" PNG hint read 1500 × 3165 at width 1500 before the gate and 1500 × 1318
-  after; the SVG `viewBox` height is the intrinsic one).
+  column whose rows are laid out still inflates `legendBottom`/`contentHeight`.
 - `layout.descriptorSpace` is the live gap between the pyramid's bottom edge and the descriptor
   block; `layout.titleSpace` is the band above it (baseline at 62.5%). Multi-line roles (notes,
   descriptor) carry a `lineHeight`; the descriptor is centred under the canvas with left-aligned
@@ -34,10 +32,10 @@ Index and rules: `model-builders.md`.
   the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes. Settings are
   SITE-WIDE (`model-builders:png-export` / `-svg-export`), so a viewer's preferences follow them
   between builders. Plumbing is `createSheetExporter` + `createSheetExportPanels`. **No app has an
-  `export-panels.ts` wrapper** — the three that did were unreachable and were deleted 2026-11-10;
-  the panels are built by the shell through `createAppExportPanels`. The PNG preview is ≤ scale 1
-  with a 150 ms debounce and a token guard; the SVG preview is the exact export bytes as a blob URL;
-  files go through `normalizeFilename`. Keydown is a no-op while a dialog is open.
+  `export-panels.ts` wrapper** — the panels are built by the shell through `createAppExportPanels`.
+  The PNG preview is ≤ scale 1 with a 150 ms debounce and a token guard; the SVG preview is the
+  exact export bytes as a blob URL; files go through `normalizeFilename`. Keydown is a no-op while a
+  dialog is open.
 - **Only the `legend` export-option id is wired.** `collectDialogElements` special-cases
   `#{png,svg}-legend` into `legendInput`, which becomes `shouldIncludeLegend` on
   `SheetRenderRequest`/`ExportRenderOptions`; the generic `optionInputs` (`data-export-option`) map

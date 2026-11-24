@@ -34,8 +34,7 @@ Index and rules: `model-builders.md`.
   closes corner notches), pass 3 labels. `updateGeometryLive` must set `d` on ALL
   `path[data-layer-index]`, both classes.
 - **Jitter is smooth and global** (`sketchGeometry`): band-limited noise over each side's arc
-  length, corners shared between adjacent layers and their horizontal edges. Independent per-layer
-  wobble was the cartoon "double line" root cause — structurally gone at ANY amplitude.
+  length, corners shared between adjacent layers and their horizontal edges.
 - Chip/plate/bubble text is `text-anchor: middle` at centerX (immune to canvas-vs-SVG width drift),
   with the chip rect sized `textWidth + 2·padX`. SVG `<text>` collapses newlines, so `wrapText()`
   splits multi-line fields into one `<text>` per line inside a `<g data-edit-field>` (the click

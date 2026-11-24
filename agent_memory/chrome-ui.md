@@ -38,8 +38,8 @@ colour picker.
   `createGraphToolbar({ context, host, model, shapeFill, anchor })`.
 - **History buttons lead every toolbar:** `↶` then `↷`, titles `Undo (Ctrl+Z)` and
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
-  repaint. All three builders carry the same two buttons in the same place — the graph's title was
-  the odd one out until 2026-11-01, so keep the strings in step (two specs locate them by title).
+  repaint. All three builders carry the same two buttons in the same place, so keep the strings in
+  step (two specs locate them by title).
 - **Shell frame is fully shared (2026-11-06; three sheets since 2026-11-08).** The chrome sheets
   (`packages/styles/src/chrome/`: `base`, `color-picker`, `inline-editor`) own the whole page frame:
   base design tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`,
@@ -53,15 +53,12 @@ colour picker.
   rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
   canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
   for the graph, `.width-field` for the pyramid). The canvas is a **two-card** layout everywhere
-  (toolbar card + sheet card, `gap:12px`); the pyramid's old single joined card is gone. One
-  deliberate visual change rode on this: the graph's `.canvas-column` max-width went 1160→1240 and
-  its export dialog adopted the shared skin, so its `#graph-container` baselines were reseeded
-  (owner-approved "make everything the same"). A per-app re-declaration of any shared selector fails
-  `packages/styles/tests/unit/shell-drift.test.ts` — add new shared selectors to its
-  `SHARED_SELECTORS` (but not `.canvas-column`, which each app still stacks). Every builder runs
-  `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame
-  check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
-  bare widgets, 2026-11-01).
+  (toolbar card + sheet card, `gap:12px`); the pyramid's old single joined card is gone. A per-app
+  re-declaration of any shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — add
+  new shared selectors to its `SHARED_SELECTORS` (but not `.canvas-column`, which each app still
+  stacks). Every builder runs `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts`
+  (`REQ-07`): computed-style frame check, because a canvas-only baseline cannot see the shell (that
+  is how the mindsets app shipped bare widgets, 2026-11-01).
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`. The column is sized
   from `--canvas-column-width`, never from a measured drawing: "one width per app" is the owner's
@@ -76,9 +73,9 @@ colour picker.
   pyramid's sheet is a fixed `viewBox` render, so that assertion would add nothing there). No
   baseline can prove that — a regression here shows up as a reseed, not as a red.
 - **The picker is fifteen modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly
-  (state, the DOM wiring, the commit/dismiss lifecycle — 368 lines), `assemble.ts` is the public
-  contract and the returned handle, `dom.ts` is every element and no state, `paint.ts` owns the
-  render pass, `interaction.ts` the handlers that mutate the model, then `model.ts`, `channels.ts`,
+  (state, the DOM wiring, the commit/dismiss lifecycle), `assemble.ts` is the public contract and
+  the returned handle, `dom.ts` is every element and no state, `paint.ts` owns the render pass,
+  `interaction.ts` the handlers that mutate the model, then `model.ts`, `channels.ts`,
   `placement.ts`, `presets.ts`, `fills-panel.ts` (tabs and panels), `fill-kind.ts` (the tab
   vocabulary and the tab a fill implies), `fill-stops.ts` (the stop row and the chip-preview
   painter), and three that own a rule of their own: `fill-bridge.ts` (what a fill choice does; what

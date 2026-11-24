@@ -12,11 +12,8 @@ Index and rules: `model-builders.md`. Site-wide.
   An app builds `shell` with **`createShellOptions({ outName, title, description, canvasId, … })`**
   (2026-11-08): `BUNDLE` is derived from `outName` and `template` defaults to the shared shell, so
   an app types only its own words, ids and file names. `renderShell` throws on an unfilled token.
-- **`styles.css` and `fonts/` are owned ONLY by the `build:done` hook, never tsdown `copy`.** Two
-  owners made every watch rebuild try to unlink a file the hook had just written —
-  `EBUSY: unlink …styles.css` / `ENOENT: unlink …*.woff2` on Windows — which broke `pnpm dev` while
-  one-shot `pnpm build` stayed fine. `copy` now carries only `src/index.html` when there is no
-  shared shell.
+- **`styles.css` and `fonts/` are owned ONLY by the `build:done` hook, never tsdown `copy`.** `copy`
+  carries only `src/index.html` when there is no shared shell.
 - **tsconfig:** `moduleResolution: bundler`, `lib: [ESNext, DOM, DOM.Iterable]`, `types: []`,
   strict + `verbatimModuleSyntax` + `erasableSyntaxOnly` + `noUnusedLocals/Parameters` +
   `skipLibCheck`, `include: ["src"]`. Root `*.config.ts` are their own Node project
@@ -88,16 +85,15 @@ Index and rules: `model-builders.md`. Site-wide.
   `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and
   `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
   option: the typed rules need the app linked into the workspace (`pnpm install`), which the render
-  step cannot do. Linting inside the scaffolder itself is not an option: the typed rules need the
-  app linked into the workspace (`pnpm install`), which the render step cannot do.
+  step cannot do.
 - **`pnpm dev`** = `build` plus `tsdown -w`: it runs the same `typecheck:config` + `typecheck:src`
   first, so watch mode cannot hide an error `pnpm build` would reject, then watches (root `pnpm dev`
-  runs it in every app). The two scripts once drifted twice (`build` gained a typecheck `dev` never
-  got), so a **pkg-buildcfg REQ-07 test pins `dev` to `build` + `" -w"`** for every app and the
-  scaffold template — change one and the test fails. Watch covers `src/` only, so a chrome-sheet or
-  shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on 8080;
-  **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument relative to
-  the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled `dist/<app>/`.
+  runs it in every app). A **pkg-buildcfg REQ-07 test pins `dev` to `build` + `" -w"`** for every
+  app and the scaffold template — change one and the test fails. Watch covers `src/` only, so a
+  chrome-sheet or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
+  8080; **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument
+  relative to the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled
+  `dist/<app>/`.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` **undercounts** — trust
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`
@@ -116,13 +112,11 @@ Index and rules: `model-builders.md`. Site-wide.
   own; its REQ-04 (minification) and REQ-05 (the watch blind spot) are recorded as proven-elsewhere
   in `scripts/verify-requirements.mjs`, because one is an output check in `verify:dist` and the
   other is documentation.
-- **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** The template used to
-  copy the whole shell and drifted (it set `button { border-radius: 6px }`, overriding chrome's 8px,
-  which the shared shell assertion caught). Chrome owns tokens, body, header, controls, toolbar,
-  buttons, menus, dialogs, fields, layout and footer; `shell-drift.test.ts` fails if any
-  `apps/*/src/styles.css` re-declares one of those selectors. The template sheet keeps
-  `.canvas-column` (stacking is per builder) and the canvas card; each shipped app also overrides
-  the chrome's `--canvas-column-width` with its own drawing + 26 px.
+- **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** Chrome owns tokens,
+  body, header, controls, toolbar, buttons, menus, dialogs, fields, layout and footer;
+  `shell-drift.test.ts` fails if any `apps/*/src/styles.css` re-declares one of those selectors. The
+  template sheet keeps `.canvas-column` (stacking is per builder) and the canvas card; each shipped
+  app also overrides the chrome's `--canvas-column-width` with its own drawing + 26 px.
 - **The scaffold must be knip-clean.** Template files export exactly what the generated app's tests
   import: no `export` on helper interfaces, no re-export of `contrastRatio`/ `validateStyle`, and
   `tests/e2e/helpers.ts` only re-exports what its specs use (they import the rest straight from

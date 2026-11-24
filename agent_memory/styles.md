@@ -16,8 +16,7 @@ Index and rules: `model-builders.md`.
 - **One vocabulary per app (chunk 3, 2026-11-10).** `src/vocabulary.ts` holds `BASE_LAYOUT`, the
   classic treatment, the default roles/stroke, `paletteOf`, `fillList`/`textPairList` and
   `defineStyle = createStyleFactory(vocabulary)`; `styles/<id>.ts` are pure seeds and
-  `styles/index.ts` is a `Record<StyleId, T>` fed to `STYLE_MENU.map`. The three `style-kit.ts`,
-  `validate.ts` and `render/text.ts` files are deleted; fonts come from `@repo/svg`'s
+  `styles/index.ts` is a `Record<StyleId, T>` fed to `STYLE_MENU.map`. Fonts come from `@repo/svg`'s
   `styleFontSpec` / `styleFontStack`. Each app's `styles/index.ts` binds its audit with
   `requireStyleValidator(vocabulary, STYLES)` (`@repo/styles`), which throws when the vocabulary
   supplies no `textPairList` — the app no longer exports a `createVocabularyValidator` of its own.
@@ -62,11 +61,9 @@ Index and rules: `model-builders.md`.
   `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
   banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
   `inline-editor.css`. `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first,
-  then those three, then the app's own sheet. They used to be one 1034-line `chrome.css`; the split
-  is the same rule set in the same order except that `footer` and the two contrast-primary blocks
-  moved above the picker, which touches no picker selector. `scripts/audit-css.mjs` lists all five
-  sheets, `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness
-  copies the three so its pages can link them.
+  then those three, then the app's own sheet. `scripts/audit-css.mjs` lists all five sheets,
+  `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness copies
+  the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `contrast.ts`,
   `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` (`WHITE`/`BLACK`) and
@@ -112,7 +109,7 @@ Index and rules: `model-builders.md`.
   members are **function properties**, not methods: destructuring a method trips
   `@typescript-eslint/unbound-method`.
   `assembleStyle({ id, name, roles, fonts, fallback, canvas, treatment, stroke, layout, chrome, sparkles })`
-  builds the `BaseStyle` half; the app's `styles/style-kit.ts` adds its domain extras.
+  builds the `BaseStyle` half.
 - **Seeds override only what differs (pyr + slr, 2026-11-08).** `createPyramidStyle` /
   `createGraphStyle` spread `BASE_LAYOUT` — which is **classic's exact values** — and the recipe
   (omit it for classic's local treatment). A seed names its own `id` (typed
@@ -171,8 +168,8 @@ Index and rules: `model-builders.md`.
   `canvas.dark.chipStroke` (`#9f7bea`, 3.23:1), and de-stijl dark's plate edge is the table's black
   on the cream `#f4f1e8` plate (16.7:1). Light is pixel-identical in both because
   `canvas.light.chipStroke === canvas.light.ink` (`#5a2cbc` / `#111111`). `REQ-app-tam-23` asserts ≥
-  3:1 of `chipStroke` on `chip` for every `chip` and `plate` style in both themes. **The six-dark
-  reseed ticket is closed**: a change that moves a dark style baseline owns that reseed itself.
+  3:1 of `chipStroke` on `chip` for every `chip` and `plate` style in both themes. A change that
+  moves a dark style baseline owns that reseed itself.
 - **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
   (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
   five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,

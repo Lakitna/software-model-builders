@@ -10,8 +10,15 @@ Index and rules: `model-builders.md`.
 - **Both package GUI suites are in the aggregate run (2026-11-16).** Root `pnpm test` calls
   `pnpm test:packages`, which runs `@repo/ui`'s then `@repo/svg`'s `test:e2e` serially — one browser
   suite at a time — and each serves itself (`build:e2e` → `dist/e2e` in its own `webServer`), so the
-  root chain prepares nothing. `pnpm --filter @repo/svg test:e2e` still runs the markup suite alone.
-  `verify` stays browser-free: no e2e step belongs there.
+  root chain prepares nothing. `pnpm --filter @repo/svg test:e2e` still runs only the svg package's
+  own GUI specs (markup and label). `verify` stays browser-free: no e2e step belongs there. Both
+  package GUI suites run `playwright test --shuffle` like the app and site tiers, and every package
+  spec is order-independent for a stated reason, not "by construction": the ui specs reset in
+  `beforeEach`, but `#reset` restores the DOM and not time, so `chrome.spec.ts` asserts the expiring
+  flash from the `#events` log while the restored label and enabled state stay live, and its
+  `test.afterEach` drains a leaked `flashButton` timer before the next test; `color-picker.spec.ts`
+  / `inline-editor.spec.ts` carry their own `beforeEach`, and `markup.spec.ts` and `label.spec.ts`
+  only read the one page they open in `beforeAll`.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
   `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
@@ -22,8 +29,11 @@ Index and rules: `model-builders.md`.
   is grep: a test's `describe`/`it` name carries the id. Scheme: `REQ-NN` (root file only),
   `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a
   scaffolded app is named after its directory), numbered without gaps; retiring an id deletes its
-  entry and its tests. `pnpm verify:requirements` checks both directions. A citation is not proof:
-  read the named spec.
+  entry and its tests. `pnpm verify:requirements` checks both directions — a cited id exists, a
+  declared id is cited — but **not that the cited id is the one the file proves**: a valid id from
+  another tier, or the wrong id in the same member, passes the gate. So a test file's header and
+  `describe` naming its own member's ids is a review obligation, not a gate, and a citation is not
+  proof: read the named spec.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because both apps inherit them from `app-shell.html`; a spec proving the shell uses the
@@ -72,14 +82,17 @@ Index and rules: `model-builders.md`.
 - **`#reset` resets the DOM, not time (2026-11-15).** The page is shared for the whole file, and
   `flashButton` (`packages/ui/src/ui.ts`) restores the copy button on a 1200 ms `setTimeout` that
   the reset handler cannot cancel, so the two chrome tests that end on `Copied!` / `Copy failed`
-  each leave a timer that fires during the _next_ test. **Nothing drains it** — the reset writes
-  `Copy link` and clears `#events`, and a leaked timer can still clobber the label mid-test (the
-  2026-11-16 repeats caught it at the flash test's _second_ copy). So a spec may never wait on a
-  state that is designed to expire: `chrome-harness.ts` reports `label:<message>` into `#events`
-  through a `MutationObserver` filtered to the two flash messages (reading each record's own text,
-  so a later clobber cannot erase the report, and keeping `Copy link` out so the reset assertion
-  still ends empty), the specs assert the flash from that log, and the restored label and enabled
-  state are asserted live.
+  each leave a timer that fires during the _next_ test. **`chrome.spec.ts`'s `test.afterEach` now
+  drains it** (`packages/ui/tests/e2e/chrome.spec.ts`): it polls `toHaveText('Copy link')` and
+  `toBeEnabled()` on the copy button while the last test's flash is still live, so the poll cannot
+  pass until the 1200 ms restore has fired, whereas a poll after the `#reset` click would drain
+  nothing — the handler writes `Copy link` and re-enables in the same task while the old timer is
+  still pending. Because the reset still writes `Copy link` and clears `#events`, a spec may never
+  wait on a state that is designed to expire: `chrome-harness.ts` reports `label:<message>` into
+  `#events` through a `MutationObserver` filtered to the two flash messages (reading each record's
+  own text, so a later clobber cannot erase the report, and keeping `Copy link` out so the reset
+  assertion still ends empty), the specs assert the flash from that log, and the restored label and
+  enabled state are asserted live.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` →
   "element(s) not found" inside `gotoApp`/`waitForGraph` is a **boot** failure, not a mised click;
   `trace: 'retain-on-failure'` is on, so decide from the artefact. If `visibleBox` exhausts 15 s,
@@ -166,12 +179,9 @@ Index and rules: `model-builders.md`.
   `waitForSettled`, then a plain page screenshot clipped to the element's document box (`fullPage`,
   animations off), compared through `toMatchSnapshot` against the same committed file and path.
   `toHaveScreenshot` is **not** used for a baseline: it re-proves element stability inside its own 5
-  s budget, a second and weaker copy of the wait that just succeeded. At eight parallel engines
-  Firefox stops answering the driver for seconds while the page is provably still — box constant, no
-  scroll change, frames serviced (two-frame wait 10–73 ms), zero pixel diff — and that budget cannot
-  survive it: measured 4–6 failures per 25 runs of one preset at 8 workers, 0 per 25 at 4, and 0 per
-  25 for the plain capture at 8. The tolerance is `expect.toMatchSnapshot.maxDiffPixels`, which
-  `@repo/test-config` sets from the single `BASELINE_PIXEL_TOLERANCE` constant.
+  s budget, a second and weaker copy of the wait that just succeeded. The tolerance is
+  `expect.toMatchSnapshot.maxDiffPixels`, which `@repo/test-config` sets from the single
+  `BASELINE_PIXEL_TOLERANCE` constant.
 - **The change that moves pixels reseeds them (owner, 2026-11-14).** A ticket that intentionally
   alters rendering runs `npm run test:e2e:update` (or the app's `test:e2e:update`) in the same
   change, inspects the PNGs, and lists them in the ticket's Result; the owner reviews the pixels in
