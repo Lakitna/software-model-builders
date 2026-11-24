@@ -1,10 +1,12 @@
 /**
-REQ-app-tam-19 — a region can be painted with a custom hatch, in any style.
+REQ-app-tam-19 — a region can be painted with a custom hatch, in any style, and it paints at the
+alpha the colour picker stored.
 *
  * The style's own recipe decides what it paints by default; a hatch the author picks has to reach
  * the sheet in every one of them, including the styles whose own fill mode is solid.
 */
 import { expect, test, type Page } from '@playwright/test';
+import { pickAlpha } from '@repo/e2e-support';
 import { STYLE_MENU } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
@@ -119,4 +121,30 @@ test('REQ-app-tam-19 the canvas still selects after the picker has been used', a
     await page.mouse.click(second.x, second.y);
     await expect(sheet(page).locator('[data-selection="region"]')).toHaveCount(1);
     await expect(page.locator('#editor-toolbar .color-trigger')).toBeVisible();
+});
+
+/**
+The alpha the picker stores is the alpha the region paints, on the path the author sees: the colour
+picker's alpha row reaches `fill-opacity` on the same `[data-region]` element, live while the picker
+is open, and the border stays the style's. Deleting the attribute from `appendRegions` reds this
+case, which is why it exists next to the unit case that only resolves the number.
+*/
+test('REQ-app-tam-19 a region paints at the alpha the picker stored', async ({ page }) => {
+    await gotoApp(page);
+    const point = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(point.x, point.y);
+
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    // No override: the style's ramp paints, and the region is fully opaque.
+    await expect(region).toHaveAttribute('fill-opacity', '1');
+    const stroke = (await region.getAttribute('stroke')) ?? '';
+    const strokeWidth = (await region.getAttribute('stroke-width')) ?? '';
+    expect(stroke).not.toBe('');
+
+    await pickAlpha(page, 'Colour', 40);
+
+    await expect(region).toHaveAttribute('fill-opacity', '0.4');
+    // Alpha belongs to the fill; the border keeps the style's stroke and weight.
+    await expect(region).toHaveAttribute('stroke', stroke);
+    await expect(region).toHaveAttribute('stroke-width', strokeWidth);
 });

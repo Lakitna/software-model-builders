@@ -15,6 +15,7 @@ import {
     gradientForShape,
     gradientReference,
     patternForShape,
+    shapeOpacity,
     type ShapeFill,
 } from '@repo/styles';
 import { gradientVector, patternElement, svgElement } from '@repo/svg';
@@ -76,6 +77,21 @@ export function regionPaint(
         palette: rampOf(style, isDark),
         prefix: PREFIX,
     });
+}
+
+/**
+The alpha a region paints at: the picker's `opacity` on its stored fill, or fully opaque when it has
+none. Kept beside `regionPaint` because it reads the same resolved shape, so the fill and its
+`fill-opacity` can never disagree about which override they belong to.
+*/
+export function regionOpacity(
+    model: MindsetsModel,
+    style: MindsetsStyle,
+    region: RegionSpec,
+    index: number,
+    isDark: boolean
+): number {
+    return shapeOpacity(regionShape(model, style, region, index, isDark), 1);
 }
 
 /**

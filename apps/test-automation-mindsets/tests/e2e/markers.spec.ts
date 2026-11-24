@@ -419,6 +419,12 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     const tipX = Number(tipMatch.groups.tipX);
     const tipY = Number(tipMatch.groups.tipY);
     expect(Math.hypot(ink.x2 - tipX, ink.y2 - tipY)).toBeGreaterThanOrEqual(10);
+
+    // The head carries the line's casing as an open run behind the filled triangle, so the head is
+    // outlined like the shaft: one polyline whose stroke is the ink line's `+ 2`.
+    const headCasing = marker.locator('[data-marker-leader] polyline');
+    await expect(headCasing).toHaveCount(1);
+    expect(Number(await headCasing.getAttribute('stroke-width'))).toBe(ink.strokeWidth + 2);
 });
 
 test('REQ-app-tam-10 a band press inside the double-click window still pulls a leader', async ({

@@ -50,9 +50,16 @@ function leaderGeometry(
 
 /**
 The arrowhead as a filled triangle whose apex is the leader's `tip` and whose base sits on the line's
-`end` — a path rather than an SVG `<marker>`, so its colour cannot drift from the line's.
+`end` — a path rather than an SVG `<marker>`, so its colour cannot drift from the line's. An open
+`polyline` behind it carries the line's casing along the two wings only, so the head is outlined like
+the shaft without a ground band cutting across the shaft's ink at the base.
 */
-function appendArrowHead(svg: SVGElement, geometry: LeaderGeometry, color: string): void {
+function appendArrowHead(
+    svg: SVGElement,
+    geometry: LeaderGeometry,
+    color: string,
+    casing: { readonly color: string; readonly width: number }
+): void {
     const { end, tip, hasHead } = geometry;
     if (!hasHead) {
         return;
@@ -62,6 +69,17 @@ function appendArrowHead(svg: SVGElement, geometry: LeaderGeometry, color: strin
     const uy = (tip.y - end.y) / ARROW_HEAD;
     const wing = (side: number): string =>
         `${String(end.x - uy * ARROW_HALF * side)} ${String(end.y + ux * ARROW_HALF * side)}`;
+    svg.append(
+        svgElement('polyline', {
+            points: `${wing(1)} ${String(tip.x)} ${String(tip.y)} ${wing(-1)}`,
+            fill: 'none',
+            stroke: casing.color,
+            'stroke-width': casing.width,
+            'stroke-linejoin': 'round',
+            'stroke-linecap': 'round',
+            'pointer-events': 'none',
+        })
+    );
     svg.append(
         svgElement('path', {
             d: `M${String(tip.x)} ${String(tip.y)} L${wing(1)} L${wing(-1)} Z`,
@@ -149,7 +167,10 @@ function appendMarker(
                 'pointer-events': 'none',
             })
         );
-        appendArrowHead(leaderGroup, geometry, ink);
+        appendArrowHead(leaderGroup, geometry, ink, {
+            color: palette.markerGround,
+            width: style.stroke.leader + 2,
+        });
     }
 
     const shadow = style.label.shadowOffset;

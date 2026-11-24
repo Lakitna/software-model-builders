@@ -91,5 +91,7 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
   taller than the checked one (only narrower), because the rows are laid out only when the column is
   drawn (`export.spec.ts`).
 - When the model has no layer notes — so the export can never draw a legend — the "Include legend"
-  control is disabled in both dialogs and explains why on hover (`export.spec.ts`, "disables the
-  legend control in both dialogs when the sheet has no legend").
+  control is disabled in both dialogs and explains why on hover, and its label dims with it (whole
+  `.field-inline` at `opacity: 0.5`, the `button:disabled` strength) rather than staying at full
+  strength beside a dead box (`export.spec.ts`, "disables the legend control in both dialogs when
+  the sheet has no legend").

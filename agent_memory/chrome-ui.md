@@ -3,6 +3,18 @@
 Index and rules: `model-builders.md`. Header chrome, shell behaviour, the inline text editor and the
 colour picker.
 
+- **A disabled inline checkbox dims its label with it (2026-11-23).**
+  `packages/styles/src/chrome/base.css` carries `.field-inline:has(input:disabled)`
+  (`opacity: 0.5; cursor: default`, the `button:disabled` strength), so the whole row — box and
+  words — reads inert; a dead box beside full-strength label text was the bug. The shell's one
+  disabled checkbox is the export dialogs' "Include legend", disabled by
+  `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend, and `REQ-app-pyr-07`
+  in `apps/test-pyramid/tests/e2e/export.spec.ts` asserts the label's computed `opacity` on the
+  `Empty` preset and its absence on the default / `Better pyramid` ones. The rule stays in the
+  shared sheet — note `.field-inline` is not in `shell-drift.test.ts`'s `SHARED_SELECTORS`, so an
+  app copy would not be caught there; the drift case is a plain `toContain('<selector> {')`
+  substring scan, so adding `.field-inline` as-is would instead red the mindsets sheet's legitimate
+  scoped `.toolbar .field.field-inline` override.
 - **Header chrome is one row:** `.app-heading` = `.app-back` (icon-only link to `../`,
   `aria-label` + `title` "Back to all builders", 32px hit box) then `h1.app-title`, with `.controls`
   opposite. No separate nav row — it pushes the fluid canvas down.

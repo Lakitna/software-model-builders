@@ -4,7 +4,8 @@ from model units and mapped once.
 REQ-app-tam-18 — the title and the description: the description breaks on newlines and wraps, and an
 empty field keeps its band only while editing.
 REQ-app-tam-19 — colour overrides resolve through the shared fill rule, so a region with no override
-paints the style's ramp and a picked colour wins outright.
+paints the style's ramp and a picked colour wins outright, while the picker's alpha rides the region's
+`fill-opacity` (opaque when nobody set one).
 
 DOM-free on purpose: what an element looks like is the browser tier's business (`tests/e2e`), and
 what the numbers are is this file's.
@@ -14,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import type { Marker, MindsetsModel, RegionSpec } from '../../src/model';
 import { createDefaultModel, createPresetModel, toScreenX, toScreenY } from '../../src/model';
 import { layoutSheet } from '../../src/render/layout';
-import { markerPaint, regionPaint } from '../../src/render/paint';
+import { markerPaint, regionOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
 import { getStyle } from '../../src/styles';
 
@@ -146,5 +147,21 @@ describe('paint', () => {
 
         marker.fill = { color: '#1f4e79', colorCustom: true };
         expect(markerPaint(classic, marker, 0, false)).toBe('#1f4e79');
+    });
+});
+
+describe('region fill-opacity (REQ-app-tam-19)', () => {
+    it('resolves the alpha the region paints at, and 1 with no override', () => {
+        const model = createDefaultModel();
+        const region = regionAt(model, 1);
+        // No override: the style's ramp paints, and the region stays fully opaque.
+        expect(regionOpacity(model, classic, region, 1, false)).toBe(1);
+
+        model.fills = { [region.id]: { color: '#1f4e79', colorCustom: true, opacity: 0.4 } };
+        expect(regionOpacity(model, classic, region, 1, false)).toBe(0.4);
+
+        // An override that carries no `opacity` keeps today's fully-opaque paint.
+        model.fills = { [region.id]: { color: '#1f4e79', colorCustom: true } };
+        expect(regionOpacity(model, classic, region, 1, false)).toBe(1);
     });
 });

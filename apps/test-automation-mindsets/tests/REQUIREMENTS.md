@@ -115,7 +115,8 @@ before the test that proves it.
   the keys are the shell's `REQ-pkg-ui-01`). A leader is pulled by dragging the plate's border band
   **or** by a selected marker's arrow control followed by a press on the sheet, and a selected
   marker shows a draggable handle on an existing arrow's tip, and the drawn line stops at the base
-  of its arrowhead, so no line end or casing shows past the point (`markers.spec.ts`); a **dragged**
+  of its arrowhead, so no line end or casing shows past the point, while the arrowhead carries the
+  line's casing so the head reads as outlined like the shaft (`markers.spec.ts`); a **dragged**
   press on the band that arrives inside the double-click window still pulls or moves a leader and
   never opens the field, while a **stationary** press on a selected marker's band inside the window
   opens the field through the press-did-not-move path — only a press on the plate's body counting as
@@ -211,6 +212,11 @@ before the test that proves it.
   gradient** the author picks reaches the sheet in every style — including those whose own fill mode
   is solid (`fills.spec.ts`, `render.test.ts`). A marker's leader is a stroke, so it takes a colour
   and its alpha.
+- A region paints at the alpha the picker stored: a selected region shows `fill-opacity="1"`, and
+  the picker's alpha row arrives as `0.4` on that same `[data-region]` path while `stroke` and
+  `stroke-width` stay the style's, so alpha never reaches the border (`fills.spec.ts`). The number
+  itself resolves to `1` for a region with no override or an override without `opacity`, so no
+  style's ramp changes (`render.test.ts`).
 - A fill choice repaints the sheet while the picker is still open, and survives being dismissed with
   a press on the canvas — the natural gesture, which must not clear the selection it is writing
   (`fills.spec.ts`). The commit is written to the region or marker the picker opened on, not to

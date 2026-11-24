@@ -9,7 +9,7 @@ import { svgElement } from '@repo/svg';
 
 import { toScreenX, toScreenY, type MindsetsModel, type ModelPoint, type PlotBox } from '../model';
 import type { MindsetsStyle } from '../styles';
-import { HATCH_ID, regionPaint } from './paint';
+import { HATCH_ID, regionOpacity, regionPaint } from './paint';
 
 /**
 Model-space polygon to an SVG path, closing the ring.
@@ -44,6 +44,8 @@ export function appendRegions(svg: SVGSVGElement, options: RegionLayerOptions): 
         const path = svgElement('path', {
             d: polygonPath(region.boundary, plot),
             fill: regionPaint(model, style, region, index, isDark),
+            // The picker's alpha rides the fill only; the border keeps the style's stroke.
+            'fill-opacity': regionOpacity(model, style, region, index, isDark),
             stroke,
             'stroke-width': strokeWidth,
             'stroke-linejoin': 'round',

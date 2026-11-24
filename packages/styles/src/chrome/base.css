@@ -369,6 +369,12 @@ legend.field-label {
     height: 16px;
 }
 
+/* A disabled box takes its label's words down with it: one inert unit, like `button:disabled`. */
+.field-inline:has(input:disabled) {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* High contrast: the dialog keeps the style's promises — 2px borders, inverted primary. */
 :root[data-style='contrast'] .modal,
 :root[data-style='contrast'] .modal-title,

@@ -202,9 +202,17 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await openPngDialog(page);
         await expect(page.locator('#png-legend')).toBeEnabled();
         await expect(page.locator('#png-legend')).toBeChecked();
+        await expect(page.locator('label.field-inline:has(#png-legend)')).not.toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#png-cancel').click();
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeEnabled();
+        await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#svg-cancel').click();
 
         // The Empty preset has three layers, all with empty notes: no legend to draw.
@@ -215,6 +223,11 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
             'title',
             'No layer notes, so there is no legend'
         );
+        // A dead box dims its label's words too, so the whole row reads as disabled.
+        await expect(page.locator('label.field-inline:has(#png-legend)')).toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#png-cancel').click();
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeDisabled();
@@ -222,17 +235,29 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
             'title',
             'No layer notes, so there is no legend'
         );
+        await expect(page.locator('label.field-inline:has(#svg-legend)')).toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#svg-cancel').click();
 
-        // Adding notes back turns the control on again in both dialogs.
+        // Adding notes back turns the control on again in both dialogs — and the dimming goes with it.
         await applyPreset(page, 'Better pyramid');
         await openPngDialog(page);
         await expect(page.locator('#png-legend')).toBeEnabled();
         await expect(page.locator('#png-legend')).toBeChecked();
+        await expect(page.locator('label.field-inline:has(#png-legend)')).not.toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#png-cancel').click();
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeEnabled();
         await expect(page.locator('#svg-legend')).toBeChecked();
+        await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
+            'opacity',
+            '0.5'
+        );
         await page.locator('#svg-cancel').click();
     });
 });

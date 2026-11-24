@@ -33,7 +33,9 @@ Index and rules: `model-builders.md`.
   declared id is cited — but **not that the cited id is the one the file proves**: a valid id from
   another tier, or the wrong id in the same member, passes the gate. So a test file's header and
   `describe` naming its own member's ids is a review obligation, not a gate, and a citation is not
-  proof: read the named spec.
+  proof: read the named spec. A bare `REQ-NN` always means the root file's requirement wherever it
+  is written - a member's own ids are spelled out - so a package header writing `REQ-04` for its own
+  `REQ-pkg-<name>-04` cites Keyboard by mistake (found 2026-11-24, `shell-contract.test.ts`).
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because both apps inherit them from `app-shell.html`; a spec proving the shell uses the

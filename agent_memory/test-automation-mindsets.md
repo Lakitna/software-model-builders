@@ -34,6 +34,14 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   chip colour is the one token every style pairs with its ink, so it holds in all seven and both
   themes. Pinned by the `fills.spec.ts` style loop; exports are unaffected (they re-render with no
   selection).
+- **A region's alpha rides the fill, never the border (2026-11-24).** `render/paint.ts`'s
+  `regionOpacity(model, style, region, index, isDark)` is `shapeOpacity(regionShape(…), 1)`, so it
+  reads the same resolved `ShapeFill` the fill does and a region with no override (or an override
+  without `opacity`) is exactly `1` — every style's ramp paints as before. `appendRegions` writes it
+  as the path's `fill-opacity` and leaves `stroke`/`stroke-width` alone. Pinned in `fills.spec.ts`
+  by "a region paints at the alpha the picker stored" (the attribute on the selected path, and the
+  border unchanged) plus the `REQ-app-tam-19` unit case in `render.test.ts` for the resolution and
+  the `1` default; which tier proves what is `tests.md`'s rule, not a per-case note.
 - **A marker is an auto-sized plate (2026-11-08), not a disc.** `render/marker-layout.ts` measures
   the text once and is the only geometry source for the renderer and the editor's hit test. Minimum
   48×40, text wraps at 168 px to at most 3 measured lines then ellipsises; the full text stays in
@@ -90,6 +98,9 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `line`s and its arrowhead `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and
   the specs count them through that group (2026-11-22); the control's glyph is the `arrow` entry in
   `render/icons.ts`, drawn with `appendIcon`, so it no longer has to avoid the leader's node counts.
+  Being `pointer-events: none`, neither node can carry a CSS `cursor`: a hover affordance for them
+  has to be written from the pointer handler (the geometric hit stays `markerHit`), because a rule
+  on the node is the dead-CSS shape `[data-marker-text] { cursor: pointer }` had.
 - **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
   `leaderGeometry(from, to)` is the one geometry source for the leader:
   `hasHead = length >= ARROW_HEAD`, the two `line`s end at `end` (the head's base, `ARROW_HEAD` back
@@ -98,7 +109,10 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   no head and keeps a full-length line ending at `tip`. The selected marker's
   `[data-marker-leader-grip]` stays at `layout.leader.to` (the apex), not `end`. `markers.spec.ts`'s
   "dragging the border band pulls a leader with an arrowhead" asserts the ink line's end is ≥ 10 px
-  from the apex (red at 0 before the trim).
+  from the apex (red at 0 before the trim). The head's outline is a `polyline` behind the filled
+  `path` in `appendArrowHead`, stroked `palette.markerGround` at `style.stroke.leader + 2`; the open
+  `polyline` keeps `[data-marker-leader] path` at one, and the same spec asserts its `stroke-width`
+  is the ink line's `+ 2` (2026-11-24).
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
   fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
