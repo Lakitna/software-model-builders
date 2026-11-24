@@ -379,7 +379,9 @@ export function mindsetAt(
 }
 
 /**
-Clamp a point into the plane, so a drag or a nudge can never leave it.
+Clamp a point into the plane. This is what a press **on the plane** means (`toModelOf`), not a bound
+on every point a marker may hold: a marker's plate may sit over an axis or the sheet's margin
+(`clampMarkerAt` clamps it to the sheet), so a drag or a nudge from there is not pulled in here.
 */
 export function clampPoint(subject: ModelPoint): ModelPoint {
     return roundPoint({

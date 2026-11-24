@@ -100,8 +100,10 @@ async function fontDataUri(url: string): Promise<string> {
 
 /**
  * The same rules as `faceRule`, but with the font bytes inlined as data URIs — for
- * embedding in exported SVG/PNG, which must render offline. Rejects when a font file
- * cannot be fetched, so callers can warn instead of exporting a fontless sheet.
+ * embedding in exported SVG/PNG, which must render offline. Rejects in two cases, so
+ * callers can warn instead of exporting a fontless sheet: a face that is not in the
+ * manifest (the style names a face the builder never generated), and a bundled face
+ * whose bytes cannot be fetched. An empty key list is a no-op (Classic ships none).
  */
 export async function embeddedFontFaceCss(
     keys: readonly (readonly [string, number])[]
@@ -110,7 +112,10 @@ export async function embeddedFontFaceCss(
     for (const [family, weight] of keys) {
         const face = findFace(family, weight);
         if (face === undefined) {
-            continue;
+            throw new Error(
+                `Font '${family}' ${String(weight)} is not bundled in src/fonts.generated.ts, ` +
+                    `so the export would paint it in the reader's fallback stack`
+            );
         }
         parts.push(faceRule(family, weight, `"${await fontDataUri(face.url)}"`));
     }

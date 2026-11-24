@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { embeddedFontFaceCss } from '../../src/fonts';
 import { FONT_FACES } from '../../src/fonts.generated';
 
 const FONTS_DIRECTORY = fileURLToPath(new URL('../../src/fonts/', import.meta.url));
@@ -61,5 +62,14 @@ describe('REQ-pkg-fonts-01 font manifest', () => {
         const keys = FONT_FACES.map((face) => `${face.family}@${String(face.weight)}`);
 
         expect(new Set(keys).size).toBe(keys.length);
+    });
+});
+
+describe('REQ-pkg-fonts-03 unbundled faces', () => {
+    it('rejects a named face that is not in the manifest, and leaves an empty list a no-op', async () => {
+        await expect(embeddedFontFaceCss([['Nope', 400]])).rejects.toThrow(
+            /Nope.*400.*not bundled/u
+        );
+        await expect(embeddedFontFaceCss([])).resolves.toBe('');
     });
 });

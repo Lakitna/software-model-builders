@@ -13,9 +13,9 @@ and the paper pad behind the words, which is what keeps contrast knowable.
 import { fontSpec, textWidth, wrapToWidth, type SheetBounds } from '@repo/svg';
 
 import {
-    clampPoint,
     fromScreenX,
     fromScreenY,
+    roundPoint,
     toScreenX,
     toScreenY,
     type Marker,
@@ -299,9 +299,12 @@ export function markerHit(
 }
 
 /**
-Move a marker to `point`, but no further than its measured plate can fit inside the sheet. The
-screen-space box is clamped first, then mapped back to model units — the y axis is logarithmic, so
-the reverse mapping is not a ratio.
+Move a marker to `point`, but no further than its measured plate can fit inside the **sheet** — not
+the plot. `measureMarker` already clamps the plate through `clampBox`, so the point this returns is
+that clamped plate's centre, in model units: a marker over an axis or the margin keeps its own point
+(a plate may sit there), and a repeated nudge past the sheet's edge does not drift, because the
+centre comes from the clamped box rather than the requested point. The y axis is logarithmic, so the
+reverse mapping is not a ratio.
 */
 export function clampMarkerAt(
     point: ModelPoint,
@@ -313,7 +316,7 @@ export function clampMarkerAt(
         x: layout.box.x + layout.box.width / 2,
         y: layout.box.y + layout.box.height / 2,
     };
-    return clampPoint({
+    return roundPoint({
         x: fromScreenX(center.x, options.plot),
         y: fromScreenY(center.y, options.plot),
     });

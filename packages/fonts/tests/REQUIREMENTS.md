@@ -15,3 +15,10 @@
   of the served bundle: one file per face, so a cached face is never refetched under a second path.
 - The build fails on a duplicate content hash or on a bundle whose CSS still points outside
   `../fonts/`.
+
+### REQ-pkg-fonts-03 — A style that names an unbundled face fails loudly
+
+- Export embedding rejects a `[family, weight]` absent from `FONT_FACES`, naming the family, the
+  weight and the manifest file (`src/fonts.generated.ts`) — the export dialog turns that rejection
+  into "SVG export failed: …" instead of writing a file that paints in the reader's fallback stack.
+- An empty face list stays a no-op, so Classic (which ships no faces) exports as before.

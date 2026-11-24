@@ -225,4 +225,18 @@ describe('clampMarkerAt', () => {
         });
         expect(clamped.x).toBeLessThan(100);
     });
+
+    it('keeps a short marker past the plot while its plate still fits the sheet', () => {
+        // A plate may sit over the margin, so the sheet (`clampBox`) is the only bound: a point just
+        // past `AXIS_X.max` stays there instead of being pulled back onto the plot's edge.
+        const clamped = clampMarkerAt({ x: 103, y: 5 }, marker('CI'), {
+            model: createDefaultModel(),
+            style: classic,
+            isDark: false,
+            plot: PLOT,
+            bounds: BOUNDS,
+            index: 0,
+        });
+        expect(clamped.x).toBeGreaterThan(100);
+    });
 });

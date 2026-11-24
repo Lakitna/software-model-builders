@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-styles-02 — the per-style colour palettes are defined once.
+ * REQ-pkg-styles-11 — the per-style colour palettes are defined once.
  *
  * The builders used to type each style's light/dark fill array out in full, so the same six hexes
  * lived in `pyr/styles/bartosz.ts` and `slr/styles/bartosz.ts` (and the draftsman pencils were also
@@ -197,7 +197,7 @@ const moduleImports = (text: string): ModuleImport[] => {
     return imports;
 };
 
-describe('REQ-pkg-styles-02 STYLE_COLORS', () => {
+describe('REQ-pkg-styles-11 STYLE_COLORS', () => {
     it('gives every palette-based style a non-empty light/dark fill palette', () => {
         for (const id of PALETTE_STYLES) {
             expect(STYLE_COLORS[id].fills.light.length, `${id} light`).toBeGreaterThan(0);

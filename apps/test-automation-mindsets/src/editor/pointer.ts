@@ -270,11 +270,13 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             return;
         }
         gesture.moved = true;
-        const point = toModelOf(state, dependencies.model(), event);
-        if (point === undefined) {
-            return;
-        }
         if (gesture.mode === 'body') {
+            // A body drag is a marker moving, so it keeps the press point the way placement does;
+            // only a leader end means a point on the plane, below.
+            const point = placementPointOf(state, dependencies.model(), event);
+            if (point === undefined) {
+                return;
+            }
             const current = dependencies.model();
             const index = current.markers.findIndex((marker) => marker.id === gesture.marker.id);
             if (index !== -1) {
@@ -289,6 +291,10 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
                 });
             }
         } else {
+            const point = toModelOf(state, dependencies.model(), event);
+            if (point === undefined) {
+                return;
+            }
             gesture.marker.target = point;
         }
         dependencies.render();

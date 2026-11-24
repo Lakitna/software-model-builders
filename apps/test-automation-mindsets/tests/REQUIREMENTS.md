@@ -101,11 +101,13 @@ before the test that proves it.
   (`markers.spec.ts`).
 - The point the author pressed is the point the marker stores — including over an axis or the
   sheet's margin, where a plate is allowed to sit — so a plate that has to shift to stay on the
-  sheet shifts in the drawing, not in the model (`markers.spec.ts`). A second placement keeps an
-  existing marker and lands under its own press: a press commits the open inline editor before the
-  sheet repaints, so unselecting one marker cannot move or drop another (`markers.spec.ts`). A
-  repaint that lands while the sheet is being replaced cannot leave the editor mapping presses
-  through a sheet that is no longer on the page (`markers.spec.ts`).
+  sheet shifts in the drawing, not in the model (`markers.spec.ts`); and a nudge or a drag from
+  there keeps it: a marker over the margin moves by the gesture's own amount instead of jumping into
+  the plot (`markers.spec.ts`). A second placement keeps an existing marker and lands under its own
+  press: a press commits the open inline editor before the sheet repaints, so unselecting one marker
+  cannot move or drop another (`markers.spec.ts`). A repaint that lands while the sheet is being
+  replaced cannot leave the editor mapping presses through a sheet that is no longer on the page
+  (`markers.spec.ts`).
 - Clicking a selected marker types on it again, in place — the same WYSIWYG field the title uses —
   and the field is centred on the plate, not on the plate and its leader (`markers.spec.ts`), and a
   double-click on a marker opens the same field whether or not it was selected (`markers.spec.ts`).

@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-styles-02 — the shared shell frame is owned once.
+ * REQ-pkg-styles-12 — the shared shell frame is owned once.
  *
  * The page frame used to be copy-pasted into every builder's `styles.css`, and it drifted: a rule
  * added in one app was missing in another, and the same block was retyped three times. The chrome
@@ -61,7 +61,7 @@ const appSheets = readdirSync(APPS, { withFileTypes: true })
         text: readFileSync(file, 'utf8'),
     }));
 
-describe('REQ-pkg-styles-02 the shared shell frame is owned once', () => {
+describe('REQ-pkg-styles-12 the shared shell frame is owned once', () => {
     it('declares each shared frame selector in the chrome sheets', () => {
         for (const selector of SHARED_SELECTORS) {
             expect(chromeText, `the chrome sheets are missing ${selector}`).toContain(

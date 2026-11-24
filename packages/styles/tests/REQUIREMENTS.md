@@ -96,3 +96,22 @@
 - `requireStyleValidator(vocabulary, styles)` is that audit with the wiring error made loud: a
   vocabulary that supplies no `textPairList` throws, and the message names the style ids, so an app
   that forgot the adapter fails at startup instead of silently validating nothing.
+
+### REQ-pkg-styles-11 — One colour table per style
+
+- `STYLE_COLORS` (`packages/styles/src/core/colors/`) is the one home for per-style colour literals:
+  one module per style plus `neutrals.ts` and the `index.ts` assembly, `fills` and `canvas` per
+  palette-based style, `classic` keeping `accent` / `accentBright` / `accentInk` and the shared
+  `canvas` only.
+- The mindsets classic palette is the app's own `classicPalette`, read through a **relative**
+  `./classic-palette`; the package never carries it.
+- A builder seed value-imports one of the two by name — a comment, a whole-statement `import type` /
+  `export type` or an all-`type` brace clause reads no table. Detail: `agent_memory/styles.md`.
+
+### REQ-pkg-styles-12 — The chrome sheets own the shell frame
+
+- The frame selectors the shared chrome declares live in `packages/styles/src/chrome/base.css`,
+  `color-picker.css` and `inline-editor.css`.
+- A builder may override a token or add a canvas rule, but re-declaring a shared frame selector is
+  how a copy re-enters. `.canvas-column` is excepted: each builder keeps its own canvas stacking
+  there.

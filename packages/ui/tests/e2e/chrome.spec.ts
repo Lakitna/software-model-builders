@@ -23,6 +23,26 @@ useHarnessPage(PAGE, {
     },
 });
 
+/**
+Drains the flash that a test ended in the middle of, so it cannot rewrite the copy button's label or
+enabled state under a later assertion.
+
+`afterEach` runs while the last test's flash is still live — the button still reads `Copied!` /
+`Copy failed` and is disabled — so this poll cannot pass until `flashButton`'s 1200 ms restore has
+fired; a test that ended already restored passes it instantly. A poll after the `#reset` click would
+drain nothing: the handler writes `Copy link` and re-enables in the same task, so the poll would be
+satisfied by the reset itself while the old timer was still pending. `chrome-harness.ts` cannot host
+the poll at all — its handler is synchronous page code and can never await. It is unconditional
+because both assertions describe the state every test starts from, so a quiescent test costs nothing
+and the hook cannot drift out of step with which tests flash; `the button is usable again after the
+flash` already waits for the restore, so the hook is a no-op there.
+*/
+test.afterEach(async () => {
+    const page = harness();
+    await expect(page.locator(COPY)).toHaveText('Copy link');
+    await expect(page.locator(COPY)).toBeEnabled();
+});
+
 test.describe('REQ-pkg-ui-14 chrome', () => {
     test('a trigger toggles its menu and mirrors aria-expanded', async () => {
         const page = harness();

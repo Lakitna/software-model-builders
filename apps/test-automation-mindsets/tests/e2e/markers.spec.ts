@@ -790,7 +790,48 @@ test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the 
     const margin = { x: plot.x + plot.width + 12, y: band.y };
     await doubleClickAt(margin);
     await expectCentred(margin);
-    await dismiss();
+
+    // One ArrowRight from there moves the plate one step right and keeps it over the margin: a
+    // nudge clamped through the plot lands the plate back on its edge, ~12 px left. The marker is
+    // named so the nudge and the drag act on it rather than on the open field.
+    const editor = page.locator('.inline-editor');
+    await editor.fill('CI');
+    await editor.press('Enter');
+    await expect(editor).not.toBeVisible();
+
+    const placed = await plateCentre();
+    expect(placed.x).toBeGreaterThan(plot.x + plot.width);
+    await page.keyboard.press('ArrowRight');
+    const nudged = await plateCentre();
+    expect(nudged.x).toBeGreaterThan(plot.x + plot.width);
+    expect(nudged.x).toBeGreaterThan(placed.x);
+
+    // A drag from there keeps the press point too: no jump on the first move. The plate is already
+    // against the sheet's right edge after the nudge, so a 30 px drag cannot travel that far — what
+    // must not happen is the plot clamp pulling the plate back onto the plot's edge (1176) instead.
+    // It stays where it sits, inside the sheet, and keeps the pointer's other axis.
+    await showPlot();
+    const from = await clientOf(nudged);
+    const to = await clientOf({ x: nudged.x + 30, y: nudged.y });
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+    const dragged = await plateCentre();
+    expect(dragged.x).toBeGreaterThan(plot.x + plot.width);
+    expect(dragged.x).toBeGreaterThanOrEqual(placed.x);
+    expect(Math.abs(dragged.y - nudged.y)).toBeLessThanOrEqual(2);
+
+    const sheetBox = await svg.boundingBox();
+    const plateBox = await svg.locator('[data-marker-body]').boundingBox();
+    if (sheetBox === null || plateBox === null) {
+        throw new Error('the sheet or the plate has no box');
+    }
+    expect(plateBox.x + plateBox.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width + 1);
+
+    // A named marker survives Escape, so drop it the way an author would.
+    await page.keyboard.press('Delete');
+    await expect(svg.locator('[data-marker]')).toHaveCount(0);
 
     // The armed control reaches the same `placeMarker`, so it must land in the same place.
     await page.getByRole('button', { name: 'Add marker' }).click();
