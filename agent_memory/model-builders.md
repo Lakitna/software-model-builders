@@ -134,6 +134,27 @@ pattern, because canonical ids end in a date (`missing-fonts-in-export-2026-11-1
 several files is left to `warnDuplicateIds()` so a numbered sibling gets one warning, not two. The
 fix is a rename to `<id>.md`, not a deletion: the file may be the id's only record.
 
+## A `subjective` item is a falsifiable claim, not an excuse
+
+**`subjective` tags a `## Manual checklist` item that no instrument can settle, and the item must
+prove that.** The tag requirement is in `code-reviewer.md` steps 10–11; under the **Columns** rule
+in `.agents/skills/kanban-markdown/SKILL.md` an unverified item cannot close to `done`, so a tagged
+item is one the owner will be asked to tick — and each carries three things:
+
+1. **The instrument it defeats** — which baseline or test _would_ settle it, and why none can (a
+   pixel no baseline pins; a gesture no spec drives; copy no assertion reads). If the honest answer
+   is only "no test covers it", the item is a **test ticket**, not an owner item.
+2. **An artifact of the current tree** the judgement is made against — a baseline pair, a preset
+   name, a screenshot — never "the way it looked before". If it cannot be named, the card is not
+   reviewable.
+3. **One falsifier** — "what wrong looks like", in a sentence.
+
+**The tag is the only key** (2026-11-25): an untagged `not verified — owner to run in owner review`
+is Blocking and keeps the card in `review`. That supersedes the 2026-11-22 review of
+`agent-definitions-every-manual-checklist-item-name-2026-11-22`, which let an explicit hand-off
+stand in for the tag. The Analyzer (`analyzer.md` step 7) and the Developer (`developer.md` step 8)
+author checklist items; the Code Reviewer admits the card against this definition (2026-11-25).
+
 ## Deliberate exceptions (not bugs — do not "fix")
 
 - **Classic exports carry no embedded fonts** — it uses the OS stack (`typography.fonts: []`).

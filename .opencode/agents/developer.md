@@ -113,15 +113,16 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket: what changed
    per app/file, files added and deleted, every command run with its exit code, the baseline
    statement for the ticket type (below), the ticket's **manual checklist with every item answered**
-   (`verified — how` or `not verified — owner to run in owner review`; the section is always
-   present, and an empty list when the ticket has no checklist; never claim one you did not
-   exercise, because the owner reads them once the ticket is `done`), the `to-analyze` tickets you
-   opened, anything deliberately not done with the reason, and a `### Noticed, not done` list —
-   every refactor, tidy-up, rename, dependency upgrade or design change you saw and left alone, each
-   with its `file:line` and a one-line reason. Never rewrite the spec. **Also store the durable
-   facts.** A lesson a future agent needs goes in the matching `agent_memory/` topic file as a short
-   bullet, in the same change. The board records what happened; `agent_memory/` records what stays
-   true.
+   (`verified — how`, or tagged `subjective` and written
+   `not verified — owner to run in owner review`; the section is always present, and an empty list
+   when the ticket has no checklist; never claim one you did not exercise, because the owner reads
+   them once the ticket is `done`), the `to-analyze` tickets you opened, anything deliberately not
+   done with the reason, and a `### Noticed, not done` list — every refactor, tidy-up, rename,
+   dependency upgrade or design change you saw and left alone, each with its `file:line` and a
+   one-line reason. Never rewrite the spec. **Also store the durable facts.** A lesson a future
+   agent needs goes in the matching `agent_memory/` topic file as a short bullet, in the same
+   change. The board records what happened; `agent_memory/` records what stays true. **A
+   `subjective` item meets the definition in `agent_memory/model-builders.md`.**
 9. **Hand it over.**
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
    owner to commit. The writer refuses `done` and `owner-review` without the reviewer's verdict, so
@@ -130,7 +131,8 @@ the gate: a ticket only moves to review with evidence that the gate is green.
 
 Evidence per ticket type:
 
-- **Behaviour-preserving refactor** — zero baseline changes; all suites green.
+- **Behaviour-preserving refactor** — zero baseline changes; all suites green; an **empty** manual
+  checklist (verbatim move, no baseline drift, no requirement edit), so it closes to `done`.
 - **Intentional visual change** — the reseeded files listed (added only) and one line on what moved.
 - **New gate** — green on arrival and wired into the `verify` chain, which is the only gate.
 - **Docs-only change** — `pnpm verify` green; `pnpm test` skipped as not applicable.
@@ -157,7 +159,7 @@ The ticket's Result section, then in chat:
 - **Changed** — files per app/package, with added and deleted called out.
 - **Evidence** — `pnpm verify` exit code, `pnpm test` counts and exit code (or
   `skipped — docs-only change`), the baseline `git status` output, and any stated gap.
-- **Manual checklist** — each item `verified` with how, or
+- **Manual checklist** — each item `verified` with how, or tagged `subjective` and written
   `not verified — owner to run in owner review`; an explicit empty list when the ticket has none.
 - **Recorded** — the `to-analyze` tickets you opened, or `none`.
 - **Flakes** — every test that failed and then passed on a re-run of the same tree, as

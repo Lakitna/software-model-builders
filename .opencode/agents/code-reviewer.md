@@ -112,14 +112,27 @@ fix yourself.
       the `order` key itself, at the end of the column.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
-10. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
-    Blocking findings **and** the manual checklist is answered — every item either `verified` by the
-    developer or explicitly handed to the owner as `not verified — owner to run in owner review`, or
-    an explicit `none` when the ticket has none. **Before approving, read the checklist: an
-    unasserted, untagged item is a finding — leave it in `review` as a Blocking finding, or have the
-    item tagged `subjective`.** An item present but left without a status is Blocking: an unanswered
-    item is not a hand-off. Which column follows from that is the skill's **Columns** rule, not a
-    judgement call. Before delivering:
+10. **Adjudicate every manual-check item — this is the admission control.** For each item in the
+    ticket's `## Manual checklist`, ask _could a test settle this?_, _does it name an artifact?_ and
+    _does it say what wrong looks like, in one sentence?_
+    - A **yes** to the first means the item is a test-shaped claim: leave the ticket in `review` as
+      a Blocking finding, or file the item as a `to-analyze` test ticket. "No test covers it" is a
+      coverage gap, never a subjective judgement, and it does not enter `owner-review` as an owner
+      item.
+    - A **no** to the second blocks admission to `owner-review` — an item judged against "the way it
+      looked before" is not reviewable.
+    - A **no** to the third blocks admission too: an item with an instrument and an artifact but no
+      falsifier is Blocking. An item neither `verified`, tagged `subjective`, nor covered by an
+      explicit empty list is Blocking and keeps the ticket in `review`: an unanswered item is not a
+      hand-off. A `subjective` tag earns its place by surviving all three questions; it does not
+      excuse an item from them. The definition is in `agent_memory/model-builders.md`. **A
+      behaviour-preserving change — verbatim move, no baseline drift, no requirement edit — has an
+      empty manual checklist and closes to `done`;** an item invented on such a change is Blocking.
+11. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
+    Blocking findings **and** the manual checklist is answered — every item `verified`, or tagged
+    `subjective` and written `not verified — owner to run in owner review`, or an explicit `none`
+    when the ticket has none; step 10 is the gate on all of it. Which column follows from that is
+    the skill's **Columns** rule, not a judgement call. Before delivering:
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
       what you verified and how, findings handled, docs and tickets you changed, and every `todo`
       ticket you re-sequenced with its new `order` and the reason. **This heading is what unlocks
@@ -128,11 +141,11 @@ fix yourself.
       approval leaves it where the **Columns** rule puts it, and a finding moves it back to
       `review`;
     - the column comes from the skill's **Columns** rule, applied once: a checklist item tagged
-      `subjective` or explicitly handed to the owner as
-      `not verified — owner to run in owner review` sends the ticket to `owner-review`, and the
-      owner ticks it and moves it to `done` themselves; an unasserted, untagged item stays in
-      `review` until the test is written. You never wait on them or re-touch the ticket afterwards;
-      they may also bounce it back to `todo` or `in-progress`, which is theirs to do, not yours;
+      `subjective` — written `not verified — owner to run in owner review` — sends the ticket to
+      `owner-review`, and the owner ticks it and moves it to `done` themselves; an untagged item is
+      Blocking in step 10, never a pass to `owner-review`. You never wait on them or re-touch the
+      ticket afterwards; they may also bounce it back to `todo` or `in-progress`, which is theirs to
+      do, not yours;
     - move it with `kanban-write.mjs move <id> <column>`;
     - if a `<id>-1.md` sibling appears, run `kanban-write.mjs normalize`, read the plan, then
       `--apply` it. Never delete a board record by hand — the keeper rule lives in that script.
