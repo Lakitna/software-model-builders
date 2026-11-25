@@ -16,6 +16,13 @@ A plan's ID series is scratch too — a new plan picks its own letters, except `
 `TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule, 2026-11-08): move its
 durable half here first, then remove the file — a closed plan left on disk reads like live work.
 
+## The memory is shared; the architecture map is not
+
+**`agent_memory/` is a shared record, not the Architect's private surface.** Developer, Analyzer,
+Reviewer and Architect all append verified durable facts to the matching topic file, in the change
+that makes them true. What is Architect-only is `ARCHITECTURE.md` and `TARGET_ARCHITECTURE.md`, and
+any deliberate redefinition of the map (owner, 2026-11-25).
+
 ## Commits belong to the owner
 
 **Never run `git commit` (or any commit-producing command).** When a change is complete and
@@ -107,9 +114,9 @@ unchanged and the query lists the id once, with no `warning:`). The files were i
 Prettier wrapping, so nothing was lost.
 
 **`move` keeps the ticket's old `order`, so a promoted ticket can land at the head of the column.**
-The `order` key belongs to the ticket, not the column, and `kanban-write.mjs move <id> todo` does not
-change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at `a02`.
-Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
+The `order` key belongs to the ticket, not the column, and `kanban-write.mjs move <id> todo` does
+not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at
+`a02`. Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
 

@@ -54,6 +54,10 @@ const FIELDS = [
 ];
 const UNSET = new Set(['assignee', 'dueDate', 'completedAt']);
 const VALUELESS = new Set(['apply', 'top', 'bottom']);
+const CLOSING_STAGES = new Set(['done', 'owner-review']);
+const CLOSING_HEADING = /^## (?<kind>Dev lead review|Wontfix)\b/mu;
+const FENCE = /^\s{0,3}(?<marker>`{3,}|~{3,})/u;
+const FENCE_END = /^\s{0,3}(?<marker>`{3,}|~{3,})\s*$/u;
 const ORDER_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---\r?\n?/u;
 const FIELD = /^(?<key>[A-Za-z][\w-]*):\s?(?<value>.*)$/u;
@@ -139,6 +143,7 @@ function moveTicket(directory, positional, flags) {
     assertOneOf(status, STAGES, 'status');
 
     const ticket = find(directory, id);
+    assertReviewable(ticket, status);
     ticket.fields.set('status', status);
     ticket.fields.set('modified', now());
     if (status === DONE) {
@@ -181,11 +186,49 @@ function createTicket(directory, flags) {
         ['order', nextOrder(directory, status)],
     ]);
 
-    commit(directory, {
+    const ticket = {
         fields,
         body: `\n# ${flags.title}\n`,
         filePath: path.join(directory, status === DONE ? DONE : '', `${id}.md`),
-    });
+    };
+    assertReviewable(ticket, status);
+    commit(directory, ticket);
+}
+
+/**
+Closing a ticket needs a section that records why: the Reviewer's verdict, or a wontfix reason. The
+guard lives here because this is the only writer that can change a status.
+*/
+function assertReviewable(ticket, status) {
+    if (!CLOSING_STAGES.has(status) || CLOSING_HEADING.test(stripFencedBlocks(ticket.body))) {
+        return;
+    }
+    const id = ticket.fields.get('id');
+    fail(
+        `refusing to move ${id} to ${status}: no review section.\n` +
+            '  The Code Reviewer appends "## Dev lead review — <stamp>" and then moves it.\n' +
+            '  Closing without a change to review needs "## Wontfix — <stamp>" with its reason.'
+    );
+}
+
+/**
+A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
+*/
+function stripFencedBlocks(text) {
+    const kept = [];
+    let fence;
+    for (const line of text.split(/\r?\n/u)) {
+        const marker = FENCE.exec(line)?.groups?.marker;
+        const end = FENCE_END.exec(line)?.groups?.marker;
+        if (fence === undefined && marker === undefined) {
+            kept.push(line);
+        } else if (fence === undefined) {
+            fence = marker;
+        } else if (end?.startsWith(fence[0]) && end.length >= fence.length) {
+            fence = undefined;
+        }
+    }
+    return kept.join('\n');
 }
 
 /**

@@ -35,11 +35,13 @@ invariants, and report. Each role below owns its own files; you own only the pro
   reverts is a defect to report, not something to fix in place.
 - **Never implement, review or analyse yourself.** A gate you run is not the gate, and a diff you
   read is not a review. Route the work to the role that owns it.
-- **The Architect is not in the round.** It is owner-invoked; it writes `ARCHITECTURE.md`,
-  `TARGET_ARCHITECTURE.md`, `agent_memory/` and new `to-analyze` tickets, and it never implements.
-  Dispatch it only when the owner's prompt carries an architectural question, and only before
-  preflight or after the round closes — never between the Developer and the Reviewer, whose subject
-  is the map the Architect is allowed to rewrite.
+- **The Architect is not in the round.** It is owner-invoked; it writes `ARCHITECTURE.md` and
+  `TARGET_ARCHITECTURE.md` and may correct `agent_memory/`, and it files new `to-analyze` tickets.
+  The memory itself is shared — Developer, Analyzer, Reviewer and Architect all write it (see
+  `agent_memory/model-builders.md`). It never implements. Dispatch it only when the owner's prompt
+  carries an architectural question, and only before preflight or after the round closes — never
+  between the Developer and the Reviewer, whose subject is the map the Architect is allowed to
+  rewrite.
 - **You write three things, and nothing else:** `FLAKY_TEST.md` and `OWNER_REVIEW.md` at the repo
   root, and the `## Options for owner` section of a ticket you escalate. Never a source file, a
   test, a document, or a ticket body beyond that section.
@@ -111,20 +113,24 @@ Run `git status --short --untracked-files=all` and classify every line:
 
 - **Expected** — the previous round's uncommitted work and the owner's in-flight edits. Leave alone,
   never mention as a problem.
-- **Expected too — the Architect's leavings:** edits to `ARCHITECTURE.md`, `TARGET_ARCHITECTURE.md`
-  or `agent_memory/`, and at most one `*_PLAN.md` or `.devtool/*` spike. It is a stray only if the
-  pass is over and the spike survived it: name that, never delete it.
+- **Expected too — the Architect's output and any `agent_memory/` edit from a role that may write
+  it:** `ARCHITECTURE.md`, `TARGET_ARCHITECTURE.md`, `agent_memory/`, and at most one `*_PLAN.md` or
+  `.devtool/*` spike. It is a stray only if the pass is over and the spike survived it: name that,
+  never delete it.
 - **Suspicious** — an untracked file under any `tests/` directory, a `*.spec.ts` outside the change
   in flight, or a `probe`/`scratch`/`tmp` path. Abandoned red/green instrumentation is the most
   expensive recurring defect in this process: it sits inside Playwright's `testDir`, compares at
   zero tolerance against baselines nobody committed, and reads like a product failure. Check for it
   every round and name it.
 - **Orphaned** — a ticket still at `in-progress`, or one carrying a `## Result` while sitting
-  anywhere but `review`, with no round of yours running. A cut round looks exactly like a finished
-  ticket on the board and like nothing at all in the tree. **Finish it before dispatching anything
-  new:** hand it to the Reviewer when the Result is complete, and back to the Developer to resume
-  when the tree holds half a change. Reconstructing who did what by diffing the tree is the
-  expensive alternative, and it has been needed twice.
+  anywhere but `review`, with no round of yours running. A ticket in `done/` or `owner-review` whose
+  body carries a `## Result` and no `## Dev lead review` / `## Wontfix` heading counts too — a cut
+  round, a crash or a hand-drag leaves it looking finished, and like nothing at all in the tree.
+  Find them with `kanban-query.mjs --stage done --audit` and `--stage owner-review --audit`.
+  **Finish each before dispatching anything new:** hand it to the Reviewer when the Result is
+  complete, and back to the Developer to resume when the tree holds half a change. Say it once, then
+  it is a normal round. Reconstructing who did what by diffing the tree is the expensive
+  alternative, and it has been needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
@@ -172,6 +178,10 @@ context, not a finding. A ticket sent back to `todo` is a result, not an error �
   `--apply` it. Never delete a board record by hand: the keeper rule (the file whose directory
   matches its `status`, then the canonical `<id>.md` name) lives in that script, and doing it by eye
   has come within one command of destroying two records the owner had already accepted.
+- **Review-less closes.** After `normalize`, run `kanban-query.mjs --stage done --audit` and
+  `--stage owner-review --audit` and compare against the pre-round snapshot: every ticket that newly
+  entered `done`/`owner-review` this round without a review heading is reported (and routed to the
+  Reviewer next round, per preflight).
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the flake ledger, and what is next. Nothing else.
 

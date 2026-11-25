@@ -43,6 +43,7 @@ from a file read by hand.
 ```sh
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze      # the queue
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage done --audit     # closed without a review
 ```
 
 ## Write
@@ -57,7 +58,11 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 ```
 
 - `move` stamps `modified`, maintains `completedAt`, relocates between `{dir}/` and `done/`, and
-  takes the two fields anyone changes: `--priority`, `--labels`.
+  takes the two fields anyone changes: `--priority`, `--labels`. **Closing a ticket requires a
+  review or wontfix section in the body:** `move` to `done` or `owner-review` refuses unless the
+  body carries a real `## Dev lead review — <timestamp>` or `## Wontfix — <timestamp>` heading (one
+  inside a fenced block does not count). The Code Reviewer appends the review heading, then moves;
+  closing without a change to review needs the wontfix heading with its reason.
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
 - `place` is the only way to change queue position; it renumbers that column.
 - `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.

@@ -3,6 +3,7 @@
 Board queries for the kanban-markdown skill.
 
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+                        [--audit] [--include-archive]
 
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
@@ -12,6 +13,11 @@ stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 `id` that two files on disk share, and one per file whose name is not
 `<id>.md` when it is that id's only file (`<id>-1.md` with no base).
 
+`--audit` lists the tickets that reached a closing column without a review: a
+`## Result` in the body and no `## Dev lead review` / `## Wontfix` heading. It
+skips `archived/` unless `--include-archive` is passed, because the archive is
+history and would drown the live board.
+
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
 */
@@ -19,6 +25,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_FEATURES_DIR = '.devtool/features';
+const RESULT_HEADING = /^## Result\b/mu;
+const CLOSING_HEADING = /^## (?<kind>Dev lead review|Wontfix)\b/mu;
+const FENCE = /^\s{0,3}(?<marker>`{3,}|~{3,})/u;
+const FENCE_END = /^\s{0,3}(?<marker>`{3,}|~{3,})\s*$/u;
+
 const STAGES = [
     'backlog',
     'questions',
@@ -38,18 +49,22 @@ const HEADING = /^#\s+(?<title>.+)$/mu;
 
 const USAGE = `Usage:
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
+                        [--audit] [--include-archive]
 
   <dir>          Features directory (default: $KANBAN_FEATURES_DIR or ${DEFAULT_FEATURES_DIR})
   --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several. Default: every stage
   --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
   --limit <n>    Print at most n tickets, from the top of the column
+  --audit        Only tickets with a ## Result and no ## Dev lead review / ## Wontfix heading
+  --include-archive  With --audit, also read tickets under archived/
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
 
 Examples:
   node kanban-query.mjs --stage to-analyze        # the analysis queue
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
-  node kanban-query.mjs --stage review --stage owner-review --json`;
+  node kanban-query.mjs --stage review --stage owner-review --json
+  node kanban-query.mjs --stage done --audit      # closed without a review section`;
 
 main();
 
@@ -67,11 +82,12 @@ function main() {
     const matches = tickets
         .filter((ticket) => isAnyStage || options.stages.includes(ticket.status))
         .filter((ticket) => matchesLabels(ticket, options.labels))
+        .filter((ticket) => !options.isAudit || isMissingReview(ticket, options))
         .toSorted(compareTickets);
     const shown = matches.slice(0, options.limit);
 
     if (options.isJson) {
-        printJson(shown);
+        printJson(shown.map((ticket) => withoutBody(ticket)));
         return;
     }
 
@@ -85,9 +101,13 @@ function main() {
         shown.length === matches.length
             ? `${matches.length} ticket(s)`
             : `${shown.length} of ${matches.length} ticket(s)`;
-    console.log(`${filter} - ${count}:`);
+    console.log(`${options.isAudit ? `audit - ${filter}` : filter} - ${count}:`);
     for (const [index, ticket] of shown.entries()) {
-        printTicket(ticket, index + 1);
+        if (options.isAudit) {
+            printAuditTicket(ticket, index + 1);
+        } else {
+            printTicket(ticket, index + 1);
+        }
     }
 }
 
@@ -98,6 +118,8 @@ function parseArguments(arguments_) {
         labels: [],
         limit: Infinity,
         isJson: false,
+        isAudit: false,
+        includeArchive: false,
     };
 
     for (let index = 0; index < arguments_.length; index += 1) {
@@ -122,6 +144,14 @@ function applyArgument(arguments_, index, options) {
     switch (argument) {
         case '--json': {
             options.isJson = true;
+            return index;
+        }
+        case '--audit': {
+            options.isAudit = true;
+            return index;
+        }
+        case '--include-archive': {
+            options.includeArchive = true;
             return index;
         }
         case '--stage': {
@@ -312,7 +342,9 @@ function loadTicket(file) {
         priority: frontmatter.priority,
         labels: frontmatter.labels ?? [],
         order: frontmatter.order,
+        modified: frontmatter.modified,
         title: firstHeading(text) ?? frontmatter.id,
+        body: text.slice(FRONTMATTER_BLOCK.exec(text)?.[0].length ?? 0),
         path: toPosix(displayPath(file)),
     };
 }
@@ -436,6 +468,56 @@ function printTicket(ticket, index) {
     console.log(`   labels: ${labels}`);
     console.log(`   path: ${ticket.path}`);
     console.log('');
+}
+
+/**
+A closing column's missing review: the ticket carries work (`## Result`) but no section saying who
+checked it, so a cut round or a hand-drag is visible at preflight instead of a round later.
+*/
+function isMissingReview(ticket, options) {
+    if (!options.includeArchive && ticket.path.split('/').includes('archived')) {
+        return false;
+    }
+    const body = stripFencedBlocks(ticket.body ?? '');
+    return RESULT_HEADING.test(body) && !CLOSING_HEADING.test(body);
+}
+
+/**
+A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
+*/
+function stripFencedBlocks(text) {
+    const kept = [];
+    let fence;
+    for (const line of text.split(/\r?\n/u)) {
+        const marker = FENCE.exec(line)?.groups?.marker;
+        const end = FENCE_END.exec(line)?.groups?.marker;
+        if (fence === undefined && marker === undefined) {
+            kept.push(line);
+        } else if (fence === undefined) {
+            fence = marker;
+        } else if (end?.startsWith(fence[0]) && end.length >= fence.length) {
+            fence = undefined;
+        }
+    }
+    return kept.join('\n');
+}
+
+function printAuditTicket(ticket, index) {
+    console.log(
+        `${index}. ${ticket.id ?? ticket.path}  (modified: ${ticket.modified ?? '(none)'})`
+    );
+    console.log(`   title: ${ticket.title ?? '(none)'}`);
+    console.log(`   path: ${ticket.path}`);
+    console.log('');
+}
+
+/**
+The body is read for `--audit` only; it is not part of the JSON shape callers already parse.
+*/
+function withoutBody(ticket) {
+    const copy = { ...ticket };
+    delete copy.body;
+    return copy;
 }
 
 function printJson(value) {
