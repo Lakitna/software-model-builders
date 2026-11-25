@@ -191,6 +191,15 @@ Index and rules: `model-builders.md`.
   `pnpm test` red and the change incomplete, which is indistinguishable from a regression to the
   next agent. A reseed is still never how an _unintended_ pixel change disappears: if a PNG the
   ticket did not name moves, stop and file that instead.
+- **The baseline-drift check ends in a file segment (2026-11-24).** The one invocation is
+  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; the agent definitions point here
+  rather than pasting it a third time. A **wildcarded** pathspec is not expanded into a directory,
+  so it must end in `/*` or `/**`: `"apps/*/tests/e2e/__screenshots__"` matches no tracked file
+  (measured on this tree, `git ls-files` returns 0 lines for it and 114 for both `…/**` and `…/*`),
+  while a literal directory path does match its files
+  (`git ls-files apps/test-pyramid/tests/e2e/__screenshots__` → 28, `git status` → 24). `git status`
+  exits 0 either way and a broken pathspec prints nothing, so only a listed path proves a baseline
+  moved; empty output proves nothing on its own unless the pathspec reaches the files.
 - **A low-contrast recolour is invisible to the snapshot matcher (2026-11-16).** `toMatchSnapshot`
   compares through `maxDiffPixels` (150, `@repo/test-config`) **and** a per-pixel colour `threshold`
   (Playwright's default 0.2), so a small shift in hue can change thousands of pixels and still score

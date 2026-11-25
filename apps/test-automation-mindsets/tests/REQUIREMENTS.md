@@ -112,24 +112,34 @@ before the test that proves it.
   and the field is centred on the plate, not on the plate and its leader (`markers.spec.ts`), and a
   double-click on a marker opens the same field whether or not it was selected (`markers.spec.ts`).
 - Dragging the body moves the marker, and `Delete` removes the selected marker (`markers.spec.ts`;
-  the keys are the shell's `REQ-pkg-ui-01`). A leader is pulled by dragging the plate's border band
-  **or** by a selected marker's arrow control followed by a press on the sheet, and a selected
+  the keys are the shell's `REQ-pkg-ui-01`). A leader is pulled by dragging the plate's border band,
+  by dragging a selected marker's arrow control, **or** by a selected marker's arrow control
+  followed by a press on the sheet — a press on the control that never moves arms the two-press
+  placement, and a placement by the toolbar control abandons that armed arrow the way any selection
+  change does — `placeMarker` goes through `selection.select` (`markers.spec.ts`, "an armed arrow is
+  abandoned by a placement") — while a double-click cannot carry an armed arrow into that placement,
+  because its first press is consumed by the armed arrow before `placeMarker` runs; and a selected
   marker shows a draggable handle on an existing arrow's tip, and the drawn line stops at the base
   of its arrowhead, so no line end or casing shows past the point, while the arrowhead carries the
-  line's casing so the head reads as outlined like the shaft (`markers.spec.ts`); a **dragged**
-  press on the band that arrives inside the double-click window still pulls or moves a leader and
-  never opens the field, while a **stationary** press on a selected marker's band inside the window
-  opens the field through the press-did-not-move path — only a press on the plate's body counting as
-  a double-click, which is the recognition the body gate decides, not the stationary click; none of
-  these affordances is painted on an unselected marker or in an exported SVG (`markers.spec.ts`,
-  `marker-layout.test.ts`; the SVG half is `export-details.spec.ts`), while an affordance inside a
-  raster PNG cannot be asserted textually and is not covered here — the dialog's PNG _dimensions_
-  are `REQ-06` (`export-details.spec.ts`). The arrow keys nudge a selected marker by 1 unit, 5 with
-  Shift, clamped so its plate stays inside the SVG.
+  line's casing so the head reads as outlined like the shaft (`markers.spec.ts`, "dragging the arrow
+  control pulls the leader"); a **dragged** press on the band that arrives inside the double-click
+  window still pulls or moves a leader and never opens the field, while a **stationary** press on a
+  selected marker's band inside the window opens the field through the press-did-not-move path —
+  only a press on the plate's body counting as a double-click, which is the recognition the body
+  gate decides, not the stationary click; none of these affordances is painted on an unselected
+  marker or in an exported SVG (`markers.spec.ts`, `marker-layout.test.ts`; the SVG half is
+  `export-details.spec.ts`), while an affordance inside a raster PNG cannot be asserted textually
+  and is not covered here — the dialog's PNG _dimensions_ are `REQ-06` (`export-details.spec.ts`).
+  The arrow keys nudge a selected marker by 1 unit, 5 with Shift, clamped so its plate stays inside
+  the SVG.
 - Dragging never selects the sheet's text: the svg is `user-select: none`, so a press that starts on
   a marker's words or an axis label moves what it grabbed and leaves no selection behind
   (`markers.spec.ts`).
 - A marker's border is the region's colour, or the ink inside an avoid zone (`render.test.ts`).
+- A selected marker's arrow control and leader-tip handle show the pointer cursor on hover, while
+  the plate keeps `grab` and the leader line and an unselected marker's tip stay on the canvas
+  default (`markers.spec.ts`, "the arrow affordances show the pointer cursor";
+  `marker-layout.test.ts`).
 
 ### REQ-app-tam-11 — Rendering and the sheet
 

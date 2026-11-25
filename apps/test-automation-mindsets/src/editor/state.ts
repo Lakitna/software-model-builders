@@ -20,7 +20,12 @@ import {
     type ModelPoint,
 } from '../model';
 import { layoutSheet, type RenderSelection } from '../render';
-import { markerHit, measureMarker, type MarkerHit } from '../render/marker-layout';
+import {
+    arrowAffordanceAt,
+    markerHit,
+    measureMarker,
+    type MarkerHit,
+} from '../render/marker-layout';
 import { getActiveStyle } from '../style-state';
 import { regionColor, type MindsetsStyle } from '../styles';
 
@@ -37,7 +42,30 @@ interface DragState {
     click on the selected marker — which types on it.
     */
     readonly wasSelected: boolean;
+    /**
+    The press started on the selected marker's arrow control rather than its plate or tip handle, so
+    a release that never moved arms the two-press placement instead of opening the field.
+    */
+    readonly fromArrowControl: boolean;
     moved: boolean;
+}
+
+/**
+The drag a press on a selected marker's arrow control starts: `mode: 'leader'` so the tip follows
+the pointer, and `fromArrowControl` so a release that never moved arms the two-press placement
+instead of opening the field. Only a selected marker is hit-tested as `'arrow-arm'`, so it is always
+`wasSelected`.
+*/
+export function arrowControlDrag(marker: Marker, event: PointerEvent): DragState {
+    return {
+        marker,
+        mode: 'leader',
+        fromArrowControl: true,
+        startX: event.clientX,
+        startY: event.clientY,
+        wasSelected: true,
+        moved: false,
+    };
 }
 
 export interface MindsetsState {
@@ -189,6 +217,38 @@ export function markerUnder(
         }
     }
     return undefined;
+}
+
+/**
+The selection-only arrow affordance the pointer is over, if any. Only the selected marker draws the
+arrow control and the leader-tip handle, so this measures that marker alone; both nodes are
+`pointer-events: none`, so the editor paints the container's cursor from the result rather than a
+CSS rule on them.
+*/
+export function selectedArrowAffordance(
+    state: MindsetsState,
+    model: MindsetsModel,
+    event: MouseEvent
+): 'arrow-arm' | 'leader-grip' | undefined {
+    const local = localPointOf(state, event);
+    if (local === undefined) {
+        return undefined;
+    }
+    const index = model.markers.findIndex((marker) => marker.id === state.selected.marker);
+    if (index === -1) {
+        return undefined;
+    }
+    const layout = sheetOf(model);
+    const measured = measureMarker({
+        marker: model.markers[index],
+        model,
+        style: style(),
+        isDark: isDarkMode(),
+        plot: layout.plot,
+        bounds: layout,
+        index,
+    });
+    return arrowAffordanceAt(measured, local, true);
 }
 
 /**

@@ -35,7 +35,7 @@ export const MARKER_MAX_LINES = 3;
 const MARKER_TEXT_PAD = 5;
 const MARKER_EDGE_INSET = 4;
 const MARKER_BODY_INSET = 6;
-const MARKER_GRIP_RADIUS = 12;
+export const MARKER_GRIP_RADIUS = 12;
 export const MARKER_ARROW_BUTTON_RADIUS = 10;
 export const MARKER_ARROW_BUTTON_GAP = 6;
 
@@ -293,6 +293,36 @@ export function markerHit(
         const distance = Math.hypot(point.x - layout.leader.to.x, point.y - layout.leader.to.y);
         if (distance <= MARKER_GRIP_RADIUS) {
             return 'leader';
+        }
+    }
+    return undefined;
+}
+
+/**
+Which selection-only affordance a screen point hovers, if any. The two nodes are drawn
+`pointer-events: none` and hit-tested geometrically, so a CSS `cursor` on them never reaches the
+element under the pointer; the editor asks this predicate instead and paints the container's cursor.
+Only a selected marker draws the affordances, so an unselected one answers `undefined`.
+*/
+export function arrowAffordanceAt(
+    layout: MarkerLayout,
+    point: { readonly x: number; readonly y: number },
+    isSelected = false
+): 'arrow-arm' | 'leader-grip' | undefined {
+    if (!isSelected) {
+        return undefined;
+    }
+    const button = layout.arrowButton;
+    if (
+        button !== undefined &&
+        Math.hypot(point.x - button.x, point.y - button.y) <= button.radius
+    ) {
+        return 'arrow-arm';
+    }
+    if (layout.leader !== undefined) {
+        const distance = Math.hypot(point.x - layout.leader.to.x, point.y - layout.leader.to.y);
+        if (distance <= MARKER_GRIP_RADIUS) {
+            return 'leader-grip';
         }
     }
     return undefined;

@@ -1,5 +1,6 @@
 /**
- * Component tests for geometry and fill resolution (REQ-app-pyr-03, REQ-app-pyr-05, REQ-06).
+ * Component tests for geometry, the canvas sheet width and fill resolution (REQ-app-pyr-03,
+ * REQ-app-pyr-05, REQ-app-pyr-08, REQ-06).
  *
  * Text measurement (`@repo/svg`'s `text.ts`) creates a canvas 2D context on the first call;
  * `tests/unit/setup.ts` makes that resolve to `null`, which the module already handles by falling
@@ -19,7 +20,9 @@ import {
     layerShapePaths,
     unitFor,
 } from '../../src/render';
+import { layoutSheet } from '../../src/render/layout';
 import { getStyle } from '../../src/styles';
+import { SHEET_WIDTH } from '../../src/vocabulary';
 
 import { fourLayerModel, modelWithLayers } from './fixtures';
 
@@ -35,6 +38,19 @@ function layer(overrides: Partial<GeneratorLayer> = {}): GeneratorLayer {
 
 function parsePoints(value: string): number[][] {
     return value.split(' ').map((pair) => pair.split(',').map(Number));
+}
+
+/**
+The drawing plus the legend column and padding: what an export's sheet measures.
+*/
+function contentWidth(model: ReturnType<typeof fourLayerModel>): number {
+    const pyramidWidth = edgeGeometry(model, 0, classic).centerX * 2;
+    return (
+        pyramidWidth +
+        classic.layout.legendGap +
+        classic.layout.legendWidth +
+        classic.layout.padding
+    );
 }
 
 describe('geometry', () => {
@@ -130,6 +146,30 @@ describe('layer paths', () => {
         expect(layerShapePaths(model, classic, classic.layout.padding)).not.toEqual(
             layerShapePaths(model, classic)
         );
+    });
+});
+
+describe('REQ-app-pyr-08 the canvas sheet width', () => {
+    it('pins a small model to SHEET_WIDTH on the canvas', () => {
+        expect(layoutSheet(fourLayerModel(), { isEditing: true }).totalWidth).toBe(SHEET_WIDTH);
+    });
+
+    it('keeps the same model at its content width when exported', () => {
+        const model = fourLayerModel();
+        const exported = layoutSheet(model, {});
+
+        expect(exported.totalWidth).toBe(contentWidth(model));
+        expect(exported.totalWidth).toBeLessThan(SHEET_WIDTH);
+    });
+
+    it('keeps a model wider than the column at its own width (the card scrolls)', () => {
+        // Widths above the 0..100 UI range stand in for a legacy/out-of-range model: only the
+        // `Math.max` arm can prove a drawing wider than the column is not clipped.
+        const model = fourLayerModel({ widths: [0, 40, 80, 120, 160] });
+        const width = contentWidth(model);
+
+        expect(width).toBeGreaterThan(SHEET_WIDTH);
+        expect(layoutSheet(model, { isEditing: true }).totalWidth).toBe(width);
     });
 });
 

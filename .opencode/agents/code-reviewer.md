@@ -71,9 +71,10 @@ fix yourself.
 6. **Only if needed, run one targeted check** — `pnpm --filter <pkg> typecheck` or a single affected
    spec. Never the gate, never a full suite; the developer agent owns those.
 7. **Run the checks a gate cannot make** (all read-only).
-    - **Baselines:** `git status --short -- "apps/*/tests/e2e/__screenshots__"` must be empty unless
-      this ticket is the one that seeds them. A behaviour-preserving change that moves pixels has
-      failed, whatever the tests say.
+    - **Baselines:** run the baseline-drift check in `agent_memory/tests.md` ("The baseline-drift
+      check ends in a file segment"); its output must be empty unless this ticket is the one that
+      seeds them. A behaviour-preserving change that moves pixels has failed, whatever the tests
+      say.
     - **Encoding:** no `U+FFFD` in a changed file. A non-UTF-8 write has silently corrupted
       `agent_memory/` before.
     - **New gates are real:** confirm by reading `package.json` that a gate the ticket adds is in

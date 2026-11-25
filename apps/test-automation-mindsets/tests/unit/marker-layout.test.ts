@@ -14,9 +14,11 @@ import { createDefaultModel, type Marker } from '../../src/model';
 import {
     MARKER_ARROW_BUTTON_GAP,
     MARKER_ARROW_BUTTON_RADIUS,
+    MARKER_GRIP_RADIUS,
     MARKER_MAX_LINES,
     MARKER_MIN_HEIGHT,
     MARKER_MIN_WIDTH,
+    arrowAffordanceAt,
     arrowButtonOf,
     clampMarkerAt,
     markerHit,
@@ -180,6 +182,35 @@ describe('markerHit', () => {
         expect(markerHit(layout, plateCenter, true)).toBe('body');
         expect(markerHit(layout, plateCenter, false)).toBe('body');
         expect(markerHit(layout, { x: layout.box.x + 1, y: plateCenter.y }, true)).toBe('leader');
+    });
+
+    it('reports each arrow affordance only on a selected marker', () => {
+        const subject = marker('CI');
+        subject.target = { x: 60, y: 1 };
+        const layout = measure(subject);
+        const { arrowButton: button, leader } = layout;
+        if (button === undefined || leader === undefined) {
+            throw new Error('the layout has no arrow affordance');
+        }
+
+        expect(arrowAffordanceAt(layout, { x: button.x, y: button.y }, true)).toBe('arrow-arm');
+        expect(arrowAffordanceAt(layout, leader.to, true)).toBe('leader-grip');
+
+        // Just outside each disc is neither affordance.
+        expect(
+            arrowAffordanceAt(layout, { x: button.x + button.radius + 1, y: button.y }, true)
+        ).toBeUndefined();
+        expect(
+            arrowAffordanceAt(
+                layout,
+                { x: leader.to.x, y: leader.to.y + MARKER_GRIP_RADIUS + 1 },
+                true
+            )
+        ).toBeUndefined();
+
+        // An unselected marker draws neither affordance, so neither answers.
+        expect(arrowAffordanceAt(layout, { x: button.x, y: button.y }, false)).toBeUndefined();
+        expect(arrowAffordanceAt(layout, leader.to, false)).toBeUndefined();
     });
 });
 

@@ -95,3 +95,12 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
   `.field-inline` at `opacity: 0.5`, the `button:disabled` strength) rather than staying at full
   strength beside a dead box (`export.spec.ts`, "disables the legend control in both dialogs when
   the sheet has no legend").
+
+### REQ-app-pyr-08 — Fixed canvas sheet width
+
+- The editing canvas draws one sheet `SHEET_WIDTH` wide (`src/vocabulary.ts`), so the frame meets
+  the card's edges whatever the layer count and the layer widths.
+- A model wider than the column keeps its own width and the card scrolls; the drawing is never
+  clipped to `SHEET_WIDTH`.
+- Only the canvas is pinned. Exports stay content-aware, so the legend option still narrows them
+  (`REQ-app-pyr-07`) (`render.test.ts`, `visual.spec.ts`).

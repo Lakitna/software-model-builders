@@ -101,10 +101,6 @@
     cursor: grab;
 }
 
-#test-automation-mindsets-container [data-marker-text] {
-    cursor: pointer;
-}
-
 /* The suite inventory beside the sheet: real text for assistive technology, never painted. */
 #test-automation-mindsets-container .sr-only {
     position: absolute;

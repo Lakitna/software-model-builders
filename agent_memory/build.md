@@ -53,10 +53,13 @@ Index and rules: `model-builders.md`. Site-wide.
   never sees CSS.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify`: one PurgeCSS call over
   all three sheets against the **union** of both apps' sources, with `audit-css-declarations.json`
   holding **one** `declared` list — never a safelist plus an accepted list — keyed by exact `file` +
-  `selector` with a `reason`; an entry that stops being unused **fails**. Traps that once went
-  silently green: PurgeCSS treats `\` as a glob escape (absolute Windows paths matched nothing →
-  "clean"), and an absolute **content** glob hung the run — so content comes from `fs.globSync` as
-  an explicit list, paths are forward-slashed, and a short result list throws.
+  `selector` with a `reason`; an entry that stops being unused **fails**. It matches selector
+  **text** only, so a rule naming an attribute that appears in a `querySelector` survives even when
+  no element can hit-test it — a `cursor` rule on a `pointer-events: none` node is dead CSS the gate
+  cannot see, so that decision is written in the app's memory instead. Traps that once went silently
+  green: PurgeCSS treats `\` as a glob escape (absolute Windows paths matched nothing → "clean"),
+  and an absolute **content** glob hung the run — so content comes from `fs.globSync` as an explicit
+  list, paths are forward-slashed, and a short result list throws.
 - **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
   alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
   `verify:requirements`, `boundaries` and `verify:workspace` in parallel, then `build` →

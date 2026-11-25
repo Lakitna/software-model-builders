@@ -106,6 +106,13 @@ the ticket from the extension's done column (verified 2026-11-16 — the `done/`
 unchanged and the query lists the id once, with no `warning:`). The files were identical modulo
 Prettier wrapping, so nothing was lost.
 
+**`move` keeps the ticket's old `order`, so a promoted ticket can land at the head of the column.**
+The `order` key belongs to the ticket, not the column, and `kanban-write.mjs move <id> todo` does not
+change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at `a02`.
+Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
+`place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
+way to change position.
+
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
 2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`

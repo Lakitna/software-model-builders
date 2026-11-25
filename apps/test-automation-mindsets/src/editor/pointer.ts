@@ -12,8 +12,10 @@ import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel }
 import { clampMarkerAt } from '../render/marker-layout';
 import type { InlineEditor } from './editing';
 import {
+    arrowControlDrag,
     markerUnder,
     placementPointOf,
+    selectedArrowAffordance,
     sheetOf,
     style,
     toModelOf,
@@ -74,9 +76,8 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         };
         current.markers.push(marker);
         state.isArmed = false;
-        state.selected = { marker: marker.id };
         state.pendingNewMarker = marker.id;
-        dependencies.syncDraft();
+        dependencies.select({ marker: marker.id });
         dependencies.onCommit();
         const group = canvas.querySelector(`[data-marker-text="${CSS.escape(marker.id)}"]`);
         if (group instanceof SVGElement) {
@@ -182,26 +183,34 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
     }
 
     function onPointerDown(event: PointerEvent): void {
+        // A press owns the gesture: the hover cursor is recomputed after it, not during.
+        canvas.style.cursor = '';
         // A press that is not the primary button, and a press that only defers to the open editor,
         // both end the gesture here.
         if (event.button !== 0 || didDeferToEditor(event)) {
             return;
         }
         const target = pressTargetOf(event);
-        if (didStartTextField(target) || didConsumeArmedPress(event)) {
+        if (didStartTextField(target)) {
+            return;
+        }
+        if (state.isArmed) {
+            didConsumeArmedPress(event);
             return;
         }
         const hit = markerUnder(state, dependencies.model(), event);
         if (hit?.mode === 'arrow-arm') {
-            // Arming, not dragging: the control sits outside the plate on a 10 px disc, so the arrow
-            // gesture borrows the app's existing "armed, then the next press places it" shape. This
-            // test must run above the double-press check: a press on the control within
-            // `DOUBLE_PRESS_MS` of the press that selected the marker would otherwise be read as
-            // the second press of a double-click and open the editor.
+            // A drag handle: a press starts a leader drag, and a no-move release arms the two-press
+            // placement (`onPointerUp`); the armed-placement branch above runs first. This stays
+            // above the `armedLeader` consume and the double-click check (a quick pair reads as one).
             dependencies.select({ marker: hit.marker.id });
-            state.armedLeader = hit.marker.id;
+            state.drag = arrowControlDrag(hit.marker, event);
+            canvas.setPointerCapture(event.pointerId);
             dependencies.syncDraft();
             dependencies.render();
+            return;
+        }
+        if (didConsumeArmedPress(event)) {
             return;
         }
         if (hit !== undefined) {
@@ -235,6 +244,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
                 startX: event.clientX,
                 startY: event.clientY,
                 wasSelected,
+                fromArrowControl: false,
                 moved: false,
             };
             canvas.setPointerCapture(event.pointerId);
@@ -261,6 +271,14 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
     function onPointerMove(event: PointerEvent): void {
         const gesture = state.drag;
         if (gesture === undefined) {
+            // A selected marker's arrow affordances are `pointer-events: none` and hit-tested
+            // geometrically, so the container carries their hover cursor; it is inherited by the
+            // `<svg>`, which is what the pointer is actually over.
+            const affordance = selectedArrowAffordance(state, dependencies.model(), event);
+            const cursor = affordance === undefined ? '' : 'pointer';
+            if (canvas.style.cursor !== cursor) {
+                canvas.style.cursor = cursor;
+            }
             return;
         }
         if (
@@ -313,6 +331,13 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             dependencies.onCommit();
             return;
         }
+        if (gesture.fromArrowControl) {
+            // A press that never moved arms the two-press placement; it never opens the field.
+            state.armedLeader = gesture.marker.id;
+            dependencies.syncDraft();
+            dependencies.render();
+            return;
+        }
         if (!gesture.wasSelected) {
             return;
         }
@@ -355,12 +380,18 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         }
     }
 
+    function onPointerLeave(): void {
+        // Leaving the sheet abandons any hover affordance, so the pointer outside it stays default.
+        canvas.style.cursor = '';
+    }
+
     return {
         attach(): void {
             canvas.addEventListener('pointerdown', onPointerDown);
             canvas.addEventListener('pointermove', onPointerMove);
             canvas.addEventListener('pointerup', onPointerUp);
             canvas.addEventListener('pointercancel', onPointerUp);
+            canvas.addEventListener('pointerleave', onPointerLeave);
             canvas.addEventListener('dblclick', onDoubleClick);
         },
     };

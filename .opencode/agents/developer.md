@@ -83,9 +83,9 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    it may touch files outside the ticket: that is expected, not something to revert, but list those
    files in the Result so the owner sees them. Then run `pnpm verify` and, **only when the change
    touched code**, `pnpm test`; capture the raw evidence: the exit codes, the test counts (or
-   `skipped — docs-only change`), and `git status --short -- "apps/*/tests/e2e/__screenshots__"`.
-   Quote the output — a claim the reviewer cannot reproduce from the diff is Blocking — and if you
-   could not run something, state that gap plainly.
+   `skipped — docs-only change`), and the baseline-drift check from `agent_memory/tests.md` ("The
+   baseline-drift check ends in a file segment"). Quote the output — a claim the reviewer cannot
+   reproduce from the diff is Blocking — and if you could not run something, state that gap plainly.
 
     **Run each gate through `scripts/gate.mjs`.** It streams the output and writes the evidence to
     disk, so a turn that ends mid-run still leaves a record:

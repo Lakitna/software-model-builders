@@ -71,6 +71,15 @@ colour picker.
   stacks). Every builder runs `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts`
   (`REQ-07`): computed-style frame check, because a canvas-only baseline cannot see the shell (that
   is how the mindsets app shipped bare widgets, 2026-11-01).
+- **A unit inside a field is a wrapper, never an overlay** (owner, 2026-11-24): the PNG width field
+  is `.field.field-row` = `.field-label` ("Width", flexing) + `.field-control` (the bordered box,
+  `flex: 0 0 50%`) around `#png-width` and an `aria-hidden` `.field-unit` "px", with
+  `#png-size-hint` carrying `.field-hint-end` for `text-align: right`. The border — including the
+  contrast style's 2px — belongs to `.field-control`; the inner input is borderless and its
+  `:focus-visible` ring is replaced by `.field-control:focus-within`. `aria-hidden` on the unit is
+  what keeps the input's accessible name `Width`. An absolutely positioned unit over a native number
+  input collides with its spinner arrows, so don't. All four classes are in `shell-drift.test.ts`'s
+  `SHARED_SELECTORS`.
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`. The column is sized
   from `--canvas-column-width`, never from a measured drawing: "one width per app" is the owner's

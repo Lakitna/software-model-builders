@@ -565,6 +565,138 @@ test('REQ-app-tam-10 the arrow control arms the press that sets the tip', async 
     await expect(svg.locator('[data-marker-leader-grip]')).toHaveCount(0);
 });
 
+test('REQ-app-tam-10 dragging the arrow control pulls the leader', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // The marker is selected, so it draws the control beside the plate.
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    const start = {
+        x: controlBox.x + controlBox.width / 2,
+        y: controlBox.y + controlBox.height / 2,
+    };
+
+    // Press the control and drag: the same gesture as the tip handle, so the tip follows the
+    // pointer from the first movement instead of waiting for a second press.
+    const release = { x: start.x + 80, y: start.y };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(release.x, release.y, { steps: 8 });
+    await page.mouse.up();
+
+    // One leader: the casing line and the ink line, plus the filled arrowhead.
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+
+    // The tip carries a visible handle, and the handle sits at the release point rather than back
+    // on the control the gesture started from.
+    const grip = svg.locator('[data-marker-leader-grip]');
+    await expect(grip).toBeVisible();
+    const distanceTo = async (point: { x: number; y: number }): Promise<number> => {
+        const box = await grip.boundingBox();
+        if (box === null) {
+            throw new Error('the tip handle has no box');
+        }
+        return Math.hypot(box.x + box.width / 2 - point.x, box.y + box.height / 2 - point.y);
+    };
+    expect(await distanceTo(release)).toBeLessThan(12);
+    expect(await distanceTo(start)).toBeGreaterThan(40);
+
+    // A second drag from the control re-points that one leader: a marker has one target, so no
+    // second arrow appears.
+    const second = { x: start.x + 40, y: start.y + 90 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(second.x, second.y, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(svg.locator('[data-marker-leader]')).toHaveCount(1);
+    await expect(marker.locator('[data-marker-leader] line')).toHaveCount(2);
+    await expect(marker.locator('[data-marker-leader] path')).toHaveCount(1);
+    expect(await distanceTo(second)).toBeLessThan(12);
+});
+
+test('REQ-app-tam-10 an armed placement wins a press on the arrow control', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+
+    // Arm placement, then press the selected marker's arrow control: the press places a marker, the
+    // way arming the toolbar control and pressing the chart always does (`REQ-app-tam-10`), instead
+    // of starting a leader drag.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+
+    await expect(svg.locator('[data-marker]')).toHaveCount(2);
+    const placed = page.locator('.inline-editor');
+    await placed.fill('Second suite');
+    await placed.press('Enter');
+
+    // The placement consumed the press: no leader was armed on the first marker.
+    await expect(svg.locator('[data-marker]')).toHaveCount(2);
+    await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
+});
+
+test('REQ-app-tam-10 an armed arrow is abandoned by a placement', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('First suite');
+    await editor.press('Enter');
+
+    // A press that never moves on the selected marker's arrow control arms the next sheet press as
+    // the tip; the affordance is `pointer-events: none`, so the press is a raw click at its centre.
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // Arm placement and put a second marker down: a placement is a selection change, so it abandons
+    // the armed arrow the way every other selection change does.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 800, y: 500 } });
+    const placed = page.locator('.inline-editor');
+    await placed.fill('Second suite');
+    await placed.press('Enter');
+
+    // The next press on the empty sheet must not write the first marker's tip.
+    await svg.click({ position: { x: 1100, y: 120 } });
+    await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
+});
+
 test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -609,6 +741,57 @@ test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page })
 
     await expect(line).not.toHaveAttribute('x2', beforeX ?? '');
     await expect(line).not.toHaveAttribute('y2', beforeY ?? '');
+});
+
+test('REQ-app-tam-10 the arrow affordances show the pointer cursor', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const container = page.locator('#test-automation-mindsets-container');
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // Arm the arrow control, then press to give the marker a tip, so both affordances are on the
+    // sheet at once.
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2 + 80,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // The control answers the pointer...
+    await page.mouse.move(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+    await expect(container).toHaveCSS('cursor', 'pointer');
+
+    // ...and so does the handle on the leader's tip.
+    const gripBox = await svg.locator('[data-marker-leader-grip]').boundingBox();
+    if (gripBox === null) {
+        throw new Error('the tip handle has no box');
+    }
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await expect(container).toHaveCSS('cursor', 'pointer');
+
+    // Over the sheet's empty margin the default arrow returns.
+    const sheetBox = await svg.boundingBox();
+    if (sheetBox === null) {
+        throw new Error('the sheet has no box');
+    }
+    await page.mouse.move(sheetBox.x + 3, sheetBox.y + 3);
+    await expect(container).not.toHaveCSS('cursor', 'pointer');
 });
 
 /**

@@ -21,8 +21,9 @@ Index and rules: `model-builders.md`.
   canvas keeps the full layout (placeholders, no jump while typing).
 - **Sheet width (owner ruling, 2026-11-22):** one fixed `SHEET_WIDTH` on the _editing canvas only_,
   so the frame spans the 1126 px card whatever the layer count; a model wider than `SHEET_WIDTH`
-  keeps its own width and the card scrolls. Exports stay content-aware — pinning the export width
-  would break the legend option's narrowing (`REQ-app-pyr-07`).
+  keeps its own width and the card scrolls. `layoutSheet` implements it as
+  `isEditing ? Math.max(SHEET_WIDTH, contentWidth) : contentWidth`. Exports stay content-aware —
+  pinning the export width would break the legend option's narrowing (`REQ-app-pyr-07`).
 - **CRITICAL:** `edgeGeometry` / `sketchGeometry` / `layerShapePaths` take an optional `bandsTop`
   (default = padding+titleSpace) and `renderPyramidSvg` MUST pass its content-aware value — paths
   and sheet need one top offset. A desync was the "model too high / labels shifted up" export bug.

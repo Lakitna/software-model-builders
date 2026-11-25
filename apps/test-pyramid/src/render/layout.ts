@@ -9,6 +9,7 @@ import { styleFontSpec as fontSpec, wrapToWidth } from '@repo/svg';
 import type { PyramidModel } from '../model';
 import { classicStyle } from '../styles/classic';
 import type { PyramidStyle } from '../styles/types';
+import { SHEET_WIDTH } from '../vocabulary';
 import { layerHeightFor, unitFor } from './geometry';
 import type { RenderOptions } from './types';
 
@@ -103,7 +104,12 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     for (const row of rows) {
         legendBottom = Math.max(legendBottom, row.blockTop + row.blockHeight);
     }
-    const totalWidth = pyramidWidth + legendGap + legendWidth + layout.padding;
+    const contentWidth = pyramidWidth + legendGap + legendWidth + layout.padding;
+    // The editing canvas pins the sheet to the card's column so the frame meets the card's
+    // edges whatever the layer count; a model wider than the column keeps its own width (the
+    // card scrolls) instead of clipping. Exports stay content-aware so the legend option can
+    // narrow them (`REQ-app-pyr-07`).
+    const totalWidth = isEditing ? Math.max(SHEET_WIDTH, contentWidth) : contentWidth;
 
     // --- Descriptor layout: newlines are explicit breaks, long lines soft-wrap -----------
     const descriptorRole = style.typography.roles.descriptor;

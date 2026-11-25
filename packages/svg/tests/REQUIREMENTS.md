@@ -41,3 +41,7 @@
   paint and the picker's preview agree.
 - `drawLabel`, `appendFrame` and `appendSparkles` are the shared decoration; their geometry is
   supplied by the caller, never assumed.
+- `drawLabel` names the role's family (`fontStack(role, fallback)`) on its `<text>` in every
+  treatment — `plain-halo`, and the boxed `chip` / `plate` / `bubble` — so a label cannot export
+  fontless; the box is still sized by `textWidth(text, fontSpec(role, fallback))` plus the
+  treatment's `padX` on each side.
