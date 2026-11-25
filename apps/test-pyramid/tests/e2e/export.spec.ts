@@ -209,6 +209,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await page.locator('#png-cancel').click();
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeEnabled();
+        await expect(page.locator('#svg-legend')).toBeChecked();
         await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
             'opacity',
             '0.5'
@@ -221,7 +222,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await expect(page.locator('#png-legend')).toBeDisabled();
         await expect(page.locator('#png-legend')).toHaveAttribute(
             'title',
-            'No layer notes, so there is no legend'
+            'There is no legend to include'
         );
         // A dead box dims its label's words too, so the whole row reads as disabled.
         await expect(page.locator('label.field-inline:has(#png-legend)')).toHaveCSS(
@@ -233,7 +234,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await expect(page.locator('#svg-legend')).toBeDisabled();
         await expect(page.locator('#svg-legend')).toHaveAttribute(
             'title',
-            'No layer notes, so there is no legend'
+            'There is no legend to include'
         );
         await expect(page.locator('label.field-inline:has(#svg-legend)')).toHaveCSS(
             'opacity',
@@ -246,6 +247,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await openPngDialog(page);
         await expect(page.locator('#png-legend')).toBeEnabled();
         await expect(page.locator('#png-legend')).toBeChecked();
+        await expect(page.locator('#png-legend')).not.toHaveAttribute('title');
         await expect(page.locator('label.field-inline:has(#png-legend)')).not.toHaveCSS(
             'opacity',
             '0.5'
@@ -254,6 +256,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeEnabled();
         await expect(page.locator('#svg-legend')).toBeChecked();
+        await expect(page.locator('#svg-legend')).not.toHaveAttribute('title');
         await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
             'opacity',
             '0.5'

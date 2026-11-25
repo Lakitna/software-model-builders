@@ -5,7 +5,12 @@ Index and rules: `model-builders.md`.
 - **The fill rule lives once** (`@repo/styles`: `fillForShape` / `patternForShape` /
   `gradientForShape` over `ShapeFill`): `colorCustom` beats a gradient, a gradient beats an explicit
   hatch, an explicit hatch beats the style's own cycle; a style with no cycle means "skip the
-  palette step", not "skip the fills". Opacity clamps once (`shapeOpacity`, 0.05–1).
+  palette step", not "skip the fills". Opacity clamps once (`shapeOpacity`, 0.05–1). The ramp
+  arithmetic is its own module — `core/fill-gradient.ts` holds `FillGradient`,
+  `DEFAULT_GRADIENT_ANGLE`, the stop bounds, `normalizeGradientAngle`, `insertGradientStop`,
+  `removeGradientStop` and the private `midChannel`/`mixHex`; `core/fills.ts` imports
+  `normalizeGradientAngle`, imports the `FillGradient` type and re-exports every moved name, so no
+  importer or `index.ts` changed.
 - Per-shape overrides (`patternColor`, `gradientColors`, `patternScale`, `gradientAngle`, `opacity`)
   are optional model fields (no version bump) that travel WITH the shape across styles; they are
   edited in the picker's fill tabs, never by a toolbar `<select>`.

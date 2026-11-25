@@ -89,7 +89,8 @@ export interface SheetExportPanelsOptions<TModel> {
     onBeforeOpen?(format: ExportFormat, sheet: PixelSize): void;
     /**
     Whether this model's sheet can draw a legend at all. When it returns false the dialog's legend
-    control is disabled and explains why; an omitted callback means the control is always available.
+    control is disabled and explains why; an omitted callback means the shell leaves the control
+    alone, exactly as the markup left it.
     */
     readonly legendAvailable?: (model: TModel) => boolean;
 }
@@ -111,26 +112,38 @@ export function createSheetExportPanels<TModel>(
     // its legend ships no checkbox, so there is nothing to store.
     const hasLegendControl = pngDialog.legendInput !== undefined;
 
+    const { legendAvailable } = options;
+
+    /**
+    Writes the opt-in legend rule onto one dialog's control: a sheet that cannot draw a legend gets
+    a disabled control that names the reason, rather than an enabled box toggling a column that is
+    already collapsed. A builder that supplies no rule keeps its markup-owned control untouched.
+    */
+    function applyLegendAvailability(input: HTMLInputElement): void {
+        if (legendAvailable === undefined) {
+            return;
+        }
+        const hasLegend = legendAvailable(options.model());
+        input.disabled = !hasLegend;
+        if (hasLegend) {
+            input.removeAttribute('title');
+        } else {
+            input.title = 'There is no legend to include';
+        }
+    }
+
     /**
     The sheet the dialog is about to preview, handed to the builder's open hook — or nothing at all
     when it registered neither a hook nor a legend availability rule, so a builder with neither pays
     no measurement.
     */
     function openHook(format: ExportFormat, dialog: DialogElements): (() => void) | undefined {
-        if (options.onBeforeOpen === undefined && options.legendAvailable === undefined) {
+        if (legendAvailable === undefined && options.onBeforeOpen === undefined) {
             return undefined;
         }
         return () => {
-            // A sheet that cannot draw a legend gets a disabled control that names the reason,
-            // rather than an enabled box toggling a column that is already collapsed.
             if (dialog.legendInput !== undefined) {
-                const hasLegend = options.legendAvailable?.(options.model()) ?? true;
-                dialog.legendInput.disabled = !hasLegend;
-                if (hasLegend) {
-                    dialog.legendInput.removeAttribute('title');
-                } else {
-                    dialog.legendInput.title = 'No layer notes, so there is no legend';
-                }
+                applyLegendAvailability(dialog.legendInput);
             }
             // Called through `options` so the callback keeps its receiver (`unbound-method`).
             options.onBeforeOpen?.(

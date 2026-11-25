@@ -70,7 +70,7 @@ export interface ExportSheet<TModel> {
     readonly measure?: (model: TModel, request: SheetRenderRequest) => PixelSize;
     /**
     Whether this model's sheet can draw a legend at all; the shell disables the legend control when
-    false, and an omitted member means always available.
+    false, and an omitted member means the shell leaves the control alone.
     */
     readonly legendAvailable?: (model: TModel) => boolean;
     /**

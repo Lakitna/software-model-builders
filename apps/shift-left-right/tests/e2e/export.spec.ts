@@ -149,7 +149,27 @@ test.describe('REQ-06 export dialogs', () => {
     test('drops the legend only when the option is unchecked', async ({ page }) => {
         await gotoApp(page);
 
+        // This builder supplies no legend-availability rule, so the shared shell must leave its
+        // markup-owned control alone. A title the page puts on it is the sentinel: against a shell
+        // that writes to every builder's control, opening the dialog erases it.
+        await page.evaluate(() => {
+            for (const id of ['png-legend', 'svg-legend']) {
+                const input = document.querySelector<HTMLInputElement>(`#${id}`);
+                if (input === null) {
+                    throw new Error(`#${id} is missing`);
+                }
+                input.setAttribute('title', 'Sentinel title');
+            }
+        });
+
+        await openDialog(page, 'png');
+        await expect(page.locator('#png-legend')).toBeEnabled();
+        await expect(page.locator('#png-legend')).toHaveAttribute('title', 'Sentinel title');
+        await page.locator('#png-cancel').click();
+
         await openDialog(page, 'svg');
+        await expect(page.locator('#svg-legend')).toBeEnabled();
+        await expect(page.locator('#svg-legend')).toHaveAttribute('title', 'Sentinel title');
         const withLegend = downloadedText(await downloadFrom(page, 'svg'));
         expect(withLegend).toContain('legend-block');
 

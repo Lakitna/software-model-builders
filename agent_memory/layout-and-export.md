@@ -46,11 +46,14 @@ Index and rules: `model-builders.md`.
   also need threading through those two shared types. Both builders ship it now: the graph sizes its
   legend in `computeLayout`, the pyramid gates `hasLegend` in `src/render/layout.ts` (zeroed
   `legendWidth`/`legendGap` collapse the column and shrink `totalWidth`).
-- **A sheet that can never draw a legend disables the control.** `ExportSheet.legendAvailable`
-  (`builder-manifest.ts`) threads through `createAppExportPanels` into `createSheetExportPanels`'s
-  `openHook`, which sets `disabled` and a `title` ("No layer notes, so there is no legend") on the
-  dialog's `legendInput`. The pyramid passes `hasLegendContent` (`src/render/layout.ts`) — the same
-  predicate `layoutSheet` uses — so the dialog's control and the exported sheet cannot drift.
+- **A sheet that can never draw a legend disables the control — only for an app that says so.**
+  `ExportSheet.legendAvailable` (`builder-manifest.ts`) threads through `createAppExportPanels` into
+  `createSheetExportPanels`'s `openHook`, which sets `disabled` and an app-neutral `title` ("There
+  is no legend to include") on the dialog's `legendInput`. An omitted callback means the shell
+  leaves the control alone: it never writes to markup it was not asked about (the graph ships
+  `#png-legend`/`#svg-legend` with no rule). The pyramid passes `hasLegendContent`
+  (`src/render/layout.ts`) — the same predicate `layoutSheet` uses — so the dialog's control and the
+  exported sheet cannot drift.
 - **Preview strips are height-reserved at open:** inline `min-height` before `showModal()`
   (`reservePreviewHeight` from `measureSheet` via `onBeforeOpen`), because the image is `hidden`
   until the async render lands and the centred dialog then grows — a click aimed at Cancel landed

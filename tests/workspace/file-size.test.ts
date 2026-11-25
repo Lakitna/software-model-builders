@@ -3,7 +3,7 @@ The editor-skeleton size budget, made a gate.
 
 Every app source file stays at or under 400 lines, and each app's `editor.ts` entry — the module the
 shell and the tests import — stays at or under 120. The split that keeps the entry thin is
-`TARGET_ARCHITECTURE.md` §8; without this gate the 834-line monolith could quietly return. A
+`ARCHITECTURE.md` §4; without this gate the 834-line monolith could quietly return. A
 scaffold's first editor is the inline paint-only view inside `builder.ts`, so it has no entry to
 weigh until it grows one — while every file it does ship is still held to 400 lines.
 */
@@ -43,7 +43,7 @@ through the inline view in `builder.ts` and grows the entry when it needs one.
 const ENTRY_APPS = appNames().filter((app) => hasEntryImport(app));
 
 /**
-The apps that ship the full registry — the shape §8 pairs with an entry module.
+The apps that ship the full registry — the shape `ARCHITECTURE.md` §4 pairs with an entry module.
 */
 const SHIPPED_APPS = appNames().filter((app) => hasPath(`apps/${app}/src/styles/index.ts`));
 

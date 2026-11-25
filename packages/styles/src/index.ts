@@ -82,16 +82,14 @@ export type { FillChip, FillChipContext, FillChipGroups } from './core/fill-chip
 export { PRESET_SWATCH_LIMIT, presetSwatchesFor } from './core/presets';
 export type { PresetSwatch, PresetSwatchContext } from './core/presets';
 
+export { rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb } from './core/color-conversions';
+
 export {
     formatHsl,
     formatRgb,
-    hslToRgb,
-    hsvToRgb,
     normalizeHex,
     parseColorString,
     parseHex,
-    rgbToHsl,
-    rgbToHsv,
     toHex,
 } from './core/color';
 export type { Hsla, Hsva, Rgba } from './core/color';

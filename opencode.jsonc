@@ -29,6 +29,7 @@
         { "action": "shell", "resource": "git remote show*", "effect": "allow" },
         { "action": "shell", "resource": "git worktree list*", "effect": "allow" },
         { "action": "shell", "resource": "git stash list*", "effect": "allow" },
+        { "action": "shell", "resource": "git check-ignore*", "effect": "allow" },
         { "action": "shell", "resource": "Remove-Item*", "effect": "allow" },
     ],
 }

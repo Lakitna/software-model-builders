@@ -37,6 +37,10 @@ Index and rules: `model-builders.md`. Site-wide.
   entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
   resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`
   pattern matches a package's own `src/` also forbids that package's internal imports.**
+  `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves `tsPreCompilationDeps` off, so
+  an `import type` edge is not followed. Two modules may therefore reference each other through
+  types only while the value edge runs one way — the shape that lets a split keep its shared types
+  in the original module (measured on `color.ts`, 2026-11-25).
 - **A new hook in a shared runtime package is opt-in and app-neutral (2026-11-23).** When `@repo/ui`
   (or `@repo/svg`/`@repo/styles`) grows an option that acts on the caller's DOM, an omitted option
   must leave the caller's own markup untouched — never a shared default that applies a rule no app

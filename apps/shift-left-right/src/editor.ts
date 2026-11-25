@@ -3,7 +3,7 @@
  *
  * It keeps the public export shape (`createEditor`, the editor type) while the wiring body lives in
  * `editor/compose.ts`, so this entry stays under its size budget. See the editor skeleton in
- * `TARGET_ARCHITECTURE.md` §8.
+ * `ARCHITECTURE.md` §4.
  */
 
 export { createEditor } from './editor/compose';

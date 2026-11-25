@@ -120,6 +120,13 @@ not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column 
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
 
+**A closing column needs the body heading that records who checked it.** `kanban-write.mjs move`
+(and `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
+heading; `## Wontfix` is the Analyzer's exemption, only for `done`. The owner's extension and a hand
+edit bypass the writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review
+section; it skips `archived/` and is the orchestrator's preflight check, not part of `pnpm verify`.
+Wording lives in `SKILL.md` (2026-11-25).
+
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
 2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`

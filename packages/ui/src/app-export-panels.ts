@@ -34,7 +34,7 @@ export interface AppExportPanelsOptions<TModel> {
     readonly strip?: PreviewStripMetrics;
     /**
     Whether this model's sheet can draw a legend at all; the legend control is disabled when false.
-    An omitted member means always available.
+    An omitted member means the shell leaves the control alone.
     */
     readonly legendAvailable?: (model: TModel) => boolean;
     warn(message: string): void;

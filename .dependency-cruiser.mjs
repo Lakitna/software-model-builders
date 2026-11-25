@@ -7,7 +7,7 @@ export default {
             name: 'no-app-to-app',
             severity: 'error',
             comment:
-                'The two builders are independent apps: neither may import the other. Shared behaviour belongs in @repo/*.',
+                'The three builders are independent apps: none may import another. Shared behaviour belongs in @repo/*.',
             from: { path: '^apps/([^/]+)/' },
             to: { path: '^apps/(?!$1/)([^/]+)/' },
         },
