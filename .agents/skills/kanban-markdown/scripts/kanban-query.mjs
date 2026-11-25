@@ -13,10 +13,14 @@ stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 `id` that two files on disk share, and one per file whose name is not
 `<id>.md` when it is that id's only file (`<id>-1.md` with no base).
 
-`--audit` lists the tickets that reached a closing column without a review: a
-`## Result` in the body and no `## Dev lead review` / `## Wontfix` heading. It
-skips `archived/` unless `--include-archive` is passed, because the archive is
-history and would drown the live board.
+`--audit` is the backstop for a close the writer could not block (the
+owner's extension, a hand edit): it names every ticket in `done/` or
+`owner-review` whose body has no review section — a `## Dev lead review`
+heading, or `## Wontfix` for `done` — printing one `error:` line to stderr and
+exiting 1. It skips `archived/` unless `--include-archive` is passed, because the
+archive is history and would drown the live board. This is a preflight check, not
+part of `pnpm verify`: the board is local state. It prints its own report, so it
+does not combine with `--stage`, `--label`, `--limit` or `--json`.
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
@@ -24,11 +28,9 @@ heading. No dependencies, so it runs anywhere Node runs.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { CLOSING_STATUSES, closingRefusal } from './board-rules.mjs';
+
 const DEFAULT_FEATURES_DIR = '.devtool/features';
-const RESULT_HEADING = /^## Result\b/mu;
-const CLOSING_HEADING = /^## (?<kind>Dev lead review|Wontfix)\b/mu;
-const FENCE = /^\s{0,3}(?<marker>`{3,}|~{3,})/u;
-const FENCE_END = /^\s{0,3}(?<marker>`{3,}|~{3,})\s*$/u;
 
 const STAGES = [
     'backlog',
@@ -55,7 +57,7 @@ const USAGE = `Usage:
   --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several. Default: every stage
   --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
   --limit <n>    Print at most n tickets, from the top of the column
-  --audit        Only tickets with a ## Result and no ## Dev lead review / ## Wontfix heading
+  --audit        Fail when a closed ticket has no review section
   --include-archive  With --audit, also read tickets under archived/
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
@@ -64,7 +66,7 @@ Examples:
   node kanban-query.mjs --stage to-analyze        # the analysis queue
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
   node kanban-query.mjs --stage review --stage owner-review --json
-  node kanban-query.mjs --stage done --audit      # closed without a review section`;
+  node kanban-query.mjs --audit                   # closed without a review section`;
 
 main();
 
@@ -79,10 +81,14 @@ function main() {
     warnDuplicateIds(tickets);
     warnMisnamedTickets(tickets);
 
+    if (options.isAudit) {
+        auditClosedTickets(tickets, options);
+        return;
+    }
+
     const matches = tickets
         .filter((ticket) => isAnyStage || options.stages.includes(ticket.status))
         .filter((ticket) => matchesLabels(ticket, options.labels))
-        .filter((ticket) => !options.isAudit || isMissingReview(ticket, options))
         .toSorted(compareTickets);
     const shown = matches.slice(0, options.limit);
 
@@ -101,13 +107,9 @@ function main() {
         shown.length === matches.length
             ? `${matches.length} ticket(s)`
             : `${shown.length} of ${matches.length} ticket(s)`;
-    console.log(`${options.isAudit ? `audit - ${filter}` : filter} - ${count}:`);
+    console.log(`${filter} - ${count}:`);
     for (const [index, ticket] of shown.entries()) {
-        if (options.isAudit) {
-            printAuditTicket(ticket, index + 1);
-        } else {
-            printTicket(ticket, index + 1);
-        }
+        printTicket(ticket, index + 1);
     }
 }
 
@@ -132,7 +134,24 @@ function parseArguments(arguments_) {
         }
     }
 
+    if (options.isAudit) {
+        assertAuditOnly(arguments_);
+    }
+
     return options;
+}
+
+/**
+`--audit` prints its own report over both closing columns, so a filter or an output format would be
+silently ignored. Refuse the combination instead of pretending to honour it.
+*/
+function assertAuditOnly(arguments_) {
+    const conflicts = ['--stage', '--label', '--limit', '--json'].filter((flag) =>
+        arguments_.includes(flag)
+    );
+    if (conflicts.length > 0) {
+        fail(`--audit does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
 }
 
 /**
@@ -346,6 +365,7 @@ function loadTicket(file) {
         title: firstHeading(text) ?? frontmatter.id,
         body: text.slice(FRONTMATTER_BLOCK.exec(text)?.[0].length ?? 0),
         path: toPosix(displayPath(file)),
+        folder: path.basename(path.dirname(file)),
     };
 }
 
@@ -471,52 +491,42 @@ function printTicket(ticket, index) {
 }
 
 /**
-A closing column's missing review: the ticket carries work (`## Result`) but no section saying who
-checked it, so a cut round or a hand-drag is visible at preflight instead of a round later.
+The backstop for a close the writer never saw: the owner's extension writes the frontmatter directly,
+and a hand edit can do anything. Every ticket in a closing column is checked, whether or not it
+carries work — an empty close is exactly the miss the writer would have refused. A ticket with no
+section naming who checked it is reported on stderr and fails the command; the orchestrator runs this
+at preflight. `archived/` is history, not a live column, so it is skipped unless asked for.
 */
-function isMissingReview(ticket, options) {
-    if (!options.includeArchive && ticket.path.split('/').includes('archived')) {
-        return false;
+function auditClosedTickets(tickets, options) {
+    const refusals = tickets
+        .filter((ticket) => options.includeArchive || ticket.folder !== 'archived')
+        .filter((ticket) => CLOSING_STATUSES.includes(ticket.status))
+        .map((ticket) =>
+            closingRefusal({
+                id: ticket.id,
+                status: ticket.status,
+                body: ticket.body ?? '',
+            })
+        )
+        .filter((refusal) => refusal !== undefined);
+
+    for (const refusal of refusals) {
+        console.error(`error: ${refusal}`);
     }
-    const body = stripFencedBlocks(ticket.body ?? '');
-    return RESULT_HEADING.test(body) && !CLOSING_HEADING.test(body);
+    if (refusals.length > 0) {
+        process.exit(1);
+    }
+    console.log('Clean: no closed ticket lacks a review section.');
 }
 
 /**
-A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
-*/
-function stripFencedBlocks(text) {
-    const kept = [];
-    let fence;
-    for (const line of text.split(/\r?\n/u)) {
-        const marker = FENCE.exec(line)?.groups?.marker;
-        const end = FENCE_END.exec(line)?.groups?.marker;
-        if (fence === undefined && marker === undefined) {
-            kept.push(line);
-        } else if (fence === undefined) {
-            fence = marker;
-        } else if (end?.startsWith(fence[0]) && end.length >= fence.length) {
-            fence = undefined;
-        }
-    }
-    return kept.join('\n');
-}
-
-function printAuditTicket(ticket, index) {
-    console.log(
-        `${index}. ${ticket.id ?? ticket.path}  (modified: ${ticket.modified ?? '(none)'})`
-    );
-    console.log(`   title: ${ticket.title ?? '(none)'}`);
-    console.log(`   path: ${ticket.path}`);
-    console.log('');
-}
-
-/**
-The body is read for `--audit` only; it is not part of the JSON shape callers already parse.
+`body` and `folder` are read for `--audit` only; neither is part of the JSON shape callers already
+parse.
 */
 function withoutBody(ticket) {
     const copy = { ...ticket };
     delete copy.body;
+    delete copy.folder;
     return copy;
 }
 

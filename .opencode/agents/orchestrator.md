@@ -123,14 +123,16 @@ Run `git status --short --untracked-files=all` and classify every line:
   zero tolerance against baselines nobody committed, and reads like a product failure. Check for it
   every round and name it.
 - **Orphaned** — a ticket still at `in-progress`, or one carrying a `## Result` while sitting
-  anywhere but `review`, with no round of yours running. A ticket in `done/` or `owner-review` whose
-  body carries a `## Result` and no `## Dev lead review` / `## Wontfix` heading counts too — a cut
-  round, a crash or a hand-drag leaves it looking finished, and like nothing at all in the tree.
-  Find them with `kanban-query.mjs --stage done --audit` and `--stage owner-review --audit`.
-  **Finish each before dispatching anything new:** hand it to the Reviewer when the Result is
-  complete, and back to the Developer to resume when the tree holds half a change. Say it once, then
-  it is a normal round. Reconstructing who did what by diffing the tree is the expensive
-  alternative, and it has been needed twice.
+  anywhere but `review`, with no round of yours running. A ticket in `done/` or `owner-review` with
+  no review section counts too — see the kanban-markdown **Write** rule, which `--audit` enforces
+  (the verdict, or `## Wontfix` for `done` only) — a cut round, a crash or a hand-drag leaves it
+  looking finished, and like nothing at all in the tree. Find them with
+  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero exit is an
+  orphaned close — report it and hand the ticket to the Reviewer, never move it yourself. **Finish
+  each before dispatching anything new:** hand it to the Reviewer when the Result is complete, and
+  back to the Developer to resume when the tree holds half a change. Say it once, then it is a
+  normal round. Reconstructing who did what by diffing the tree is the expensive alternative, and it
+  has been needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
@@ -178,10 +180,10 @@ context, not a finding. A ticket sent back to `todo` is a result, not an error �
   `--apply` it. Never delete a board record by hand: the keeper rule (the file whose directory
   matches its `status`, then the canonical `<id>.md` name) lives in that script, and doing it by eye
   has come within one command of destroying two records the owner had already accepted.
-- **Review-less closes.** After `normalize`, run `kanban-query.mjs --stage done --audit` and
-  `--stage owner-review --audit` and compare against the pre-round snapshot: every ticket that newly
-  entered `done`/`owner-review` this round without a review heading is reported (and routed to the
-  Reviewer next round, per preflight).
+- **Review-less closes.** After `normalize`, run
+  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit` and compare against the
+  pre-round snapshot: every ticket that newly entered `done`/`owner-review` this round without a
+  review heading is reported (and routed to the Reviewer next round, per preflight).
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the flake ledger, and what is next. Nothing else.
 

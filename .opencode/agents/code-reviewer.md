@@ -123,7 +123,10 @@ fix yourself.
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
       what you verified and how, findings handled, docs and tickets you changed, and every `todo`
       ticket you re-sequenced with its new `order` and the reason. **This heading is what unlocks
-      the move** — the writer refuses a closing column without it, so append it before moving;
+      the move** — the writer refuses a closing column without it, so append it before moving. A
+      ticket the orchestrator's `--audit` names as closed without a review is reviewed in place: an
+      approval leaves it where the **Columns** rule puts it, and a finding moves it back to
+      `review`;
     - the column comes from the skill's **Columns** rule, applied once: a checklist item tagged
       `subjective` or explicitly handed to the owner as
       `not verified — owner to run in owner review` sends the ticket to `owner-review`, and the

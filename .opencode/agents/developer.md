@@ -124,9 +124,9 @@ the gate: a ticket only moves to review with evidence that the gate is green.
    true.
 9. **Hand it over.**
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
-   owner to commit. Do not move it to `done/` — the writer refuses that move without a review
-   section, and the column is the reviewer's call, decided by the kanban-markdown skill's
-   **Columns** rule. Do not look for a way around the guard.
+   owner to commit. The writer refuses `done` and `owner-review` without the reviewer's verdict, so
+   `move <id> review` is the hand-over — the column is the reviewer's call, decided by the
+   kanban-markdown skill's **Columns** rule. Do not look for a way around the guard.
 
 Evidence per ticket type:
 

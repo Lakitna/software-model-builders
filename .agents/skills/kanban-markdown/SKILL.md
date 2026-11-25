@@ -43,7 +43,7 @@ from a file read by hand.
 ```sh
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze      # the queue
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage done --audit     # closed without a review
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit                  # closed without a review
 ```
 
 ## Write
@@ -59,10 +59,12 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 
 - `move` stamps `modified`, maintains `completedAt`, relocates between `{dir}/` and `done/`, and
   takes the two fields anyone changes: `--priority`, `--labels`. **Closing a ticket requires a
-  review or wontfix section in the body:** `move` to `done` or `owner-review` refuses unless the
-  body carries a real `## Dev lead review — <timestamp>` or `## Wontfix — <timestamp>` heading (one
-  inside a fenced block does not count). The Code Reviewer appends the review heading, then moves;
-  closing without a change to review needs the wontfix heading with its reason.
+  review section in the body:** `move` (or `new`) into `done` or `owner-review` refuses unless the
+  body carries a real `## Dev lead review — <timestamp>` heading (one inside a fenced block does not
+  count). The Code Reviewer appends the verdict, then moves. The Analyzer's
+  `## Wontfix — <timestamp>` heading, with its reason, is the one exemption, and only for `done`;
+  `owner-review` is a live column, never a resting place. `new` writes a title-only body, so
+  `new --status done` and `new --status owner-review` are always refused.
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
 - `place` is the only way to change queue position; it renumbers that column.
 - `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.
@@ -82,3 +84,8 @@ jump. Nothing puts itself at the front — `new` appends.
 A finished ticket goes to `done` when every `## Manual checklist` item is empty, `verified`, or
 waived by the owner and its `## Evidence` is green; otherwise `owner-review`, naming what the owner
 still owes. No checklist section at all means `done`.
+
+The writer enforces this column decision: `move` and `new` refuse either closing column without the
+review section above, so a ticket that skipped `review` is a defect, not a shortcut. The owner's
+extension and a hand edit bypass the script; `kanban-query.mjs --audit` names a close that slipped
+through that way.

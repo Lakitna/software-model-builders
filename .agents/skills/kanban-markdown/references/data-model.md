@@ -25,9 +25,11 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 **status**: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review` |
 `owner-review` | `done`
 
-`kanban-write.mjs move` refuses to enter `done` or `owner-review` unless the body carries a
-`## Dev lead review — <timestamp>` or `## Wontfix — <timestamp>` heading: the column records who
-closed it and why. `kanban-query.mjs --audit` lists tickets that slipped through without one.
+`kanban-write.mjs move` (and `new`) refuses to enter `done` or `owner-review` unless the body
+carries a `## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading is the
+one exemption, and only for `done`: a close with nothing to review. `new` writes a title-only body,
+so `new --status done` / `--status owner-review` is always refused. `kanban-query.mjs --audit` exits
+1 naming a ticket that slipped into either column without one.
 
 **priority**: `critical` | `high` | `medium` | `low`
 
