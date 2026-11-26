@@ -9,6 +9,7 @@ import { defineBuilderManifest, defineKeymap } from '@repo/ui';
 
 import { APP_META } from './app-meta';
 import { type MindsetsEditor, createEditor } from './editor';
+import { EXPORT_OPTIONS } from './export-options';
 import { type MindsetsModel, cloneModel, createDefaultModel, parseModel } from './model';
 import { decodeModel, encodeModel } from './model/wire';
 import { renderSheet } from './render';
@@ -78,11 +79,14 @@ const manifest = defineBuilderManifest<MindsetsModel, MindsetsEditor>({
     },
     exportSheet: {
         subject: 'test automation mindsets',
+        options: EXPORT_OPTIONS,
         render(model, request) {
             const { svg, width, height } = renderSheet(model, {
                 style: getActiveStyle(),
                 isDark: request.isDark,
                 isTransparent: request.isTransparent,
+                shouldIncludeTitle: request.shouldIncludeTitle,
+                shouldIncludeDescription: request.shouldIncludeDescription,
             });
             return { svg, width, height };
         },

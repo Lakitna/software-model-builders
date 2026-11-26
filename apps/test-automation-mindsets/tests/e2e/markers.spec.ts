@@ -3,7 +3,7 @@ REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The point
 marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
-import { RENDER_TIMEOUT_MS, settledHash } from '@repo/e2e-support';
+import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
@@ -94,7 +94,7 @@ test('REQ-app-tam-15 the Simplified preset swaps the mindset parameters', async 
 
     // The full model's polygons follow the curves; the simplified ones are rectangles.
     const full = await svg.locator('[data-region]').first().getAttribute('d');
-    await page.getByLabel('Use preset').selectOption({ label: 'Simplified' });
+    await applyPreset(page, 'Simplified');
 
     await expect(svg.locator('[data-region]')).toHaveCount(5);
     const simplified = await svg.locator('[data-region]').first().getAttribute('d');
@@ -150,7 +150,7 @@ test('REQ-app-tam-10 a stationary band press on a selected marker opens the fiel
     if (box === null) {
         throw new Error('the marker plate has no box');
     }
-    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+    const band = { x: box.x + 4.5, y: box.y + box.height / 2 };
 
     // First press: selects the marker and re-renders the sheet, replacing the plate node.
     await page.mouse.move(band.x, band.y);
@@ -383,7 +383,7 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     }
 
     // The outer border band is the leader grip; the body is the centre.
-    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.move(box.x + 4.5, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
     await page.mouse.up();
@@ -452,7 +452,7 @@ test('REQ-app-tam-10 a band press inside the double-click window still pulls a l
     if (box === null) {
         throw new Error('the marker plate has no box');
     }
-    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+    const band = { x: box.x + 4.5, y: box.y + box.height / 2 };
 
     // First press: selects the marker and re-renders the sheet, replacing the plate node.
     await page.mouse.move(band.x, band.y);
@@ -491,7 +491,7 @@ test('REQ-app-tam-10 a band press inside the double-click window pulls an existi
     if (box === null) {
         throw new Error('the marker plate has no box');
     }
-    const band = { x: box.x + 2, y: box.y + box.height / 2 };
+    const band = { x: box.x + 4.5, y: box.y + box.height / 2 };
 
     // Pull a leader out of the border band with a single move (no `steps`, which would cost enough
     // round trips to fall out of the window).
@@ -697,6 +697,48 @@ test('REQ-app-tam-10 an armed arrow is abandoned by a placement', async ({ page 
     await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
 });
 
+test('REQ-app-tam-10 a preset pick abandons an armed arrow', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // A press that never moves on the selected marker's arrow control arms the next sheet press as
+    // its tip.
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // A preset replaces every marker, so the armed arrow belongs to nothing and the pick must clear
+    // it through the selection.
+    await applyPreset(page, 'Simplified');
+    await expect(svg.locator('[data-marker]')).toHaveCount(0);
+
+    // The next press is a plain region press again, not a tip write eaten by the stale arm.
+    await svg.click({ position: { x: 320, y: 500 } });
+    await expect(svg.locator('[data-selection="region"]')).toHaveCount(1);
+    await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
+
+    // With "Add marker" armed that same press places a marker instead, and still nothing is armed.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 800, y: 500 } });
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Add marker' })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+    );
+});
+
 test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -822,7 +864,7 @@ test('REQ-app-tam-10 the marker editor centres on the plate, not the leader', as
     if (box === null) {
         throw new Error('the marker plate has no box');
     }
-    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.move(box.x + 4.5, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
     await page.mouse.up();
@@ -995,21 +1037,23 @@ test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the 
     expect(nudged.x).toBeGreaterThan(plot.x + plot.width);
     expect(nudged.x).toBeGreaterThan(placed.x);
 
-    // A drag from there keeps the press point too: no jump on the first move. The plate is already
-    // against the sheet's right edge after the nudge, so a 30 px drag cannot travel that far — what
-    // must not happen is the plot clamp pulling the plate back onto the plot's edge (1176) instead.
-    // It stays where it sits, inside the sheet, and keeps the pointer's other axis.
+    // A drag from there keeps the press point too: no jump on the first move. The gesture is
+    // vertical because a rightward drag cannot travel — after the nudge `clampBox` pins the plate at
+    // `maxX = 1224 − 48 − 4 = 1172` (centre ≈1196), so every `x` assertion would hold for a drag
+    // that does nothing. The sheet is ≈766 tall (`92 + 560 + 64 + 22 + 28`), so a 40 px descent
+    // from ≈559 is clear of the clamp. What must not happen is the plate being pulled back onto the
+    // plot's edge (1176) or frozen by the clamp.
     await showPlot();
     const from = await clientOf(nudged);
-    const to = await clientOf({ x: nudged.x + 30, y: nudged.y });
+    const to = await clientOf({ x: nudged.x, y: nudged.y + 40 });
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 6 });
     await page.mouse.up();
     const dragged = await plateCentre();
+    expect(dragged.y).toBeGreaterThan(nudged.y + 20);
     expect(dragged.x).toBeGreaterThan(plot.x + plot.width);
-    expect(dragged.x).toBeGreaterThanOrEqual(placed.x);
-    expect(Math.abs(dragged.y - nudged.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(dragged.x - nudged.x)).toBeLessThanOrEqual(2);
 
     const sheetBox = await svg.boundingBox();
     const plateBox = await svg.locator('[data-marker-body]').boundingBox();

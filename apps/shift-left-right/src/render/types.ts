@@ -18,6 +18,10 @@ export interface RenderOptions {
     isTransparentBackground?: boolean;
     shouldDrawAttribution?: boolean;
     /**
+    Exports may drop the title band and its text; the editing canvas always keeps the band.
+    */
+    readonly shouldIncludeTitle?: boolean;
+    /**
     Exports may drop the legend block entirely; the editing canvas always shows it.
     */
     shouldIncludeLegend?: boolean;
@@ -87,6 +91,10 @@ export interface EventCallout {
 export interface GraphGeom {
     width: number;
     height: number;
+    /**
+    Whether the layout reserved the title band; the paint pass reads this same boolean.
+    */
+    readonly hasTitle: boolean;
     /**
     Y of the frame's bottom border; equals height when no attribution strip is reserved.
     */

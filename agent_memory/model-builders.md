@@ -43,19 +43,30 @@ pins an expected-red defect states the observed value and its `REQ`.
 ## A ticket that needs the owner is parked, not left in the queue
 
 **When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14; mechanism
-corrected 2026-11-16):** `status: questions`, with the questions written under
-`## Open questions for owner` — numbered, answerable in one pass, each saying what the answer
-changes. `to-analyze` and `questions` are two states of one ticket, never both: `to-analyze` means
-"the analyzer may work", `questions` means "waiting on the owner", and the analyzer skips anything
-in `questions`. The owner answers inline and moves it back to `to-analyze`; the hand-back line sits
-at the top of the section so it is not folklore.
+corrected 2026-11-16):** `status: questions`. `to-analyze` and `questions` are two states of one
+ticket, never both: `to-analyze` means "the analyzer may work", `questions` means "waiting on the
+owner", and every role skips anything in `questions`. The owner answers inline and moves it back —
+`to-analyze` for the analyzer, `todo` for anything else. The parked shape is in the next section.
 
-**A parked ticket is never raised again by an agent** (owner, 2026-11-22): a ticket the owner puts
-in `questions` — or in `backlog` labelled `open_questions` — is there deliberately and with a
-reason. No role dispatches it, re-options it, moves it, reports its age, or names it as a risk. The
-owner dismisses that noise every round and it buys nothing, so the rule is silence, not "mention it
-once more". A ticket escalated _this_ round is reported once with its options; after that it is
-silent too.
+## A question is a board state, not a chat message (owner, 2026-11-26)
+
+**An agent that cannot decide never asks the owner in chat and never waits for permission.** It
+appends `## Options for owner` to the ticket: two or three concrete ways forward, each with its
+one-line cost, then a recommendation, then the hand-back line
+`answer inline, then move the ticket to to-analyze or todo`. It moves the ticket to `questions` with
+`kanban-write.mjs` and stops work on that ticket only — the next ticket starts in the same round, so
+a blocked ticket can never stall a batch. Developer, Analyzer and Reviewer use this one shape. The
+Architect is exempt: it is owner-invoked and never holds a round, so its findings go in its report.
+
+**`questions` is the owner's column:** no role dispatches it, moves it, re-opens, re-options or
+re-raises a ticket already there — nor one in `backlog` labelled `open_questions` — and no agent
+counts its age or names it as a risk. A ticket parked _this_ round is reported once with its
+options; after that it is silent (owner, 2026-11-22).
+
+**If the decision is answerable from the code, the ticket, `ARCHITECTURE.md` or a test, it is not a
+question:** decide it and record the choice in the Result. Parking is for a genuine collision
+between sources, an owner-only trade-off (a public identifier, a visual intent the ticket does not
+state, a package boundary), or a missing artefact.
 
 ## Report only what the tooling can prove
 
@@ -73,11 +84,16 @@ a bare `>` still writes UTF-16LE whatever the encoding.
 interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
 `Terminate batch job (Y/N)?` — the shell then sits on that prompt and every later command is
 swallowed (orchestrator, 2026-11-22). Answer `N` (or kill the terminal) rather than debugging the
-"hang". Redirect every gate to `./tmp` and echo its own code:
-`pnpm verify *> ./tmp/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"`. `./tmp/` is gitignored, and
-**the log stays until hand-over** — read it back as often as needed, then clear it once with
-`Remove-Item ./tmp/*.log` and prove `(Get-ChildItem ./tmp -File).Count` is 0. A run with with no
-`*_EXIT=` line was killed; re-run it.
+"hang". Run a gate through `scripts/gate.mjs` with the ticket's id — it makes its own directory and
+writes the record, so no redirection is needed: `node scripts/gate.mjs verify --ticket <id>`. When
+you must redirect a direct `pnpm verify` instead (the owner's `owner` runs only — an agent's
+evidence is its ticket's record), create the directory first, because `*>` creates none, and echo
+the run's own code:
+`New-Item -ItemType Directory -Force ./tmp/gate/owner | Out-Null; pnpm verify *> ./tmp/gate/owner/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"`.
+`./tmp/` is gitignored, and **the log stays until hand-over** — read it back as often as needed,
+then clear it once with `Remove-Item ./tmp/gate/<id>/*.log` and prove
+`(Get-ChildItem ./tmp/gate/<id> -File).Count` is 0. A run with no `*_EXIT=` line was killed; re-run
+it.
 
 **`pnpm --filter <pkg> <script> -- <args>` drops the args** (observed 2026-11-20): the separator is
 consumed before the script sees it, so Playwright runs the whole suite and a filtered run looks
@@ -155,6 +171,12 @@ is Blocking and keeps the card in `review`. That supersedes the 2026-11-22 revie
 stand in for the tag. The Analyzer (`analyzer.md` step 7) and the Developer (`developer.md` step 8)
 author checklist items; the Code Reviewer admits the card against this definition (2026-11-25).
 
+**An item whose subject is `agent_memory/` prose — a reading that two passages now agree, that a
+memory sentence matches the code — is never an owner item** (owner, 2026-11-26): `agent_memory/` is
+the agents' shared record, not an owner surface. Its subject settles it, so the Code Reviewer's read
+makes it `verified`, never `subjective`, and the ticket closes to `done`; a memory-only change must
+never produce an `owner-review` card.
+
 ## Deliberate exceptions (not bugs — do not "fix")
 
 - **Classic exports carry no embedded fonts** — it uses the OS stack (`typography.fonts: []`).
@@ -184,7 +206,8 @@ author checklist items; the Code Reviewer admits the card against this definitio
   (`vocabulary.ts` + `defineStyle` seeds + `defineStyleRegistry`), one manifest per app
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
   composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
-  `STYLE_MENU` as the only style-id list. The size budget — **400** lines per app source file,
-  **120** for the `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a
-  gate (`tests/workspace/file-size.test.ts`), not a guideline.
+  `STYLE_MENU` as the only style-id list. The size budget — **400** lines per source file, app
+  (`apps/*/src/**/*.ts`) or package (`packages/*/src/**/*.ts`), with no exceptions, and **120** for
+  the `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a gate
+  (`tests/workspace/file-size.test.ts`), not a guideline.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

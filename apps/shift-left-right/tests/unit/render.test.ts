@@ -162,6 +162,28 @@ describe('computeLayout', () => {
         expect(withoutLegend.height).toBeLessThan(withLegend.height);
     });
 
+    it('drops the title band for an export that excludes it, but never for the canvas', () => {
+        const withTitle = layoutOf(makeModel());
+        const withoutTitle = layoutOf(makeModel(), { shouldIncludeTitle: false });
+
+        expect(withTitle.hasTitle).toBe(true);
+        expect(withoutTitle.hasTitle).toBe(false);
+        // The whole band collapses: the plot starts higher and the sheet is shorter.
+        expect(withoutTitle.plotY0).toBe(
+            withTitle.plotY0 - classic.layout.titleSpace - classic.layout.titleGap
+        );
+        expect(withoutTitle.height).toBeLessThan(withTitle.height);
+
+        // The editing canvas keeps the band regardless, so the placeholder stays reachable.
+        const editing = layoutOf(makeModel(), { isEditing: true, shouldIncludeTitle: false });
+        expect(editing.hasTitle).toBe(true);
+        expect(editing.plotY0).toBe(withTitle.plotY0);
+        // ...and the option changes nothing on the canvas.
+        const editingClosed = layoutOf(makeModel(), { isEditing: true });
+        expect(editing.height).toBe(editingClosed.height);
+        expect(editing.plotY0).toBe(editingClosed.plotY0);
+    });
+
     it('reserves the event band only for events that exist', () => {
         const plain = layoutOf(makeModel());
 

@@ -27,6 +27,11 @@ export interface LayoutOptions {
     The editing canvas keeps room for empty fields; an export drops it.
     */
     readonly isEditing: boolean;
+    /**
+    An export can also drop a written field; the editing canvas keeps its band regardless.
+    */
+    readonly shouldIncludeTitle?: boolean;
+    readonly shouldIncludeDescription?: boolean;
 }
 
 export function layoutSheet(
@@ -36,7 +41,7 @@ export function layoutSheet(
 ): SheetLayout {
     const { layout, typography } = style;
     const title = (model.title ?? '').trim();
-    const hasTitle = options.isEditing || title !== '';
+    const hasTitle = options.isEditing || ((options.shouldIncludeTitle ?? true) && title !== '');
     const titleSpace = hasTitle ? layout.titleSpace : layout.padding;
     const plot: PlotBox = {
         x: layout.margin.left,
@@ -54,7 +59,9 @@ export function layoutSheet(
                   layout.plotWidth,
                   fontSpec(typography.roles.descriptor, typography.fallback)
               );
-    const hasDescriptor = options.isEditing || descriptorLines.length > 0;
+    const hasDescriptor =
+        options.isEditing ||
+        ((options.shouldIncludeDescription ?? true) && descriptorLines.length > 0);
     const descriptorTop = plot.y + plot.height + layout.descriptorSpace;
     const height = hasDescriptor
         ? descriptorTop +

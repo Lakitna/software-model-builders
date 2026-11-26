@@ -35,16 +35,24 @@ Usage:
     node scripts/verify.mjs --keep-going          do not stop at the first failed phase
     node scripts/verify.mjs --only=checks         one phase (format | checks | build), for probing
 
-Each task's full output lands in `tmp/verify-parallel/<task>.log`; the terminal gets one prefixed
-line at a time. The summary reports per-task time, the sum of task time, and wall clock, so the
-saving from overlapping is visible rather than assumed.
+    GATE_TICKET=<id>                              chooses the log directory; unset means `owner`,
+                                                  which `scripts/gate.mjs` never leaves unset
+
+Each task's full output lands in `tmp/gate/<ticket>/verify-parallel/<task>.log`; the terminal gets
+one prefixed line at a time. The summary reports per-task time, the sum of task time, and wall
+clock, so the saving from overlapping is visible rather than assumed.
 */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LOG_DIRECTORY = path.join(ROOT, 'tmp', 'verify-parallel');
+const TICKET = /^[a-z0-9][a-z0-9-]*$/u;
+const ticket = process.env.GATE_TICKET ?? 'owner';
+if (!TICKET.test(ticket)) {
+    throw new Error(`GATE_TICKET must be a path-safe ticket id, got: ${ticket}`);
+}
+const LOG_DIRECTORY = path.join(ROOT, 'tmp', 'gate', ticket, 'verify-parallel');
 const DEFAULT_CONCURRENCY = 4;
 
 /**
@@ -218,7 +226,9 @@ const printSummary = (results, wallMs) => {
         `\n  ${String(results.length)} task(s): ${formatDuration(taskMs)} of task time, ${formatDuration(wallMs)} wall clock.`
     );
     if (failed > 0) {
-        console.log(`  ${String(failed)} failed. Full output: tmp/verify-parallel/*.log`);
+        console.log(
+            `  ${String(failed)} failed. Full output: tmp/gate/${ticket}/verify-parallel/*.log`
+        );
     }
     return failed;
 };
@@ -229,7 +239,7 @@ const phases = options.only ? PHASES.filter((phase) => options.only.has(phase.na
 mkdirSync(LOG_DIRECTORY, { recursive: true });
 
 console.log(
-    `verify: ${phases.map((phase) => phase.name).join(' -> ')} (concurrency ${String(options.concurrency)})`
+    `verify: ${phases.map((phase) => phase.name).join(' -> ')} (concurrency ${String(options.concurrency)}) ticket ${ticket}`
 );
 
 const startedMs = Date.now();

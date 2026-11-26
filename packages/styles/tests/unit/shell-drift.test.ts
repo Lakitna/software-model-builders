@@ -5,7 +5,8 @@
  * added in one app was missing in another, and the same block was retyped three times. The chrome
  * sheets (`src/chrome/`: base, colour picker, inline editor) now own the frame; a builder may
  * override a token or add a canvas rule, but re-declaring a shared frame selector is how a copy
- * silently re-enters. This fails loudly when it does.
+ * silently re-enters. This fails loudly when it does. A rule counts only when it opens at a
+ * selector boundary, so a scoped override is not drift.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,6 +44,11 @@ const SHARED_SELECTORS = [
     '.field',
     '.field-label',
     '.field-hint',
+    '.field-inline',
+    '.field-row',
+    '.field-control',
+    '.field-unit',
+    '.field-hint-end',
     '.segmented',
     '.segment',
     'body',
@@ -51,6 +57,21 @@ const SHARED_SELECTORS = [
 const chromeText = CHROME_FILES.map((file) => readFileSync(path.join(ROOT, file), 'utf8')).join(
     '\n'
 );
+
+/**
+Rule openings that declare `selector` itself: alone, or anywhere in a selector list. Block
+comments are blanked first, because prose naming a selector (`…, body, header …` in every app
+sheet's page-frame comment) would otherwise match and red a correct sheet. A descendant rule
+(`.toolbar .field-inline`, `.field-inline input`), a compound form (`.field-inline:has(...)`) or
+a longer class (`.field-inline-foo`) does not declare the shared selector's own frame.
+*/
+function hasRuleOpening(text: string, selector: string): boolean {
+    const escaped = selector.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+    const stripped = text.replaceAll(/\/\*[\s\S]*?\*\//gu, ' ');
+    return new RegExp(String.raw`(?:^|[},])\s*${escaped}(?:\s*,\s*[^{}]+)?\s*\{`, 'mu').test(
+        stripped
+    );
+}
 
 const appSheets = readdirSync(APPS, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -64,9 +85,10 @@ const appSheets = readdirSync(APPS, { withFileTypes: true })
 describe('REQ-pkg-styles-12 the shared shell frame is owned once', () => {
     it('declares each shared frame selector in the chrome sheets', () => {
         for (const selector of SHARED_SELECTORS) {
-            expect(chromeText, `the chrome sheets are missing ${selector}`).toContain(
-                `${selector} {`
-            );
+            expect(
+                hasRuleOpening(chromeText, selector),
+                `the chrome sheets are missing ${selector}`
+            ).toBe(true);
         }
     });
 
@@ -74,9 +96,9 @@ describe('REQ-pkg-styles-12 the shared shell frame is owned once', () => {
         for (const sheet of appSheets) {
             for (const selector of SHARED_SELECTORS) {
                 expect(
-                    sheet.text,
+                    hasRuleOpening(sheet.text, selector),
                     `${sheet.name} re-declares ${selector} — move it to the chrome sheets instead`
-                ).not.toContain(`${selector} {`);
+                ).toBe(false);
             }
         }
     });

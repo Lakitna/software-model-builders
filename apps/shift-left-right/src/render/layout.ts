@@ -22,10 +22,12 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     const L = style.layout;
     const R = style.typography.roles;
 
-    const hasTitle = (model.title ?? '').trim() !== '';
+    const hasTitle =
+        options.isEditing === true ||
+        ((model.title ?? '').trim() !== '' && (options.shouldIncludeTitle ?? true));
     // The editing canvas always reserves the title band so the layout does not jump while the
-    // title is being typed; exports collapse it when empty.
-    const titleBand = hasTitle || options.isEditing === true ? L.titleSpace + L.titleGap : 0;
+    // title is being typed; exports collapse it when empty or excluded.
+    const titleBand = hasTitle ? L.titleSpace + L.titleGap : 0;
 
     const plotX0 = L.margin.left;
     const { plotWidth } = L;
@@ -131,6 +133,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     return {
         width,
         height,
+        hasTitle,
         frameBottom,
         plotX0,
         plotY0,

@@ -17,8 +17,12 @@ Index and rules: `model-builders.md`.
 - **Content-aware export layout (editing=false only):** titleSpace, legendWidth, legendGap and the
   descriptor band collapse when empty, so a bare pyramid exports tight (Empty preset 654×505); no
   title keeps ONE padding of top clearance so the sheet stays symmetric. Attribution is a CAPTION
-  BAND below the frame: totalHeight = contentHeight + 22, baseline at contentHeight+16. The editing
-  canvas keeps the full layout (placeholders, no jump while typing).
+  BAND below the frame, drawn only when `shouldDrawAttribution` is on, so an export's height is the
+  drawing plus that band: the pyramid adds `attributionBand` 16 (`src/render/layout.ts`,
+  `totalHeight = contentHeight + attributionBand`) with its caption at `contentHeight + 10`
+  (`src/render/caption.ts`); the graph adds 18 below `frameBottom` (`src/render/layout.ts`) with its
+  caption at `frameBottom + 12` (`src/render/legend.ts`). The editing canvas keeps the full layout
+  (placeholders, no jump while typing).
 - **Sheet width (owner ruling, 2026-11-22):** one fixed `SHEET_WIDTH` on the _editing canvas only_,
   so the frame spans the 1126 px card whatever the layer count; a model wider than `SHEET_WIDTH`
   keeps its own width and the card scrolls. `layoutSheet` implements it as
@@ -37,15 +41,37 @@ Index and rules: `model-builders.md`.
   The PNG preview is ≤ scale 1 with a 150 ms debounce and a token guard; the SVG preview is the
   exact export bytes as a blob URL; files go through `normalizeFilename`. Keydown is a no-op while a
   dialog is open.
-- **Only the `legend` export-option id is wired.** `collectDialogElements` special-cases
-  `#{png,svg}-legend` into `legendInput`, which becomes `shouldIncludeLegend` on
-  `SheetRenderRequest`/`ExportRenderOptions`; the generic `optionInputs` (`data-export-option`) map
-  is collected and never read. So a legend-less export reuses the `legend` id (declare one
-  import-free `src/export-options.ts` literal, pass it to `createShellOptions` and
-  `exportSheet.options`, then honour `shouldIncludeLegend` in the app's renderer) — a _new_ id would
-  also need threading through those two shared types. Both builders ship it now: the graph sizes its
-  legend in `computeLayout`, the pyramid gates `hasLegend` in `src/render/layout.ts` (zeroed
-  `legendWidth`/`legendGap` collapse the column and shrink `totalWidth`).
+- **Export-option ids are read generically; `legend` is still special-cased for availability.**
+  `collectDialogElements` maps every `data-export-option` input into `optionInputs` by id, and
+  `title`/`description`/`legend` reach `SheetRenderRequest`/`ExportRenderOptions` as
+  `shouldIncludeTitle`/`shouldIncludeDescription`/`shouldIncludeLegend`. An app that offers an
+  option ships one import-free `src/export-options.ts` literal, passed to both `createShellOptions`
+  and `exportSheet.options`; its array order is the dialog order, and the block renders above
+  "Transparent background" in both dialogs. The panels persist a stored choice only when that dialog
+  has the matching control (`hasOption`/`shouldIncludeOption` in `sheet-export-panels.ts`). **The
+  map is generic, the request is not:** a further id is collected and ignored until it also has a
+  field on `SheetRenderRequest`/`ExportRenderOptions`/`PanelSettings`, a read in
+  `export-dialog.ts`'s download snapshot and `show()`, a copy in `readCommon`, reads in
+  `renderOptions` and `requestFor`, and a consumer in the app's renderer. Only `#{png,svg}-legend`
+  is also bound as `legendInput`, because `legendAvailable` disables that one when the sheet cannot
+  draw a legend. Hiding a field is "as if it were empty": the pyramid's `hasTitle`/`hasDescriptor`
+  (`src/render/layout.ts`) reuse the empty-field collapse, and the editing canvas keeps both via
+  `isEditing ||`. The graph adds the same rule for its title only: `computeLayout` computes
+  `hasTitle = isEditing === true || (title non-empty && shouldIncludeTitle ?? true)` and returns it
+  on `GraphGeom`, and `appendTitle` (`src/render/index.ts`) returns early on `!geom.hasTitle` so the
+  layout and the paint pass cannot disagree. The graph ships no description option — its model has
+  no description field. The mindsets app ships `title` then `description` from
+  `apps/test-automation-mindsets/src/export-options.ts` and **no** legend option at all (its dialogs
+  read title, description, transparent); its `hasTitle`/`hasDescriptor` in `src/render/layout.ts`
+  take the same `isEditing ||` guard around the option and the non-empty check. The graph and the
+  pyramid ship the legend: the graph sizes it in `computeLayout`, the pyramid gates `hasLegend` in
+  `src/render/layout.ts` (zeroed `legendWidth`/`legendGap` collapse the column and shrink
+  `totalWidth`). **A size-changing toggle must reach `measure` as well as `render`:** the PNG
+  dialog's hint is `measureSheet` over the same request, so a builder that supplies `measure`
+  forwards the option there too (the graph passes `shouldIncludeTitle` to both), or the hint
+  promises a taller sheet than the file. A case that proves a hidden band shortens the sheet toggles
+  that field **alone**, the others held on: an export that turns two off measures only the taller
+  band's collapse, so the second field's height effect is unproven.
 - **A sheet that can never draw a legend disables the control — only for an app that says so.**
   `ExportSheet.legendAvailable` (`builder-manifest.ts`) threads through `createAppExportPanels` into
   `createSheetExportPanels`'s `openHook`, which sets `disabled` and an app-neutral `title` ("There

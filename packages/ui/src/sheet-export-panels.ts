@@ -6,8 +6,8 @@
  * run-and-warn export). What was left in each app was the *other* repeated part: the same defaults,
  * the same width validation, the same hint text, the same two preview closures and the same two
  * download closures — twice per builder, in two builders. Only four things genuinely differ: the
- * file name, whether the markup has an include-legend control, what a sheet measures, and whether
- * the preview strip pre-reserves its height.
+ * file name, which option controls the markup offers, what a sheet measures, and whether the
+ * preview strip pre-reserves its height.
  *
  * All four are options or derived from the loaded markup. Nothing here knows what a model is, so
  * a third builder reuses this unchanged.
@@ -49,22 +49,36 @@ interface PngPanelSettings extends PanelSettings {
 }
 
 /**
-A stored legend choice, or the caller's default. `shouldIncludeLegend` is optional on the shared
-settings shape because markup may have no control for it.
+The option ids the shell knows how to persist. A literal typo at a call site fails to compile rather
+than silently persisting nothing.
 */
-function shouldIncludeLegendOr(stored: Record<string, unknown>, fallback: PanelSettings): boolean {
-    return isStoredBoolean(stored.shouldIncludeLegend)
-        ? stored.shouldIncludeLegend
-        : (fallback.shouldIncludeLegend ?? true);
+type ExportOptionId = 'title' | 'description' | 'legend';
+
+/**
+Whether one dialog's markup offers an export option. The choice is only persisted when the control
+exists, so a builder that ships no markup for it never stores a field it cannot show.
+*/
+function hasOption(dialog: DialogElements, id: ExportOptionId): boolean {
+    return dialog.optionInputs.has(id);
 }
 
 /**
-The three toggles a sheet build needs, read from one dialog's controls.
+A stored option choice, or the caller's default. Options are optional on the shared settings shape
+because markup may have no control for them; checked is the default everywhere.
+*/
+function shouldIncludeOption(stored: unknown, shouldDefault = true): boolean {
+    return isStoredBoolean(stored) ? stored : shouldDefault;
+}
+
+/**
+The five toggles a sheet build needs, read from one dialog's controls.
 */
 function requestFor(dialog: DialogElements): SheetRenderRequest {
     return {
         isDark: dialog.themeDarkRadio.checked,
         isTransparent: dialog.transparentInput.checked,
+        shouldIncludeTitle: dialog.optionInputs.get('title')?.checked ?? true,
+        shouldIncludeDescription: dialog.optionInputs.get('description')?.checked ?? true,
         shouldIncludeLegend: dialog.legendInput?.checked ?? true,
     };
 }
@@ -107,10 +121,6 @@ export function createSheetExportPanels<TModel>(
     const svgDialog = collectDialogElements('svg');
     const pngWidthInput = mustFind('png-width', HTMLInputElement);
     const pngSizeHint = mustFind('png-size-hint', HTMLElement);
-
-    // The markup decides whether a legend choice is persisted: a builder whose sheet always draws
-    // its legend ships no checkbox, so there is nothing to store.
-    const hasLegendControl = pngDialog.legendInput !== undefined;
 
     const { legendAvailable } = options;
 
@@ -172,7 +182,9 @@ export function createSheetExportPanels<TModel>(
             filename: `${options.baseName}.png`,
             width: PNG_DEFAULT_WIDTH,
             isTransparent: false,
-            ...(hasLegendControl && { shouldIncludeLegend: true }),
+            ...(hasOption(pngDialog, 'title') && { shouldIncludeTitle: true }),
+            ...(hasOption(pngDialog, 'description') && { shouldIncludeDescription: true }),
+            ...(hasOption(pngDialog, 'legend') && { shouldIncludeLegend: true }),
             theme: isDarkMode() ? 'dark' : 'light',
         };
     }
@@ -181,7 +193,9 @@ export function createSheetExportPanels<TModel>(
         return {
             filename: `${options.baseName}.svg`,
             isTransparent: false,
-            ...(hasLegendControl && { shouldIncludeLegend: true }),
+            ...(hasOption(svgDialog, 'title') && { shouldIncludeTitle: true }),
+            ...(hasOption(svgDialog, 'description') && { shouldIncludeDescription: true }),
+            ...(hasOption(svgDialog, 'legend') && { shouldIncludeLegend: true }),
             theme: isDarkMode() ? 'dark' : 'light',
         };
     }
@@ -195,8 +209,23 @@ export function createSheetExportPanels<TModel>(
         validate: (stored, fallback) => ({
             ...validateExportSettings(stored, fallback),
             width: pngWidthOr(stored.width, fallback.width),
-            ...(hasLegendControl && {
-                shouldIncludeLegend: shouldIncludeLegendOr(stored, fallback),
+            ...(hasOption(pngDialog, 'title') && {
+                shouldIncludeTitle: shouldIncludeOption(
+                    stored.shouldIncludeTitle,
+                    fallback.shouldIncludeTitle
+                ),
+            }),
+            ...(hasOption(pngDialog, 'description') && {
+                shouldIncludeDescription: shouldIncludeOption(
+                    stored.shouldIncludeDescription,
+                    fallback.shouldIncludeDescription
+                ),
+            }),
+            ...(hasOption(pngDialog, 'legend') && {
+                shouldIncludeLegend: shouldIncludeOption(
+                    stored.shouldIncludeLegend,
+                    fallback.shouldIncludeLegend
+                ),
             }),
         }),
         readExtras: (settings) => ({
@@ -239,8 +268,23 @@ export function createSheetExportPanels<TModel>(
         defaults: svgDefaults,
         validate: (stored, fallback) => ({
             ...validateExportSettings(stored, fallback),
-            ...(hasLegendControl && {
-                shouldIncludeLegend: shouldIncludeLegendOr(stored, fallback),
+            ...(hasOption(svgDialog, 'title') && {
+                shouldIncludeTitle: shouldIncludeOption(
+                    stored.shouldIncludeTitle,
+                    fallback.shouldIncludeTitle
+                ),
+            }),
+            ...(hasOption(svgDialog, 'description') && {
+                shouldIncludeDescription: shouldIncludeOption(
+                    stored.shouldIncludeDescription,
+                    fallback.shouldIncludeDescription
+                ),
+            }),
+            ...(hasOption(svgDialog, 'legend') && {
+                shouldIncludeLegend: shouldIncludeOption(
+                    stored.shouldIncludeLegend,
+                    fallback.shouldIncludeLegend
+                ),
             }),
         }),
         onBeforeOpen: openHook('svg', svgDialog),
@@ -265,7 +309,8 @@ export function createSheetExportPanels<TModel>(
 
 /**
 The settings shape a builder's export dialogs persist: the shared base plus the PNG width and the
-optional legend choice. Exported so an app can type its own extensions without re-deriving it.
+optional title/description/legend choices. Exported so an app can type its own extensions without
+re-deriving it.
 */
 export type { PngPanelSettings };
 export type SheetExportSettings = ExportSettingsBase;

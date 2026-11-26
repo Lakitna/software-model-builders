@@ -50,6 +50,15 @@ function svgViewBoxHeight(svg: string): number {
     return Number(height);
 }
 
+/**
+The ids of one dialog's checkboxes, in DOM order — the order the rows paint in.
+*/
+async function checkboxIds(page: Page, dialog: string): Promise<string[]> {
+    return page
+        .locator(`${dialog} input[type="checkbox"]`)
+        .evaluateAll((inputs) => inputs.map((input) => input.id));
+}
+
 test.describe('REQ-06 PNG dialog', () => {
     test('opens with a preview, the default settings and a size hint', async ({ page }) => {
         await gotoApp(page);
@@ -120,6 +129,35 @@ test.describe('REQ-06 PNG dialog', () => {
         // `close` is dispatched as a task *after* the dialog hides, so the revoke can land a tick
         // later — poll for it instead of reading the spy once (T6: a single read went red under load).
         await expect.poll(revoked).toContain(blobUrl);
+    });
+
+    test('draws the width field as a half-width row with its px unit', async ({ page }) => {
+        await gotoApp(page);
+        await openPngDialog(page);
+
+        const row = page.locator('#png-dialog .field-row');
+        const control = page.locator('#png-dialog .field-control');
+        await expect(control.locator('.field-unit')).toHaveText('px');
+        await expect(page.locator('#png-size-hint')).toHaveCSS('text-align', 'right');
+
+        const rowBox = await row.boundingBox();
+        const controlBox = await control.boundingBox();
+        const labelBox = await row.locator('.field-label').boundingBox();
+        if (rowBox === null || controlBox === null || labelBox === null) {
+            throw new Error('the width row must be rendered');
+        }
+        // About half the row, not the whole dialog body.
+        expect(controlBox.width).toBeGreaterThan(rowBox.width * 0.4);
+        expect(controlBox.width).toBeLessThan(rowBox.width * 0.6);
+        // The label sits beside the control, not above it.
+        expect(labelBox.y).toBeLessThan(controlBox.y + controlBox.height);
+        expect(labelBox.y + labelBox.height).toBeGreaterThan(controlBox.y);
+
+        // The restructured field is still the hint's input: a width typed here moves the promise.
+        await page.locator('#png-width').fill('600');
+        await expect(page.locator('#png-width')).toHaveValue('600');
+        await expect(page.locator('#png-size-hint')).toHaveText(/^Exports at about 600 × \d+ px$/u);
+        expect(parseSizeHint(await page.locator('#png-size-hint').innerText()).width).toBe(600);
     });
 });
 
@@ -271,7 +309,7 @@ test.describe('REQ-06 PNG size hint', () => {
         await captureDownloads(page);
     });
 
-    test('the downloaded file is exactly the width the hint promised', async ({ page }) => {
+    test('the downloaded file is exactly the size the hint promised', async ({ page }) => {
         await gotoApp(page);
         await openPngDialog(page);
         await page.locator('#png-width').fill('600');
@@ -281,7 +319,9 @@ test.describe('REQ-06 PNG size hint', () => {
             page.locator('#png-download').click()
         );
 
-        expect(pngSize(download.bytes).width).toBe(promised.width);
+        const actual = pngSize(download.bytes);
+        expect(actual.width).toBe(promised.width);
+        expect(actual.height).toBe(promised.height);
     });
 
     test('dropping the legend column narrows the file at the raster cap', async ({ page }) => {
@@ -303,5 +343,123 @@ test.describe('REQ-06 PNG size hint', () => {
         );
 
         expect(pngSize(withoutLegend.bytes).width).toBeLessThan(pngSize(withLegend.bytes).width);
+    });
+});
+
+test.describe('REQ-app-pyr-09 export title and description options', () => {
+    test.beforeEach(async ({ page }) => {
+        // Must precede the first navigation; a no-op once the reused page has the capture.
+        await captureDownloads(page);
+    });
+
+    test('lists the four options in the owner order in both dialogs', async ({ page }) => {
+        await gotoApp(page);
+
+        await openPngDialog(page);
+        expect(await checkboxIds(page, '#png-dialog')).toEqual([
+            'png-title',
+            'png-description',
+            'png-legend',
+            'png-transparent',
+        ]);
+        await page.locator('#png-cancel').click();
+
+        await openSvgDialog(page);
+        expect(await checkboxIds(page, '#svg-dialog')).toEqual([
+            'svg-title',
+            'svg-description',
+            'svg-legend',
+            'svg-transparent',
+        ]);
+    });
+
+    test('the SVG dialog drops the title or descriptor and shrinks the sheet', async ({ page }) => {
+        await gotoApp(page);
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-title')).toBeChecked();
+        await expect(page.locator('#svg-description')).toBeChecked();
+
+        const both = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+
+        const bothSvg = both.bytes.toString('utf8');
+        expect(bothSvg).toContain('A Better Test Pyramid');
+        expect(bothSvg).toContain('Created by me');
+        const bothHeight = svgViewBoxHeight(bothSvg);
+
+        // Hiding the title drops it; the descriptor keeps exporting, and the canvas keeps both.
+        await openSvgDialog(page);
+        await page.locator('#svg-title').uncheck();
+        await expect(
+            page.locator('#pyramid-container svg text', { hasText: 'A Better Test Pyramid' })
+        ).toBeVisible();
+        const withoutTitle = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+        const withoutTitleSvg = withoutTitle.bytes.toString('utf8');
+        expect(withoutTitleSvg).not.toContain('A Better Test Pyramid');
+        expect(withoutTitleSvg).toContain('Created by me');
+        expect(svgViewBoxHeight(withoutTitleSvg)).toBeLessThan(bothHeight);
+
+        // Hiding the descriptor instead drops it; the title keeps exporting, and the canvas still
+        // shows both bands.
+        await openSvgDialog(page);
+        await page.locator('#svg-title').check();
+        await page.locator('#svg-description').uncheck();
+        await expect(
+            page.locator('#pyramid-container svg text', { hasText: 'Created by me' })
+        ).toBeVisible();
+        const withoutDescription = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+        const withoutDescriptionSvg = withoutDescription.bytes.toString('utf8');
+        expect(withoutDescriptionSvg).toContain('A Better Test Pyramid');
+        expect(withoutDescriptionSvg).not.toContain('Created by me');
+        expect(svgViewBoxHeight(withoutDescriptionSvg)).toBeLessThan(bothHeight);
+
+        // Both choices survive a reopen, and both hidden at once survives too.
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-title')).toBeChecked();
+        await expect(page.locator('#svg-description')).not.toBeChecked();
+        await page.locator('#svg-title').uncheck();
+        await downloadTriggered(page, async () => page.locator('#svg-download').click());
+
+        await openSvgDialog(page);
+        await expect(page.locator('#svg-title')).not.toBeChecked();
+        await expect(page.locator('#svg-description')).not.toBeChecked();
+    });
+
+    test('the PNG dialog shrinks the file for either hidden field and remembers the choice', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+        await openPngDialog(page);
+        await expect(page.locator('#png-title')).toBeChecked();
+        await expect(page.locator('#png-description')).toBeChecked();
+
+        const both = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+        const bothHeight = pngSize(both.bytes).height;
+
+        await openPngDialog(page);
+        await page.locator('#png-title').uncheck();
+        const withoutTitle = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+        expect(pngSize(withoutTitle.bytes).height).toBeLessThan(bothHeight);
+
+        await openPngDialog(page);
+        await page.locator('#png-title').check();
+        await page.locator('#png-description').uncheck();
+        const withoutDescription = await downloadTriggered(page, async () =>
+            page.locator('#png-download').click()
+        );
+        expect(pngSize(withoutDescription.bytes).height).toBeLessThan(bothHeight);
+
+        await openPngDialog(page);
+        await expect(page.locator('#png-title')).toBeChecked();
+        await expect(page.locator('#png-description')).not.toBeChecked();
     });
 });

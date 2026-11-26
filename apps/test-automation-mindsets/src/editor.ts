@@ -78,6 +78,7 @@ export function createEditor(
         deleteSelected: () => {
             selection.deleteSelected();
         },
+        select: selection.select,
     });
 
     const pointer = createPointer({

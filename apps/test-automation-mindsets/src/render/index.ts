@@ -39,6 +39,11 @@ export interface RenderOptions {
     Keep room for an empty title and description and mark them as editable.
     */
     readonly isEditing?: boolean;
+    /**
+    An export can drop the title or description band; the editing canvas keeps both.
+    */
+    readonly shouldIncludeTitle?: boolean;
+    readonly shouldIncludeDescription?: boolean;
     readonly selected?: RenderSelection;
 }
 
@@ -51,7 +56,11 @@ export interface RenderResult {
 export function renderSheet(model: MindsetsModel, options: RenderOptions): RenderResult {
     const { style, isDark } = options;
     const isEditing = options.isEditing === true;
-    const layout = layoutSheet(model, style, { isEditing });
+    const layout = layoutSheet(model, style, {
+        isEditing,
+        shouldIncludeTitle: options.shouldIncludeTitle,
+        shouldIncludeDescription: options.shouldIncludeDescription,
+    });
     const palette = style.canvas[isDark ? 'dark' : 'light'];
     const title = (model.title ?? '').trim();
 

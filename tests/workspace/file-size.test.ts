@@ -1,18 +1,18 @@
 /**
 The editor-skeleton size budget, made a gate.
 
-Every app source file stays at or under 400 lines, and each app's `editor.ts` entry — the module the
-shell and the tests import — stays at or under 120. The split that keeps the entry thin is
-`ARCHITECTURE.md` §4; without this gate the 834-line monolith could quietly return. A
+Every source file, app or package, stays at or under 400 lines, and each app's `editor.ts` entry —
+the module the shell and the tests import — stays at or under 120. The split that keeps the entry
+thin is `ARCHITECTURE.md` §4; without this gate the 834-line monolith could quietly return. A
 scaffold's first editor is the inline paint-only view inside `builder.ts`, so it has no entry to
 weigh until it grows one — while every file it does ship is still held to 400 lines.
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, nonEmpty, read } from './helpers';
+import { appNames, hasPath, listFiles, nonEmpty, packageNames, read } from './helpers';
 
 /**
-The budget for any app source file, in lines.
+The budget for any app or package source file, in lines.
 */
 const FILE_BUDGET = 400;
 
@@ -21,9 +21,25 @@ The tighter budget for `editor.ts`, which must stay wiring only.
 */
 const ENTRY_BUDGET = 120;
 
-const SOURCE_FILES = appNames().flatMap((app) =>
-    listFiles(`apps/${app}/src`).filter((file) => file.endsWith('.ts'))
-);
+/**
+Every `.ts` file under a package's `src/`. A package may be config-only, so it is walked only when
+it has a `src/` tree; the list is guarded on its own so an empty package walk cannot pass on the app
+files alone.
+*/
+const PACKAGE_SOURCE_FILES = packageNames()
+    .filter((name) => hasPath(`packages/${name}/src`))
+    .flatMap((name) => listFiles(`packages/${name}/src`).filter((file) => file.endsWith('.ts')));
+
+/**
+Every `.ts` file under an app's or a package's `src/`. The rule is the same one for both, with no
+per-file exception; each half is guarded so neither can vanish silently.
+*/
+const SOURCE_FILES = [
+    ...appNames().flatMap((app) =>
+        listFiles(`apps/${app}/src`).filter((file) => file.endsWith('.ts'))
+    ),
+    ...nonEmpty(PACKAGE_SOURCE_FILES, 'package source files'),
+];
 
 /**
 The import every shipped manifest makes to its entry. TypeScript resolves `./editor` to
@@ -51,9 +67,9 @@ function lineCount(relativePath: string): number {
     return read(relativePath).split('\n').length;
 }
 
-describe('the app source size budget', () => {
-    it.each(nonEmpty(SOURCE_FILES, 'app source files'))(
-        '%s is within the 400-line budget',
+describe('the source size budget', () => {
+    it.each(nonEmpty(SOURCE_FILES, 'source files'))(
+        '%s is within the 400-line source budget',
         (file) => {
             const lines = lineCount(file);
 
@@ -72,17 +88,16 @@ describe('the app source size budget', () => {
         expect(ENTRY_APPS, 'the entry set must be the shipped builders').toEqual(SHIPPED_APPS);
     });
 
-    it.each(ENTRY_APPS)('%s/src/editor.ts is the module its manifest imports', (app) => {
-        expect(
-            hasPath(`apps/${app}/src/editor.ts`),
-            `${app}/src/builder.ts imports ./editor but there is no src/editor.ts to weigh`
-        ).toBe(true);
-    });
-
     it.each(nonEmpty(ENTRY_APPS, 'apps that ship src/editor.ts'))(
         '%s/src/editor.ts is within the 120-line entry budget',
         (app) => {
             const file = `apps/${app}/src/editor.ts`;
+
+            expect(
+                hasPath(file),
+                `${app}/src/builder.ts imports ./editor but there is no src/editor.ts to weigh`
+            ).toBe(true);
+
             const lines = lineCount(file);
 
             expect(

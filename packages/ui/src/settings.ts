@@ -1,8 +1,10 @@
 /**
  * Persisted export-dialog settings. The store plumbing (JSON round-trips behind a guarded
- * localStorage, field-by-field validation against fresh defaults) is shared; each app keeps its
- * own settings shape and validator — the graph builder adds `shouldIncludeLegend`, the pyramid
- * builder adds `width`. Storage keys are site-wide (`model-builders:png-export`,
+ * localStorage, field-by-field validation against fresh defaults) is shared; the dialogs' shape and
+ * validator live in `sheet-export-panels.ts` — the PNG panel always persists `width`, and both
+ * panels persist each export option (`shouldIncludeTitle`, `shouldIncludeDescription`,
+ * `shouldIncludeLegend`) only when that dialog's markup offers the matching
+ * `data-export-option` control. Storage keys are site-wide (`model-builders:png-export`,
  * `model-builders:svg-export`); unknown/absent values fall back to defaults, so a renamed field
  * costs the stored preference once and never a crash.
  */
@@ -67,8 +69,8 @@ export function themeOr(stored: unknown, fallback: 'light' | 'dark'): 'light' | 
 }
 
 /**
-Validate the fields every export dialog persists — file name, transparency, color mode. A builder
-with extras spreads this into its own validator.
+Validate the fields every export dialog persists — file name, transparency, color mode. The shared
+panels in `sheet-export-panels.ts` spread this into their own validators.
 */
 export function validateExportSettings(
     stored: Record<string, unknown>,

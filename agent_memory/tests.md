@@ -35,7 +35,8 @@ Index and rules: `model-builders.md`.
   `describe` naming its own member's ids is a review obligation, not a gate, and a citation is not
   proof: read the named spec. A bare `REQ-NN` always means the root file's requirement wherever it
   is written - a member's own ids are spelled out - so a package header writing `REQ-04` for its own
-  `REQ-pkg-<name>-04` cites Keyboard by mistake (found 2026-11-24, `shell-contract.test.ts`).
+  `REQ-pkg-<name>-04` cites Keyboard by mistake (found 2026-11-24 in
+  `packages/build-config/tests/unit/shell-contract.test.ts`, corrected 2026-11-26).
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because both apps inherit them from `app-shell.html`; a spec proving the shell uses the
@@ -122,11 +123,12 @@ Index and rules: `model-builders.md`.
   seeding and the clipboard spy, the URL handshake, the picker contract (`openColorPicker`,
   `openSelectedColorPicker`, `choosePickerFill`, `pickColor`, `pickAlpha`), the raw-pointer helpers,
   and `expectEnginesAgree` (both engines' committed PNGs compared in one page). App helpers
-  re-export what their specs use — do not fork them. It is the only package with
-  `"types": ["node"]`, because it reads files. Since 2026-11-08 it also owns `applyPreset` /
-  `presetPicker` (by the picker's accessible name) and `describeShellFrame({ gotoApp })` — the one
-  shell suite every builder registers; `@repo/typescript-config` has a gate that fails if an app is
-  missing that call.
+  re-export what their specs use — do not fork them (`test-automation-mindsets` has no re-export
+  block; its specs import this package directly — that app's convention, not a fork). It is the only
+  package with `"types": ["node"]`, because it reads files. Since 2026-11-08 it also owns
+  `applyPreset` / `presetPicker` (by the picker's accessible name) and
+  `describeShellFrame({ gotoApp })` — the one shell suite every builder registers;
+  `@repo/typescript-config` has a gate that fails if an app is missing that call.
 - **`tests/unit/setup.ts` must stay** in each app (never per-test), but it is three lines:
   `installCanvasStub()` from `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context
   stub to take its `length * 8` branch, keeping geometry assertions exact; the stub throws for any
@@ -152,7 +154,8 @@ Index and rules: `model-builders.md`.
   is in its `crossEngineSpecs` since 2026-11-08, because a spec that no longer waits on the event is
   engine-safe. The pyramid's `export.spec.ts` now reads the blob too, through the shared
   `parseSizeHint`/`pngSize` (`packages/e2e-support/src/png.ts`), so a PNG dialog's rendered size
-  hint is checked against the file's `IHDR` width. `test-automation-mindsets`'s
+  hint is checked against the file's `IHDR` width **and height** — every app's "exactly the size …
+  promised" case asserts both, not the width alone. `test-automation-mindsets`'s
   `export-details.spec.ts` uses the same pair for its PNG export.
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
@@ -199,7 +202,11 @@ Index and rules: `model-builders.md`.
   while a literal directory path does match its files
   (`git ls-files apps/test-pyramid/tests/e2e/__screenshots__` → 28, `git status` → 24). `git status`
   exits 0 either way and a broken pathspec prints nothing, so only a listed path proves a baseline
-  moved; empty output proves nothing on its own unless the pathspec reaches the files.
+  moved; empty output proves nothing on its own unless the pathspec reaches the files. The same
+  applies to a reproduction clause that asks for a clean `git status` after a file is moved back: on
+  a tree carrying another ticket's uncommitted edits the output is never empty, so the falsifier is
+  the delta against the pre-reproduction list (the moved path absent), not an empty output
+  (2026-11-25).
 - **A low-contrast recolour is invisible to the snapshot matcher (2026-11-16).** `toMatchSnapshot`
   compares through `maxDiffPixels` (150, `@repo/test-config`) **and** a per-pixel colour `threshold`
   (Playwright's default 0.2), so a small shift in hue can change thousands of pixels and still score
@@ -258,6 +265,24 @@ Index and rules: `model-builders.md`.
   `styles:` body that names no `id:` entry (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot
   read the styles argument…"), while only a blank body (`[]`) registers nothing (`[]`). Leave the
   behaviour alone unless one becomes reachable in a real spec.
+- **The workspace tier's repository-building behavioural test builds its own repository
+  (2026-11-25).** `tests/workspace/gate-fingerprint.test.ts` pins `treeFingerprint()` from
+  `scripts/gate.mjs` (the gate record's `tree` field): self-consistency, a content edit inside an
+  already-dirty tracked file and its revert, an untracked file's content and deletion, a git-quoted
+  `café.txt`, and the staged/unstaged split. It needs a tree it may dirty, so it `mkdtemp`s a git
+  repository, `chdir`s into it (the function reads `process.cwd()`), sets `core.autocrlf false` /
+  `core.quotePath true` locally, and restores the cwd in `afterAll` — a `chdir` is process-global,
+  so this file relies on Vitest giving every test file its own process; do not move the root project
+  to a shared-thread pool. The root `tsconfig.json` carries `allowJs` (root project only, `checkJs`
+  off) so the spec can import the `.mjs`; the script stays ESLint's. Every other gate in the tier
+  still only reads the tree.
+- **The tier's other behavioural test is the scanner's fixture contract.**
+  `tests/workspace/helpers.test.ts` runs no gate: it pins `visualStyleIds`' read-or-refuse shapes
+  against four committed fixtures
+  (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
+  unreadable (`undefined`), a blank list registers nothing (`[]`), a literal `{ id }` list resolves
+  to its ids — and `nonEmpty`'s naming throw. The fixture is the scanner's own contract, not a
+  gate's input: the gates still read the real tree.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -274,6 +299,13 @@ Index and rules: `model-builders.md`.
   id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
   `ENTRY_APPS` (derived from each manifest's `from './editor'` import — see the entry-set bullet),
   while the 400-line rule still covers every source file a scaffold does ship.
+- **The 400-line rule covers package sources too (2026-11-26).** `tests/workspace/file-size.test.ts`
+  builds `SOURCE_FILES` from `appNames()` and `packageNames()` (`tests/workspace/helpers.ts`), each
+  `listFiles('<app|package>/src')` filtered to `.ts`, so `packages/*/src/**/*.ts` sits under the
+  same budget as `apps/*/src/**/*.ts` with no per-file allow-list. `packageNames()` is the mirror of
+  `appNames()`, but `packages/typescript-config` ships no `src/`, so the gate walks a package only
+  when `hasPath('packages/<name>/src')` — a tree guard, not an exception list. The 120-line entry
+  rule stays app-only (`ENTRY_APPS`).
 - **The entry budget's app set is derived from the manifest, and equated to the registry apps
   (2026-11-17).** `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest
   `apps/<app>/src/builder.ts` whose text includes the `ENTRY_IMPORT` constant `"from './editor'"`),
@@ -282,12 +314,15 @@ Index and rules: `model-builders.md`.
   equals `SHIPPED_APPS` (the apps with `src/styles/index.ts`) and that `SHIPPED_APPS` is non-empty.
   A builder that moves its entry to `src/editor/index.ts` keeps compiling and **stays** in
   `ENTRY_APPS` (its manifest still imports `./editor`), so the
-  `%s/src/editor.ts is the module its manifest imports` case reds and names the app; what the set
-  equality catches is the other direction — an app whose manifest stops importing its entry drops
-  out of `ENTRY_APPS` and reds the equality instead of passing with a smaller set. Both paths are
-  loud; neither skips the budget. The manifest is the discriminator because it is the only place an
-  app states it ships an entry; the `ENTRY_IMPORT` string match is not widened to a directory entry
-  (a red test is the cheaper signal than a second filename policy).
+  `%s/src/editor.ts is within the 120-line entry budget` case opens with an
+  `expect(hasPath(file), …)` guard that reds and names the app, and a failed `expect` ends the body
+  before `lineCount(file)`/`read()`, so the run shows one named failure rather than the second raw
+  `ENOENT` a separate presence case used to produce (that case was deleted 2026-11-26; its claim now
+  lives in the guard); what the set equality catches is the other direction — an app whose manifest
+  stops importing its entry drops out of `ENTRY_APPS` and reds the equality instead of passing with
+  a smaller set. Both paths are loud; neither skips the budget. The manifest is the discriminator
+  because it is the only place an app states it ships an entry; the `ENTRY_IMPORT` string match is
+  not widened to a directory entry (a red test is the cheaper signal than a second filename policy).
 - **A gate that iterates a discovered collection asserts it non-empty (2026-11-16).** A workspace
   gate's subject is discovered from the tree, so it iterates through `nonEmpty(collection, what)`
   from `tests/workspace/helpers.ts`, never the collection bare: the helper returns the items

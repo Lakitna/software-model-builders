@@ -9,6 +9,11 @@ import { hintPlaceholder } from './labels';
 import type { PyramidSheet } from './layout';
 
 export function appendDescriptor(sheet: PyramidSheet, svg: SVGSVGElement): void {
+    // Exports can hide the descriptor; the editing canvas keeps `hasDescriptor` true, so its
+    // placeholder branch stays reachable.
+    if (!sheet.hasDescriptor) {
+        return;
+    }
     const { style, palette, isEditing, totalWidth, descriptorTop, descriptorLines } = sheet;
     if (descriptorLines.length === 0) {
         if (isEditing) {

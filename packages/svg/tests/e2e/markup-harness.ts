@@ -97,8 +97,9 @@ try {
 }
 
 // 4. Labels: both treatments name the role's family, a role with none names the stack alone, and
-//    the chip box is still the caller-sized measurement. The page records that width so the spec
-//    reads the painter's own number rather than re-deriving the formula.
+//    the chip box is still the box the painter sizes from the measured text plus `padX`. The page
+//    records that width so the spec reads the painter's own number rather than re-deriving the
+//    formula.
 const labels = required(
     '#labels',
     (element): element is SVGSVGElement => element instanceof SVGSVGElement

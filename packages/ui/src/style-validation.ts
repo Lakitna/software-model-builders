@@ -8,8 +8,9 @@ Both apps did that twice, with two different message formats, so a check that is
 answer gave two. This is that trigger.
 
 Boundaries: no style data and no audit of its own — the caller passes its own `validateAllStyles`
-(the app's `styles/validate.ts` wrapper). Console-only on purpose: it is a developer affordance, not
-a UI feature (see the deliberate-exceptions list in `agent_memory/model-builders.md`).
+(bound by `requireStyleValidator(vocabulary, STYLES)` in the app's `styles/index.ts`). Console-only
+on purpose: it is a developer affordance, not a UI feature (see the deliberate-exceptions list in
+`agent_memory/model-builders.md`).
 */
 import type { StyleIssue } from '@repo/styles';
 

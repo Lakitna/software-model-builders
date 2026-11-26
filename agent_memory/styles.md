@@ -65,16 +65,16 @@ Index and rules: `model-builders.md`.
   `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness copies
   the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
-  (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `contrast.ts`,
-  `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` (`WHITE`/`BLACK`) and
-  `index.ts`, which assembles `STYLE_COLORS`. Add or change a style's colours in its own file — do
-  not put literals back in the barrel. Two tables per palette-based style: `fills` (light/dark fill
-  arrays + draftsman pencils) and `canvas` (light/dark canvas token map). Both builders read the
-  same `canvas` table — the pyramid uses the page tokens (`background`, `separator`, `notes`,
-  `chip*`, `title`, `ink`, `hint`), the graph the plot tokens (`axis`, `grid`, `phase*`, `event*`,
-  `tick*`, `curve*`, `legend*`); the extra keys are inert on the other side. A builder writes
-  `canvas: STYLE_COLORS.<id>.canvas` or, when a value genuinely differs per surface, spreads the
-  table and overrides just that key
+  (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
+  `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts`
+  (`WHITE`/`BLACK`) and `index.ts`, which assembles `STYLE_COLORS`. Add or change a style's colours
+  in its own file — do not put literals back in the barrel. Two tables per palette-based style:
+  `fills` (light/dark fill arrays + draftsman pencils) and `canvas` (light/dark canvas token map).
+  Both builders read the same `canvas` table — the pyramid uses the page tokens (`background`,
+  `separator`, `notes`, `chip*`, `title`, `ink`, `hint`), the graph the plot tokens (`axis`, `grid`,
+  `phase*`, `event*`, `tick*`, `curve*`, `legend*`); the extra keys are inert on the other side. A
+  builder writes `canvas: STYLE_COLORS.<id>.canvas` or, when a value genuinely differs per surface,
+  spreads the table and overrides just that key
   (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). In practice only `hint`
   differs. **`classic` follows the same rule** (collapsed 2026-11-08): one `canvas` table serves the
   pyramid and the graph, built from the pyramid's near-black ink on the white / `#1e232b` ground
@@ -170,6 +170,12 @@ Index and rules: `model-builders.md`.
   `canvas.light.chipStroke === canvas.light.ink` (`#5a2cbc` / `#111111`). `REQ-app-tam-23` asserts ≥
   3:1 of `chipStroke` on `chip` for every `chip` and `plate` style in both themes. A change that
   moves a dark style baseline owns that reseed itself.
+- **`src/styles/` holds seeds plus `types.ts` and `index.ts` — nothing else (2026-11-26).** The
+  per-app `style-kit.ts` and `validate.ts` are gone; the validator is shared, in
+  `packages/styles/src/core/validate.ts`, reached through `requireStyleValidator` from
+  `styles/index.ts`. The one extra `.ts` beside seeds and those two files is the mindsets'
+  `classic-palette.ts`, which `styles/classic.ts` value-imports.
+  `packages/styles/tests/unit/style-colors.test.ts`'s `seedFiles` comment names exactly this set.
 - **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
   (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
   five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,

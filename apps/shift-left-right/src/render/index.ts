@@ -151,6 +151,9 @@ function appendBackdropChrome(sheet: Sheet): void {
 
 function appendTitle(sheet: Sheet): void {
     const { svg, model, geom, options } = sheet;
+    if (!geom.hasTitle) {
+        return;
+    }
     const { style, palette } = geom;
     const L = style.layout;
     const R = style.typography.roles;

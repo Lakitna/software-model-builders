@@ -8,7 +8,7 @@
  * curve keeps its own color only when `colorCustom` is set (or the style's colorSource is
  * 'data'); otherwise the style's palette (or hatch pattern / gradient cycle) wins.
  *
- * Authoring rules (accessibility, see also styles/validate.ts):
+ * Authoring rules (accessibility, see also `packages/styles/src/core/validate.ts`):
  * - No all-caps anywhere; no text-transform, tracking stays ≤ 0.01em.
  * - No acid/neon yellow as an accent; strong blues (Klein-class) are the safe accent.
  * - Text on chips/plates must reach 7:1 contrast; curve fills 3:1 against the ground.

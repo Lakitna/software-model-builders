@@ -236,6 +236,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             }
             state.lastMarkerPress = { id: hit.marker.id, time: event.timeStamp };
             const wasSelected = state.selected.marker === hit.marker.id;
+            // No armed arrow can be live: `didConsumeArmedPress` above already ran for this press.
             state.selected = { marker: hit.marker.id };
             dependencies.syncDraft();
             state.drag = {

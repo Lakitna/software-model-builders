@@ -13,12 +13,15 @@ import { type DialogElements, createExportDialog, createPreviewRefresher } from 
 import { type ExportSettingsBase, createExportSettingsStore } from './settings';
 
 /**
-What the panel hands to an app's render/export functions. `shouldIncludeLegend` is always present
-(derived from the dialog's control when it has one), so an app that ignores the legend simply does.
+What the panel hands to an app's render/export functions. Every option is always present (derived
+from the dialog's control, or `true` when its markup does not offer it), so an app that ignores an
+option simply does.
 */
 export interface ExportRenderOptions {
     readonly isDark: boolean;
     readonly isTransparent: boolean;
+    readonly shouldIncludeTitle: boolean;
+    readonly shouldIncludeDescription: boolean;
     readonly shouldIncludeLegend: boolean;
 }
 
@@ -26,6 +29,8 @@ export interface ExportRenderOptions {
 The settings the panel persists: the shared base, plus whatever the format adds.
 */
 export interface PanelSettings extends ExportSettingsBase {
+    shouldIncludeTitle?: boolean;
+    shouldIncludeDescription?: boolean;
     shouldIncludeLegend?: boolean;
 }
 
@@ -103,6 +108,8 @@ export function createExportPanel<TValues extends PanelSettings>(
     const renderOptions = (): ExportRenderOptions => ({
         isDark: dom.themeDarkRadio.checked,
         isTransparent: dom.transparentInput.checked,
+        shouldIncludeTitle: dom.optionInputs.get('title')?.checked ?? true,
+        shouldIncludeDescription: dom.optionInputs.get('description')?.checked ?? true,
         shouldIncludeLegend: dom.legendInput?.checked ?? true,
     });
 
@@ -128,6 +135,12 @@ export function createExportPanel<TValues extends PanelSettings>(
                 isTransparent: common.isTransparent,
                 theme: common.theme,
             };
+            if (common.shouldIncludeTitle !== undefined) {
+                next.shouldIncludeTitle = common.shouldIncludeTitle;
+            }
+            if (common.shouldIncludeDescription !== undefined) {
+                next.shouldIncludeDescription = common.shouldIncludeDescription;
+            }
             if (common.shouldIncludeLegend !== undefined) {
                 next.shouldIncludeLegend = common.shouldIncludeLegend;
             }

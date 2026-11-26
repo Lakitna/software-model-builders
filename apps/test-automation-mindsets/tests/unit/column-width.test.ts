@@ -5,7 +5,8 @@
  * padding and border on each side, read from the app's card rule. The drawing width comes from
  * `vocabulary.ts` and the chrome from `src/styles.css`, so an edit to the drawing, the card's
  * padding or border, or the column fails here instead of shipping a card that does not hug its
- * sheet.
+ * sheet. The sheet must also carry exactly one rule targeting the card, so a duplicate that would
+ * outrank it fails here rather than leaving the test reading the earlier rule.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -34,8 +35,21 @@ The app's sheet-card rule: the drawing plus its chrome.
 */
 const CARD = '#test-automation-mindsets-container';
 
+/**
+Rule openings that target the card itself: `CARD` at a selector boundary, alone or anywhere in a
+selector list. A descendant rule (`#test-automation-mindsets-container .point-handle`) or a
+modifier rule (`#test-automation-mindsets-container.editing …`) is not one.
+*/
+const CARD_RULE = new RegExp(String.raw`(?:^|[},])\s*${CARD}(?:\s*,\s*[^{}]+)?\s*\{`, 'gmu');
+
 function cardBlock(): string {
-    const start = SHEET.indexOf(`${CARD} {`);
+    const rules = SHEET.matchAll(CARD_RULE).toArray();
+    expect(
+        rules.length,
+        `src/styles.css must carry exactly one \`${CARD}\` rule; found ${rules.length}`
+    ).toBe(1);
+
+    const start = SHEET.indexOf(CARD, rules[0].index);
     if (start === -1) {
         throw new Error(`src/styles.css has no \`${CARD}\` rule`);
     }

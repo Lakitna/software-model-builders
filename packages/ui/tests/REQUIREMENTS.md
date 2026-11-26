@@ -116,3 +116,12 @@
   button: `Copied!` or `Copy failed`. A failure must never look like success, and the menu closes
   after either.
 - The button is restored (label and enabled state) so a second copy works.
+
+### REQ-pkg-ui-15 — Export option controls beyond the legend
+
+- Every `data-export-option` checkbox the markup offers is shown from the stored setting on open,
+  defaulting to checked when nothing is stored.
+- A download reads each option's checked state into the common export values, so the choice is
+  persisted beside the legend and the next open reflects it.
+- A change to any such option asks for a new preview, exactly as the legend and transparency
+  controls do.

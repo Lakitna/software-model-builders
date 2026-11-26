@@ -11,10 +11,9 @@ colour picker.
   `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend, and `REQ-app-pyr-07`
   in `apps/test-pyramid/tests/e2e/export.spec.ts` asserts the label's computed `opacity` on the
   `Empty` preset and its absence on the default / `Better pyramid` ones. The rule stays in the
-  shared sheet — note `.field-inline` is not in `shell-drift.test.ts`'s `SHARED_SELECTORS`, so an
-  app copy would not be caught there; the drift case is a plain `toContain('<selector> {')`
-  substring scan, so adding `.field-inline` as-is would instead red the mindsets sheet's legitimate
-  scoped `.toolbar .field.field-inline` override.
+  shared sheet: `.field-inline` **is** in `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift
+  case matches a rule opening at a selector boundary, so the mindsets' scoped
+  `.toolbar .field.field-inline` override stays legal while a bare app `.field-inline {` reds.
 - **Header chrome is one row:** `.app-heading` = `.app-back` (icon-only link to `../`,
   `aria-label` + `title` "Back to all builders", 32px hit box) then `h1.app-title`, with `.controls`
   opposite. No separate nav row — it pushes the fluid canvas down.
@@ -48,6 +47,14 @@ colour picker.
 - **The graph editor:** `pointer.ts` keeps all hit-testing (its stated contract) and hands a
   resolved curve to `legend-drag.ts`; the toolbar reaches the editor through
   `createGraphToolbar({ context, host, model, shapeFill, anchor })`.
+- **The drag loop is per editor; `startGesture` is for a drag whose target is already resolved.**
+  `@repo/ui`'s `startGesture` owns the window-level move/up/cancel pair, the threshold and the
+  moved-flag, and the caller supplies `onMove`/`onEnd` and its own threshold (the graph passes 6 px
+  for axis drags, 4 px for the legend). A canvas drag that also owns the selection and repaints on
+  every move keeps its own capture-based move/up pair instead: the pyramid's layer drag (6 px
+  vertical, with its width drag beside it) and the mindsets' marker/leader drags (3 px euclidean)
+  do, because the drag state is also what a second press and a double-click read. A new gesture
+  copies the shape it belongs to; it does not add a third.
 - **History buttons lead every toolbar:** `↶` then `↷`, titles `Undo (Ctrl+Z)` and
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
   repaint. All three builders carry the same two buttons in the same place, so keep the strings in
@@ -66,20 +73,25 @@ colour picker.
   canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
   for the graph, `.width-field` for the pyramid). The canvas is a **two-card** layout everywhere
   (toolbar card + sheet card, `gap:12px`); the pyramid's old single joined card is gone. A per-app
-  re-declaration of any shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — add
-  new shared selectors to its `SHARED_SELECTORS` (but not `.canvas-column`, which each app still
-  stacks). Every builder runs `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts`
-  (`REQ-07`): computed-style frame check, because a canvas-only baseline cannot see the shell (that
-  is how the mindsets app shipped bare widgets, 2026-11-01).
+  rule opening on a shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — a
+  scoped descendant or compound form does not count — add new shared selectors to its
+  `SHARED_SELECTORS` (but not `.canvas-column`, which each app still stacks). Every builder runs
+  `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame
+  check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
+  bare widgets, 2026-11-01).
 - **A unit inside a field is a wrapper, never an overlay** (owner, 2026-11-24): the PNG width field
   is `.field.field-row` = `.field-label` ("Width", flexing) + `.field-control` (the bordered box,
   `flex: 0 0 50%`) around `#png-width` and an `aria-hidden` `.field-unit` "px", with
   `#png-size-hint` carrying `.field-hint-end` for `text-align: right`. The border — including the
   contrast style's 2px — belongs to `.field-control`; the inner input is borderless and its
   `:focus-visible` ring is replaced by `.field-control:focus-within`. `aria-hidden` on the unit is
-  what keeps the input's accessible name `Width`. An absolutely positioned unit over a native number
-  input collides with its spinner arrows, so don't. All four classes are in `shell-drift.test.ts`'s
-  `SHARED_SELECTORS`.
+  what keeps the input's accessible name `Width`. The control's own fill is `var(--background)`
+  inside a `var(--surface)` dialog, so the unit's `--text-muted` is a text-on-fill pair of its own —
+  not the label's `--text-muted` on `--surface`. `REQ-07`'s contrast case reads both pairs
+  (`keeps chrome text and the dialog px unit at 4.5:1 in both themes`,
+  `apps/test-pyramid/tests/e2e/accessibility.spec.ts`). An absolutely positioned unit over a native
+  number input collides with its spinner arrows, so don't. All four classes are in
+  `shell-drift.test.ts`'s `SHARED_SELECTORS`.
 - Canvas sizing: `#graph-container` has `overflow: auto`, so a narrow column SCROLLS instead of
   downscaling — WYSIWYG with the exports. Do not reintroduce `max-width: 100%`. The column is sized
   from `--canvas-column-width`, never from a measured drawing: "one width per app" is the owner's
@@ -88,11 +100,14 @@ colour picker.
   `apps/<app>/tests/unit/column-width.test.ts` reads that chrome back out of the card rule —
   `cardChrome()` parses `padding` and `border` from the app's own `CARD` selector — so raising a
   card's padding reddens that app's test instead of shipping a card that stops hugging its sheet
-  (2026-11-17). Every app proves the never-downscaled half in its own `tests/e2e/layout.spec.ts`
-  (`REQ-08`): at a 600 px viewport the sheet's rendered width must equal its own `viewBox`, and
-  `.layout` must overflow (the graph and the mindsets app also pin the svg's `width` attribute; the
-  pyramid's sheet is a fixed `viewBox` render, so that assertion would add nothing there). No
-  baseline can prove that — a regression here shows up as a reseed, not as a red.
+  (2026-11-17). The test also counts the rules targeting the card (`CARD_RULE` in `cardBlock()`),
+  alone or anywhere in a selector list, and reds unless the sheet carries exactly one, so a
+  duplicate that would win the cascade cannot leave it reading the earlier rule. Every app proves
+  the never-downscaled half in its own `tests/e2e/layout.spec.ts` (`REQ-08`): at a 600 px viewport
+  the sheet's rendered width must equal its own `viewBox`, and `.layout` must overflow (the graph
+  and the mindsets app also pin the svg's `width` attribute; the pyramid's sheet is a fixed
+  `viewBox` render, so that assertion would add nothing there). No baseline can prove that — a
+  regression here shows up as a reseed, not as a red.
 - **The picker is fifteen modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly
   (state, the DOM wiring, the commit/dismiss lifecycle), `assemble.ts` is the public contract and
   the returned handle, `dom.ts` is every element and no state, `paint.ts` owns the render pass,
@@ -165,3 +180,9 @@ colour picker.
   the track.
 - Live drags patch geometry only (`updateGeometryLive()`, `updateDragBadge()`,
   `updateDropIndicator()`); only pointerup commits and rebuilds.
+- **The builder shell's contract is its own module (2026-11-26).**
+  `packages/ui/src/builder-app-types.ts` holds the nine exported declarations — `BuilderApp`,
+  `BuilderAppDom`, `BuilderAppDomIds`, `BuilderAppOptions`, `BuilderStyles`, `EditableApp`,
+  `EditorHandlers`, `ShortcutOptions`, `FontFaceKey` — as types only; `builder-app.ts` imports the
+  names its body uses and re-exports all nine, so `src/index.ts` and the three apps need no edit,
+  and no runtime import of the contract module survives bundling.

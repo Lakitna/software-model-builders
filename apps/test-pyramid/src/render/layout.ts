@@ -36,6 +36,8 @@ export interface PyramidSheet {
     readonly isDark: boolean;
     readonly isEditing: boolean;
     readonly layerHeight: number;
+    readonly hasTitle: boolean;
+    readonly hasDescriptor: boolean;
     readonly hasLegend: boolean;
     readonly legendWidth: number;
     readonly legendGap: number;
@@ -62,6 +64,27 @@ export function hasLegendContent(model: PyramidModel): boolean {
 }
 
 /**
+Whether the title band is drawn: always while editing, and in an export only when it is both
+requested and non-empty.
+*/
+function hasTitleInSheet(model: PyramidModel, options: RenderOptions, isEditing: boolean): boolean {
+    return isEditing || ((options.shouldIncludeTitle ?? true) && (model.title ?? '') !== '');
+}
+
+/**
+Whether the descriptor block is drawn. Hiding it is exactly "as if it were empty".
+*/
+function hasDescriptorInSheet(
+    model: PyramidModel,
+    options: RenderOptions,
+    isEditing: boolean
+): boolean {
+    return (
+        isEditing || ((options.shouldIncludeDescription ?? true) && (model.descriptor ?? '') !== '')
+    );
+}
+
+/**
 Every number the sheet needs: bands, legend column, descriptor block and the caption band.
 */
 export function layoutSheet(model: PyramidModel, options: RenderOptions): PyramidSheet {
@@ -78,7 +101,7 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     // pyramid must not export with huge empty title/descriptor bands or a full-width
     // empty legend column. The editing canvas keeps the full layout: placeholders need
     // the room, and the page must not jump around while the user types.
-    const hasTitle = isEditing || (model.title ?? '') !== '';
+    const hasTitle = hasTitleInSheet(model, options, isEditing);
     const hasLegend =
         isEditing || ((options.shouldIncludeLegend ?? true) && hasLegendContent(model));
     // Without a title, keep a symmetric top clearance (one sheet padding) — collapsing it
@@ -115,13 +138,11 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
     const descriptorRole = style.typography.roles.descriptor;
     // descriptorSpace is the gap between the pyramid's bottom edge and the descriptor.
     const descriptorTop = bandsBottom + layout.descriptorSpace;
-    const descriptorLines = wrapToWidth(
-        model.descriptor ?? '',
-        pyramidWidth - 8,
-        fontSpec(style, 'descriptor')
-    );
-
-    const hasDescriptor = isEditing || (model.descriptor ?? '') !== '';
+    // The same predicate also skips the wrap, so a hidden descriptor costs no height.
+    const hasDescriptor = hasDescriptorInSheet(model, options, isEditing);
+    const descriptorLines = hasDescriptor
+        ? wrapToWidth(model.descriptor ?? '', pyramidWidth - 8, fontSpec(style, 'descriptor'))
+        : [];
     // The sheet itself: everything the frame (or the implied box) contains.
     const contentHeight = Math.max(
         // Framed styles need breathing room below the descriptor — text must not touch
@@ -146,6 +167,8 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
         isDark,
         isEditing,
         layerHeight,
+        hasTitle,
+        hasDescriptor,
         hasLegend,
         legendWidth,
         legendGap,

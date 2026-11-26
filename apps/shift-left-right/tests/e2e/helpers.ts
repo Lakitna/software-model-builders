@@ -34,6 +34,8 @@ export {
     dragElement,
     elementCentre,
     mouseClick,
+    parseSizeHint,
+    pngSize,
     settledHash,
     spyOnClipboardWrites,
     waitForHashChange,

@@ -14,19 +14,9 @@ import {
     chooseStyle,
     downloadTriggered,
     gotoApp,
+    parseSizeHint,
+    pngSize,
 } from './helpers';
-
-/**
-PNG width and height from the IHDR chunk: 8-byte signature, then the length + type, then the
-image header.
-*/
-function pngWidth(buffer: Buffer): number {
-    return buffer.readUInt32BE(16);
-}
-
-function pngHeight(buffer: Buffer): number {
-    return buffer.readUInt32BE(20);
-}
 
 async function downloadFrom(page: Page, selector: string): Promise<CapturedDownload> {
     return downloadTriggered(page, async () => page.locator(selector).click());
@@ -52,7 +42,7 @@ test.describe('REQ-06 downloads', () => {
         const download = await downloadFrom(page, '#png-download');
 
         expect(download.name).toBe('test-pyramid.png');
-        expect(pngWidth(download.bytes)).toBe(600);
+        expect(pngSize(download.bytes).width).toBe(600);
     });
 
     test('downloads a standalone SVG with the style fonts embedded', async ({ page }) => {
@@ -97,18 +87,14 @@ test.describe('REQ-06 downloads', () => {
         await page.locator('#png-width').fill('8000');
 
         const hint = await page.locator('#png-size-hint').textContent();
-        const match = /(?<width>\d+) × (?<height>\d+) px/u.exec(hint ?? '');
-        if (match === null) {
-            throw new Error(`No dimensions in the hint: ${String(hint)}`);
-        }
-        const hintWidth = Number(match[1]);
-        const hintHeight = Number(match[2]);
+        const promised = parseSizeHint(hint ?? '');
         // The sheet is only ~600 px wide, so the 10× raster cap bites at the top of the range.
-        expect(hintWidth).toBeLessThan(8000);
+        expect(promised.width).toBeLessThan(8000);
 
         const download = await downloadFrom(page, '#png-download');
 
-        expect(pngWidth(download.bytes)).toBe(hintWidth);
-        expect(pngHeight(download.bytes)).toBe(hintHeight);
+        const actual = pngSize(download.bytes);
+        expect(actual.width).toBe(promised.width);
+        expect(actual.height).toBe(promised.height);
     });
 });

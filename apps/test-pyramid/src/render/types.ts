@@ -39,6 +39,14 @@ export interface RenderOptions {
     */
     isTransparentBackground?: boolean;
     /**
+    Drop the title band from an export. The editing canvas always shows it.
+    */
+    shouldIncludeTitle?: boolean;
+    /**
+    Drop the descriptor block from an export. The editing canvas always shows it.
+    */
+    shouldIncludeDescription?: boolean;
+    /**
     Drop the right-hand legend/notes column from an export. The editing canvas always shows it.
     */
     shouldIncludeLegend?: boolean;

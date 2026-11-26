@@ -45,7 +45,13 @@ describe('REQ-pkg-ui-11 createSheetExporter.measureSheet', () => {
 });
 
 function request() {
-    return { isDark: false, isTransparent: false, shouldIncludeLegend: true };
+    return {
+        isDark: false,
+        isTransparent: false,
+        shouldIncludeTitle: true,
+        shouldIncludeDescription: true,
+        shouldIncludeLegend: true,
+    };
 }
 
 /**

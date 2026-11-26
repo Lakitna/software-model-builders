@@ -1,8 +1,9 @@
 /**
  * Parameterized style validation: the shared loop over both themes, the 3:1
  * fill-vs-ground rule (WCAG 1.4.11) and the 7:1 (AAA) strict-text rule. Each app's
- * `styles/validate.ts` is a thin wrapper that supplies the domain-specific fill list and text
- * pairs — the checkers themselves live here, defined once.
+ * `src/vocabulary.ts` supplies the domain-specific fill list and text pairs, bound
+ * through `requireStyleValidator(vocabulary, STYLES)` in the app's `styles/index.ts` — the checkers
+ * themselves live here, defined once.
  */
 import type { CanvasTokens } from './canvas';
 import type { StyleIssue } from './contrast';
@@ -132,8 +133,9 @@ export function createValidator<TStyle extends { id: string }>(
 }
 
 /**
-The same binding under the name the builder wrappers use, with the callbacks called `fillList` and
-`textPairList` so a `validate.ts` reads as configuration. Each app supplies only those two.
+The same binding with the callbacks called `fillList` / `textPairList`, the names the app's
+`vocabulary.ts` supplies; `createStyleValidator` in `style-factory.ts` adapts them. Each app supplies
+only those two.
 */
 export interface DefineStyleValidatorOptions<TStyle extends { id: string }> {
     /**

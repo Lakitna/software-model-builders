@@ -44,7 +44,7 @@ const readStyleDirectory = (directory: string) => {
 const styleFiles = STYLE_DIRS.flatMap((directory) => readStyleDirectory(directory));
 
 /**
-The style-definition files only: `style-kit.ts`, `types.ts`, `index.ts` and `validate.ts` are not a look.
+The seed files only: `types.ts`, `index.ts` and the mindsets' `classic-palette.ts` are not a look.
 */
 const seedFiles = styleFiles.filter((file) =>
     ALL_STYLE_IDS.some((id) => file.name.endsWith(`/${id}.ts`))

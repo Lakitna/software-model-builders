@@ -39,13 +39,15 @@ big, and stamped with its assumptions.
   strands the Developer on work that cannot land yet. Say which ones you skipped.
 - **When you need the owner, park it in `questions`.** A question you cannot answer from the code is
   not a reason to guess and not a reason to re-analyze the same ticket every run: move it to
-  `status: questions` and write the questions under `## Open questions for owner` with the hand-back
-  line. The owner answers inline and moves it back to `to-analyze`, which puts it in your queue
-  again.
-- DO NOT decide anything high-impact. Raise it instead and leave that ticket untouched: a change to
-  a public identifier (style id, `#p=`/`#s=`, `model-builders:*` key, bundle/out name, `data-*`
-  hook, class name a test selects), a visual change whose intent the ticket does not state, a
-  package-boundary or dependency change, or removing a feature.
+  `status: questions` with `## Options for owner` in the shape of `agent_memory/model-builders.md`,
+  "A question is a board state, not a chat message". Never ask in chat and never wait. The owner
+  answers inline and moves it back, which puts it in your queue again.
+- DO NOT decide anything high-impact. Park that ticket instead: append `## Options for owner` and
+  its costs (step 7), move it to `questions`, and carry on with the next ticket — never raise it in
+  chat and never leave it in `to-analyze`. High-impact means a change to a public identifier (style
+  id, `#p=`/`#s=`, `model-builders:*` key, bundle/out name, `data-*` hook, class name a test
+  selects), a visual change whose intent the ticket does not state, a package-boundary or dependency
+  change, or removing a feature.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
 - **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
@@ -74,7 +76,7 @@ big, and stamped with its assumptions.
    behaviour the majority of apps already have, the existing extension point over a new mechanism,
    `ARCHITECTURE.md`'s direction — and put each call in `## Assumptions` with its one-line reason.
    Anything high-impact (§Constraints) is not yours to decide: park that ticket in `questions` with
-   the questions written (step 7) and report it.
+   `## Options for owner` written (step 7) and carry on with the next ticket.
 5. **Close a failed premise as `wontfix`.** When step 3 shows the ticket should not be done — the
    feature already exists, the behaviour is already correct, or it duplicates another ticket — do
    not spec it. Append `## Wontfix — <ISO timestamp>` with the evidence that contradicts the premise
@@ -100,12 +102,13 @@ big, and stamped with its assumptions.
    when nothing observable can reach the change, and the reviewer will not close a ticket whose
    checklist is unanswered. **A checklist item is either a test or a judgement. If a test can prove
    it, name that test on the same line; if it cannot, tag it `subjective` and say why. Never hand a
-   machine-checkable fact to the owner.** Respect the developer's gates: `REQ-*` ids in the owning
-   `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the one seeding, gate evidence
-   quoted in the Result. If the ticket is already developer-ready, say so and change only its
-   `size:*` label and status. A parked ticket instead gains `## Open questions for owner`: numbered
-   questions the owner can answer in one pass, each saying what the answer changes, closing with the
-   hand-back line — "answer inline, then move the ticket to `to-analyze`".
+   machine-checkable fact to the owner.** An item whose subject is `agent_memory/` prose is
+   `verified` by the Code Reviewer's read, never `subjective`. Respect the developer's gates:
+   `REQ-*` ids in the owning `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the
+   one seeding, gate evidence quoted in the Result. If the ticket is already developer-ready, say so
+   and change only its `size:*` label and status. A parked ticket instead gains
+   `## Options for owner` in the shape of `agent_memory/model-builders.md` §"A question is a board
+   state, not a chat message", including its hand-back line.
 8. **Promote it.** `kanban-write.mjs move <id> todo --labels <size>` — never edit the frontmatter by
    hand — giving the single `size:*` label the effort rubric assigns (replacing any other size
    label). Set `priority` only when the ticket is clearly misprioritised (say why in the report).

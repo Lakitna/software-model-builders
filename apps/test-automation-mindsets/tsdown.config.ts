@@ -2,6 +2,7 @@ import { createShellOptions, defineWebBuild } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 import { APP_META } from './src/app-meta.ts';
+import { EXPORT_OPTIONS } from './src/export-options.ts';
 
 /**
  * Web app bundle: src/index.ts -> dist/web/model-test-automation-mindsets.js plus styles.css, index.html and the
@@ -35,6 +36,8 @@ export default defineConfig(
             canvasLabel: APP_META.canvasLabel,
             pngFile: `${APP_META.fileBase}.png`,
             svgFile: `${APP_META.fileBase}.svg`,
+            // The same literal the manifest declares: the markup and the dialogs cannot disagree.
+            exportOptions: EXPORT_OPTIONS,
         }),
     })
 );

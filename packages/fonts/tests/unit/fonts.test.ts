@@ -1,9 +1,12 @@
 /**
- * Component tests for the font pipeline contract — backs REQ-06 (export embedding).
+ * Component tests for the font pipeline contract — backs REQ-pkg-fonts-01 (the manifest and the
+ * files agree) and REQ-pkg-fonts-03 (an unbundled face is rejected rather than painted in a
+ * fallback).
  *
  * The manifest (`src/fonts.generated.ts`) and the files in `src/fonts/` are two lists that must
- * agree. When they drift, exports silently fall back to a different typeface — the one failure
- * mode a visual review cannot tell apart from "the font looks a bit different today".
+ * agree. When they drift, the page silently falls back to a different typeface while an export
+ * loudly rejects the unbundled face — the one failure mode a visual review cannot tell apart from
+ * "the font looks a bit different today".
  *
  * The style↔manifest half of the old pyramid suite stays in the app (`tests/unit/fonts.test.ts`):
  * style registries are app domain, so only the manifest-vs-disk contract is shared.

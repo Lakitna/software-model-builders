@@ -265,3 +265,11 @@ before the test that proves it.
 
 - A `chip` or `plate` label's edge reaches 3:1 against its own ground in both themes in every style
   that uses that treatment, asserted over the palettes rather than eyeballed (`style.test.ts`).
+
+### REQ-app-tam-24 — Export title and description options
+
+- Both export dialogs offer on-by-default “Include title” and “Include description” controls above
+  “Transparent background”; there is no legend row, because the sheet has no legend axis.
+- Unchecking either drops that text from the exported SVG and shortens the sheet (smaller viewBox,
+  and a lower PNG IHDR height), while the editing canvas keeps both bands, and the choice survives
+  reopening the dialog (export-details.spec.ts).

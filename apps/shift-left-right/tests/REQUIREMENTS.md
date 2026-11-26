@@ -88,3 +88,10 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 ### REQ-app-slr-08 — Visual regression baselines
 
 - The three presets and all seven styles, light and dark (the policy is `REQ-09`).
+
+### REQ-app-slr-09 — Export title option
+
+- Both export dialogs offer an on-by-default "Include title" control, above "Include legend"; there
+  is no description option because the graph model has no description field.
+- Unchecking it drops the title and shortens the sheet — SVG (smaller `viewBox`) and PNG (`IHDR`
+  height) alike — while the editing canvas keeps the title band.

@@ -91,6 +91,7 @@ export function createInlineEditing(dependencies: InlineEditingDependencies): In
                 const marker = current.markers.find((entry) => entry.id === id);
                 if (marker?.text.trim() === '') {
                     current.markers = current.markers.filter((entry) => entry.id !== id);
+                    // No armed arrow: this drop follows a placement whose selection went through select.
                     state.selected = {};
                     dependencies.syncDraft();
                     dependencies.onCommit();
@@ -110,6 +111,7 @@ export function createInlineEditing(dependencies: InlineEditingDependencies): In
                     state.selected.marker !== undefined &&
                     current.markers.every((marker) => marker.id !== state.selected.marker)
                 ) {
+                    // No armed arrow: the selection that could arm one went through select.
                     state.selected = {};
                 }
                 dependencies.syncDraft();

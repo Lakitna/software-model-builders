@@ -7,7 +7,7 @@ REQ-app-tam-16 — the downloaded SVG is standalone and carries no editing overl
 */
 import { readFile } from 'node:fs/promises';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@repo/e2e-support';
 
 import { gotoApp, sheet } from './helpers';
@@ -116,7 +116,7 @@ test('REQ-app-tam-16 region labels name the style face', async ({ page }) => {
     }
 });
 
-test('REQ-06 the PNG is exactly the width the dialog promised', async ({ page }) => {
+test('REQ-06 the PNG is exactly the size the dialog promised', async ({ page }) => {
     // Must precede the first navigation; a no-op once the reused page already has the capture.
     await captureDownloads(page);
     await gotoApp(page);
@@ -131,5 +131,119 @@ test('REQ-06 the PNG is exactly the width the dialog promised', async ({ page })
         page.locator('#png-download').click()
     );
 
-    expect(pngSize(download.bytes).width).toBe(promised.width);
+    const actual = pngSize(download.bytes);
+    expect(actual.width).toBe(promised.width);
+    expect(actual.height).toBe(promised.height);
+});
+
+/**
+The height of an exported SVG's `viewBox`, in user units.
+*/
+function viewBoxHeight(svg: string): number {
+    const height = /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u.exec(svg)?.groups?.height;
+    if (height === undefined) {
+        throw new Error('exported SVG has no viewBox');
+    }
+    return Number(height);
+}
+
+/**
+The real bytes behind one dialog's Download button.
+*/
+async function downloaded(page: Page, button: string): Promise<Buffer> {
+    const started = page.waitForEvent('download');
+    await page.locator(button).click();
+    const download = await started;
+    return readFile(await download.path());
+}
+
+/**
+Assert the given controls are visible, in the listed order from the top of the dialog down.
+*/
+async function expectRowsTopToBottom(page: Page, selectors: readonly string[]): Promise<void> {
+    const tops: number[] = [];
+    for (const selector of selectors) {
+        const box = await page.locator(selector).boundingBox();
+        if (box === null) {
+            throw new Error(`${selector} is not visible`);
+        }
+        tops.push(box.y);
+    }
+    for (let index = 1; index < tops.length; index++) {
+        expect(tops[index], `${selectors[index]} is below ${selectors[index - 1]}`).toBeGreaterThan(
+            tops[index - 1]
+        );
+    }
+}
+
+test('REQ-app-tam-24 both dialogs offer title and description, and a hidden field leaves the export', async ({
+    page,
+}) => {
+    await gotoApp(page);
+
+    // PNG: both boxes on by default, and the rows read title, description, transparent.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-png').click();
+    await expect(page.locator('#png-dialog')).toBeVisible();
+    await expect(page.locator('#png-title')).toBeChecked();
+    await expect(page.locator('#png-description')).toBeChecked();
+    // No legend control at all: the app ships no legend entry.
+    await expect(page.locator('#png-legend')).toHaveCount(0);
+    await expectRowsTopToBottom(page, ['#png-title', '#png-description', '#png-transparent']);
+    await page.locator('#png-cancel').click();
+
+    // The same defaults and order in the SVG dialog.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-dialog')).toBeVisible();
+    await expect(page.locator('#svg-title')).toBeChecked();
+    await expect(page.locator('#svg-description')).toBeChecked();
+    await expect(page.locator('#svg-legend')).toHaveCount(0);
+    await expectRowsTopToBottom(page, ['#svg-title', '#svg-description', '#svg-transparent']);
+
+    const bothBytes = await downloaded(page, '#svg-download');
+    const both = bothBytes.toString('utf8');
+    expect(both).toContain('data-edit-field="title"');
+    expect(both).toContain('data-edit-field="descriptor"');
+
+    // Only the description hidden: its band goes and the sheet shortens, while the title stays.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await page.locator('#svg-description').uncheck();
+    const withoutDescriptionBytes = await downloaded(page, '#svg-download');
+    const withoutDescription = withoutDescriptionBytes.toString('utf8');
+    expect(withoutDescription).toContain('data-edit-field="title"');
+    expect(withoutDescription).not.toContain('data-edit-field="descriptor"');
+    expect(viewBoxHeight(withoutDescription)).toBeLessThan(viewBoxHeight(both));
+
+    // Both hidden: the canvas keeps them, the export drops them and the sheet shortens again.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await page.locator('#svg-title').uncheck();
+    const neitherBytes = await downloaded(page, '#svg-download');
+    const neither = neitherBytes.toString('utf8');
+    expect(neither).not.toContain('data-edit-field="title"');
+    expect(neither).not.toContain('data-edit-field="descriptor"');
+    expect(viewBoxHeight(neither)).toBeLessThan(viewBoxHeight(both));
+
+    await expect(sheet(page).locator('[data-edit-field="title"]')).toBeVisible();
+    await expect(sheet(page).locator('[data-edit-field="descriptor"]')).toBeVisible();
+
+    // PNG: dropping the title shortens the raster; the width is held, so the IHDR height tracks.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-png').click();
+    await expect(page.locator('#png-title')).toBeChecked();
+    const withTitle = pngSize(await downloaded(page, '#png-download'));
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-png').click();
+    await page.locator('#png-title').uncheck();
+    const withoutTitle = pngSize(await downloaded(page, '#png-download'));
+    expect(withoutTitle.height).toBeLessThan(withTitle.height);
+
+    // The stored SVG choices survive a reopen: both boxes are still unchecked.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-title')).not.toBeChecked();
+    await expect(page.locator('#svg-description')).not.toBeChecked();
 });

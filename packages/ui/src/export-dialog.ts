@@ -1,9 +1,10 @@
 /**
  * Shared behavior for the two export dialogs (PNG and SVG). Both have the same controls —
  * color-mode radios, transparent-background and file-name input, live preview, cancel / download
- * buttons — plus per-format extras: the PNG width field merged in via `readCommon`, and the
- * include-legend checkbox that only markup offering the choice contains. The caller supplies the
- * settings store, hooks for its extra controls and the actual export.
+ * buttons — plus per-format extras: the PNG width field merged in via `readCommon`, and every
+ * `data-export-option` checkbox the markup offers (`title`, `description` and `legend` are the ids
+ * in use). The caller supplies the settings store, hooks for its extra controls and the actual
+ * export.
  *
  * `collectDialogElements` looks a dialog's controls up by id prefix, and `createPreviewRefresher`
  * owns the debounced-preview-with-race-guard pattern both formats share, so a third export format
@@ -19,8 +20,7 @@ export interface DialogElements {
     themeDarkRadio: HTMLInputElement;
     transparentInput: HTMLInputElement;
     /**
-    The legend checkbox, or `undefined` for markup without one (the pyramid always draws its
-    legend).
+    The legend checkbox, or `undefined` for markup without one.
     */
     legendInput: HTMLInputElement | undefined;
     /**
@@ -91,8 +91,11 @@ export interface CommonExportValues {
     filename: string;
     isTransparent: boolean;
     /**
-    Only present when the dialog has a legend control; otherwise left for the app to ignore.
+    Each option is only present when the dialog has its control; otherwise it is left for the app
+    to ignore.
     */
+    shouldIncludeTitle?: boolean;
+    shouldIncludeDescription?: boolean;
     shouldIncludeLegend?: boolean;
     theme: 'light' | 'dark';
 }
@@ -167,6 +170,16 @@ export function createExportDialog<T extends CommonExportValues>(
             options.onOptionsChanged();
         });
     }
+    // Every other data-export-option input gets the same listener. The legend is skipped because
+    // the loop above already bound it, so no input fires the callback twice.
+    for (const input of element.optionInputs.values()) {
+        if (input === element.legendInput) {
+            continue;
+        }
+        input.addEventListener('change', () => {
+            options.onOptionsChanged();
+        });
+    }
     element.downloadButton.addEventListener('click', () => {
         current = options.readCommon(current, {
             filename: normalizeFilename(
@@ -175,6 +188,8 @@ export function createExportDialog<T extends CommonExportValues>(
                 options.extension
             ),
             isTransparent: element.transparentInput.checked,
+            shouldIncludeTitle: element.optionInputs.get('title')?.checked,
+            shouldIncludeDescription: element.optionInputs.get('description')?.checked,
             shouldIncludeLegend: element.legendInput?.checked,
             theme: element.themeDarkRadio.checked ? 'dark' : 'light',
         });
@@ -188,6 +203,14 @@ export function createExportDialog<T extends CommonExportValues>(
             const settings = options.loadSettings();
             element.filenameInput.value = settings.filename;
             element.transparentInput.checked = settings.isTransparent;
+            const titleInput = element.optionInputs.get('title');
+            if (titleInput !== undefined) {
+                titleInput.checked = settings.shouldIncludeTitle ?? true;
+            }
+            const descriptionInput = element.optionInputs.get('description');
+            if (descriptionInput !== undefined) {
+                descriptionInput.checked = settings.shouldIncludeDescription ?? true;
+            }
             if (element.legendInput !== undefined) {
                 element.legendInput.checked = settings.shouldIncludeLegend ?? true;
             }

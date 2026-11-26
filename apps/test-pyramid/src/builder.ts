@@ -64,6 +64,8 @@ const manifest = defineBuilderManifest<PyramidModel, PyramidEditor>({
                 isDark: request.isDark,
                 shouldDrawAttribution: true,
                 isTransparentBackground: request.isTransparent,
+                shouldIncludeTitle: request.shouldIncludeTitle,
+                shouldIncludeDescription: request.shouldIncludeDescription,
                 shouldIncludeLegend: request.shouldIncludeLegend,
             });
             const { width, height } = svg.viewBox.baseVal;

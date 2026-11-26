@@ -31,6 +31,7 @@ export interface ToolbarDependencies {
     markerPickerFills(fills: ColorPickerFills | undefined): ColorPickerFills | undefined;
     armPlacement(): void;
     deleteSelected(): void;
+    select(next: { marker?: string; region?: string }): void;
 }
 
 export interface Toolbar {
@@ -114,7 +115,9 @@ export function createToolbarSection(dependencies: ToolbarDependencies): Toolbar
         title: 'Replace the whole model with a preset',
         placeholder: 'Use preset',
         onPick: (index) => {
-            state.selected = {};
+            // The preset pick resets the selection through `select`: a preset replaces every marker,
+            // so an armed arrow cannot survive the swap.
+            dependencies.select({});
             handlers.replaceModel(createPresetModel(index));
         },
     });

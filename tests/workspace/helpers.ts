@@ -52,6 +52,18 @@ export function appNames(): string[] {
 }
 
 /**
+Every directory under `packages/`, sorted. The mirror of `appNames()`, except a package may be
+config-only (`packages/typescript-config` ships no `src/`), so a caller that walks sources guards on
+`hasPath('<package>/src')`.
+*/
+export function packageNames(): string[] {
+    return readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
 A gate's subject list, asserted non-empty at the point it is iterated. The list is discovered from
 the tree, so an empty one means the gate would iterate nothing and pass vacuously; the throw names
 the collection, which is what a reviewer needs to act on.

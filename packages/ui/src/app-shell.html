@@ -148,23 +148,26 @@
                         </label>
                     </div>
                 </fieldset>
+                {{PNG_OPTIONS}}
                 <label class="field field-inline">
                     <input id="png-transparent" type="checkbox" />
                     <span>Transparent background</span>
                 </label>
-                {{PNG_OPTIONS}}
-                <label class="field">
-                    <span class="field-label">Width in pixels</span>
-                    <input
-                        id="png-width"
-                        type="number"
-                        min="120"
-                        max="8000"
-                        step="10"
-                        value="1500"
-                    />
+                <label class="field field-row">
+                    <span class="field-label">Width</span>
+                    <span class="field-control">
+                        <input
+                            id="png-width"
+                            type="number"
+                            min="120"
+                            max="8000"
+                            step="10"
+                            value="1500"
+                        />
+                        <span class="field-unit" aria-hidden="true">px</span>
+                    </span>
                 </label>
-                <p id="png-size-hint" class="field-hint"></p>
+                <p id="png-size-hint" class="field-hint field-hint-end"></p>
                 <label class="field">
                     <span class="field-label">File name</span>
                     <input
@@ -206,11 +209,11 @@
                         </label>
                     </div>
                 </fieldset>
+                {{SVG_OPTIONS}}
                 <label class="field field-inline">
                     <input id="svg-transparent" type="checkbox" />
                     <span>Transparent background</span>
                 </label>
-                {{SVG_OPTIONS}}
                 <label class="field">
                     <span class="field-label">File name</span>
                     <input

@@ -91,6 +91,11 @@ function appendSheetChrome(sheet: PyramidSheet, svg: SVGSVGElement): void {
 }
 
 function appendTitle(sheet: PyramidSheet, svg: SVGSVGElement): void {
+    // Exports can hide the title; the editing canvas keeps `hasTitle` true, so its placeholder
+    // branch stays reachable.
+    if (!sheet.hasTitle) {
+        return;
+    }
     const { model, style, palette, isEditing, titleY, totalWidth } = sheet;
     const titleRole = style.typography.roles.title;
     const title = model.title ?? '';

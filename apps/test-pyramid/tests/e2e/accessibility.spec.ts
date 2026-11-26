@@ -53,7 +53,7 @@ test.describe('REQ-07 accessible names', () => {
         await page.locator('#btn-export-png').click();
 
         await expect(page.getByRole('dialog', { name: 'Export as PNG' })).toBeVisible();
-        await expect(page.getByLabel('Width in pixels')).toHaveCount(1);
+        await expect(page.locator('#png-dialog').getByLabel('Width')).toHaveCount(1);
         await expect(page.locator('#png-dialog').getByLabel('File name')).toHaveCount(1);
     });
 });
@@ -107,16 +107,19 @@ test.describe('REQ-07 contrast and house rules', () => {
         expect(violations).toEqual([]);
     });
 
-    test('keeps chrome text at 4.5:1 in both themes', async ({ page }) => {
-        await gotoApp(page);
+    test('keeps chrome text and the dialog px unit at 4.5:1 in both themes', async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await gotoApp(page, { storage: { 'model-builders:theme': theme } });
+            await page.locator('#btn-share').click();
+            await page.locator('#btn-export-png').click();
 
-        for (const theme of ['light', 'dark']) {
-            if (theme === 'dark') {
-                await page.locator('#btn-theme').click();
-            }
-
-            const ratio = await page.evaluate(() => {
-                const root = getComputedStyle(document.documentElement);
+            const ratios = await page.evaluate(() => {
+                const bodyStyle = getComputedStyle(document.body);
+                const unitElement = document.querySelector('#png-dialog .field-unit');
+                const controlElement = document.querySelector('#png-dialog .field-control');
+                if (unitElement === null || controlElement === null) {
+                    throw new Error('the width field must be rendered');
+                }
                 // Stays inside the evaluate callback on purpose: this function is serialised and
                 // executed in the browser, so hoisting it out would lose it.
                 // eslint-disable-next-line unicorn/consistent-function-scoping
@@ -124,21 +127,48 @@ test.describe('REQ-07 contrast and house rules', () => {
                     const c = value / 255;
                     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
                 };
-                const luminance = (hex: string): number => {
-                    const n = Number.parseInt(hex.slice(1, 7), 16);
-                    return (
-                        0.2126 * channel((n >> 16) & 255) +
-                        0.7152 * channel((n >> 8) & 255) +
-                        0.0722 * channel(n & 255)
-                    );
+                const luminance = (color: string): number => {
+                    const match = /rgba?\((?<r>\d+),\s*(?<g>\d+),\s*(?<b>\d+)/u.exec(color);
+                    const r = Number(match?.groups?.r);
+                    const g = Number(match?.groups?.g);
+                    const b = Number(match?.groups?.b);
+                    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+                        throw new TypeError(`unexpected colour ${color}`);
+                    }
+                    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
                 };
-                const text = luminance(root.getPropertyValue('--text').trim());
-                const background = luminance(root.getPropertyValue('--background').trim());
-                return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+                const ratio = (foreground: string, background: string): number => {
+                    const one = luminance(foreground);
+                    const two = luminance(background);
+                    return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+                };
+                return {
+                    chrome: ratio(bodyStyle.color, bodyStyle.backgroundColor),
+                    // The control's fill is its own ground: not the dialog's --surface.
+                    unit: ratio(
+                        getComputedStyle(unitElement).color,
+                        getComputedStyle(controlElement).backgroundColor
+                    ),
+                };
             });
 
-            expect(ratio, `${theme}: chrome text`).toBeGreaterThanOrEqual(4.5);
+            expect(ratios.chrome, `${theme}: chrome text`).toBeGreaterThanOrEqual(4.5);
+            expect(ratios.unit, `${theme}: the px unit on the control`).toBeGreaterThanOrEqual(4.5);
+
+            // The wrapper carries the focus ring; the inner input's ring is reset.
+            await page.locator('#png-width').focus();
+            await expect(page.locator('#png-dialog .field-control')).not.toHaveCSS(
+                'outline-style',
+                'none'
+            );
+            await page.locator('#png-cancel').click();
         }
+
+        // The contrast style's 2px border belongs to the wrapper; the inner input is borderless.
+        await gotoApp(page, { hash: '#s=contrast' });
+        await page.locator('#btn-share').click();
+        await page.locator('#btn-export-png').click();
+        await expect(page.locator('#png-dialog .field-control')).toHaveCSS('border-width', '2px');
     });
 });
 

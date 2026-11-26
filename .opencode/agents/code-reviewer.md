@@ -21,6 +21,11 @@ fix yourself.
 
 - NEVER run `git commit` or any commit-producing command, and never stage. The owner stages and
   commits.
+- **NEVER ask the owner and never wait.** A review blocked by a genuine collision between sources or
+  an owner-only trade-off is a board state: append `## Options for owner` and move the ticket to
+  `questions` (shape: `agent_memory/model-builders.md`, "A question is a board state, not a chat
+  message"), then carry on with the next ticket. **A defect you can name is a verdict, not a
+  question** — send it back, never park it for an opinion.
 - DO NOT fix defects, bugs, or design problems inline — even if the fix looks obvious. Report the
   defect and file a ticket for it (step 9); the owner fixes it in a separate, reviewed change.
 - **The boundary between a Should-fix and a filed ticket is the change's subject.** A defect
@@ -40,7 +45,9 @@ fix yourself.
   this role owns, are the only writes.
 - **Evidence that contradicts the diff is Blocking even when the code looks right:** a "zero
   baselines changed" claim with a baseline diff, a gate reported green that is plainly red, or an
-  acceptance criterion with no test behind it.
+  acceptance criterion with no test behind it. The record this ticket's Result cites is
+  `tmp/gate/<id>/<gate>.exit.json`; a record whose `ticket` field names another id is not this
+  ticket's evidence.
 - **Every ticket body you edit or file follows the `kanban-write-ticket` skill.** Repo rules and
   durable facts are pointed at from their `agent_memory/` home, never restated; correct a pasted
   rule into a pointer while you are in the file.
@@ -114,7 +121,10 @@ fix yourself.
       the tempting workaround, ordered investigation, verification, definition of done.
 10. **Adjudicate every manual-check item — this is the admission control.** For each item in the
     ticket's `## Manual checklist`, ask _could a test settle this?_, _does it name an artifact?_ and
-    _does it say what wrong looks like, in one sentence?_
+    _does it say what wrong looks like, in one sentence?_ **Then ask whose subject it is: an item
+    whose subject is `agent_memory/` prose is `verified` by your read and is never `owner-review`**
+    — see the "`agent_memory/` prose is never an owner item" bullet in
+    `agent_memory/model-builders.md`.
     - A **yes** to the first means the item is a test-shaped claim: leave the ticket in `review` as
       a Blocking finding, or file the item as a `to-analyze` test ticket. "No test covers it" is a
       coverage gap, never a subjective judgement, and it does not enter `owner-review` as an owner
@@ -151,7 +161,9 @@ fix yourself.
       `--apply` it. Never delete a board record by hand — the keeper rule lives in that script.
 
     If there are Blocking findings, leave the ticket in the review column and report what must
-    change.
+    change — a defect you can name is a verdict. Only a review blocked by a genuine collision
+    between sources or an owner-only trade-off is parked in `questions` with options, per the
+    constraint above.
 
 ## Output Format
 
@@ -167,6 +179,6 @@ Should-fix items (not applied), or **applied** for Nits (say so). Cite the `agen
 `ARCHITECTURE.md` section you are enforcing.
 
 End with: the ticket(s) moved to `done` or `owner-review` (or left in `review` because of Blocking
-findings); the nits you applied; the tickets you filed; the `todo` tickets you re-sequenced, each
-with its new position and why; the docs and tickets you updated; and the checks you did _not_ run,
-and why.
+findings, or parked in `questions` with its options); the nits you applied; the tickets you filed;
+the `todo` tickets you re-sequenced, each with its new position and why; the docs and tickets you
+updated; and the checks you did _not_ run, and why.

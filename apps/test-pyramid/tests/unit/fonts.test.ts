@@ -1,7 +1,7 @@
 /**
  * Component tests for the style↔font agreement (REQ-06).
  *
- * The manifest-vs-disk contract moved to `@repo/fonts` (packages/fonts/tests/fonts.test.ts)
+ * The manifest-vs-disk contract moved to `@repo/fonts` (packages/fonts/tests/unit/fonts.test.ts)
  * when the pipeline was extracted; this file keeps the app-side half, which needs the style
  * registry: every face a style declares must be bundled, Classic must stay on the system
  * stack, and every other style must bring at least one face.

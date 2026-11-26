@@ -1,5 +1,5 @@
 /**
- * Contract tests for the generic style registry (backs the apps' REQ-03 style-id stability —
+ * Contract tests for the generic style registry (backs REQ-pkg-styles-01 style-id stability —
  * the ids themselves are app data; the *machinery* is shared).
  */
 import { describe, expect, it } from 'vitest';

@@ -8,6 +8,8 @@ import {
     downloadTriggered,
     gotoApp,
     openHeaderMenu,
+    parseSizeHint,
+    pngSize,
 } from './helpers';
 
 /**
@@ -15,7 +17,7 @@ import {
  *
  * The assertions read the **real exported bytes** — the exact blob the app hands the browser — not a
  * mocked blob: the SVG must be standalone with its fonts embedded and no editing overlays, and the
- * PNG's `IHDR` must match the width the dialog promised in its size hint. They deliberately do not
+ * PNG's `IHDR` must match the size the dialog promised in its size hint. They deliberately do not
  * wait for Playwright's `download` event, which Firefox drops often enough to red a full run; see
  * `captureDownloads` in `helpers.ts` for why that event is not the app's contract.
  */
@@ -40,22 +42,33 @@ function downloadedText(download: CapturedDownload): string {
 }
 
 /**
-The two numbers the PNG dialog promises, e.g. from "Exports at about 1500 × 875 px".
+The height of an exported SVG's `viewBox`, in user units.
 */
-function parseSizeHint(text: string): { width: number; height: number } {
-    const match = /(?<width>\d+)\s*×\s*(?<height>\d+)/u.exec(text);
-    if (match === null) {
-        throw new Error(`Could not read a size out of ${JSON.stringify(text)}`);
+function viewBoxHeight(svg: string): number {
+    const height = /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u.exec(svg)?.groups?.height;
+    if (height === undefined) {
+        throw new Error('exported SVG has no viewBox');
     }
-    return { width: Number(match[1]), height: Number(match[2]) };
+    return Number(height);
 }
 
 /**
-PNG dimensions straight from the IHDR chunk.
+Assert the given controls are visible, in the listed order from the top of the dialog down.
 */
-function pngSize(bytes: Buffer): { width: number; height: number } {
-    expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG');
-    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+async function expectRowsTopToBottom(page: Page, selectors: readonly string[]): Promise<void> {
+    const tops: number[] = [];
+    for (const selector of selectors) {
+        const box = await page.locator(selector).boundingBox();
+        if (box === null) {
+            throw new Error(`${selector} is not visible`);
+        }
+        tops.push(box.y);
+    }
+    for (let index = 1; index < tops.length; index++) {
+        expect(tops[index], `${selectors[index]} is below ${selectors[index - 1]}`).toBeGreaterThan(
+            tops[index - 1]
+        );
+    }
 }
 
 test.describe('REQ-06 export dialogs', () => {
@@ -177,6 +190,67 @@ test.describe('REQ-06 export dialogs', () => {
         await page.locator('#svg-legend').uncheck();
         const withoutLegend = downloadedText(await downloadFrom(page, 'svg'));
         expect(withoutLegend).not.toContain('legend-block');
+    });
+
+    test('REQ-app-slr-09 offers an on-by-default title option that empties the export', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+
+        // PNG: the box is checked by default and sits above the legend and transparency rows.
+        await openDialog(page, 'png');
+        await expect(page.locator('#png-title')).toBeChecked();
+        await expectRowsTopToBottom(page, ['#png-title', '#png-legend', '#png-transparent']);
+        await page.locator('#png-cancel').click();
+
+        // The same default and order in the SVG dialog.
+        await openDialog(page, 'svg');
+        await expect(page.locator('#svg-title')).toBeChecked();
+        await expectRowsTopToBottom(page, ['#svg-title', '#svg-legend', '#svg-transparent']);
+
+        const withTitle = downloadedText(await downloadFrom(page, 'svg'));
+        expect(withTitle).toContain('data-edit-field="title"');
+
+        await openDialog(page, 'svg');
+        await page.locator('#svg-title').uncheck();
+        const withoutTitle = downloadedText(await downloadFrom(page, 'svg'));
+        expect(withoutTitle).not.toContain('data-edit-field="title"');
+        expect(viewBoxHeight(withoutTitle)).toBeLessThan(viewBoxHeight(withTitle));
+
+        // The editing canvas never passes the export option, so it still shows the title.
+        await expect(page.locator('#graph-container [data-edit-field="title"]')).toHaveText(
+            'Shift-Left / Shift-Right'
+        );
+
+        // PNG: the exported height shrinks with the title band removed. The width is held, so the
+        // rasterised height tracks the sheet height exactly.
+        await openDialog(page, 'png');
+        const withTitleHint = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const withTitleDownload = await downloadFrom(page, 'png');
+        const withTitlePng = pngSize(withTitleDownload.bytes);
+        // The hint and the download agree while the title is on, so the hint is a real measure.
+        expect(withTitlePng.width).toBe(withTitleHint.width);
+        expect(withTitlePng.height).toBe(withTitleHint.height);
+
+        await openDialog(page, 'png');
+        await page.locator('#png-title').uncheck();
+        // The hint comes from `measure`, so it must shrink with the option before the download: a
+        // `measure` that ignored the flag would leave the taller hint here.
+        await expect
+            .poll(
+                async () => parseSizeHint(await page.locator('#png-size-hint').innerText()).height
+            )
+            .toBeLessThan(withTitleHint.height);
+        const withoutTitleHint = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const withoutTitleDownload = await downloadFrom(page, 'png');
+        const withoutTitlePng = pngSize(withoutTitleDownload.bytes);
+        expect(withoutTitlePng.width).toBe(withoutTitleHint.width);
+        expect(withoutTitlePng.height).toBe(withoutTitleHint.height);
+        expect(withoutTitlePng.height).toBeLessThan(withTitlePng.height);
+
+        // The stored choice survives a reopen.
+        await openDialog(page, 'png');
+        await expect(page.locator('#png-title')).not.toBeChecked();
     });
 
     test('honours the colour mode and the transparency option', async ({ page }) => {

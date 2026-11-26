@@ -72,6 +72,21 @@ Index and rules: `model-builders.md`. Site-wide.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
   `verify` is the only gate: a new step belongs in `scripts/verify.mjs` plus `package.json`, and it
   must be green before a ticket leaves the developer.
+- **A gate record is per ticket:** `scripts/gate.mjs <verify|test> --ticket <id>` writes
+  `tmp/gate/<id>/<gate>.{log,exit.json}`, and `scripts/verify.mjs` puts its per-task logs in
+  `tmp/gate/<id>/verify-parallel/` — the id reaches it as `GATE_TICKET`, set by `gate.mjs`. Two
+  agents can then run gates on one tree without overwriting each other's evidence. The record's
+  `ticket` field is the identity check: a record naming another id is not this ticket's evidence.
+  The `tree` field fingerprints the tree's paths _and_ content (`treeFingerprint()` in
+  `scripts/gate.mjs`), so a content edit inside an already-dirty file invalidates a record too. The
+  untracked list is read NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a
+  git call that fails refuses the run — exit 2, no directory, no record, because a degraded value
+  would prove nothing. `tests/workspace/gate-fingerprint.test.ts` pins those sensitivities against a
+  throwaway repository inside `verify:workspace`. `tmp/gate/owner/` is the only non-ticket
+  directory, from a direct `pnpm verify` (`GATE_TICKET` unset) or
+  `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id. Nothing prunes
+  `tmp/gate/` — a probe directory (an id that is not a board ticket) stays until the owner deletes
+  it.
 - **Test configs cannot live in `@repo/build-config`** (tsdown's config loader imports that package
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an

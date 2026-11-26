@@ -180,3 +180,29 @@ test.describe('REQ-pkg-ui-13 export dialog', () => {
         expect(lines.at(-1)).toBe('options');
     });
 });
+
+test.describe('REQ-pkg-ui-15 export options beyond the legend', () => {
+    test('defaults a title option to checked, refreshes on change, and persists the choice', async () => {
+        const page = harness();
+
+        await openDialog();
+        await expect(page.locator('#png-title')).toBeChecked();
+
+        const opened = await logLines();
+        const before = opened.length;
+        await page.locator('#png-title').uncheck();
+
+        // A generic option input asks for a new preview exactly as the legend does.
+        const changed = await logLines();
+        expect(changed.length).toBeGreaterThan(before);
+        expect(changed.at(-1)).toBe('options');
+
+        await page.locator('#png-download').click();
+        await expect(page.locator(DIALOG)).toBeHidden();
+        const stored = await page.evaluate(() => localStorage.getItem('harness:png-export'));
+        expect(stored).toContain('"shouldIncludeTitle":false');
+
+        await openDialog();
+        await expect(page.locator('#png-title')).not.toBeChecked();
+    });
+});

@@ -41,6 +41,11 @@ Index and rules: `model-builders.md`. Site-wide.
   an `import type` edge is not followed. Two modules may therefore reference each other through
   types only while the value edge runs one way — the shape that lets a split keep its shared types
   in the original module (measured on `color.ts`, 2026-11-25).
+- **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
+  generic over it (`builder-manifest.ts` uses `import type`), and nothing in the shell imports the
+  payload or guard runtime — so the edge is erased at build time and `no-circular` (not type-aware)
+  never sees it. A runtime import from `@repo/ui` into `@repo/builder` would be a new dependency
+  edge, not a detail of this one.
 - **A new hook in a shared runtime package is opt-in and app-neutral (2026-11-23).** When `@repo/ui`
   (or `@repo/svg`/`@repo/styles`) grows an option that acts on the caller's DOM, an omitted option
   must leave the caller's own markup untouched — never a shared default that applies a rule no app
@@ -67,12 +72,15 @@ Index and rules: `model-builders.md`. Site-wide.
   thin `src/style-state.ts` that calls the factory with its own `STYLES`/`paletteOf` and re-exports
   `builderStyles` + `getActiveStyle`; the manifest hands that handle to the shell, so the module
   stays even though the machinery is shared.
-- **One composer, one set of workspace gates.** The toolbar is one `createToolbarComposer` —
+- **One composer, two shared shapes, one set of workspace gates.** `createToolbarComposer` —
   segments, groups, buttons, checks and registered `sync` closures, with visibility driven by data —
-  so no app hand-builds a toolbar. The `tests/workspace` Vitest project (`pnpm verify:workspace`,
-  run inside `pnpm verify`) reads the tree and asserts the shape every app shares: the seven style
-  ids and their registry order, shared suite registration, the baseline matrix, and the 400/120 size
-  budget.
+  is the segmented toolbar; `createToolbar` is the flat leading row (the shared
+  `createHistoryControls`, the preset picker and an append point) for a toolbar that does not
+  segment. The mindsets use the flat one; the pyramid puts one ahead of its composer; the graph uses
+  the composer plus `createHistoryControls`. Both are shared, so no app hand-builds undo/redo or a
+  preset picker. The `tests/workspace` Vitest project (`pnpm verify:workspace`, run inside
+  `pnpm verify`) reads the tree and asserts the shape every app shares: the seven style ids and
+  their registry order, shared suite registration, the baseline matrix, and the 400/120 size budget.
 - **Scaffolding:** `pnpm run create builder <name>` (the script is `create`). **Not
   `pnpm create builder`** — that resolves the npm package `create-builder` and downloads it. The
   template emits the delivered anatomy (import-free `app-meta.ts`, a `builder.ts` manifest that

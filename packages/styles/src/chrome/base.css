@@ -310,6 +310,10 @@ legend.field-label {
     color: var(--text-muted);
 }
 
+.field-hint-end {
+    text-align: right;
+}
+
 .field input[type='text'],
 .field input[type='number'],
 .field select {
@@ -327,6 +331,51 @@ legend.field-label {
 .field select:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
+}
+
+/* The PNG width: label and control on one row, the control half-width with its unit inside. */
+.field-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.field-row .field-label {
+    flex: 1 1 auto;
+}
+
+.field-control {
+    display: flex;
+    flex: 0 0 50%;
+    align-items: center;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.field-control:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.field-row .field-control input[type='number'] {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 4px 8px 10px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+
+.field-row .field-control input[type='number']:focus-visible {
+    outline: none;
+}
+
+.field-unit {
+    padding-right: 10px;
+    font-size: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
 }
 
 .segmented {
@@ -381,6 +430,7 @@ legend.field-label {
 :root[data-style='contrast'] .modal-actions,
 :root[data-style='contrast'] .modal-preview,
 :root[data-style='contrast'] .field input,
+:root[data-style='contrast'] .field-control,
 :root[data-style='contrast'] .field select,
 :root[data-style='contrast'] .segment,
 :root[data-style='contrast'] .modal-actions button {

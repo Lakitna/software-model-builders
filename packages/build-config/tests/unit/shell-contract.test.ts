@@ -2,9 +2,10 @@
  * REQ-pkg-buildcfg-01/02/03 — the build contract the three apps share.
  *
  * The pure halves are here: the bundle shape, the sheet order, and rendering the shared shell
- * (including the typedef that keeps `values` honest). Minification (REQ-04) is an output check
- * proven by `verify:dist`, and the watch-mode blind spot (REQ-05) is documentation — both are
- * recorded as proven-elsewhere in `scripts/verify-requirements.mjs` rather than faked with a test.
+ * (including the typedef that keeps `values` honest). Minification (REQ-pkg-buildcfg-04) is an
+ * output check proven by `verify:dist`, and the watch-mode blind spot (REQ-pkg-buildcfg-05) is
+ * documentation — both are recorded as proven-elsewhere in `scripts/verify-requirements.mjs`
+ * rather than faked with a test.
  */
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

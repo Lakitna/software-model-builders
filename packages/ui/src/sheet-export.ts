@@ -22,12 +22,14 @@ import type { PixelSize } from './png-size';
 export type ExportFormat = 'png' | 'svg';
 
 /**
-The three toggles a sheet build needs. Every builder accepts all three; one that has no legend
-control simply ignores `shouldIncludeLegend`.
+The five toggles a sheet build needs. Every builder accepts all five and ignores the ones its
+markup does not offer.
 */
 export interface SheetRenderRequest {
     readonly isDark: boolean;
     readonly isTransparent: boolean;
+    readonly shouldIncludeTitle: boolean;
+    readonly shouldIncludeDescription: boolean;
     readonly shouldIncludeLegend: boolean;
 }
 

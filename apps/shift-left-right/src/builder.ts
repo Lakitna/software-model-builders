@@ -87,6 +87,7 @@ const manifest = defineBuilderManifest<GraphModel, GraphEditor>({
                 isDark: request.isDark,
                 shouldDrawAttribution: true,
                 isTransparentBackground: request.isTransparent,
+                shouldIncludeTitle: request.shouldIncludeTitle,
                 shouldIncludeLegend: request.shouldIncludeLegend,
             });
             return { svg, width: geom.width, height: geom.height };
@@ -96,6 +97,7 @@ const manifest = defineBuilderManifest<GraphModel, GraphEditor>({
                 style: getActiveStyle(),
                 isDark: request.isDark,
                 isTransparentBackground: request.isTransparent,
+                shouldIncludeTitle: request.shouldIncludeTitle,
                 shouldIncludeLegend: request.shouldIncludeLegend,
                 // The export always draws the attribution strip, which grows the sheet — measure with
                 // the same option or the size hint promises a shorter image than the download delivers.

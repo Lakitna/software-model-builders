@@ -104,3 +104,11 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
   clipped to `SHEET_WIDTH`.
 - Only the canvas is pinned. Exports stay content-aware, so the legend option still narrows them
   (`REQ-app-pyr-07`) (`render.test.ts`, `visual.spec.ts`).
+
+### REQ-app-pyr-09 — Export title and description options
+
+- Both export dialogs offer on-by-default "Include title" and "Include description" controls above
+  "Include legend"; unchecking either drops that text from the export and shrinks the sheet's
+  height, while the editing canvas keeps the title and descriptor bands.
+- The other field still exports when one is hidden, and the choice survives reopening the dialog
+  (`export.spec.ts`).
