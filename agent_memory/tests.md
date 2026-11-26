@@ -14,11 +14,10 @@ Index and rules: `model-builders.md`.
   own GUI specs (markup and label). `verify` stays browser-free: no e2e step belongs there. Both
   package GUI suites run `playwright test --shuffle` like the app and site tiers, and every package
   spec is order-independent for a stated reason, not "by construction": the ui specs reset in
-  `beforeEach`, but `#reset` restores the DOM and not time, so `chrome.spec.ts` asserts the expiring
-  flash from the `#events` log while the restored label and enabled state stay live, and its
-  `test.afterEach` drains a leaked `flashButton` timer before the next test; `color-picker.spec.ts`
-  / `inline-editor.spec.ts` carry their own `beforeEach`, and `markup.spec.ts` and `label.spec.ts`
-  only read the one page they open in `beforeAll`.
+  `beforeEach`, and `chrome.spec.ts` relies on the `#events` log and drains its leaked flash timer
+  (see `#reset` resets the DOM, not time); `color-picker.spec.ts` / `inline-editor.spec.ts` carry
+  their own `beforeEach`, and `markup.spec.ts` and `label.spec.ts` only read the one page they open
+  in `beforeAll`.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
   `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
@@ -35,12 +34,11 @@ Index and rules: `model-builders.md`.
   `describe` naming its own member's ids is a review obligation, not a gate, and a citation is not
   proof: read the named spec. A bare `REQ-NN` always means the root file's requirement wherever it
   is written - a member's own ids are spelled out - so a package header writing `REQ-04` for its own
-  `REQ-pkg-<name>-04` cites Keyboard by mistake (found 2026-11-24 in
-  `packages/build-config/tests/unit/shell-contract.test.ts`, corrected 2026-11-26).
+  `REQ-pkg-<name>-04` cites Keyboard by mistake.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
-  baselines) because both apps inherit them from `app-shell.html`; a spec proving the shell uses the
-  plain id.
+  baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
+  the plain id.
 - **Boundary rule (owner's, standing):** pure logic is a **unit** test, and an e2e test that can be
   expressed as one is converted and deleted. A browser is only for what a browser uniquely proves:
   painting, pointer input, real storage, real blobs. Hooks in `src/` are `data-*` attributes.
@@ -71,10 +69,8 @@ Index and rules: `model-builders.md`.
   `playwright.config.ts`, so it no longer rests on a Playwright default) — and
   `tests/unit/**/*.test.ts` for Vitest — so a probe file is never collected: a forgotten probe is
   inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
-  in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`.
-  This is the failure the round-8 leftover (`apps/shift-left-right/tests/e2e/probe/visual.spec.ts`)
-  removes: it read as a flake because it was a collected spec. It is a naming rule, not a clean-tree
-  gate — nothing here reads `git status`.
+  in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`. It
+  is a naming rule, not a clean-tree gate — nothing here reads `git status`.
 - **A red suite is re-run before it is believed**, and a real reflow/timing defect is the assumption
   until proven otherwise: the one "contention flake" story was a dialog that grew under the pointer.
 - **`packages/ui` has a chrome harness** (`tests/e2e/chrome.html` + `harness-kit.ts` + `dom.ts`'s
@@ -228,8 +224,7 @@ Index and rules: `model-builders.md`.
   the 2026-11-16 `expectSettledScreenshot` bullet above — not the worker count or a longer budget.
 - **The visual helper names `data-theme`/`data-style`.** `describeStyleBaselines` asserts
   `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
-  and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. The 15 matching
-  entries were removed from `audit-css-declarations.json` (only `[data-flat]` remains) — a selector
+  and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. A selector
   declared while it is still matched fails the audit.
 - **A fourth tier: the workspace conformance gates** (`tests/workspace`, since 2026-11-10). Root
   `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` beside `boundaries`,
@@ -340,11 +335,10 @@ Index and rules: `model-builders.md`.
   `ENTRY_APPS` (its manifest still imports `./editor`), so the
   `%s/src/editor.ts is within the 120-line entry budget` case opens with an
   `expect(hasPath(file), …)` guard that reds and names the app, and a failed `expect` ends the body
-  before `lineCount(file)`/`read()`, so the run shows one named failure rather than the second raw
-  `ENOENT` a separate presence case used to produce (that case was deleted 2026-11-26; its claim now
-  lives in the guard); what the set equality catches is the other direction — an app whose manifest
-  stops importing its entry drops out of `ENTRY_APPS` and reds the equality instead of passing with
-  a smaller set. Both paths are loud; neither skips the budget. The manifest is the discriminator
+  before `lineCount(file)`/`read()`, so the run shows one named failure rather than a second raw
+  `ENOENT`; what the set equality catches is the other direction — an app whose manifest stops
+  importing its entry drops out of `ENTRY_APPS` and reds the equality instead of passing with a
+  smaller set. Both paths are loud; neither skips the budget. The manifest is the discriminator
   because it is the only place an app states it ships an entry; the `ENTRY_IMPORT` string match is
   not widened to a directory entry (a red test is the cheaper signal than a second filename policy).
 - **A gate that iterates a discovered collection asserts it non-empty (2026-11-16).** A workspace
@@ -356,11 +350,11 @@ Index and rules: `model-builders.md`.
   registry that parsed to nothing — and the count of apps is what will grow.
 - **No repository command deletes a tracked source file (2026-11-16).** Every destructive call site
   is scoped to an output directory: `scripts/assemble-site.mjs:34` removes `dist`, `build-font.mjs`
-  removes the package's `out`, and tsdown's default `clean` empties `dist/web`
-  (`packages/build-config/src/tsdown.ts:286`). Nothing in the workspace runs `git checkout`,
+  removes the package's `out`, and tsdown's default `clean` empties `dist/web` (`defineWebBuild()`
+  in `packages/build-config/src/tsdown.ts:290`). Nothing in the workspace runs `git checkout`,
   `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
   only test that deletes anything does so inside an `mkdtemp` directory
-  (`packages/build-config/tests/unit/shell-contract.test.ts:121`). A tracked file that disappears
+  (`packages/build-config/tests/unit/shell-contract.test.ts:122`). A tracked file that disappears
   from the working tree is therefore external to the repo — the owner's shell is known to receive
   injected keystrokes — so do not hunt for a script that removed it.
 - **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case

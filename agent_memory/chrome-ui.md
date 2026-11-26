@@ -17,7 +17,7 @@ colour picker.
 - **Header chrome is one row:** `.app-heading` = `.app-back` (icon-only link to `../`,
   `aria-label` + `title` "Back to all builders", 32px hit box) then `h1.app-title`, with `.controls`
   opposite. No separate nav row — it pushes the fluid canvas down.
-- `applyChromeVars` writes the CSS vars on `:root` and sets `documentElement.dataset.style`
+- `applyChromeVariables` writes the CSS vars on `:root` and sets `documentElement.dataset.style`
   (style-keyed chrome CSS); re-apply on theme toggle. Style dropdown beside the theme button
   (`#btn-style` / `#style-menu`, `.style-wrap`). `--accent-ink` is OPTIONAL (`button.primary`),
   defaults to `#ffffff` and is REMOVEd when a style omits it — a light-accent style MUST define it.
@@ -65,20 +65,18 @@ colour picker.
   `.controls`/`.actions`, the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`,
   `.toolbar button` + `.active`, `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`,
   `.warning` (+dark), `.layout`, the `.canvas-column` base
-  (`min`/`max-width: var(--canvas-column-width, 1240px)`; every shipped app sets that property to
-  its drawing + 26 px — a scaffold keeps the 1240 px default — and `.layout` scrolls a narrower
-  window instead of shrinking the sheet), the export-dialog skin
+  (`min`/`max-width: var(--canvas-column-width, 1240px)`; `.layout` scrolls a narrower window
+  instead of shrinking the sheet — see Canvas sizing for the per-app value), the export-dialog skin
   (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
   rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
   canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
   for the graph, `.width-field` for the pyramid). The canvas is a **two-card** layout everywhere
-  (toolbar card + sheet card, `gap:12px`); the pyramid's old single joined card is gone. A per-app
-  rule opening on a shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — a
-  scoped descendant or compound form does not count — add new shared selectors to its
-  `SHARED_SELECTORS` (but not `.canvas-column`, which each app still stacks). Every builder runs
-  `assertShellFrame` (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame
-  check, because a canvas-only baseline cannot see the shell (that is how the mindsets app shipped
-  bare widgets, 2026-11-01).
+  (toolbar card + sheet card, `gap:12px`). A per-app rule opening on a shared selector fails
+  `packages/styles/tests/unit/shell-drift.test.ts` — a scoped descendant or compound form does not
+  count — add new shared selectors to its `SHARED_SELECTORS` (but not `.canvas-column`, which each
+  app still stacks). Every builder runs `assertShellFrame` (`@repo/e2e-support`) from a
+  `shell.spec.ts` (`REQ-07`): computed-style frame check, because a canvas-only baseline cannot see
+  the shell.
 - **A unit inside a field is a wrapper, never an overlay** (owner, 2026-11-24): the PNG width field
   is `.field.field-row` = `.field-label` ("Width", flexing) + `.field-control` (the bordered box,
   `flex: 0 0 50%`) around `#png-width` and an `aria-hidden` `.field-unit` "px", with

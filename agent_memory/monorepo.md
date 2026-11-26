@@ -4,15 +4,17 @@ Index and rules: `model-builders.md`. Site-wide.
 
 - **Layout:** pnpm workspace (`apps/*`, `packages/*`), no Turborepo. Root scripts delegate to
   `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two browser suites at once
-  CPU-starve each other. Ports: pyramid 8081, graph 8082, `@repo/ui` 8083, `@repo/svg` 8084, site
-  suite 8090.
+  CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
+  `@repo/svg` 8084, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
 - **No versioning/publishing tooling:** every package is `private` at `0.0.0`. Changesets were
   REMOVED on purpose (owner, 2026-10-31) — do not reintroduce `.changeset/`, a `changeset` script,
   `version-packages` or the catalog entry.
 - **JIT packages:** `packages/*` export `./src/*.ts` — bundlers and linters compile them at build
-  time; no build step, no `dist` in packages. Node strips the types natively, which is how ESLint
-  loads `@repo/eslint-config` from a `.js` config.
+  time; no package compiles its exports and none publishes a `dist` — the only package outputs are
+  the gitignored `dist/e2e` harness bundles in `ui` and `svg`, plus the generated font files in
+  `@repo/fonts`. Node strips the types natively, which is how ESLint loads `@repo/eslint-config`
+  from a `.js` config.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve — the app dies at boot.
@@ -27,12 +29,12 @@ Index and rules: `model-builders.md`. Site-wide.
   `apps/*/tsconfig.json` is `extends: "@repo/typescript-config/browser-app.json"` +
   `include: ["src"]`
     - the node reference; each `tests/tsconfig.json` extends the same preset with `types: ["node"]`.
-      `tests/unit/app-tsconfig.test.ts` fails if an app re-inlines `compilerOptions`. That test tier
-      forced one compromise: this package carries **no ESLint wrapper and no `lint` script**,
-      because `@repo/eslint-config` and `@repo/test-config` both dev-depend on it — the reverse
-      devDependency closes a workspace task cycle and `pnpm -r typecheck`/`lint` refuse to run. Its
-      vitest config is therefore self-contained. Do not "fix" the missing wrapper without breaking
-      that cycle first.
+      `packages/typescript-config/tests/unit/app-tsconfig.test.ts` fails if an app re-inlines
+      `compilerOptions`. That test tier forced one compromise: this package carries **no ESLint
+      wrapper and no `lint` script**, because `@repo/eslint-config` and `@repo/test-config` both
+      dev-depend on it — the reverse devDependency closes a workspace task cycle and
+      `pnpm -r typecheck`/`lint` refuse to run. Its vitest config is therefore self-contained. Do
+      not "fix" the missing wrapper without breaking that cycle first.
 - **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
   entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
   resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`
@@ -59,7 +61,7 @@ Index and rules: `model-builders.md`. Site-wide.
   `packages/typescript-config/tests/unit/app-meta.test.ts`. Consequence: a config importing it must
   write `./src/app-meta.ts` (extension included; `allowImportingTsExtensions` is set in every
   `tsconfig.node.json`) — extensionless fails in tsdown.
-- **App entry points are four lines of wiring.** `index.ts` imports the manifest and calls
+- **App entry points are wiring only.** `index.ts` imports the manifest and calls
   `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
   wiring surface — `defineBuilder` descriptor, `defineBuilderManifest` with `meta`, `builder`,
   `styleState`, `isValidStyleId`, `editor` (factory + optional `defineKeymap` bindings),
@@ -78,14 +80,12 @@ Index and rules: `model-builders.md`. Site-wide.
   `createHistoryControls`, the preset picker and an append point) for a toolbar that does not
   segment. The mindsets use the flat one; the pyramid puts one ahead of its composer; the graph uses
   the composer plus `createHistoryControls`. Both are shared, so no app hand-builds undo/redo or a
-  preset picker. The `tests/workspace` Vitest project (`pnpm verify:workspace`, run inside
-  `pnpm verify`) reads the tree and asserts the shape every app shares: the seven style ids and
-  their registry order, shared suite registration, the baseline matrix, and the 400/120 size budget.
+  preset picker. The `tests/workspace` project (`pnpm verify:workspace`, inside `pnpm verify`) reads
+  the tree and asserts the shape every app shares; its inventory and its bounds are `tests.md`.
 - **Scaffolding:** `pnpm run create builder <name>` (the script is `create`). **Not
   `pnpm create builder`** — that resolves the npm package `create-builder` and downloads it. The
   template emits the delivered anatomy (import-free `app-meta.ts`, a `builder.ts` manifest that
-  `index.ts` boots in four lines, `vocabulary.ts`, one `classic` style seed, `model.ts` with the
-  `#p=` codec), and a generated app is expected to pass `typecheck`, `lint`, `test`, `format:check`,
-  `verify:requirements` and `build` with no edits. It ships one look and no visual spec, so it owes
-  no baselines; `packages/typescript-config/tests/unit/app-template.test.ts` scans the templates so
-  they cannot drift from the preset.
+  `index.ts` boots, `vocabulary.ts`, one `classic` style seed, `model.ts` with the `#p=` codec). Its
+  acceptance gates and the placeholder exception live in `build.md`. It ships one look and no visual
+  spec, so it owes no baselines; `packages/typescript-config/tests/unit/app-template.test.ts` scans
+  the templates so they cannot drift from the preset.

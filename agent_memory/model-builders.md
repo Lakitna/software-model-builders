@@ -95,7 +95,7 @@ use the tool rather than avoiding the topic:** `Get-Content -Encoding utf8` read
 a bare `>` still writes UTF-16LE whatever the encoding.
 
 **`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` / `Select-String`
-is the shell tool here (a ticket had to be rewritten because it prescribed `rg`).
+is the shell tool here.
 
 **An argument with embedded double quotes is split before a native command sees it (Windows
 PowerShell 5.1).** `git grep -n '"resource": "git reflog'` reached git as a pattern plus a `reflog`
@@ -159,8 +159,7 @@ described as fixed.
 `kanban-query.mjs` reports any id it finds twice on disk. When the same id exists in both places,
 delete the `archived/` copy and leave `done/` untouched: deleting the `done/` copy instead removes
 the ticket from the extension's done column (verified 2026-11-16 — the `done/` file's bytes are
-unchanged and the query lists the id once, with no `warning:`). The files were identical modulo
-Prettier wrapping, so nothing was lost.
+unchanged and the query lists the id once, with no `warning:`).
 
 **`archived/` is history by audit scope, not a storage home (2026-11-26).** `kanban-query.mjs` skips
 it only so `--audit` does not drown in history, and `--include-archive` is the switch that audits it
@@ -216,7 +215,7 @@ directories are prose. A `done/` ticket's own record may be pruned, so an absent
 `missing` finding only for an `owner-review` ticket, where admission happens; a citation of another
 board id stays `foreign ticket` for any closing ticket, and an existing record that names another
 ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26, superseding
-answer 1 on `audit-should-prove-a-efe5870ef7`). Wording lives in `SKILL.md` (2026-11-25).
+answer 1). Wording lives in `SKILL.md` (2026-11-25).
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
@@ -275,8 +274,8 @@ never produce an `owner-review` card.
 - **Classic exports carry no embedded fonts** — it uses the OS stack (`typography.fonts: []`).
 - **No legacy `localStorage` migration:** unknown keys and old payload versions fall back to the
   default style/model by design.
-- **User-visible text is never upper-cased** (`text-transform: none`, tracking ≤ 0.2px) — the owner
-  has dyslexia. A test asserts it; do not "improve" it.
+- **User-visible text is never upper-cased** — the owner has dyslexia (`design-constraints.md`). A
+  test asserts it; do not "improve" it.
 - **`?validate-styles` writes only to the console** — a developer affordance, not a UI feature.
 - **The footer says CC BY 4.0 while the code is MIT** — dual licensing, see `licensing.md`.
 

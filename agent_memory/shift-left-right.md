@@ -15,14 +15,15 @@ Detailed, Empty.
 - **Model (`src/model/`):** `CurvePoint { x, y }` and graph coordinates are 0..100;
   `GraphModel { version, title?, yAxisTitle?, numericAxis, phases, events, curves }`, plus
   `PALETTE`, `PRESETS`, `cloneModel`, `parseModel` and the `did*` ops (add/remove/reorder curve,
-  point, phase, event; `snapPointToPhase`; arrow-key point nudge). `PALETTE` is seeded for this
-  builder — do not share it with the pyramid.
+  point, phase, event; `nearestPhaseX`/`nearestBoundaryX`; arrow-key point nudge). `PALETTE` is
+  seeded for this builder — do not share it with the pyramid.
 - **Editing:** inline text on the chart title, Y-axis title, phase and event labels, curve labels
   and notes via `@repo/ui`'s `createInlineTextEditor` (see `chrome-ui.md`); this app only maps
   `data-edit-field` to a writer. Keyboard `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`, `Del`/`Backspace`,
   `Esc` (suppressed while typing); JSON-snapshot undo/redo, cap 100.
-- **URL wire format (`url-state.ts`):** versioned compact wire — phases as plain strings, points as
+- **URL wire format (`model/wire.ts`):** versioned compact wire — phases as plain strings, points as
   `[x, y]` tuples, default-valued fields omitted — through the shared `#p=` envelope. Only the
   payload shape is app-specific (the pyramid sends its model verbatim). **Async** encode/decode:
   always `await`. An invalid hash gives a warning banner + the Schematic default.
-- **Storage keys:** site-wide `model-builders:*` (theme, style, png-export, svg-export).
+- **Storage keys are site-wide** (`model-builders:*`); the owner table is `ARCHITECTURE.md` §6. The
+  graph adds no key of its own.

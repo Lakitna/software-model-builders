@@ -6,11 +6,10 @@ Index and rules: `model-builders.md`.
   `core/canvas.ts` holds `CanvasTokens` (ground, title, ink, chip trio, hint) and the two role
   accessors `groundOf` / `inkOf`. Each app's `styles/types.ts` **extends** `CanvasTokens` with its
   own tokens (`PyramidCanvas` keeps `separator`/`notes`; `PlotCanvas` the plot furniture;
-  `MindsetsCanvas` the plane's axes/markers) — `PageCanvasTokens` / `PlotCanvasTokens` /
-  `MindsetsCanvasTokens` and `secondaryTextOf` are gone, and a renderer reads its own token
-  directly. `separatorOf` is gone: the shared vocabulary carries no optional app-shaped hook, and an
-  optional member with no supplier must not come back. **No token was renamed.** The style
-  validator's shared half is `defineStyleValidator({ styles, fillList, textPairList })`,
+  `MindsetsCanvas` the plane's axes/markers) — a renderer reads its own token directly. The shared
+  vocabulary carries no optional app-shaped hook, and an optional member with no supplier must not
+  come back. **No token was renamed.** The style validator's shared half is
+  `defineStyleValidator({ styles, fillList, textPairList })`,
   `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`; an app
   supplies only its palette key names, from its `vocabulary.ts`.
 - **One vocabulary per app (chunk 3, 2026-11-10).** `src/vocabulary.ts` holds `BASE_LAYOUT`, the
@@ -19,14 +18,14 @@ Index and rules: `model-builders.md`.
   `styles/index.ts` is a `Record<StyleId, T>` fed to `STYLE_MENU.map`. Fonts come from `@repo/svg`'s
   `styleFontSpec` / `styleFontStack`. Each app's `styles/index.ts` binds its audit with
   `requireStyleValidator(vocabulary, STYLES)` (`@repo/styles`), which throws when the vocabulary
-  supplies no `textPairList` — the app no longer exports a `createVocabularyValidator` of its own.
+  supplies no `textPairList` — the app does not build its own validator.
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
   classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — they live
-  in shared URLs and localStorage, so never rename (munch, monet, pride and sofius were removed and
-  their old links still open via `getStyle`).
+  in shared URLs and localStorage, so never rename.
 - New style = one file + an import and array entry in `styles/index.ts` + (if a new typeface) an
-  `@fontsource` devDep + a `MANIFEST` entry in `scripts/build-font.mjs` + `npm run build:fonts`.
-  Verify via `#s=<id>` (screenshots in both themes) and the `?validate-styles` console check.
+  `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.mjs` + the
+  regeneration step in `fonts.md`. Verify via `#s=<id>` (screenshots in both themes) and the
+  `?validate-styles` console check.
 - Per style: classic is `colorSource: 'data'` (honours stored colours, so old links are unchanged);
   draftsman = hatches + jitter + double frame (Patrick Hand / IBM Plex Mono); contrast = AAA with
   `validate.ts` passing 7:1/3:1; toon = jitter + bubble chips (Baloo 2 / Comic Neue); de-stijl =
@@ -61,9 +60,9 @@ Index and rules: `model-builders.md`.
   `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
   banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
   `inline-editor.css`. `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first,
-  then those three, then the app's own sheet. `scripts/audit-css.mjs` lists all five sheets,
-  `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness copies
-  the three so its pages can link them.
+  then those three, then the app's own sheet. `scripts/audit-css.mjs` lists every shared and app
+  sheet, `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness
+  copies the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
   `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts`
@@ -110,13 +109,13 @@ Index and rules: `model-builders.md`.
   `@typescript-eslint/unbound-method`.
   `assembleStyle({ id, name, roles, fonts, fallback, canvas, treatment, stroke, layout, chrome, sparkles })`
   builds the `BaseStyle` half.
-- **Seeds override only what differs (pyr + slr, 2026-11-08).** `createPyramidStyle` /
-  `createGraphStyle` spread `BASE_LAYOUT` — which is **classic's exact values** — and the recipe
-  (omit it for classic's local treatment). A seed names its own `id` (typed
-  `keyof typeof CHROME_BASE`, so the chrome lookup needs no assertion) and a `Partial<layout>`.
-  **Transcribe every differing layout number**: the graph's other six looks all use `titleSpace: 44`
-  and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet by 2–6 px and
-  failed four pixel baselines. The canvas baselines are the only guard on a lost override.
+- **Seeds override only what differs (pyr + slr, 2026-11-08).** The factory layers each seed's
+  `layout` over the vocabulary's `baseLayout` — **classic's exact values**. A seed names its own
+  `id` (a `StyleId`, so the `CHROME_BASE` lookup needs no assertion) and only the `Partial<layout>`
+  that differs. **Transcribe every differing layout number**: the graph's other six looks all use
+  `titleSpace: 44` and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet
+  by 2–6 px and failed four pixel baselines. The canvas baselines are the only guard on a lost
+  override.
 
 - **One factory, one menu (chunk 2, 2026-11-10).** `@repo/styles` now exports `STYLE_MENU` /
   `StyleId` / `isStyleId` (`core/style-menu.ts`; `DEFAULT_STYLE_ID` is typed against it) and
@@ -152,29 +151,23 @@ Index and rules: `model-builders.md`.
   rather than inventing one. The dark half is the one that bites: de-stijl, unicorn and bartosz
   shipped a dark `chipText` equal to a plane colour (cream separator / bright pink / lilac) and read
   invisible on the cream chip until each seed named its own `chipText` from that table.
-- **A boxed label's edge is not always `chipStroke` (2026-11-14).** `drawLabel`
-  (`packages/svg/src/label.ts`) strokes a box with `chipStroke` only for `mode: 'chip'`; every other
-  boxed treatment (`plate` — de-stijl, `bubble` — toon and unicorn) strokes with `colors.ink`, which
-  the mindsets app passes as the palette's plane ink. So "the chip stroke is invisible, change
-  `chipStroke`" does nothing for de-stijl: `chipStroke` is read from one place (`labels.ts`) and
-  only reaches the `chip` treatment. A style that needs its plate edge to differ from its plane ink
-  states an optional `chipStroke` seed slot and the app feeds the plate branch that token — never
-  the shared helper, which the pyramid and the graph would follow.
-- **The chip edge is a seeded token, and both `chip` styles now seed it (2026-11-16).**
-  `MindsetsPalette.chipStroke` (default `ink`) feeds `mindsetsCanvas`'s `chipStroke` token, and
-  `appendIconLabel` passes it as `colors.ink` for `mode: 'plate'` only. A style that overrides `ink`
-  for the plane must therefore seed `chipStroke` too, or the edge inherits the override: bartosz
-  dark's plane ink is `#c9b3f5` (1.87:1 on the white pill), so its seed names the table's own
-  `canvas.dark.chipStroke` (`#9f7bea`, 3.23:1), and de-stijl dark's plate edge is the table's black
-  on the cream `#f4f1e8` plate (16.7:1). Light is pixel-identical in both because
-  `canvas.light.chipStroke === canvas.light.ink` (`#5a2cbc` / `#111111`). `REQ-app-tam-23` asserts ≥
-  3:1 of `chipStroke` on `chip` for every `chip` and `plate` style in both themes. A change that
-  moves a dark style baseline owns that reseed itself.
+- **A boxed label's edge is the palette's `chipStroke`, fed to the plate branch as `colors.ink`
+  (2026-11-14; seeded token 2026-11-16).** `drawLabel` (`packages/svg/src/label.ts`) strokes a box
+  with `chipStroke` only for `mode: 'chip'`; every other boxed treatment (`plate` — de-stijl,
+  `bubble` — toon and unicorn) strokes with `colors.ink`. So `MindsetsPalette.chipStroke` (default
+  `ink`) feeds `mindsetsCanvas`'s `chipStroke` token, and `appendIconLabel` passes it as
+  `colors.ink` for `mode: 'plate'` only — never change the shared helper, which the pyramid and the
+  graph would follow. A style that overrides `ink` for the plane must therefore seed `chipStroke`
+  too, or the edge inherits the override: bartosz dark's plane ink is `#c9b3f5` (1.87:1 on the white
+  pill), so its seed names the table's own `canvas.dark.chipStroke` (`#9f7bea`, 3.23:1), and
+  de-stijl dark's plate edge is the table's black on the cream `#f4f1e8` plate (16.7:1). Light is
+  pixel-identical in both because `canvas.light.chipStroke === canvas.light.ink` (`#5a2cbc` /
+  `#111111`). `REQ-app-tam-23` asserts ≥ 3:1 of `chipStroke` on `chip` for every `chip` and `plate`
+  style in both themes. A change that moves a dark style baseline owns that reseed itself.
 - **`src/styles/` holds seeds plus `types.ts` and `index.ts` — nothing else (2026-11-26).** The
-  per-app `style-kit.ts` and `validate.ts` are gone; the validator is shared, in
-  `packages/styles/src/core/validate.ts`, reached through `requireStyleValidator` from
-  `styles/index.ts`. The one extra `.ts` beside seeds and those two files is the mindsets'
-  `classic-palette.ts`, which `styles/classic.ts` value-imports.
+  validator is shared, in `packages/styles/src/core/validate.ts`, reached through
+  `requireStyleValidator` from `styles/index.ts`. The one extra `.ts` beside seeds and those two
+  files is the mindsets' `classic-palette.ts`, which `styles/classic.ts` value-imports.
   `packages/styles/tests/unit/style-colors.test.ts`'s `seedFiles` comment names exactly this set.
 - **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
   (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the

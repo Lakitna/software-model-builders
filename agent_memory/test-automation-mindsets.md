@@ -7,8 +7,8 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `verify:requirements`.
 - **e2e port: 8100.** Do not share; the root `pnpm test` serializes the suites.
 - **The descriptor is the model's own sentence** (`presets.ts`), drawn under the title, editable,
-  exported and carried in `#p=`. So it must be true on the default sheet. Changing it moves **18
-  visual baselines** (it is drawn on every sheet): re-seed with `npm run test:e2e:update`, never by
+  exported and carried in `#p=`. So it must be true on the default sheet. Changing it moves **every
+  canvas baseline** (it is drawn on every sheet): re-seed with `npm run test:e2e:update`, never by
   hand.
 - **One grid rule set:** every log subdivision (1–9, 10–90, 100–900, 1000) is a solid hairline at
   40% opacity snapped to a half pixel, drawn _under_ the fills; the unit changes (10 and 100) are
@@ -16,9 +16,8 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   dissolve into the loud fills (cartoon, unicorn), which is what the owner reported as invisible
   ticks. Dashed minor rules at 28 subdivisions read as noise.
 - **Both themes and all seven styles are reseeded by one change to the axes.** The majors are drawn
-  on every sheet, so altering them moves **all** the canvas baselines; `npm run test:e2e:update`,
-  never by hand, in the same change that moves them (owner rule: a baseline is only reseeded for an
-  intentional visual change, and the ticket that makes it does the reseed).
+  on every sheet, so altering them moves **all** the canvas baselines — the descriptor bullet's
+  reseed rule applies.
 - **Settled by the owner (2026-10-31):** no pointer crosshair in v1 (their personal list, no `TASKS`
   entry); a title above and a description below, edited in place the way `app-pyr` does it; colours
   are the author's — region surfaces, marker bodies, leader arrows — through the shared picker; more
@@ -198,11 +197,11 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   outside it, so a press on the painted outer border (a `box.x + 1` press is path −0.5) selects the
   region on **both** engines. The five band presses in `markers.spec.ts` use `box.x + 4.5` (the
   middle of the 6 px `MARKER_BODY_INSET` band once the stroke is accounted for, clear of the stroke
-  edge and the body), so they test the gesture rather than the stroke edge. The product fix is filed
-  as `tam-the-outer-half-of-a-markers-painted-border-ban-2026-11-26`; this tree does not fix it.
-  Coverage includes the plate minimum, long-label ellipsis, leader drag, arrow-key nudge,
-  blank-marker drop, border-contrast fallback, gradient pad and dark-fill ink flip. **Deferred:**
-  keyboard selection of markers (owner D6), pointer crosshair, markers-on-a-shape.
+  edge and the body), so they test the gesture rather than the stroke edge. The underlying defect —
+  `markerHit` tests an untrimmed rect path while the stroke paints outside it — is the product's to
+  fix, not a spec's to hide. Coverage includes the plate minimum, long-label ellipsis, leader drag,
+  arrow-key nudge, blank-marker drop, border-contrast fallback, gradient pad and dark-fill ink flip.
+  **Deferred:** keyboard selection of markers (owner D6), pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the interesting model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves

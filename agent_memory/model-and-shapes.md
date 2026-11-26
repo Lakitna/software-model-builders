@@ -9,7 +9,7 @@ Index and rules: `model-builders.md`.
   purpose.
 - Boot default is `PRESETS[2]` ("Better pyramid", the owner's 5-layer one); presets reference
   `PALETTE[i]` at load time so a palette swap propagates.
-- State is base64url JSON in `#p=`, style in `#s=` (omitted for classic), plus localStorage
+- State is DEFLATE'd JSON in `#p=`, style in `#s=` (omitted for classic), plus localStorage
   `model-builders:style` — precedence URL > stored > default, and the URL never overwrites the
   stored preference. An invalid hash shows `INVALID_HASH_MESSAGE` and the default model.
 - **The `#p=` codec is shared:** URL-safe base64 of DEFLATE'd JSON (`encodeHashPayload` /
@@ -20,10 +20,11 @@ Index and rules: `model-builders.md`.
   lower-cases colours, clamps a density and elides 1, writing a gradient direction only when stops
   exist and it is not the default. Opacity stays app-side — the pyramid elides its default, the
   graph always writes one.
-- **Old links must keep opening.** The pyramid's pre-DEFLATE base64url and the graph's pre-release
-  _explicit model shape_ are both handled inside `decodeHashPayload` (the graph tells them apart by
-  `phases`: strings on the wire, `{label}` in the model). Never add a second fallback in an app's
-  `url-state.ts`.
+- **Old links must keep opening.** `decodeHashPayload` owns the one _encoding_ fallback: compressed
+  DEFLATE first, then the pre-DEFLATE base64url form. A pre-release _shape_ belongs to the app
+  codec: the graph's `model/wire.ts` tells the compact wire from the explicit model by `phases`
+  (strings on the wire, `{label}` in the model) and maps each to `parseModel`. The encoding fallback
+  lives only in `decodeHashPayload`; an app codec owns only its payload shape.
 
 ## Shapes ('Apply shape…' select)
 
@@ -31,7 +32,6 @@ Index and rules: `model-builders.md`.
   straight segments. New shape = a `SHAPES` entry + `SHAPE_LABELS` + a `shapeProfile` case, plus a
   sample in `tests/unit/model.test.ts` (`shaped('hourglass')`) and the label in
   `tests/e2e/toolbar.spec.ts`'s shape list; the unit test pins `SHAPES.length`.
-- **If a feature fits an existing extension point, just add the case.**
 
 ## Naming rules
 

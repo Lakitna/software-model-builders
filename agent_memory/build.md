@@ -2,8 +2,8 @@
 
 Index and rules: `model-builders.md`. Site-wide.
 
-- **`pnpm build`** = `tsc --noEmit && tsdown` per app, then `scripts/assemble-site.mjs`. tsdown does
-  not typecheck, hence the explicit `tsc`.
+- **`pnpm build`** = `typecheck:config` + `typecheck:src` (`tsc --noEmit`) + `tsdown` per app, then
+  `scripts/assemble-site.mjs`. tsdown does not typecheck, hence the explicit `tsc`.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css`
   (ordered shared sheets: `@repo/theme` `tokens.css` then `@repo/styles` chrome, then the app
@@ -43,23 +43,23 @@ Index and rules: `model-builders.md`. Site-wide.
   `.gitignore` (2026-11-17).** A scratch file at the repo root is therefore inside the gate whether
   or not git tracks it: `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry **both** entries —
   `.gitignore`'s "Temporary agent files" block and `.prettierignore` — and an unparseable stray
-  (`.kanban-check.json`, 2026-11-16) reddened `format` / `format:check` with exit 2 on a repository
-  that had no formatting problem, until the file was deleted. `.agents/` is in that same scope, so a
-  skill script is Prettier-managed source: let `pnpm format` own its formatting before it is
-  committed.
+  (2026-11-16) reddened `format` / `format:check` with exit 2 on a repository that had no formatting
+  problem, until the file was deleted. `.agents/` is in that same scope, so a skill script is
+  Prettier-managed source: let `pnpm format` own its formatting before it is committed.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
   never sees CSS.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify`: one PurgeCSS call over
-  all three sheets against the **union** of both apps' sources, with `audit-css-declarations.json`
-  holding **one** `declared` list — never a safelist plus an accepted list — keyed by exact `file` +
-  `selector` with a `reason`; an entry that stops being unused **fails**. It matches selector
-  **text** only, so a rule naming an attribute that appears in a `querySelector` survives even when
-  no element can hit-test it — a `cursor` rule on a `pointer-events: none` node is dead CSS the gate
-  cannot see, so that decision is written in the app's memory instead. Traps that once went silently
-  green: PurgeCSS treats `\` as a glob escape (absolute Windows paths matched nothing → "clean"),
-  and an absolute **content** glob hung the run — so content comes from `fs.globSync` as an explicit
-  list, paths are forward-slashed, and a short result list throws.
+  every shared and app sheet against the **union** of every app's and package's sources, with
+  `audit-css-declarations.json` holding **one** `declared` list — never a safelist plus an accepted
+  list — keyed by exact `file` + `selector` with a `reason`; an entry that stops being unused
+  **fails**. It matches selector **text** only, so a rule naming an attribute that appears in a
+  `querySelector` survives even when no element can hit-test it — a `cursor` rule on a
+  `pointer-events: none` node is dead CSS the gate cannot see, so that decision is written in the
+  app's memory instead. Traps that once went silently green: PurgeCSS treats `\` as a glob escape
+  (absolute Windows paths matched nothing → "clean"), and an absolute **content** glob hung the run
+  — so content comes from `fs.globSync` as an explicit list, paths are forward-slashed, and a short
+  result list throws.
 - **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
   alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
   `verify:requirements`, `boundaries` and `verify:workspace` in parallel, then `build` →
@@ -167,8 +167,7 @@ Index and rules: `model-builders.md`. Site-wide.
 - **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** Chrome owns tokens,
   body, header, controls, toolbar, buttons, menus, dialogs, fields, layout and footer;
   `shell-drift.test.ts` fails if any `apps/*/src/styles.css` re-declares one of those selectors. The
-  template sheet keeps `.canvas-column` (stacking is per builder) and the canvas card; each shipped
-  app also overrides the chrome's `--canvas-column-width` with its own drawing + 26 px.
+  template sheet keeps `.canvas-column` (stacking is per builder) and the canvas card.
 - **The scaffold must be knip-clean.** Template files export exactly what the generated app's tests
   import: no `export` on helper interfaces, no re-export of `contrastRatio`/ `validateStyle`, and
   `tests/e2e/helpers.ts` only re-exports what its specs use (they import the rest straight from
