@@ -153,12 +153,12 @@ fix is a rename to `<id>.md`, not a deletion: the file may be the id's only reco
 ## `owner-review` is a limit, not a target (owner, 2026-11-26)
 
 **The owner wants as many tickets delivered as possible and the review load kept small:** three
-tickets waiting in `owner-review` is a **hard limit and never a goal**, and the owner is happier when
-the limit is never reached. A round therefore ends on delivered work, not on a filled column. A
-ticket still enters the column only when one of its manual checks is genuinely `subjective` under the
-definition below — never to fill it. The operational wording lives in
-`.opencode/commands/sprint.md` and the round-end rule in `.opencode/agents/orchestrator.md`; this is
-the rule they state.
+tickets waiting in `owner-review` is a **hard limit and never a goal**, and the owner is happier
+when the limit is never reached. A round therefore ends on delivered work, not on a filled column. A
+ticket still enters the column only when one of its manual checks is genuinely `subjective` under
+the definition below — never to fill it. The operational form belongs in
+`.opencode/commands/sprint.md` and the round-end rule in `.opencode/agents/orchestrator.md`; this
+section is the rule those files must say.
 
 ## A `subjective` item is a falsifiable claim, not an excuse
 

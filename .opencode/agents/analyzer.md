@@ -91,7 +91,9 @@ big, and stamped with its assumptions.
    copied from the parent apart from the size, which each chunk is rated for on its own effort (a
    chunk that still rates `xl` is not yet a chunk), and sequential `order` keys appended after the
    current top of the `todo` column. Each chunk is shaped by `kanban-write-ticket`. Ids follow the
-   skill's scheme (`<slug>-YYYY-MM-DD`); never reuse or renumber the original id.
+   skill's scheme (`<slug>-<10-char md5 of the title>`); never reuse or renumber the original id.
+   Since the id derives from the title alone, a second ticket with the same title resolves to the
+   same id — give a follow-up a genuinely different title.
 7. **Write the spec in the board's shape, following the `kanban-write-ticket` skill**. `## Goal`,
    `## Read first` (files and memory sections), `## Preconditions`, `## Hard constraints`
    (ticket-specific only), `## Work` (ordered and code-level: exact files, signatures, names, and

@@ -313,7 +313,8 @@ A file is named after the id it carries. When it is that id's only file, a name 
 the id is a stray nothing renames and `warnDuplicateIds()` cannot see; print one `warning:` line per
 such file to stderr, leaving stdout (including `--json`) and the exit code untouched. An id with
 several files is left to `warnDuplicateIds()` so a numbered sibling keeps one warning, not two. The
-comparison is stem against `id`, never a `-<n>.md` pattern: canonical ids end in a date.
+comparison is stem against `id`, never a `-<n>.md` pattern: a canonical id may end in a 10-hex hash
+or a legacy date.
 */
 function warnMisnamedTickets(tickets) {
     const countById = new Map();

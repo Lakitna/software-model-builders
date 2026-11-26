@@ -7,18 +7,18 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 
 ### Frontmatter Fields
 
-| Field         | Type                        | Default                        | Description                                                     |
-| ------------- | --------------------------- | ------------------------------ | --------------------------------------------------------------- |
-| `id`          | `string` (quoted)           | Generated from title + date    | Unique identifier, matches filename without `.md`               |
-| `status`      | `string` (quoted)           | `"backlog"`                    | Current column                                                  |
-| `priority`    | `string` (quoted)           | `"medium"`                     | Priority level                                                  |
-| `assignee`    | `string` (quoted) or `null` | `null`                         | Person assigned                                                 |
-| `dueDate`     | `string` (quoted) or `null` | `null`                         | Due date as `"YYYY-MM-DD"`                                      |
-| `created`     | `string` (quoted)           | ISO 8601 timestamp             | Creation time                                                   |
-| `modified`    | `string` (quoted)           | ISO 8601 timestamp             | Last modification time                                          |
-| `completedAt` | `string` (quoted) or `null` | `null`                         | Completion time (set when moved to done)                        |
-| `labels`      | `array`                     | `[]`                           | List of label strings                                           |
-| `order`       | `string` (quoted)           | Fractional index (e.g. `"a0"`) | Lexicographic sort position within column (fractional indexing) |
+| Field         | Type                        | Default                                            | Description                                                     |
+| ------------- | --------------------------- | -------------------------------------------------- | --------------------------------------------------------------- |
+| `id`          | `string` (quoted)           | Generated from title + hash (legacy: title + date) | Unique identifier, matches filename without `.md`               |
+| `status`      | `string` (quoted)           | `"backlog"`                                        | Current column                                                  |
+| `priority`    | `string` (quoted)           | `"medium"`                                         | Priority level                                                  |
+| `assignee`    | `string` (quoted) or `null` | `null`                                             | Person assigned                                                 |
+| `dueDate`     | `string` (quoted) or `null` | `null`                                             | Due date as `"YYYY-MM-DD"`                                      |
+| `created`     | `string` (quoted)           | ISO 8601 timestamp                                 | Creation time                                                   |
+| `modified`    | `string` (quoted)           | ISO 8601 timestamp                                 | Last modification time                                          |
+| `completedAt` | `string` (quoted) or `null` | `null`                                             | Completion time (set when moved to done)                        |
+| `labels`      | `array`                     | `[]`                                               | List of label strings                                           |
+| `order`       | `string` (quoted)           | Fractional index (e.g. `"a0"`)                     | Lexicographic sort position within column (fractional indexing) |
 
 ### Enum Values
 
@@ -48,8 +48,10 @@ so `new --status done` / `--status owner-review` is always refused. `kanban-quer
 
 ## ID Generation
 
-The ID is generated from the feature title using this algorithm (matches `generateFeatureFilename`
-in the extension):
+The ID is generated from the feature title by `slug()` in
+`.agents/skills/kanban-markdown/scripts/kanban-write.mjs`, which is the source of truth. The writer
+is the reference implementation, and the VS Code extension is expected to follow it rather than
+define the scheme. The algorithm:
 
 1. Take the title (from the first `# Heading` in content)
 2. Lowercase
@@ -57,9 +59,17 @@ in the extension):
 4. Replace spaces with hyphens
 5. Collapse multiple hyphens to single
 6. Trim leading/trailing hyphens
-7. Truncate to 50 characters
-8. Append `-YYYY-MM-DD` (current date)
-9. If slug is empty, use `feature-YYYY-MM-DD`
+7. Truncate to 20 characters, then drop a trailing hyphen the cut may have left
+8. Append a hyphen and the first 10 hex characters of `md5(title)`
+9. If slug is empty, use `feature-<10-hex>`
+
+Both halves are deliberate: the slug is capped so the id stays parseable inside a sentence, and the
+hash keeps a fixed length, because ids appear in prose — Results, verdicts and commit messages. Two
+tickets with the same title therefore resolve to the same id, so a follow-up needs a genuinely
+different title.
+
+Ids minted with the date suffix end in `-YYYY-MM-DD`; both forms stay valid on the board, and
+nothing renumbers them.
 
 The ID is also the filename (without `.md`).
 

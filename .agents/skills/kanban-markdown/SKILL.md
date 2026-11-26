@@ -15,7 +15,7 @@ board.
 
 ```markdown
 ---
-id: 'my-feature-2026-02-20'
+id: 'my-feature-436d9dfef7'
 status: 'todo'
 priority: 'medium'
 assignee: null

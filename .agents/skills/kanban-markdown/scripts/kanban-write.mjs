@@ -28,6 +28,7 @@ import {
 import path from 'node:path';
 
 import { closingRefusal } from './board-rules.mjs';
+import { hash } from 'node:crypto';
 
 const FEATURES = '.devtool/features';
 const DONE = 'done';
@@ -365,9 +366,9 @@ function commit(directory, ticket) {
 function readAll(directory) {
     return existsSync(directory)
         ? readdirSync(directory, { withFileTypes: true, recursive: true })
-            .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-            .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
-            .filter((ticket) => ticket.fields.has('id'))
+              .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+              .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
+              .filter((ticket) => ticket.fields.has('id'))
         : [];
 }
 
@@ -469,7 +470,7 @@ function slug(title) {
         .replaceAll(/^-|-$/gu, '')
         .slice(0, 20)
         .replaceAll(/-$/gu, '');
-    return `${body.length > 0 ? body : 'feature'}-${now().slice(0, 10)}`;
+    return `${body.length > 0 ? body : 'feature'}-${hash('md5', title).slice(0, 10)}`;
 }
 
 function now() {
