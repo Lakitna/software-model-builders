@@ -8,7 +8,8 @@ Board writes for the kanban-markdown skill: the only writer of ticket frontmatte
   node kanban-write.mjs normalize [--apply] [--dir <dir>]
 
 One writer means two hands cannot disagree about quoting, field order or a timestamp. `move` sets the
-status, maintains `completedAt` and relocates the file between `{dir}/` and `{dir}/done/`; `new`
+status, relocates the file between `{dir}/` and `{dir}/done/`, and stamps `completedAt` as the ticket
+enters `done` (clearing it as the ticket leaves) without touching it on a relocation inside `done`; `new`
 allocates the id, the column `order` and every timestamp; `place` is the only way to change queue
 position, and it renumbers the column rather than computing a key between two neighbours, so a
 placement can never collide or land between two keys that have no room left; `normalize` finds an id
@@ -55,7 +56,8 @@ const FIELDS = [
     'labels',
     'order',
 ];
-const UNSET = new Set(['assignee', 'dueDate', 'completedAt']);
+// `epic` is the board's legacy nullable field, outside `FIELDS`; unset must stay bare null.
+const UNSET = new Set(['assignee', 'dueDate', 'completedAt', 'epic']);
 const VALUELESS = new Set(['apply', 'top', 'bottom']);
 const ORDER_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---\r?\n?/u;
@@ -143,11 +145,17 @@ function moveTicket(directory, positional, flags) {
 
     const ticket = find(directory, id);
     assertReviewable(ticket, status);
+    // `completedAt` means when the ticket was completed, not when it last entered `done/`: a
+    // relocation inside `done` keeps its stamp, and only a status change stamps or clears it. The
+    // folder can disagree with the status (a done ticket left in `archived/`), so read the field.
+    const wasDone = ticket.fields.get('status') === DONE;
     ticket.fields.set('status', status);
     ticket.fields.set('modified', now());
     if (status === DONE) {
-        ticket.fields.set('completedAt', now());
-    } else if (ticket.folder === DONE) {
+        if (!wasDone) {
+            ticket.fields.set('completedAt', now());
+        }
+    } else if (wasDone) {
         ticket.fields.set('completedAt', '');
     }
     if (flags.priority !== undefined) {
@@ -171,6 +179,26 @@ function createTicket(directory, flags) {
     assertOneOf(priority, PRIORITIES, 'priority');
 
     const id = slug(flags.title);
+    // `new` derives the id from the title alone, so a repeated title resolves to the same path and
+    // would overwrite the earlier ticket. Refuse, before any write, wherever the id already lives.
+    const clash = readAll(directory).find((candidate) => candidate.fields.get('id') === id);
+    if (clash !== undefined) {
+        fail(
+            `Refusing: a ticket with id "${id}" already exists at ${relative(clash.filePath)}. ` +
+                'Rename the title, or edit the existing ticket.'
+        );
+    }
+    // A file `readAll` filters out (frontmatter without an id field) still occupies the path; check
+    // both canonical locations, because the existing file may sit in the other folder.
+    const canonical = [
+        path.join(directory, `${id}.md`),
+        path.join(directory, DONE, `${id}.md`),
+    ].find((candidate) => existsSync(candidate));
+    if (canonical !== undefined) {
+        fail(
+            `Refusing: ${relative(canonical)} already exists. Rename the title, or edit the existing ticket.`
+        );
+    }
     const stamp = now();
     const fields = new Map([
         ['id', id],
@@ -363,12 +391,18 @@ function commit(directory, ticket) {
     );
 }
 
+/**
+`readTicket()` returns `undefined` for a `.md` with no frontmatter block, so a stray file under the
+features tree is skipped rather than aborting every write. `kanban-query.mjs`'s `loadTicket` already
+skips it, so the writer agrees with the reader; `createTicket`'s canonical-path check still refuses a
+title whose file that stray occupies. A file with frontmatter but no `id` field is skipped too.
+*/
 function readAll(directory) {
     return existsSync(directory)
         ? readdirSync(directory, { withFileTypes: true, recursive: true })
               .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
               .map((entry) => readTicket(path.join(entry.parentPath ?? entry.path, entry.name)))
-              .filter((ticket) => ticket.fields.has('id'))
+              .filter((ticket) => ticket !== undefined && ticket.fields.has('id'))
         : [];
 }
 
@@ -384,7 +418,9 @@ function readTicket(filePath) {
     const text = readFileSync(filePath, 'utf8');
     const match = FRONTMATTER.exec(text);
     if (match === null) {
-        fail(`${relative(filePath)} has no YAML frontmatter block.`);
+        // No frontmatter is not a ticket, not a fatal board state: the reader skips it, so `readAll`
+        // does too and one stray note cannot block every `new`, `move`, `place` and `normalize`.
+        return;
     }
 
     const fields = new Map();

@@ -19,7 +19,16 @@ written, because a degraded value would prove nothing either.
 */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    createWriteStream,
+    linkSync,
+    mkdirSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -128,7 +137,195 @@ const parseTicket = (arguments_) => {
         : { error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
 };
 
+// ---------------------------------------------------------------- one test gate per checkout
+
+/**
+The `test` gate is serialised per checkout, because its Playwright suites all share fixed ports and
+`reuseExistingServer`. The run that **spawned** a `scripts/serve.mjs` server kills it when that run
+ends, so a second `test` gate that reused the server mid-suite reports a burst of
+`net::ERR_CONNECTION_REFUSED` — infrastructure, not any test's verdict (reproduced 2026-11-26: run
+A `120 passed`, run B `79 passed, 41 failed`, 39 refused, once A's server died).
+
+The lock lives beside the records (`tmp/` is gitignored). `verify` runs no server, so only `test`
+takes it; a second live `test` gate is refused with the owner named instead of racing it.
+*/
+const TEST_GATE_LOCK = path.resolve('tmp', 'gate', 'test.lock');
+
+const processIsAlive = (pid) => {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+};
+
+/**
+Read a lock file's owner, or `undefined` when there is no lock or the file is not the shape this
+script writes. A lock is published with its whole content already in place (a staged file is linked
+to the lock name), so a readable lock is never a partial JSON document; a file that exists but does
+not parse was not published by this script and the caller may treat it as stale.
+*/
+export const readGateLock = (lockPath) => {
+    try {
+        const owner = JSON.parse(readFileSync(lockPath, 'utf8'));
+        const isOwner =
+            typeof owner === 'object' &&
+            owner !== null &&
+            typeof owner.ticket === 'string' &&
+            Number.isSafeInteger(owner.pid) &&
+            typeof owner.startedAt === 'string';
+        if (isOwner) {
+            return { ticket: owner.ticket, pid: owner.pid, startedAt: owner.startedAt };
+        }
+    } catch {
+        // Missing or unreadable: both are stale, so the caller may replace the file.
+    }
+};
+
+/**
+A lock file that exists but holds no bytes. Nothing in this script makes one: a lock is written to a
+staging file first and only linked into place once its content is complete, so an empty lock belongs
+to another process mid-creation (or is debris) and must not be displaced.
+*/
+const isIncompleteLock = (lockPath) => {
+    try {
+        return statSync(lockPath).size === 0;
+    } catch {
+        return false;
+    }
+};
+
+/**
+Take the checkout-wide `test` lock for `ticket`, or report the live run that holds it.
+
+Publication is atomic: the record is written whole to a pid-unique staging file, then `link` gives it
+the lock name in one step and fails `EEXIST` rather than replacing a lock another run published — so
+no reader ever sees a lock that is still being written. The staging file is unlinked on every path.
+
+A lock whose pid is no longer alive belongs to a killed or crashed run, so it is replaced rather than
+wedging the next gate: `{ acquired: true, recovered }` names the stale owner so the log can say the
+recovery happened. `isAlive` is injectable so the workspace tier can pin that rule without spawning
+a gate. An empty lock is refused, never stolen (`{ acquired: false, incomplete: true }`).
+*/
+export const acquireGateLock = (lockPath, ticket, isAlive = processIsAlive) => {
+    mkdirSync(path.dirname(lockPath), { recursive: true });
+    const payload = `${JSON.stringify({ ticket, pid: process.pid, startedAt: new Date().toISOString() }, undefined, 4)}\n`;
+    let recovered;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        const staged = `${lockPath}.new-${String(process.pid)}-${String(attempt)}`;
+        try {
+            // The staging file holds the whole JSON before it has a published name; `link` then makes
+            // it appear at `lockPath` in one step.
+            writeFileSync(staged, payload);
+            try {
+                linkSync(staged, lockPath);
+                return { acquired: true, recovered };
+            } catch (error) {
+                if (error.code !== 'EEXIST') {
+                    throw error;
+                }
+            }
+        } finally {
+            // Only the staging name goes; a published lock is a second link to the same content.
+            rmSync(staged, { force: true });
+        }
+
+        const owner = readGateLock(lockPath);
+        if (owner !== undefined) {
+            if (isAlive(owner.pid)) {
+                return { acquired: false, owner };
+            }
+            recovered = owner;
+        } else if (isIncompleteLock(lockPath)) {
+            return { acquired: false, incomplete: true };
+        }
+        // Stale (dead pid) or corrupt: only the process that wins this atomic rename may clear it,
+        // and the loser sees ENOENT and re-reads whatever the winner published.
+        const quarantine = `${lockPath}.stale-${String(process.pid)}-${String(attempt)}`;
+        try {
+            renameSync(lockPath, quarantine);
+            rmSync(quarantine, { force: true });
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                throw error;
+            }
+        }
+    }
+    return { acquired: false, owner: readGateLock(lockPath) };
+};
+
+/**
+Drop the lock only if this process owns it: a gate must never delete a lock another run took after
+the stale one it was looking at. Called on every exit path, so a clean run leaves no lock behind.
+*/
+export const releaseGateLock = (lockPath, pid = process.pid) => {
+    const owner = readGateLock(lockPath);
+    if (owner?.pid === pid) {
+        rmSync(lockPath, { force: true });
+    }
+};
+
+/**
+Refuse a second `test` gate rather than let it race the first one's server teardown. Exit 2 and no
+record, like a fingerprint that could not be built: no gate was spawned, so none was proven.
+*/
+const refuseConcurrentTestGate = (lock) => {
+    if (lock.incomplete === true) {
+        console.error(
+            'error: an empty lock file is sitting at tmp/gate/test.lock, so no test gate was started.'
+        );
+        console.error(
+            '       This script publishes a lock with its whole content in one link, never empty, so'
+        );
+        console.error(
+            '       another process is creating it or a crashed tool left it behind. Check it, and'
+        );
+        console.error('       delete it only if no test gate is running. No record was written.');
+        process.exitCode = 2;
+        return;
+    }
+    const holder =
+        lock.owner === undefined
+            ? 'another run'
+            : `ticket ${lock.owner.ticket}, pid ${String(lock.owner.pid)}, started ${lock.owner.startedAt}`;
+    console.error(`error: the test gate is already running on this checkout (${holder}).`);
+    console.error(
+        '       The suites share fixed ports (8081, 8082, 8083, 8084, 8090, 8100) and reuse an'
+    );
+    console.error(
+        '       existing server, which the run that spawned it kills at teardown. A second run would'
+    );
+    console.error(
+        '       report net::ERR_CONNECTION_REFUSED as test failures, and both would also rebuild dist.'
+    );
+    console.error(
+        '       Wait for that gate to finish, or run this one in its own git worktree. Nothing was started and no record was written.'
+    );
+    process.exitCode = 2;
+};
+
 const runGate = (gate, ticket) => {
+    const lock = gate === 'test' ? acquireGateLock(TEST_GATE_LOCK, ticket) : undefined;
+    if (lock !== undefined && !lock.acquired) {
+        refuseConcurrentTestGate(lock);
+        return;
+    }
+    if (lock?.recovered !== undefined) {
+        console.log(
+            `test gate lock: replaced a stale lock from ticket ${lock.recovered.ticket} (pid ${String(lock.recovered.pid)}, not running)`
+        );
+    }
+
+    try {
+        startGate(gate, ticket);
+    } catch (error) {
+        releaseGateLock(TEST_GATE_LOCK);
+        throw error;
+    }
+};
+
+const startGate = (gate, ticket) => {
     const record = {
         gate,
         ticket,
@@ -174,6 +371,8 @@ const runGate = (gate, ticket) => {
             path.join(directory, `${gate}.exit.json`),
             `${JSON.stringify(record, undefined, 4)}\n`
         );
+        // No-op for a `verify` run, and for a `test` run whose lock a recovery already replaced.
+        releaseGateLock(TEST_GATE_LOCK);
         console.log(
             `\nGATE ${gate} EXIT=${record.exit} tree=${record.tree} -> tmp/gate/${ticket}/${gate}.exit.json`
         );

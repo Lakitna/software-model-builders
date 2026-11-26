@@ -28,6 +28,20 @@ any deliberate redefinition of the map (owner, 2026-11-25).
 **Never run `git commit` (or any commit-producing command).** When a change is complete and
 verified, report the state and ask the owner to commit.
 
+**The `git` block in `opencode.jsonc` is read-only because its first rule is a `git *` deny with
+narrow allows after it; deletion is not bounded there.** Every agent is prepended a base `*`/`*` →
+`allow` policy, and only a later `deny` (or `ask`) restricts a command, so no rule in this file
+bounds `Remove-Item`: the hand-over cleanup `Remove-Item ./tmp/gate/<id>/*.log` (§"Report only what
+the tooling can prove") keeps working, and a `Remove-Item` of a tracked path is allowed too — a
+tracked deletion belongs in a ticket's diff, where the diff and `git status` catch it. There is no
+`git reflog*` grant: read a reflog with `git log -g --oneline -n <n>` (`git log*`,
+`opencode.jsonc:7`). No allow matches a reflog subcommand but the exact `git reflog` and
+`git reflog show*` (`:26-27`), so `git reflog expire` and `git reflog delete` fall to the `git *`
+deny (`:5`) as the **last** matching rule — OpenCode applies the last match, which is why the
+narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is denied (observed
+2026-11-26: `git reflog expire --dry-run` and `git reflog -4` rejected, `git reflog show -1` and
+`git log -g --oneline -3` allowed).
+
 ## A defect is not fixed inline
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
@@ -80,6 +94,25 @@ use the tool rather than avoiding the topic:** `Get-Content -Encoding utf8` read
 `[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))` is the BOM-less form), and
 a bare `>` still writes UTF-16LE whatever the encoding.
 
+**`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` / `Select-String`
+is the shell tool here (a ticket had to be rewritten because it prescribed `rg`).
+
+**An argument with embedded double quotes is split before a native command sees it (Windows
+PowerShell 5.1).** `git grep -n '"resource": "git reflog'` reached git as a pattern plus a `reflog`
+revision and exited 128 (`fatal: ambiguous argument 'reflog'`); a pattern without inner quotes
+(`git grep -n 'git reflog'`) or the `grep` tool avoids it, and a Result quotes the form it ran.
+
+**`*>` in Windows PowerShell 5.1 writes native output wrapped at the host width, so a count read
+back from that file can undercount.** Observed 2026-11-26: an `--audit` log written with `*>` held
+no line longer than 119 characters and broke one `note:` mid-word (`…no c` / `oncrete record…`), so
+a pattern the break splits matches on neither line; the native stderr also arrives inside
+`RemoteException` scaffolding (`At line:1 char:1`). Count in the script that produced the output, or
+re-write the run with `Out-File -Width 5000`, and quote the count.
+
+**`Get-Date -Format '…Z'` appends a literal `Z` to _local_ time** — observed 2026-11-26 as `12:29Z`
+against `[DateTime]::UtcNow` `11:29`, so a verdict was mis-stamped by an hour. Use
+`[DateTime]::UtcNow` for the stamp, or omit the `Z`.
+
 **A killed run is neither red nor green.** Windows PowerShell loses the exit code when a command is
 interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
 `Terminate batch job (Y/N)?` — the shell then sits on that prompt and every later command is
@@ -129,6 +162,34 @@ the ticket from the extension's done column (verified 2026-11-16 — the `done/`
 unchanged and the query lists the id once, with no `warning:`). The files were identical modulo
 Prettier wrapping, so nothing was lost.
 
+**`archived/` is history by audit scope, not a storage home (2026-11-26).** `kanban-query.mjs` skips
+it only so `--audit` does not drown in history, and `--include-archive` is the switch that audits it
+anyway; `references/data-model.md` §File Storage ("Completed features (`done`):
+`{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still say where a done ticket lives,
+so a live done ticket in `archived/` is in the wrong place. The one exception is a close that cannot
+carry a heading: a `done` ticket closed before the review-heading rule, with neither
+`## Dev lead review` nor `## Wontfix`, stays in `archived/`, which the preflight skips, because
+inventing a verdict and claiming "won't fix" are both false.
+
+**Before filing a defect, search `to-analyze`, `todo` and `done/` for the same symbol or
+`file:line`; if a record exists, amend it instead of minting a second — one defect, one record.**
+
+**`commit()`'s `existsSync` guard is a relocation guard, not a create guard (2026-11-26).** It fires
+only when `isSameFile === false`; for `new`, the ticket's `filePath` is already the target, so the
+guard is skipped and the write overwrites. `createTicket` in `kanban-write.mjs` therefore refuses a
+title whose `slug()` id already exists, before `assertReviewable`/`commit`:
+`readAll(directory).find` sees a copy in `done/` or `archived/`, and an `existsSync` check on both
+canonical paths (`{dir}/<id>.md`, `{dir}/done/<id>.md`) catches a file `readAll` filters out — no
+frontmatter block, or frontmatter without an `id` field. Never add a second guard inside `commit`.
+And `find()` in that script `fail()`s when the id is absent, so it cannot answer "does this id
+exist?" — use `readAll(directory).find(...)` for an existence probe.
+
+**`epic` is the board's legacy nullable field and the writer keeps it unset.** It is not in the
+skill's `FIELDS`, so `UNSET` in `kanban-write.mjs` carries it: `epic: null` and a legacy
+`epic: "null"` both re-serialize as bare `null` on the next `move`/`place`, and a file without the
+key never gains one (probed 2026-11-26). Every other unknown field still round-trips as the string
+`null`, which is why the widening is one entry, not "any field".
+
 **`move` keeps the ticket's old `order`, so a promoted ticket can land at the head of the column.**
 The `order` key belongs to the ticket, not the column, and `kanban-write.mjs move <id> todo` does
 not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at
@@ -136,19 +197,41 @@ not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column 
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
 
+**`completedAt` records the completion, so `move` stamps it only on entry to `done` (2026-11-26).**
+`moveTicket()` in `kanban-write.mjs` reads the previous `status` (`wasDone`) before overwriting it:
+a move into `done` from any other status stamps `completedAt`, a move that leaves `done` clears it
+to bare `null`, and a relocation inside `done` (e.g. `archived/` → `done/`) keeps the stamp. The old
+folder check (`ticket.folder === DONE`) missed a `done` ticket sitting in `archived/` on the way
+out; `status` is the field that declares the answer. `tests/workspace/kanban-write.test.ts` pins all
+four cases.
+
 **A closing column needs the body heading that records who checked it.** `kanban-write.mjs move`
 (and `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
 heading; `## Wontfix` is the Analyzer's exemption, only for `done`. The owner's extension and a hand
 edit bypass the writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review
 section; it skips `archived/` and is the orchestrator's preflight check, not part of `pnpm verify`.
-Wording lives in `SKILL.md` (2026-11-25).
+`--audit` also checks a cited gate record (`recordCitationRefusals()` in `kanban-query.mjs`), but
+only a concrete citation of the ticket's own record: elided paths (`tmp/gate/…/…`) and probe
+directories are prose. A `done/` ticket's own record may be pruned, so an absent own record is a
+`missing` finding only for an `owner-review` ticket, where admission happens; a citation of another
+board id stays `foreign ticket` for any closing ticket, and an existing record that names another
+ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26, superseding
+answer 1 on `audit-should-prove-a-efe5870ef7`). Wording lives in `SKILL.md` (2026-11-25).
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
 2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`
-pattern, because canonical ids end in a date (`missing-fonts-in-export-2026-11-14`). An id with
-several files is left to `warnDuplicateIds()` so a numbered sibling gets one warning, not two. The
-fix is a rename to `<id>.md`, not a deletion: the file may be the id's only record.
+pattern, because a canonical id may end in the hash or a legacy date
+(`missing-fonts-in-export-2026-11-14` is a legacy id). An id with several files is left to
+`warnDuplicateIds()` so a numbered sibling gets one warning, not two. The fix is a rename to
+`<id>.md`, not a deletion: the file may be the id's only record.
+
+**Cite the symbol or anchor _and_ the `file:line`; the anchor is what survives a shift.** The role
+definitions use it — a defect ticket in `developer.md`, a `### Noticed, not done` item in the same
+file, a review finding in `code-reviewer.md`, a ticket authored in `analyzer.md`, an Architectural
+Drift in `architect.md` — so where a ticket cites a `file:line`, keep it and add the symbol or
+anchor beside it: four tickets were bounced on stale `:39`, `:30`, `:1009` and `:135-138` after the
+same change shifted the line, while "`CARD_RULE` in `columnWidthReader()`" cannot rot.
 
 ## `owner-review` is a limit, not a target (owner, 2026-11-26)
 

@@ -5,7 +5,6 @@
         { "action": "shell", "resource": "git *", "effect": "deny" },
         { "action": "shell", "resource": "git status*", "effect": "allow" },
         { "action": "shell", "resource": "git log*", "effect": "allow" },
-        { "action": "shell", "resource": "git reflog*", "effect": "allow" },
         { "action": "shell", "resource": "git diff*", "effect": "allow" },
         { "action": "shell", "resource": "git show*", "effect": "allow" },
         { "action": "shell", "resource": "git grep*", "effect": "allow" },
@@ -31,6 +30,5 @@
         { "action": "shell", "resource": "git worktree list*", "effect": "allow" },
         { "action": "shell", "resource": "git stash list*", "effect": "allow" },
         { "action": "shell", "resource": "git check-ignore*", "effect": "allow" },
-        { "action": "shell", "resource": "Remove-Item*", "effect": "allow" },
     ],
 }

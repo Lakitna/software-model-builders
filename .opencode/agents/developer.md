@@ -34,9 +34,10 @@ ticket only moves to review with evidence that the gate is green.
   and the owner now trust this section as the gate, so a claim they cannot reproduce from your
   transcript is Blocking.
 - DO NOT fix defects outside the ticket's scope inline, even when the fix looks obvious. Record each
-  one as a **new** ticket with status `to-analyze` — symptom, `file:line`, the evidence — and keep
-  going; an analyzer triages them later. Creating a `to-analyze` ticket is the only ticket write you
-  may make.
+  one as a **new** ticket with status `to-analyze` — symptom, `file:line` with the symbol or anchor
+  named beside it (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the
+  `file:line`"), the evidence — and keep going; an analyzer triages them later. Creating a
+  `to-analyze` ticket is the only ticket write you may make.
 - DO NOT refactor, tidy, rename or upgrade anything "while I'm here". Only the ticket's files —
   notice these opportunities and report them (step 8), never act on them.
 - DO NOT change or invent a public identifier the ticket does not ask for: style ids, `#p=`/`#s=`,
@@ -123,23 +124,48 @@ ticket only moves to review with evidence that the gate is green.
     suite and the filtered run looks green for the wrong reason.
 
 8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket: what changed
-   per app/file, files added and deleted, every command run with its exit code, the baseline
-   statement for the ticket type (below), the ticket's **manual checklist with every item answered**
-   (`verified — how`, or tagged `subjective` and written
+   per app/file — the files this change touches and whether the index holds any of them
+   (`git status --short -- <paths>`); a file staged by another session is the tree's state, not this
+   patch's; files added and deleted; every command run with its exit code; the red-then-green proof
+   (below), the baseline statement for the ticket type (below), the ticket's **manual checklist with
+   every item answered** (`verified — how`, or tagged `subjective` and written
    `not verified — owner to run in owner review`; the section is always present, and an empty list
    when the ticket has no checklist; never claim one you did not exercise, because the owner reads
    them once the ticket is `done`), the `to-analyze` tickets you opened, anything deliberately not
    done with the reason, and a `### Noticed, not done` list — every refactor, tidy-up, rename,
-   dependency upgrade or design change you saw and left alone, each with its `file:line` and a
-   one-line reason. Never rewrite the spec. **Also store the durable facts.** A lesson a future
-   agent needs goes in the matching `agent_memory/` topic file as a short bullet, in the same
-   change. The board records what happened; `agent_memory/` records what stays true. **A
-   `subjective` item meets the definition in `agent_memory/model-builders.md`.**
+   dependency upgrade or design change you saw and left alone, each with its `file:line` (name the
+   symbol or anchor beside it — `agent_memory/model-builders.md` §"Cite the symbol or anchor _and_
+   the `file:line`") and a one-line reason. Never rewrite the spec. **Also store the durable
+   facts.** A lesson a future agent needs goes in the matching `agent_memory/` topic file as a short
+   bullet, in the same change. The board records what happened; `agent_memory/` records what stays
+   true. **A `subjective` item meets the definition in `agent_memory/model-builders.md`.**
 9. **Hand it over.**
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
    owner to commit. The writer refuses `done` and `owner-review` without the reviewer's verdict, so
    `move <id> review` is the hand-over — the column is the reviewer's call, decided by the
    kanban-markdown skill's **Columns** rule. Do not look for a way around the guard.
+
+## Red-then-green proof
+
+Every Result carries this shape, or says in one line why it cannot:
+
+1. **Red first** — before the fix, run the **narrowest** command in the ticket's Evidence that
+   carries the changed behaviour's assertion (the affected spec or path); the gate itself runs once,
+   green. If the only named proof is the gate, run the one spec/file that carries the assertion.
+   Quote its failure message and confirm it fails for the intended reason (an assertion about the
+   behaviour), not because of a typo, a missing import or a compile error.
+2. **Green after** — the same command passes; quote it.
+3. **Restored** — if the red was produced by temporarily reversing the fix, revert that reversal; a
+   test-first red has nothing to restore and its new test stays in the shipped diff. `git diff` /
+   `git status` shows no residue in the shipped change.
+4. **Impossible cases are declared, not skipped** — docs-only and comment-only changes have no red;
+   a type-only change's red is the failing `typecheck`, or the consumer failing to compile, unless
+   the type is genuinely unobservable and the Result says why; a behaviour-preserving refactor and a
+   new gate have no red, per the ticket-type table below. Say so in one line rather than silently
+   omitting the proof. And a **test** that later passes **on the same tree** with no change between
+   is a flake, not a green: record it, do not count it. A transient non-test red (e.g. a
+   `format:check` that passes unchanged on re-run) is recorded in the Result with the command, the
+   quoted output, and the tree/diff before and after.
 
 Evidence per ticket type:
 
@@ -184,10 +210,12 @@ The ticket's Result section, then in chat:
 - **Manual checklist** — each item `verified` with how, or tagged `subjective` and written
   `not verified — owner to run in owner review`; an explicit empty list when the ticket has none.
 - **Recorded** — the `to-analyze` tickets you opened, or `none`.
-- **Flakes** — every test that failed and then passed on a re-run of the same tree, as
+- **Flakes** — every **test** that failed and then passed on a re-run of the same tree, as
   `<test title> | <engine> | <spec file>`, or `no flakes`. The orchestrator's ledger is built from
   this line and nothing else, so a silent `no flakes` next to a red-then-green transcript is a
-  defect: the third sighting of one test is what turns a flake into a ticket.
+  defect: the third sighting of one test is what turns a flake into a ticket. A transient non-test
+  red is not a flake and does not belong on this line; record it in **Evidence** with the command,
+  the quoted output, and the tree/diff before and after.
 - **Memory** — the `agent_memory/` sentences you added or corrected, or `none`.
 - **Noticed** — out-of-scope refactor, tidy, rename, upgrade and design findings, or `none`.
 - **Open** — what the reviewer or owner must decide, already parked in `questions`, or `none`.

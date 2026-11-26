@@ -145,8 +145,9 @@ describing a design nobody has agreed to.
 
 A one-line verdict on the architecture as it stands, then:
 
-- **Drift** — `ARCHITECTURE.md` claims versus what the code does, each with `file:line` and the one
-  that should change.
+- **Drift** — `ARCHITECTURE.md` claims versus what the code does, each with `file:line` (name the
+  symbol or anchor beside it — `agent_memory/model-builders.md` §"Cite the symbol or anchor _and_
+  the `file:line`") and the one that should change.
 - **Debt** — the rotted area, the axis it hits, the evidence, and the fix _described_ (never
   applied).
 - **Opportunity** — the change, what it buys, what it costs, and the ticket now carrying it.

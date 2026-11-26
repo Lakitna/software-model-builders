@@ -276,13 +276,37 @@ Index and rules: `model-builders.md`.
   to a shared-thread pool. The root `tsconfig.json` carries `allowJs` (root project only, `checkJs`
   off) so the spec can import the `.mjs`; the script stays ESLint's. Every other gate in the tier
   still only reads the tree.
-- **The tier's other behavioural test is the scanner's fixture contract.**
-  `tests/workspace/helpers.test.ts` runs no gate: it pins `visualStyleIds`' read-or-refuse shapes
-  against four committed fixtures
+- **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
+  runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
   unreadable (`undefined`), a blank list registers nothing (`[]`), a literal `{ id }` list resolves
   to its ids — and `nonEmpty`'s naming throw. The fixture is the scanner's own contract, not a
   gate's input: the gates still read the real tree.
+- **The `test` gate's lock has its own behavioural test (2026-11-26).**
+  `tests/workspace/gate-lock.test.ts` pins `acquireGateLock`, `readGateLock` and `releaseGateLock`
+  from `scripts/gate.mjs` against a throwaway lock path under the OS temp directory: acquire and
+  release, refuse a live holder without stealing it, refuse an empty lock, replace a dead-pid lock
+  and report the recovery, replace a non-empty unreadable lock, and never delete another pid's lock.
+  Liveness is injected, so no gate is spawned and the real `tmp/gate/test.lock` is never touched.
+  The behaviour it pins is `build.md`, "One gate at a time per checkout".
+- **The board writer's stray-file skip has a fixture test (2026-11-26).**
+  `tests/workspace/kanban-write.test.ts` spawns `kanban-write.mjs` against a throwaway `mkdtemp`
+  board directory and pins the skip: `new` and `move` succeed beside a frontmatter-less `.md` and
+  leave it untouched, a frontmatter file without an `id` is still skipped (`normalize` reports
+  `Clean: 1 id(s)`), and a frontmatter-less file at a ticket's canonical path still refuses `new`
+  with `already exists`, not the old frontmatter abort. It is the only suite that spawns the writer;
+  the rule it pins lives in `references/data-model.md` §File Storage.
+- **The board audit's gate-record check has a fixture test (2026-11-26).**
+  `tests/workspace/kanban-audit.test.ts` spawns `kanban-query.mjs --audit` against a throwaway
+  `mkdtemp` root holding a board directory and the `tmp/gate/` tree its body cites, and pins the
+  citation half of the audit: an own record that exists passes, a citation of another board id is
+  `foreign ticket` naming both ids (on a `done/` fixture, so foreign keeps its reach), an absent or
+  malformed (`[]`, `{}`) own record is `missing` for an `owner-review` fixture and passes for a
+  `done/` one whose directory the owner pruned, a non-zero own record is `exit <n> not discussed`
+  unless the body carries `exit <n>`, and an elided or probe path is prose (`note:` for an
+  elided-only mention). Every fixture ticket carries a real `## Dev lead review` heading, so only
+  the citation check is under test. The rule it pins lives in `agent_memory/model-builders.md`, "A
+  closing column needs the body heading that records who checked it".
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -340,7 +364,8 @@ Index and rules: `model-builders.md`.
   from the working tree is therefore external to the repo — the owner's shell is known to receive
   injected keystrokes — so do not hunt for a script that removed it.
 - **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case
-  that asserts it, or it is tagged `subjective — <reason>`; an item that is neither is a
-  **Blocking** finding that keeps the ticket in `review` until the test is written, not a pass to
-  `owner-review`. The rule lives in `.opencode/agents/analyzer.md` (step 7) and
-  `.opencode/agents/code-reviewer.md` (step 10).
+  that asserts it, or it is tagged `subjective` under the definition in
+  `agent_memory/model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; an
+  item that is neither is a **Blocking** finding that keeps the ticket in `review` until it names
+  its test or meets the definition, not a pass to `owner-review`. The rule lives in
+  `.opencode/agents/analyzer.md` (step 7) and `.opencode/agents/code-reviewer.md` (step 10).

@@ -1,0 +1,234 @@
+/**
+The gate-record half of `kanban-query.mjs --audit`: a closing ticket's body must cite a
+`tmp/gate/<id>/<gate>.exit.json` record which exists and whose `ticket` field names that ticket. An
+absent own record is a finding only for an `owner-review` ticket, where admission happens; a `done/`
+ticket's pruned record is history. `foreign ticket` still applies to either closing column. The audit
+is read-only and the board is local state, so each case runs against a throwaway fixture root: a board
+directory plus the `tmp/gate/` tree the body refers to.
+
+Every fixture ticket carries a real `## Dev lead review` heading, so the pre-existing review-heading
+check stays quiet and only the citation check is under test.
+*/
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+const SCRIPT = fileURLToPath(
+    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
+);
+
+/**
+Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
+*/
+const fixture = { roots: [] as string[] };
+
+async function makeFixture(files: Record<string, string>): Promise<string> {
+    const root = await mkdtemp(path.join(tmpdir(), 'kanban-audit-'));
+    fixture.roots.push(root);
+    for (const [relativePath, content] of Object.entries(files)) {
+        const absolute = path.join(root, relativePath);
+        await mkdir(path.dirname(absolute), { recursive: true });
+        await writeFile(absolute, content);
+    }
+    return root;
+}
+
+/**
+A ticket whose frontmatter parses and whose body carries the Reviewer's heading. `result` is appended
+as a `## Result` section when a case needs a citation; `status` chooses the closing column.
+*/
+function ticket(id: string, result?: string, status = 'done'): string {
+    const lines = [
+        '---',
+        `id: "${id}"`,
+        `status: "${status}"`,
+        'priority: "medium"',
+        'assignee: null',
+        'dueDate: null',
+        'created: "2026-11-26T00:00:00.000Z"',
+        'modified: "2026-11-26T00:00:00.000Z"',
+        'completedAt: null',
+        'labels: []',
+        'order: "a00"',
+        '---',
+        '',
+        `# ${id}`,
+        '',
+        '## Dev lead review — 2026-11-26T00:00:00.000Z',
+        '',
+        'Verdict.',
+        '',
+    ];
+    if (result !== undefined) {
+        lines.push('## Result — 2026-11-26T00:00:00.000Z', '', result, '');
+    }
+    return lines.join('\n');
+}
+
+/**
+A gate record in the shape `scripts/gate.mjs` writes.
+*/
+function record(ticketId: string, exit = 0): string {
+    return `${JSON.stringify(
+        {
+            gate: 'verify',
+            ticket: ticketId,
+            exit,
+            startedAt: '2026-11-26T00:00:00.000Z',
+            finishedAt: '2026-11-26T00:01:00.000Z',
+            head: '0000000',
+            tree: 'fixture',
+        },
+        undefined,
+        4
+    )}\n`;
+}
+
+function runAudit(root: string): { exit: number | null; output: string } {
+    const result = spawnSync(process.execPath, [SCRIPT, 'board', '--audit'], {
+        cwd: root,
+        encoding: 'utf8',
+    });
+    return {
+        exit: result.status,
+        output: result.stdout + result.stderr,
+    };
+}
+
+afterEach(async () => {
+    for (const root of fixture.roots.splice(0)) {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+describe('kanban-query --audit gate records', () => {
+    it('passes when the Result cites its own existing record', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket'),
+        });
+
+        const { exit } = runAudit(root);
+
+        expect(exit).toBe(0);
+    });
+
+    it('fails when the Result cites another board ticket, naming both ids', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/beta-ticket/verify.exit.json`.'
+            ),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+            'tmp/gate/beta-ticket/verify.exit.json': record('beta-ticket'),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('beta-ticket');
+        expect(output).toContain('foreign ticket');
+    });
+
+    it("fails with `missing` when an owner-review ticket's own record does not exist", async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
+            ),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('missing');
+        expect(output).toContain('tmp/gate/alpha-ticket/verify.exit.json');
+    });
+
+    it("passes when a done ticket's own record has been pruned", async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('missing');
+    });
+
+    it('ignores an elided citation and a probe directory', async () => {
+        const elided = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', 'Gate: `tmp/gate/…/verify.exit.json`.'),
+        });
+
+        const elidedRun = runAudit(elided);
+
+        expect(elidedRun.exit).toBe(0);
+        expect(elidedRun.output).toContain('note:');
+
+        const probe = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Probe: `tmp/gate/concurrency-probe-a/verify.exit.json`.'
+            ),
+        });
+
+        expect(runAudit(probe).exit).toBe(0);
+    });
+
+    it('fails with `missing` when an owner-review own record parses but is not a record', async () => {
+        for (const content of ['[]', '{}']) {
+            const root = await makeFixture({
+                'board/alpha-ticket.md': ticket(
+                    'alpha-ticket',
+                    'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                    'owner-review'
+                ),
+                'tmp/gate/alpha-ticket/verify.exit.json': content,
+            });
+
+            const { exit, output } = runAudit(root);
+
+            expect(exit).toBe(1);
+            expect(output).toContain('missing');
+            expect(output).not.toContain('foreign ticket');
+        }
+    });
+
+    it('fails when a non-zero own record is not discussed, and passes when it is', async () => {
+        const undiscussed = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 1),
+        });
+
+        const red = runAudit(undiscussed);
+
+        expect(red.exit).toBe(1);
+        expect(red.output).toContain('exit 1 not discussed');
+
+        const discussed = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json` (exit: 1, see the caveat).'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 1),
+        });
+
+        expect(runAudit(discussed).exit).toBe(0);
+    });
+});

@@ -75,18 +75,44 @@ Index and rules: `model-builders.md`. Site-wide.
 - **A gate record is per ticket:** `scripts/gate.mjs <verify|test> --ticket <id>` writes
   `tmp/gate/<id>/<gate>.{log,exit.json}`, and `scripts/verify.mjs` puts its per-task logs in
   `tmp/gate/<id>/verify-parallel/` — the id reaches it as `GATE_TICKET`, set by `gate.mjs`. Two
-  agents can then run gates on one tree without overwriting each other's evidence. The record's
-  `ticket` field is the identity check: a record naming another id is not this ticket's evidence.
-  The `tree` field fingerprints the tree's paths _and_ content (`treeFingerprint()` in
-  `scripts/gate.mjs`), so a content edit inside an already-dirty file invalidates a record too. The
-  untracked list is read NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a
-  git call that fails refuses the run — exit 2, no directory, no record, because a degraded value
-  would prove nothing. `tests/workspace/gate-fingerprint.test.ts` pins those sensitivities against a
-  throwaway repository inside `verify:workspace`. `tmp/gate/owner/` is the only non-ticket
-  directory, from a direct `pnpm verify` (`GATE_TICKET` unset) or
-  `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id. Nothing prunes
-  `tmp/gate/` — a probe directory (an id that is not a board ticket) stays until the owner deletes
-  it.
+  runs' **records** on one tree then do not collide; the runs themselves must still be serialised
+  (next bullet). The record's `ticket` field is the identity check: a record naming another id is
+  not this ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
+  (`treeFingerprint()` in `scripts/gate.mjs`), so a content edit inside an already-dirty file
+  invalidates a record too. The untracked list is read NUL-separated (`-z`, untrimmed) so a quoted
+  path is the file on disk, and a git call that fails refuses the run — exit 2, no directory, no
+  record, because a degraded value would prove nothing. `tests/workspace/gate-fingerprint.test.ts`
+  pins those sensitivities against a throwaway repository inside `verify:workspace`.
+  `tmp/gate/owner/` is the only non-ticket directory, from a direct `pnpm verify` (`GATE_TICKET`
+  unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id. The
+  owner prunes `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit`
+  reports `missing` only for an `owner-review` ticket's own record, where admission happens; a
+  `done/` ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A
+  probe directory (an id that is not a board ticket) stays until the owner deletes it.
+- **One gate at a time per checkout.** The Playwright `webServer` in each suite's Playwright config
+  launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the server kills
+  it at teardown, and the run that **reused** it is the victim, reporting dozens of
+  `ERR_CONNECTION_REFUSED` as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26
+  with two `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
+  `net::ERR_CONNECTION_REFUSED`, after the first run's server pid died at that run's teardown).
+  `scripts/gate.mjs` now enforces it for `test`: the run holds `tmp/gate/test.lock` (ticket, pid,
+  startedAt), published whole — written to a pid-unique staging file and linked into place — so no
+  reader can see a half-written lock. A second live `test` gate **exits 2 and writes no record**,
+  naming the holder, instead of racing it. A lock whose pid is dead (killed run) or whose file is
+  non-empty but unparseable is replaced rather than wedging the next gate; an empty lock is refused,
+  never stolen (`tests/workspace/gate-lock.test.ts` pins
+  acquire/refuse/stale-recovery/empty-refusal/release). A hand-run `playwright test` takes no lock,
+  so it must still not overlap a gate. `verify` takes no lock yet: two `verify` runs'
+  `typecheck`/`build` phases share the tree's `dist/` and the packages' `tsconfig.node.tsbuildinfo`
+  (`scripts/verify.mjs:23-26`; `gate.mjs` spawns both in the same cwd), so a per-ticket record can
+  certify a raced build — the checks-vs-build split isolates neither. Parallelism is safe only when
+  the partner never builds and never starts a server — it only reads, or runs a unit spec (an
+  Analyzer, or a Reviewer reading a diff).
+- **Read the record after the process exits.** Two rounds quoted a previous run's `tree` because
+  they sampled `tmp/gate/<id>/verify.exit.json` mid-run.
+- **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
+  as a whole still needs a matching `tree` to prove it, but a **particular file** can be adjudicated
+  by comparing its mtime with the record's `startedAt`.
 - **Test configs cannot live in `@repo/build-config`** (tsdown's config loader imports that package
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an

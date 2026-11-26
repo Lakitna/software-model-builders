@@ -16,11 +16,19 @@ stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 `--audit` is the backstop for a close the writer could not block (the
 owner's extension, a hand edit): it names every ticket in `done/` or
 `owner-review` whose body has no review section — a `## Dev lead review`
-heading, or `## Wontfix` for `done` — printing one `error:` line to stderr and
-exiting 1. It skips `archived/` unless `--include-archive` is passed, because the
-archive is history and would drown the live board. This is a preflight check, not
-part of `pnpm verify`: the board is local state. It prints its own report, so it
-does not combine with `--stage`, `--label`, `--limit` or `--json`.
+heading, or `## Wontfix` for `done` — and every closing ticket whose body
+cites a `tmp/gate/<id>/<gate>.exit.json` record that names another ticket or
+exited non-zero without the body discussing it — plus, for an `owner-review`
+ticket only, an absent own record. A `done/` ticket's own record may be
+pruned, so its absence is history, not a finding; `foreign ticket` applies to
+every closing ticket. Only a concrete citation of the ticket's own record is
+checked (`tmp/gate/…/…` and probe directories are prose) and a purely elided
+mention prints a `note:` line.
+Each finding is one `error:` line to stderr and exit 1. It skips `archived/`
+unless `--include-archive` is passed, because the archive is history and would
+drown the live board. This is a preflight check, not part of `pnpm verify`: the
+board is local state. It prints its own report, so it does not combine with
+`--stage`, `--label`, `--limit` or `--json`.
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
@@ -48,6 +56,10 @@ const QUOTES = new Set(['"', "'"]);
 const NO_VALUE = Symbol('no-value');
 const FRONTMATTER_BLOCK = /^---\r?\n(?<body>[\s\S]*?)\r?\n---/u;
 const HEADING = /^#\s+(?<title>.+)$/mu;
+// A concrete gate-record citation names one directory and one `.exit.json` file with no elision or
+// placeholder: `tmp/gate/…/verify.exit.json`, `tmp/gate/<id>/…` and `tmp/gate/{id}/…` are prose.
+const RECORD_CITATION = /tmp\/gate\/(?<directory>[^\s/]+)\/(?<gate>[^\s/]+\.exit\.json)/gu;
+const NON_CONCRETE = /[…<>{}*$]|\.\.\./u;
 
 const USAGE = `Usage:
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
@@ -57,7 +69,9 @@ const USAGE = `Usage:
   --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several. Default: every stage
   --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
   --limit <n>    Print at most n tickets, from the top of the column
-  --audit        Fail when a closed ticket has no review section
+  --audit        Fail when a closed ticket has no review section, or cites a
+                 gate record that is foreign or undiscussed, or one that is
+                 missing for an owner-review ticket
   --include-archive  With --audit, also read tickets under archived/
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
@@ -66,7 +80,7 @@ Examples:
   node kanban-query.mjs --stage to-analyze        # the analysis queue
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
   node kanban-query.mjs --stage review --stage owner-review --json
-  node kanban-query.mjs --audit                   # closed without a review section`;
+  node kanban-query.mjs --audit                   # closed without a review, or a bad cited record`;
 
 main();
 
@@ -499,25 +513,146 @@ section naming who checked it is reported on stderr and fails the command; the o
 at preflight. `archived/` is history, not a live column, so it is skipped unless asked for.
 */
 function auditClosedTickets(tickets, options) {
-    const refusals = tickets
-        .filter((ticket) => options.includeArchive || ticket.folder !== 'archived')
-        .filter((ticket) => CLOSING_STATUSES.includes(ticket.status))
-        .map((ticket) =>
-            closingRefusal({
-                id: ticket.id,
-                status: ticket.status,
-                body: ticket.body ?? '',
-            })
-        )
-        .filter((refusal) => refusal !== undefined);
+    const considered = tickets.filter(
+        (ticket) => options.includeArchive || ticket.folder !== 'archived'
+    );
+    const boardIds = new Set(considered.map((ticket) => ticket.id));
+    const refusals = [];
+    const notes = [];
 
+    for (const ticket of considered) {
+        if (!CLOSING_STATUSES.includes(ticket.status)) {
+            continue;
+        }
+        pushClosingRefusal(refusals, ticket);
+        const citation = recordCitationRefusals(ticket, boardIds);
+        refusals.push(...citation.refusals);
+        if (citation.note !== undefined) {
+            notes.push(citation.note);
+        }
+    }
+
+    for (const note of notes) {
+        console.error(`note: ${note}`);
+    }
     for (const refusal of refusals) {
         console.error(`error: ${refusal}`);
     }
     if (refusals.length > 0) {
         process.exit(1);
     }
-    console.log('Clean: no closed ticket lacks a review section.');
+    console.log(
+        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket and discusses any non-zero exit.'
+    );
+}
+
+function pushClosingRefusal(refusals, ticket) {
+    const refusal = closingRefusal({
+        id: ticket.id,
+        status: ticket.status,
+        body: ticket.body ?? '',
+    });
+    if (refusal !== undefined) {
+        refusals.push(refusal);
+    }
+}
+
+/**
+The gate-record half of the audit: a closing ticket's body must cite its own record, and that record
+must name the ticket and — when non-zero — be discussed; the record must also exist when the ticket
+is `owner-review`, where admission happens, while a `done/` ticket's pruned record is history. A
+citation of another board id is `foreign ticket` for any closing ticket; a directory that is not a
+board id (`owner`, a probe) is prose and ignored. A ticket that mentions `tmp/gate` only in elided
+form gets a `note:` so the skip is visible.
+*/
+function recordCitationRefusals(ticket, boardIds) {
+    const citations = concreteCitations(ticket.body ?? '');
+    if (citations.length === 0) {
+        const isMentioned = (ticket.body ?? '').includes('tmp/gate');
+        return {
+            refusals: [],
+            note: isMentioned
+                ? `${ticket.id}: mentions tmp/gate only in elided form; no concrete record to check.`
+                : undefined,
+        };
+    }
+    return {
+        refusals: citations.flatMap((citation) => citationRefusals(ticket, citation, boardIds)),
+        note: undefined,
+    };
+}
+
+function concreteCitations(body) {
+    const citations = new Set();
+    for (const match of body.matchAll(RECORD_CITATION)) {
+        if (!NON_CONCRETE.test(match[0])) {
+            citations.add(match[0]);
+        }
+    }
+    return [...citations];
+}
+
+function citationRefusals(ticket, citation, boardIds) {
+    const directory = /^tmp\/gate\/(?<directory>[^/]+)\//u.exec(citation)?.groups?.directory;
+    if (directory !== ticket.id) {
+        return directory !== undefined && boardIds.has(directory)
+            ? [
+                  `${ticket.id}: cited gate record ${citation} belongs to ticket ${directory} (foreign ticket).`,
+              ]
+            : [];
+    }
+
+    const reading = readRecord(citation);
+    if (!reading.found) {
+        // The owner prunes a `done/` ticket's gate directory; a missing record is history there, not
+        // a board defect. Admission happens in `owner-review`, so only that column needs the record.
+        return ticket.status === 'owner-review'
+            ? [`${ticket.id}: cited gate record ${citation} is missing.`]
+            : [];
+    }
+    const { record } = reading;
+    if (record.ticket !== ticket.id) {
+        return [
+            `${ticket.id}: cited gate record ${citation} names ticket ${record.ticket} (foreign ticket).`,
+        ];
+    }
+    if (record.exit !== 0 && !isExitDiscussed(ticket.body ?? '', record.exit)) {
+        return [
+            `${ticket.id}: cited gate record ${citation} exited ${record.exit} (exit ${record.exit} not discussed).`,
+        ];
+    }
+    return [];
+}
+
+/**
+`found: false` covers a missing file and a malformed record alike: both are a citation the audit
+cannot verify, which is the `missing` finding — reported only for an `owner-review` ticket, whose own
+record must exist before admission.
+*/
+function readRecord(citation) {
+    try {
+        const record = JSON.parse(readFileSync(path.resolve(citation), 'utf8'));
+        if (
+            record !== null &&
+            typeof record === 'object' &&
+            !Array.isArray(record) &&
+            typeof record.ticket === 'string' &&
+            typeof record.exit === 'number'
+        ) {
+            return { found: true, record };
+        }
+    } catch {
+        // A malformed record is a record the audit cannot verify.
+    }
+    return { found: false };
+}
+
+/**
+"Discussed" is deliberately blunt: `exit: <n>` or `exit <n>` anywhere in the body. Anything smarter
+is a heuristic.
+*/
+function isExitDiscussed(body, exit) {
+    return new RegExp(String.raw`exit:?\s+${exit}\b`, 'u').test(body);
 }
 
 /**

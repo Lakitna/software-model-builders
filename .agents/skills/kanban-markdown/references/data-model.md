@@ -29,7 +29,12 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 carries a `## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading is the
 one exemption, and only for `done`: a close with nothing to review. `new` writes a title-only body,
 so `new --status done` / `--status owner-review` is always refused. `kanban-query.mjs --audit` exits
-1 naming a ticket that slipped into either column without one.
+1 naming a ticket that slipped into either column without one. It also checks a closing ticket's
+cited `tmp/gate/<id>/<gate>.exit.json` record, which must name that ticket and be discussed when it
+exited non-zero; an absent own record is a finding only for an `owner-review` ticket, since a
+`done/` ticket's pruned record is history, while `foreign ticket` still applies to either closing
+column. Only a concrete citation of the ticket's own record is checked, so elided and probe paths
+are prose.
 
 **priority**: `critical` | `high` | `medium` | `low`
 
@@ -119,6 +124,11 @@ other items.
 - **Completed features** (`done`): `{featuresDir}/done/{id}.md`
 - Default features directory: `.devtool/features/` relative to workspace root
 - Configurable via VS Code setting `kanban-markdown.featuresDirectory`
+
+A `.md` file in the features directory that does not open with a `---` frontmatter block is not a
+ticket. Both `kanban-query.mjs` (`loadTicket`) and `kanban-write.mjs` (`readAll`) skip it, so it
+neither appears on the board nor blocks a write; the writer's `new` still refuses a title whose
+canonical path that file occupies.
 
 ## Status Transitions
 

@@ -41,8 +41,21 @@ fix yourself.
   you.** Do not re-run the gate or the full suites. Review the code, and verify the ticket's claims
   with read-only commands (`git status` / `git diff` / `git log`, `grep`, reading files and configs)
   plus at most one targeted check (`pnpm --filter <pkg> typecheck`, a single affected spec) when a
-  hunk's correctness is genuinely unclear. A nit you apply, and the board or `agent_memory/` edits
-  this role owns, are the only writes.
+  hunk's correctness is genuinely unclear. A nit you apply, the board or `agent_memory/` edits this
+  role owns, and a probe under `./tmp` (next bullet) are the only writes; no tracked file is ever
+  written.
+- **You may settle a question with a probe under `./tmp` that is read-only against the tracked
+  tree** — a throwaway script, a copied fixture, or a regex/fixture run under `./tmp`. It is
+  licensed behaviour, not tolerated: the painted-vs-hittable border, the card-first selector and the
+  id-collision were all found this way. Conditions: only under `./tmp` (the gitignored gate-scratch
+  directory) — never a new file in `apps/`, `packages/`, `scripts/`, `tests/` or a repo root, and
+  never a mutation of a tracked file (copy it into `./tmp` first if it must change); no `git` write
+  command in this checkout — a probe may read git (`show`, `log`, `diff`, `ls-files`) but never
+  commit, stage or init; delete the probe before the verdict, except `tmp/gate/<id>/`, where the
+  gate record is the evidence and stays, and say in the verdict what you ran and what it showed,
+  quoting the output; a probe cannot stand in for the gate — if it contradicts a gate record, say so
+  and treat the record as suspect — that is Blocking, per the evidence bullet below — do not re-run
+  the gate.
 - **Evidence that contradicts the diff is Blocking even when the code looks right:** a "zero
   baselines changed" claim with a baseline diff, a gate reported green that is plainly red, or an
   acceptance criterion with no test behind it. The record this ticket's Result cites is
@@ -71,6 +84,14 @@ fix yourself.
    consistent (`tests/REQUIREMENTS.md`, stable ids, citation ≠ proof); category-first script naming;
    prettier/lint gates; the single-owner CSS rules; and the design constraints (no all-caps, no
    neon/acid yellow, Klein-blue accent).
+    - **Read every instruction as the agent who must follow it, and name the exact command it would
+      type.** A rule is Blocking when the command it implies does not exist, is denied by the
+      permission layer, fails on the ordinary case, or does something other than what the sentence
+      says. Check the API's behaviour at the edge it relies on — a lookup that _fails_ on a miss, a
+      `mkdtemp` under `tmpdir()` outside the repo, a git write the config denies — not just that the
+      function is named. This is the failure that recurred most: on 2026-11-26, seven corrections to
+      two definitions were all rules that could not be executed as written; the durable facts behind
+      them are the board-writer and citation bullets in `agent_memory/model-builders.md`.
 5. **Judge behaviour, not taste:** correctness, edge cases, error paths, `data-*` hook rules, dead
    code/CSS, drift from the shared kits, and whether the ticket's acceptance criteria are actually
    met. Flag duplication that should reuse an existing extension or when new extensions should be
@@ -87,6 +108,20 @@ fix yourself.
     - **New gates are real:** confirm by reading `package.json` that a gate the ticket adds is in
       the `verify` chain, and that its expectations describe the tree as it is, not as it should
       become. An aspirational or unwired gate is Blocking.
+    - **Red-then-green:** the Result carries a red proof, or says why not; a green-on-re-run is not
+      a pass. Check its four parts — red first (run the **narrowest** command in the ticket's
+      Evidence that carries the changed behaviour's assertion — the affected spec or path; the gate
+      itself runs once, green, and if the only named proof is the gate, the one spec/file that
+      carries the assertion; the failure is the intended assertion), green after (the same command
+      passing), restored (an edit that temporarily reversed the fix is reverted; a test-first red
+      has nothing to restore and its new test stays in the shipped diff), and declared when
+      impossible (docs-only and comment-only changes have no red; a type-only change's red is the
+      failing `typecheck`, or the consumer failing to compile, unless the type is genuinely
+      unobservable and the Result says why; a behaviour-preserving refactor or a new gate has no
+      red, per the ticket-type table). A **test** that later passes on the same tree with no change
+      between is a flake, recorded not counted; a transient non-test red (e.g. a `format:check` that
+      passes unchanged on re-run) is recorded in the Result with the command, the quoted output, and
+      the tree/diff before and after.
 8. **Carry the change forward.** This is half the job.
     - **`ARCHITECTURE.md`** — update every statement the change made false: tier lists, file
       inventories, module responsibilities, line-count claims, which package owns what. It describes
@@ -108,9 +143,10 @@ fix yourself.
       made false; delete one that has become noise.
 9. **File a ticket for every defect you will not fix.** Never fix it here, never leave it only in
    chat.
-    - Look for an existing `to-analyze` ticket first. If the defect is already logged there, **leave
-      it in `to-analyze`** and name it in the verdict with what it blocks — the analyzer promotes
-      it, not you. Never file a second copy: one defect, one record.
+    - Look for an existing record in `to-analyze`, `todo` and `done/` first — search for the same
+      symbol or `file:line`. If the defect is already logged there, **leave it in its column** and
+      name it in the verdict with what it blocks — the analyzer promotes a `to-analyze` one, not
+      you. Never file a second copy: one defect, one record.
     - Otherwise create it with the kanban-markdown skill, shaped by `kanban-write-ticket`:
       **`status: to-analyze`, always and without exception** — a ticket outside that column is
       invisible to the analyzer queue, so it is never triaged and never fixed. Never file straight
@@ -174,9 +210,11 @@ A one-line verdict, then findings grouped by severity:
 - **Should fix** — inconsistency with the shared kits or repo conventions.
 - **Nit** — style or readability only.
 
-For each finding: `file:line`, what is wrong, and the concrete fix — **described** for Blocking and
-Should-fix items (not applied), or **applied** for Nits (say so). Cite the `agent_memory/` rule or
-`ARCHITECTURE.md` section you are enforcing.
+For each finding: `file:line` with the symbol or anchor named beside it
+(`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"), what is
+wrong, and the concrete fix — **described** for Blocking and Should-fix items (not applied), or
+**applied** for Nits (say so). Cite the `agent_memory/` rule or `ARCHITECTURE.md` section you are
+enforcing.
 
 End with: the ticket(s) moved to `done` or `owner-review` (or left in `review` because of Blocking
 findings, or parked in `questions` with its options); the nits you applied; the tickets you filed;

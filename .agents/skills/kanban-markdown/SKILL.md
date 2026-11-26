@@ -43,7 +43,7 @@ from a file read by hand.
 ```sh
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze      # the queue
-node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit                  # closed without a review
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit                  # closed without a review, or a foreign/undiscussed cited record
 ```
 
 ## Write
@@ -57,8 +57,9 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs place <id> --top | 
 node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 ```
 
-- `move` stamps `modified`, maintains `completedAt`, relocates between `{dir}/` and `done/`, and
-  takes the two fields anyone changes: `--priority`, `--labels`. **Closing a ticket requires a
+- `move` stamps `modified`, relocates between `{dir}/` and `done/`, and takes the two fields anyone
+  changes: `--priority`, `--labels`. `completedAt` is stamped when the ticket **enters** `done` and
+  cleared when it **leaves**; a relocation inside `done` keeps it. **Closing a ticket requires a
   review section in the body:** `move` (or `new`) into `done` or `owner-review` refuses unless the
   body carries a real `## Dev lead review — <timestamp>` heading (one inside a fenced block does not
   count). The Code Reviewer appends the verdict, then moves. The Analyzer's
@@ -88,4 +89,9 @@ still owes. No checklist section at all means `done`.
 The writer enforces this column decision: `move` and `new` refuse either closing column without the
 review section above, so a ticket that skipped `review` is a defect, not a shortcut. The owner's
 extension and a hand edit bypass the script; `kanban-query.mjs --audit` names a close that slipped
-through that way.
+through that way. It also checks a closing ticket's cited gate record -
+`tmp/gate/<id>/<gate>.exit.json` — which must name that ticket and be discussed when it exited
+non-zero; an absent own record is a finding only for an `owner-review` ticket, where admission
+happens, because a `done/` ticket's pruned record is history, while `foreign ticket` still applies
+to either closing column. Only a concrete citation of the ticket's own record is checked, so elided
+(`…`) and probe paths are prose.
