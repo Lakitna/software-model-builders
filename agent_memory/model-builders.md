@@ -150,6 +150,16 @@ pattern, because canonical ids end in a date (`missing-fonts-in-export-2026-11-1
 several files is left to `warnDuplicateIds()` so a numbered sibling gets one warning, not two. The
 fix is a rename to `<id>.md`, not a deletion: the file may be the id's only record.
 
+## `owner-review` is a limit, not a target (owner, 2026-11-26)
+
+**The owner wants as many tickets delivered as possible and the review load kept small:** three
+tickets waiting in `owner-review` is a **hard limit and never a goal**, and the owner is happier when
+the limit is never reached. A round therefore ends on delivered work, not on a filled column. A
+ticket still enters the column only when one of its manual checks is genuinely `subjective` under the
+definition below — never to fill it. The operational wording lives in
+`.opencode/commands/sprint.md` and the round-end rule in `.opencode/agents/orchestrator.md`; this is
+the rule they state.
+
 ## A `subjective` item is a falsifiable claim, not an excuse
 
 **`subjective` tags a `## Manual checklist` item that no instrument can settle, and the item must
