@@ -9,6 +9,8 @@ A ticket is a **delta**: rules and durable facts live in `agent_memory/` and `AR
 ticket that copies them out creates a second copy that drifts. Board format and frontmatter belong
 to `kanban-markdown`.
 
+Use the `technical-writing` skill.
+
 ## Point, don't paste
 
 If a sentence would still be true for another ticket, it is a rule or a durable fact: cite its home.

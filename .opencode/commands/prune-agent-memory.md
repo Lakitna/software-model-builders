@@ -1,27 +1,50 @@
 ---
-description: 'Run an Architect pass that prunes `agent_memory/` only'
+description: 'Run a standalone Architect pass that prunes `agent_memory/` only'
 agent: orchestrator
 ---
 
-Dispatch an Architect pass limited to pruning `agent_memory/`. Give the Architect this brief:
+Dispatch the Architect in a standalone prune pass, editing `agent_memory/` only. The brief is the
+test below, plus the non-negotiables that follow it.
 
-- Read every `agent_memory/*.md`, `ARCHITECTURE.md`, and the board before cutting anything.
-- One test per bullet: **would a future agent need this to act correctly?** Keep rules, decisions
-  with their reason, a trap that costs a round, and boundaries. Cut anything that only records _who
-  fixed what and when_ (`X was corrected 2026-11-26`), a copy restating a rule whose home is another
-  file (leave a pointer), or a duplicate of a neighbouring bullet. **The dead identifier is what
-  goes, not the trap:** when a bullet describes code that no longer exists, keep its trap and cut
-  only the stale name. Cut a copy only when its home is unambiguous and survives; when unsure, keep
-  it and list it among the riskiest cuts.
-- Merge duplicates rather than picking a winner silently. The owner's own wording wins over an
-  agent's paraphrase; when two owner decisions conflict, the later supersedes, and the earlier is
-  kept only if the reversal itself teaches something.
-- Never delete an unresolved `questions` decision or anything under the
-  `Settled by the shared-package refactor — do not reopen without asking` heading.
-- This is a prune, not a tidy: no prose polishing, no reordering for taste.
-- Verify: every live code or file path mentioned in `agent_memory/` resolves (scratch names such as
-  `TARGET_ARCHITECTURE.md`, `PLAN*.md` and `tmp/gate/<id>` are exempt); no rule is stated in two
-  files within `agent_memory/`; `pnpm format:check` green; the board's
-  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit` is still green — report a
-  board record it flags, do not fix it.
-- Report kept / cut / merged counts and the three riskiest cuts for the owner to review.
+Put a candidate sentence to this question first: **"Will a future agent do something wrong — or
+spend a round rediscovering something — if this is missing?"** If the honest answer is no, it is not
+memory.
+
+If the answer might be yes, it has to clear four gates. Failing any one of them sends it somewhere
+else or removes it.
+
+1. **Does it change an action?** A rule, a decision, a trap, a boundary — yes. A record of who fixed
+   what, when, or which ticket it came from — no; that is board history. Memory is written in the
+   imperative or as a constraint, not as a diary.
+2. **Will it still be true next month?** Rules and consequences that hold regardless of the current
+   branch, the current ticket, or who is at the keyboard — yes. "The gate is red right now," "this
+   ticket is parked," "we are mid-refactor" — no; that is status, and status belongs on the board,
+   never in memory.
+3. **Could the next agent recover it cheaply from the tree?** If a short read of the code, config,
+   test, or a single ticket would reveal it, do not store it — store the _reason_ or the _trap_ that
+   the code cannot reveal. What earns a bullet is the thing that costs a round to learn.
+4. **Does it already have a home?** If the same rule lives in one unambiguous file, **point at it,
+   don't copy it** — a duplicate is a future contradiction. If its home is the board,
+   `ARCHITECTURE.md`, or a ticket, it belongs there, not here. If two copies already exist, merge
+   them into one home rather than choosing a winner silently.
+
+Two more rules for the edge cases:
+
+- **A fact is only memory once it is verified in this tree**, in the same change that makes it true.
+  An unverified sentence is worse than an absent one, because the next agent treats it as ground
+  truth.
+- **Keep the trap, cut the stale name.** When the code moves, the lesson survives and the dead
+  identifier does not.
+
+And the tie-breaker, when it is genuinely unclear: **keep it, and flag it as a risky retention for
+the owner** — a wrong cut destroys context silently, while a wrong keep is cheap to prune later.
+
+Non-negotiables:
+
+- Owner wording wins, and a later decision supersedes an earlier one.
+- Never delete an unresolved `questions` decision, or anything under
+  `Settled by the shared-package refactor — do not reopen without asking`.
+- Verify every live path resolves, and no rule is stated twice inside `agent_memory/`.
+- `pnpm format:check` and `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit` are
+  green. Report a board record the audit flags; do not fix it.
+- Report kept, cut and merged counts and the riskiest cuts.
