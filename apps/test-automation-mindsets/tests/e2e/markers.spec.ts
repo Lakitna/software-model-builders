@@ -188,7 +188,7 @@ test('REQ-app-tam-10 dragging never selects the text on the sheet', async ({ pag
 
     // Start the drag on the marker's own words: the plate moves and leaves no highlight behind.
     const plate = svg.locator('[data-marker-body]');
-    const wordsBox = await svg.locator('[data-marker] text').first().boundingBox();
+    const wordsBox = await svg.locator('[data-marker-text] text').first().boundingBox();
     if (wordsBox === null) {
         throw new Error('the marker text has no box');
     }
@@ -299,7 +299,7 @@ test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Patt
     await expect(marker.locator('[data-marker-pad]')).toHaveCount(1);
 
     const padFill = await marker.locator('[data-marker-pad]').getAttribute('fill');
-    const textFill = await marker.locator('text').first().getAttribute('fill');
+    const textFill = await marker.locator('[data-marker-text] text').first().getAttribute('fill');
     expect(padFill).not.toBeNull();
     expect(textFill).not.toBeNull();
     expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
@@ -321,7 +321,7 @@ test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', asy
     await hex.press('Enter');
 
     const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
-    const textFill = await svg.locator('[data-marker] text').first().getAttribute('fill');
+    const textFill = await svg.locator('[data-marker-text] text').first().getAttribute('fill');
     expect(plateFill).not.toBeNull();
     expect(textFill).not.toBeNull();
     expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
@@ -555,6 +555,55 @@ test('REQ-app-tam-10 a band press inside the double-click window pulls an existi
     await expect(line).not.toHaveAttribute('x2', beforeX ?? '');
     await expect(line).not.toHaveAttribute('y2', beforeY ?? '');
     await expect(editor).not.toBeVisible();
+});
+
+test('REQ-app-tam-10 a double-click with an armed arrow sets the tip and does not open the field', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // Arm the selected marker's arrow control: the next press on the sheet is its tip.
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    await page.mouse.click(
+        controlBox.x + controlBox.width / 2,
+        controlBox.y + controlBox.height / 2
+    );
+
+    // One gesture, one outcome: the first press writes the tip, the second must not also open the
+    // field. The double-click lands well clear of the plate.
+    const target = { x: 900, y: 300 };
+    await svg.dblclick({ position: target });
+
+    await expect(marker).toHaveCount(1);
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    await expect(editor).toHaveCount(0);
+
+    // The leader ends at the press point: the selected marker's tip handle sits there.
+    const svgBox = await svg.boundingBox();
+    if (svgBox === null) {
+        throw new Error('the sheet has no box');
+    }
+    const gripBox = await svg.locator('[data-marker-leader-grip]').boundingBox();
+    if (gripBox === null) {
+        throw new Error('the tip handle has no box');
+    }
+    const distance = Math.hypot(
+        gripBox.x + gripBox.width / 2 - (svgBox.x + target.x),
+        gripBox.y + gripBox.height / 2 - (svgBox.y + target.y)
+    );
+    expect(distance).toBeLessThan(12);
 });
 
 test('REQ-app-tam-10 the arrow control arms the press that sets the tip', async ({ page }) => {

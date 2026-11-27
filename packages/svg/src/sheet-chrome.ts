@@ -1,5 +1,5 @@
 /**
- * The two pieces of sheet chrome both renderers draw the same way: the deterministic glitter under
+ * The two pieces of sheet chrome every renderer draws the same way: the deterministic glitter under
  * all content, and the wall-art border around the sheet.
  *
  * What differs between builders is only *where* the drawing area is and *what colour* the frame is

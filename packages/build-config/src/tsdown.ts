@@ -165,7 +165,7 @@ export function createShellOptions(input: ShellOptionsInput): ShellOptions {
  * written and the copied files are on disk — in build and watch mode alike.
  *
  * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
- * `conservativeCollapse`, `removeComments`, `removeOptionalTags` for HTML; clean-css `level: 1`.
+ * `removeOptionalTags` for HTML; clean-css `level: 1`.
  */
 async function minifyStaticAssets(
     directory = 'dist/web',

@@ -1,5 +1,5 @@
 /**
- * Label and empty-field placeholder drawing, shared by both renderers.
+ * Label and empty-field placeholder drawing, shared by every renderer.
  *
  * `drawLabel` is the one place a label's box, text and halo are drawn. Two treatments exist:
  * `plain-halo` (ground-coloured stroke behind the glyphs, no box) and everything else (an optional
@@ -188,7 +188,7 @@ export function createHintPlaceholder(options: HintPlaceholderOptions): SVGGElem
             y2: round(y),
             stroke: color,
             'stroke-width': 1.5,
-            // One dash for every dashed hint in both builders. The baselines that show hints are
+            // One dash for every dashed hint every builder draws. The baselines that show hints are
             // regenerated from this value, not the other way round.
             'stroke-dasharray': '4 4',
             'pointer-events': 'none',

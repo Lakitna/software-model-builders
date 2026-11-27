@@ -1,23 +1,22 @@
 /**
- * The mindsets pointer handling: placing markers, selecting a marker or region, and dragging a marker
- * or its leader.
+ * The mindsets pointer handling: placing markers, selecting a marker or region, and picking up the
+ * drag a movement and release then follow in `editor/drag.ts`.
  *
  * Hit-testing lives here (`markerUnder`, region lookup by point); the geometry helpers come from
  * `editor/state.ts` and the colour/draft bookkeeping from `editor/selection.ts`.
  */
 
-import { isDarkMode } from '@repo/theme';
-
 import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel } from '../model';
-import { clampMarkerAt } from '../render/marker-layout';
+import { createDrag } from './drag';
 import type { InlineEditor } from './editing';
 import {
     arrowControlDrag,
+    didConsumeArmedTip,
+    disarmStaleArmedTip,
+    DOUBLE_PRESS_MS,
     markerUnder,
     placementPointOf,
-    selectedArrowAffordance,
-    sheetOf,
-    style,
+    pressTargetOf,
     toModelOf,
     type MindsetsState,
 } from './state';
@@ -39,26 +38,9 @@ export interface PointerHandling {
     attach(): void;
 }
 
-/**
-The window in which a second press on the same marker counts as a double-click. Measured from
-`event.timeStamp` (monotonic, unaffected by clock changes).
-*/
-const DOUBLE_PRESS_MS = 400;
-
-/**
-What a press lands on. Committing an open editor replaces the canvas, so the pressed node can be
-gone by the time a branch reads it: the pointer is asked again, as the pyramid and graph builders do.
-*/
-function pressTargetOf(event: PointerEvent): Element | undefined {
-    const underPointer = document.elementFromPoint(event.clientX, event.clientY);
-    if (underPointer !== null) {
-        return underPointer;
-    }
-    return event.target instanceof Element ? event.target : undefined;
-}
-
 export function createPointer(dependencies: PointerDependencies): PointerHandling {
     const { state, canvas } = dependencies;
+    const drag = createDrag(dependencies);
 
     function placeMarker(point: { x: number; y: number }): void {
         const current = dependencies.model();
@@ -145,6 +127,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             state.armedLeader = undefined;
             if (point !== undefined && marker !== undefined) {
                 marker.target = point;
+                state.armedTip = { id: marker.id, time: event.timeStamp };
                 dependencies.onCommit();
             }
             return true;
@@ -185,6 +168,8 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
     function onPointerDown(event: PointerEvent): void {
         // A press owns the gesture: the hover cursor is recomputed after it, not during.
         canvas.style.cursor = '';
+        // An armed tip only suppresses the second press of its own pair.
+        disarmStaleArmedTip(state, event.timeStamp);
         // A press that is not the primary button, and a press that only defers to the open editor,
         // both end the gesture here.
         if (event.button !== 0 || didDeferToEditor(event)) {
@@ -269,86 +254,6 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         dependencies.select({});
     }
 
-    function onPointerMove(event: PointerEvent): void {
-        const gesture = state.drag;
-        if (gesture === undefined) {
-            // A selected marker's arrow affordances are `pointer-events: none` and hit-tested
-            // geometrically, so the container carries their hover cursor; it is inherited by the
-            // `<svg>`, which is what the pointer is actually over.
-            const affordance = selectedArrowAffordance(state, dependencies.model(), event);
-            const cursor = affordance === undefined ? '' : 'pointer';
-            if (canvas.style.cursor !== cursor) {
-                canvas.style.cursor = cursor;
-            }
-            return;
-        }
-        if (
-            !gesture.moved &&
-            Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < 3
-        ) {
-            return;
-        }
-        gesture.moved = true;
-        if (gesture.mode === 'body') {
-            // A body drag is a marker moving, so it keeps the press point the way placement does;
-            // only a leader end means a point on the plane, below.
-            const point = placementPointOf(state, dependencies.model(), event);
-            if (point === undefined) {
-                return;
-            }
-            const current = dependencies.model();
-            const index = current.markers.findIndex((marker) => marker.id === gesture.marker.id);
-            if (index !== -1) {
-                const layout = sheetOf(current);
-                gesture.marker.at = clampMarkerAt(point, gesture.marker, {
-                    model: current,
-                    style: style(),
-                    isDark: isDarkMode(),
-                    plot: layout.plot,
-                    bounds: layout,
-                    index,
-                });
-            }
-        } else {
-            const point = toModelOf(state, dependencies.model(), event);
-            if (point === undefined) {
-                return;
-            }
-            gesture.marker.target = point;
-        }
-        dependencies.render();
-    }
-
-    function onPointerUp(event: PointerEvent): void {
-        const gesture = state.drag;
-        if (gesture === undefined) {
-            return;
-        }
-        state.drag = undefined;
-        if (canvas.hasPointerCapture(event.pointerId)) {
-            canvas.releasePointerCapture(event.pointerId);
-        }
-        if (gesture.moved) {
-            dependencies.onCommit();
-            return;
-        }
-        if (gesture.fromArrowControl) {
-            // A press that never moved arms the two-press placement; it never opens the field.
-            state.armedLeader = gesture.marker.id;
-            dependencies.syncDraft();
-            dependencies.render();
-            return;
-        }
-        if (!gesture.wasSelected) {
-            return;
-        }
-        // A press that did not move on an already-selected marker is a click: type on it.
-        const group = canvas.querySelector(`[data-marker-text="${CSS.escape(gesture.marker.id)}"]`);
-        if (group instanceof SVGElement) {
-            dependencies.inlineEditor.start(group);
-        }
-    }
-
     function onDoubleClick(event: MouseEvent): void {
         const group =
             event.target instanceof Element
@@ -373,6 +278,11 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         ) {
             return;
         }
+        // This pair's first press wrote an armed tip, so the dblclick must not also place a marker
+        // (`REQ-app-tam-10`); read once, so a later pair in the window is not swallowed.
+        if (didConsumeArmedTip(state, event.timeStamp)) {
+            return;
+        }
         // Otherwise a double-click on the plane places a marker at the pointer, the same result the
         // armed toolbar control produces.
         const point = placementPointOf(state, dependencies.model(), event);
@@ -384,6 +294,16 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
     function onPointerLeave(): void {
         // Leaving the sheet abandons any hover affordance, so the pointer outside it stays default.
         canvas.style.cursor = '';
+    }
+
+    // The drag lifecycle lives in `editor/drag.ts`; these keep the listener bindings below naming the
+    // pointer's own handlers, and call the factory's methods on the object that owns them.
+    function onPointerMove(event: PointerEvent): void {
+        drag.move(event);
+    }
+
+    function onPointerUp(event: PointerEvent): void {
+        drag.up(event);
     }
 
     return {

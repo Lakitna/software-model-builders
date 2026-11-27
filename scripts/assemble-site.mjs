@@ -7,7 +7,7 @@ Assemble the deployable site (single origin):
     dist/<app>/              ← apps/<app>/dist/web, for every app under apps/, minus its fonts
 
 Every builder's bundled manifest asks for `../fonts/<file>.woff2` (see `@repo/fonts`), so one
-folder at the site root serves both builders — and still resolves from a lone app served at an
+folder at the site root serves every builder — and still resolves from a lone app served at an
 origin root, where the `..` is clamped away.
 
 Usage: node scripts/assemble-site.mjs — after `pnpm -r build`.

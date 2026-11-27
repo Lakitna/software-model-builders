@@ -20,8 +20,9 @@ Index and rules: `model-builders.md`.
   `requireStyleValidator(vocabulary, STYLES)` (`@repo/styles`), which throws when the vocabulary
   supplies no `textPairList` — the app does not build its own validator.
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
-  classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — they live
-  in shared URLs and localStorage, so never rename.
+  classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — add a
+  look with a new id; never rename one (decision: `model-builders.md`, "Public identifiers never
+  change").
 - New style = one file + an import and array entry in `styles/index.ts` + (if a new typeface) an
   `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.mjs` + the
   regeneration step in `fonts.md`. Verify via `#s=<id>` (screenshots in both themes) and the
@@ -132,12 +133,13 @@ Index and rules: `model-builders.md`.
   (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must not import
   `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
   `TRoles extends Record<keyof TRoles, FontRole>` constraint.
-- **The delivered style shape, and the scaffold (chunk 7, 2026-11-10; do not reopen):** one factory
-  (`createStyleFactory(vocabulary)` exported as the app's `defineStyle`), one vocabulary per app
-  (`src/vocabulary.ts`: every canvas/stroke/layout/roles type plus `paletteOf` and the validator
-  adapters), one id list (`STYLE_MENU`) with a `Record<StyleId, T>` in `styles/index.ts`, and the
-  audit bound by `requireStyleValidator(vocabulary, STYLES)`. **Canvas types live in the apps**, not
-  in `@repo/styles` (which keeps only `CanvasTokens` + `groundOf`/`inkOf`). The scaffold follows the
+- **The delivered style shape, and the scaffold (chunk 7, 2026-11-10; the decision is
+  `model-builders.md`'s "delivered shape"):** one factory (`createStyleFactory(vocabulary)` exported
+  as the app's `defineStyle`), one vocabulary per app (`src/vocabulary.ts`: every
+  canvas/stroke/layout/roles type plus `paletteOf` and the validator adapters), one id list
+  (`STYLE_MENU`) with a `Record<StyleId, T>` in `styles/index.ts`, and the audit bound by
+  `requireStyleValidator(vocabulary, STYLES)`. **Canvas types live in the apps**, not in
+  `@repo/styles` (which keeps only `CanvasTokens` + `groundOf`/`inkOf`). The scaffold follows the
   same shape with one `classic` seed and no `styles/` directory yet: its `style.ts` keeps a
   `Partial<Record<StyleId, …>>` in `STYLE_MENU` order, so adding looks is data, not wiring.
 - **A region label is two tokens, and they are not interchangeable (mindsets).** The words are

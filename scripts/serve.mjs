@@ -30,7 +30,7 @@ const contentTypes = {
     '.txt': 'text/plain; charset=utf-8',
 };
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const isDirectoryUrl = url.pathname.endsWith('/');
     const requested = (isDirectoryUrl ? `${url.pathname}index.html` : url.pathname).slice(1);
@@ -58,6 +58,17 @@ createServer(async (request, response) => {
         }
         response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }).end(page);
     }
-}).listen(port, () => {
+});
+
+// A listen failure (most often EADDRINUSE) is otherwise an uncaught 'error' event: name the port
+// and root on stderr, where both Playwright webServer blocks and a human read it, and exit non-zero.
+server.on('error', (error) => {
+    const code = error instanceof Error && 'code' in error ? String(error.code) : 'ERROR';
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Cannot serve ${root} on port ${port}: ${code} (${message})`);
+    process.exitCode = 1;
+});
+
+server.listen(port, () => {
     console.log(`Serving ${root} on http://localhost:${port}`);
 });

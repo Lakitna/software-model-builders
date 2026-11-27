@@ -37,10 +37,6 @@ const builder: Builder<Model> = {
         }
         return { version: 1, title: parsed.title };
     },
-    // No DOM exists in a Node unit test, and `render` is never called here — the stub only has to
-    // satisfy the contract, so the placeholder needs one explicit cast.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    render: () => ({ svg: undefined as unknown as SVGSVGElement, width: 1, height: 1 }),
 };
 
 describe('REQ-pkg-builder-01 defineBuilder', () => {

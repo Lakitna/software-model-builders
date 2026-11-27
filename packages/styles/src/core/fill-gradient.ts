@@ -33,7 +33,7 @@ export const MAX_GRADIENT_STOPS = 8;
 
 /**
 The stop bounds as one object, for the parsers: `isHexColorList` takes its range from the caller, so
-this is where both builders read it from.
+this is where every builder reads it from.
 */
 export const GRADIENT_STOP_BOUNDS = { min: MIN_GRADIENT_STOPS, max: MAX_GRADIENT_STOPS };
 

@@ -43,7 +43,7 @@ export {
 } from '@repo/e2e-support';
 
 /**
-Open the app with this builder's ready check, settling the URL the same way both apps do. See
+Open the app with this builder's ready check, settling the URL the same way every app does. See
 `createGotoApp` in `@repo/e2e-support`.
 */
 export const gotoApp = createGotoApp(waitForGraph);
@@ -57,7 +57,9 @@ export async function waitForGraph(page: Page): Promise<void> {
     await expect(page.locator('#graph-container svg.graph-svg')).toBeVisible({
         timeout: RENDER_TIMEOUT_MS,
     });
-    await expect(page.locator('#graph-container .curve-fill').first()).toBeAttached();
+    await expect(page.locator('#graph-container .curve-fill').first()).toBeAttached({
+        timeout: RENDER_TIMEOUT_MS,
+    });
 }
 
 /**

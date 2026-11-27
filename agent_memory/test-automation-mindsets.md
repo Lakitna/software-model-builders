@@ -8,8 +8,8 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 - **e2e port: 8100.** Do not share; the root `pnpm test` serializes the suites.
 - **The descriptor is the model's own sentence** (`presets.ts`), drawn under the title, editable,
   exported and carried in `#p=`. So it must be true on the default sheet. Changing it moves **every
-  canvas baseline** (it is drawn on every sheet): re-seed with `npm run test:e2e:update`, never by
-  hand.
+  canvas baseline** (it is drawn on every sheet): re-seed per `tests.md`'s "The change that moves
+  pixels reseeds them".
 - **One grid rule set:** every log subdivision (1–9, 10–90, 100–900, 1000) is a solid hairline at
   40% opacity snapped to a half pixel, drawn _under_ the fills; the unit changes (10 and 100) are
   **fully opaque** and drawn _over_ them, or a region hides them. Half opacity made the majors
@@ -51,7 +51,7 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 - **A placed marker keeps the press point (2026-11-16).** `editor/state.ts`'s `placementPointOf`
   clamps the press to the **sheet**, not the plot, and `placeMarker` stores that point directly; a
   plate that must shift to stay on the sheet is shifted by `measureMarker`'s `clampBox`, never by
-  rewriting `marker.at`. Placement, drag and nudge all keep that point: `pointer.ts`'s
+  rewriting `marker.at`. Placement, drag and nudge all keep that point: `editor/drag.ts`'s
   `onPointerMove` takes a body press through `placementPointOf` (only a leader end uses the
   plot-clamped `toModelOf`), and `clampMarkerAt` in `render/marker-layout.ts` returns `roundPoint`
   of the **clamped plate's centre** — `clampBox` is the only bound, so a marker may store a point
@@ -96,40 +96,43 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `hit?.mode === 'arrow-arm'` branch runs after the `state.isArmed` placement arm and above the
   `armedLeader` consume, and starts a `mode: 'leader'` drag with `fromArrowControl: true`
   (`editor/state.ts`'s `DragState`), so the tip follows the pointer from the first movement past the
-  3 px threshold while an armed "Add marker" still places even on the control; `onPointerUp` commits
-  a moved drag and, for a press that never moved, arms `state.armedLeader` — the arrow sibling of
-  `isArmed`, `fromArrowControl` being how that release tells the control's click from a band or
-  tip-handle drag — so the next press on the sheet sets that marker's tip via `placementPointOf`;
-  `selection.select()` and `selection.deleteSelected()` both clear `armedLeader` (deletion clears
-  the selection directly, so it must disarm too), so `Escape` (via `clearSelection`), a press on the
-  empty sheet, `Delete`, a placement by the toolbar control and a preset pick disarm it — since
-  2026-11-26 `editor/toolbar.ts`'s `onPick` calls `dependencies.select({})` before `replaceModel`,
-  so the arms cannot survive onto a marker the preset removed. `selection.ts`'s `deleteSelected` is
-  the third direct write and the only one that can see a live armed arrow, so it clears
-  `armedLeader` itself; the other two cannot: `pointer.ts`'s marker-hit branch (the `armedLeader`
-  consume has already run for that press) and `editing.ts`'s blank-marker drops (after a placement
-  or a selection that went through `select`). Since 2026-11-24 `placeMarker` selects through
-  `selection.select` instead of writing `state.selected`, so an armed "Add marker" press that places
-  abandons an armed arrow. A double-click is not a second route to that: its first press is consumed
-  by the armed arrow (and writes the tip) before `placeMarker` runs, so it never carries an armed
-  arrow into the placement. A rejected placement (`MAX_MARKERS`) changes no selection and keeps it.
-  `pointer.ts`'s armed branch commits only when it actually wrote a tip. The leader's two `line`s
-  and its arrowhead `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and the
-  specs count them and read their geometry through that group (`[data-marker-leader] line`, never a
-  bare `line` under `[data-marker]`, 2026-11-27), so a `<line>` added under the marker cannot
-  redirect an assertion; the control's glyph is the `arrow` entry in `render/icons.ts`, drawn with
-  `appendIcon`, so it no longer has to avoid the leader's node counts. Being `pointer-events: none`,
-  neither node can carry a CSS `cursor`: since 2026-11-24 the hover cursor is written from the
-  pointer handler. `editor/pointer.ts`'s `onPointerMove` (only when no drag is in progress) sets
-  `dom.canvas.style.cursor = 'pointer'` while `editor/state.ts`'s `selectedArrowAffordance` reports
-  either affordance and `''` otherwise; `onPointerDown` clears it and a `pointerleave` listener
-  clears it on exit. `render/marker-layout.ts`'s `arrowAffordanceAt(layout, point, isSelected)` is
-  the pure predicate: nothing unless selected, the button's own radius first (matching `markerHit`),
-  then `MARKER_GRIP_RADIUS` of `leader.to`. The container's inline cursor is inherited by the
-  `<svg>`, so no node changes its `pointer-events` and the plate's `grab` / the region `pointer`
-  rules still win nearer the pointer. `markers.spec.ts`'s "the arrow affordances show the pointer
-  cursor" pins it (red before the change: the container's computed cursor was `auto`), and
-  `marker-layout.test.ts` covers the predicate and the unselected case.
+  3 px threshold while an armed "Add marker" still places even on the control; `editor/drag.ts`'s
+  `onPointerUp` commits a moved drag and, for a press that never moved, arms `state.armedLeader` —
+  the arrow sibling of `isArmed`, `fromArrowControl` being how that release tells the control's
+  click from a band or tip-handle drag — so the next press on the sheet sets that marker's tip via
+  `placementPointOf`; `selection.select()` and `selection.deleteSelected()` both clear `armedLeader`
+  (deletion clears the selection directly, so it must disarm too), so `Escape` (via
+  `clearSelection`), a press on the empty sheet, `Delete`, a placement by the toolbar control and a
+  preset pick disarm it — since 2026-11-26 `editor/toolbar.ts`'s `onPick` calls
+  `dependencies.select({})` before `replaceModel`, so the arms cannot survive onto a marker the
+  preset removed. `selection.ts`'s `deleteSelected` is the third direct write and the only one that
+  can see a live armed arrow, so it clears `armedLeader` itself; the other two cannot:
+  `pointer.ts`'s marker-hit branch (the `armedLeader` consume has already run for that press) and
+  `editing.ts`'s blank-marker drops (after a placement or a selection that went through `select`).
+  Since 2026-11-24 `placeMarker` selects through `selection.select` instead of writing
+  `state.selected`, so an armed "Add marker" press that places abandons an armed arrow. A
+  double-click is not a second route to that: its first press is consumed by the armed arrow (and
+  writes the tip) before `placeMarker` runs, so it never carries an armed arrow into the placement.
+  A rejected placement (`MAX_MARKERS`) changes no selection and keeps it. `pointer.ts`'s armed
+  branch commits only when it actually wrote a tip. The leader's two `line`s and its arrowhead
+  `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and the specs count them and
+  read their geometry through that group (`[data-marker-leader] line`, never a bare `line` under
+  `[data-marker]`, 2026-11-27), so a `<line>` added under the marker cannot redirect an assertion;
+  the plate's words are read through `[data-marker-text] text`, so a `<text>` added under the marker
+  cannot redirect a contrast or box read either; the control's glyph is the `arrow` entry in
+  `render/icons.ts`, drawn with `appendIcon`, so it no longer has to avoid the leader's node counts.
+  Being `pointer-events: none`, neither node can carry a CSS `cursor`: since 2026-11-24 the hover
+  cursor is written from the pointer handler. `editor/drag.ts`'s `onPointerMove` (only when no drag
+  is in progress) sets `dom.canvas.style.cursor = 'pointer'` while `editor/state.ts`'s
+  `selectedArrowAffordance` reports either affordance and `''` otherwise; `onPointerDown` clears it
+  and a `pointerleave` listener clears it on exit. `render/marker-layout.ts`'s
+  `arrowAffordanceAt(layout, point, isSelected)` is the pure predicate: nothing unless selected, the
+  button's own radius first (matching `markerHit`), then `MARKER_GRIP_RADIUS` of `leader.to`. The
+  container's inline cursor is inherited by the `<svg>`, so no node changes its `pointer-events` and
+  the plate's `grab` / the region `pointer` rules still win nearer the pointer. `markers.spec.ts`'s
+  "the arrow affordances show the pointer cursor" pins it (red before the change: the container's
+  computed cursor was `auto`), and `marker-layout.test.ts` covers the predicate and the unselected
+  case.
 - **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
   `leaderGeometry(from, to)` is the one geometry source for the leader:
   `hasHead = length >= ARROW_HEAD`, the two `line`s end at `end` (the head's base, `ARROW_HEAD` back
@@ -158,28 +161,57 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   gesture dies silently (the pyramid has the same guard for the same reason).
 - **A marker double-click is recognised on the second `pointerdown`, before the drag is set up
   (2026-11-22).** `pointer.ts`'s `onPointerDown` keeps `state.lastMarkerPress: { id, time }` and, if
-  the same marker is pressed again within `DOUBLE_PRESS_MS` (400, module-local) of `event.timeStamp`
-  **and the second press lands on the plate's body (`hit.mode === 'body'`)**, clears `state.drag`
-  and opens the inline editor instead of dragging. The mode gate keeps a band or leader-grip press
-  inside the window the gesture it was — a drag still pulls or moves a leader (`REQ-app-tam-10`) —
-  so no mode is recorded in `lastMarkerPress`; a stationary band press on a selected marker still
-  opens the field via `onPointerUp`. The `'arrow-arm'` branch above it returns first, so a press on
-  a selected marker's arrow control inside the window starts a leader drag instead of typing (a
-  release that never moved then arms the two-press placement). It must run before the drag is
-  created: the first press re-renders the sheet (replacing the plate) and selects the marker, so a
-  second press that drifts a few px — above the 3 px drag threshold, but a double-click — would
-  otherwise start a body drag and nudge the plate by that drift. `markers.spec.ts`'s "a double-click
-  on a marker opens its editor and does not nudge it" drifts the second press 6 px and asserts both
-  the field opened and the plate did not move; it is green with the branch and red without it, and
-  "a band press inside the double-click window still pulls a leader" pins the mode gate (red when
-  the gate is removed). Two further committed cases guard the rest of the window: "a stationary band
-  press on a selected marker opens the field" pins the `onPointerUp` not-moved-and-selected tail
-  (red when the tail is removed — the field never opens), and "a band press inside the double-click
-  window pulls an existing leader again" re-grabs an existing leader inside the window and moves it.
-  Its red proof is distinct from the create case: with `onPointerMove` refusing to move an existing
-  target the tip stays put and this case goes red, while "a band press inside the double-click
-  window still pulls a leader" (which creates the leader) stays green — so it pins the
-  move-an-existing-target path, not just the mode gate.
+  the same marker is pressed again within `state.ts`'s exported `DOUBLE_PRESS_MS` (400) of
+  `event.timeStamp` **and the second press lands on the plate's body (`hit.mode === 'body'`)**,
+  clears `state.drag` and opens the inline editor instead of dragging. The mode gate keeps a band or
+  leader-grip press inside the window the gesture it was — a drag still pulls or moves a leader
+  (`REQ-app-tam-10`) — so no mode is recorded in `lastMarkerPress`; a stationary band press on a
+  selected marker still opens the field via `editor/drag.ts`'s `onPointerUp`. The `'arrow-arm'`
+  branch above it returns first, so a press on a selected marker's arrow control inside the window
+  starts a leader drag instead of typing (a release that never moved then arms the two-press
+  placement). It must run before the drag is created: the first press re-renders the sheet
+  (replacing the plate) and selects the marker, so a second press that drifts a few px — above the 3
+  px drag threshold, but a double-click — would otherwise start a body drag and nudge the plate by
+  that drift. `markers.spec.ts`'s "a double-click on a marker opens its editor and does not nudge
+  it" drifts the second press 6 px and asserts both the field opened and the plate did not move; it
+  is green with the branch and red without it, and "a band press inside the double-click window
+  still pulls a leader" pins the mode gate (red when the gate is removed). Two further committed
+  cases guard the rest of the window: "a stationary band press on a selected marker opens the field"
+  pins `editor/drag.ts`'s `onPointerUp` not-moved-and-selected tail (red when the tail is removed —
+  the field never opens), and "a band press inside the double-click window pulls an existing leader
+  again" re-grabs an existing leader inside the window and moves it. Its red proof is distinct from
+  the create case: with `editor/drag.ts`'s `onPointerMove` refusing to move an existing target the
+  tip stays put and this case goes red, while "a band press inside the double-click window still
+  pulls a leader" (which creates the leader) stays green — so it pins the move-an-existing-target
+  path, not just the mode gate.
+- **An armed tip's double-click writes the tip only (2026-11-27).** `editor/state.ts`'s
+  `MindsetsState.armedTip: { id, time }` is set by `pointer.ts`'s `didConsumeArmedPress` in the
+  `armedLeader` branch only when a tip was actually written; `onPointerDown` calls
+  `disarmStaleArmedTip`, which drops it once `event.timeStamp - time > DOUBLE_PRESS_MS`. The second
+  press of that pair therefore does not open the field: `editor/drag.ts`'s `onPointerUp`
+  not-moved-and-selected tail returns when `isArmedTipFor(state, gesture.marker.id, timeStamp)`
+  holds, and `onDoubleClick` calls `didConsumeArmedTip` and returns before `placeMarker`, so one
+  double-click produces the tip and nothing else. The entry is deliberately not cleared on the
+  pointer release — `dblclick` arrives after it — and `onDoubleClick` clears it once read.
+  `DOUBLE_PRESS_MS`, `pressTargetOf` and those three armed-tip predicates live in `editor/state.ts`
+  (moved there 2026-11-27; `pointer.ts` was at its 400-line budget, and the press-routing module
+  still binds the listeners — see the drag-split bullet). A stationary band or tip press that did
+  not follow an armed write still opens the field (`markers.spec.ts`, "a stationary band press on a
+  selected marker opens the field"), and plain double-click placement is unchanged ("double-clicking
+  the plane places a marker at the pointer"). Pinned by `markers.spec.ts` "a double-click with an
+  armed arrow sets the tip and does not open the field" (red before: the field opened; without the
+  `onDoubleClick` guard the same pair places a second marker).
+- **The drag lifecycle is `editor/drag.ts` (2026-11-27).** `pointer.ts`'s `createPointer` builds
+  `const drag = createDrag(dependencies)` once, and `attach()` binds thin `onPointerMove` /
+  `onPointerUp` wrappers that call `drag.move` / `drag.up` (also for `pointercancel`) — the wrappers
+  exist because `@typescript-eslint/unbound-method` rejects passing the method reference.
+  `drag.ts`'s `createDrag` owns `onPointerMove` (the hover cursor and body/leader movement) and
+  `onPointerUp` (commit, the armed-arm, armed-tip suppression, click-to-type), typed by
+  `DragDependencies = Pick<PointerDependencies, 'state' | 'canvas' | 'model' | 'render' | 'onCommit' | 'syncDraft' | 'inlineEditor'>`:
+  a type-only edge, so `pointer.ts` imports `createDrag` at runtime while `drag.ts` imports the type
+  back (the shape `monorepo.md` records for `color.ts` and `builder-manifest.ts`). The split moved
+  code only: `pointer.ts` 398 → 320 lines, `drag.ts` 122, `src/editor.ts` untouched at 120 (budgets
+  400/120). A new drag gesture belongs in `drag.ts`; a new press rule stays in `pointer.ts`.
 - **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
   the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
   typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.

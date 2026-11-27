@@ -2,11 +2,11 @@
 
 Index and rules: `model-builders.md`.
 
-- **Three tiers.** `packages/*/tests/unit` + `apps/*/tests/unit` are the component tier (vitest,
+- **Four tiers.** `packages/*/tests/unit` + `apps/*/tests/unit` are the component tier (vitest,
   `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
   `packages/{ui,svg}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the assembled-site
-  tier. Every package and app carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded
-  decision rather than a gap.
+  tier; `tests/workspace` is the workspace conformance tier. Every package and app carries
+  `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
 - **Both package GUI suites are in the aggregate run (2026-11-16).** Root `pnpm test` calls
   `pnpm test:packages`, which runs `@repo/ui`'s then `@repo/svg`'s `test:e2e` serially — one browser
   suite at a time — and each serves itself (`build:e2e` → `dist/e2e` in its own `webServer`), so the
@@ -60,12 +60,15 @@ Index and rules: `model-builders.md`.
   synchronously but defers focus and the initial selection to a `setTimeout(0)` (the opening
   mousedown is still dispatching). Playwright's `fill()` selects and then inserts in a second step,
   so a selection reset that lands between them appends instead of replacing; the helper waits for
-  the deferred focus so that reset has already run.
+  the deferred focus so that reset has already run. An app-tier spec's single `editor.fill()` is not
+  exposed by that race: Playwright focuses before it inserts, and no app spec follows the fill with
+  a second typing step, so a deferred select landing after it only moves a caret.
 - **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Earn time back by
   deleting redundant specs, cutting startup (one boot per page state), pushing assertions down to
-  unit and merging similar specs. Raising the worker count is not a lever. Never park an inventory
-  or a measured timing here. In force: Firefox runs only `crossEngineSpecs` (default: the visual
-  suite), and only for a reason about the _engine_. Do **not** merge `fills`' remaining tests.
+  unit and merging similar specs. Raising the worker count is not a lever — the decision is
+  `model-builders.md`'s "Settled by the shared-package refactor". Never park an inventory or a
+  measured timing here. In force: Firefox runs only `crossEngineSpecs` (default: the visual suite),
+  and only for a reason about the _engine_. Do **not** merge `fills`' remaining tests.
 - **TEST COST DISCIPLINE (owner rule).** A test is a cost; "it passes here" is not a reason to keep
   it. Preference order **unit → package component e2e → app e2e**; run tests only when code changed,
   only the affected project while working, and ONE full regression per feature or plan — never gate
@@ -100,8 +103,18 @@ Index and rules: `model-builders.md`.
   enabled state are asserted live.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` →
   "element(s) not found" inside `gotoApp`/`waitForGraph` is a **boot** failure, not a mised click;
-  `trace: 'retain-on-failure'` is on, so decide from the artefact. If `visibleBox` exhausts 15 s,
-  the render is the problem.
+  `trace: 'retain-on-failure'` is on, so decide from the artefact. A boot wait that expires through
+  `createGotoApp` (`packages/e2e-support/src/boot.ts`, `bootFailure`) appends a `boot:` line, and
+  that line is the discriminator: compare the test's whole duration with the budget first — a 0.5–2
+  s test that expires at 15 s was not slow. `boot: unreachable` means the renderer never answered
+  the 1 s probe; `frames` near zero with a plausible `readyState` means it serviced no animation
+  frame in the 250 ms window. Both are a load-induced stall: the lever is the worker count and
+  overlapping runs, never the budget. `frames` ~15 with `fonts` still `loading` or `urlState` still
+  `pending` means the boot is genuinely late, so the app's first-paint path is the subject. A stall
+  that ends shortly after the deadline can be sampled after it resumes (measured 2026-11-27: a 17 s
+  stall reported `frames: 16`, a 60 s one reported `unreachable`), so `frames` alone does not prove
+  the page was live at the moment of the failure. The value a wait accepts is the value it must
+  return: a helper that polls a predicate and then re-reads has protected only the first read.
 - **A "preview blob was not revoked" red is usually a wait:** give both preview waits
   `RENDER_TIMEOUT_MS` and poll the spy, because `close` is dispatched a task _after_ the dialog
   hides. `packages/ui/tests/e2e/export.spec.ts`'s
@@ -192,13 +205,14 @@ Index and rules: `model-builders.md`.
   s budget, a second and weaker copy of the wait that just succeeded. The tolerance is
   `expect.toMatchSnapshot.maxDiffPixels`, which `@repo/test-config` sets from the single
   `BASELINE_PIXEL_TOLERANCE` constant.
-- **The change that moves pixels reseeds them (owner, 2026-11-14).** A ticket that intentionally
-  alters rendering runs `npm run test:e2e:update` (or the app's `test:e2e:update`) in the same
-  change, inspects the PNGs, and lists them in the ticket's Result; the owner reviews the pixels in
-  Git. The old hand-off — developer stops, a separate owner-approved ticket reseeds — left
-  `pnpm test` red and the change incomplete, which is indistinguishable from a regression to the
-  next agent. A reseed is still never how an _unintended_ pixel change disappears: if a PNG the
-  ticket did not name moves, stop and file that instead.
+- **The change that moves pixels reseeds them (owner, 2026-11-14).** The decision is
+  `model-builders.md`'s "Settled by the shared-package refactor"; this bullet is the procedure. A
+  ticket that intentionally alters rendering runs `npm run test:e2e:update` (or the app's
+  `test:e2e:update`) in the same change, inspects the PNGs, and lists them in the ticket's Result;
+  the owner reviews the pixels in Git. The old hand-off — developer stops, a separate owner-approved
+  ticket reseeds — left `pnpm test` red and the change incomplete, which is indistinguishable from a
+  regression to the next agent. A reseed is still never how an _unintended_ pixel change disappears:
+  if a PNG the ticket did not name moves, stop and file that instead.
 - **The baseline-drift check ends in a file segment (2026-11-24).** The one invocation is
   `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; the agent definitions point here
   rather than pasting it a third time. A **wildcarded** pathspec is not expanded into a directory,
@@ -279,7 +293,11 @@ Index and rules: `model-builders.md`.
   so this file relies on Vitest giving every test file its own process; do not move the root project
   to a shared-thread pool. The root `tsconfig.json` carries `allowJs` (root project only, `checkJs`
   off) so the spec can import the `.mjs`; the script stays ESLint's. Every other gate in the tier
-  still only reads the tree.
+  still only reads the tree. **The describe carries its own `{ timeout: 20_000 }`** (2026-11-26),
+  sized past the heaviest case's sixteen git spawns, because `verify:workspace` runs beside
+  `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default reddened it under that load; a red in
+  this file is a real fingerprint failure only after that budget, because subprocess cost under
+  `checks` is not a fingerprint result. The budget is per-file, never the tier default.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -304,13 +322,15 @@ Index and rules: `model-builders.md`.
   `tests/workspace/kanban-audit.test.ts` spawns `kanban-query.mjs --audit` against a throwaway
   `mkdtemp` root holding a board directory and the `tmp/gate/` tree its body cites, and pins the
   citation half of the audit: an own record that exists passes, a citation of another board id is
-  `foreign ticket` naming both ids (on a `done/` fixture, so foreign keeps its reach), an absent or
-  malformed (`[]`, `{}`) own record is `missing` for an `owner-review` fixture and passes for a
-  `done/` one whose directory the owner pruned, a non-zero own record is `exit <n> not discussed`
-  unless the body carries `exit <n>`, and an elided or probe path is prose (`note:` for an
-  elided-only mention). Every fixture ticket carries a real `## Dev lead review` heading, so only
-  the citation check is under test. The rule it pins lives in `agent_memory/model-builders.md`, "A
-  closing column needs the body heading that records who checked it".
+  `foreign ticket` naming both ids whether the directory is foreign or the ticket's own record's
+  `ticket` field names the other id (both on a `done/` fixture, so foreign keeps its reach), an
+  absent or malformed (`[]`, `{}`) own record is `missing` for an `owner-review` fixture and passes
+  for a `done/` one whose directory the owner pruned, a non-zero own record is
+  `exit <n> not discussed` unless the body carries `exit <n>`, and an elided or probe path is prose
+  (`note:` for an elided-only mention). Every fixture ticket carries a real `## Dev lead review`
+  heading, so only the citation check is under test. The rule it pins lives in
+  `agent_memory/model-builders.md`, "A closing column needs the body heading that records who
+  checked it".
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -327,13 +347,14 @@ Index and rules: `model-builders.md`.
   id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
   `ENTRY_APPS` (derived from each manifest's `from './editor'` import — see the entry-set bullet),
   while the 400-line rule still covers every source file a scaffold does ship.
-- **The 400-line rule covers package sources too (2026-11-26).** `tests/workspace/file-size.test.ts`
-  builds `SOURCE_FILES` from `appNames()` and `packageNames()` (`tests/workspace/helpers.ts`), each
-  `listFiles('<app|package>/src')` filtered to `.ts`, so `packages/*/src/**/*.ts` sits under the
-  same budget as `apps/*/src/**/*.ts` with no per-file allow-list. `packageNames()` is the mirror of
-  `appNames()`, but `packages/typescript-config` ships no `src/`, so the gate walks a package only
-  when `hasPath('packages/<name>/src')` — a tree guard, not an exception list. The 120-line entry
-  rule stays app-only (`ENTRY_APPS`).
+- **The 400-line rule covers package sources too (2026-11-26).** The budget and the decision are
+  `model-builders.md`'s "delivered shape"; this bullet is the gate's mechanics.
+  `tests/workspace/file-size.test.ts` builds `SOURCE_FILES` from `appNames()` and `packageNames()`
+  (`tests/workspace/helpers.ts`), each `listFiles('<app|package>/src')` filtered to `.ts`, so
+  `packages/*/src/**/*.ts` sits under the same budget as `apps/*/src/**/*.ts` with no per-file
+  allow-list. `packageNames()` is the mirror of `appNames()`, but `packages/typescript-config` ships
+  no `src/`, so the gate walks a package only when `hasPath('packages/<name>/src')` — a tree guard,
+  not an exception list. The 120-line entry rule stays app-only (`ENTRY_APPS`).
 - **The entry budget's app set is derived from the manifest, and equated to the registry apps
   (2026-11-17).** `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest
   `apps/<app>/src/builder.ts` whose text includes the `ENTRY_IMPORT` constant `"from './editor'"`),

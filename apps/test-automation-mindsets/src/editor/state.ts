@@ -30,6 +30,24 @@ import { getActiveStyle } from '../style-state';
 import { regionColor, type MindsetsStyle } from '../styles';
 
 /**
+The window in which a second press on the same marker counts as a double-click. Measured from
+`event.timeStamp` (monotonic, unaffected by clock changes).
+*/
+export const DOUBLE_PRESS_MS = 400;
+
+/**
+What a press lands on. Committing an open editor replaces the canvas, so the pressed node can be
+gone by the time a branch reads it: the pointer is asked again, as the pyramid and graph builders do.
+*/
+export function pressTargetOf(event: PointerEvent): Element | undefined {
+    const underPointer = document.elementFromPoint(event.clientX, event.clientY);
+    if (underPointer !== null) {
+        return underPointer;
+    }
+    return event.target instanceof Element ? event.target : undefined;
+}
+
+/**
 A marker drag in progress.
 */
 interface DragState {
@@ -90,6 +108,11 @@ export interface MindsetsState {
     on the DOM node, because the first press re-renders the sheet and replaces it.
     */
     lastMarkerPress: { readonly id: string; readonly time: number } | undefined;
+    /**
+    The marker whose armed arrow press just wrote a tip, and when. The next press inside the same
+    double-click window is the second half of that gesture: it must not also open the field.
+    */
+    armedTip: { readonly id: string; readonly time: number } | undefined;
 }
 
 export function createState(): MindsetsState {
@@ -103,7 +126,37 @@ export function createState(): MindsetsState {
         pendingNewMarker: undefined,
         svg: undefined,
         lastMarkerPress: undefined,
+        armedTip: undefined,
     };
+}
+
+/**
+Whether the armed tip recorded for `id` is still inside its double-click window at `timeStamp`.
+*/
+export function isArmedTipFor(state: MindsetsState, id: string, timestamp: number): boolean {
+    return state.armedTip?.id === id && timestamp - state.armedTip.time <= DOUBLE_PRESS_MS;
+}
+
+/**
+Clear an armed tip that has fallen outside its double-click window, so an old one cannot swallow a
+later, unrelated press.
+*/
+export function disarmStaleArmedTip(state: MindsetsState, timestamp: number): void {
+    if (state.armedTip !== undefined && timestamp - state.armedTip.time > DOUBLE_PRESS_MS) {
+        state.armedTip = undefined;
+    }
+}
+
+/**
+Consume the armed tip still inside its window, so the `dblclick` its first press produced does not
+also place a marker on the tip it just wrote.
+*/
+export function didConsumeArmedTip(state: MindsetsState, timestamp: number): boolean {
+    if (state.armedTip === undefined || timestamp - state.armedTip.time > DOUBLE_PRESS_MS) {
+        return false;
+    }
+    state.armedTip = undefined;
+    return true;
 }
 
 /**

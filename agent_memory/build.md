@@ -83,12 +83,13 @@ Index and rules: `model-builders.md`. Site-wide.
   path is the file on disk, and a git call that fails refuses the run — exit 2, no directory, no
   record, because a degraded value would prove nothing. `tests/workspace/gate-fingerprint.test.ts`
   pins those sensitivities against a throwaway repository inside `verify:workspace`.
-  `tmp/gate/owner/` is the only non-ticket directory, from a direct `pnpm verify` (`GATE_TICKET`
-  unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id. The
-  owner prunes `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit`
-  reports `missing` only for an `owner-review` ticket's own record, where admission happens; a
-  `done/` ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A
-  probe directory (an id that is not a board ticket) stays until the owner deletes it.
+  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
+  (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its
+  own id, and any other non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes
+  `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit` reports
+  `missing` only for an `owner-review` ticket's own record, where admission happens; a `done/`
+  ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A probe
+  directory (an id that is not a board ticket) stays until the owner deletes it.
 - **One gate at a time per checkout.** The Playwright `webServer` in each suite's Playwright config
   launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the server kills
   it at teardown, and the run that **reused** it is the victim, reporting dozens of
@@ -108,6 +109,11 @@ Index and rules: `model-builders.md`. Site-wide.
   certify a raced build — the checks-vs-build split isolates neither. Parallelism is safe only when
   the partner never builds and never starts a server — it only reads, or runs a unit spec (an
   Analyzer, or a Reviewer reading a diff).
+- **A `scripts/serve.mjs` listen failure is one stderr line, not a stack.** The handler names the
+  requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
+  taken port is the realistic case. Both `webServer` blocks pipe stderr and set `stdout: 'ignore'`
+  (`packages/test-config/src/index.ts:202-203`, `:263-264`), so a refusal printed with `console.log`
+  would be invisible in `tmp/gate/<id>/test.log`.
 - **Read the record after the process exits.** Two rounds quoted a previous run's `tree` because
   they sampled `tmp/gate/<id>/verify.exit.json` mid-run.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run

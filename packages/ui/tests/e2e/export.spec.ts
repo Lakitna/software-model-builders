@@ -1,7 +1,7 @@
 /**
  * The shared export dialog's contract (`REQ-pkg-ui-13`).
  *
- * Both builders wire the same dialog twice (PNG and SVG), so what is asserted here is the part that
+ * Every builder wires the same dialog twice (PNG and SVG), so what is asserted here is the part that
  * was copied between them: the settings it shows on open, the order of the open hooks, what a
  * download persists and reports, the file-name fallback, and that Cancel, a backdrop press and a
  * download all close and release the preview.

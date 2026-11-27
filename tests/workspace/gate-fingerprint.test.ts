@@ -68,7 +68,10 @@ afterEach(async () => {
     await remove('café.txt');
 });
 
-describe('treeFingerprint', () => {
+// Sixteen `execFileSync` git spawns against a temp repository, and `verify:workspace` runs beside
+// `typecheck`/`lint`/`deadcode`/`deadcss`; 20 s is sized past the subprocess cost, not the fingerprint.
+// See "The workspace tier's repository-building behavioural test" in `agent_memory/tests.md`.
+describe('treeFingerprint', { timeout: 20_000 }, () => {
     it('matches itself while the tree is untouched', () => {
         expect(treeFingerprint()).toBe(treeFingerprint());
     });

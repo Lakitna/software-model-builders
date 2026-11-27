@@ -73,7 +73,8 @@ Index and rules: `model-builders.md`. Site-wide.
   shared style-state factory (key: `STYLE_STORAGE_KEY`). **Deliberate deviation:** every app keeps a
   thin `src/style-state.ts` that calls the factory with its own `STYLES`/`paletteOf` and re-exports
   `builderStyles` + `getActiveStyle`; the manifest hands that handle to the shell, so the module
-  stays even though the machinery is shared.
+  stays even though the machinery is shared. (The decision is `model-builders.md`'s "delivered
+  shape"; this bullet is the wiring inventory a reader needs to add a manifest member.)
 - **One composer, two shared shapes, one set of workspace gates.** `createToolbarComposer` —
   segments, groups, buttons, checks and registered `sync` closures, with visibility driven by data —
   is the segmented toolbar; `createToolbar` is the flat leading row (the shared

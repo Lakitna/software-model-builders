@@ -269,13 +269,25 @@ the agents' shared record, not an owner surface. Its subject settles it, so the 
 makes it `verified`, never `subjective`, and the ticket closes to `done`; a memory-only change must
 never produce an `owner-review` card.
 
+## A comment carries only what the code cannot (owner, 2026-11-27)
+
+**A comment earns its place only by stating what the code cannot: why, an invariant, a trap, a unit
+or coordinate space, an ordering or dependency, "called exactly once", or a public-id / URL
+format.** A comment that restates the declaration beside it, or narrates the next statement, is
+removed; a module header that is _why_ all the way down is verbose, not redundant, and shortening it
+is a design act rather than a cleanup. A "what" the reader cannot infer stays — `in client px` and
+`exactly once on release` are not derivable from `number` or a signature.
+
+**A barrel (`src/index.ts`) carries no rationale of its own:** the fact is documented by the module
+that owns it, so a re-export comment only disambiguates a name the export alone does not.
+
 ## Deliberate exceptions (not bugs — do not "fix")
 
 - **Classic exports carry no embedded fonts** — it uses the OS stack (`typography.fonts: []`).
 - **No legacy `localStorage` migration:** unknown keys and old payload versions fall back to the
   default style/model by design.
-- **User-visible text is never upper-cased** — the owner has dyslexia (`design-constraints.md`). A
-  test asserts it; do not "improve" it.
+- **Upper-case text: the rule is `design-constraints.md`'s (`NO all-caps anywhere`).** A test
+  asserts it; do not "improve" it.
 - **`?validate-styles` writes only to the console** — a developer affordance, not a UI feature.
 - **The footer says CC BY 4.0 while the code is MIT** — dual licensing, see `licensing.md`.
 

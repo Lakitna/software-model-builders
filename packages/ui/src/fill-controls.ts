@@ -8,8 +8,9 @@
  * surgical repaint during a drag, and how to repaint the canvas. This module owns the rest, so a
  * transition can no longer exist in two versions (the copies had already drifted).
  *
- * Boundaries: `@repo/ui` may not depend on `@repo/builder`, and this module knows nothing about
- * layers, curves or presets — it speaks `ShapeFill`, `StyleFills` and the picker's own contract.
+ * Boundaries: `@repo/ui` has no runtime dependency on `@repo/builder` — the package's only reach into
+ * it is the manifest's `import type { Builder }` — and this module knows nothing about layers,
+ * curves or presets: it speaks `ShapeFill`, `StyleFills` and the picker's own contract.
  */
 
 import {
@@ -55,7 +56,7 @@ export interface ShapeFillHost<TShape extends MutableShapeFill> {
     */
     repaint(): void;
     /**
-    Sync the URL during a live edit (`host.onLive` in both apps). It never repaints.
+    Sync the URL during a live edit (`host.onLive` in every app). It never repaints.
     */
     onLive(): void;
     /**

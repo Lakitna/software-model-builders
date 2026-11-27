@@ -9,12 +9,6 @@
  * builder and would force the contract to model every shape. They attach *around* a Builder, not
  * inside it.
  */
-export interface RenderResult {
-    svg: SVGSVGElement;
-    width: number;
-    height: number;
-}
-
 /**
 The shared URL envelope: `#p=` is URL-safe base64 of DEFLATE'd JSON. Builders serialise to their
 own wire shape and hand it to `encodeHashPayload`; `decodeHashPayload` reads that form and falls
@@ -71,10 +65,6 @@ export interface Builder<TModel> {
     may additionally accept payloads from an older encoding — see `decodeLegacyHashPayload`.
     */
     decodeModel(encoded: string): Promise<TModel | undefined>;
-    /**
-    Render the model as a standalone SVG sheet — the same element is shown and exported.
-    */
-    render(model: TModel, options: { isDark: boolean }): RenderResult;
 }
 
 /**

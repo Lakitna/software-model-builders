@@ -47,7 +47,7 @@ A builder is data plus its own model, renderer, and editor. Two descriptors, one
 fork of the shell.
 
 1. `Builder<TModel>` in `builder`: `id`, `title`, `createDefaultModel`, `cloneModel`, `parseModel`,
-   `encodeModel`, `decodeModel`, and `render(model, {isDark})`.
+   `encodeModel`, `decodeModel`.
 2. `BuilderManifest<TModel, TEditor>` in `ui`: `meta`, `builder`, `styleState`, `isValidStyleId`,
    `editor.create` with optional `keys`, `exportSheet`, `invalidHashMessage`, and optional
    `validateStyles`.
@@ -68,7 +68,8 @@ New builder: an `apps/<name>` package with both descriptors and its own model, r
 `pnpm create builder <name>` emits it.
 
 Two shapes: a shipped builder has `styles/index.ts` (seven-id registry) and `editor.ts`. A scaffold
-has one `classic` seed in `style.ts` and paints through `builder.ts`. Gates understand both.
+has one `classic` seed in `style.ts` and paints through its inline view in `builder.ts`, which calls
+the scaffold's own `renderSheet`. Gates understand both.
 
 Public ids do not move: style ids, `#s=`, `#p=`, `model-builders:*` keys, bundle names, `data-*`,
 and classes tests select. List: `agent_memory/model-builders.md`.

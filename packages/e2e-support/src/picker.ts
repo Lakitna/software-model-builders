@@ -12,8 +12,8 @@ import { type Locator, type Page, expect } from '@playwright/test';
 The colour picker's trigger inside the editor toolbar, by its accessible name — `Layer colour`,
 `Pattern colour`, `Gradient start`, `Curve colour`, ….
 
-The label is the stable contract (`@repo/ui`'s picker never changes it, only its `title`); both apps
-put their toolbar on `#editor-toolbar`.
+The label is the stable contract (`@repo/ui`'s picker never changes it, only its `title`); every app
+puts its toolbar on `#editor-toolbar`.
 */
 export function colorTrigger(page: Page, label: string): Locator {
     return page.locator(`#editor-toolbar .color-trigger[aria-label="${label}"]`);

@@ -43,7 +43,7 @@ export {
 Wait until the element has a box and return it.
 Every canvas element is replaced by the next render, and a style switch renders twice (once
 immediately, once the new fonts are loaded), so a single `boundingBox()` call can land between two
-renders and see nothing. Poll instead of guessing at a delay.
+renders and see nothing. Poll, and return the box that poll accepted, instead of guessing at a delay.
 
 The wait uses `RENDER_TIMEOUT_MS` like every other boot-class wait (owner approved, 2026-10-31): at
 the 5 s assertion default a slow first paint surfaced as `Layer 0 never received a bounding box`,
@@ -51,18 +51,20 @@ which is a boot-budget failure wearing a geometry error's clothes. It is deliber
 for a real render regression — if it ever fires at 15 s, the render is the problem.
 */
 async function visibleBox(locator: Locator, label: string) {
-    await expect
-        .poll(async () => (await locator.boundingBox()) !== null, {
-            message: `${label} never received a bounding box`,
-            timeout: RENDER_TIMEOUT_MS,
-        })
-        .toBe(true);
-
-    const box = await locator.boundingBox();
-    if (box === null) {
-        throw new Error(`${label} has no bounding box`);
+    const deadline = Date.now() + RENDER_TIMEOUT_MS;
+    for (;;) {
+        const box = await locator.boundingBox();
+        if (box !== null) {
+            return box;
+        }
+        if (Date.now() >= deadline) {
+            break;
+        }
+        await new Promise((resolve) => {
+            setTimeout(resolve, 100);
+        });
     }
-    return box;
+    throw new Error(`${label} never received a bounding box`);
 }
 
 /**
@@ -102,7 +104,7 @@ export async function spyOnRevokedBlobs(page: Page): Promise<() => Promise<strin
 }
 
 /**
-Open the app with this builder's ready check, settling the URL the same way both apps do. See
+Open the app with this builder's ready check, settling the URL the same way every app does. See
 `createGotoApp` in `@repo/e2e-support`.
 */
 export const gotoApp = createGotoApp(waitForGraph);
@@ -115,7 +117,9 @@ async function waitForGraph(page: Page): Promise<void> {
     await expect(page.locator('#pyramid-container svg')).toBeVisible({
         timeout: RENDER_TIMEOUT_MS,
     });
-    await expect(page.locator('#pyramid-container path.layer-fill').first()).toBeAttached();
+    await expect(page.locator('#pyramid-container path.layer-fill').first()).toBeAttached({
+        timeout: RENDER_TIMEOUT_MS,
+    });
 }
 
 export function layerFills(page: Page): Locator {

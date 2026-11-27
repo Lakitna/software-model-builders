@@ -83,7 +83,7 @@ export interface ExportSheet<TModel> {
 export interface BuilderManifest<TModel, TEditor extends EditableApp> {
     readonly meta: BuilderManifestMeta;
     /**
-    Model operations plus the page render.
+    The model half of the contract: identity, model operations and the URL codec.
     */
     readonly builder: Builder<TModel>;
     /**

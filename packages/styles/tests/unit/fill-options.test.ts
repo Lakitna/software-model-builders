@@ -1,8 +1,8 @@
 /**
  * Contract tests for the fill menu's data half: the preset row, the chips, the selection value and
- * the vocabulary that turns a `<select>` value into a choice. Both apps read the selection value to
- * pick the active chip and the opening tab, so a wrong mapping shows up as "the picker opened on the
- * wrong tab" — too late, and only in one app.
+ * the vocabulary that turns a `<select>` value into a choice. The pyramid and the graph read the
+ * selection value to pick the active chip and the opening tab, so a wrong mapping shows up as "the
+ * picker opened on the wrong tab" — too late, and only in one app.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -151,7 +151,7 @@ describe('REQ-pkg-styles-05 fillChipsFor hatch masks', () => {
 });
 
 /**
-The one transition both builders run. Every case below is a rule the two editors used to reimplement
+The one transition every builder runs. Every case below is a rule the two editors used to reimplement
 separately — and got slightly differently (the graph kept a stale `gradientAngle`).
 */
 describe('REQ-pkg-styles-05 applyFillChoiceToShape', () => {

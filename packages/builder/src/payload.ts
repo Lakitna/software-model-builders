@@ -1,5 +1,5 @@
 /**
-The URL envelope both builders share: the `#p=` payload is URL-safe base64 of the DEFLATE'd JSON of
+The URL envelope every builder shares: the `#p=` payload is URL-safe base64 of the DEFLATE'd JSON of
 whatever the builder serialises.
 
 Compression uses the platform's `CompressionStream` ('deflate-raw') — no dependency — and roughly

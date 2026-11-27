@@ -1,8 +1,7 @@
 /**
- * Site-level e2e: the seams the monorepo merge created — the landing page, the
- * page, the `/test-pyramid/` and `/shift-left-right/` subpaths, deep links, and the site-wide
- * `model-builders:*` preference keys. Each builder's own suite remains the contract for its
- * behaviour; nothing here re-derives it.
+ * Site-level e2e: the seams the monorepo merge created — the landing page, the builders' subpaths,
+ * deep links, and the site-wide `model-builders:*` preference keys. Each builder's own suite remains
+ * the contract for its behaviour; nothing here re-derives it.
  *
  * Deliberately no `page.evaluate` with browser globals: preferences are exercised through the UI
  * and the URL, the way a visitor does it.
@@ -20,10 +19,15 @@ const BUILDERS = [
         card: 'Open the graph builder',
         canvas: '#graph-container svg',
     },
+    {
+        path: 'test-automation-mindsets',
+        card: 'Open the mindsets builder',
+        canvas: '#test-automation-mindsets-container svg',
+    },
 ] as const;
 
 test.describe('landing page', () => {
-    test('links to both builders and the links resolve', async ({ page }) => {
+    test('links to every builder and the links resolve', async ({ page }) => {
         await page.goto('/');
         await expect(page.getByRole('heading', { level: 1, name: 'Model Builders' })).toBeVisible();
 
@@ -68,18 +72,17 @@ test.describe('deep links on the assembled site', () => {
         );
     });
 
-    test('a style in the URL wins on a cold load in either builder', async ({ page }) => {
-        await page.goto('/test-pyramid/#s=toon');
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
-
-        await page.goto('/shift-left-right/#s=toon');
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
+    test('a style in the URL wins on a cold load in every builder', async ({ page }) => {
+        for (const builder of BUILDERS) {
+            await page.goto(`/${builder.path}/#s=toon`);
+            await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
+        }
     });
 });
 
 test.describe('site-wide preferences', () => {
-    test('the theme choice carries across both builders', async ({ page }) => {
-        await page.goto('/test-pyramid/');
+    test('the theme choice carries across every builder', async ({ page }) => {
+        await page.goto(`/${BUILDERS[0].path}/`);
         const themeButton = page.getByRole('button', { name: /mode$/u });
         await expect(themeButton).toBeVisible();
         const before = await page.locator('html').getAttribute('data-theme');
@@ -87,20 +90,24 @@ test.describe('site-wide preferences', () => {
         const toggled = before === 'dark' ? 'light' : 'dark';
         await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
 
-        await page.goto('/shift-left-right/');
-        await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
+        for (const builder of BUILDERS) {
+            await page.goto(`/${builder.path}/`);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
+        }
     });
 
-    test('the style choice carries across both builders', async ({ page }) => {
+    test('the style choice carries across every builder', async ({ page }) => {
         // A style chosen through the menu is the viewer's preference and persists (a style in the
         // URL deliberately does not overwrite it — that is the documented precedence).
-        await page.goto('/test-pyramid/');
+        await page.goto(`/${BUILDERS[0].path}/`);
         await page.locator('#btn-style').click();
         await page.locator('#style-menu button', { hasText: /unicorn/iu }).click();
         await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
 
-        await page.goto('/shift-left-right/');
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
+        for (const builder of BUILDERS) {
+            await page.goto(`/${builder.path}/`);
+            await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
+        }
     });
 });
 

@@ -34,11 +34,11 @@ export interface ModelHistoryOptions<TModel> {
     */
     getModel(): TModel;
     /**
-    Install a restored snapshot. Both builders assign their model object rather than copying into it.
+    Install a restored snapshot. Every builder assigns its model object rather than copying into it.
     */
     setModel(model: TModel): void;
     /**
-    Repaint (and, in both apps, reschedule the URL write).
+    Repaint (and, in every app, reschedule the URL write).
     */
     onChange(): void;
 }

@@ -23,7 +23,7 @@
 
 ### REQ-pkg-styles-03 — THE fill rule
 
-- Precedence, once for both builders: `colorCustom` beats a gradient, a gradient beats an explicit
+- Precedence, once for every builder: `colorCustom` beats a gradient, a gradient beats an explicit
   hatch, an explicit hatch beats the style's own cycle, and a style with no cycle means the stored
   colour.
 - The style's cycle is positional: which hatch or gradient a shape gets depends on its index.
@@ -42,9 +42,9 @@
 
 ### REQ-pkg-styles-05 — The fill menu
 
-- `fillOptionsFor` / `fillSelectionFor` / `fillChoiceOf` are the vocabulary both apps speak, and
-  `PATTERN_LABELS` + `isPatternName` keep the hatch names closed. Both apps read the selection value
-  to choose the active chip and the opening tab.
+- `fillOptionsFor` / `fillSelectionFor` / `fillChoiceOf` are the vocabulary the pyramid and the
+  graph speak, and `PATTERN_LABELS` + `isPatternName` keep the hatch names closed. The pyramid and
+  the graph read the selection value to choose the active chip and the opening tab.
 - `fillChipsFor` builds every chip a tab can show, including each hatch's SVG mask, the active chip,
   the style's `defaultKind` and the hatch the style actually paints for **this** shape.
 - `applyFillChoiceToShape` is the one transition from a choice to a shape's fields: no app gets to

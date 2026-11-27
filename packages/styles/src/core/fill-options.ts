@@ -186,7 +186,7 @@ export interface FillChoiceContext {
 }
 
 /**
- * Perform one fill-menu choice on a shape — the single transition both builders run, so a layer and
+ * Perform one fill-menu choice on a shape — the single transition every builder runs, so a layer and
  * a curve cannot drift apart.
  *
  * Every choice starts from "no explicit hatch, no explicit stops", because a choice replaces the

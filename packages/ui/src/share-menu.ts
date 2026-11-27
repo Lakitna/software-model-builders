@@ -3,7 +3,7 @@
  *
  * Copying a link is always the same three steps — make the URL current, put it on the clipboard,
  * report the outcome on the button — so they live here. What "make the URL current" means stays in
- * the app: both builders flush their debounced hash write, which is a `urlSync.flush()` away.
+ * the app: every builder flushes its debounced hash write, which is a `urlSync.flush()` away.
  */
 
 import { type DropdownMenu, createDropdownMenu } from './chrome';

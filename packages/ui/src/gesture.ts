@@ -1,11 +1,16 @@
 /**
  * Shared pointer-gesture plumbing for direct manipulation on the canvas.
  *
- * Every canvas gesture (point drag, whole-curve move, phase reorder, legend reorder) is the same
- * state machine: a pointerdown starts tracking window-level pointermove/pointerup (and
- * pointercancel), the pointer must travel past a threshold before the gesture counts as a drag,
- * and on release the caller decides click-vs-drag from `hasMoved`. Gesture-specific math (coordinate
- * mapping, previews, commits) stays in the caller's onMove/onEnd callbacks.
+ * A canvas drag whose target the caller has already resolved runs through one state machine — the
+ * graph's point drag, whole-curve move, phase reorder, event move and legend reorder are its
+ * callers: a pointerdown starts tracking window-level pointermove/pointerup (and pointercancel), the
+ * pointer must travel past a threshold before the gesture counts as a drag, and on release the
+ * caller decides click-vs-drag from `hasMoved`. Gesture-specific math (coordinate mapping, previews,
+ * commits) stays in the caller's onMove/onEnd callbacks.
+ *
+ * The pyramid's and the mindsets' canvas drags keep their own capture-based move/up pair instead,
+ * because their drag state also serves selection and the double-click rules (see
+ * `agent_memory/chrome-ui.md`, "The drag loop is per editor").
  *
  * Listening to pointercancel matters: without it a canceled touch leaves the move/up listeners
  * attached, and the NEXT pointerup anywhere on the page finishes the stale gesture.

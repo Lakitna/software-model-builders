@@ -138,6 +138,23 @@ describe('kanban-query --audit gate records', () => {
         expect(output).toContain('foreign ticket');
     });
 
+    it("fails when an own-directory record's ticket field names another board id", async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('beta-ticket'),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('names ticket beta-ticket');
+        expect(output).toContain('foreign ticket');
+    });
+
     it("fails with `missing` when an owner-review ticket's own record does not exist", async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(

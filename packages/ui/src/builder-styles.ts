@@ -1,5 +1,5 @@
 /**
- * The `BuilderStyles` registry both builders hand the shell, assembled from one style state.
+ * The `BuilderStyles` registry every builder hands the shell, assembled from one style state.
  *
  * Both apps had the same eight-member object: entries with theme-resolved swatches, the active
  * id/label, the default and stored ids, an applier that reports the fonts the next paint must wait

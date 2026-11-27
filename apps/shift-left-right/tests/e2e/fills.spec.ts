@@ -1,7 +1,7 @@
 /**
  * REQ-app-slr-03 — per-curve fill overrides: hatch, hatch tint, gradients.
  *
- * The pyramid covers the same ground in its own `fills.spec.ts`. Both builders resolve fills with
+ * The pyramid covers the same ground in its own `fills.spec.ts`. Every builder resolves fills with
  * one shared rule (`@repo/styles`), so these tests prove the graph's *controls* are wired to it —
  * the fill menu itself now lives in the colour picker's `Colour` / `Pattern` / `Gradient` tabs.
  */

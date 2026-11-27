@@ -25,11 +25,6 @@ const builder = defineBuilder<PyramidModel>({
     parseModel,
     encodeModel,
     decodeModel,
-    render(model, options) {
-        const svg = renderPyramidSvg(model, { style: getActiveStyle(), isDark: options.isDark });
-        const { width, height } = svg.viewBox.baseVal;
-        return { svg, width, height };
-    },
 });
 
 /**

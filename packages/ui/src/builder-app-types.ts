@@ -118,7 +118,7 @@ export interface BuilderAppOptions<TModel, TEditor extends EditableApp> {
 }
 
 /**
-The keys both builders share: undo/redo, and Escape unwinding an open menu before the selection.
+The keys every builder shares: undo/redo, and Escape unwinding an open menu before the selection.
 An app adds its own keys through `onKey`, which only runs for events that are neither typing nor a
 shell shortcut.
 */
@@ -155,7 +155,8 @@ export interface BuilderApp<TModel, TEditor extends EditableApp> {
     */
     bindShortcuts(options?: ShortcutOptions): void;
     /**
-    `initTheme`, style, fonts, first render, `hashchange` wiring.
+    Read the stored style, inject and load its faces, then load the URL and paint. `createBuilderApp`
+    has already run `initTheme()` and installed the `hashchange` listener.
     */
     start(): Promise<void>;
 }

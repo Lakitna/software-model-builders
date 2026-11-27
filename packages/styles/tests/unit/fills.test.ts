@@ -1,5 +1,5 @@
 /**
- * Pins the one fill rule both builders use.
+ * Pins the one fill rule every builder uses.
  *
  * This file is now the only place the precedence is written down, so the cases below are the
  * contract: what a shape's own overrides beat, what the style's cycle supplies, where the palette
@@ -336,7 +336,7 @@ describe('REQ-pkg-styles-03 fillForShape', () => {
     it('treats a data-coloured style as "skip the palette", not "skip the fills"', () => {
         // `palette: undefined` is what a `colorSource: 'data'` style passes in.
         expect(resolve(SOLID_FILLS, {}, {})).toBe('#abcdef');
-        // …and a hatch still applies under such a style, which is the behaviour both builders share.
+        // …and a hatch still applies under such a style, which is the behaviour every builder shares.
         expect(resolve(PATTERN_FILLS, {}, {})).toBe(`url(#${PREFIX}-pat-0)`);
     });
 });

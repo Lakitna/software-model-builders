@@ -29,8 +29,6 @@ const builder: Builder<BuilderModel> = defineBuilder({
     parseModel,
     encodeModel,
     decodeModel,
-    render: (model, options) =>
-        renderSheet(model, { style: getActiveStyle(), isDark: options.isDark }),
 });
 
 const manifest = defineBuilderManifest<BuilderModel, EditableApp>({
@@ -47,7 +45,10 @@ const manifest = defineBuilderManifest<BuilderModel, EditableApp>({
     editor: {
         create: (handlers, dom) => ({
             render() {
-                const { svg } = builder.render(handlers.getModel(), { isDark: isDarkMode() });
+                const { svg } = renderSheet(handlers.getModel(), {
+                    style: getActiveStyle(),
+                    isDark: isDarkMode(),
+                });
                 dom.canvas.replaceChildren(svg);
             },
             clearSelection() {

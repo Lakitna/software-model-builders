@@ -1,5 +1,5 @@
 /**
- * The URL hash both builders share: `#p=` carries the model and `#s=` the visual style, written with
+ * The URL hash every builder shares: `#p=` carries the model and `#s=` the visual style, written with
  * `history.replaceState` so a shared link never fills the back stack.
  *
  * Only the *envelope* lives here. What `#p=` means is the builder's business, so `encodeModel` and

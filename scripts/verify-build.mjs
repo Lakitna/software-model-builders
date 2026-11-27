@@ -1,7 +1,7 @@
 /**
 Enforce the deployable-output contract on the assembled site:
 
-- `dist/index.html` exists and links to both builders at their site paths;
+- `dist/index.html` exists and links to every builder at its site path;
 - every builder is exactly `index.html`, `styles.css` and one JS bundle — no extra files, no
   folders of its own;
 - the bundled font set ships ONCE, at `dist/fonts/`, and every builder points at it (`../fonts/`);

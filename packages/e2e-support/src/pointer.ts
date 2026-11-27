@@ -1,8 +1,8 @@
 /**
 Raw pointer input, in viewport pixels.
 
-Playwright's element `click()` re-checks actionability *after* the mousedown, and both builders
-re-render the canvas inside that handler — so the element Playwright is holding detaches mid-click
+Playwright's element `click()` re-checks actionability *after* the mousedown, and every builder
+re-renders the canvas inside that handler — so the element Playwright is holding detaches mid-click
 and the action times out. `page.mouse` sends real trusted input with no actionability post-checks,
 which is also exactly what a user does. Everything below works in viewport pixels.
 */

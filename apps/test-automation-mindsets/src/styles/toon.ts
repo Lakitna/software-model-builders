@@ -3,7 +3,7 @@ Cartoon: black ink around every region, sticker-shadow bubble labels and a satur
 on warm paper — the same look the pyramid and the graph ship, adapted to a plane with five fields.
 
 The ink outline is what makes the loud fills legitimate: the boundaries are drawn, not implied by
-fill contrast (`./validate`).
+fill contrast (`requireStyleValidator(vocabulary, STYLES)`, bound in `styles/index.ts`).
 */
 import { STYLE_COLORS } from '@repo/styles';
 

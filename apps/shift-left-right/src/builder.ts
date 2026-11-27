@@ -25,13 +25,6 @@ const builder = defineBuilder<GraphModel>({
     parseModel,
     encodeModel,
     decodeModel,
-    render(model, options) {
-        const { svg, geom } = renderGraphSvg(model, {
-            style: getActiveStyle(),
-            isDark: options.isDark,
-        });
-        return { svg, width: geom.width, height: geom.height };
-    },
 });
 
 /**

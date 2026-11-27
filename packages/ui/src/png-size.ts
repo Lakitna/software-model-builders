@@ -1,5 +1,5 @@
 /**
- * PNG export sizing, shared by both builders' export dialogs.
+ * PNG export sizing, shared by every builder's export dialogs.
  *
  * Two questions, one answer each: which rasterization scale turns a sheet into a requested pixel
  * width, and what pixel size that scale actually produces. They belong together because the dialog's

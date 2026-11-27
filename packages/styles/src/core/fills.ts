@@ -9,7 +9,7 @@
  * hatch cycle → the shape's own gradient stops, or the style's gradient cycle → the style's
  * positional palette → the shape's stored colour. A style whose colours are not palette-driven
  * (`colorSource !== 'palette'`) simply skips the palette step; it does *not* skip hatches, so a
- * shape can still be hatched under such a style. Both builders read the rule from here, so there is
+ * shape can still be hatched under such a style. Every builder reads the rule from here, so there is
  * one behaviour to reason about and one place to change it.
  */
 

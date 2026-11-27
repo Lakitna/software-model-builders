@@ -1,7 +1,7 @@
 /**
  * Generic export plumbing: put a blob in front of the user (`triggerDownload`)
  * and turn a serialized SVG sheet into PNG bytes (`rasterizeSheet`). Building the SVG string and
- * resolving the ground color are app concerns — both builders call these with their own
+ * resolving the ground color are app concerns — every builder calls these with its own
  * `buildPngSheet` output.
  */
 

@@ -6,8 +6,8 @@
  * shell warns instead of silently showing a default; an unknown style id is dropped rather than
  * rendered; `s` is omitted for the default style; and writing replaces the history entry.
  *
- * Making `decodeModel` total (garbage in, `undefined` out) stays the app's job — both apps pin that
- * in their own `url-state` specs.
+ * Making `decodeModel` total (garbage in, `undefined` out) stays the app's job — every app pins that
+ * in its own model tests.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

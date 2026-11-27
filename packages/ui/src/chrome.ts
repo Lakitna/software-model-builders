@@ -1,5 +1,5 @@
 /**
- * The chrome both builders share: a toolbar dropdown and its dismissal behaviour. The style menu
+ * The chrome every builder shares: a toolbar dropdown and its dismissal behaviour. The style menu
  * and the share menu in the two apps were the same code — toggle `hidden`, mirror `aria-expanded`,
  * close when a pointer lands outside the wrapper — with only their contents differing. That
  * difference stays in the app: it supplies the entries (id, caption, already-resolved swatch

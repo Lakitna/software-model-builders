@@ -1,5 +1,5 @@
 /**
- * Active-style state, shared by both builders: which style is current, the viewer's stored
+ * Active-style state, shared by every builder: which style is current, the viewer's stored
  * preference, and writing a style's chrome tokens onto the document root.
  *
  * The registry stays app-side — this only needs a resolver, a validator and the storage key, so no
@@ -44,7 +44,7 @@ export const STYLE_STORAGE_KEY = 'model-builders:style';
 
 export interface StyleStateOptions<TStyle extends ThemedStyle> {
     /**
-    localStorage key holding the viewer's own preference. Site-wide: the same key in both builders.
+    localStorage key holding the viewer's own preference. Site-wide: the same key in every builder.
     */
     readonly storageKey: string;
     /**

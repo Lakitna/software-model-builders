@@ -14,7 +14,7 @@ import { type MindsetsModel, cloneModel, createDefaultModel, parseModel } from '
 import { decodeModel, encodeModel } from './model/wire';
 import { renderSheet } from './render';
 import { builderStyles, getActiveStyle } from './style-state';
-import { DEFAULT_STYLE_ID, getStyle, isValidStyleId, validateAllStyles } from './styles';
+import { isValidStyleId, validateAllStyles } from './styles';
 
 const builder = defineBuilder<MindsetsModel>({
     id: APP_META.id,
@@ -24,11 +24,6 @@ const builder = defineBuilder<MindsetsModel>({
     parseModel,
     encodeModel,
     decodeModel,
-    render: (model, options) =>
-        renderSheet(model, {
-            style: getStyle(DEFAULT_STYLE_ID),
-            isDark: options.isDark,
-        }),
 });
 
 /**

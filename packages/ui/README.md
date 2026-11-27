@@ -1,6 +1,6 @@
 # @repo/ui
 
-Chrome and behaviour utilities shared by both builders: the shell, the dialogs, the stores and the
+Chrome and behaviour utilities shared by every builder: the shell, the dialogs, the stores and the
 small DOM helpers. No domain rendering and no style data.
 
 **The manifest and the entry.**

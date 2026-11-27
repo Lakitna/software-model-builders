@@ -1,7 +1,7 @@
 # @repo/svg
 
-The domain-free SVG primitives both renderers build on. Nothing here knows about a pyramid, a graph,
-or a style registry.
+The domain-free SVG primitives every renderer builds on. Nothing here knows about a pyramid, a
+graph, or a style registry.
 
 **Exports.** Element builders and `serializeSvg()`, text measurement (`textWidth`), `wrapToWidth`,
 `fontStack`/`fontSpec`, the seeded noise helpers (`mulberry32`, `smoothNoise`), the seed hash

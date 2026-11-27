@@ -160,6 +160,103 @@ export async function waitForSettled(page: Page, selector: string): Promise<void
 }
 
 /**
+What the page was doing when a boot wait expired.
+
+`frames` is the discriminator between the two explanations a re-run cannot separate: a live renderer
+services roughly 15 callbacks in the window, a stalled one services none while `readyState` and
+`fonts` still read plausibly.
+*/
+interface BootState {
+    readonly readyState: string;
+    readonly fonts: string;
+    readonly urlState: string | undefined;
+    readonly frames: number;
+}
+
+/**
+A probe that never answers is itself the classification, so it is bounded on both sides: the page
+resolves on a `setTimeout` even if it services no frame, and Node stops waiting after a second. A
+blocked renderer blocks `page.evaluate` too, which is why the second bound exists.
+*/
+const BOOT_FRAME_WINDOW_MS = 250;
+const BOOT_PROBE_TIMEOUT_MS = 1000;
+
+/**
+Read the facts a boot expiry can be classified from, in one `page.evaluate`.
+
+Nothing here names a style, an app or a selector: every builder's suite boots through the same gate,
+so the probe may only report engine- and app-agnostic facts.
+*/
+async function bootState(page: Page): Promise<BootState | { readonly unreachable: true }> {
+    const probe = page.evaluate(
+        async ({ frameWindowMs }) =>
+            new Promise<BootState>((resolve) => {
+                let frames = 0;
+                let isFinished = false;
+                const finish = (): void => {
+                    if (isFinished) {
+                        return;
+                    }
+                    isFinished = true;
+                    resolve({
+                        readyState: document.readyState,
+                        fonts: document.fonts.status,
+                        urlState: document.documentElement.dataset.urlState,
+                        frames,
+                    });
+                };
+
+                // A renderer that services no frame never reaches the next callback, so this timer is
+                // what lets a stalled page report `frames: 0` instead of hanging the probe.
+                globalThis.setTimeout(finish, frameWindowMs);
+                const countFrame = (): void => {
+                    if (isFinished) {
+                        return;
+                    }
+                    frames += 1;
+                    globalThis.requestAnimationFrame(countFrame);
+                };
+                globalThis.requestAnimationFrame(countFrame);
+            }),
+        { frameWindowMs: BOOT_FRAME_WINDOW_MS }
+    );
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unreachable = new Promise<{ readonly unreachable: true }>((resolve) => {
+        timer = globalThis.setTimeout(() => {
+            resolve({ unreachable: true });
+        }, BOOT_PROBE_TIMEOUT_MS);
+    });
+
+    try {
+        return await Promise.race([probe, unreachable]);
+    } catch {
+        // A page that is gone — closed, crashed — answers nothing either.
+        return { unreachable: true };
+    } finally {
+        globalThis.clearTimeout(timer);
+    }
+}
+
+/**
+Re-throw a failed boot wait with what the page was doing appended.
+
+The original message stays the first line, so a grep for `element(s) not found` still finds the ready
+check that timed out, and the original error is kept as `cause`.
+*/
+async function bootFailure(page: Page, error: unknown): Promise<Error> {
+    const state = await bootState(page);
+    const message = error instanceof Error ? error.message : String(error);
+    const detail =
+        'unreachable' in state
+            ? 'unreachable'
+            : `{ readyState: ${state.readyState}, fonts: ${state.fonts}, urlState: ${String(
+                  state.urlState
+              )}, frames: ${String(state.frames)} }`;
+    return new Error(`${message}\nboot: ${detail}`, { cause: error });
+}
+
+/**
 Build this app's `gotoApp`.
 
 Opening the app is app-specific in exactly one respect — what "the model has been painted" means —
@@ -182,7 +279,17 @@ export function createGotoApp(
             await page.reload({ waitUntil: 'domcontentloaded' });
         }
 
-        await waitForReady(page);
-        await waitForUrlCurrent(page);
+        // The two waits that can spend `RENDER_TIMEOUT_MS` / `HASH_SYNC_TIMEOUT_MS` are each given
+        // the diagnostic: the success path is untouched, so REQ-pkg-e2e-01 still holds.
+        try {
+            await waitForReady(page);
+        } catch (error) {
+            throw await bootFailure(page, error);
+        }
+        try {
+            await waitForUrlCurrent(page);
+        } catch (error) {
+            throw await bootFailure(page, error);
+        }
     };
 }
