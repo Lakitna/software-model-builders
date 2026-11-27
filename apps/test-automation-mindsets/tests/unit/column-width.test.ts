@@ -5,8 +5,9 @@
  * padding and border on each side, read from the app's card rule. The drawing width comes from
  * `vocabulary.ts` and the chrome from `src/styles.css`, so an edit to the drawing, the card's
  * padding or border, or the column fails here instead of shipping a card that does not hug its
- * sheet. The sheet must also carry exactly one rule targeting the card, so a duplicate that would
- * outrank it fails here rather than leaving the test reading the earlier rule.
+ * sheet. The sheet must also carry exactly one rule targeting the card and exactly one `:root`
+ * rule at a selector boundary — alone or anywhere in a selector list — so a duplicate that would
+ * outrank either fails here instead of leaving the test reading the earlier rule.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -20,10 +21,22 @@ const APP_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../
 const SHEET = readFileSync(path.join(APP_ROOT, 'src', 'styles.css'), 'utf8');
 
 /**
+Rule openings that declare the plain `:root` rule: `:root` at a selector boundary, alone or
+anywhere in a selector list. A theme rule (`:root[data-theme='dark']`) is a different selector.
+*/
+const ROOT_RULE = /(?:^|[},])\s*:root(?:\s*,\s*[^{}]+)?\s*\{/gmu;
+
+/**
 The body of the app's plain `:root` rule.
 */
 function rootBlock(): string {
-    const start = SHEET.indexOf(':root {');
+    const rules = SHEET.matchAll(ROOT_RULE).toArray();
+    expect(
+        rules.length,
+        `src/styles.css must carry exactly one \`:root\` rule; found ${rules.length}`
+    ).toBe(1);
+
+    const start = SHEET.indexOf(':root', rules[0].index);
     if (start === -1) {
         throw new Error('src/styles.css has no `:root` rule');
     }

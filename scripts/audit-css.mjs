@@ -2,7 +2,7 @@
 Fail on a CSS selector no shipped code can name.
 
 PurgeCSS matches selector text against the content of the apps and the shared packages. All three
-sheets are analysed in **one** call with the union of both apps' sources, so a chrome-sheet rule that
+sheets are analysed in **one** call with the union of every app's sources, so a chrome-sheet rule that
 either app uses survives — that is what makes the shared sheet safe to check once instead of once per
 app.
 
@@ -39,7 +39,7 @@ const APP_SHEETS = globSync('apps/*/src/styles.css', { cwd: root })
 
 const SHEETS = [...SHARED_SHEETS, ...APP_SHEETS];
 
-// Every source whose text can name a selector, both apps included.
+// Every source whose text can name a selector, every app included.
 const CONTENT_GLOBS = ['apps/*/src/**/*.ts', 'packages/*/src/**/*.ts', 'packages/*/src/*.html'];
 
 // PurgeCSS resolves its inputs through glob, where `\` is an escape character.

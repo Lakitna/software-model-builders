@@ -135,10 +135,12 @@ test.describe('REQ-pkg-ui-13 export dialog', () => {
 
         await page.locator('#png-cancel').click();
 
-        // No bytes and no URL survive the close.
+        // No bytes and no URL survive the close. `close` is dispatched a task after the dialog
+        // hides, so the release is polled rather than sampled once — under load the handler loses
+        // that race and a single read sees the stale src.
         await expect(page.locator(DIALOG)).toBeHidden();
         await expect(preview).toBeHidden();
-        expect(await preview.getAttribute('src')).toBeNull();
+        await expect.poll(async () => preview.getAttribute('src')).toBeNull();
     });
 
     test('Cancel closes without saving or downloading', async () => {

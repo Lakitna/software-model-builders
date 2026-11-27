@@ -73,7 +73,8 @@
 - `standardTextPairs(palette, keys)` owns the wording of the four pairs every builder audits (title,
   its own secondary text, its hint where it has one, and text on the chip), taking the per-builder
   palette key names. `defineStyleValidator({ styles, fillList, textPairList })` binds both to the
-  shared audit under the names a `validate.ts` reads as configuration.
+  shared audit under the `fillList` / `textPairList` names the app's `vocabulary.ts` supplies;
+  `requireStyleValidator(vocabulary, STYLES)` binds them in the app's `styles/index.ts`.
 
 ### REQ-pkg-styles-09 — One canvas vocabulary, read by role
 

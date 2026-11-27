@@ -165,6 +165,30 @@ describe('markerHit', () => {
         expect(markerHit(layout, { x: -100, y: -100 })).toBeUndefined();
     });
 
+    it('pulls a leader from the painted outer half of the border', () => {
+        const subject = marker('CI');
+        subject.target = { x: 10, y: 2 };
+        const layout = measure(subject);
+        const center = {
+            x: layout.box.x + layout.box.width / 2,
+            y: layout.box.y + layout.box.height / 2,
+        };
+        // `box.x - 1` is inside the 3 px stroke's outer half, outside the plate path.
+        expect(layout.borderWidth).toBe(classic.stroke.markerRing);
+        expect(markerHit(layout, { x: layout.box.x - 1, y: center.y })).toBe('leader');
+        // The band ends where the painted stroke ends, not a pixel sooner or later.
+        const paintedEdge = layout.box.x - layout.borderWidth / 2;
+        expect(markerHit(layout, { x: paintedEdge + 0.1, y: center.y })).toBe('leader');
+        expect(markerHit(layout, { x: paintedEdge - 0.1, y: center.y })).toBeUndefined();
+    });
+
+    it('clips the painted band at the rounded corner', () => {
+        const layout = measure(marker('CI'));
+        // Inside the painted bounds but past the painted corner arc: the diagonal of the corner
+        // square is farther out than `rx + borderWidth / 2`.
+        expect(markerHit(layout, { x: layout.box.x - 1, y: layout.box.y - 1 })).toBeUndefined();
+    });
+
     it('reports the arrow control only on a selected marker', () => {
         const layout = measure(marker('CI'));
         const button = layout.arrowButton;

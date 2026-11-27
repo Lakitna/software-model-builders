@@ -281,9 +281,10 @@ never produce an `owner-review` card.
 
 ## Settled by the shared-package refactor — do not reopen without asking
 
-- **The two renderers, editors and models stay separate.** Pyramid geometry (trapezoids, one wobble
-  per side) and graph geometry (Catmull-Rom, densify-then-jitter) share an idea, not a computation;
-  only the _vocabulary_ (`@repo/styles`) and the shared controls (`@repo/ui`) are shared.
+- **The three renderers, editors and models stay separate.** Pyramid geometry (trapezoids, one
+  wobble per side), graph geometry (Catmull-Rom, densify-then-jitter) and the mindsets' plane/region
+  renderer share an idea, not a computation; only the _vocabulary_ (`@repo/styles`) and the shared
+  controls (`@repo/ui`) are shared.
 - **`PALETTE` is not shared** — the arrays are seeded differently on purpose.
 - **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
   bundle names, `data-*` editor attributes.

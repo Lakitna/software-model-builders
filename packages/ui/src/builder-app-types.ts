@@ -44,14 +44,14 @@ export interface EditableApp {
 }
 
 /**
-The style registry as the shell sees it. Every applier returns the fonts that must finish loading
-before the next paint, so the shell never has to know how styles carry typography.
-*/
-/**
 A style's `@font-face` keys: `[family, weight]` pairs, as `@repo/fonts` names them.
 */
 export type FontFaceKey = readonly [string, number];
 
+/**
+The style registry as the shell sees it. Every applier returns the fonts that must finish loading
+before the next paint, so the shell never has to know how styles carry typography.
+*/
 export interface BuilderStyles {
     entries(isDark: boolean): readonly MenuEntry[];
     activeId(): string;

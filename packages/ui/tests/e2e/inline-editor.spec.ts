@@ -70,6 +70,13 @@ async function openEditor(selector: string): Promise<Locator> {
     await page.locator(selector).click();
     const editor = page.locator(EDITOR);
     await expect(editor).toHaveCount(1);
+    /*
+    `open()` appends the input synchronously but defers focus and the initial selection to a
+    `setTimeout(0)` — the opening mousedown is still dispatching. `fill()` selects, then inserts in a
+    second step, so a selection reset that lands between them appends instead of replacing. Wait for
+    the focus the deferral sets, which is also the state this file's cases rely on.
+    */
+    await expect(editor).toBeFocused();
     return editor;
 }
 

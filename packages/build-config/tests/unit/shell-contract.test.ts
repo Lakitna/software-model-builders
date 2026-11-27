@@ -3,9 +3,10 @@
  *
  * The pure halves are here: the bundle shape, the sheet order, and rendering the shared shell
  * (including the typedef that keeps `values` honest). Minification (REQ-pkg-buildcfg-04) is an
- * output check proven by `verify:dist`, and the watch-mode blind spot (REQ-pkg-buildcfg-05) is
- * documentation — both are recorded as proven-elsewhere in `scripts/verify-requirements.mjs`
- * rather than faked with a test.
+ * output check proven by `verify:dist`, which asserts the copied CSS carries no comments or line
+ * breaks and the copied HTML no optional closing tags; the watch-mode blind spot
+ * (REQ-pkg-buildcfg-05) is documentation. Both are recorded as proven-elsewhere in
+ * `scripts/verify-requirements.mjs` rather than faked with a test.
  */
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

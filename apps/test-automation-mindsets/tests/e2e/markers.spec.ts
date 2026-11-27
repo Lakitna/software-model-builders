@@ -427,6 +427,38 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     expect(Number(await headCasing.getAttribute('stroke-width'))).toBe(ink.strokeWidth + 2);
 });
 
+test('REQ-app-tam-10 a press on the painted outer border pulls a leader, not a region', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const marker = svg.locator('[data-marker]');
+    const plate = marker.locator('[data-marker-body]');
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+
+    // `boundingBox()` includes the plate's stroke, so `box.x + 1` is the painted outer half of the
+    // border, outside the plate path. It must pull a leader, not fall through to a region press.
+    await page.mouse.move(box.x + 1, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 80, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(1);
+    await expect(svg.locator('[data-selection="region"]')).toHaveCount(0);
+});
+
 test('REQ-app-tam-10 a band press inside the double-click window still pulls a leader', async ({
     page,
 }) => {
@@ -766,7 +798,7 @@ test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page })
 
     const grip = svg.locator('[data-marker-leader-grip]');
     await expect(grip).toBeVisible();
-    const line = marker.locator('line').first();
+    const line = marker.locator('[data-marker-leader] line').first();
     const beforeX = await line.getAttribute('x2');
     const beforeY = await line.getAttribute('y2');
 

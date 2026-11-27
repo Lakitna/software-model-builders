@@ -161,9 +161,10 @@ Index and rules: `model-builders.md`. Site-wide.
   `packages/build-config/tests/unit/shell-contract.test.ts`. And `renderShell` throws at build time
   if any placeholder survives. So a new token means three edits at once: the template,
   `SHELL_VALUE_KEYS`, and every app's `values`. `packages/build-config` has a vitest tier of its
-  own; its REQ-04 (minification) and REQ-05 (the watch blind spot) are recorded as proven-elsewhere
-  in `scripts/verify-requirements.mjs`, because one is an output check in `verify:dist` and the
-  other is documentation.
+  own; its REQ-04 (minification) is proven by `verify:dist`'s assertions that the copied CSS carries
+  no comments or line breaks and the copied HTML no optional closing tags, and REQ-05 (the watch
+  blind spot) is recorded as proven-elsewhere in `scripts/verify-requirements.mjs` because it is
+  documentation.
 - **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** Chrome owns tokens,
   body, header, controls, toolbar, buttons, menus, dialogs, fields, layout and footer;
   `shell-drift.test.ts` fails if any `apps/*/src/styles.css` re-declares one of those selectors. The

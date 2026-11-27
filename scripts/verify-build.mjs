@@ -8,7 +8,9 @@ Enforce the deployable-output contract on the assembled site:
 - no two files in `dist/fonts/` share a SHA-256 — a duplicate means the set is shipped twice;
 - the bundle is self-contained (no bare `@repo/*` specifier survives into `dist/`);
 - the page loads its assets by relative URL, so the site works at any base path;
-- the compiled CSS never forces all-caps text (an accessibility rule).
+- the compiled CSS never forces all-caps text (an accessibility rule);
+- the copied HTML and CSS are minified (`buildcfg` REQ-04): no CSS comments survive, the CSS is
+  collapsed onto one line, and the page loses its optional closing tags.
 
 Usage: node scripts/verify-build.mjs   (after `pnpm build`). Named `verify-build` because the
 linter rejects `dist` in identifiers, where it demands the full word `distribution`.
@@ -140,7 +142,36 @@ async function verifyBuilder(app) {
         fail(`dist/${app}/styles.css forces uppercase text — all-caps is forbidden.`);
     }
 
+    // REQ-pkg-buildcfg-04: `minifyStaticAssets` rewrites both copied files on `build:done`.
+    verifyMinifiedAssets(app, { html, css });
+
     return { bundle };
+}
+
+/**
+REQ-pkg-buildcfg-04: assert the minifier's own promise on the copied files — comment removal for CSS,
+optional end-tag removal for the page, and pipeline collapse — never a size: CleanCSS level 1 strips
+CSS comments and emits one line, and `minifyHtml` runs with `removeComments` and
+`removeOptionalTags`.
+*/
+function verifyMinifiedAssets(app, { html, css }) {
+    // `removeOptionalTags` drops the closing tags the HTML grammar allows to be omitted; the shell
+    // template writes them, so their survival means the copied page was not rewritten.
+    if (html.includes('</html>') || html.includes('</body>')) {
+        fail(
+            `dist/${app}/index.html still carries an optional closing tag (</body> or </html>) — minifyStaticAssets did not strip optional tags (removeOptionalTags).`
+        );
+    }
+    if (css.includes('/*')) {
+        fail(
+            `dist/${app}/styles.css still carries /* comments — minifyStaticAssets did not minify the copied CSS.`
+        );
+    }
+    if (css.includes('\n')) {
+        fail(
+            `dist/${app}/styles.css has uncollapsed line breaks — minifyStaticAssets did not minify the copied CSS.`
+        );
+    }
 }
 
 async function verifySharedFonts() {
@@ -213,6 +244,6 @@ if (problems.length > 0) {
     process.exitCode = 1;
 } else {
     console.log(
-        `verify-build: OK — landing page + ${APPS.length} builders (3 files each), one shared font set (${sharedFonts.count} faces, no duplicates), self-contained bundles, relative URLs, no forced uppercase.`
+        `verify-build: OK — landing page + ${APPS.length} builders (3 files each), minified copies, one shared font set (${sharedFonts.count} faces, no duplicates), self-contained bundles, relative URLs, no forced uppercase.`
     );
 }

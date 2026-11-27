@@ -98,14 +98,17 @@ colour picker.
   `apps/<app>/tests/unit/column-width.test.ts` reads that chrome back out of the card rule —
   `cardChrome()` parses `padding` and `border` from the app's own `CARD` selector — so raising a
   card's padding reddens that app's test instead of shipping a card that stops hugging its sheet
-  (2026-11-17). The test also counts the rules targeting the card (`CARD_RULE` in `cardBlock()`),
-  alone or anywhere in a selector list, and reds unless the sheet carries exactly one, so a
-  duplicate that would win the cascade cannot leave it reading the earlier rule. Every app proves
-  the never-downscaled half in its own `tests/e2e/layout.spec.ts` (`REQ-08`): at a 600 px viewport
-  the sheet's rendered width must equal its own `viewBox`, and `.layout` must overflow (the graph
-  and the mindsets app also pin the svg's `width` attribute; the pyramid's sheet is a fixed
-  `viewBox` render, so that assertion would add nothing there). No baseline can prove that — a
-  regression here shows up as a reseed, not as a red.
+  (2026-11-17). `rootBlock()` also counts the `:root` rules at a selector boundary (`ROOT_RULE`),
+  alone or anywhere in a selector list, and reds unless there is exactly one, so a duplicate that
+  would win the cascade for `--canvas-column-width` cannot leave it reading the earlier block. The
+  test also counts the rules targeting the card (`CARD_RULE` in `cardBlock()`), alone or anywhere in
+  a selector list, and reds unless the sheet carries exactly one, so a duplicate that would win the
+  cascade cannot leave it reading the earlier rule. Every app proves the never-downscaled half in
+  its own `tests/e2e/layout.spec.ts` (`REQ-08`): at a 600 px viewport the sheet's rendered width
+  must equal its own `viewBox`, and `.layout` must overflow (the graph and the mindsets app also pin
+  the svg's `width` attribute; the pyramid's sheet is a fixed `viewBox` render, so that assertion
+  would add nothing there). No baseline can prove that — a regression here shows up as a reseed, not
+  as a red.
 - **The picker is fifteen modules** (`@repo/ui/src/color-picker/`): `index.ts` is the assembly
   (state, the DOM wiring, the commit/dismiss lifecycle), `assemble.ts` is the public contract and
   the returned handle, `dom.ts` is every element and no state, `paint.ts` owns the render pass,

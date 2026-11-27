@@ -115,20 +115,21 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   arrow into the placement. A rejected placement (`MAX_MARKERS`) changes no selection and keeps it.
   `pointer.ts`'s armed branch commits only when it actually wrote a tip. The leader's two `line`s
   and its arrowhead `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and the
-  specs count them through that group (2026-11-22); the control's glyph is the `arrow` entry in
-  `render/icons.ts`, drawn with `appendIcon`, so it no longer has to avoid the leader's node counts.
-  Being `pointer-events: none`, neither node can carry a CSS `cursor`: since 2026-11-24 the hover
-  cursor is written from the pointer handler. `editor/pointer.ts`'s `onPointerMove` (only when no
-  drag is in progress) sets `dom.canvas.style.cursor = 'pointer'` while `editor/state.ts`'s
-  `selectedArrowAffordance` reports either affordance and `''` otherwise; `onPointerDown` clears it
-  and a `pointerleave` listener clears it on exit. `render/marker-layout.ts`'s
-  `arrowAffordanceAt(layout, point, isSelected)` is the pure predicate: nothing unless selected, the
-  button's own radius first (matching `markerHit`), then `MARKER_GRIP_RADIUS` of `leader.to`. The
-  container's inline cursor is inherited by the `<svg>`, so no node changes its `pointer-events` and
-  the plate's `grab` / the region `pointer` rules still win nearer the pointer. `markers.spec.ts`'s
-  "the arrow affordances show the pointer cursor" pins it (red before the change: the container's
-  computed cursor was `auto`), and `marker-layout.test.ts` covers the predicate and the unselected
-  case.
+  specs count them and read their geometry through that group (`[data-marker-leader] line`, never a
+  bare `line` under `[data-marker]`, 2026-11-27), so a `<line>` added under the marker cannot
+  redirect an assertion; the control's glyph is the `arrow` entry in `render/icons.ts`, drawn with
+  `appendIcon`, so it no longer has to avoid the leader's node counts. Being `pointer-events: none`,
+  neither node can carry a CSS `cursor`: since 2026-11-24 the hover cursor is written from the
+  pointer handler. `editor/pointer.ts`'s `onPointerMove` (only when no drag is in progress) sets
+  `dom.canvas.style.cursor = 'pointer'` while `editor/state.ts`'s `selectedArrowAffordance` reports
+  either affordance and `''` otherwise; `onPointerDown` clears it and a `pointerleave` listener
+  clears it on exit. `render/marker-layout.ts`'s `arrowAffordanceAt(layout, point, isSelected)` is
+  the pure predicate: nothing unless selected, the button's own radius first (matching `markerHit`),
+  then `MARKER_GRIP_RADIUS` of `leader.to`. The container's inline cursor is inherited by the
+  `<svg>`, so no node changes its `pointer-events` and the plate's `grab` / the region `pointer`
+  rules still win nearer the pointer. `markers.spec.ts`'s "the arrow affordances show the pointer
+  cursor" pins it (red before the change: the container's computed cursor was `auto`), and
+  `marker-layout.test.ts` covers the predicate and the unselected case.
 - **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
   `leaderGeometry(from, to)` is the one geometry source for the leader:
   `hasHead = length >= ARROW_HEAD`, the two `line`s end at `end` (the head's base, `ARROW_HEAD` back
@@ -187,21 +188,22 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   2026-11-22 (`visual.spec.ts`, "a selected marker in dark mode"): unicorn in dark mode, seeded via
   storage, with a leader pulled from the arrow control so the painted shots carry the selected
   marker's `[data-marker-arrow-arm]` and `[data-marker-leader-grip]`; the control's disc is the
-  engine-safe gesture the seed uses, not a replacement for the band. **The band works inside the
-  plate path, not on its painted outer half (2026-11-26):** a `box.x + 2` press failed on Firefox
-  because `boundingBox()` includes the plate's border stroke — `box.x + k` is `k − markerRing / 2`
-  px inside the plate path — so that press was only ~0.5 px inside, and Firefox truncates
-  `PointerEvent.clientX` to an **integer**, which rounded it ~0.23 px outside and selected the
-  region, while Chromium kept the fraction and stayed inside — hence the engine split. The
-  underlying defect is wider: `markerHit` tests the rect path, while the stroke paints 1.5 px
-  outside it, so a press on the painted outer border (a `box.x + 1` press is path −0.5) selects the
-  region on **both** engines. The five band presses in `markers.spec.ts` use `box.x + 4.5` (the
-  middle of the 6 px `MARKER_BODY_INSET` band once the stroke is accounted for, clear of the stroke
-  edge and the body), so they test the gesture rather than the stroke edge. The underlying defect —
-  `markerHit` tests an untrimmed rect path while the stroke paints outside it — is the product's to
-  fix, not a spec's to hide. Coverage includes the plate minimum, long-label ellipsis, leader drag,
-  arrow-key nudge, blank-marker drop, border-contrast fallback, gradient pad and dark-fill ink flip.
-  **Deferred:** keyboard selection of markers (owner D6), pointer crosshair, markers-on-a-shape.
+  engine-safe gesture the seed uses, not a replacement for the band. **The painted border band is
+  the hit band (fixed 2026-11-26).** `markerHit` in `render/marker-layout.ts` tests the painted
+  bounds: `MarkerLayout.borderWidth` carries `style.stroke.markerRing` (`render/markers.ts` draws
+  the plate's `stroke-width` from that field), and the inside test is a rounded rect expanded by
+  `borderWidth / 2` with radius `box.rx + borderWidth / 2`. So the stroke's outer half pulls a
+  leader, the unpainted square outside a rounded corner does not, and `marker-layout.test.ts` pins
+  the painted edge as the boundary (`box.x - borderWidth / 2`) plus the corner as a miss. Before the
+  fix `markerHit` tested the rect path while the stroke painted 1.5 px outside it, so a press on the
+  painted outer border (`box.x + 1`) selected the region on both engines; a `box.x + 2` press failed
+  on Firefox, which truncates `PointerEvent.clientX` to an integer and rounded ~0.23 px outside the
+  path. The five band presses in `markers.spec.ts` keep `box.x + 4.5` (the middle of the 6 px
+  `MARKER_BODY_INSET` band once the stroke is accounted for, clear of the stroke edge and the body),
+  so they test the gesture rather than the stroke edge. Coverage includes the plate minimum,
+  long-label ellipsis, leader drag, arrow-key nudge, blank-marker drop, border-contrast fallback,
+  gradient pad and dark-fill ink flip. **Deferred:** keyboard selection of markers (owner D6),
+  pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the interesting model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves

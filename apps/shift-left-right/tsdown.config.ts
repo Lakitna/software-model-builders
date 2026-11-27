@@ -8,8 +8,8 @@ import { EXPORT_OPTIONS } from './src/export-options.ts';
  * Web app bundle: src/index.ts -> dist/web/model-shift-left-right.js (ES module, minified).
  *
  * This file names only what is the graph's: the bundle name, the page's own words, its canvas id,
- * the file names its export dialogs default to, and the one export option it has and the pyramid
- * does not (an "Include legend" checkbox) — data, rendered by the shell. The markup around the
+ * the file names its export dialogs default to, and the export options its dialogs offer (the
+ * import-free `src/export-options.ts` literal) — data, rendered by the shell. The markup around the
  * canvas and the shared chrome styles live in the packages, so the shell exists once
  * (`packages/ui/src/app-shell.html`).
  *

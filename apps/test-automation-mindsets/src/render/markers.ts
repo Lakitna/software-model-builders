@@ -197,7 +197,7 @@ function appendMarker(
         ...boxAttributes(layout.box),
         fill: layout.ground,
         stroke: layout.accent,
-        'stroke-width': style.stroke.markerRing,
+        'stroke-width': layout.borderWidth,
         'data-marker-body': marker.id,
     };
     if (layout.isGradient && marker.fill?.opacity !== undefined) {

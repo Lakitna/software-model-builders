@@ -55,6 +55,12 @@ Index and rules: `model-builders.md`.
   `let page` trips `unicorn/no-top-level-assignment-in-function` (use a `shared` holder +
   `harness()`), a worker-scoped fixture may not depend on `baseURL`, and the picker commits one task
   after the dismissing press, so its reset runs on the task after that.
+- **`inline-editor.spec.ts`'s `openEditor` waits for `toBeFocused()`, not just the count.**
+  `createInlineTextEditor`'s `open()` in `packages/ui/src/inline-text.ts` appends the input
+  synchronously but defers focus and the initial selection to a `setTimeout(0)` (the opening
+  mousedown is still dispatching). Playwright's `fill()` selects and then inserts in a second step,
+  so a selection reset that lands between them appends instead of replacing; the helper waits for
+  the deferred focus so that reset has already run.
 - **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Earn time back by
   deleting redundant specs, cutting startup (one boot per page state), pushing assertions down to
   unit and merging similar specs. Raising the worker count is not a lever. Never park an inventory
@@ -98,7 +104,10 @@ Index and rules: `model-builders.md`.
   the render is the problem.
 - **A "preview blob was not revoked" red is usually a wait:** give both preview waits
   `RENDER_TIMEOUT_MS` and poll the spy, because `close` is dispatched a task _after_ the dialog
-  hides.
+  hides. `packages/ui/tests/e2e/export.spec.ts`'s
+  `a shown preview is released when the dialog closes` therefore polls `preview.getAttribute('src')`
+  rather than sampling it once after `toBeHidden()`; the removed attribute is the one
+  `releasePreview` in `packages/ui/src/export-dialog.ts` clears from the dialog's `close` listener.
 - **The Shift graph is driven with `mouseClick`/`dragElement`** (trusted input, no actionability
   re-checks): every control survives a real click except `[data-curve-add]`, whose handler replaces
   the SVG inside its own pointerdown. Header buttons take ordinary clicks (`openHeaderMenu`).

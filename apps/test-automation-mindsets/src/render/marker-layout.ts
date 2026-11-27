@@ -61,6 +61,12 @@ interface MarkerLine {
 
 export interface MarkerLayout {
     readonly box: MarkerBox;
+    /**
+    The plate's stroke width. The stroke is centred on `box`, so it paints half this width outside
+    the path; `markerHit` expands the band by the same half so the painted border and the clickable
+    border agree.
+    */
+    readonly borderWidth: number;
     readonly lines: readonly MarkerLine[];
     /**
     The plate's border colour, already contrast-guarded.
@@ -235,6 +241,7 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
 
     return {
         box,
+        borderWidth: style.stroke.markerRing,
         lines: textLines,
         accent: colors.accent,
         ink: colors.ink,
@@ -250,9 +257,33 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
 export type MarkerHit = 'body' | 'leader' | 'arrow-arm';
 
 /**
+Whether a point is inside a rounded rectangle. `radius` is the plate's `rx` plus half its stroke
+when the rectangle is the painted bounds, so the corner arc includes the painted outer half too.
+*/
+function isInsideRoundedRect(
+    point: { readonly x: number; readonly y: number },
+    rect: {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+    },
+    radius: number
+): boolean {
+    const cx = clamp(point.x, rect.x + radius, rect.x + rect.width - radius);
+    const cy = clamp(point.y, rect.y + radius, rect.y + rect.height - radius);
+    return Math.hypot(point.x - cx, point.y - cy) <= radius;
+}
+
+/**
 Which part of a marker a screen point lands on. A selected marker's arrow control is tested first —
 it sits outside the plate, so it cannot shadow a body or border press — then the plate's inner area
 moves the marker and its border band — the old ring — pulls a leader, and so does the arrowhead.
+
+The band is the **painted** border, not the plate path: the stroke is centred on `box`, so its outer
+half (`borderWidth / 2`) is part of the marker even though it lies outside `box`. The corners are
+clipped at `rx + borderWidth / 2`, so the band stops at the painted arc instead of claiming the
+unpainted sheet in the rounded corner's square.
 */
 export function markerHit(
     layout: MarkerLayout,
@@ -267,12 +298,15 @@ export function markerHit(
     ) {
         return 'arrow-arm';
     }
-    const { box } = layout;
-    const isInside =
-        point.x >= box.x &&
-        point.x <= box.x + box.width &&
-        point.y >= box.y &&
-        point.y <= box.y + box.height;
+    const { box, borderWidth } = layout;
+    const half = borderWidth / 2;
+    const painted = {
+        x: box.x - half,
+        y: box.y - half,
+        width: box.width + borderWidth,
+        height: box.height + borderWidth,
+    };
+    const isInside = isInsideRoundedRect(point, painted, box.rx + half);
 
     if (isInside) {
         const inner = {

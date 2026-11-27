@@ -1,7 +1,7 @@
 # @repo/build-config
 
-The shared tsdown factory both apps build with: one browser bundle, plus the copy-and-minify step
-for `index.html` and `styles.css`.
+The shared tsdown factory the three builders build with: one browser bundle, plus the
+copy-and-minify step for `index.html` and `styles.css`.
 
 **Exports.** `defineWebBuild(options)` returns the tsdown config for an app; `WebBuildOptions` names
 the app-specific bits (entries, output dir, HTML/CSS inputs).
