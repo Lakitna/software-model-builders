@@ -68,9 +68,11 @@ owner", and every role skips anything in `questions`. The owner answers inline a
 appends `## Options for owner` to the ticket: two or three concrete ways forward, each with its
 one-line cost, then a recommendation, then the hand-back line
 `answer inline, then move the ticket to to-analyze or todo`. It moves the ticket to `questions` with
-`kanban-write.mjs` and stops work on that ticket only — the next ticket starts in the same round, so
-a blocked ticket can never stall a batch. Developer, Analyzer and Reviewer use this one shape. The
-Architect is exempt: it is owner-invoked and never holds a round, so its findings go in its report.
+`kanban-write.mjs` and stops work on that ticket only. **A Developer invocation moves at most one
+ticket:** a park or a hand-over ends the Developer's run; the orchestrator dispatches the next
+ticket — the round loop is the orchestrator's, so a blocked ticket is not worked around by batching.
+Developer, Analyzer and Reviewer use this one shape. The Architect is exempt: it is owner-invoked
+and never holds a round, so its findings go in its report.
 
 **`questions` is the owner's column:** no role dispatches it, moves it, re-opens, re-options or
 re-raises a ticket already there — nor one in `backlog` labelled `open_questions` — and no agent

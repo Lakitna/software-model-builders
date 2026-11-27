@@ -25,16 +25,18 @@ Index and rules: `model-builders.md`.
   `PROVEN_ELSEWHERE`; do not add a test tier to a package whose ids are only proven by the apps.)
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. The mapping
-  is grep: a test's `describe`/`it` name carries the id. Scheme: `REQ-NN` (root file only),
-  `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a
-  scaffolded app is named after its directory), numbered without gaps; retiring an id deletes its
-  entry and its tests. `pnpm verify:requirements` checks both directions — a cited id exists, a
-  declared id is cited — but **not that the cited id is the one the file proves**: a valid id from
-  another tier, or the wrong id in the same member, passes the gate. So a test file's header and
-  `describe` naming its own member's ids is a review obligation, not a gate, and a citation is not
-  proof: read the named spec. A bare `REQ-NN` always means the root file's requirement wherever it
-  is written - a member's own ids are spelled out - so a package header writing `REQ-04` for its own
-  `REQ-pkg-<name>-04` cites Keyboard by mistake.
+  is grep over every `.ts` under a member's `tests/`: a full id in the module docblock or in a
+  `describe`/`it` name is cited, while a shorthand (`REQ-app-<name>-02 / -03`) cites only the id
+  before the slash. Scheme: `REQ-NN` (root file only), `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN`
+  (`<name>` = the tag in the doc's H1, dashes allowed — a scaffolded app is named after its
+  directory), numbered without gaps; retiring an id deletes its entry and its tests.
+  `pnpm verify:requirements` checks both directions — a cited id exists, a declared id is cited —
+  but **not that the cited id is the one the file proves**: a valid id from another tier, or the
+  wrong id in the same member, passes the gate. So a test file's header and `describe` naming its
+  own member's ids is a review obligation, not a gate, and a citation is not proof: read the named
+  spec. A bare `REQ-NN` always means the root file's requirement wherever it is written - a member's
+  own ids are spelled out - so a package header writing `REQ-04` for its own `REQ-pkg-<name>-04`
+  cites Keyboard by mistake.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses

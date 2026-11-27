@@ -247,20 +247,24 @@ async function addLandingCard(appName, title) {
 
 async function writeAgentMemory(appName, title, port) {
     const filePath = path.join('agent_memory', `${appName}.md`);
+    const content = [
+        `# ${title} builder`,
+        '',
+        'Scaffolded by `pnpm create builder`. Fill this file in as the',
+        'builder grows: where the model lives, what the render pipeline promises, which REQ each',
+        'suite guards, and any gotchas worth remembering.',
+        '',
+        `- e2e port: **${port}** (do not share; the root \`pnpm test\` serializes the suites).`,
+        '- Contract: `tests/REQUIREMENTS.md` is written before the tests and stays authoritative.',
+        '- Shared code comes from `@repo/*`; app→app imports are forbidden (`pnpm boundaries`).',
+        '',
+    ].join('\n');
+    // The scaffold must be born `format:check` clean: `proseWrap: always` re-wraps these lines, so
+    // a hand-wrapped paragraph is not clean and neither is one long line.
+    const prettierOptions = (await prettier.resolveConfig(filePath)) ?? {};
     await writeFile(
         filePath,
-        [
-            `# ${title} builder`,
-            '',
-            'Scaffolded by `pnpm create builder`. Fill this file in as the',
-            'builder grows: where the model lives, what the render pipeline promises, which REQ each',
-            'suite guards, and any gotchas worth remembering.',
-            '',
-            `- e2e port: **${port}** (do not share; the root \`pnpm test\` serializes the suites).`,
-            '- Contract: `tests/REQUIREMENTS.md` is written before the tests and stays authoritative.',
-            '- Shared code comes from `@repo/*`; app→app imports are forbidden (`pnpm boundaries`).',
-            '',
-        ].join('\n')
+        await prettier.format(content, { ...prettierOptions, filepath: filePath })
     );
     console.log(`  + ${filePath}`);
 }

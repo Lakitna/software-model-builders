@@ -132,18 +132,20 @@ Index and rules: `model-builders.md`. Site-wide.
   own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
   unresolved placeholders or unparsable `package.json` before writing anything. The port is parsed
   from each app's `defineBrowserTestConfig({ port })`, and the landing card is inserted at the
-  marker line's own indentation. A scaffold is expected to pass `typecheck`, `lint`, `test`,
-  `format:check`, `verify:requirements` and `build` unchanged — that is what the template is for, so
-  prove it after touching it. **The one deliberate exception:** the card text it inserts is
-  `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
-  "scaffolded builder" / "describe it here"), so `verify:dist` stays red until a human writes the
-  card. Shipping a placeholder sentence to the published landing page is the worse failure, and the
-  scaffolder prints this reminder as the last line of its output. **How to prove it:** scaffold a
-  throwaway app (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete
-  `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and
-  `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
-  option: the typed rules need the app linked into the workspace (`pnpm install`), which the render
-  step cannot do.
+  marker line's own indentation. `writeAgentMemory` emits its `agent_memory/<name>.md` through the
+  same `resolveConfig` + `format` pair: `proseWrap: always` re-wraps its paragraphs, so neither a
+  hand-wrapped literal nor one long line passes `format:check` on its own. A scaffold is expected to
+  pass `typecheck`, `lint`, `test`, `format:check`, `verify:requirements` and `build` unchanged —
+  that is what the template is for, so prove it after touching it. **The one deliberate exception:**
+  the card text it inserts is `TODO: one sentence describing this builder.`, and `verify-build`
+  fails on that string (and on "scaffolded builder" / "describe it here"), so `verify:dist` stays
+  red until a human writes the card. Shipping a placeholder sentence to the published landing page
+  is the worse failure, and the scaffolder prints this reminder as the last line of its output.
+  **How to prove it:** scaffold a throwaway app (`node scripts/create-builder.mjs zz-probe`), run
+  those gates on it, then delete `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in
+  `site/index.html`, and `pnpm install --lockfile-only`. Linting the rendered output inside the
+  scaffolder is not an option: the typed rules need the app linked into the workspace
+  (`pnpm install`), which the render step cannot do.
 - **`pnpm dev`** = `build` plus `tsdown -w`: it runs the same `typecheck:config` + `typecheck:src`
   first, so watch mode cannot hide an error `pnpm build` would reject, then watches (root `pnpm dev`
   runs it in every app). A **pkg-buildcfg REQ-07 test pins `dev` to `build` + `" -w"`** for every

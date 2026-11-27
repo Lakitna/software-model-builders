@@ -83,6 +83,12 @@ invariants, and report. Each role below owns its own files; you own only the pro
   `verify` runs' shared writes let a record's `tree` certify the other agent's bytes. This is a
   dispatch rule, not a lock: it binds the agents you start, and two orchestrators cannot lock each
   other from a definition.
+- **The Developer never batches.** One Developer invocation moves at most one ticket — into `review`
+  or into `questions` — and then stops; a run that moves more than one ticket is a process defect to
+  report, not a head start. Sequential dispatches in one round are the round loop working; a single
+  dispatch returning several board moves is the defect. The round loop is the orchestrator's, so it
+  dispatches one ticket at a time even when the owner asks for as many as possible
+  (`agent_memory/model-builders.md`, "A question is a board state, not a chat message").
 - **Prompts carry deltas, not standing rules.** Tree-state warnings, role boundaries, the flake list
   and the no-commit rule live in this file and in each agent's own definition. Repeating them per
   round is how the orchestrator grew a wall of boilerplate that drifts from the definitions it
@@ -166,8 +172,12 @@ snapshot is the Analyzer's input, and it is how you tell a stale Analyzer result
 
 ### 3. Dispatch the parallel pair, in one call
 
-- **Developer** — "develop the next ticket" (the lowest `order` in `todo`), or the ticket the owner
-  named. Name the ticket when you know it; the Developer re-reads the board regardless.
+- **Developer** — every dispatch names exactly one ticket: the lowest `order` in `todo`, or the
+  ticket the owner named, with its id. Tell it to work only that ticket and stop when the ticket has
+  left `in-progress` — `review`, parked in `questions`, or returned to `todo`. A Developer prompt
+  never carries the sprint's "work the whole board", "do not stop" or "as many tickets as possible"
+  directive; that directive addresses this round loop, not a Developer invocation. This dispatch
+  practice is how the invariant above is enforced in practice.
 - **Analyzer** — "work the `to-analyze` queue against this frozen snapshot", with the snapshot
   pasted, plus: _do not analyse a ticket created or moved after this snapshot; skip it and say so._
 
@@ -187,6 +197,11 @@ tickets; `TARGET_ARCHITECTURE.md` and any deliberate redefinition of the map bel
 Architect. A ticket the Architect filed is reviewed like any other; a deliberate redefinition it
 wrote is context, not a finding. A ticket sent back to `todo` is a result, not an error — report it
 as one.
+
+A Developer return does not close the round, whatever the ticket's column — once the Reviewer has
+run, if it was dispatched: if `todo` holds a dispatchable ticket and the sprint has not stopped,
+return to `### 3` with the next id. `### 5` then closes only when nothing is dispatchable or three
+tickets wait in `owner-review`.
 
 ### 5. Close the round
 
