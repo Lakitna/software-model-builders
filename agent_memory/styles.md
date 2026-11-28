@@ -21,7 +21,7 @@ Index and rules: `model-builders.md`.
   supplies no `textPairList` — the app does not build its own validator.
 - `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
   classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — add a
-  look with a new id; never rename one (decision: `model-builders.md`, "Public identifiers never
+  style with a new id; never rename one (decision: `model-builders.md`, "Public identifiers never
   change").
 - New style = one file + an import and array entry in `styles/index.ts` + (if a new typeface) an
   `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.mjs` + the
@@ -56,7 +56,7 @@ Index and rules: `model-builders.md`.
   `user-select: none` as well (that one is the WCAG 2.5.8 pointer-target rule, not this one). The
   rule is scoped to the `svg`, never the container: the inline editor is a sibling of the svg and
   its text must stay selectable. Do not fix this with `preventDefault()` on `pointerdown` — that
-  kills the compatibility mouse events the click path and the inline editor rely on.
+  disables the compatibility mouse events the click path and the inline editor rely on.
 - **The shared chrome is three sheets (2026-11-08), in this order:**
   `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
   banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
@@ -73,12 +73,12 @@ Index and rules: `model-builders.md`.
   Both builders read the same `canvas` table — the pyramid uses the page tokens (`background`,
   `separator`, `notes`, `chip*`, `title`, `ink`, `hint`), the graph the plot tokens (`axis`, `grid`,
   `phase*`, `event*`, `tick*`, `curve*`, `legend*`); the extra keys are inert on the other side. A
-  builder writes `canvas: STYLE_COLORS.<id>.canvas` or, when a value genuinely differs per surface,
-  spreads the table and overrides just that key
-  (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). In practice only `hint`
-  differs. **`classic` follows the same rule** (collapsed 2026-11-08): one `canvas` table serves the
-  pyramid and the graph, built from the pyramid's near-black ink on the white / `#1e232b` ground
-  with the graph's plot tokens derived from that ink — the graph's old navy ink is gone. Its
+  builder writes `canvas: STYLE_COLORS.<id>.canvas` or, when a value differs per surface, spreads
+  the table and overrides only that key
+  (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). Only `hint` differs.
+  **`classic` follows the same rule** (collapsed 2026-11-08): one `canvas` table serves the pyramid
+  and the graph, built from the pyramid's near-black ink on the white / `#1e232b` ground with the
+  graph's plot tokens derived from that ink — the graph's old navy ink is gone. Its
   `accent`/`accentBright`/`accentInk` are the graph's chrome overrides; it has no `fills` because
   both paint `classic` from their stored model `PALETTE` (`colorSource: 'data'`). Text pairs on both
   grounds: notes/title/chipText/tickLabel/legendMuted ≥ 7.1:1, `hint` 5.43 light / 7.44 dark (the
@@ -87,9 +87,9 @@ Index and rules: `model-builders.md`.
   pairing. The mindsets app (`app-tam`) has no canvas block of its own: its `styles/<id>.ts` seeds
   alias the same tables (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` —
   the first five entries, since the mindsets are five), keeping a literal only where that surface
-  genuinely differs. **No app-named key lives in `STYLE_COLORS` (owner, 2026-11-16):** the mindsets
-  classic palette — its warm `ink`, `muted`/`danger` pairs, chrome `accent` and five-field `regions`
-  ramp — is the app's own `classicPalette` in
+  differs. **No app-named key lives in `STYLE_COLORS` (owner, 2026-11-16):** the mindsets classic
+  palette — its warm `ink`, `muted`/`danger` pairs, chrome `accent` and five-field `regions` ramp —
+  is the app's own `classicPalette` in
   `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by `styles/classic.ts`;
   `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and the shared `canvas`.
   Guarded by `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a
@@ -113,7 +113,7 @@ Index and rules: `model-builders.md`.
 - **Seeds override only what differs (pyr + slr, 2026-11-08).** The factory layers each seed's
   `layout` over the vocabulary's `baseLayout` — **classic's exact values**. A seed names its own
   `id` (a `StyleId`, so the `CHROME_BASE` lookup needs no assertion) and only the `Partial<layout>`
-  that differs. **Transcribe every differing layout number**: the graph's other six looks all use
+  that differs. **Transcribe every differing layout number**: the graph's other six styles all use
   `titleSpace: 44` and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet
   by 2–6 px and failed four pixel baselines. The canvas baselines are the only guard on a lost
   override.
@@ -141,7 +141,7 @@ Index and rules: `model-builders.md`.
   `requireStyleValidator(vocabulary, STYLES)`. **Canvas types live in the apps**, not in
   `@repo/styles` (which keeps only `CanvasTokens` + `groundOf`/`inkOf`). The scaffold follows the
   same shape with one `classic` seed and no `styles/` directory yet: its `style.ts` keeps a
-  `Partial<Record<StyleId, …>>` in `STYLE_MENU` order, so adding looks is data, not wiring.
+  `Partial<Record<StyleId, …>>` in `STYLE_MENU` order, so adding styles is data, not wiring.
 - **A region label is two tokens, and they are not interchangeable (mindsets).** The words are
   `chipText` painted on the `chip` ground; the icon beside them is `regionLabel`, which
   `mindsetsCanvas` derives from the seed's `ink` and draws on the plane, outside the chip. So a
@@ -149,8 +149,8 @@ Index and rules: `model-builders.md`.
   A seed that needs a label colour of its own states it as its own chip-text slot (default: `ink`),
   and the invariant is asserted over the palettes (4.5:1 of `chipText` on `chip`, both themes, every
   style), never eyeballed (`REQ-app-tam-22`, `tests/unit/style.test.ts`). Each
-  `STYLE_COLORS.<id>.canvas.<theme>.chipText` is the intended label colour for that look — read it
-  rather than inventing one. The dark half is the one that bites: de-stijl, unicorn and bartosz
+  `STYLE_COLORS.<id>.canvas.<theme>.chipText` is the intended label colour for that style — read it
+  rather than inventing one. The dark half is where this fails: de-stijl, unicorn and bartosz
   shipped a dark `chipText` equal to a plane colour (cream separator / bright pink / lilac) and read
   invisible on the cream chip until each seed named its own `chipText` from that table.
 - **A boxed label's edge is the palette's `chipStroke`, fed to the plate branch as `colors.ink`
@@ -174,7 +174,7 @@ Index and rules: `model-builders.md`.
 - **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
   (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
   five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,
-  six of the seven looks have at least one icon below 3:1 on its fill (de-stijl and bartosz hit
+  six of the seven styles have at least one icon below 3:1 on its fill (de-stijl and bartosz hit
   1.00:1 where a fill equals the icon colour). Any fix is therefore a per-fill colour or a casing
-  behind the icon — a look the owner must choose, because it repaints every style and reseeds every
+  behind the icon — a choice the owner must make, because it repaints every style and reseeds every
   canvas baseline.

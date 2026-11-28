@@ -116,7 +116,7 @@ colour picker.
   `placement.ts`, `presets.ts`, `fills-panel.ts` (tabs and panels), `fill-kind.ts` (the tab
   vocabulary and the tab a fill implies), `fill-stops.ts` (the stop row and the chip-preview
   painter), and three that own a rule of their own: `fill-bridge.ts` (what a fill choice does; what
-  the swatches wear), `lifecycle.ts` (visibility, the listener set, the focus rules, the dismiss
+  the swatches show), `lifecycle.ts` (visibility, the listener set, the focus rules, the dismiss
   guard) and `live-edit.ts` (one `onInput` per frame, one `onChange` per interaction). `dom.ts`
   reports _which_ channel moved and `interaction.ts` decides what that writes — behaviour must not
   migrate back into the DOM module, and a new rule goes into the module above, never into
@@ -169,7 +169,7 @@ colour picker.
   pattern (transparency is the alpha row) — but `'none'` must stay in `PATTERN_LABELS`: a style uses
   it for "no hatch here" and stored links carry `pat:none`. A pattern style's cycle holds hatches
   only, or every Nth layer paints nothing.
-- **The trigger wears the fill**, not a dot: `paintFillSwatch` writes
+- **The trigger shows the fill**, not a dot: `paintFillSwatch` writes
   `--preview-color/-fill/-mask/-mask-size`. TRAP: the swatch element itself must paint no background
   — only the masked `::after` may carry colour, or a hatch's gaps fill in and the tile renders as a
   block. Its `title` is the accessible name and nothing more.

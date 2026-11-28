@@ -25,7 +25,7 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Lint** (`eslint .`) is one strict, type-aware factory per package
   (`strictConfig({ rootDir, tsconfigNode })`): **rulesets only** — `@eslint/js` all, unicorn
   recommended, typescript-eslint all — with a rule appearing only as a plain `'off'` plus a one-line
-  reason, for defaults that fight this domain (magic numbers, `sort-keys`, `id-length`,
+  reason, for defaults that conflict with this domain (magic numbers, `sort-keys`, `id-length`,
   `func-style`, `no-undefined`, `no-ternary`, the `max-*` ceilings, …). `complexity` (20) and the
   typed `@typescript-eslint/max-params` (5) are **on** with zero findings (core `max-params` off so
   the typed rule owns the limit), and `no-unsafe-type-assertion` is **on** with two justified inline
@@ -67,8 +67,8 @@ Index and rules: `model-builders.md`. Site-wide.
   probes one). The one real edge is `build` → `verify:dist`; `typecheck` needs no built `dist/`
   because every package exports `./src/*.ts`, and it may not overlap `build` because both write the
   same `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency
-  order needed, worth ~5s) and lint is the floor of the gate: ~5s of ESLint startup per package, and
-  `--workspace-concurrency` 4, 8, 12 all land near 50s — do not chase it with more workers.
+  order needed, worth ~5s) and lint sets the gate's minimum runtime: ~5s of ESLint startup per
+  package, and `--workspace-concurrency` 4, 8 and 12 all take about 50s; more workers do not help.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
   `verify` is the only gate: a new step belongs in `scripts/verify.mjs` plus `package.json`, and it
   must be green before a ticket leaves the developer.
@@ -92,16 +92,16 @@ Index and rules: `model-builders.md`. Site-wide.
   directory (an id that is not a board ticket) stays until the owner deletes it.
 - **One gate at a time per checkout.** The Playwright `webServer` in each suite's Playwright config
   launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the server kills
-  it at teardown, and the run that **reused** it is the victim, reporting dozens of
-  `ERR_CONNECTION_REFUSED` as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26
-  with two `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
+  it at teardown, and the run that **reused** it fails, reporting dozens of `ERR_CONNECTION_REFUSED`
+  as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26 with two
+  `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
   `net::ERR_CONNECTION_REFUSED`, after the first run's server pid died at that run's teardown).
   `scripts/gate.mjs` now enforces it for `test`: the run holds `tmp/gate/test.lock` (ticket, pid,
   startedAt), published whole — written to a pid-unique staging file and linked into place — so no
   reader can see a half-written lock. A second live `test` gate **exits 2 and writes no record**,
   naming the holder, instead of racing it. A lock whose pid is dead (killed run) or whose file is
-  non-empty but unparseable is replaced rather than wedging the next gate; an empty lock is refused,
-  never stolen (`tests/workspace/gate-lock.test.ts` pins
+  non-empty but unparseable is replaced rather than blocking the next gate; an empty lock is
+  refused, never stolen (`tests/workspace/gate-lock.test.ts` pins
   acquire/refuse/stale-recovery/empty-refusal/release). A hand-run `playwright test` takes no lock,
   so it must still not overlap a gate. `verify` takes no lock yet: two `verify` runs'
   `typecheck`/`build` phases share the tree's `dist/` and the packages' `tsconfig.node.tsbuildinfo`

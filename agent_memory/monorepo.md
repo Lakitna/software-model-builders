@@ -35,14 +35,14 @@ Index and rules: `model-builders.md`. Site-wide.
       dev-depend on it — the reverse devDependency closes a workspace task cycle and
       `pnpm -r typecheck`/`lint` refuse to run. Its vitest config is therefore self-contained. Do
       not "fix" the missing wrapper without breaking that cycle first.
-- **Boundaries (`pnpm boundaries`):** no app→app, no package→app, no deep imports into packages (one
-  entry = each `exports["."]`), no cycles. Rules only see _resolvable_ imports, and capture groups
-  resolve per rule — a sibling-app exemption needs a negative lookahead. **A rule whose `from`
-  pattern matches a package's own `src/` also forbids that package's internal imports.**
-  `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves `tsPreCompilationDeps` off, so
-  an `import type` edge is not followed. Two modules may therefore reference each other through
-  types only while the value edge runs one way — the shape that lets a split keep its shared types
-  in the original module (measured on `color.ts`, 2026-11-25).
+- **Boundaries (`pnpm boundaries`):** no app imports another app, no package imports an app, no deep
+  imports into packages (one entry = each `exports["."]`), no cycles. Rules only see _resolvable_
+  imports, and capture groups resolve per rule — a sibling-app exemption needs a negative lookahead.
+  **A rule whose `from` pattern matches a package's own `src/` also forbids that package's internal
+  imports.** `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves
+  `tsPreCompilationDeps` off, so an `import type` edge is not followed. Two modules may therefore
+  reference each other through types only while the value edge runs one way — the shape that lets a
+  split keep its shared types in the original module (measured on `color.ts`, 2026-11-25).
 - **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
   generic over it (`builder-manifest.ts` uses `import type`), and nothing in the shell imports the
   payload or guard runtime — so the edge is erased at build time and `no-circular` (not type-aware)
@@ -87,6 +87,6 @@ Index and rules: `model-builders.md`. Site-wide.
   `pnpm create builder`** — that resolves the npm package `create-builder` and downloads it. The
   template emits the delivered anatomy (import-free `app-meta.ts`, a `builder.ts` manifest that
   `index.ts` boots, `vocabulary.ts`, one `classic` style seed, `model.ts` with the `#p=` codec). Its
-  acceptance gates and the placeholder exception live in `build.md`. It ships one look and no visual
-  spec, so it owes no baselines; `packages/typescript-config/tests/unit/app-template.test.ts` scans
-  the templates so they cannot drift from the preset.
+  acceptance gates and the placeholder exception live in `build.md`. It ships one style and no
+  visual spec, so it owes no baselines; `packages/typescript-config/tests/unit/app-template.test.ts`
+  scans the templates so they cannot drift from the preset.

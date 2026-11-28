@@ -13,7 +13,7 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 - **One grid rule set:** every log subdivision (1–9, 10–90, 100–900, 1000) is a solid hairline at
   40% opacity snapped to a half pixel, drawn _under_ the fills; the unit changes (10 and 100) are
   **fully opaque** and drawn _over_ them, or a region hides them. Half opacity made the majors
-  dissolve into the loud fills (cartoon, unicorn), which is what the owner reported as invisible
+  disappear into the loud fills (cartoon, unicorn), which is what the owner reported as invisible
   ticks. Dashed minor rules at 28 subdivisions read as noise.
 - **Both themes and all seven styles are reseeded by one change to the axes.** The majors are drawn
   on every sheet, so altering them moves **all** the canvas baselines — the descriptor bullet's
@@ -28,12 +28,12 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `regions` and `avoid` are closed polygons in model units (x = test scope %, y = people, log) —
   they **are** the mindset parameters, so no geometry id is looked up. A marker is
   `{ id, text, at, target, fill?, arrow? }` — see the plate rules below.
-- **The selection indicator rides a casing (2026-11-08).** `appendRegions` now emits a chip-coloured
-  halo path (`data-selection-halo`, width 5) under the dashed path (`data-selection="region"`); the
-  chip colour is the one token every style pairs with its ink, so it holds in all seven and both
-  themes. Pinned by the `fills.spec.ts` style loop; exports are unaffected (they re-render with no
-  selection).
-- **A region's alpha rides the fill, never the border (2026-11-24).** `render/paint.ts`'s
+- **The selection indicator is drawn as a casing (2026-11-08).** `appendRegions` now emits a
+  chip-coloured halo path (`data-selection-halo`, width 5) under the dashed path
+  (`data-selection="region"`); the chip colour is the one token every style pairs with its ink, so
+  it holds in all seven and both themes. Pinned by the `fills.spec.ts` style loop; exports are
+  unaffected (they re-render with no selection).
+- **A region's alpha is taken from the fill, never the border (2026-11-24).** `render/paint.ts`'s
   `regionOpacity(model, style, region, index, isDark)` is `shapeOpacity(regionShape(…), 1)`, so it
   reads the same resolved `ShapeFill` the fill does and a region with no override (or an override
   without `opacity`) is exactly `1` — every style's ramp paints as before. `appendRegions` writes it
@@ -114,9 +114,9 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   double-click is not a second route to that: its first press is consumed by the armed arrow (and
   writes the tip) before `placeMarker` runs, so it never carries an armed arrow into the placement.
   A rejected placement (`MAX_MARKERS`) changes no selection and keeps it. `pointer.ts`'s armed
-  branch commits only when it actually wrote a tip. The leader's two `line`s and its arrowhead
-  `path` sit in a `[data-marker-leader]` group inside `[data-marker]`, and the specs count them and
-  read their geometry through that group (`[data-marker-leader] line`, never a bare `line` under
+  branch commits only when it wrote a tip. The leader's two `line`s and its arrowhead `path` sit in
+  a `[data-marker-leader]` group inside `[data-marker]`, and the specs count them and read their
+  geometry through that group (`[data-marker-leader] line`, never a bare `line` under
   `[data-marker]`, 2026-11-27), so a `<line>` added under the marker cannot redirect an assertion;
   the plate's words are read through `[data-marker-text] text`, so a `<text>` added under the marker
   cannot redirect a contrast or box read either; the control's glyph is the `arrow` entry in
@@ -193,21 +193,21 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   path, not just the mode gate.
 - **An armed tip's double-click writes the tip only (2026-11-27).** `editor/state.ts`'s
   `MindsetsState.armedTip: { id, time }` is set by `pointer.ts`'s `didConsumeArmedPress` in the
-  `armedLeader` branch only when a tip was actually written; `onPointerDown` calls
-  `disarmStaleArmedTip`, which drops it once `event.timeStamp - time > DOUBLE_PRESS_MS`. The second
-  press of that pair therefore does not open the field: `editor/drag.ts`'s `onPointerUp`
-  not-moved-and-selected tail returns when `isArmedTipFor(state, gesture.marker.id, timeStamp)`
-  holds, and `onDoubleClick` calls `didConsumeArmedTip` and returns before `placeMarker`, so one
-  double-click produces the tip and nothing else. The entry is deliberately not cleared on the
-  pointer release — `dblclick` arrives after it — and `onDoubleClick` clears it once read.
-  `DOUBLE_PRESS_MS`, `pressTargetOf` and those three armed-tip predicates live in `editor/state.ts`
-  (moved there 2026-11-27; `pointer.ts` was at its 400-line budget, and the press-routing module
-  still binds the listeners — see the drag-split bullet). A stationary band or tip press that did
-  not follow an armed write still opens the field (`markers.spec.ts`, "a stationary band press on a
-  selected marker opens the field"), and plain double-click placement is unchanged ("double-clicking
-  the plane places a marker at the pointer"). Pinned by `markers.spec.ts` "a double-click with an
-  armed arrow sets the tip and does not open the field" (red before: the field opened; without the
-  `onDoubleClick` guard the same pair places a second marker).
+  `armedLeader` branch only when a tip was written; `onPointerDown` calls `disarmStaleArmedTip`,
+  which drops it once `event.timeStamp - time > DOUBLE_PRESS_MS`. The second press of that pair
+  therefore does not open the field: `editor/drag.ts`'s `onPointerUp` not-moved-and-selected tail
+  returns when `isArmedTipFor(state, gesture.marker.id, timeStamp)` holds, and `onDoubleClick` calls
+  `didConsumeArmedTip` and returns before `placeMarker`, so one double-click produces the tip and
+  nothing else. The entry is deliberately not cleared on the pointer release — `dblclick` arrives
+  after it — and `onDoubleClick` clears it once read. `DOUBLE_PRESS_MS`, `pressTargetOf` and those
+  three armed-tip predicates live in `editor/state.ts` (moved there 2026-11-27; `pointer.ts` was at
+  its 400-line budget, and the press-routing module still binds the listeners — see the drag-split
+  bullet). A stationary band or tip press that did not follow an armed write still opens the field
+  (`markers.spec.ts`, "a stationary band press on a selected marker opens the field"), and plain
+  double-click placement is unchanged ("double-clicking the plane places a marker at the pointer").
+  Pinned by `markers.spec.ts` "a double-click with an armed arrow sets the tip and does not open the
+  field" (red before: the field opened; without the `onDoubleClick` guard the same pair places a
+  second marker).
 - **The drag lifecycle is `editor/drag.ts` (2026-11-27).** `pointer.ts`'s `createPointer` builds
   `const drag = createDrag(dependencies)` once, and `attach()` binds thin `onPointerMove` /
   `onPointerUp` wrappers that call `drag.move` / `drag.up` (also for `pointercancel`) — the wrappers
@@ -244,7 +244,7 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   gradient pad and dark-fill ink flip. **Deferred:** keyboard selection of markers (owner D6),
   pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
-  block on the same axes, drawn by the same renderer. Full is the interesting model; Simplified is
+  block on the same axes, drawn by the same renderer. Full is the detailed model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves
   into polygons once, at module load; nothing downstream sees a curve.
 - **More mindsets later is a data edit.** Region ids are strings, the region list has no fixed

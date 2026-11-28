@@ -2,7 +2,7 @@
 
 Index and rules: `model-builders.md`.
 
-- **The fill rule lives once** (`@repo/styles`: `fillForShape` / `patternForShape` /
+- **The fill rule is defined once** (`@repo/styles`: `fillForShape` / `patternForShape` /
   `gradientForShape` over `ShapeFill`): `colorCustom` beats a gradient, a gradient beats an explicit
   hatch, an explicit hatch beats the style's own cycle; a style with no cycle means "skip the
   palette step", not "skip the fills". Opacity clamps once (`shapeOpacity`, 0.05–1). The ramp
@@ -25,7 +25,7 @@ Index and rules: `model-builders.md`.
   elide 1 and drop it when the fill stops being a hatch). `patternElement` multiplies spacing only,
   and `patternTile(name, spacing, stroke)` is the ONE tile geometry behind both the painted path and
   the chip mask (floors: tile ≥ 2, stroke ≥ 1; `PATTERN_TILE` 10, `PATTERN_STROKE` 2).
-- **The legend swatch wears the curve's real paint** (`effectiveCurveFill`), and a hatched band's
+- **The legend swatch uses the curve's real paint** (`effectiveCurveFill`), and a hatched band's
   edge follows the hatch — ink where `stroke.curveOutline > 0`, else the fill's colour — so a tint
   must patch the def AND the edge (`updateCurvePattern`; the pyramid patches `#pyr-pat-<i> path`),
   because `onLive()` only syncs the URL. Defs are id-scoped per shape (`pyr-pat-{i}`/`pyr-grad-{i}`,

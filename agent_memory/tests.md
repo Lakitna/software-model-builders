@@ -65,9 +65,9 @@ Index and rules: `model-builders.md`.
   the deferred focus so that reset has already run. An app-tier spec's single `editor.fill()` is not
   exposed by that race: Playwright focuses before it inserts, and no app spec follows the fill with
   a second typing step, so a deferred select landing after it only moves a caret.
-- **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Earn time back by
-  deleting redundant specs, cutting startup (one boot per page state), pushing assertions down to
-  unit and merging similar specs. Raising the worker count is not a lever — the decision is
+- **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Save time by deleting
+  redundant specs, cutting startup (one boot per page state), pushing assertions down to unit and
+  merging similar specs. Raising the worker count is not a lever — the decision is
   `model-builders.md`'s "Settled by the shared-package refactor". Never park an inventory or a
   measured timing here. In force: Firefox runs only `crossEngineSpecs` (default: the visual suite),
   and only for a reason about the _engine_. Do **not** merge `fills`' remaining tests.
@@ -82,8 +82,9 @@ Index and rules: `model-builders.md`.
   inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
   in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`. It
   is a naming rule, not a clean-tree gate — nothing here reads `git status`.
-- **A red suite is re-run before it is believed**, and a real reflow/timing defect is the assumption
-  until proven otherwise: the one "contention flake" story was a dialog that grew under the pointer.
+- **A red suite is re-run before drawing a conclusion from it**, and a real reflow/timing defect is
+  the assumption until proven otherwise: the one "contention flake" story was a dialog that grew
+  under the pointer.
 - **`packages/ui` has a chrome harness** (`tests/e2e/chrome.html` + `harness-kit.ts` + `dom.ts`'s
   `required()`), with a stubbed clipboard so a copy rejection is reproducible without permissions.
   Traps: a menu must be `position: absolute` (in flow, dismissing one shifts the page and the
@@ -244,9 +245,9 @@ Index and rules: `model-builders.md`.
   `toon` visual flake needed ~2× the default worker count to reproduce and every failure was a stall
   (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box
   was byte-identical (`80,155,1240,913`) for ~980 frames with no pixel delta, and a 30 s screenshot
-  budget moved the failure to _earlier_ waits. So: before "fixing" a stability timeout, measure the
-  box. If it is constant the page stopped servicing frames, and the lever is the capture mechanism —
-  the 2026-11-16 `expectSettledScreenshot` bullet above — not the worker count or a longer budget.
+  budget moved the failure to _earlier_ waits. Before "fixing" a stability timeout, measure the box.
+  If it is constant the page stopped servicing frames, and the lever is the capture mechanism — the
+  2026-11-16 `expectSettledScreenshot` bullet above — not the worker count or a longer budget.
 - **The visual helper names `data-theme`/`data-style`.** `describeStyleBaselines` asserts
   `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
   and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. A selector
@@ -262,8 +263,8 @@ Index and rules: `model-builders.md`.
   sit outside the matrix), and each listed app's required ids are its own `BY_ID` registry, parsed
   by `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads; the style-menu
   gate is what keeps a shipped app's registry at the full seven). The three shipped builders
-  therefore stay seven looks × light/dark × both engines, and no `style-*.png` may fall outside it.
-  A scaffold ships one look and no visual spec, so it owes no baselines until it adds one.
+  therefore stay seven styles × light/dark × both engines, and no `style-*.png` may fall outside it.
+  A scaffold ships one style and no visual spec, so it owes no baselines until it adds one.
   `suites.test.ts` asserts every app calls `describeShellFrame(` and that any app with a
   `visual.spec.ts` calls `describeStyleBaselines(`; since 2026-11-16 it also reads **every** call
   site's `styles:` argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and
@@ -272,7 +273,7 @@ Index and rules: `model-builders.md`.
   registration to cover exactly the app's `declaredStyleIds`; an app that ships a visual spec with
   an empty registry fails rather than passing vacuously, so **`suites.test.ts` owns the spec ↔
   registry tie and `baselines.test.ts` owns the registry ↔ PNG tie** — a spec that screenshots one
-  look can no longer hide behind the PNGs a full registry left on disk. A failing gate here means
+  style can no longer hide behind the PNGs a full registry left on disk. A failing gate here means
   the gate is wrong until a chunk deliberately changes the shape. The gates never import **app**
   code — a builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the
   tree is read instead. **The reader is a scanner, not a parser — these are its bounds, discovered
@@ -403,8 +404,8 @@ Index and rules: `model-builders.md`.
   `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
   only test that deletes anything does so inside an `mkdtemp` directory
   (`packages/build-config/tests/unit/shell-contract.test.ts:122`). A tracked file that disappears
-  from the working tree is therefore external to the repo — the owner's shell is known to receive
-  injected keystrokes — so do not hunt for a script that removed it.
+  from the working tree is therefore external to the repo — the owner's shell has received injected
+  keystrokes — so do not hunt for a script that removed it.
 - **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case
   that asserts it, or it is tagged `subjective` under the definition in
   `agent_memory/model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; an

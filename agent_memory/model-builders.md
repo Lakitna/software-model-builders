@@ -3,8 +3,8 @@
 Standing rules, deliberate exceptions and durable facts for this repo: a family of WYSIWYG model
 builders (test pyramid, shift-left-right graph, test automation mindsets, more added as data)
 shipped as one static site from one pnpm workspace. Each builder is its own `apps/` package (model,
-render, editor, styles) built from the shared kits; shared code is bundled at build time. Topics:
-`build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
+render, editor, styles) built from the shared packages; shared code is bundled at build time.
+Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
 `layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
 `design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md`.
 
@@ -14,11 +14,12 @@ knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable c
 `ARCHITECTURE.md`, never at a scratch plan or target. Both are in `.gitignore` (owner, 2026-10-31).
 A plan's ID series is scratch too — a new plan picks its own letters, except `T`, which belongs to
 `TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule, 2026-11-08): move its
-durable half here first, then remove the file — a closed plan left on disk reads like live work.
+durable half here first, then remove the file — a closed plan left on disk is mistaken for live
+work.
 
 ## The memory is shared; the architecture map is not
 
-**`agent_memory/` is a shared record, not the Architect's private surface.** Developer, Analyzer,
+**`agent_memory/` is a shared record, not the Architect's private notes.** Developer, Analyzer,
 Reviewer and Architect all append verified durable facts to the matching topic file, in the change
 that makes them true. What is Architect-only is `ARCHITECTURE.md` and `TARGET_ARCHITECTURE.md`, and
 any deliberate redefinition of the map (owner, 2026-11-25).
@@ -89,7 +90,7 @@ state, a package boundary), or a missing artefact.
 **A claim about a file's bytes must come from a tool that reads those bytes correctly.** A
 `Get-Content`/`Select-String` dump in Windows PowerShell 5.1 decodes UTF-8 as ANSI and prints `â€”`
 for the em dash in a perfectly clean file; a mojibake or line-ending report built on that dump is a
-false defect, and acting on one corrupts the file it accused (orchestrator, 2026-11-22: two rounds
+false defect, and acting on one corrupts the file it named (orchestrator, 2026-11-22: two rounds
 reporting `FLAKY_TEST.md` as mojibake when it was clean UTF-8). **Both directions are solvable, so
 use the tool rather than avoiding the topic:** `Get-Content -Encoding utf8` reads correctly;
 `Out-File -Encoding utf8` writes UTF-8 on 5.1 (with a BOM — `.NET`'s
@@ -117,7 +118,7 @@ against `[DateTime]::UtcNow` `11:29`, so a verdict was mis-stamped by an hour. U
 
 **A killed run is neither red nor green.** Windows PowerShell loses the exit code when a command is
 interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
-`Terminate batch job (Y/N)?` — the shell then sits on that prompt and every later command is
+`Terminate batch job (Y/N)?` — the shell then waits at that prompt and every later command is
 swallowed (orchestrator, 2026-11-22). Answer `N` (or kill the terminal) rather than debugging the
 "hang". Run a gate through `scripts/gate.mjs` with the ticket's id — it makes its own directory and
 writes the record, so no redirection is needed: `node scripts/gate.mjs verify --ticket <id>`. When
@@ -137,20 +138,20 @@ and treat any other form as unproven.
 
 ## A batched request that partly cannot be done leaves an ID
 
-**When one request carries several tasks, anything you cannot do right away is analysed and filed in
-`TASKS.md`** (`T1`, `T2`, … — in order, never reused) and the reply names it. An entry records what
-was asked, why it was deferred, the analysis and what would unblock it; when it ships the row is
-**removed**, not marked done, and its durable half moves into the matching `agent_memory/` file. A
-single-task request never creates an entry: it is done, or it is asked about.
+**When one request carries several tasks, analyse and file anything you cannot do right away in
+`TASKS.md`** (`T1`, `T2`, … — in order, never reused) and name it in the reply. An entry records
+what was asked, why it was deferred, the analysis and what would unblock it; when it ships the row
+is **removed**, not marked done, and its durable half moves into the matching `agent_memory/` file.
+A single-task request never creates an entry: it is done, or it is asked about.
 
 ## A workaround is not a fix
 
 **Never present a workaround as a fix unless the owner says so.** Lowering a worker pool,
 suppressing a lint rule, adding a retry or raising a timeout makes a symptom disappear while the
-defect stands. When you cannot fix a defect properly: leave the configuration as it is, record it as
-`backlog` + `to_analyze` with the evidence and the durable fix, and say plainly that it is unfixed.
-Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" — never
-described as fixed.
+defect remains. When you cannot fix a defect properly: leave the configuration as it is, record it
+as `backlog` + `to_analyze` with the evidence and the durable fix, and say plainly that it is
+unfixed. Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" —
+never described as fixed.
 
 ## The board is one file per id, and `done/` is where a done ticket lives
 
@@ -164,8 +165,8 @@ the ticket from the extension's done column (verified 2026-11-16 — the `done/`
 unchanged and the query lists the id once, with no `warning:`).
 
 **`archived/` is history by audit scope, not a storage home (2026-11-26).** `kanban-query.mjs` skips
-it only so `--audit` does not drown in history, and `--include-archive` is the switch that audits it
-anyway; `references/data-model.md` §File Storage ("Completed features (`done`):
+it only so `--audit` does not report archived tickets, and `--include-archive` is the switch that
+audits it anyway; `references/data-model.md` §File Storage ("Completed features (`done`):
 `{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still say where a done ticket lives,
 so a live done ticket in `archived/` is in the wrong place. The one exception is a close that cannot
 carry a heading: a `done` ticket closed before the review-heading rule, with neither
@@ -232,7 +233,7 @@ definitions use it — a defect ticket in `developer.md`, a `### Noticed, not do
 file, a review finding in `code-reviewer.md`, a ticket authored in `analyzer.md`, an Architectural
 Drift in `architect.md` — so where a ticket cites a `file:line`, keep it and add the symbol or
 anchor beside it: four tickets were bounced on stale `:39`, `:30`, `:1009` and `:135-138` after the
-same change shifted the line, while "`CARD_RULE` in `columnWidthReader()`" cannot rot.
+same change shifted the line, while "`CARD_RULE` in `columnWidthReader()`" cannot go stale.
 
 ## `owner-review` is a limit, not a target (owner, 2026-11-26)
 
@@ -267,9 +268,9 @@ author checklist items; the Code Reviewer admits the card against this definitio
 
 **An item whose subject is `agent_memory/` prose — a reading that two passages now agree, that a
 memory sentence matches the code — is never an owner item** (owner, 2026-11-26): `agent_memory/` is
-the agents' shared record, not an owner surface. Its subject settles it, so the Code Reviewer's read
-makes it `verified`, never `subjective`, and the ticket closes to `done`; a memory-only change must
-never produce an `owner-review` card.
+the agents' shared record. Its subject settles it, so the Code Reviewer's read makes it `verified`,
+never `subjective`, and the ticket closes to `done`; a memory-only change must never produce an
+`owner-review` card.
 
 ## A comment carries only what the code cannot (owner, 2026-11-27)
 
@@ -308,7 +309,7 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   reviews the pixels in Git, so leaving the suite red for a later hand-off is not deferred work).
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
   `@repo/svg` is the other one.
-- **Payoff is one implementation, not fewer lines** — the expected shape of plumbing work.
+- **The payoff of plumbing work is one implementation, not fewer lines.**
 - **The delivered shape (chunks 1–7, 2026-11-10; do not reopen):** one style pipeline per app
   (`vocabulary.ts` + `defineStyle` seeds + `defineStyleRegistry`), one manifest per app
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar

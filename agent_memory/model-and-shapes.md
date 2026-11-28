@@ -35,7 +35,7 @@ Index and rules: `model-builders.md`.
 
 ## Naming rules
 
-- **Every boolean name carries a prefix — properties included** (`is`/`should`/`has`/`are`, as
+- **Every boolean name starts with a prefix — properties included** (`is`/`should`/`has`/`are`, as
   `unicorn/consistent-boolean-name` accepts), and the interface property conforms too: `isDark`,
   `shouldIncludeLegend`, `GestureState.hasMoved`.
 - **The only exception is wire format:** keys serialized and read back by other builds keep their

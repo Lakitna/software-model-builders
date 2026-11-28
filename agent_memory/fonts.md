@@ -6,10 +6,10 @@ Index and rules: `model-builders.md`.
   `ensureFontFaces(keys)` adds the @font-face rules a style needs and `loadStyleFonts` calls it
   first, because Chrome eagerly fetches the `src` of EVERY rule in the document — injecting all 19
   at boot downloads all 19. The shell injects only the active style's faces, and the first render is
-  gated on `loadStyleFonts` (canvas metrics). **A failed load is swallowed on purpose:** that
-  function catches each `document.fonts.load` rejection so the page paints the fallback stack
-  (offline included), while an export rejects the same face in `embeddedFontFaceCss`; do not turn
-  the catch into a throw.
+  gated on `loadStyleFonts` (canvas metrics). **A failed load is ignored on purpose:** that function
+  catches each `document.fonts.load` rejection so the page paints the fallback stack (offline
+  included), while an export rejects the same face in `embeddedFontFaceCss`; do not turn the catch
+  into a throw.
 - **Regenerate with `pnpm --filter @repo/fonts build:fonts`:** copies the latin faces from
   `@fontsource` into `src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` —
   commit both (19 faces, ~310 KB).
@@ -34,4 +34,4 @@ Index and rules: `model-builders.md`.
   boxed `chip`/`plate`/`bubble`), so a label cannot export fontless even where only the root `<svg>`
   or the individual painters name a family; the box is still sized by
   `textWidth(text, fontSpec(role, fallback)) + treatment.padX * 2`.
-- Keep the fonts OFL-licensed — they are redistributed as files.
+- The fonts are OFL-licensed; see `licensing.md` for the rule.

@@ -71,7 +71,7 @@ Index and rules: `model-builders.md`.
   promises a taller sheet than the file. A case that proves a hidden band shortens the sheet toggles
   that field **alone**, the others held on: an export that turns two off measures only the taller
   band's collapse, so the second field's height effect is unproven.
-- **A sheet that can never draw a legend disables the control — only for an app that says so.**
+- **A sheet that can never draw a legend disables the control, but only when the app says so.**
   `ExportSheet.legendAvailable` (`builder-manifest.ts`) threads through `createAppExportPanels` into
   `createSheetExportPanels`'s `openHook`, which sets `disabled` and an app-neutral `title` ("There
   is no legend to include") on the dialog's `legendInput`. An omitted callback means the shell
