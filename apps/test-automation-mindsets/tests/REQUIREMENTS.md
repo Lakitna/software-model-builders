@@ -140,6 +140,13 @@ before the test that proves it.
   the plate keeps `grab` and the leader line and an unselected marker's tip stay on the canvas
   default (`markers.spec.ts`, "the arrow affordances show the pointer cursor";
   `marker-layout.test.ts`).
+- A secondary (right) click on a selected marker's arrow handle — the tip grip or the arrow control
+  beside the plate — removes its leader and keeps the marker and its selection (the words, position
+  and fill are untouched, and a leader drawn again still carries the author's `arrow` colour); those
+  two discs no longer open the browser's context menu — even on a marker with no leader, where the
+  click changes nothing and writes no history entry — while a right-click on the plate's border band
+  or the empty sheet still does (`markers.spec.ts`, "right-clicking an arrow handle removes the
+  leader" and "right-clicking an arrow handle keeps the author's arrow colour").
 
 ### REQ-app-tam-11 — Rendering and the sheet
 

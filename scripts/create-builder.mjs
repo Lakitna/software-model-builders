@@ -1,6 +1,6 @@
 // Scaffold a new builder from `scripts/template-builder/`:
 //
-//     pnpm create builder <name>
+//     pnpm run create builder <name>
 //
 // The generated app ships the full repo pattern from its first commit: the strict lint wrapper,
 // the shared tsconfig chain, the tsdown build (3 output files + fonts), a unit + e2e harness, a
@@ -34,7 +34,7 @@ const name = process.argv
 
 if (name === undefined || !/^[a-z][a-z\d-]*$/u.test(name)) {
     console.error(
-        'Usage: pnpm create builder <name> [--dry-run]   (lowercase letters, digits and dashes)'
+        'Usage: pnpm run create builder <name> [--dry-run]   (lowercase letters, digits and dashes)'
     );
     process.exitCode = 1;
 } else {
@@ -250,7 +250,7 @@ async function writeAgentMemory(appName, title, port) {
     const content = [
         `# ${title} builder`,
         '',
-        'Scaffolded by `pnpm create builder`. Fill this file in as the',
+        'Scaffolded by `pnpm run create builder`. Fill this file in as the',
         'builder grows: where the model lives, what the render pipeline promises, which REQ each',
         'suite guards, and any gotchas worth remembering.',
         '',

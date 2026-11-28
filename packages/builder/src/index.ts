@@ -1,8 +1,8 @@
 /**
  * The builder adapter contract: a builder is exactly these pieces, so a new one
  * is a fill-in-the-blanks exercise and the shell/tooling can rely on the shape. The scaffolded app
- * (`pnpm create builder <name>`) implements it from day one; the two shipped builders can adopt it
- * by exporting a descriptor built from the modules they already have — see
+ * (`pnpm run create builder <name>`) implements it from day one; the shipped builders export a
+ * descriptor built from the modules they already have — see
  * `scripts/template-builder/src/builder.ts.tmpl`.
  *
  * Deliberately absent: editor internals, presets and export dialogs. They differ sharply per

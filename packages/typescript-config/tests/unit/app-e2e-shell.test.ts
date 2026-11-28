@@ -8,27 +8,21 @@
  *
  * It checks registration, not browser behaviour — that is the suite's job when it runs.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
-const APPS = path.join(ROOT, 'apps');
+import { appFile, appNames } from './apps';
 
-const appNames = readdirSync(APPS, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right));
+const APP_NAMES = appNames();
 
 describe('REQ-pkg-tscfg-05 every builder registers the shared shell suite', () => {
     it('finds every builder app', () => {
-        expect(appNames.length).toBeGreaterThanOrEqual(3);
+        expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
     });
 
-    it.each(appNames)('%s has a shell spec calling describeShellFrame', (app) => {
-        const spec = path.join(APPS, app, 'tests', 'e2e', 'shell.spec.ts');
+    it.each(APP_NAMES)('%s has a shell spec calling describeShellFrame', (app) => {
+        const spec = appFile(app, 'tests', 'e2e', 'shell.spec.ts');
 
         expect(existsSync(spec), `${app} has no tests/e2e/shell.spec.ts`).toBe(true);
         expect(readFileSync(spec, 'utf8')).toContain('describeShellFrame(');

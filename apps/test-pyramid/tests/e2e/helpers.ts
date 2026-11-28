@@ -107,9 +107,9 @@ export async function spyOnRevokedBlobs(page: Page): Promise<() => Promise<strin
 Open the app with this builder's ready check, settling the URL the same way every app does. See
 `createGotoApp` in `@repo/e2e-support`.
 */
-export const gotoApp = createGotoApp(waitForGraph);
+export const gotoApp = createGotoApp(waitForPyramid);
 
-async function waitForGraph(page: Page): Promise<void> {
+async function waitForPyramid(page: Page): Promise<void> {
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     // `RENDER_TIMEOUT_MS`, not the 5 s assertion default: this is the load-sensitive wait of the
     // whole suite (fonts + first paint), and the URL wait right after it already uses the same

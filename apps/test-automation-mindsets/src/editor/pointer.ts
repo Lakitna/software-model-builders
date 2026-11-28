@@ -17,6 +17,7 @@ import {
     markerUnder,
     placementPointOf,
     pressTargetOf,
+    selectedArrowAffordance,
     toModelOf,
     type MindsetsState,
 } from './state';
@@ -254,6 +255,33 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         dependencies.select({});
     }
 
+    /**
+    A secondary click on one of the selected marker's arrow affordances is the leader's delete: the
+    two discs clear `target` and suppress the browser menu only there, while the border band, the
+    shaft and the plate keep their gestures and their menu. The hit test is
+    `selectedArrowAffordance`, because `markerHit` reports the band and the tip handle as the same
+    `'leader'` mode.
+    */
+    function onContextMenu(event: MouseEvent): void {
+        if (selectedArrowAffordance(state, dependencies.model(), event) === undefined) {
+            return;
+        }
+        event.preventDefault();
+        if (dependencies.inlineEditor.hasActive()) {
+            dependencies.inlineEditor.commitActive();
+        }
+        const id = state.selected.marker;
+        const marker =
+            id === undefined
+                ? undefined
+                : dependencies.model().markers.find((entry) => entry.id === id);
+        if (marker?.target === undefined) {
+            return;
+        }
+        marker.target = undefined;
+        dependencies.onCommit();
+    }
+
     function onDoubleClick(event: MouseEvent): void {
         const group =
             event.target instanceof Element
@@ -314,6 +342,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             canvas.addEventListener('pointercancel', onPointerUp);
             canvas.addEventListener('pointerleave', onPointerLeave);
             canvas.addEventListener('dblclick', onDoubleClick);
+            canvas.addEventListener('contextmenu', onContextMenu);
         },
     };
 }

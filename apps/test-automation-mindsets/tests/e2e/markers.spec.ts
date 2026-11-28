@@ -3,9 +3,11 @@ REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The point
 marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
+import { encodeHashPayload } from '@repo/builder';
 import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
+import { createDefaultModel } from '../../src/model';
 import { gotoApp, sheet } from './helpers';
 
 test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }) => {
@@ -915,6 +917,230 @@ test('REQ-app-tam-10 the arrow affordances show the pointer cursor', async ({ pa
     }
     await page.mouse.move(sheetBox.x + 3, sheetBox.y + 3);
     await expect(container).not.toHaveCSS('cursor', 'pointer');
+});
+
+test('REQ-app-tam-10 right-clicking an arrow handle removes the leader', async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // Both affordances belong to the selected marker; no leader exists yet.
+    const marker = svg.locator('[data-marker]');
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    const controlCentre = {
+        x: controlBox.x + controlBox.width / 2,
+        y: controlBox.y + controlBox.height / 2,
+    };
+    await expect(control).toBeVisible();
+
+    // The native menu is outside the page, so a document bubble listener records whether the canvas
+    // handler cancelled it. Bubble phase, so the canvas handler has already run; the slot is read
+    // back through `Reflect`, not a new `data-*` hook.
+    await page.evaluate(() => {
+        const slot = { prevented: false, fired: 0 };
+        Reflect.set(globalThis, 'contextMenuProbe', slot);
+        document.addEventListener('contextmenu', (event) => {
+            slot.prevented = event.defaultPrevented;
+            slot.fired += 1;
+        });
+    });
+    const probe = async (): Promise<{ prevented: boolean; fired: number }> =>
+        page.evaluate(() => {
+            const slot: unknown = Reflect.get(globalThis, 'contextMenuProbe');
+            if (
+                typeof slot !== 'object' ||
+                slot === null ||
+                !('prevented' in slot) ||
+                !('fired' in slot) ||
+                typeof slot.prevented !== 'boolean' ||
+                typeof slot.fired !== 'number'
+            ) {
+                throw new Error('the context menu probe is not installed');
+            }
+            return { prevented: slot.prevented, fired: slot.fired };
+        });
+
+    // A marker with no leader: a right-click on the control suppresses the menu, removes nothing
+    // and writes no history entry. A commit repaints by replacing the svg, so a property set on the
+    // painted sheet surviving the click is what proves no commit (and so no history push) ran.
+    await svg.evaluate((element) => {
+        Reflect.set(element, 'contextMenuStamp', 'kept');
+    });
+    await page.mouse.click(controlCentre.x, controlCentre.y, { button: 'right' });
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect.poll(probe).toEqual({ prevented: true, fired: 1 });
+    const stamp = await svg.evaluate((element) => {
+        const value: unknown = Reflect.get(element, 'contextMenuStamp');
+        return value;
+    });
+    expect(stamp).toBe('kept');
+
+    // Draw a leader the way the arrow cases above do: arm the control, then press 80 px to its
+    // right. Both affordances are on the sheet and the marker is selected.
+    await page.mouse.click(controlCentre.x, controlCentre.y);
+    await page.mouse.click(controlCentre.x + 80, controlCentre.y);
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    const grip = svg.locator('[data-marker-leader-grip]');
+    await expect(grip).toBeVisible();
+
+    // One right-click on the tip grip: the leader goes, the marker and its selection stay, and the
+    // control beside the plate keeps the arrow gesture available. Only `target` changed: the words,
+    // the plate's position and its fill are untouched.
+    const plate = marker.locator('[data-marker-body]');
+    const before = {
+        x: await plate.getAttribute('x'),
+        y: await plate.getAttribute('y'),
+        fill: await plate.getAttribute('fill'),
+    };
+    const gripBox = await grip.boundingBox();
+    if (gripBox === null) {
+        throw new Error('the tip handle has no box');
+    }
+    await page.mouse.click(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2, {
+        button: 'right',
+    });
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect(svg.locator('[data-marker]')).toContainText('Smoke suite');
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(1);
+    await expect(svg.locator('[data-marker-leader-grip]')).toHaveCount(0);
+    await expect(svg.locator('[data-marker-arrow-arm]').first()).toBeVisible();
+    await expect(plate).toHaveAttribute('x', before.x ?? '');
+    await expect(plate).toHaveAttribute('y', before.y ?? '');
+    await expect(plate).toHaveAttribute('fill', before.fill ?? '');
+    await expect.poll(probe).toEqual({ prevented: true, fired: 2 });
+
+    // The removal is one history step: undo brings the arrow back.
+    await page.getByRole('button', { name: 'Undo (Ctrl+Z)' }).click();
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+
+    // The same gesture on the arrow control: the repaint replaced the node, so re-read its box.
+    const afterUndoBox = await control.boundingBox();
+    if (afterUndoBox === null) {
+        throw new Error('the arrow control has no box after the undo');
+    }
+    await page.mouse.click(
+        afterUndoBox.x + afterUndoBox.width / 2,
+        afterUndoBox.y + afterUndoBox.height / 2,
+        { button: 'right' }
+    );
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+    await expect.poll(probe).toEqual({ prevented: true, fired: 3 });
+
+    // The plate's painted border band is not a handle: a band press still pulls a leader, and a
+    // right-click there must leave the arrow and offer the browser's menu.
+    await plate.scrollIntoViewIfNeeded();
+    const plateBox = await plate.boundingBox();
+    if (plateBox === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const band = { x: plateBox.x + 4.5, y: plateBox.y + plateBox.height / 2 };
+    await page.mouse.move(band.x, band.y);
+    await page.mouse.down();
+    await page.mouse.move(band.x - 80, band.y + 30, { steps: 6 });
+    await page.mouse.up();
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+
+    await page.mouse.click(band.x, band.y, { button: 'right' });
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    await expect.poll(probe).toEqual({ prevented: false, fired: 4 });
+
+    // And the empty sheet keeps the menu too.
+    await svg.click({ position: { x: 1100, y: 120 }, button: 'right' });
+    await expect.poll(probe).toEqual({ prevented: false, fired: 5 });
+    await expect(svg.locator('[data-marker]')).toHaveCount(1);
+});
+
+/**
+`marker.arrow` is the author's leader ink and enters the model only from the payload, so this case
+builds its marker there rather than through `Add marker`: after a right-click clears the leader,
+drawing a new one must still paint the stored colour — the removal clears `target` alone.
+*/
+test("REQ-app-tam-10 right-clicking an arrow handle keeps the author's arrow colour", async ({
+    page,
+}) => {
+    const arrow = '#e11d48';
+    const encoded = await encodeHashPayload({
+        ...createDefaultModel(),
+        markers: [
+            {
+                id: 'arrow-colour',
+                text: 'Smoke suite',
+                at: { x: 40, y: 10 },
+                target: { x: 60, y: 10 },
+                arrow,
+            },
+        ],
+    });
+    await gotoApp(page, { hash: `#p=${encoded}` });
+
+    const svg = sheet(page);
+    const marker = svg.locator('[data-marker]');
+    await expect(marker).toHaveCount(1);
+
+    // The payload paints the marker unselected; a press on the plate selects it and draws both
+    // affordances without opening the field.
+    await marker.locator('[data-marker-body]').click();
+    const grip = svg.locator('[data-marker-leader-grip]');
+    await expect(grip).toBeVisible();
+
+    // The leader's ink is the thinner of its two lines, and it is the author's colour.
+    const inkStroke = async (): Promise<string | undefined> => {
+        const lines = await marker.locator('[data-marker-leader] line').evaluateAll((nodes) =>
+            nodes.map((node) => ({
+                stroke: node.getAttribute('stroke') ?? undefined,
+                width: Number(node.getAttribute('stroke-width')),
+            }))
+        );
+        let [ink] = lines;
+        for (const line of lines) {
+            if (line.width < ink.width) {
+                ink = line;
+            }
+        }
+        return ink.stroke;
+    };
+    expect(await inkStroke()).toBe(arrow);
+
+    // Right-clicking the tip grip removes the leader.
+    const gripBox = await grip.boundingBox();
+    if (gripBox === null) {
+        throw new Error('the tip handle has no box');
+    }
+    await page.mouse.click(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2, {
+        button: 'right',
+    });
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
+
+    // A leader drawn from the control again is still the author's ink: the removal kept `arrow`.
+    const control = svg.locator('[data-marker-arrow-arm]').first();
+    const controlBox = await control.boundingBox();
+    if (controlBox === null) {
+        throw new Error('the arrow control has no box');
+    }
+    const start = {
+        x: controlBox.x + controlBox.width / 2,
+        y: controlBox.y + controlBox.height / 2,
+    };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 80, start.y, { steps: 8 });
+    await page.mouse.up();
+
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
+    expect(await inkStroke()).toBe(arrow);
 });
 
 /**

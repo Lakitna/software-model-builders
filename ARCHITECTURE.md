@@ -65,7 +65,7 @@ URL state: `createHashState` owns `#p=` and `#s=` precedence. `createUrlSync` wr
 `replaceState` and publishes `data-url-state` on `<html>`. No code polls `location.hash`.
 
 New builder: an `apps/<name>` package with both descriptors and its own model, renderer, and editor.
-`pnpm create builder <name>` emits it.
+`pnpm run create builder <name>` emits it.
 
 Two shapes: a shipped builder has `styles/index.ts` (seven-id registry) and `editor.ts`. A scaffold
 has one `classic` seed in `style.ts` and paints through its inline view in `builder.ts`, which calls
@@ -85,7 +85,7 @@ Add the case to the existing point. A second mechanism is the repo's most common
 - Fill: `ShapeFill` + one fill rule. Picker in `ui`.
 - Export option: import-free `export-options.ts`.
 - Shell token: `app-shell.html` + `SHELL_VALUE_KEYS` + each app's `values`.
-- Builder: `pnpm create builder`.
+- Builder: `pnpm run create builder`.
 
 Styles: one vocabulary per app, pure seeds, one registry. `STYLE_COLORS` is the one colour source.
 Canvas types stay in apps. Fonts in `svg`. Each app owns its renderer and layout. No shared

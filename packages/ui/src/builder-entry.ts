@@ -104,7 +104,7 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
     // 6. Dev hook: `?validate-styles` prints every style's WCAG contrast issues to the console.
     runStyleValidationOnRequest(manifest.validateStyles ?? (() => []));
 
-    // 7. Boot last: theme, style, fonts, first render.
+    // 7. Boot last: the stored style, its faces, the URL load and first paint.
     void app.start();
     return app;
 }

@@ -128,8 +128,8 @@ Index and rules: `model-builders.md`. Site-wide.
   `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an app, and
   `defineComponentTestConfig({ port })` for a package's GUI tier (one engine, no baselines,
   `build:e2e` → `dist/e2e`). A hand-written `defineConfig` in a package is now a bug.
-- **`pnpm create builder <name> [--dry-run]`** renders every template, formats it with the repo's
-  own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
+- **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it with the
+  repo's own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
   unresolved placeholders or unparsable `package.json` before writing anything. The port is parsed
   from each app's `defineBrowserTestConfig({ port })`, and the landing card is inserted at the
   marker line's own indentation. `writeAgentMemory` emits its `agent_memory/<name>.md` through the

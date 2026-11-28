@@ -132,7 +132,14 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   the plate's `grab` / the region `pointer` rules still win nearer the pointer. `markers.spec.ts`'s
   "the arrow affordances show the pointer cursor" pins it (red before the change: the container's
   computed cursor was `auto`), and `marker-layout.test.ts` covers the predicate and the unselected
-  case.
+  case. Since 2026-11-27 the same two discs are the leader's delete control: `pointer.ts`'s
+  `onContextMenu` acts only when `selectedArrowAffordance` names one of them, cancels the browser
+  menu only there and commits once with `marker.target` cleared, so the marker's words, position,
+  fill, `arrow` and the selection survive — a leader drawn again still paints the author's colour —
+  and one undo restores the leader; a disc on a leader-less marker still cancels the menu and writes
+  no history entry, while the plate's border band and the empty sheet keep their menu
+  (`markers.spec.ts`, "right-clicking an arrow handle removes the leader" and "right-clicking an
+  arrow handle keeps the author's arrow colour").
 - **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
   `leaderGeometry(from, to)` is the one geometry source for the leader:
   `hasHead = length >= ARROW_HEAD`, the two `line`s end at `end` (the head's base, `ARROW_HEAD` back

@@ -43,13 +43,28 @@ export function listFiles(relativeDirectory: string): string[] {
 }
 
 /**
-Every directory under `apps/`, sorted.
+Every app under `apps/`, sorted.
+
+An app is a workspace member, so its directory carries a `package.json`; a stray directory (an empty
+leftover from a deleted scaffold, invisible to `git status`) is not an app. A member that has lost
+its `src/` is named here instead of being left to `listFiles`' `ENOENT`, so every gate that iterates
+the app list reddens with the app and the tier in the message. `root` is injectable so a test can
+build its own `apps/` instead of mutating the real tree.
 */
-export function appNames(): string[] {
-    return readdirSync(path.join(ROOT, 'apps'), { withFileTypes: true })
+export function appNames(root: string = ROOT): string[] {
+    const apps = path.join(root, 'apps');
+    const names = readdirSync(apps, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(apps, name, 'package.json')))
         .toSorted((left, right) => left.localeCompare(right));
+
+    const broken = names.filter((name) => !existsSync(path.join(apps, name, 'src')));
+    if (broken.length > 0) {
+        throw new Error(`the workspace tier found apps with no src/: ${broken.join(', ')}`);
+    }
+
+    return names;
 }
 
 /**

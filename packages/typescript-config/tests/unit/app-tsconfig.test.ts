@@ -8,16 +8,15 @@
  *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
+import { ROOT, appFile, appNames } from './apps';
+
 const PACKAGE = path.join(ROOT, 'packages', 'typescript-config');
-const APPS = path.join(ROOT, 'apps');
 const PRESET = '@repo/typescript-config/browser-app.json';
 
 const readConfig = (file: string): Record<string, unknown> => {
@@ -30,28 +29,25 @@ const readConfig = (file: string): Record<string, unknown> => {
     return result.config as Record<string, unknown>;
 };
 
-const appNames = readdirSync(APPS, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+const APP_NAMES = appNames();
 
 describe('app tsconfigs', () => {
     it('finds every builder app', () => {
-        expect(appNames.length).toBeGreaterThanOrEqual(3);
+        expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
     });
 
-    it.each(appNames)(
+    it.each(APP_NAMES)(
         '%s extends the shared preset without re-declaring compilerOptions',
         (app) => {
-            const config = readConfig(path.join(APPS, app, 'tsconfig.json'));
+            const config = readConfig(appFile(app, 'tsconfig.json'));
 
             expect(config.extends).toBe(PRESET);
             expect(config.compilerOptions).toBeUndefined();
         }
     );
 
-    it.each(appNames)('%s test config extends the preset with Node globals', (app) => {
-        const config = readConfig(path.join(APPS, app, 'tests', 'tsconfig.json'));
+    it.each(APP_NAMES)('%s test config extends the preset with Node globals', (app) => {
+        const config = readConfig(appFile(app, 'tests', 'tsconfig.json'));
         const compilerOptions = config.compilerOptions as { types?: readonly string[] } | undefined;
 
         expect(config.extends).toBe(PRESET);

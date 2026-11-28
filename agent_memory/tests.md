@@ -349,6 +349,22 @@ Index and rules: `model-builders.md`.
   id. The size budget splits the same way: `file-size.test.ts` weighs the 120-line entry only for
   `ENTRY_APPS` (derived from each manifest's `from './editor'` import — see the entry-set bullet),
   while the 400-line rule still covers every source file a scaffold does ship.
+- **An app is an `apps/` directory carrying `package.json` (2026-11-27).** `appNames()` in
+  `tests/workspace/helpers.ts` keeps only directories with `apps/<name>/package.json`, so a stray
+  directory (a deleted scaffold's empty leftover, invisible to `git status`) is not an app, and it
+  throws `the workspace tier found apps with no src/: <names>` when a member has lost `src/` — the
+  tier's one home for the classification, so every gate in it reddens with the app named instead of
+  a bare `ENOENT` from `listFiles`. Its `root` is injectable: `helpers.test.ts` pins the membership
+  filter, the named throw and the empty-set floor against `mkdtemp` roots, never the real `apps/`.
+  `packageNames()` stays directory-based with its callers' `hasPath` guard, because a package may be
+  config-only (`packages/typescript-config`). The config-contract tier keeps its own classifier in
+  `packages/typescript-config/tests/unit/apps.ts` (`appNames()`/`appFile()`), with the same
+  membership rule and the named `src/`-throw (`the config-contract tier found apps with no src/`),
+  because `tests/workspace/helpers.ts` is the workspace tier's home and imports `@repo/styles`; each
+  package unit tier keeps its reader local (`packages/styles/tests/unit/style-colors.test.ts`). Its
+  `mkdtemp` fixture test (`apps.test.ts`) pins the membership filter, a stray-only root's `[]` and
+  the named throw. The three gates read every app file through `appFile()`, which names the app and
+  the missing path instead of letting a reader `ENOENT`.
 - **The 400-line rule covers package sources too (2026-11-26).** The budget and the decision are
   `model-builders.md`'s "delivered shape"; this bullet is the gate's mechanics.
   `tests/workspace/file-size.test.ts` builds `SOURCE_FILES` from `appNames()` and `packageNames()`
