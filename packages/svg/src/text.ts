@@ -88,6 +88,16 @@ export function styleFontSpec<TRoles extends Record<keyof TRoles, FontRole>>(
 }
 
 /**
+The distance a rotated `<text>`'s baseline sits from whatever its ink hugs on the right. Rotated
+text grows left from its baseline, so that baseline must clear the neighbour by half the band plus
+2 px of ink, with the band taken as `role.size + 6`. Pure arithmetic: the caller still decides what
+the title hugs.
+*/
+export function titleClearance(role: FontRole): number {
+    return (role.size + 6) / 2 + 2;
+}
+
+/**
  * Greedy word wrap by MEASURED width (works for any typeface — script and mono fonts vary
  * far too much for char-count heuristics). `\n` are explicit breaks; blank lines are kept so they
  * reserve vertical space; overlong words are hard-broken. Returns [] for empty text.

@@ -35,6 +35,7 @@ const BASE_LAYOUT: Layout = {
     plotHeight: 460,
     margin: { top: 28, right: 76, bottom: 24, left: 64 },
     titleSpace: 40,
+    titleInkTop: 0.315,
     titleGap: 18,
     phaseLabelGap: 30,
     legendGap: 26,

@@ -20,6 +20,10 @@
   set by each app to its drawing's width plus the card's 12 px padding and 1 px border each side. A
   window narrower than the column scrolls the canvas frame (`.layout`), never the sheet: the
   document itself does not scroll sideways.
+- The root reserves no scrollbar gutter: the app header's band starts at the window's left edge and
+  ends at the classic scrollbar, and the card is centred in the body, so on a scrolling window the
+  gap right of the card exceeds the left by the scrollbar's width
+  (`apps/shift-left-right/tests/e2e/layout.spec.ts`).
 
 ### REQ-pkg-styles-03 — THE fill rule
 
@@ -47,8 +51,14 @@
   the graph read the selection value to choose the active chip and the opening tab.
 - `fillChipsFor` builds every chip a tab can show, including each hatch's SVG mask, the active chip,
   the style's `defaultKind` and the hatch the style actually paints for **this** shape.
+- `fillChipsFor`'s `Custom gradient` chip, stop row and angle are the shape's own stops, else the
+  style gradient at the shape's index when the style is gradient-filled — an explicit hatch the
+  click clears does not suppress it — else the colour seed. The angle is the shape's own
+  `gradientAngle`, else the style gradient's angle at the shape's index, else the default: a
+  hand-picked colour suppresses the stops, not the style's direction
+  (`REQ-pkg-styles-05 fillChipsFor gradient seed`).
 - `applyFillChoiceToShape` is the one transition from a choice to a shape's fields: no app gets to
-  invent its own.
+  invent its own. Its `customGradient` branch keeps a shape's own stops and angle.
 - `presetSwatchesFor` offers the palette a user wants to pick from, capped by `PRESET_SWATCH_LIMIT`.
 
 ### REQ-pkg-styles-06 — Colour maths

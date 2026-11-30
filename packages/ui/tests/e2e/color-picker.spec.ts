@@ -199,6 +199,41 @@ test.describe('REQ-pkg-ui-10 the popover', () => {
         expect(await page.evaluate(() => document.activeElement?.tagName ?? '')).not.toBe('INPUT');
     });
 
+    test('opens under its trigger and its clamp stops inside the viewport', async () => {
+        const page = harness();
+        const popover = await openPicker();
+        const triggerBox = await page.locator(TRIGGER).boundingBox();
+        const freshBox = await popover.boundingBox();
+        if (triggerBox === null || freshBox === null) {
+            throw new TypeError('the trigger or the fresh popover has no box');
+        }
+
+        // REGRESSION: the shared gutter shifts a fixed popover's box away from its `left` style
+        // value, so a style-space write opened every picker ~15 px right of its trigger.
+        expect(Math.abs(freshBox.x - triggerBox.x)).toBeLessThanOrEqual(1);
+
+        await page.keyboard.press('Escape');
+        await expect(popover).toBeHidden();
+
+        const viewport = page.viewportSize();
+        try {
+            // 320 − 300 − 8 = 12 is the furthest left the box may be clamped; a style-space write
+            // puts the rendered right edge 7 px past the viewport instead.
+            await page.setViewportSize({ width: 320, height: 900 });
+            const clamped = await openPicker();
+            const box = await clamped.boundingBox();
+            if (box === null) {
+                throw new TypeError('the clamped popover has no box');
+            }
+            const innerWidth = await page.evaluate(() => globalThis.innerWidth);
+            expect(box.x + box.width).toBeLessThanOrEqual(innerWidth - 8 + 1);
+        } finally {
+            if (viewport !== null) {
+                await page.setViewportSize(viewport);
+            }
+        }
+    });
+
     test('the drag handle moves it, keeping it inside the viewport', async () => {
         const page = harness();
         const popover = await openPicker();
@@ -341,15 +376,30 @@ test.describe('REQ-pkg-ui-10 fill tabs', () => {
     test('the gradient rows write through to the fill data', async () => {
         const popover = await openPicker();
         await popover.getByRole('tab', { name: 'Gradient' }).click();
+        const stops = popover.locator('.color-stop-chip');
+        await expect(stops).toHaveCount(2);
+
+        // Add deepens the ramp: the stops that were already shown keep their colours.
+        const before = await stops.evaluateAll((buttons) =>
+            buttons.slice(0, 2).map((button) => button.getAttribute('style') ?? '')
+        );
 
         await popover.locator('button[aria-label="Add a stop after the selected one"]').click();
-        await expect(popover.locator('.color-stop-chip')).toHaveCount(3);
+        await expect(stops).toHaveCount(3);
+        const after = await stops.evaluateAll((buttons) =>
+            buttons.slice(0, 2).map((button) => button.getAttribute('style') ?? '')
+        );
+        expect(after).toEqual(before);
 
         await popover.locator('button[aria-label="Remove the selected stop"]').click();
-        await expect(popover.locator('.color-stop-chip')).toHaveCount(2);
+        await expect(stops).toHaveCount(2);
 
-        // The Angle row is a channel row like any other, and it reads the chips' own value.
-        await expect(popover.locator('input[aria-label="Gradient angle value"]')).toHaveValue('90');
+        // The Angle row is a channel row like any other, and it reads the chips' own value. This
+        // style hatches, so its gradient is only a chip palette: `Custom gradient` seeds the colour
+        // (and therefore the default diagonal), not the style's first ramp.
+        await expect(popover.locator('input[aria-label="Gradient angle value"]')).toHaveValue(
+            '135'
+        );
     });
 });
 

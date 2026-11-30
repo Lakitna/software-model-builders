@@ -67,9 +67,15 @@ export interface StyleLayout {
     baseUnit: number;
     padding: number;
     /**
-    Band reserved above the pyramid for the title (baseline sits at 62.5% of it).
+    Band reserved above the pyramid for the title.
     */
     titleSpace: number;
+    /**
+    The title's ink top as a share of `titleSpace`. The band, not the type, owns the optical margin:
+    the baseline adds the ink ascent, 0.7, × `roles.title.size` to this share, so a size change moves
+    the baseline, not the gap above the glyphs.
+    */
+    titleInkTop: number;
     /**
     Vertical gap between the pyramid's bottom edge and the descriptor text.
     */

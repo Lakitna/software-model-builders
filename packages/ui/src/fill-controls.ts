@@ -24,6 +24,7 @@ import {
     fillChoiceOf,
     fillSelectionFor,
     insertGradientStop,
+    MIN_GRADIENT_STOPS,
     normalizeGradientAngle,
     patternForShape,
     removeGradientStop,
@@ -238,11 +239,16 @@ export function createShapeFillControls<TShape extends MutableShapeFill>(
                             return;
                         }
                         // The new stop goes right after the one being edited, coloured by its
-                        // neighbours, so the ramp deepens instead of changing.
-                        target.gradientColors = insertGradientStop(
-                            target.gradientColors ?? [],
-                            activeStop
-                        );
+                        // neighbours, so the ramp deepens instead of changing. Seed from the ramp
+                        // the row shows: a stored list under the minimum is ignored by
+                        // `gradientForShape`, so the row is showing the style's ramp, not that list.
+                        const shown = chipsFor(target).gradientStops.map((chip) => chip.background);
+                        const base =
+                            target.gradientColors !== undefined &&
+                            target.gradientColors.length >= MIN_GRADIENT_STOPS
+                                ? target.gradientColors
+                                : shown;
+                        target.gradientColors = insertGradientStop(base, activeStop);
                         host.repaint();
                         return chipsFor(target);
                     },
@@ -251,10 +257,13 @@ export function createShapeFillControls<TShape extends MutableShapeFill>(
                         if (target === undefined) {
                             return;
                         }
-                        target.gradientColors = removeGradientStop(
-                            target.gradientColors ?? [],
-                            activeStop
-                        );
+                        const shown = chipsFor(target).gradientStops.map((chip) => chip.background);
+                        const base =
+                            target.gradientColors !== undefined &&
+                            target.gradientColors.length >= MIN_GRADIENT_STOPS
+                                ? target.gradientColors
+                                : shown;
+                        target.gradientColors = removeGradientStop(base, activeStop);
                         host.repaint();
                         return chipsFor(target);
                     },

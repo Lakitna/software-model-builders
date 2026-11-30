@@ -11,6 +11,31 @@ import { fontSpec, wrapToWidth } from '@repo/svg';
 import type { MindsetsModel, PlotBox } from '../model';
 import type { MindsetsStyle } from '../styles';
 
+/**
+The title's optical top margin as a share of the band. The margin belongs to the band, not to the
+type: the band was drawn for a 34 px title whose baseline sat at 62% of it, putting the ink's top at
+25%. Anchoring the ink's top there keeps the gap above the glyphs the same at every size, so a
+smaller title does not float in air the old one filled. `LAYOUT.margin.top` is 12 rather than 28 for
+that reason: `12 + 64 × 0.25` puts the ink's top 28 px below the frame, the sheet's own padding.
+*/
+export const TITLE_INK_TOP = 0.25;
+
+/**
+How far a role's ink rises above its baseline, as a share of its size — the same 0.7 the labels'
+vertical centring uses (0.35 above the centre, 0.35 below).
+*/
+export const INK_ASCENT = 0.7;
+
+/**
+The baseline that puts a title's ink top at `TITLE_INK_TOP` of the band: the band is fixed
+(`plot.y` and the sheet height do not move), only the type's own height changes. `marginTop` is
+`padding − titleSpace × TITLE_INK_TOP`, so the blank above the title's ink is the sheet's own
+padding (28 px) in every style.
+*/
+function titleBaseline(marginTop: number, band: number, size: number): number {
+    return marginTop + Math.round(band * TITLE_INK_TOP + size * INK_ASCENT);
+}
+
 export interface SheetLayout {
     readonly width: number;
     readonly height: number;
@@ -73,7 +98,7 @@ export function layoutSheet(
         width: layout.margin.left + layout.plotWidth + layout.margin.right,
         height,
         plot,
-        titleY: layout.margin.top + Math.round(titleSpace * 0.62),
+        titleY: titleBaseline(layout.margin.top, titleSpace, typography.roles.title.size),
         hasTitle,
         descriptorTop,
         descriptorLines,

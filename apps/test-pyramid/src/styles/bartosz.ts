@@ -46,6 +46,6 @@ export const bartoszStyle = defineStyle({
             },
         },
     },
-    layout: { titleSpace: 60, descriptorSpace: 20 },
+    layout: { titleSpace: 60, titleInkTop: 0.377, descriptorSpace: 20 },
     chromeFontUi: `${MONTSERRAT}, ${STACK}`,
 });

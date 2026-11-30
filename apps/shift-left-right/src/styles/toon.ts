@@ -49,6 +49,6 @@ export const toonStyle = defineStyle({
         curveStrokeWidth: 2,
         pointRadius: 6,
     },
-    layout: { titleSpace: 44, phaseLabelGap: 32, eventNoteLineH: 17 },
+    layout: { titleSpace: 44, titleInkTop: 0.35, phaseLabelGap: 32, eventNoteLineH: 17 },
     chromeFontUi: `${BALOO}, ${STACK}`,
 });

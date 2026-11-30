@@ -47,6 +47,12 @@ export const deStijlStyle = defineStyle({
         curveStrokeWidth: 2,
         pointRadius: 6,
     },
-    layout: { titleSpace: 44, phaseLabelGap: 32, legendGap: 28, eventNoteLineH: 16 },
+    layout: {
+        titleSpace: 44,
+        titleInkTop: 0.3659,
+        phaseLabelGap: 32,
+        legendGap: 28,
+        eventNoteLineH: 16,
+    },
     chromeFontUi: `${JOST}, ${STACK}`,
 });

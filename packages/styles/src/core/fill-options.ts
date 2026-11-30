@@ -199,6 +199,12 @@ export function applyFillChoiceToShape(
     choice: FillChoice,
     context: FillChoiceContext
 ): void {
+    // The chip resolves the ramp on the shape the click reads: an explicit hatch is cleared by every
+    // choice, so a custom-gradient press must seed from the same shape the chip previewed.
+    const shownGradient =
+        choice.kind === 'customGradient'
+            ? gradientForShape(context.fills, { ...shape, fillPattern: undefined }, context.index)
+            : undefined;
     delete shape.fillPattern;
     delete shape.gradientColors;
     switch (choice.kind) {
@@ -225,7 +231,7 @@ export function applyFillChoiceToShape(
             // Seed from what the shape shows now, so switching to custom never changes the look —
             // it just unlocks the stops. A style that ships no gradients has nothing to inherit, so
             // the seed is the one the popover displayed.
-            const current = gradientForShape(context.fills, shape, context.index);
+            const current = shownGradient;
             shape.gradientColors = [
                 ...(current === undefined ? gradientSeedStops(context.colour) : current.stops),
             ];

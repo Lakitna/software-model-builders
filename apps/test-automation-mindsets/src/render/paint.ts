@@ -6,8 +6,9 @@ shape's own hatch or the style's hatch cycle, then its gradient or the style's c
 style's positional palette. So a region is "a shape" with the region ramp as its palette, and the
 author's override is exactly what the picker stores.
 
-Markers are the one place the rule is bent on purpose: their ground stays solid unless the author
-picks a fill, because a hatched disc at 26 px reads as noise.
+Markers are the one place the rule is bent on purpose: a marker never takes the style's hatch cycle,
+only a solid plate — the region's colour unless the author picks a fill — because a hatched disc at
+26 px reads as noise.
 */
 import {
     contrastRatio,
@@ -135,11 +136,31 @@ export function blendHex(top: string, base: string, alpha: number): string {
 }
 
 /**
-The solid ground a marker's plate is painted with: its own colour, or the style's paper.
+The plate's ground when the author has no fill of their own — and the colour the editor seeds the
+picker with. One owner for the two, so dismissing the picker can never repaint a default marker.
 */
-function solidGroundOf(style: MindsetsStyle, marker: Marker, isDark: boolean): string {
+export function markerGroundColor(
+    model: MindsetsModel,
+    style: MindsetsStyle,
+    marker: Marker,
+    isDark: boolean
+): string {
+    const index = model.regions.findIndex((region) => region.id === markerRegionId(model, marker));
+    return index === -1 ? paletteOf(style, isDark).markerInk : regionColor(style, index, isDark);
+}
+
+/**
+The solid ground a marker's plate is painted with: its own colour, composited over the paper at its
+alpha, or `fallback` when it has no fill of its own.
+*/
+function solidGroundOf(
+    style: MindsetsStyle,
+    marker: Marker,
+    isDark: boolean,
+    fallback: string
+): string {
     const paper = paletteOf(style, isDark).markerGround;
-    return blendHex(marker.fill?.color ?? paper, paper, marker.fill?.opacity ?? 1);
+    return blendHex(marker.fill?.color ?? fallback, paper, marker.fill?.opacity ?? 1);
 }
 
 export interface MarkerColors {
@@ -173,7 +194,8 @@ const pickInk = (candidates: readonly string[], ground: string): string => {
 
 /**
 A marker's colours, chosen so its text stays legible whatever the author painted: a gradient gets
-an inset paper pad, and the ink is the first palette colour that reaches 4.5:1 on that surface.
+an inset paper pad, a default plate keeps the style's own pairing when it reaches 4.5:1 and otherwise
+falls back to the better of black and white, and an author's colour takes black or white.
 */
 export function markerColors(
     model: MindsetsModel,
@@ -183,14 +205,18 @@ export function markerColors(
 ): MarkerColors {
     const palette = paletteOf(style, isDark);
     const isGradient = isGradientMarker(marker);
-    const ground = solidGroundOf(style, marker, isDark);
+    const region = markerGroundColor(model, style, marker, isDark);
+    const ground = solidGroundOf(style, marker, isDark, region);
     const textGround = isGradient ? palette.markerGround : ground;
+    // An author's colour may be low contrast on purpose; a default plate never may. Defaults keep
+    // the design's own pairing first and the black/white floor second, customs take the closer pair.
+    const isCustomFill = marker.fill?.colorCustom === true;
     const ink = pickInk(
-        [palette.markerText, palette.markerGround, '#000000', '#ffffff'],
+        isCustomFill
+            ? ['#000000', '#ffffff']
+            : [palette.markerText, palette.markerGround, '#000000', '#ffffff'],
         textGround
     );
-    const index = model.regions.findIndex((region) => region.id === markerRegionId(model, marker));
-    const region = index === -1 ? palette.markerInk : regionColor(style, index, isDark);
     const accent = contrastRatio(region, textGround) >= 3 ? region : palette.markerInk;
     return { ground, textGround, ink, accent, isGradient };
 }
@@ -217,6 +243,7 @@ What a marker's plate is painted with: its solid ground, or the gradient def `ap
 emits under the same index space.
 */
 export function markerPaint(
+    model: MindsetsModel,
     style: MindsetsStyle,
     marker: Marker,
     markerIndex: number,
@@ -224,7 +251,7 @@ export function markerPaint(
 ): string {
     return isGradientMarker(marker)
         ? gradientReference(PREFIX, MARKER_INDEX_BASE + markerIndex)
-        : solidGroundOf(style, marker, isDark);
+        : solidGroundOf(style, marker, isDark, markerGroundColor(model, style, marker, isDark));
 }
 
 function appendGradient(

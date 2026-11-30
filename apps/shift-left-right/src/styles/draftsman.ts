@@ -48,6 +48,6 @@ export const draftsmanStyle = defineStyle({
         curveStrokeWidth: 1.5,
         pointRadius: 6,
     },
-    layout: { titleSpace: 44, phaseLabelGap: 32 },
+    layout: { titleSpace: 44, titleInkTop: 0.3182, phaseLabelGap: 32 },
     chromeFontUi: `${MONO}, ${STACK}`,
 });

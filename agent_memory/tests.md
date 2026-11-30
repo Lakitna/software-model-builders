@@ -82,6 +82,29 @@ Index and rules: `model-builders.md`.
   inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
   in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`. It
   is a naming rule, not a clean-tree gate — nothing here reads `git status`.
+- **Headless Chromium reserves a `scrollbar-gutter` even with a zero-width scrollbar; Firefox does
+  not (2026-11-29).** Both report `innerWidth === documentElement.clientWidth` headless, yet
+  `html { scrollbar-gutter: stable both-edges }` still insets Chromium's initial containing block 15
+  px per side — `body` starts at 15, a `position: fixed` box at style `left: 100` renders at 115,
+  and `elementFromPoint(5, 5)` is `HTML` over a fixed backdrop (probe, 2026-11-29) — while Firefox
+  moves nothing, so a gutter case cannot fail there without a space-taking scrollbar. Chromium's
+  zero-width scrollbar therefore hides only the _asymmetry_: with `clientWidth === innerWidth` the
+  both-edges inset is symmetric, so a card-gap comparison against `innerWidth` cannot tell a
+  reserved gutter from none, though a header-edge or corner-press case sees one either way.
+  `apps/shift-left-right/tests/e2e/layout.spec.ts` sets a **file-level**
+  `test.use({ launchOptions: { args: […, '--blink-settings=hideScrollbars=false'] } })`, which
+  restores the 15 px classic scrollbar (`clientWidth` 1325 at a 1340 px window) so the
+  `REQ-pkg-styles-02` header case measures the desktop frame with the header's right edge on the
+  scrollbar's own; because the options differ from the project's, the file gets its own worker, the
+  project's 1x raster pin is repeated, and Playwright refuses `test.use({ launchOptions })` inside a
+  `describe` ("it forces a new worker"). `documentElement.clientWidth` ignores the reserved gutter,
+  so under the classic scrollbar the right-edge assertion is gutter-blind and the left edge is the
+  pin.
+- **The component GUI tier has no scrollbar override (2026-11-28).** `defineComponentTestConfig`
+  (`packages/test-config/src/index.ts:230`) passes only `devices['Desktop Chrome']` and
+  `headless: true`, so `@repo/ui`'s suites run with Playwright's default `--hide-scrollbars` and no
+  `launchOptions`. With no gutter reserved, a `position: fixed` popover's box and its `left`/`top`
+  style values share an origin, so `placement.ts` needs no compensation between the two.
 - **A red suite is re-run before drawing a conclusion from it**, and a real reflow/timing defect is
   the assumption until proven otherwise: the one "contention flake" story was a dialog that grew
   under the pointer.
@@ -238,9 +261,20 @@ Index and rules: `model-builders.md`.
   change. Measure before believing a bare `test:e2e:update`; when a change is that small, reseed by
   deleting the baseline file so the harness writes its own actual (`--update-snapshots` writes a
   missing snapshot), confirm the new file, and say so in the Result — never trust a bare
-  `test:e2e:update` to have captured it. (Separately, a running `tsdown -w` dev watcher races the
-  test's own build and can serve a stale `dist`, masking the change entirely; stop it before
-  reseeding.)
+  `test:e2e:update` to have captured it. The threshold bites a geometric change too, not just a
+  recolour: doubling the TAM marker leader (ink `stroke-width` 1.5 → 3, head base 9 → 18) changed
+  511 px (chromium) / 504 px (firefox) exactly, yet a bare `test:e2e:update` rewrote neither file
+  (2026-11-28) and only the delete-then-update path produced the new actuals. (Separately, a running
+  `tsdown -w` dev watcher races the test's own build and can serve a stale `dist`, masking the
+  change entirely; stop it before reseeding.)
+- **The mismatch ratio is rounded up to two decimals of a percent, so read it against the image
+  (2026-11-28).** `playwright-core@1.64.1` computes
+  `ratio = Math.ceil(count / (expected.width * expected.height) * 100) / 100` before printing
+  `N pixels (ratio X of all image pixels) are different` (`lib/coreBundle.js`), so the ratio is a
+  bucket, not a measurement: 984 differing pixels on an 1100×543 capture print `ratio 0.01`, and so
+  does anything up to 5973 on that image (6171 on the 1100×561 draftsman capture). The count is the
+  evidence; a quoted ratio that cannot be reproduced from the capture's dimensions is a claim about
+  a different image.
 - **"Element is not stable" in Firefox is usually the page, not the layout (2026-11-10).** The
   `toon` visual flake needed ~2× the default worker count to reproduce and every failure was a stall
   (5 s stability/locator waits, 30 s reload/click/evaluate timeouts). Sampling proved the canvas box

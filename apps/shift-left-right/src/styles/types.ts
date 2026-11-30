@@ -106,6 +106,12 @@ export interface Layout {
     Band reserved above the plot for the title (used only when a title is present).
     */
     titleSpace: number;
+    /**
+    The title's ink top as a share of `titleSpace`. The band, not the type, owns the optical margin:
+    the baseline adds the ink ascent, 0.7, × `roles.title.size` to this share, so a size change moves
+    the baseline, not the gap above the glyphs.
+    */
+    titleInkTop: number;
     titleGap: number;
     /**
     Gap between the baseline and the phase-label baseline.

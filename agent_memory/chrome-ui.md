@@ -14,6 +14,14 @@ colour picker.
   shared sheet: `.field-inline` **is** in `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift
   case matches a rule opening at a selector boundary, so the mindsets' scoped
   `.toolbar .field.field-inline` override stays legal while a bare app `.field-inline {` reds.
+- **The root reserves no scrollbar gutter (2026-11-29).** `packages/styles/src/chrome/base.css`
+  declares no `scrollbar-gutter`, so the app header's band starts at the window's left edge and ends
+  at the classic scrollbar, while `.layout`'s `safe center` centres the card in the body — a
+  scrolling window's right gap is the scrollbar's width wider than the left. That asymmetry is the
+  owner's answer on `scroll-gutters-mess-up-header-2026-11-29`, which reversed
+  `slr-when-in-a-narrower-2026-11-28`. `html` is not in `shell-drift.test.ts`'s `SHARED_SELECTORS`
+  because no chrome sheet declares an `html` rule, and the viewport corner is a press on the page
+  again: the two export-dialog dismiss cases press `(2, 2)` and `(5, 5)`.
 - **Header chrome is one row:** `.app-heading` = `.app-back` (icon-only link to `../`,
   `aria-label` + `title` "Back to all builders", 32px hit box) then `h1.app-title`, with `.controls`
   opposite. No separate nav row — it pushes the fluid canvas down.
@@ -169,6 +177,25 @@ colour picker.
   pattern (transparency is the alpha row) — but `'none'` must stay in `PATTERN_LABELS`: a style uses
   it for "no hatch here" and stored links carry `pat:none`. A pattern style's cycle holds hatches
   only, or every Nth layer paints nothing.
+- **`Custom gradient` previews the ramp its click can seed.** `fillChipsFor` resolves the chip and
+  stop row through `gradientForShape(fills, { ...shape, fillPattern: undefined }, index)` — the
+  shape the click reads, because `applyFillChoiceToShape` clears an explicit hatch first: the style
+  gradient at the shape's index when the style is gradient-filled, else `gradientSeedStops` on the
+  shape's colour. So a solid-mode policy carrying a palette of gradients (a TAM marker) shows the
+  two-stop colour seed, a gradient style at index 3 shows its fourth ramp, not `gradients[0]`, and a
+  hatched shape shows the ramp its click writes. The `mode` gate stays in `styleGradientAt()`. The
+  chip, the stop row and the click all read from that same shape, so a shape that already carries
+  its own `gradientColors` and `gradientAngle` keeps them when `Custom gradient` is pressed again. A
+  hand-picked colour suppresses the stops, not the direction: the angle comes from the same
+  `gradientForShape` with `colorCustom` lifted, so it is the shape's own `gradientAngle`, else the
+  style ramp's angle at the index, else 135 — exactly what the press paints.
+- **Add/Remove stop seed from the ramp the row shows** (`packages/ui/src/fill-controls.ts`,
+  `gradient.addStop` / `gradient.removeStop`): both pass `chipsFor(target).gradientStops` to
+  `insertGradientStop` / `removeGradientStop` when the shape's `gradientColors` is absent or shorter
+  than `MIN_GRADIENT_STOPS`, because `gradientForShape` ignores such a list and the row is showing
+  the style ramp. The old `?? []` seed stored a one-stop `['#000000']` on the first Add (a silent
+  no-op on screen) and `[]` on Remove. `fill-stops.ts`'s `applyGradientAction` clamps `activeStop`
+  from the fresh chips, so no clamp lives in `fill-controls.ts`.
 - **The trigger shows the fill**, not a dot: `paintFillSwatch` writes
   `--preview-color/-fill/-mask/-mask-size`. TRAP: the swatch element itself must paint no background
   — only the masked `::after` may carry colour, or a hatch's gaps fill in and the tile renders as a

@@ -88,6 +88,8 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 ### REQ-app-slr-08 — Visual regression baselines
 
 - The three presets and all seven styles, light and dark (the policy is `REQ-09`).
+- The title's ink top is a fixed share of its band whatever the role size, so a size change moves
+  the baseline, not the gap above it (`render.test.ts`).
 
 ### REQ-app-slr-09 — Export title option
 

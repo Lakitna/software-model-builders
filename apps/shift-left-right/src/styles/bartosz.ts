@@ -52,6 +52,7 @@ export const bartoszStyle = defineStyle({
     // Montserrat runs wide.
     layout: {
         titleSpace: 44,
+        titleInkTop: 0.35,
         phaseLabelGap: 32,
         eventNoteLineH: 18,
         eventCalloutMaxWidth: 210,

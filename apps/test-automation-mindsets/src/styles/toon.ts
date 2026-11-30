@@ -38,7 +38,7 @@ export const toonStyle = defineStyle({
         ['Comic Neue', 700],
     ],
     roles: {
-        title: { family: BALOO, weight: 800, size: 34 },
+        title: { family: BALOO, weight: 800, size: 22 },
         descriptor: { family: COMIC, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: BALOO, weight: 600, size: 15 },
         axisTitle: { family: BALOO, weight: 600, size: 14 },

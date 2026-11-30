@@ -5,7 +5,7 @@ never asks which model it is drawing.
 The y axis is logarithmic — the ticks are the original's list, and their labels are words ("2 teams")
 rather than numbers, because the axis is about people, not counts.
 */
-import { fontStack, svgElement, textElement } from '@repo/svg';
+import { fontSpec, fontStack, svgElement, textElement, textWidth, titleClearance } from '@repo/svg';
 
 import type { FontRole } from '@repo/svg';
 import {
@@ -57,6 +57,20 @@ export function appendScaleBreaks(
             })
         );
     }
+}
+
+/**
+The x of the rotated y-axis title: one clearance left of the widest tick word, measured in the
+style's own tick face. A rotated title hugs the gutter with half its own band plus 2 px of ink —
+`titleClearance` in `@repo/svg` is that pad's one home — which keeps the same relation in every
+style; a fixed offset instead reopens a dead band for short words like `team`.
+*/
+export function yAxisTitleX(style: MindsetsStyle, plot: PlotBox): number {
+    const spec = fontSpec(style.typography.roles.tickLabel, style.typography.fallback);
+    const widths = AXIS_Y.ticks.map((tick) => textWidth(yTickLabel(tick), spec));
+    const widest = Math.max(...widths);
+    const pad = titleClearance(style.typography.roles.axisTitle);
+    return plot.x - style.layout.tickGap - widest - pad;
 }
 
 export function appendAxes(
@@ -144,13 +158,14 @@ export function appendAxes(
             ...font(typography.roles.axisTitle, style),
         })
     );
+    const yTitleX = yAxisTitleX(style, plot);
     svg.append(
         textElement(AXIS_Y.label, {
             x: 0,
             y: 0,
             'text-anchor': 'end',
             fill: palette.axisTitle,
-            transform: `translate(${String(plot.x - layout.axisTitleGap)} ${String(plot.y)}) rotate(-90)`,
+            transform: `translate(${String(yTitleX)} ${String(plot.y)}) rotate(-90)`,
             ...font(typography.roles.axisTitle, style),
         })
     );

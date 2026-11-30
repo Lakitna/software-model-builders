@@ -52,6 +52,27 @@ test('REQ-app-tam-17 every suite is listed beside the image', async ({ page }) =
     await expect(svg.locator('[data-marker-summary]')).toHaveCount(0);
 });
 
+test('REQ-app-tam-17 the inventory names the regions and the shown avoid zones', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const summary = page.locator('[data-marker-summary]');
+
+    await expect(summary).toContainText('Mindsets');
+    for (const label of ['First steps', 'Cherry pick', 'Everything', 'Multi team', 'Enterprise']) {
+        await expect(summary).toContainText(label);
+    }
+    await expect(summary).not.toContainText('Avoid zones');
+
+    // The avoid zones join the inventory only when the sheet draws them.
+    await page.getByLabel('Show avoid zones').check();
+    await expect(summary).toContainText('Avoid zones');
+    await expect(summary.locator('li').filter({ hasText: 'Avoid' })).toHaveCount(3);
+
+    // The inventory is beside the SVG, so an export cannot pick it up.
+    await expect(sheet(page).locator('[data-marker-summary]')).toHaveCount(0);
+});
+
 test('REQ-app-tam-17 the header controls are reachable in order', async ({ page }) => {
     await gotoApp(page);
     const reached = await page.evaluate(() => {

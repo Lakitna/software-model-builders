@@ -42,6 +42,6 @@ export const contrastStyle = defineStyle({
             },
         },
     },
-    layout: { titleSpace: 60 },
+    layout: { titleSpace: 60, titleInkTop: 0.388 },
     chromeFontUi: `${HYPER}, ${STACK}`,
 });

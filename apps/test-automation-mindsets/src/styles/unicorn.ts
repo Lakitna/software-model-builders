@@ -39,7 +39,7 @@ export const unicornStyle = defineStyle({
         ['Quicksand', 500],
     ],
     roles: {
-        title: { family: FREDOKA, weight: 700, size: 34 },
+        title: { family: FREDOKA, weight: 700, size: 23 },
         descriptor: { family: QUICKSAND, weight: 500, size: 15, lineHeight: 22 },
         regionLabel: { family: FREDOKA, weight: 600, size: 15 },
         axisTitle: { family: FREDOKA, weight: 600, size: 14 },

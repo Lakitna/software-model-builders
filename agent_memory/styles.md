@@ -38,6 +38,15 @@ Index and rules: `model-builders.md`.
   from `@repo/styles`. In `app-tam` a style also declares `outline` (an ink rule around each
   region): that rule is what lets cartoon, De Stijl and unicorn use loud fills, so the contrast
   check holds fill-vs-ground only when `outline === 0` and the fills are solid.
+- **The model title is one size per style across the builders (owner, 2026-11-28).** The sheet's
+  title (`roles.title`, `data-edit-field="title"`) uses the same size in the pyramid, the graph and
+  the mindsets for a given style; the graph's `styles/<id>.ts` seeds carry those sizes and are the
+  reference the other two copy. Family and weight stay the app's own — they are the style's identity
+  — and so does every other role. Unifying a title size means editing the pyramid's and mindsets'
+  seeds and reseeding their canvas baselines; no layout band (`titleSpace`) moves with it. A size
+  change moves the baseline but not the gap above the glyphs, because the ink-top share
+  (`titleInkTop` per style in the pyramid and graph, `TITLE_INK_TOP` in the mindsets) fixes the ink
+  top; no band moves, so the reseed is glyphs only.
 - **bartosz** (bartosz.nl brand) is deliberately SPARSE — "the brand only has 2-3 colours, lean into
   it": white ground with purple `#5A2CBC` ink and purple-only fills in light, night purple `#150C2E`
   with lilac fills in dark, every fill ≥3:1 on its ground (so `?validate-styles` reports zero

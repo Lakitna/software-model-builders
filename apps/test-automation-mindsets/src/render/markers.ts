@@ -15,7 +15,13 @@ import type { MarkerBox, MarkerLayout } from './marker-layout';
 import { measureMarker } from './marker-layout';
 
 const ARROW_HEAD = 11;
-const ARROW_HALF = 4.5;
+// The head's base span: `2 * ARROW_HALF` is 18 px, independent of the shaft's width, which is
+// `STROKE.leader` in `vocabulary.ts` (6 px since 2026-11-28). `ARROW_HEAD` (the head's length) is 11.
+const ARROW_HALF = 9;
+// The casing's halo: the shaft's casing is `STROKE.leader + LEADER_CASING`, so `LEADER_CASING / 2`
+// (1 px) shows each side of the ink. The head's wings are the filled triangle's edges, so stroking
+// them at `LEADER_CASING` leaves the same 1 px outside each edge — one value, so the two cannot drift.
+const LEADER_CASING = 2;
 
 interface LeaderGeometry {
     /**
@@ -51,8 +57,8 @@ function leaderGeometry(
 /**
 The arrowhead as a filled triangle whose apex is the leader's `tip` and whose base sits on the line's
 `end` — a path rather than an SVG `<marker>`, so its colour cannot drift from the line's. An open
-`polyline` behind it carries the line's casing along the two wings only, so the head is outlined like
-the shaft without a ground band cutting across the shaft's ink at the base.
+`polyline` behind it carries the same 1 px casing halo as the shaft along the two wings only, so the
+head is outlined like the line without a ground band cutting across the shaft's ink at the base.
 */
 function appendArrowHead(
     svg: SVGElement,
@@ -150,7 +156,7 @@ function appendMarker(
                 x2: end.x,
                 y2: end.y,
                 stroke: palette.markerGround,
-                'stroke-width': style.stroke.leader + 2,
+                'stroke-width': style.stroke.leader + LEADER_CASING,
                 'stroke-linecap': 'round',
                 'pointer-events': 'none',
             })
@@ -169,7 +175,7 @@ function appendMarker(
         );
         appendArrowHead(leaderGroup, geometry, ink, {
             color: palette.markerGround,
-            width: style.stroke.leader + 2,
+            width: LEADER_CASING,
         });
     }
 

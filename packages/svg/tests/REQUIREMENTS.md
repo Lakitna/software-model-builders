@@ -26,6 +26,9 @@
 - `styleFontSpec` / `styleFontStack` resolve a role name against a style's own role map and its
   fallback stack, so a renderer names a role (`title`, `notes`) instead of carrying the font
   plumbing.
+- `titleClearance` turns a role's size into a rotated title's baseline clearance — half its band
+  plus 2 px of ink — so both builders' rotated y titles have one home instead of a copy each, and
+  the callers keep their own gutter.
 
 ### REQ-pkg-svg-04 — Gradient geometry
 

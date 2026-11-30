@@ -55,6 +55,6 @@ export const unicornStyle = defineStyle({
             },
         },
     },
-    layout: { padding: 18, minLayerHeight: 52 },
+    layout: { padding: 18, titleInkTop: 0.29, minLayerHeight: 52 },
     chromeFontUi: `${FREDOKA}, ${STACK}`,
 });

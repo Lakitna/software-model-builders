@@ -13,6 +13,7 @@
     "serve": "node scripts/serve.mjs",
     "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
     "gate": "node scripts/gate.mjs",
+    "gate:wait": "node scripts/wait-for-gate.mjs",
     "lint": "eslint . && pnpm -r lint",
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",

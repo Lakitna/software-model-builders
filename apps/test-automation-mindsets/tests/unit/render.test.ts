@@ -1,6 +1,8 @@
 /**
 REQ-app-tam-11 — the sheet: a fixed drawing whose bands collapse when nobody wrote in them, drawn
 from model units and mapped once.
+REQ-app-tam-07 — the rotated y name is set one measured clearance left of the widest tick word, not
+at a fixed offset.
 REQ-app-tam-18 — the title and the description: the description breaks on newlines and wraps, and an
 empty field keeps its band only while editing.
 REQ-app-tam-19 — colour overrides resolve through the shared fill rule, so a region with no override
@@ -12,16 +14,37 @@ what the numbers are is this file's.
 */
 import { describe, expect, it } from 'vitest';
 
+import { fontSpec, textWidth, titleClearance } from '@repo/svg';
+
 import type { Marker, MindsetsModel, RegionSpec } from '../../src/model';
-import { createDefaultModel, createPresetModel, toScreenX, toScreenY } from '../../src/model';
-import { layoutSheet } from '../../src/render/layout';
+import {
+    AXIS_Y,
+    createDefaultModel,
+    createPresetModel,
+    toScreenX,
+    toScreenY,
+    yTickLabel,
+} from '../../src/model';
+import { yAxisTitleX } from '../../src/render/axes';
+import { INK_ASCENT, TITLE_INK_TOP, layoutSheet } from '../../src/render/layout';
 import { markerPaint, regionOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
-import { getStyle } from '../../src/styles';
+import { STYLES, getStyle, regionColor } from '../../src/styles';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
 const PLOT = { x: 132, y: 92, width: 1000, height: 560 };
+
+const widestWord = (style: typeof classic): number => {
+    const spec = fontSpec(style.typography.roles.tickLabel, style.typography.fallback);
+    const widths = AXIS_Y.ticks.map((tick) => textWidth(yTickLabel(tick), spec));
+    return Math.max(...widths);
+};
+
+const padOf = (style: typeof classic): number => titleClearance(style.typography.roles.axisTitle);
+
+const expectedX = (style: typeof classic): number =>
+    PLOT.x - style.layout.tickGap - widestWord(style) - padOf(style);
 
 const regionAt = (model: MindsetsModel, index: number): RegionSpec => {
     const region = model.regions.at(index);
@@ -54,6 +77,73 @@ describe('layoutSheet', () => {
         expect(editing.plot.y).toBe(classic.layout.margin.top + classic.layout.titleSpace);
     });
 
+    it('keeps the title’s ink top at the band’s ink-top share, whatever the role size', () => {
+        const model = createDefaultModel();
+        // The band was drawn for a 34 px title; that is the optical top margin the owner judges
+        // against. A variant rather than a seed, because no shipped style titles at 34 any more.
+        const reference: typeof classic = {
+            ...classic,
+            typography: {
+                ...classic.typography,
+                roles: {
+                    ...classic.typography.roles,
+                    title: { ...classic.typography.roles.title, size: 34 },
+                },
+            },
+        };
+        const at34 = layoutSheet(model, reference, { isEditing: false });
+        const at22 = layoutSheet(model, classic, { isEditing: false });
+        // The 34 px reference's baseline is the fixed margin (12) plus its share of the band; the
+        // smaller title's ink top must land on the same y, so its baseline rises by the height it
+        // lost.
+        expect(at34.titleY).toBe(52);
+        expect(at22.titleY).toBe(43);
+        expect(at22.titleY).toBeLessThan(at34.titleY);
+        // The band, the plot and the sheet height belong to the layout, not to the type.
+        expect(at22.plot).toEqual(at34.plot);
+        expect(at22.height).toBe(at34.height);
+    });
+
+    it('puts the top blank at the sheet’s padding for every role size', () => {
+        const model = createDefaultModel();
+        const at22 = layoutSheet(model, classic, { isEditing: false });
+        const at34 = layoutSheet(
+            model,
+            {
+                ...classic,
+                typography: {
+                    ...classic.typography,
+                    roles: {
+                        ...classic.typography.roles,
+                        title: { ...classic.typography.roles.title, size: 34 },
+                    },
+                },
+            },
+            { isEditing: false }
+        );
+        // The ink top is the blank the author sees: each baseline minus its own ascent is padding.
+        expect(Math.round(at22.titleY - 22 * INK_ASCENT)).toBe(classic.layout.padding);
+        expect(Math.round(at34.titleY - 34 * INK_ASCENT)).toBe(classic.layout.padding);
+        // The two terms that make it: the reduced margin plus the band's ink-top share.
+        expect(classic.layout.margin.top + classic.layout.titleSpace * TITLE_INK_TOP).toBe(
+            classic.layout.padding
+        );
+    });
+
+    it('no style overrides the margin or the band', () => {
+        for (const style of STYLES) {
+            expect(style.layout.margin).toEqual(classic.layout.margin);
+            expect(style.layout.titleSpace).toBe(classic.layout.titleSpace);
+        }
+        // The plot box is one fixed number, so a style switch cannot move it.
+        const model = createDefaultModel();
+        for (const style of STYLES) {
+            expect(layoutSheet(model, style, { isEditing: false }).plot).toEqual(
+                layoutSheet(model, classic, { isEditing: false }).plot
+            );
+        }
+    });
+
     it('drops the description band on an export and keeps it while editing', () => {
         const model = createDefaultModel();
         model.descriptor = '';
@@ -80,6 +170,41 @@ describe('layoutSheet', () => {
         const simplified = layoutSheet(createPresetModel(1), classic, { isEditing: false });
         expect(full.width).toBe(simplified.width);
         expect(full.plot).toEqual(simplified.plot);
+    });
+});
+
+describe('yAxisTitleX (REQ-app-tam-07)', () => {
+    it('hugs the widest tick word, one measured clearance left of it', () => {
+        const x = yAxisTitleX(classic, PLOT);
+        expect(x).toBe(expectedX(classic));
+        // The widest tick word's left ink edge sits exactly `pad` right of the descriptor's
+        // baseline, and that pad is wider than half the rotated title's own band, so its ink
+        // cannot reach a word.
+        const tickEdge = PLOT.x - classic.layout.tickGap - widestWord(classic);
+        expect(tickEdge - x).toBe(padOf(classic));
+        expect(padOf(classic)).toBeGreaterThan(classic.typography.roles.axisTitle.size / 2);
+        // The move is to the right of the old fixed 136 px offset, never to the left.
+        expect(x).toBeGreaterThan(PLOT.x - 136);
+    });
+
+    it('measures from each style’s own layout and roles, not a shared constant', () => {
+        // The unit tier's `length * 8` measurement hides the face, so make the difference one the
+        // stub can see: a wider tick gutter and a larger title role.
+        const variant: typeof classic = {
+            ...classic,
+            layout: { ...classic.layout, tickGap: 16 },
+            typography: {
+                ...classic.typography,
+                roles: {
+                    ...classic.typography.roles,
+                    axisTitle: { ...classic.typography.roles.axisTitle, size: 20 },
+                },
+            },
+        };
+        expect(yAxisTitleX(variant, PLOT)).toBe(expectedX(variant));
+        // tickGap 16 + widest word 104 + pad 15, where classic is 132 - 10 - 104 - 12.
+        expect(yAxisTitleX(variant, PLOT)).toBe(PLOT.x - 16 - 104 - 15);
+        expect(yAxisTitleX(variant, PLOT)).not.toBe(yAxisTitleX(classic, PLOT));
     });
 });
 
@@ -142,11 +267,11 @@ describe('paint', () => {
         const model = createDefaultModel();
         const marker: Marker = { id: 'm1', text: 'x', at: { x: 8, y: 3 }, target: undefined };
         model.markers.push(marker);
-        // (8, 3) is cherry pick, which is slot 1 in the ramp.
-        expect(markerPaint(classic, marker, 0, false)).toBe(classic.canvas.light.chip);
+        // (8, 3) is cherry pick, which is slot 1 in the ramp: the default plate is that colour.
+        expect(markerPaint(model, classic, marker, 0, false)).toBe(regionColor(classic, 1, false));
 
         marker.fill = { color: '#1f4e79', colorCustom: true };
-        expect(markerPaint(classic, marker, 0, false)).toBe('#1f4e79');
+        expect(markerPaint(model, classic, marker, 0, false)).toBe('#1f4e79');
     });
 });
 

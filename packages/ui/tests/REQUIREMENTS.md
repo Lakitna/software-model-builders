@@ -74,6 +74,9 @@
 - A press on an app's editable target closes the picker **without** committing, so the editor that
   press opens is not destroyed under itself.
 - The trigger's swatch shows the real fill — solid, hatch tile or gradient ramp.
+- Adding or removing a stop edits the ramp the Gradient tab shows — the shape's own stops, else the
+  resolved style ramp — so every press keeps `gradientColors` within 2–8 and the row never disagrees
+  with the model.
 
 ### REQ-pkg-ui-11 — Sheet export plumbing
 

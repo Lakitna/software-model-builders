@@ -14,6 +14,20 @@ import { layerHeightFor, unitFor } from './geometry';
 import type { RenderOptions } from './types';
 
 /**
+How far a role's ink rises above its baseline, as a share of its size.
+*/
+const INK_ASCENT = 0.7;
+
+/**
+The baseline that keeps a title's ink top at `titleInkTop` of its band. The band owns the optical
+margin, not the type: a size change moves the baseline, while `marginTop`, `titleSpace` and the
+sheet's geometry stay put.
+*/
+function titleBaseline(marginTop: number, band: number, size: number, inkTop: number): number {
+    return marginTop + Math.round(band * inkTop + size * INK_ASCENT);
+}
+
+/**
 One legend row: the layer it belongs to, its wrapped notes, and where that block sits.
 */
 interface LegendRow {
@@ -180,7 +194,12 @@ export function layoutSheet(model: PyramidModel, options: RenderOptions): Pyrami
         totalWidth,
         totalHeight: contentHeight + attributionBand,
         contentHeight,
-        titleY: layout.padding + Math.round(layout.titleSpace * 0.625),
+        titleY: titleBaseline(
+            layout.padding,
+            layout.titleSpace,
+            style.typography.roles.title.size,
+            layout.titleInkTop
+        ),
         descriptorTop,
         descriptorLines,
         rows,

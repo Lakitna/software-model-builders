@@ -30,7 +30,7 @@ System stack used when a bundled family is unavailable.
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 const ROLES: MindsetsRoles = {
-    title: { family: '', weight: 700, size: 34 },
+    title: { family: '', weight: 700, size: 22 },
     descriptor: { family: '', weight: 400, size: 15, lineHeight: 22 },
     regionLabel: { family: '', weight: 700, size: 15 },
     axisTitle: { family: '', weight: 600, size: 14 },
@@ -42,7 +42,7 @@ const STROKE: MindsetsStroke = {
     regionBorder: 1.5,
     regionOutline: 0,
     markerRing: 3,
-    leader: 1.5,
+    leader: 6,
 };
 
 const LAYOUT: MindsetsLayout = {
@@ -50,12 +50,11 @@ const LAYOUT: MindsetsLayout = {
     titleSpace: 64,
     plotWidth: 1000,
     plotHeight: 560,
-    margin: { top: 28, right: 48, bottom: 28, left: 176 },
+    margin: { top: 12, right: 48, bottom: 28, left: 157 },
     descriptorSpace: 64,
     iconSize: 22,
     labelGap: 5,
     tickGap: 10,
-    axisTitleGap: 136,
 };
 
 /**

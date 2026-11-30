@@ -155,14 +155,13 @@ function appendTitle(sheet: Sheet): void {
         return;
     }
     const { style, palette } = geom;
-    const L = style.layout;
     const R = style.typography.roles;
     const title = (model.title ?? '').trim();
     if (title !== '') {
         svg.append(
             textElement(title, {
                 x: round(geom.plotX0 + geom.plotWidth / 2),
-                y: round(L.margin.top + L.titleSpace * 0.7),
+                y: geom.titleY,
                 'text-anchor': 'middle',
                 fill: palette.title,
                 'font-size': R.title.size,
@@ -177,13 +176,9 @@ function appendTitle(sheet: Sheet): void {
         return;
     }
     svg.append(
-        hintPlaceholder(
-            geom.plotX0 + geom.plotWidth / 2,
-            L.margin.top + L.titleSpace * 0.7 - 5,
-            150,
-            palette,
-            { 'data-edit-field': 'title' }
-        )
+        hintPlaceholder(geom.plotX0 + geom.plotWidth / 2, geom.titleY - 5, 150, palette, {
+            'data-edit-field': 'title',
+        })
     );
 }
 

@@ -114,12 +114,21 @@ gate is green.
     # -> tmp/gate/<id>/test.log   + test.exit.json
     ```
 
-    Start it in **background mode** and end your turn if you need to; the record outlives the
-    terminal. Then read `tmp/gate/<id>/<gate>.exit.json`: `exit` is the code, `ticket` names the
-    ticket that produced it, and `tree` fingerprints the working tree the run proved. **A missing
-    record means the gate was never run; a record whose `tree` no longer matches the tree on disk
-    proves nothing about the current code and must be re-run.** Quote `exit`, `tree` and the record
-    path in the Result. Never infer a pass from a log that stops mid-output.
+    Wait for it by starting the gate **in the background** — the record outlives the terminal — then
+    running `node scripts/wait-for-gate.mjs <gate> --ticket <this-ticket-id>`. The script watches
+    `tmp/gate/<id>/` and exits the moment `<gate>.exit.json` is written, with no sleep and no
+    polling interval. It stops itself at 100 s, under the shell tool's 120 s foreground default, and
+    exits 3 — **re-issue the same command immediately**, as often as the gate needs; the run ends
+    when the record lands, not when a timer expires. `--timeout 0` removes the deadline.
+    `scripts/gate.mjs` removes the gate's previous record when a run starts (`clearGateRecord`), so
+    a wait cannot read a stale one; the record's shape is `agent_memory/build.md`, "A gate's record
+    is waited on, never slept through".
+
+    Then read `tmp/gate/<id>/<gate>.exit.json`: `exit` is the code, `ticket` names the ticket that
+    produced it, and `tree` fingerprints the working tree the run proved. **A missing record means
+    the gate was never run; a record whose `tree` no longer matches the tree on disk proves nothing
+    about the current code and must be re-run.** Quote `exit`, `tree` and the record path in the
+    Result. Never infer a pass from a log that stops mid-output.
 
     `--ticket owner` exists for the owner's own ad-hoc runs only; an agent never passes `owner`,
     because a record that belongs to no ticket is not this ticket's evidence.

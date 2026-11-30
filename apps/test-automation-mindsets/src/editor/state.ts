@@ -13,7 +13,6 @@ import {
     clampPoint,
     fromScreenX,
     fromScreenY,
-    mindsetAt,
     roundPoint,
     type Marker,
     type MindsetsModel,
@@ -26,8 +25,9 @@ import {
     measureMarker,
     type MarkerHit,
 } from '../render/marker-layout';
+import { markerGroundColor } from '../render/paint';
 import { getActiveStyle } from '../style-state';
-import { regionColor, type MindsetsStyle } from '../styles';
+import type { MindsetsStyle } from '../styles';
 
 /**
 The window in which a second press on the same marker counts as a double-click. Measured from
@@ -305,15 +305,12 @@ export function selectedArrowAffordance(
 }
 
 /**
-The default fill for a marker: the colour of the region it sits in, else the canvas marker ink.
+The default fill for a marker: the colour the plate paints — its region's colour, else the canvas
+marker ink.
 */
 export function markerDefault(model: MindsetsModel, marker: Marker | undefined): string {
-    const ink = style().canvas[isDarkMode() ? 'dark' : 'light'].markerInk;
     if (marker === undefined) {
-        return ink;
+        return style().canvas[isDarkMode() ? 'dark' : 'light'].markerInk;
     }
-    const index = model.regions.findIndex(
-        (region) => region.id === mindsetAt(model.regions, marker.at)?.id
-    );
-    return index === -1 ? ink : regionColor(style(), index, isDarkMode());
+    return markerGroundColor(model, style(), marker, isDarkMode());
 }

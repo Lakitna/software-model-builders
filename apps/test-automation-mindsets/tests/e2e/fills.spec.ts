@@ -100,6 +100,43 @@ for (const styleId of FILL_STYLES) {
 }
 
 /**
+ * A hatch is a fill override like any other: it must survive the draft round trip that a reselect
+ * starts. The marker's solid draft is deliberately not the region's copy — if the two share one
+ * builder, selecting away and back strips the hatch and the next commit writes it out.
+ */
+test('REQ-app-tam-19 a region keeps its hatch when reselected and the picker is dismissed', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const first = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(first.x, first.y);
+    await page.locator('#editor-toolbar .color-trigger').click();
+    await page.getByRole('tab', { name: 'Pattern' }).click();
+    await page
+        .getByRole('group', { name: 'Patterns' })
+        .getByRole('button', { name: 'Diagonal hatch' })
+        .first()
+        .click();
+    await page.keyboard.press('Escape');
+
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    const patternFill = /^url\(#tam-pat-\d+\)$/u;
+    await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+
+    // Select another region, then come back: `syncDraft()` rebuilds this region's draft.
+    const other = await pressablePoint(page, 'multi-team');
+    await page.mouse.click(other.x, other.y);
+    await page.mouse.click(first.x, first.y);
+
+    // Open and dismiss the picker without choosing anything: the commit rewrites the draft.
+    await page.locator('#editor-toolbar .color-trigger').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+
+    await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+});
+
+/**
  * The picker must not hold the canvas hostage: once it has been used and dismissed, a press on a
  * region still selects. (A guard that skipped canvas presses while the picker was "open" swallowed
  * every interaction after the first fill.)

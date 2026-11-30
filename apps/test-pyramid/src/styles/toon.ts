@@ -47,6 +47,12 @@ export const toonStyle = defineStyle({
         },
     },
     // Comic Neue at 13px ran wide; a narrower column keeps the notes block compact.
-    layout: { padding: 18, titleSpace: 60, minLayerHeight: 52, legendWidth: 340 },
+    layout: {
+        padding: 18,
+        titleSpace: 60,
+        titleInkTop: 0.377,
+        minLayerHeight: 52,
+        legendWidth: 340,
+    },
     chromeFontUi: `${BALOO}, ${STACK}`,
 });

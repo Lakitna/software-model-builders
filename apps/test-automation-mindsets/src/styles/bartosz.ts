@@ -36,7 +36,7 @@ export const bartoszStyle = defineStyle({
         ['Montserrat', 700],
     ],
     roles: {
-        title: { family: MONTSERRAT, weight: 700, size: 34 },
+        title: { family: MONTSERRAT, weight: 700, size: 22 },
         descriptor: { family: MONTSERRAT, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: MONTSERRAT, weight: 600, size: 15 },
         axisTitle: { family: MONTSERRAT, weight: 600, size: 14 },

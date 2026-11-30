@@ -216,7 +216,7 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
     }));
 
     const colors = markerColors(model, style, marker, isDark);
-    const ground = markerPaint(style, marker, index, isDark);
+    const ground = markerPaint(model, style, marker, index, isDark);
     const textPad = colors.isGradient
         ? {
               x: box.x + MARKER_TEXT_PAD,

@@ -80,6 +80,48 @@ test('REQ-app-tam-10 an exported SVG carries no marker affordances', async ({ pa
     // claim cannot be asserted textually.)
     expect(exported).not.toContain('data-marker-arrow-arm');
     expect(exported).not.toContain('data-marker-leader-grip');
+
+    // The leader itself is part of the sheet, not an affordance, so a file that dropped it would be
+    // the regression these absence checks cannot see: the group, its casing and ink lines and its
+    // filled arrowhead all reach the export.
+    const leader = /<g\b[^>]*\bdata-marker-leader[^>]*>(?<body>.*?)<\/g>/su.exec(exported)?.groups
+        ?.body;
+    if (leader === undefined) {
+        throw new Error('the exported SVG has no marker leader group');
+    }
+    const lines = leader
+        .matchAll(/<line\b[^>]*>/gu)
+        .map((match) => match[0])
+        .toArray();
+    expect(lines).toHaveLength(2);
+
+    // `vocabulary.ts`'s `STROKE.leader` owns the ink shaft's width and `render/markers.ts`'s
+    // `ARROW_HALF` half the head's base, 18 px between the wings (2026-11-28).
+    const widths = lines.map((tag) =>
+        Number(/stroke-width="(?<width>[\d.]+)"/u.exec(tag)?.groups?.width)
+    );
+    expect(Math.min(...widths)).toBe(6);
+
+    const paths = leader
+        .matchAll(/<path\b[^>]*>/gu)
+        .map((match) => match[0])
+        .toArray();
+    expect(paths).toHaveLength(1);
+    const [headTag] = paths;
+    const d = /d="(?<d>[^"]*)"/u.exec(headTag)?.groups?.d;
+    if (d === undefined) {
+        throw new Error('the exported arrowhead path has no d');
+    }
+    const wings = d
+        .matchAll(/L(?<x>\S+)\s+(?<y>\S+)/gu)
+        .map((match) => ({
+            x: Number(match.groups?.x),
+            y: Number(match.groups?.y),
+        }))
+        .toArray();
+    expect(wings).toHaveLength(2);
+    const [wingA, wingB] = wings;
+    expect(Math.hypot(wingA.x - wingB.x, wingA.y - wingB.y)).toBeCloseTo(18, 3);
 });
 
 /**

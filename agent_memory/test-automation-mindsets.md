@@ -18,6 +18,31 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 - **Both themes and all seven styles are reseeded by one change to the axes.** The majors are drawn
   on every sheet, so altering them moves **all** the canvas baselines — the descriptor bullet's
   reseed rule applies.
+- **The rotated y descriptor hugs the widest tick word (2026-11-28).** `render/axes.ts`'s
+  `yAxisTitleX(style, plot)` measures every `AXIS_Y` tick's word with `fontSpec`/`textWidth` in the
+  style's own `tickLabel` role and returns `plot.x - layout.tickGap - widest - …`. The pad is
+  `titleClearance(style.typography.roles.axisTitle)` in `@repo/svg` (`packages/svg/src/text.ts`),
+  called by both renderers — TAM's `yAxisTitleX` and SLR's `yTitleX` — and by TAM's unit tier.
+  `appendAxes` places the rotated name at that x, so the old fixed `axisTitleGap` (136) is gone from
+  `LAYOUT` and `MindsetsLayout`; every canvas baseline reseeds, as with any axis change.
+- **The title's vertical placement follows its role size, not the band (owner, 2026-11-29).**
+  `render/layout.ts`'s `titleBaseline(marginTop, band, size)` puts the title's ink top at
+  `TITLE_INK_TOP` (0.25) of the band — where the old 34 px title's ink sat — and adds `INK_ASCENT`
+  (0.7) × `typography.roles.title.size` to reach the baseline. A smaller title therefore rises
+  instead of floating: `plot.y`, `LAYOUT.titleSpace` (64) and the sheet height are the band's and
+  never move, and no style states a title offset of its own. Because every capture carries the
+  preset title, a change here reseeds all 24 names in both engines.
+- **The frame's top and left blanks are the sheet's padding (owner, 2026-11-29).** `vocabulary.ts`'s
+  `LAYOUT.margin.top` is `padding − titleSpace × TITLE_INK_TOP` = `28 − 64 × 0.25` = **12**, so
+  `render/layout.ts`'s `titleBaseline` puts the title's ink top 28 px below the frame in every
+  style; `plot.y` is 76 and a no-title sheet's `plot.y` is 40. `LAYOUT.margin.left` is
+  `ceil(widest y tick word) + tickGap(10) + titleClearance(12) + (axisTitle.size + 6)/2 (10) + padding(28)`
+  = `ceil(widest) + 60` = **157** (bartosz's `2 departments` measures 96.64 px in the browser), so
+  the tightest rotated y name's ink sits just over 28 px from the frame (28.36 on bartosz, the
+  `ceil`'s rounding) and every other style gets more. `SHEET_WIDTH` is 1205, the column 1231 and the
+  classic sheet 750 tall; both margins are one number for every style (`render.test.ts` "no style
+  overrides the margin or the band"), so `plot.x`/`plot.y` do not move on a style switch. A change
+  here reseeds all 24 names per engine.
 - **Settled by the owner (2026-10-31):** no pointer crosshair in v1 (their personal list, no `TASKS`
   entry); a title above and a description below, edited in place the way `app-pyr` does it; colours
   are the author's — region surfaces, marker bodies, leader arrows — through the shared picker; more
@@ -45,9 +70,24 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   the text once and is the only geometry source for the renderer and the editor's hit test. Minimum
   48×40, text wraps at 168 px to at most 3 measured lines then ellipsises; the full text stays in
   the `<title>` and the hidden inventory. The plate clamps to the **SVG** bounds, not the plot.
-  Ground is a solid colour or a gradient; a gradient keeps its ramp as a frame around an inset solid
-  paper text pad, and the ink is the first palette colour at 4.5:1 on that pad. The border is the
-  region colour, or the ink when that would fall below 3:1. `style.layout.markerRadius` is gone.
+  Ground is a solid colour or a gradient; with no fill of its own, the plate paints its **region's
+  colour** (the ink inside an avoid zone) via `render/paint.ts`'s `markerGroundColor()`, which is
+  also the colour `editor/state.ts`'s `markerDefault()` seeds the picker with. An author's colour is
+  stored and painted verbatim; a gradient keeps its ramp as a frame around an inset solid paper text
+  pad. A default plate's ink keeps the style's own pairing when it reaches 4.5:1 and otherwise takes
+  black or white; an author's colour (`fill.colorCustom === true`) takes whichever of black and
+  white reads better. The border is the region colour when it clears 3:1 against the surface it
+  frames, else the ink — and a default plate's surface **is** the region colour, so its pair is 1:1
+  and a default marker's border is always the ink (`markerColors()`'s `accent`): the region identity
+  the ring carries survives only over an author's colour (classic light, `#23201a` on `#c0392b`,
+  2.99:1). `editor/domain/marker.ts`'s `MARKER_FILLS` (solid, one `none` pattern) is the marker's
+  own fill policy, fed to the picker by `editor/selection.ts`'s `markerFills()` so a pick lands on
+  `fill.color` in every style instead of a hatch tint; that function carries the style's own
+  `gradients` through, so a gradient-mode style (`unicorn`) keeps its six ramps on the Gradient tab
+  (the `Custom gradient` chip still seeds from the plate colour — carrying `gradients` is about the
+  style chips). `markerDraft()` hands a marker's stored fill to the picker as **solid**, dropping a
+  legacy `fillPattern`/`patternColor`/`patternScale` the renderer never reads; `toMutable()` stays
+  the plain shared copy so a region override keeps its hatch. `style.layout.markerRadius` is gone.
 - **A placed marker keeps the press point (2026-11-16).** `editor/state.ts`'s `placementPointOf`
   clamps the press to the **sheet**, not the plot, and `placeMarker` stores that point directly; a
   plate that must shift to stay on the sheet is shifted by `measureMarker`'s `clampBox`, never by
@@ -62,9 +102,9 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `document.elementFromPoint`, because the commit replaced the canvas and the pressed node with it —
   the same shape `shift-left-right` and `test-pyramid` use.
 - **A marker at the right margin has no horizontal travel left (2026-11-23).** On the classic sheet
-  (1224 wide, plot edge 1176, plate 48) `clampBox`'s `maxX` is 1172, so after one `ArrowRight` the
+  (1205 wide, plot edge 1157, plate 48) `clampBox`'s `maxX` is 1153, so after one `ArrowRight` the
   plate is pinned and any rightward drag is a no-op — every `x` assertion around it holds for a drag
-  that does nothing. Assert such a gesture on the **y** axis (a 40 px descent has room: sheet ≈766)
+  that does nothing. Assert such a gesture on the **y** axis (a 40 px descent has room: sheet 750)
   and keep only `|Δx| ≤ 2` as the other-axis check.
 - **The marker's edit hook measures the plate, not the group (2026-11-16).** `[data-marker-text]` is
   the element `createInlineTextEditor` centres the input on, so it must wrap the plate, its optional
@@ -78,13 +118,15 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `apps/test-automation-mindsets/src/styles.css` no longer carries it (deleted 2026-11-24): the
   sheet's only `cursor` declarations are the editing caret, the region and region-label `pointer`
   rules and the plate's `grab`.
-- **A marker-only change moves four PNGs at most (2026-11-16).** Both presets and every style
-  baseline ship `markers: []`, so the preset and style captures can never hold a marker or a leader:
-  only `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill` can move, and they
-  capture a _selected_ marker — so a new selected-state affordance reseeds them, while a leader-only
-  change reseeds nothing. `marker-dark-fill` is the exception: it presses `Escape` after the picker
+- **A marker-only change moves five PNGs at most (2026-11-16, corrected 2026-11-28).** Both presets
+  and every style baseline ship `markers: []`, so the preset and style captures can never hold a
+  marker or a leader: only `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill`
+  / `marker-selected-dark` can move, and they capture a _selected_ marker — so a new selected-state
+  affordance reseeds them. `marker-dark-fill` is the exception: it presses `Escape` after the picker
   and is deselected, so a selection affordance does not move it (2026-11-22 reseeded the other
-  three).
+  three). `marker-selected-dark` is the only baseline that carries a leader (pulled from the arrow
+  control, see "Marker baselines"), so a change to the leader alone reseeds it and nothing else
+  (2026-11-28: the doubled arrow moved exactly that pair).
 - **A selected marker shows its arrow affordances (2026-11-22).** `render/markers.ts`'s selected
   block draws `[data-marker-leader-grip]` (a circle on an existing leader's tip) and
   `[data-marker-arrow-arm]` (a disc plus glyph beside the plate); both are `pointer-events: none`
@@ -149,12 +191,24 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `[data-marker-leader-grip]` stays at `layout.leader.to` (the apex), not `end`. `markers.spec.ts`'s
   "dragging the border band pulls a leader with an arrowhead" asserts the ink line's end is ≥ 10 px
   from the apex (red at 0 before the trim). The head's outline is a `polyline` behind the filled
-  `path` in `appendArrowHead`, stroked `palette.markerGround` at `style.stroke.leader + 2`; the open
-  `polyline` keeps `[data-marker-leader] path` at one, and the same spec asserts its `stroke-width`
-  is the ink line's `+ 2` (2026-11-24).
+  `path` in `appendArrowHead`, stroked `palette.markerGround` at `LEADER_CASING` (2 px) — the same
+  halo the shaft's casing is built from (`style.stroke.leader + LEADER_CASING` leaves 1 px each side
+  of the ink), so the tip's border is as wide as the line's; the open `polyline` keeps
+  `[data-marker-leader] path` at one, and the same spec asserts its `stroke-width` equals the shaft
+  casing's `ink + 2` halo (2026-11-29, narrowed from a full `leader + 2` stroke on the head). The
+  leader's two widths are `vocabulary.ts`'s `STROKE.leader` (6 since 2026-11-28, doubled from 3; the
+  casing follows at `+ 2`) and `markers.ts`'s `ARROW_HALF` (9), so the head's base spans
+  `2 * ARROW_HALF` = 18 px while `ARROW_HEAD` (the head's length) stays 11; the same spec pins the
+  ink `stroke-width` 6 and the 18 px base between the head path's two `L` points.
+  `export-details.spec.ts`'s export case asserts the leader reaches the exported file at all — the
+  `[data-marker-leader]` group, its two `line`s and its `path` — and pins the same ink 6 and base
+  18, so an export that drops the leader (which the affordance-absence checks cannot see) is red.
 - **Marker picker: Colour + Gradient, never Pattern.** The editor wraps `shapeFill.fills()` with
   `patterns: []`, `defaultKind: 'color'` and no `pattern` capability; `fills-panel.render()` hides a
-  fill tab with no chips. A legacy `fillPattern` on a marker keeps its data but paints solid.
+  fill tab with no chips. A legacy `fillPattern` on a marker still paints solid, and the marker
+  draft `editor/selection.ts`'s `syncDraft()` builds (`editor/domain/marker.ts`) drops
+  `fillPattern`, `patternColor` and `patternScale`, so a pick lands on `fill.color` and the hatch is
+  not written back.
 - **A double-click places a marker at the pointer (2026-11-16).** `pointer.ts`'s `onDoubleClick`
   runs `placeMarker` after its marker-editor branch, so a double-click on the free plane lands a
   marker where the armed control would put it — same clamp, `MAX_MARKERS` warning and
@@ -219,9 +273,12 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   back (the shape `monorepo.md` records for `color.ts` and `builder-manifest.ts`). The split moved
   code only: `pointer.ts` 398 → 320 lines, `drag.ts` 122, `src/editor.ts` untouched at 120 (budgets
   400/120). A new drag gesture belongs in `drag.ts`; a new press rule stays in `pointer.ts`.
-- **Suite names for AT:** `editor.render()` appends a `.sr-only` `[data-marker-summary]` list beside
-  the SVG (never inside it, so an export cannot carry it). Blank markers are dropped on commit; new
-  typing caps at `MARKER_TEXT_MAX` 120, while old links are not rejected.
+- **The inventory for AT is `sheetInventory` (2026-11-28):** `editor/render.ts` appends a `.sr-only`
+  `[data-marker-summary]` inventory beside the SVG (never inside it, so an export cannot carry it).
+  In reading order it names every region the sheet draws (`Mindsets` when `view.regionLabels`), the
+  shown avoid zones (`Avoid zones`, only when both view toggles draw them) and then the test suites
+  (`Test suites`, only when markers exist). Blank markers are dropped on commit; new typing caps at
+  `MARKER_TEXT_MAX` 120, while old links are not rejected.
 - **Marker baselines** were reseeded 2026-11-08 (`marker-light`) and `marker-large` /
   `marker-gradient` / `marker-dark-fill` added, both engines. `marker-selected-dark` was added
   2026-11-22 (`visual.spec.ts`, "a selected marker in dark mode"): unicorn in dark mode, seeded via
@@ -265,4 +322,23 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
     Avoid zones are the complement: below `people`, above `team`, above `department`.
 
 - No emoji on the sheet: the original's 👣🍒🚀🤝🌍🚫 are replaced by vector icons drawn as paths. An
-  exported SVG cannot rely on an emoji font no style owns.
+  exported SVG cannot rely on an emoji font no style owns. The five region glyphs in
+  `render/icons.ts` must read at 22 px **in both seats** — inside the seat disc (six styles) and on
+  the plane (draftsman, avoid) — so a glyph may not borrow the disc as part of its own shape, and
+  every redraw is judged by the owner in the reseeded baselines, never by a spec (no assertion reads
+  a glyph's look; `agent_memory/tests.md`'s threshold entry is why a redraw must delete-then-update
+  every canvas baseline). Two constraints are durable: the model's icon **name** is payload data
+  (`handshake` rides in `#p=`, so a drawing may change but its key may not — that glyph draws a team
+  mark: two people whose heads sit on their shoulders, the second set higher and to one side,
+  because a clasp read as a knot at 22 px and floating heads over a cradle arc read as a face), and
+  the enterprise glyph is the sphere with one meridian and the equator, because the closed-continent
+  form was rejected as unrecognisable (owner, 2026-11-28). `render/labels.ts`'s `iconSeat` seats
+  each **region** icon on a chip-coloured disc edged like the label box (`chipStroke` for
+  `chip`/`plate`, `ink` for `bubble`), painted in the words' colour; `draftsman` is `plain-halo`,
+  has no seat and keeps the icon on the plane in `regionLabel`. The **avoid** label opts out with
+  `seat: false` and keeps its icon on the plane in `avoid`, because `avoid` on the chip misses 3:1
+  in four dark styles. `appendAvoidLabels` takes its words from `avoidTextColor`: the label ground's
+  own ink (`chipText`) on a `chip`, `plate` or `bubble`, and `avoid` on a `plain-halo` halo, whose
+  pair passes; `avoid` still marks the zone through the hatch and the unseated glyph. The disc is
+  drawn after `drawLabel` (so it covers the chip's left corner and stroke) and before the icon;
+  `no-entry` and `arrow` are unchanged.

@@ -43,6 +43,6 @@ export const deStijlStyle = defineStyle({
             },
         },
     },
-    layout: { padding: 24, titleSpace: 64, legendGap: 28 },
+    layout: { padding: 24, titleSpace: 64, titleInkTop: 0.395, legendGap: 28 },
     chromeFontUi: `${JOST}, ${STACK}`,
 });

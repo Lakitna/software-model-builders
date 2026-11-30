@@ -18,6 +18,7 @@ export const draftsmanStyle = defineStyle({
         muted: { light: '#a8a293', dark: '#4a5361' },
         danger: { light: pencils.red, dark: '#ff8a9c' },
     }),
+    roles: { title: { family: '', weight: 700, size: 24 } },
     chrome: {
         light: { '--accent': '#1f4e79' },
         dark: { '--accent': '#9cc3e8' },

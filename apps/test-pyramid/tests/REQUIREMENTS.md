@@ -82,6 +82,8 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 - Every style keeps its structural signature: Classic chips on data colours, Draftsman
   hatch/frame/halo labels, High contrast AAA palette with 2 px borders and an inverted primary,
   Cartoon bubbles, De Stijl plates, Unicorn gradients, Bartosz bands with pill labels.
+- The title's ink top is a fixed share of its band whatever the role size, so a size change moves
+  the baseline, not the gap above it (`render.test.ts`).
 
 ### REQ-app-pyr-07 — Export legend option
 

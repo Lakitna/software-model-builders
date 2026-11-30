@@ -4,10 +4,11 @@ marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
 import { encodeHashPayload } from '@repo/builder';
-import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
+import { RENDER_TIMEOUT_MS, STORAGE_KEYS, applyPreset, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel } from '../../src/model';
+import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
 test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }) => {
@@ -54,8 +55,9 @@ test('REQ-app-tam-10 double-clicking the plane places a marker at the pointer', 
     await gotoApp(page);
     const svg = sheet(page);
 
-    // No arming: the double-click itself is the gesture. Same spot the armed placement tests use.
-    await svg.dblclick({ position: { x: 320, y: 500 } });
+    // No arming: the double-click itself is the gesture. The point is on the open plane and clear of
+    // the region labels, which a double-click may not place through (an armed press may).
+    await svg.dblclick({ position: { x: 700, y: 420 } });
 
     const marker = svg.locator('[data-marker]');
     await expect(marker).toHaveCount(1);
@@ -307,6 +309,83 @@ test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Patt
     expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
 });
 
+test("REQ-app-tam-10 a marker with no fill paints its region's colour", async ({ page }) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    // (320, 500) is inside the cherry-pick band, ramp slot 1.
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
+    const plateStroke = await svg.locator('[data-marker-body]').getAttribute('stroke');
+    const textFill = await svg.locator('[data-marker-text] text').first().getAttribute('fill');
+    expect(plateFill).toBe(getStyle('classic').regions.light[1]);
+    // The body is the region colour, so the region ring is 1:1 against it and the guard falls to ink.
+    expect(plateStroke).toBe(getStyle('classic').canvas.light.markerInk);
+    expect(textFill).not.toBeNull();
+    expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
+        4.5
+    );
+});
+
+test('REQ-app-tam-19 a picked colour paints the body in a pattern-mode style', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.style]: 'draftsman' } });
+    const svg = sheet(page);
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    const hex = page.getByLabel('Hex colour');
+    await hex.fill('#123456');
+    await hex.press('Enter');
+    await page.keyboard.press('Escape');
+
+    await expect(svg.locator('[data-marker-body]')).toHaveAttribute('fill', '#123456');
+    // #123456 is too dark for the region ring to clear 3:1, so the border falls back to the ink.
+    await expect(svg.locator('[data-marker-body]')).toHaveAttribute(
+        'stroke',
+        getStyle('draftsman').canvas.light.markerInk
+    );
+});
+
+test('REQ-app-tam-19 a marker with a legacy hatch still paints a picked colour', async ({
+    page,
+}) => {
+    const encoded = await encodeHashPayload({
+        ...createDefaultModel(),
+        markers: [
+            {
+                id: 'legacy-hatch',
+                text: 'Smoke suite',
+                at: { x: 40, y: 10 },
+                fill: { color: '#1f4e79', fillPattern: 'cross', patternColor: '#ff0000' },
+            },
+        ],
+    });
+    await gotoApp(page, { hash: `#p=${encoded}` });
+
+    const svg = sheet(page);
+    const marker = svg.locator('[data-marker]');
+    await expect(marker).toHaveCount(1);
+    // The stored fill still carries the old hatch fields; the picker must still treat it as solid.
+    await marker.locator('[data-marker-body]').click();
+    await page.locator('#editor-toolbar .color-trigger').click();
+    const hex = page.getByLabel('Hex colour');
+    await hex.fill('#123456');
+    await hex.press('Enter');
+    await page.keyboard.press('Escape');
+
+    await expect(marker.locator('[data-marker-body]')).toHaveAttribute('fill', '#123456');
+});
+
 test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -323,8 +402,11 @@ test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', asy
     await hex.press('Enter');
 
     const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
+    const plateStroke = await svg.locator('[data-marker-body]').getAttribute('stroke');
     const textFill = await svg.locator('[data-marker-text] text').first().getAttribute('fill');
-    expect(plateFill).not.toBeNull();
+    expect(plateFill).toBe('#101010');
+    // #101010 is dark enough that the region ring clears 3:1 against it and keeps the region colour.
+    expect(plateStroke).toBe(getStyle('classic').regions.light[1]);
     expect(textFill).not.toBeNull();
     expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
         4.5
@@ -422,11 +504,30 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     const tipY = Number(tipMatch.groups.tipY);
     expect(Math.hypot(ink.x2 - tipX, ink.y2 - tipY)).toBeGreaterThanOrEqual(10);
 
-    // The head carries the line's casing as an open run behind the filled triangle, so the head is
-    // outlined like the shaft: one polyline whose stroke is the ink line's `+ 2`.
+    // The shaft is 6 px since 2026-11-28 (`STROKE.leader` 3 → 6); the head's base stays 18 px
+    // (`ARROW_HALF` 9) between its two wing points.
+    expect(ink.strokeWidth).toBe(6);
+    const wings = d
+        .matchAll(/L(?<x>\S+)\s+(?<y>\S+)/gu)
+        .map((match) => ({
+            x: Number(match.groups?.x),
+            y: Number(match.groups?.y),
+        }))
+        .toArray();
+    expect(wings).toHaveLength(2);
+    const [wingA, wingB] = wings;
+    expect(Math.hypot(wingA.x - wingB.x, wingA.y - wingB.y)).toBeCloseTo(18, 3);
+
+    // The head carries the same casing as the shaft as an open run behind the filled triangle: the
+    // shaft's casing is the ink's `+ 2` (1 px each side), so the head is stroked at that same `+ 2`
+    // halo — its border is no wider than the line's, rather than an `ink + 2` stroke showing 4 px
+    // outside the wing edges.
     const headCasing = marker.locator('[data-marker-leader] polyline');
     await expect(headCasing).toHaveCount(1);
-    expect(Number(await headCasing.getAttribute('stroke-width'))).toBe(ink.strokeWidth + 2);
+    const casingWidth = Math.max(...lines.map((line) => line.strokeWidth));
+    const halo = casingWidth - ink.strokeWidth;
+    expect(halo).toBe(2);
+    expect(Number(await headCasing.getAttribute('stroke-width'))).toBe(halo);
 });
 
 test('REQ-app-tam-10 a press on the painted outer border pulls a leader, not a region', async ({
@@ -1252,7 +1353,7 @@ test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the 
 
     // The default (classic) sheet in user units. The svg is scaled by CSS, so every press is mapped
     // through the live matrix rather than assuming CSS px are user units.
-    const plot = { x: 176, y: 92, width: 1000, height: 560 };
+    const plot = { x: 157, y: 76, width: 1000, height: 560 };
     const atScope = (scope: number, people: number) => ({
         x: plot.x + (scope / 100) * plot.width,
         y: plot.y + (1 - Math.log10(people) / 3) * plot.height,
@@ -1346,10 +1447,10 @@ test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the 
 
     // A drag from there keeps the press point too: no jump on the first move. The gesture is
     // vertical because a rightward drag cannot travel — after the nudge `clampBox` pins the plate at
-    // `maxX = 1224 − 48 − 4 = 1172` (centre ≈1196), so every `x` assertion would hold for a drag
-    // that does nothing. The sheet is ≈766 tall (`92 + 560 + 64 + 22 + 28`), so a 40 px descent
-    // from ≈559 is clear of the clamp. What must not happen is the plate being pulled back onto the
-    // plot's edge (1176) or frozen by the clamp.
+    // `maxX = 1205 − 48 − 4 = 1153` (centre ≈1177), so every `x` assertion would hold for a drag
+    // that does nothing. The sheet is 750 tall (`76 + 560 + 64 + 22 + 28`), so a 40 px descent
+    // from ≈543 is clear of the clamp. What must not happen is the plate being pulled back onto the
+    // plot's edge (1157) or frozen by the clamp.
     await showPlot();
     const from = await clientOf(nudged);
     const to = await clientOf({ x: nudged.x, y: nudged.y + 40 });
@@ -1390,7 +1491,7 @@ and that commit must not move either marker.
 */
 
 // The default (classic) sheet in user units; presses are mapped through the live matrix.
-const secondPlacementPlot = { x: 176, y: 92, width: 1000, height: 560 };
+const secondPlacementPlot = { x: 157, y: 76, width: 1000, height: 560 };
 const firstPress = { x: 600, y: 372 };
 const secondPress = { x: 450, y: 280 };
 const unselectPress = { x: 900, y: 640 };

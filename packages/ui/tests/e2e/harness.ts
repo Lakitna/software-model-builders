@@ -18,7 +18,13 @@
  * a factory — a fixture object keeps that spirit without a factory.
  */
 
-import { type PatternName, type StyleFills, fillChipsFor, isPatternName } from '@repo/styles';
+import {
+    type PatternName,
+    type StyleFills,
+    applyFillChoiceToShape,
+    fillChipsFor,
+    fillChoiceOf,
+} from '@repo/styles';
 
 import { type ColorPicker, type ColorPickerFills, createColorPicker } from '../../src/index';
 import { applyChromeVariables } from './chrome';
@@ -72,9 +78,6 @@ const log = (): void => {
     }
 };
 
-const stopsOf = (): readonly string[] =>
-    shape.gradientColors ?? STYLE_FILLS.gradients?.[0]?.stops ?? [shape.color, shape.color];
-
 const chips = () =>
     fillChipsFor({
         fills: STYLE_FILLS,
@@ -93,23 +96,16 @@ const fills: ColorPickerFills = {
     },
     select(next, colour) {
         state.value = next;
-        shape.color = colour;
-        const patternName = next.startsWith('pat:') ? next.slice('pat:'.length) : undefined;
-        if (patternName !== undefined && isPatternName(patternName)) {
-            shape.fillPattern = patternName;
-            shape.patternColor = colour;
-            delete shape.colorCustom;
-        } else if (next.startsWith('grad:')) {
-            shape.gradientColors = [...stopsOf()];
-            delete shape.colorCustom;
-        } else if (next === '') {
-            delete shape.colorCustom;
-            delete shape.fillPattern;
-            delete shape.gradientColors;
-        } else {
-            shape.colorCustom = true;
-            delete shape.fillPattern;
-            delete shape.gradientColors;
+        const choice = fillChoiceOf(next);
+        if (choice !== undefined) {
+            // The one shared transition, so this double cannot re-implement a fill rule the package
+            // owns: `Custom gradient` seeds exactly what its chip previewed.
+            applyFillChoiceToShape(shape, choice, {
+                fills: STYLE_FILLS,
+                index: 0,
+                colour,
+                ink: '#000000',
+            });
         }
         return chips();
     },
@@ -130,14 +126,16 @@ const fills: ColorPickerFills = {
             return chips();
         },
         addStop() {
-            if (stopsOf().length < 8) {
-                shape.gradientColors = [...stopsOf(), '#123456'];
+            const stops = chips().gradientStops.map((chip) => chip.background);
+            if (stops.length < 8) {
+                shape.gradientColors = [...stops, '#123456'];
             }
             return chips();
         },
         removeStop() {
-            if (stopsOf().length > 2) {
-                shape.gradientColors = stopsOf().slice(0, -1);
+            const stops = chips().gradientStops.map((chip) => chip.background);
+            if (stops.length > 2) {
+                shape.gradientColors = stops.slice(0, -1);
             }
             return chips();
         },

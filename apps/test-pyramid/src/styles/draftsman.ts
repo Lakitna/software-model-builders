@@ -15,7 +15,7 @@ export const draftsmanStyle = defineStyle({
     id: 'draftsman',
     name: 'Draftsman',
     roles: {
-        title: { family: HAND, weight: 400, size: 22 },
+        title: { family: HAND, weight: 400, size: 24 },
         label: { family: HAND, weight: 400, size: 16 },
         notes: { family: MONO, weight: 400, size: 11.5, lineHeight: 15 },
         descriptor: { family: MONO, weight: 400, size: 11.5, lineHeight: 15 },
@@ -46,6 +46,6 @@ export const draftsmanStyle = defineStyle({
             },
         },
     },
-    layout: { padding: 20, titleSpace: 50 },
+    layout: { padding: 20, titleSpace: 50, titleInkTop: 0.284 },
     chromeFontUi: `${MONO}, ${STACK}`,
 });

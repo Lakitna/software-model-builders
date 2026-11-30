@@ -12,6 +12,7 @@ import {
     styleFontSpec,
     styleFontStack,
     textWidth,
+    titleClearance,
     wrapToWidth,
 } from '../../src/index';
 
@@ -86,6 +87,13 @@ describe('REQ-pkg-svg-03 styleFontSpec / styleFontStack', () => {
     it('falls back to the bare stack for an empty family', () => {
         expect(styleFontStack(style, 'notes')).toBe('sans-serif');
         expect(styleFontSpec(style, 'notes')).toBe('400 14px sans-serif');
+    });
+});
+
+describe('REQ-pkg-svg-03 titleClearance', () => {
+    it('turns a role’s size into a rotated title’s baseline clearance', () => {
+        expect(titleClearance({ family: '', weight: 400, size: 14 })).toBe(12);
+        expect(titleClearance({ family: '', weight: 400, size: 20 })).toBe(15);
     });
 });
 

@@ -1,11 +1,15 @@
 /**
  * Component tests for the graph renderer's geometry (REQ-app-slr-03, REQ-app-slr-04,
- * REQ-app-slr-06).
+ * REQ-app-slr-06, REQ-app-slr-08).
+ *
+ * `REQ-app-slr-02` rides along: the rotated y title's x in both gutters — hugging the numeric tick
+ * labels when the axis is on, the bare axis line otherwise.
  *
  * Everything asserted here is a pure function of the model and the style: the plot rect, the phase
  * ticks, the model↔pixel maps, the legend and callout bands, and the two curve paths. The numbers
  * come from the style's own layout constants rather than literals, so a restyled graph does not
- * break the tests — a *misplaced* one does.
+ * break the tests — a *misplaced* one does. The one exception is a placement whose whole contract
+ * *is* its number (`yTitleX`): there the literal is the pin, and a restyle re-reads it.
  *
  * The painting itself (element order, `fill` attributes, hover states) stays in the Playwright
  * suite; this tier owns the maths behind it.
@@ -24,13 +28,19 @@ import {
 } from '../../src/render';
 // Not in the renderer's public barrel: the editor reads it through `render/curves` directly.
 import type { Curve, CurvePoint } from '../../src/model';
+import { yTitleX } from '../../src/render/axes';
 import { peakPoint } from '../../src/render/curves';
-import { getStyle } from '../../src/styles';
+import { type GraphStyle, getStyle } from '../../src/styles';
 
 import { makeCurve, makeEvent, makeModel } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
+const contrast = getStyle('contrast');
+const deStijl = getStyle('de-stijl');
+const toon = getStyle('toon');
+const unicorn = getStyle('unicorn');
+const bartosz = getStyle('bartosz');
 
 /**
 Layout for a model in a style, with the export defaults (no editing band, legend included).
@@ -116,6 +126,34 @@ describe('computeLayout', () => {
         );
         // The export collapses it: the plot starts straight below the margin.
         expect(layoutOf(untitled).plotY0).toBe(margin.top);
+    });
+
+    it('keeps the title ink top at a fixed share of its band when the title size changes', () => {
+        const model = makeModel();
+        const largeTitle = {
+            ...classic,
+            typography: {
+                ...classic.typography,
+                roles: {
+                    ...classic.typography.roles,
+                    title: { ...classic.typography.roles.title, size: 34 },
+                },
+            },
+        };
+        const base = layoutOf(model);
+        const larger = layoutOf(model, {}, largeTitle);
+
+        expect(base.titleY).toBe(56);
+        // The 12 px size increase lifts the baseline by 0.7 × 12.
+        expect(larger.titleY).toBe(64.4);
+        // Only the type moves: the plot and the sheet's height stay put.
+        expect(larger.plotY0).toBe(base.plotY0);
+        expect(larger.height).toBe(base.height);
+
+        const baselines = [classic, draftsman, contrast, deStijl, toon, unicorn, bartosz].map(
+            (style) => layoutOf(model, {}, style).titleY
+        );
+        expect(baselines).toEqual([56, 58.8, 58.8, 58.8, 58.8, 58.8, 58.8]);
     });
 
     it('adds the attribution strip below the frame without moving the frame', () => {
@@ -355,5 +393,33 @@ describe('curve paths', () => {
         const geom = layoutOf();
         expect(curveLinePath(makeCurve({ points: [] }), geom)).toBe('');
         expect(curveAreaPath(makeCurve({ points: [] }), geom)).toBe('');
+    });
+});
+
+describe('yTitleX (REQ-app-slr-02)', () => {
+    it('hugs the numeric tick gutter or the axis line, one clearance to its left', () => {
+        // classic: margin.left 64, tickLabel 12, axisTitle 14 → clearance 12.
+        expect(yTitleX(classic, true)).toBe(30); // 64 - 10 - 12 - 12
+        expect(yTitleX(classic, false)).toBe(44); // 64 - 8 - 12
+    });
+
+    it("takes the clearance from the style's own axis-title role", () => {
+        // draftsman: tickLabel 11.5, axisTitle 16 → clearance 13, so it sits 0.5 left of classic.
+        expect(yTitleX(draftsman, true)).toBe(29.5); // 64 - 10 - 11.5 - 13
+        expect(yTitleX(draftsman, false)).toBe(43); // 64 - 8 - 13
+        expect(yTitleX(draftsman, true)).not.toBe(yTitleX(classic, true));
+
+        const larger: GraphStyle = {
+            ...classic,
+            typography: {
+                ...classic.typography,
+                roles: {
+                    ...classic.typography.roles,
+                    axisTitle: { ...classic.typography.roles.axisTitle, size: 20 },
+                },
+            },
+        };
+        // A size-20 role clears by 15, so the title sits 3 further left than classic's 12.
+        expect(yTitleX(larger, true)).toBe(27); // 64 - 10 - 12 - 15
     });
 });

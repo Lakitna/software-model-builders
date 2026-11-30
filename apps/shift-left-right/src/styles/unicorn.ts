@@ -59,6 +59,6 @@ export const unicornStyle = defineStyle({
         curveStrokeWidth: 2,
         pointRadius: 6,
     },
-    layout: { titleSpace: 44, phaseLabelGap: 32, eventNoteLineH: 16 },
+    layout: { titleSpace: 44, titleInkTop: 0.3341, phaseLabelGap: 32, eventNoteLineH: 16 },
     chromeFontUi: `${FREDOKA}, ${STACK}`,
 });

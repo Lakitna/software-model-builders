@@ -48,6 +48,7 @@ export const contrastStyle = defineStyle({
     // Atkinson runs wide; a wider callout and swatch keep the legend readable.
     layout: {
         titleSpace: 44,
+        titleInkTop: 0.3659,
         phaseLabelGap: 32,
         eventNoteLineH: 18,
         eventCalloutMaxWidth: 220,

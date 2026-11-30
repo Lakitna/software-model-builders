@@ -234,15 +234,25 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
             normalizeGradientAngle(gradient.angle ?? context.shape.gradientAngle)
         ),
     }));
-    const customStops =
-        context.shape.gradientColors ??
-        context.fills.gradients?.[0]?.stops ??
-        gradientSeedStops(context.color);
-    // One direction for the whole tab: the shape's own, else the style's first gradient, else the
-    // default diagonal. Everything below (chips, preview, the picker's Angle row) uses this number.
-    const gradientAngle = normalizeGradientAngle(
-        context.shape.gradientAngle ?? context.fills.gradients?.[0]?.angle
-    );
+    // Resolve once, through the same helper the renderer and `applyFillChoiceToShape` use, on the
+    // shape the apply will read: a press on `Custom gradient` clears an explicit hatch first, so a
+    // hatched shape seeds the style's ramp (or the colour seed), never a preview the click discards.
+    const appliedShape = { ...context.shape, fillPattern: undefined };
+    const shownGradient = gradientForShape(context.fills, appliedShape, context.index);
+    const customStops = shownGradient?.stops ?? gradientSeedStops(context.color);
+    // The press clears `colorCustom` but keeps the shape's `gradientAngle`, so the direction it
+    // paints is the same resolver with the suppression lifted. The stops above deliberately do not
+    // come from this call: for a hand-picked colour the press seeds them from the colour.
+    const appliedAngle = gradientForShape(
+        context.fills,
+        { ...appliedShape, colorCustom: undefined },
+        context.index
+    )?.angle;
+    // One direction for the whole tab: the ramp resolved above (shape's own angle, else the style's
+    // gradient at this shape's index), else the direction the press would paint, else the default
+    // diagonal. Everything below (chips, preview, the picker's Angle row) uses this number.
+    const gradientAngle =
+        shownGradient?.angle ?? appliedAngle ?? normalizeGradientAngle(context.shape.gradientAngle);
     /**
     `Custom gradient` leads: it is the one entry every style offers, and the stops it seeds are the
     first thing the Gradient tab shows.

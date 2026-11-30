@@ -11,7 +11,10 @@ Index and rules: `model-builders.md`.
   throws), so `layoutSheet` must still lay the legend rows out only when `hasLegend` — a hidden
   column whose rows are laid out still inflates `legendBottom`/`contentHeight`.
 - `layout.descriptorSpace` is the live gap between the pyramid's bottom edge and the descriptor
-  block; `layout.titleSpace` is the band above it (baseline at 62.5%). Multi-line roles (notes,
+  block; `layout.titleSpace` is the band above it. All three builders place the title by its role
+  size: the pyramid and the graph put the title's ink top at each style's `titleInkTop` share of
+  `titleSpace` and add `0.7 × roles.title.size` for the baseline; the mindsets does the same with
+  `TITLE_INK_TOP` 0.25 (`agent_memory/test-automation-mindsets.md`). Multi-line roles (notes,
   descriptor) carry a `lineHeight`; the descriptor is centred under the canvas with left-aligned
   lines and the canvas height grows with the line count.
 - **Content-aware export layout (editing=false only):** titleSpace, legendWidth, legendGap and the

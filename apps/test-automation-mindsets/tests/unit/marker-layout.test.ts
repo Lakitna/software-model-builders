@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { contrastRatio } from '@repo/styles';
 
-import { createDefaultModel, type Marker } from '../../src/model';
+import { createDefaultModel, mindsetAt, type Marker } from '../../src/model';
 import {
     MARKER_ARROW_BUTTON_GAP,
     MARKER_ARROW_BUTTON_RADIUS,
@@ -25,11 +25,11 @@ import {
     measureMarker,
 } from '../../src/render/marker-layout';
 import { blendHex, isGradientMarker, markerColors, markerPaint } from '../../src/render/paint';
-import { getStyle } from '../../src/styles';
+import { STYLES, getStyle, regionColor } from '../../src/styles';
 
 const classic = getStyle('classic');
-const PLOT = { x: 176, y: 92, width: 1000, height: 560 };
-const BOUNDS = { width: 1224, height: 800 };
+const PLOT = { x: 157, y: 76, width: 1000, height: 560 };
+const BOUNDS = { width: 1205, height: 800 };
 
 const DEFAULT_AT = { x: 20, y: 5 };
 
@@ -95,24 +95,85 @@ describe('measureMarker', () => {
         const subject = marker('CI');
         subject.fill = { color: '#1f4e79', colorCustom: true };
         expect(isGradientMarker(subject)).toBe(false);
-        expect(markerPaint(classic, subject, 0, false)).toBe('#1f4e79');
+        const model = createDefaultModel();
+        expect(markerPaint(model, classic, subject, 0, false)).toBe('#1f4e79');
     });
 
     it('treats a legacy hatch as a solid colour (Pattern is not offered)', () => {
         const subject = marker('CI');
         subject.fill = { color: '#ff0000', colorCustom: true, fillPattern: 'cross' };
         expect(isGradientMarker(subject)).toBe(false);
-        expect(markerPaint(classic, subject, 0, false)).toBe('#ff0000');
+        const model = createDefaultModel();
+        expect(markerPaint(model, classic, subject, 0, false)).toBe('#ff0000');
     });
 });
 
 describe('markerColors', () => {
-    it('keeps ink on a paper plate', () => {
+    it("paints a marker with no fill on its region's colour", () => {
         const subject = marker('CI');
-        const colors = markerColors(createDefaultModel(), classic, subject, false);
+        const model = createDefaultModel();
+        const index = model.regions.findIndex(
+            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
+        );
+        const region = regionColor(classic, index, false);
+        const colors = markerColors(model, classic, subject, false);
+        const layout = measure(subject);
         expect(colors.isGradient).toBe(false);
-        expect(colors.textGround).toBe(classic.canvas.light.markerGround);
+        expect(colors.ground).toBe(region);
+        expect(colors.textGround).toBe(region);
+        expect(layout.ground).toBe(region);
+        // The body is the region colour, so the region ring is 1:1 against it: the guard picks ink.
+        expect(colors.accent).toBe(classic.canvas.light.markerInk);
         expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("gives every style's default plate a ≥ 4.5:1 pair in both themes", () => {
+        const model = createDefaultModel();
+        const subject = marker('CI');
+        const index = model.regions.findIndex(
+            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
+        );
+        for (const style of STYLES) {
+            for (const isDark of [false, true]) {
+                const colors = markerColors(model, style, subject, isDark);
+                expect(colors.ground).toBe(regionColor(style, index, isDark));
+                expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('paints the ink for a marker inside an avoid zone', () => {
+        const model = createDefaultModel();
+        // (70, 4.5) is the person avoid zone's own anchor, outside every region.
+        const subject = marker('CI', { x: 70, y: 4.5 });
+        const colors = markerColors(model, classic, subject, false);
+        expect(colors.ground).toBe(classic.canvas.light.markerInk);
+        expect(colors.textGround).toBe(classic.canvas.light.markerInk);
+        expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("picks black or white for an author's colour", () => {
+        const model = createDefaultModel();
+        const index = model.regions.findIndex(
+            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
+        );
+        const region = regionColor(classic, index, false);
+        const custom = (color: string): ReturnType<typeof markerColors> => {
+            const subject = marker('CI');
+            subject.fill = { color, colorCustom: true };
+            return markerColors(model, classic, subject, false);
+        };
+
+        expect(custom('#808080').ink).toBe('#000000');
+        expect(custom('#e8e8e8').ink).toBe('#000000');
+        expect(custom('#202020').ink).toBe('#ffffff');
+        // An author's light body lets the region ring clear 3:1, so the region identity survives.
+        expect(custom('#e8e8e8').accent).toBe(region);
+
+        // A mid-tone pick is stored and painted as given, not clamped toward more contrast.
+        const mid = custom('#808080');
+        expect(mid.ground).toBe('#808080');
+        expect(mid.textGround).toBe('#808080');
     });
 
     it('flips the ink for a dark picked fill', () => {
@@ -139,7 +200,8 @@ describe('markerColors', () => {
 
     it('falls back to ink when the region colour would disappear on the plate', () => {
         const subject = marker('CI', { x: 1, y: 5 });
-        // A ramp whose first colour is the paper itself: a region border drawn in it would vanish.
+        // A default plate paints the region colour as its body, so the region ring is 1:1 against it
+        // and the guard always falls back to the ink; this variant makes that ramp explicit.
         const washed = {
             ...classic,
             regions: { ...classic.regions, light: ['#ffffff'], dark: ['#000000'] },

@@ -32,8 +32,8 @@ import {
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const GATES = ['verify', 'test'];
-const TICKET = /^[a-z0-9][a-z0-9-]*$/u;
+export const GATES = ['verify', 'test'];
+export const TICKET = /^[a-z0-9][a-z0-9-]*$/u;
 
 const readGit = (arguments_) => {
     try {
@@ -325,7 +325,20 @@ const runGate = (gate, ticket) => {
     }
 };
 
+/**
+Remove a gate's previous record, so a wait started after a new run begins can never accept a record
+that belongs to a finished run.
+*/
+export const clearGateRecord = (directory, gate) => {
+    rmSync(path.join(directory, `${gate}.exit.json`), { force: true });
+};
+
 const startGate = (gate, ticket) => {
+    // A record describes the run that wrote it, so starting a new run removes the stale one rather
+    // than leaving it for a wait to accept.
+    const directory = path.resolve('tmp', 'gate', ticket);
+    clearGateRecord(directory, gate);
+
     const record = {
         gate,
         ticket,
@@ -342,7 +355,6 @@ const startGate = (gate, ticket) => {
 
     // Nothing is written until the fingerprint exists: a failed git call must leave no directory, no
     // empty log and no record, because a degraded tree value would prove nothing.
-    const directory = path.resolve('tmp', 'gate', ticket);
     mkdirSync(directory, { recursive: true });
     const log = createWriteStream(path.join(directory, `${gate}.log`));
 

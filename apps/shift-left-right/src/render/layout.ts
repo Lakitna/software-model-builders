@@ -5,7 +5,7 @@ Layout: every coordinate the renderer paints at, in one place.
 bands, the event callout band and the legend rows, and returns a `GraphGeom`. Nothing here paints.
 */
 
-import { type Pt, styleFontSpec as fontSpec, wrapToWidth as wrapText } from '@repo/svg';
+import { type Pt, round2, styleFontSpec as fontSpec, wrapToWidth as wrapText } from '@repo/svg';
 import { type GraphEvent, type GraphModel, phasePositions } from '../model';
 import { getActiveStyle } from '../style-state';
 import {
@@ -15,6 +15,21 @@ import {
     type RenderOptions,
     calloutAnchor,
 } from './types';
+
+/**
+How far a role's ink rises above its baseline, as a share of its size. This 0.7 is the type's ink
+ascent, not the old `titleSpace` fraction the title baseline used to be placed with.
+*/
+const INK_ASCENT = 0.7;
+
+/**
+The baseline that keeps a title's ink top at `titleInkTop` of its band. The band owns the optical
+margin, not the type: a size change moves the baseline, while `margin.top`, `titleSpace` and the
+sheet's geometry stay put.
+*/
+function titleBaseline(marginTop: number, band: number, size: number, inkTop: number): number {
+    return round2(marginTop + band * inkTop + size * INK_ASCENT);
+}
 
 export function computeLayout(model: GraphModel, options: RenderOptions): GraphGeom {
     const style = options.style ?? getActiveStyle();
@@ -28,6 +43,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
     // The editing canvas always reserves the title band so the layout does not jump while the
     // title is being typed; exports collapse it when empty or excluded.
     const titleBand = hasTitle ? L.titleSpace + L.titleGap : 0;
+    const titleY = titleBaseline(L.margin.top, L.titleSpace, R.title.size, L.titleInkTop);
 
     const plotX0 = L.margin.left;
     const { plotWidth } = L;
@@ -134,6 +150,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
         width,
         height,
         hasTitle,
+        titleY,
         frameBottom,
         plotX0,
         plotY0,

@@ -51,7 +51,8 @@ before the test that proves it.
 - One pair of axes serves every preset: x linear `0`–`100` with ticks at 0, 20, 40, 60, 80, 100 and
   a `%` tick suffix, y logarithmic `1`–`1000` labelled `person`/`people`, `team`/`teams`,
   `department`/`departments` and `Organization`. Both axes carry their name (`Test scope`,
-  `Organization scope`), the y name rotated (`geometry.test.ts`).
+  `Organization scope`), the y name rotated, and set one clearance left of the widest tick word
+  rather than at a fixed offset (`geometry.test.ts`, `render.test.ts`).
 - The y mapping is logarithmic and round-trips at every tick; halfway up is `10^1.5`, not `500`
   (`geometry.test.ts`).
 - The grid carries **every logarithmic subdivision** — 1–9, 10–90, 100–900 and 1000 — while the
@@ -91,10 +92,16 @@ before the test that proves it.
   ellipsises, while the full text stays in the plate's tooltip and its accessible name; the plate is
   at least 48 × 40 and clamped inside the SVG (it may sit over an axis or the margin) — never the
   plot box (`marker-layout.test.ts`, `markers.spec.ts`).
-- The plate's ground is a solid colour or a gradient; a gradient keeps its ramp visible as a frame
-  around an inset solid text pad. Its text is the first palette colour that reaches 4.5:1 against
-  that ground, and its border is the region's colour, or the ink when that would fall below 3:1
-  (`marker-layout.test.ts`). The marker fill picker offers Colour and Gradient, never Pattern.
+- The plate's ground is a solid colour or a gradient; a default plate paints its region's colour
+  (the ink inside an avoid zone), and a gradient keeps its ramp visible as a frame around an inset
+  solid text pad. A default plate's text keeps the style's own pairing when it reaches 4.5:1, and
+  otherwise takes black or white; an author's colour takes whichever of black and white reads
+  better, stored and painted as given. Its border is the region's colour when that clears 3:1
+  against the plate it frames, else the ink — so a default plate (whose body **is** the region
+  colour) is always ringed in ink, and only an author's colour can keep the region ring
+  (`marker-layout.test.ts`, `markers.spec.ts`). The marker fill picker offers Colour and Gradient,
+  never Pattern, and a picked colour reaches the plate's `fill` in every fill mode, never a hatch
+  tint — including a stored fill that still carries a legacy hatch (`markers.spec.ts`).
 - A marker is placed by arming the toolbar control and pressing the chart, or by double-clicking the
   chart at the pointer; either way it opens in the inline editor, and a marker whose text is blank
   when committed is dropped — whether it was just placed or edited down to nothing
@@ -157,6 +164,10 @@ before the test that proves it.
 - A transparent export keeps the layout and drops only the ground (`REQ-06`).
 - No polygon coordinate is `NaN`/`Infinity` in either preset, and the sheet's width and plot do not
   depend on the model (`render.test.ts`).
+- The frame keeps 28 px of blank above the title's ink in every style. Left of the rotated y name's
+  ink the blank is **at least** the sheet's `padding` (28 px) — exactly 28.36 on the widest-word
+  style (`bartosz`) and more on the other six — because `plot.x` is one number for every style, so
+  the plot never moves on a style switch (`render.test.ts`, `layout.spec.ts`).
 - The committed baselines describe the build as it stands, one per preset and theme
   (`visual.spec.ts`).
 
@@ -213,7 +224,8 @@ before the test that proves it.
 - The canvas is an image with an accessible name, and every toolbar control has a role and a name,
   so the sheet and its tools are reachable without a pointer (`a11y.spec.ts`).
 - Every suite on the sheet is also available as text in a visually hidden inventory beside the
-  image, naming the suite and its region; the inventory is not part of the exported SVG
+  image, naming the suite and its region; the inventory also names every region the sheet draws and,
+  when both toggles draw them, the avoid zones. The inventory is not part of the exported SVG
   (`a11y.spec.ts`).
 
 ### REQ-app-tam-18 — Title and description
@@ -244,13 +256,24 @@ before the test that proves it.
   (`render.test.ts`).
 - A marker inside an avoid zone falls back to the ink rather than to a sixth region colour
   (`render.test.ts`).
-- A marker's own body defaults to the sheet's paper, not to the region's colour, so a marker sitting
-  on its region stays visible; the ring carries the region identity (`render.test.ts`).
+- A marker's own body defaults to its region's colour — the ink inside an avoid zone — and a picked
+  colour paints the plate in every fill mode, including a stored fill that still carries a legacy
+  hatch. The ring is the region's colour when that clears 3:1 against the body, else the ink — on
+  the default plate (body = region colour) that is always the ink (`render.test.ts`,
+  `markers.spec.ts`).
 
 ### REQ-app-tam-20 — Region icons
 
 - Every region label carries a vector icon drawn as paths and shapes, never an emoji character
   (`smoke.spec.ts`).
+- A **region** label in every grounded treatment (`chip`, `plate`, `bubble`) seats its icon on the
+  label's own ground: a chip-coloured disc edged like the box, painted in the label's text colour,
+  so the icon and the words read as one block. That icon's contrast is the words' pair, proven by
+  `REQ-app-tam-22`'s 4.5:1. `draftsman` is `plain-halo` and has no ground, so it keeps the icon on
+  the plane in the plane's ink (`icons.spec.ts`, `style.test.ts`).
+- An **avoid** label keeps its icon unseated on the plane in the avoid ink, because `avoid` on the
+  chip misses 3:1 in four dark styles; that pair reaches 3:1 against the background in both themes
+  and every style (`icons.spec.ts`, `style.test.ts`, `visual.spec.ts`).
 - An icon name the app does not know draws a plain dot instead of throwing, so a model may carry a
   mindset this build has never seen (`icons.spec.ts`).
 
@@ -263,10 +286,14 @@ before the test that proves it.
   label is one hit target — icon and text together (`markers.spec.ts`).
 - The new name is the model's — it survives the share round-trip (`markers.spec.ts`).
 
-### REQ-app-tam-22 — Region-label legibility
+### REQ-app-tam-22 — Label legibility
 
 - The words on a region's chip reach 4.5:1 against that chip in both themes in every style, asserted
   over the palettes rather than eyeballed (`style.test.ts`).
+- The words on an avoid zone's label reach 4.5:1 against the ground the label draws them on: the
+  label ground's own ink (`chipText`) on a chip, plate or bubble, and `avoid` on a `plain-halo`
+  halo. Asserted over the palettes in `style.test.ts` and by a rendered fill comparison in
+  `visual.spec.ts`; the hatch and the unseated glyph keep `avoid` (`REQ-app-tam-20`).
 
 ### REQ-app-tam-23 — Label-plate edge
 

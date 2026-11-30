@@ -1,6 +1,6 @@
 /**
  * Component tests for geometry, the canvas sheet width and fill resolution (REQ-app-pyr-03,
- * REQ-app-pyr-05, REQ-app-pyr-08).
+ * REQ-app-pyr-05, REQ-app-pyr-06, REQ-app-pyr-08).
  *
  * Text measurement (`@repo/svg`'s `text.ts`) creates a canvas 2D context on the first call;
  * `tests/unit/setup.ts` makes that resolve to `null`, which the module already handles by falling
@@ -28,6 +28,8 @@ import { fourLayerModel, modelWithLayers } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
+const contrast = getStyle('contrast');
+const deStijl = getStyle('de-stijl');
 const unicorn = getStyle('unicorn');
 const toon = getStyle('toon');
 const bartosz = getStyle('bartosz');
@@ -113,6 +115,34 @@ describe('geometry', () => {
             [bottom.rightX, bottom.y],
             [bottom.leftX, bottom.y],
         ]);
+    });
+
+    it('keeps the title ink top at a fixed share of its band when the title size changes', () => {
+        const model = fourLayerModel();
+        const largeTitle = {
+            ...classic,
+            typography: {
+                ...classic.typography,
+                roles: {
+                    ...classic.typography.roles,
+                    title: { ...classic.typography.roles.title, size: 34 },
+                },
+            },
+        };
+        const base = layoutSheet(model, { isEditing: true, style: classic });
+        const larger = layoutSheet(model, { isEditing: true, style: largeTitle });
+
+        expect(base.titleY).toBe(42);
+        // The 12 px size increase lifts the baseline by 0.7 × 12, within rounding.
+        expect(larger.titleY).toBe(50);
+        // Only the type moves: the band and the sheet's height stay put.
+        expect(larger.bandsTop).toBe(base.bandsTop);
+        expect(larger.totalHeight).toBe(base.totalHeight);
+
+        const baselines = [classic, draftsman, contrast, deStijl, toon, unicorn, bartosz].map(
+            (style) => layoutSheet(model, { isEditing: true, style }).titleY
+        );
+        expect(baselines).toEqual([42, 51, 50, 64, 56, 48, 50]);
     });
 });
 

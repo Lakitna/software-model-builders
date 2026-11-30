@@ -96,6 +96,10 @@ export interface GraphGeom {
     */
     readonly hasTitle: boolean;
     /**
+    Baseline y of the title text; the editing placeholder sits 5 px above it.
+    */
+    titleY: number;
+    /**
     Y of the frame's bottom border; equals height when no attribution strip is reserved.
     */
     frameBottom: number;

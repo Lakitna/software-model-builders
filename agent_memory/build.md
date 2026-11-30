@@ -116,6 +116,14 @@ Index and rules: `model-builders.md`. Site-wide.
   would be invisible in `tmp/gate/<id>/test.log`.
 - **Read the record after the process exits.** Two rounds quoted a previous run's `tree` because
   they sampled `tmp/gate/<id>/verify.exit.json` mid-run.
+- **A gate's record is waited on, never slept through.** Start the gate in the background, then run
+  `node scripts/wait-for-gate.mjs <gate> --ticket <id>`, which watches `tmp/gate/<id>/` and exits
+  the moment `<gate>.exit.json` lands — no sleep and no polling interval. It stops itself at 100 s
+  and exits 3, below the shell's 120 s foreground default, so the same command is re-issued at once;
+  `--timeout 0` removes the deadline. `clearGateRecord` in `scripts/gate.mjs` removes the gate's
+  previous record when a run starts, so a stale record is never accepted. The instruction is
+  `.opencode/agents/developer.md` step 7; "Read the record after the process exits" still says what
+  the record must show.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
   as a whole still needs a matching `tree` to prove it, but a **particular file** can be adjudicated
   by comparing its mtime with the record's `startedAt`.
@@ -158,7 +166,8 @@ Index and rules: `model-builders.md`. Site-wide.
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`
   with a string replaces only the **first** match (use `replaceAll`); and a scratch `.mjs` left in
-  the repo is linted, so delete it in the same command that runs it.
+  the checkout is inside the gate whether or not git ignores it — `lint:root` (`eslint .`) and
+  `format:check` both read `tmp/`, so run a probe and delete it in the same command.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the _new_ location **and** exclude names the module declares itself — verify
   with `tsc`, not by eye.

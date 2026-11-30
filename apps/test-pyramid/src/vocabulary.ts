@@ -39,6 +39,7 @@ const BASE_LAYOUT: StyleLayout = {
     baseUnit: 6,
     padding: 12,
     titleSpace: 48,
+    titleInkTop: 0.304,
     descriptorSpace: 30,
     targetAspect: 1.4,
     heightAnchor: 430,
@@ -84,7 +85,7 @@ const CLASSIC_TREATMENT: StyleRecipe = {
 Classic's roles, used as the default for a seed that overrides nothing.
 */
 const CLASSIC_ROLES: PyramidRoles = {
-    title: { family: '', weight: 700, size: 20 },
+    title: { family: '', weight: 700, size: 22 },
     label: { family: '', weight: 600, size: 14 },
     notes: { family: '', weight: 400, size: 12, lineHeight: 15 },
     descriptor: { family: '', weight: 400, size: 13, lineHeight: 17 },

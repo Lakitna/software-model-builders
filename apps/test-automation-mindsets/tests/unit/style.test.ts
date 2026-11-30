@@ -3,7 +3,10 @@ REQ-app-tam-05 — style ids are public API: they live in share links and stored
 shipped list is pinned literally and an unknown id falls back to the default.
 REQ-app-tam-12 — every style carries a region ramp that can serve a model with more mindsets than
 colours, and passes the shared contrast check.
-REQ-app-tam-22 — the words on a region's chip reach 4.5:1 in both themes in every style.
+REQ-app-tam-20 — a grounded label seats its icon on the label's own ground; `plain-halo` has no
+ground and keeps the icon on the plane.
+REQ-app-tam-22 — the words on a region's chip reach 4.5:1 in both themes in every style, and so do
+the words on an avoid label's ground.
 REQ-app-tam-23 — a `chip` or `plate` label's edge reaches 3:1 against its own ground in both themes
 in every style that uses that treatment.
 */
@@ -11,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { contrastRatio } from '@repo/styles';
 
+import { avoidTextColor, iconSeat } from '../../src/render/labels';
 import {
     DEFAULT_STYLE_ID,
     STYLES,
@@ -69,6 +73,49 @@ describe('style registry', () => {
                     ratio,
                     `${style.id} ${theme}: chipText ${canvas.chipText} on chip ${canvas.chip}`
                 ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('REQ-app-tam-22 keeps every avoid label legible on its ground, in both themes', () => {
+        for (const style of STYLES) {
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                const ink = avoidTextColor(style, canvas);
+                const ratio = contrastRatio(ink, canvas.chip);
+                expect(
+                    ratio,
+                    `${style.id} ${theme}: avoid words ${ink} on chip ${canvas.chip}`
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('REQ-app-tam-20 seats every grounded icon on its label ground', () => {
+        for (const style of STYLES) {
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                const seat = iconSeat(style, canvas);
+                if (style.label.mode === 'plain-halo') {
+                    expect(seat, `${style.id} ${theme}`).toBeUndefined();
+                    continue;
+                }
+                expect(seat, `${style.id} ${theme}`).toEqual({
+                    fill: canvas.chip,
+                    stroke: style.label.mode === 'bubble' ? canvas.ink : canvas.chipStroke,
+                });
+            }
+        }
+    });
+
+    it('REQ-app-tam-20 keeps the unseated avoid icon visible on the plane', () => {
+        for (const style of STYLES) {
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                expect(
+                    contrastRatio(canvas.avoid, canvas.background),
+                    `${style.id} ${theme}: avoid ${canvas.avoid} on background ${canvas.background}`
+                ).toBeGreaterThanOrEqual(3);
             }
         }
     });

@@ -14,6 +14,7 @@ import {
     fillChipsFor,
     fillChoiceOf,
     fillSelectionFor,
+    gradientForShape,
     isPatternName,
     patternTile,
     presetSwatchesFor,
@@ -42,6 +43,11 @@ const GRADIENT: StyleFills = {
     patternSpacing: 6,
     patternStroke: 1,
     patternOpacity: 1,
+};
+
+const ANGLED: StyleFills = {
+    ...GRADIENT,
+    gradients: [{ stops: ['#ff9a9e', '#fad0c4'] }, { stops: ['#a18cd1', '#fbc2eb'], angle: 60 }],
 };
 
 const PALETTE = ['#111111', '#222222'];
@@ -147,6 +153,249 @@ describe('REQ-pkg-styles-05 fillChipsFor hatch masks', () => {
             const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
             expect(chip?.maskSize).toBe('10px 10px');
         }
+    });
+});
+
+/**
+The `Custom gradient` chip, its stop row and its Angle row must show the ramp a click applies:
+`gradientForShape()` is the resolver both the renderer and `applyFillChoiceToShape` use, so the chip
+cannot promise a ramp the click does not write.
+*/
+describe('REQ-pkg-styles-05 fillChipsFor gradient seed', () => {
+    const INK = '#000000';
+
+    it('shows the colour-plus-shade seed when a solid policy carries unapplied gradients', () => {
+        const fills: StyleFills = {
+            ...SOLID,
+            gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
+        };
+        const shape: ShapeFill = { color: '#c0392b' };
+        const chips = fillChipsFor({ fills, shape, color: '#c0392b', index: 0, ink: INK });
+        const draft: MutableShapeFill = { color: '#c0392b' };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills, index: 0, colour: '#c0392b', ink: INK }
+        );
+
+        const appliedStops = draft.gradientColors ?? [];
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(appliedStops);
+        // The style ramp is not what the click writes: two seed stops, not three style stops.
+        expect(chips.gradientStops).toHaveLength(2);
+        expect(chips.gradients[0]?.background).toBe(
+            `linear-gradient(${String(chips.gradientAngle)}deg, ${appliedStops.join(', ')})`
+        );
+    });
+
+    it('shows the style gradient at the shape index when the style is gradient-filled', () => {
+        const shape: ShapeFill = { color: '#c0392b' };
+        const chips = fillChipsFor({
+            fills: GRADIENT,
+            shape,
+            color: '#c0392b',
+            index: 1,
+            ink: INK,
+        });
+        const draft: MutableShapeFill = { color: '#c0392b' };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills: GRADIENT, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(draft.gradientColors);
+        // The cycle entry the shape paints, not the style's first gradient.
+        expect(chips.gradientAngle).toBe(gradientForShape(GRADIENT, shape, 1)?.angle);
+    });
+
+    it("shows the style ramp's angle for a hand-picked colour", () => {
+        const shape: ShapeFill = { color: '#c0392b', colorCustom: true };
+        const chips = fillChipsFor({
+            fills: ANGLED,
+            shape,
+            color: '#c0392b',
+            index: 1,
+            ink: INK,
+        });
+        const draft: MutableShapeFill = { color: '#c0392b', colorCustom: true };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills: ANGLED, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientAngle).toBe(60);
+        expect(gradientForShape(ANGLED, draft, 1)?.angle).toBe(60);
+    });
+
+    it("keeps a hand-picked colour shape's own angle", () => {
+        const shape: ShapeFill = { color: '#c0392b', colorCustom: true, gradientAngle: 45 };
+        const chips = fillChipsFor({
+            fills: ANGLED,
+            shape,
+            color: '#c0392b',
+            index: 1,
+            ink: INK,
+        });
+        const draft: MutableShapeFill = { color: '#c0392b', colorCustom: true, gradientAngle: 45 };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills: ANGLED, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientAngle).toBe(45);
+        expect(draft.gradientAngle).toBe(45);
+    });
+
+    it('shows the default angle for a hand-picked colour under a solid policy', () => {
+        const fills: StyleFills = {
+            ...SOLID,
+            gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
+        };
+        const chips = fillChipsFor({
+            fills,
+            shape: { color: '#c0392b', colorCustom: true },
+            color: '#c0392b',
+            index: 0,
+            ink: INK,
+        });
+
+        expect(chips.gradientAngle).toBe(135);
+    });
+
+    it('ignores an explicit hatch the apply clears, at index 0', () => {
+        const shape: ShapeFill = { color: '#c0392b', fillPattern: 'diag45' };
+        const chips = fillChipsFor({
+            fills: GRADIENT,
+            shape,
+            color: '#c0392b',
+            index: 0,
+            ink: INK,
+        });
+        const draft: MutableShapeFill = { color: '#c0392b', fillPattern: 'diag45' };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills: GRADIENT, index: 0, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(draft.gradientColors);
+    });
+
+    it('ignores an explicit hatch the apply clears, at index 1', () => {
+        const shape: ShapeFill = { color: '#c0392b', fillPattern: 'diag45' };
+        const chips = fillChipsFor({
+            fills: GRADIENT,
+            shape,
+            color: '#c0392b',
+            index: 1,
+            ink: INK,
+        });
+        const draft: MutableShapeFill = { color: '#c0392b', fillPattern: 'diag45' };
+
+        applyFillChoiceToShape(
+            draft,
+            { kind: 'customGradient' },
+            { fills: GRADIENT, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(draft.gradientColors);
+    });
+
+    it('still offers every style ramp alongside Custom gradient on a solid policy', () => {
+        const fills: StyleFills = {
+            ...SOLID,
+            gradients: ['#111111', '#222222', '#333333', '#444444', '#555555', '#666666'].map(
+                (stop) => ({ stops: [stop, '#ffffff'] })
+            ),
+        };
+        const chips = fillChipsFor({
+            fills,
+            shape: { color: '#c0392b' },
+            color: '#c0392b',
+            index: 0,
+            ink: INK,
+        });
+
+        expect(chips.gradients.map((chip) => chip.value)).toEqual([
+            'grad:custom',
+            'grad:0',
+            'grad:1',
+            'grad:2',
+            'grad:3',
+            'grad:4',
+            'grad:5',
+        ]);
+    });
+});
+
+/**
+Re-pressing the active `Custom gradient` chip is not a data change: the shape's own stops and angle
+survive because the branch resolves the ramp the chip showed before it clears the shape.
+*/
+describe('REQ-pkg-styles-05 applyFillChoiceToShape keeps own stops', () => {
+    const INK = '#000000';
+    const OWN_STOPS = ['#111111', '#222222'];
+    const ownStopsShape = (): MutableShapeFill => ({
+        color: '#c0392b',
+        gradientColors: [...OWN_STOPS],
+        gradientAngle: 45,
+    });
+
+    it('keeps the own stops and angle of a solid policy shape when Custom gradient is re-pressed', () => {
+        const fills: StyleFills = {
+            ...SOLID,
+            gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
+        };
+        const shape = ownStopsShape();
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'customGradient' },
+            { fills, index: 0, colour: '#c0392b', ink: INK }
+        );
+
+        expect(shape.gradientColors).toEqual(OWN_STOPS);
+        expect(shape.gradientAngle).toBe(45);
+    });
+
+    it('keeps the own stops of a gradient style shape instead of the style ramp at its index', () => {
+        const shape = ownStopsShape();
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'customGradient' },
+            { fills: GRADIENT, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(shape.gradientColors).toEqual(OWN_STOPS);
+        expect(shape.gradientColors).not.toEqual(['#a18cd1', '#fbc2eb']);
+    });
+
+    it('leaves the chip, the row and the click agreeing on one ramp', () => {
+        const shape = ownStopsShape();
+        const chips = fillChipsFor({
+            fills: GRADIENT,
+            shape,
+            color: '#c0392b',
+            index: 1,
+            ink: INK,
+        });
+
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'customGradient' },
+            { fills: GRADIENT, index: 1, colour: '#c0392b', ink: INK }
+        );
+
+        expect(chips.gradientStops.map((chip) => chip.background)).toEqual(shape.gradientColors);
+        expect(chips.gradientAngle).toBe(gradientForShape(GRADIENT, shape, 1)?.angle);
     });
 });
 

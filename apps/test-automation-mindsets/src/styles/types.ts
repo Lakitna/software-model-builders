@@ -80,10 +80,6 @@ export interface MindsetsLayout {
     */
     labelGap: number;
     tickGap: number;
-    /**
-    How far left of the plot the rotated y-axis title sits. Wide enough for the longest tick word.
-    */
-    axisTitleGap: number;
 }
 
 /**

@@ -19,7 +19,7 @@ import {
 import type { MindsetsModel } from '../model';
 import { clampMarkerAt } from '../render/marker-layout';
 import { regionColor } from '../styles';
-import { presetsForStyle, toMutable } from './domain/marker';
+import { markerDraft, markerFills, presetsForStyle, toMutable } from './domain/marker';
 import { markerDefault, sheetOf, style, type MindsetsState } from './state';
 
 export interface SelectionDependencies {
@@ -63,7 +63,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             state.draft =
                 marker?.fill === undefined
                     ? { color: markerDefault(current, marker) }
-                    : toMutable(marker.fill);
+                    : markerDraft(marker.fill);
             return;
         }
         if (state.selected.region === undefined) {
@@ -128,7 +128,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
 
     const shapeFill = createShapeFillControls<MutableShapeFill>({
         shape: () => state.draft,
-        fills: () => style().fills,
+        fills: () => (state.draftTarget.marker === undefined ? style().fills : markerFills()),
         index: () => selectedIndex(),
         ink: () => style().canvas[isDarkMode() ? 'dark' : 'light'].ink,
         repaint: () => {

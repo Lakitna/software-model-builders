@@ -54,7 +54,7 @@ export const deStijlStyle = defineStyle({
         ['Jost', 600],
     ],
     roles: {
-        title: { family: JOST, weight: 600, size: 34 },
+        title: { family: JOST, weight: 600, size: 21 },
         descriptor: { family: JOST, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: JOST, weight: 600, size: 15 },
         axisTitle: { family: JOST, weight: 500, size: 14 },

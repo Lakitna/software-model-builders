@@ -30,7 +30,7 @@ export const contrastStyle = defineStyle({
         ['Atkinson Hyperlegible', 700],
     ],
     roles: {
-        title: { family: HYPER, weight: 700, size: 34 },
+        title: { family: HYPER, weight: 700, size: 21 },
         descriptor: { family: HYPER, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: HYPER, weight: 700, size: 15 },
         axisTitle: { family: HYPER, weight: 700, size: 14 },
