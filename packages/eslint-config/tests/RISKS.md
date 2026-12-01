@@ -1,0 +1,66 @@
+# Risks — eslint-config (`eslint-config`)
+
+The one strict flat-config factory every package and app composes. A broken preset is usually a
+compile error or a red lint run, so this file records the silent failures: a wrapper that weakens a
+rule, a severity that stops the gate failing, and a root tool config that loses its typed rules. The
+package has no unit tier of its own today; each row says what a contract test must assert and which
+wrapper a mutation can reach.
+
+Medium+ totals: 0 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+
+| Risk                    | Tier   | Kind           | Status |
+| ----------------------- | ------ | -------------- | ------ |
+| `RISK-pkg-eslintcfg-01` | medium | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-02` | medium | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
+
+### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
+
+| Field        | Value                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                   |
+| Failure      | A package or app wrapper spreads the shared factory and appends a rule override, so a rule the factory enables is off or downgraded for that member; the factory cannot see the wrapper and the member lints with a weaker ruleset until the defect the rule guards ships.       |
+| Impact       | 3 (Moderate): the member's lint gate passes while a rule no longer guards it; the defect needs a code fix after review or a shipped regression.                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): every wrapper is a one-line call today; only the root config and `e2e-support` append a block, `e2e-support` adds globals only, and the root's `no-console` exception is `.agents`-scoped and sanctioned. A developer adding a rule override is a deliberate edit. |
+| Tier         | medium                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                   |
+| Red if       | A consumer's ESLint wrapper declares a `rules` block that does not come from the shared factory, apart from the root's documented `.agents/**/*.mjs` console exception.                                                                                                          |
+| Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                      |
+| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                 |
+| Status       | gap                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+### RISK-pkg-eslintcfg-02 — A rule drops from error to warn and `eslint .` exits 0
+
+| Field        | Value                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                     |
+| Failure      | A preset bump or a wrapper edit makes an enabled rule a warning instead of an error; `eslint .` prints the warning and exits 0, so a violation passes the lint gate and ships with no failing run. |
+| Impact       | 3 (Moderate): a rule stops gating with no failing run; the defect it would have caught reaches review or a shipped build.                                                                          |
+| Likelihood   | 2 (Unlikely): the three presets are error/off today and the factory configures severity only for the typed `max-params`; a preset version bump or a new override is needed.                        |
+| Tier         | medium                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-02`                                                                                                                                                     |
+| Red if       | Any enabled rule in the config ESLint resolves for a package source file has severity `warn` (1) instead of `error` (2).                                                                           |
+| Mutation     | Change `'@typescript-eslint/max-params': ['error', { max: 5 }]` to `['warn', { max: 5 }]` in `src/index.ts`.                                                                                       |
+| Verified     | read, 2026-12-01                                                                                                                                                                                   |
+| Status       | gap                                                                                                                                                                                                |
+
+**Tests**
+
+### RISK-pkg-eslintcfg-03 — A root tool config in a package without `tsconfigNode` loses the typed preset
+
+| Field        | Value                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                          |
+| Failure      | A package that owns a root `*.config.ts` and calls the factory without `tsconfigNode` lints that file with the TypeScript parser but none of the type-checked rules; `theme` and `build-config` are in that state today, so a config mistake the typed preset would reject passes lint. |
+| Impact       | 2 (Minor): the config file is one line and a broken one usually fails loudly when the tool loads it; the loss is that file's typed lint coverage.                                                                                                                                       |
+| Likelihood   | 3 (Possible): two packages already omit the flag and the factory defaults it off.                                                                                                                                                                                                       |
+| Tier         | low                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                                                                                  |
+| Red if       | A package with a root `*.config.ts` resolves fewer type-checked rules for that file than for its `src/**` files.                                                                                                                                                                        |
+| Mutation     | Remove `tsconfigNode: true` from `apps/test-pyramid/eslint.config.js`.                                                                                                                                                                                                                  |
+| Verified     | run (`pnpm --filter @repo/theme exec eslint --print-config vitest.config.ts`), 2026-12-01 — 11 type-checked rules for the config against 127 for `src/theme.ts`                                                                                                                         |
+| Status       | gap                                                                                                                                                                                                                                                                                     |
+
+**Tests**
