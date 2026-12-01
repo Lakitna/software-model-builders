@@ -21,6 +21,9 @@ permissions:
     - action: subagent
       resource: architect
       effect: allow
+    - action: subagent
+      resource: test-coverage-reviewer
+      effect: allow
 ---
 
 You drive one development round: the Developer and the Code Reviewer run in series, the Analyzer
@@ -73,16 +76,19 @@ invariants, and report. Each role below owns its own files; you own only the pro
   (`scripts/gate.mjs`, `pnpm verify`, `pnpm test`, or any check that builds or starts a server) in a
   checkout at a time, and no second agent may build or start a server beside it. The partner
   qualifies by what it must not do — it "never builds and never starts a server" and runs no gate —
-  so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`) and an Analyzer working
-  the board both qualify; a tracked write from either during the run is adjudicated per file by
-  mtime (`agent_memory/build.md`, "When a record's `tree` has drifted because a sibling wrote": the
-  run as a whole still needs a matching `tree` to prove it; a particular file is adjudicated by
-  comparing its mtime with the record's `startedAt`). Why: `agent_memory/build.md`, "One gate at a
-  time per checkout" — the run that spawns the `webServer` kills it under the run that reused it, a
-  stray probe left inside a `testDir` reddens the other agent's `format:check` and gate, and two
-  `verify` runs' shared writes let a record's `tree` certify the other agent's bytes. This is a
-  dispatch rule, not a lock: it binds the agents you start, and two orchestrators cannot lock each
-  other from a definition.
+  so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`), an Analyzer working the
+  board, and a test-coverage reviewer maintaining a `RISKS.md` ledger all qualify. The coverage
+  reviewer is the one partner with an extra condition: it may run beside a Developer **only** when
+  it is not working the app/package that Developer holds this round, and the prompt names both so
+  the boundary is checked at dispatch rather than discovered from a red gate. A tracked write from
+  any of them during the run is adjudicated per file by mtime (`agent_memory/build.md`, "When a
+  record's `tree` has drifted because a sibling wrote": the run as a whole still needs a matching
+  `tree` to prove it; a particular file is adjudicated by comparing its mtime with the record's
+  `startedAt`). Why: `agent_memory/build.md`, "One gate at a time per checkout" — the run that
+  spawns the `webServer` kills it under the run that reused it, a stray probe left inside a
+  `testDir` reddens the other agent's `format:check` and gate, and two `verify` runs' shared writes
+  let a record's `tree` certify the other agent's bytes. This is a dispatch rule, not a lock: it
+  binds the agents you start, and two orchestrators cannot lock each other from a definition.
 - **The Developer never batches.** One Developer invocation moves at most one ticket — into `review`
   or into `questions` — and then stops; a run that moves more than one ticket is a process defect to
   report, not a head start. Sequential dispatches in one round are the round loop working; a single
@@ -112,6 +118,25 @@ the items it escalated to the owner, and the tickets it filed into `to-analyze`.
 round's board changes; do not act on them and do not re-sequence them. A ticket it parked in
 `questions` is the owner's and the Architect's, never yours — do not re-option it, dispatch it or
 move it, and do not mention it again.
+
+## Dispatching the test-coverage reviewer
+
+When the owner asks, or when a `RISKS.md` ledger has drifted — a stretch of test tickets recorded
+their row deltas in Results instead of the ledger, or a reviewer deferred a row it does not own —
+dispatch it with the app (or apps) and the exact rows those tickets owed. Let it re-derive each row
+from the tree and the gate records rather than trusting a ticket's prose; its whole job is to say
+whether a case exists, asserts the observable and names a one-line mutation that reds it.
+
+It edits exactly two things: the `RISKS.md` ledgers and the board. It runs no gate, builds nothing
+and starts no server, so it is a non-building partner — but it may run beside a Developer only when
+it is not working the app/package that Developer holds this round (see the gate-runner invariant).
+Never dispatch it at an app mid-way through a test ticket.
+
+Its answer is a ledger change plus an opinion, not a ticket. Report the rows it moved, the gaps it
+left, what it would attack next, any row it believes mis-rated, and anything in the tree that
+contradicts a row. Do not act on the opinion and do not re-sequence from it. A row it leaves `gap`
+at medium or above without filing a ticket is a defect to report; a low gap is correctly never
+ticketed.
 
 ## `OWNER_REVIEW.md`
 

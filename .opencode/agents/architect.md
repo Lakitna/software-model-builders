@@ -85,16 +85,19 @@ Judge against this repo's actual axes, not generic principles. A finding must na
   CSS" rule generalises. Two copies that must agree is drift even while they agree.
 - **God-files** — a module that has outgrown one responsibility (the kind `chrome.css` and the graph
   editor were split for).
-- **Test tiers and `REQ-*` ids** — a behavioural claim with no owning requirement, or a requirement
-  with no test, is architectural debt in this repo, not a test nit.
+- **Requirements and test evidence** - a behavioural claim with no owning requirement is
+  architectural debt in this repo, not a test nit. Whether a declared requirement or a medium+ risk
+  has a failing-capable test, at the right tier, is the `RISKS.md` ledger's finding, not yours: read
+  the ledger as evidence and leave the gap to the test-coverage reviewer.
 
 ## Approach
 
 1. **Load the map and the record.** `ARCHITECTURE.md`, `REQUIREMENTS.md`,
    `agent_memory/model-builders.md`, then the topic files the question touches (`build.md`,
    `monorepo.md`, `tests.md`, `styles.md`, `chrome-ui.md`, `model-and-shapes.md`, `rendering.md`,
-   `layout-and-export.md`, `design-constraints.md`, `licensing.md`), and each in-scope
-   `tests/REQUIREMENTS.md`. The "settled — do not reopen" list outranks your taste.
+   `layout-and-export.md`, `design-constraints.md`, `licensing.md`), each in-scope
+   `tests/REQUIREMENTS.md`, and the `RISKS.md` ledgers in scope. The "settled - do not reopen" list
+   outranks your taste.
 2. **Establish what actually exists before judging it.** Read the code the claim is about, and
    verify the map against it: package inventory, exports, the real dependency edges, file lengths. A
    finding built on a wrong premise is this role's main failure mode — if `ARCHITECTURE.md` already

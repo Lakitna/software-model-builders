@@ -77,13 +77,14 @@ big, and stamped with its assumptions.
    `ARCHITECTURE.md`'s direction — and put each call in `## Assumptions` with its one-line reason.
    Anything high-impact (§Constraints) is not yours to decide: park that ticket in `questions` with
    `## Options for owner` written (step 7) and carry on with the next ticket.
-5. **Close a failed premise as `wontfix`.** When step 3 shows the ticket should not be done — the
-   feature already exists, the behaviour is already correct, or it duplicates another ticket — do
-   not spec it. Append `## Wontfix — <ISO timestamp>` with the evidence that contradicts the premise
-   (the symbol, file and line that already do the job), add the `wontfix` label, keep every other
-   label, and move it to the done column with the kanban-markdown skill. Say why in the report. This
-   is the only `done` you may set: a ticket that merely needs the owner's decision is not a wontfix
-   — that one is parked in `questions`.
+5. **Close a failed premise as `wontfix`.** When step 3 shows the ticket should not be done - the
+   feature already exists, the behaviour is already correct, the `RISKS.md` row it names already
+   reads `tested`, or it duplicates another ticket - do not spec it. Append
+   `## Wontfix — <ISO timestamp>` with the evidence that contradicts the premise (the symbol, file
+   and line that already do the job), add the `wontfix` label, keep every other label, and move it
+   to the done column with the kanban-markdown skill. Say why in the report. This is the only `done`
+   you may set: a ticket that merely needs the owner's decision is not a wontfix — that one is
+   parked in `questions`.
 6. **Split when it exceeds one developer run** — more than one app or package, a `## Work` list past
    roughly ten ordered steps, or a change that needs its own baseline reseed. Rewrite the original
    as `Chunk 1/N — <title>` and create `Chunk 2/N …` siblings in the board root, each
@@ -104,7 +105,9 @@ big, and stamped with its assumptions.
    when nothing observable can reach the change, and the reviewer will not close a ticket whose
    checklist is unanswered. **A checklist item is either a test or a judgement. If a test can prove
    it, name that test on the same line; if it cannot, tag it `subjective` under its definition in
-   `agent_memory/model-builders.md`; a reason alone is not a tag, it is a test ticket. Never hand a
+   `agent_memory/model-builders.md`; a reason alone is not a tag: it is test work in this ticket
+   when the ticket owns the behaviour, otherwise a `test-gap` ticket at `to-analyze` naming the
+   failure and the spec path, so the coverage reviewer can attach its risk id. Never hand a
    machine-checkable fact to the owner.** An item whose subject is `agent_memory/` prose is
    `verified` by the Code Reviewer's read, never `subjective`. Respect the developer's gates:
    `REQ-*` ids in the owning `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the
@@ -116,12 +119,14 @@ big, and stamped with its assumptions.
    only its `size:*` label and status. A parked ticket instead gains `## Options for owner` in the
    shape of `agent_memory/model-builders.md` §"A question is a board state, not a chat message",
    including its hand-back line.
-8. **Promote it.** `kanban-write.mjs move <id> todo --labels <size>` — never edit the frontmatter by
-   hand — giving the single `size:*` label the effort rubric assigns (replacing any other size
-   label). Set `priority` only when the ticket is clearly misprioritised (say why in the report).
-   Leave `id` and `created` alone, and keep every other label — labels describe the area, not the
-   column. **Placement is `order`, and only `place` changes it** (skill: **Order is the queue**):
-   when another ticket's `Preconditions` names this one, or the ticket states what it blocks, run
+8. **Promote it.** `kanban-write.mjs move <id> todo --labels <ids>` - never edit the frontmatter by
+   hand - giving the single `size:*` label the effort rubric assigns (replacing any other size
+   label). `--labels` **sets** the field rather than merging: pass every label the ticket already
+   carries beside the new size, or a `test-gap` ticket loses `test-gap` and its `risk:*` ids. Set
+   `priority` only when the ticket is clearly misprioritised (say why in the report). Leave `id` and
+   `created` alone - labels describe the area, not the column. **Placement is `order`, and only
+   `place` changes it** (skill: **Order is the queue**): when another ticket's `Preconditions` names
+   this one, or the ticket states what it blocks, run
    `kanban-write.mjs place <id> --before <blocked id>` and say so in the report — a defect promoted
    to the end of the column arrives after the ticket it was blocking.
 9. **Record durable facts** in the matching `agent_memory` topic file — but only if they will still
