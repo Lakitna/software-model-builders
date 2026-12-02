@@ -21,16 +21,36 @@ const DECLARATION = /^### (?<id>REQ-[a-z0-9-]+) — /gmu;
 const TEST_TIER_CONFIGS = ['vitest.config.ts', 'playwright.config.ts'];
 
 /**
-Requirements proven outside a test on purpose: fonts REQ-02 is a bundling rule enforced by
-`pnpm verify:dist`, and buildcfg REQ-04 (minification) is proven by `pnpm verify:dist`'s check that
-the copied CSS carries no comments or line breaks and the copied HTML no optional closing tags.
-buildcfg REQ-05 documents a `tsdown -w` limitation — there is nothing runtime to assert, so it stays
-a recorded decision.
+Requirements proven outside this member's own tests, on purpose: fonts REQ-02 is a bundling rule
+enforced by `pnpm verify:dist`, and buildcfg REQ-04 (minification) is proven by `pnpm verify:dist`'s
+check that the copied CSS carries no comments or line breaks and the copied HTML no optional closing
+tags. buildcfg REQ-05 documents a `tsdown -w` limitation — there is nothing runtime to assert, so it
+stays a recorded decision.
+
+e2e-support's page-only suite holds proofs that need a page but no app: the page-only config shape,
+the comparator's fixed-fixture proof (`REQ-pkg-e2e-07`) and the settle proof (`waitForSettled`,
+`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites, so the app specs that exercise
+them are their proof.
 */
 const PROVEN_ELSEWHERE = new Set([
     'REQ-pkg-fonts-02',
     'REQ-pkg-buildcfg-04',
     'REQ-pkg-buildcfg-05',
+    // URL helpers — the apps' `boot-url.spec.ts` / `theme-style.spec.ts` hash reads.
+    'REQ-pkg-e2e-02',
+    // Clipboard capture — the apps' `boot-url.spec.ts` / `share-url.spec.ts` write spies.
+    'REQ-pkg-e2e-03',
+    // Raw pointer helpers — the apps' `curves.spec.ts` / `legend.spec.ts` / `events.spec.ts` drags
+    // and `color-picker.spec.ts`'s `dragRange` call.
+    'REQ-pkg-e2e-04',
+    // Colour-picker entry points — the apps' `color-picker.spec.ts` / `opacity.spec.ts` / `fills.spec.ts`.
+    'REQ-pkg-e2e-05',
+    // Toolbar controls — the apps' `toolbar.spec.ts` / `toolbar-presets.spec.ts` preset and colour calls.
+    'REQ-pkg-e2e-08',
+    // Settled capture — every baseline in the apps' `visual.spec.ts` goes through `expectSettledScreenshot`.
+    'REQ-pkg-e2e-10',
+    // No production import — the `no-src-into-e2e-support` rule in `.dependency-cruiser.mjs`.
+    'REQ-pkg-e2e-06',
 ]);
 
 const declared = new Map();

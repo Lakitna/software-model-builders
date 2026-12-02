@@ -118,10 +118,13 @@ order: tokens, chrome, app. A shared frame selector rule is drift (`shell-drift.
 
 ## 6. Tests and public contract
 
-Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`), GUI (`packages/{ui,svg}/tests/e2e`,
-`apps/*/tests/e2e`), site (`tests/site`), and workspace conformance (`tests/workspace`).
-`e2e-support` owns the shared suite: `createGotoApp`, `describeShellFrame`,
-`describeStyleBaselines`, and `expectSettledScreenshot`. Only `tests/` may import it.
+Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`), GUI
+(`packages/{ui,svg,e2e-support}/tests/e2e`, `apps/*/tests/e2e`), site (`tests/site`), and workspace
+conformance (`tests/workspace`). `e2e-support` owns the shared suite: `createGotoApp`,
+`describeShellFrame`, `describeStyleBaselines`, and `expectSettledScreenshot`; its own page-only
+suite (`webServer: false`, one Chromium page at `about:blank`) proves the page-only config shape,
+the comparator's fixed-fixture proof and the settle proof (`engines.spec.ts`, `settle.spec.ts`).
+Only `tests/` may import it.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`. Declare each once in
 `tests/REQUIREMENTS.md`, cite it from the proving spec. `verify:requirements` checks both

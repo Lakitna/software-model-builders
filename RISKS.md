@@ -9,26 +9,26 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 6 tested · 0 partial · 8 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk      | Tier   | Kind           | Status |
-| --------- | ------ | -------------- | ------ |
-| `RISK-01` | medium | test-integrity | tested |
-| `RISK-02` | high   | test-integrity | tested |
-| `RISK-03` | high   | test-integrity | tested |
-| `RISK-04` | high   | test-integrity | tested |
-| `RISK-05` | high   | test-integrity | gap    |
-| `RISK-06` | high   | test-integrity | gap    |
-| `RISK-07` | high   | test-integrity | gap    |
-| `RISK-08` | medium | test-integrity | gap    |
-| `RISK-09` | high   | test-integrity | gap    |
-| `RISK-10` | high   | test-integrity | gap    |
-| `RISK-11` | high   | test-integrity | gap    |
-| `RISK-12` | medium | test-integrity | gap    |
-| `RISK-13` | medium | test-integrity | gap    |
-| `RISK-14` | low    | test-integrity | gap    |
-| `RISK-15` | low    | test-integrity | gap    |
-| `RISK-16` | high   | model          | gap    |
+| Risk      | Tier   | Kind           | Status   |
+| --------- | ------ | -------------- | -------- |
+| `RISK-01` | medium | test-integrity | tested   |
+| `RISK-02` | high   | test-integrity | tested   |
+| `RISK-03` | high   | test-integrity | tested   |
+| `RISK-04` | high   | test-integrity | tested   |
+| `RISK-05` | high   | test-integrity | tested   |
+| `RISK-06` | high   | test-integrity | gap      |
+| `RISK-07` | high   | test-integrity | tested   |
+| `RISK-08` | medium | test-integrity | gap      |
+| `RISK-09` | high   | test-integrity | gap      |
+| `RISK-10` | high   | test-integrity | gap      |
+| `RISK-11` | high   | test-integrity | gap      |
+| `RISK-12` | medium | test-integrity | gap      |
+| `RISK-13` | medium | test-integrity | gap      |
+| `RISK-14` | low    | test-integrity | low_risk |
+| `RISK-15` | low    | test-integrity | low_risk |
+| `RISK-16` | high   | model          | gap      |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -42,10 +42,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-09`                                                                                                                                                                                                                            |
 | Red if       | `apps/test-pyramid/tests/e2e/__screenshots__/firefox/visual.spec.ts/style-classic-dark.png` is missing and the matrix suite is green.                                                                                               |
 | Mutation     | Delete that one committed baseline.                                                                                                                                                                                                 |
-| Primary test | unit — `tests/workspace/baselines.test.ts` — "test-pyramid has a baseline for every id × theme × engine"                                                                                                                            |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                                              |
-| Tracked by   | —                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -64,10 +62,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                               |
 | Red if       | `acquireGateLock` on a path held by a live pid returns `{ acquired: true }`, or a release/stale path deletes a lock another pid still holds.                                                                                                                                                    |
 | Mutation     | Make `acquireGateLock` ignore `isAlive(owner.pid)` and take the stale branch every time.                                                                                                                                                                                                        |
-| Primary test | unit — `tests/workspace/gate-lock.test.ts` — "refuses while this process holds the lock, naming the owner"                                                                                                                                                                                      |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                                                                                                                                          |
-| Tracked by   | —                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
@@ -87,10 +83,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                          |
 | Red if       | A wait started for `alpha-ticket` resolves on a record whose `ticket` is `beta-ticket`, or a run's `clearGateRecord` leaves the previous `<gate>.exit.json`.                                                                                               |
 | Mutation     | Drop the `record.ticket !== ticket` guard from `readRecord` in `scripts/wait-for-gate.mjs`.                                                                                                                                                                |
-| Primary test | unit — `tests/workspace/wait-for-gate.test.ts` — "does not accept a record that belongs to another ticket"                                                                                                                                                 |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                                                                                                     |
-| Tracked by   | —                                                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -111,10 +105,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                            |
 | Red if       | A `src/**/*.ts` file is 401 lines and the suite is green.                                                                                                                    |
 | Mutation     | Append 401 lines to `packages/styles/src/core/fills.ts`.                                                                                                                     |
-| Primary test | unit — `tests/workspace/file-size.test.ts` — "%s is within the 400-line source budget"                                                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                       |
-| Tracked by   | —                                                                                                                                                                            |
 
 **Tests**
 
@@ -127,17 +119,29 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | test-integrity                                                                                                                                                                                                                                                                                                       |
 | Failure      | `closingRefusal` (shared by `kanban-write.mjs move` and `kanban-query.mjs --audit`) accepts a ticket body with no `## Dev lead review` heading, so a ticket reaches `done/` or `owner-review` with nobody recorded as having checked it; the audit that exists to catch the writer's blind spot certifies the close. |
 | Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                         |
-| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `board-rules.mjs` or a closing column keyed on the wrong field, and no fixture would notice.                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `board-rules.mjs` or a closing column keyed on the wrong field.                                                                                                                                                                              |
 | Tier         | high                                                                                                                                                                                                                                                                                                                 |
 | Requirements | —                                                                                                                                                                                                                                                                                                                    |
 | Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and no `## Wontfix` for done), or `move`/`new --status done` accepts one.                                                                                                                                       |
 | Mutation     | Make `closingRefusal` return `undefined` (or `bodyHasHeading` return `true`) regardless of the body.                                                                                                                                                                                                                 |
-| Primary test | none; the case belongs in `tests/workspace/kanban-audit.test.ts` and `tests/workspace/kanban-write.test.ts`                                                                                                                                                                                                          |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                                                                                                                                                  |
-| Tracked by   | `workspace-the-closin-0eef771667`                                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
+
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails a done ticket whose body has no review
+  section, naming the ticket"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails an owner-review ticket whose body has no
+  review section, naming the ticket"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when the only review heading sits inside a
+  fenced block"
+- unit — `tests/workspace/kanban-write.test.ts` — "refuses a review ticket with no review section,
+  leaving it in place"
+- unit — `tests/workspace/kanban-write.test.ts` — "allows a Wontfix to move into done"
+- unit — `tests/workspace/kanban-write.test.ts` — "refuses a Wontfix into owner-review, where only a
+  review section admits"
+- unit — `tests/workspace/kanban-write.test.ts` — "refuses a new ticket into done with no review
+  section, writing nothing" (generated for done and owner-review)
 
 ### RISK-06 — Two `verify` runs share `dist/` and `.tsbuildinfo`
 
@@ -151,31 +155,30 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                |
 | Red if       | Two `verify` gates started together on one tree both write a record; the second is not refused (exit 2, no record) and its `build` window overlaps the first's.                                                                                                                                  |
 | Mutation     | Keep `runGate`'s lock conditional on `gate === 'test'` — a `verify` run takes no lock (the current shape).                                                                                                                                                                                       |
-| Primary test | none; the case belongs beside `tests/workspace/gate-lock.test.ts` as a `verify` gate case                                                                                                                                                                                                        |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                 |
 | Status       | gap                                                                                                                                                                                                                                                                                              |
-| Tracked by   | `concurrent-gate-runs-still-share-dist-and-tsbuildi-2026-11-25` (`questions`; named and linked, not rewritten)                                                                                                                                                                                   |
 
 **Tests**
 
 ### RISK-07 — The size gate stops weighing app sources
 
-| Field        | Value                                                                                                                                                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                         |
-| Failure      | `SOURCE_FILES` guards only its package half with `nonEmpty`, so if the app walk yields no `.ts` file the combined list is still non-empty through packages and every `it.each` case passes; the 400-line rule then covers no app source while the suite reports green. |
-| Impact       | 4 (Major): the editor split's only gate silently measures the wrong half; app files can grow unchecked and the failure is invisible in the gate's output.                                                                                                              |
-| Likelihood   | 2 (Unlikely): the app half is populated today; it takes a filter or discovery edit (a `.tsx`/`src` rename) to empty it.                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                                   |
-| Requirements | —                                                                                                                                                                                                                                                                      |
-| Red if       | `SOURCE_FILES` contains no `apps/` path and the suite is green, or `nonEmpty` is not applied to the app half.                                                                                                                                                          |
-| Mutation     | Change the app half's filter from `.endsWith('.ts')` to a suffix no app file has (e.g. `.endsWith('.tsx')`).                                                                                                                                                           |
-| Primary test | none; the case belongs in `tests/workspace/file-size.test.ts`                                                                                                                                                                                                          |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                       |
-| Status       | gap                                                                                                                                                                                                                                                                    |
-| Tracked by   | `workspace-the-size-g-8fcc115d6d`                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                 |
+| Failure      | The size gate stops weighing app sources: the app half's filter or guard is lost, so the combined list is still non-empty through packages and every case passes while the 400-line rule covers no app source. |
+| Impact       | 4 (Major): the editor split's only gate silently measures the wrong half; app files can grow unchecked and the failure is invisible in the gate's output.                                                      |
+| Likelihood   | 2 (Unlikely): the app half is populated today; it takes a filter or discovery edit (a `.tsx`/`src` rename) to empty it.                                                                                        |
+| Tier         | high                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                              |
+| Red if       | `SOURCE_FILES` contains no `apps/` path and the suite is green, or `nonEmpty` is not applied to the app half.                                                                                                  |
+| Mutation     | Change the app half's filter from `.endsWith('.ts')` to a suffix no app file has (e.g. `.endsWith('.tsx')`).                                                                                                   |
+| Verified     | read, 2026-12-02                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                         |
 
 **Tests**
+
+- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app sources and package
+  sources"
 
 ### RISK-08 — A commented-out shell suite satisfies the registration gate
 
@@ -189,10 +192,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                |
 | Red if       | An app's only `describeShellFrame(` occurrence is inside a comment and the gate is green.                                                                                                                                                        |
 | Mutation     | Comment out `describeShellFrame({ gotoApp });` in `apps/test-pyramid/tests/e2e/shell.spec.ts`.                                                                                                                                                   |
-| Primary test | none; the case belongs in `tests/workspace/suites.test.ts`                                                                                                                                                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                 |
 | Status       | gap                                                                                                                                                                                                                                              |
-| Tracked by   | `workspace-a-commente-398d138037`                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -208,10 +209,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-09`                                                                                                                                                                                                                                                              |
 | Red if       | The drift check prints nothing for a moved baseline because the pathspec matches no tracked file; `git ls-files "<pathspec>"` lists zero baselines.                                                                                                                   |
 | Mutation     | Drop the trailing `/**` from the pathspec in the agent definitions (to `apps/*/tests/e2e/__screenshots__`).                                                                                                                                                           |
-| Primary test | none; the case belongs in `tests/workspace/baselines.test.ts` (or a helper it owns), running `git ls-files` with the documented pathspec                                                                                                                              |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                      |
 | Status       | gap                                                                                                                                                                                                                                                                   |
-| Tracked by   | `workspace-the-baseli-74910e68d6`                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -227,10 +226,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Red if       | A closing ticket cites its own record whose `tree` differs from the current tree and `--audit` exits 0 (or no reviewer-facing check reports the difference).                                                                                                                                                                                                                                                         |
 | Mutation     | `readRecord`/`recordCitationRefusals` in `kanban-query.mjs` keep ignoring `record.tree` (the current shape).                                                                                                                                                                                                                                                                                                         |
-| Primary test | none; the case belongs in `tests/workspace/kanban-audit.test.ts`                                                                                                                                                                                                                                                                                                                                                     |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Status       | gap                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Tracked by   | `workspace-a-gate-rec-c4a7299c85`                                                                                                                                                                                                                                                                                                                                                                                    |
 
 **Tests**
 
@@ -246,10 +243,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                             |
 | Red if       | `treeFingerprint()` in a directory that is not a git repository (or with a failing git call) returns a hash instead of throwing.                                                                                                                                                                                                                                                              |
 | Mutation     | Replace the three `readGitExact` reads in `treeFingerprint` with the swallowing `readGit`.                                                                                                                                                                                                                                                                                                    |
-| Primary test | none; the case belongs in `tests/workspace/gate-fingerprint.test.ts`                                                                                                                                                                                                                                                                                                                          |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                                                                              |
 | Status       | gap                                                                                                                                                                                                                                                                                                                                                                                           |
-| Tracked by   | `workspace-the-tree-f-c79c554dbd`                                                                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -265,10 +260,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Red if       | Writing a file matched by `.gitignore` changes `treeFingerprint()`.                                                                                                                                                                                                                                                                                                                                                        |
 | Mutation     | Remove `--exclude-standard` from the `ls-files --others` call.                                                                                                                                                                                                                                                                                                                                                             |
-| Primary test | none; the case belongs in `tests/workspace/gate-fingerprint.test.ts`                                                                                                                                                                                                                                                                                                                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Status       | gap                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Tracked by   | `workspace-the-tree-f-c79c554dbd`                                                                                                                                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -284,10 +277,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                             |
 | Red if       | A builder present in `dist/` and on the landing page is absent from `BUILDERS` and the site suite is green (no case visits its card, back link, deep link or preference).                                                                                                                                                                     |
 | Mutation     | Add a fourth app under `apps/` with a landing card, leave `BUILDERS` at three; `pnpm test:site` stays green.                                                                                                                                                                                                                                  |
-| Primary test | none; the loop belongs in `tests/site/site.spec.ts`, deriving the builder list from the landing page or `apps/*`                                                                                                                                                                                                                              |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                              |
 | Status       | gap                                                                                                                                                                                                                                                                                                                                           |
-| Tracked by   | `site-the-site-suites-6a59f05c18`                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -303,10 +294,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                   |
 | Red if       | `node scripts/wait-for-gate.mjs verify --ticket <id> --timeout 1` in a directory with no record exits 0.                                                                                                            |
 | Mutation     | Return `0` from `main()` in the `result.ready === false` branch.                                                                                                                                                    |
-| Primary test | none; the case belongs in `tests/workspace/wait-for-gate.test.ts`                                                                                                                                                   |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                    |
-| Status       | gap                                                                                                                                                                                                                 |
-| Tracked by   | — (low tier; not ticketed)                                                                                                                                                                                          |
+| Status       | low_risk                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -322,10 +311,8 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                        |
 | Red if       | A fixture with 400 content lines and a trailing newline is reported over the 400-line budget, or the entry case reports a 120-content-line `editor.ts` as 121.                                                                                           |
 | Mutation     | Keep `lineCount` as `read(path).split('\n').length` while the budget is stated as 400; the off-by-one is the current shape.                                                                                                                              |
-| Primary test | none; the case belongs in `tests/workspace/file-size.test.ts`                                                                                                                                                                                            |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                         |
-| Status       | gap                                                                                                                                                                                                                                                      |
-| Tracked by   | — (low tier; not ticketed)                                                                                                                                                                                                                               |
+| Status       | low_risk                                                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -341,9 +328,7 @@ Medium+ totals: 4 tested · 0 partial · 10 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                          |
 | Red if       | Two files share an id, the intended copy is the one `compareCandidates` ranks second, and `normalize --apply` deletes it (or the dry run plans to remove it).                                                                                                              |
 | Mutation     | Invert the folder check in `compareCandidates` (`Number(check(left)) - Number(check(right))`) so a ticket in the wrong folder is kept.                                                                                                                                     |
-| Primary test | none; the case belongs in `tests/workspace/kanban-write.test.ts` with an `mkdtemp` board and two same-id files                                                                                                                                                             |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                                                                           |
 | Status       | gap                                                                                                                                                                                                                                                                        |
-| Tracked by   | `workspace-a-duplicat-184a3e839c`                                                                                                                                                                                                                                          |
 
 **Tests**

@@ -6,10 +6,12 @@ title whose file that stray occupies.
 
 The writer is a dependency-free script, so each case spawns it against a throwaway fixture root: a
 board directory holding the files under test. `readTicket`'s other filter (frontmatter without an `id`
-field) is pinned here too, so the two skips cannot be confused.
+field) is pinned here too, so the two skips cannot be confused. A later describe pins the closing
+rule: both `move` and `new --status` refuse a close with no review section, and `## Wontfix` is
+`done`-only.
 */
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -98,12 +100,21 @@ function fieldOf(text: string, field: string): string | undefined {
     return new RegExp(`^${field}: (.*)$`, 'mu').exec(text)?.[1];
 }
 
+const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
+const WONTFIX_HEADING = '## Wontfix — 2026-11-26T00:00:00.000Z';
+
 /**
  * A ticket that may close: the body carries the Reviewer's heading, so `move … done` is allowed.
- * Omit `completedAt` for the bare unset a done ticket may carry.
+ * Omit `completedAt` for the bare unset a done ticket may carry. `section` replaces the heading, and
+ * an empty string omits it, so a case can prove the writer refuses a close with nothing to record.
  */
-function closeableTicket(id: string, status: string, completedAt?: string): string {
-    return [
+function closeableTicket(
+    id: string,
+    status: string,
+    completedAt?: string,
+    section = REVIEW_HEADING
+): string {
+    const lines = [
         '---',
         `id: "${id}"`,
         `status: "${status}"`,
@@ -119,9 +130,11 @@ function closeableTicket(id: string, status: string, completedAt?: string): stri
         '',
         `# ${id}`,
         '',
-        '## Dev lead review — 2026-11-26T00:00:00.000Z',
-        '',
-    ].join('\n');
+    ];
+    if (section !== '') {
+        lines.push(section, '');
+    }
+    return lines.join('\n');
 }
 
 describe('kanban-write readAll skips a .md with no frontmatter', () => {
@@ -250,4 +263,77 @@ describe('kanban-write move maintains completedAt by the previous status', () =>
         expect(fieldOf(text, 'status')).toBe('"todo"');
         expect(fieldOf(text, 'completedAt')).toBe('null');
     });
+});
+
+describe('kanban-write enforces the closing-column review rule', () => {
+    it('refuses a review ticket with no review section, leaving it in place', async () => {
+        const root = await makeFixture({
+            'board/unreviewed.md': closeableTicket('unreviewed', 'review', undefined, ''),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'unreviewed', 'done', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('unreviewed');
+        expect(output).toContain('no review section');
+        const text = await readFile(path.join(root, 'board', 'unreviewed.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"review"');
+        await expect(access(path.join(root, 'board', 'done', 'unreviewed.md'))).rejects.toThrow();
+    });
+
+    it('allows a Wontfix to move into done', async () => {
+        const root = await makeFixture({
+            'board/wontfix.md': closeableTicket('wontfix', 'review', undefined, WONTFIX_HEADING),
+        });
+
+        const { exit } = runWrite(root, 'move', 'wontfix', 'done', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'done', 'wontfix.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"done"');
+    });
+
+    it('refuses a Wontfix into owner-review, where only a review section admits', async () => {
+        const root = await makeFixture({
+            'board/wontfix.md': closeableTicket('wontfix', 'review', undefined, WONTFIX_HEADING),
+        });
+
+        const { exit, output } = runWrite(
+            root,
+            'move',
+            'wontfix',
+            'owner-review',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('wontfix');
+        expect(output).toContain('no review section');
+        const text = await readFile(path.join(root, 'board', 'wontfix.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"review"');
+    });
+
+    it.each(['done', 'owner-review'])(
+        'refuses a new ticket into %s with no review section, writing nothing',
+        async (status) => {
+            const root = await makeFixture({ 'board/.keep': '' });
+
+            const { exit, output } = runWrite(
+                root,
+                'new',
+                '--title',
+                'Unreviewed',
+                '--status',
+                status,
+                '--dir',
+                'board'
+            );
+
+            expect(exit).toBe(1);
+            expect(output).toContain('no review section');
+            const files = await readdir(path.join(root, 'board'), { recursive: true });
+            expect(files.filter((file) => file.endsWith('.md'))).toEqual([]);
+        }
+    );
 });

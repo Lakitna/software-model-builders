@@ -31,13 +31,22 @@ const PACKAGE_SOURCE_FILES = packageNames()
     .flatMap((name) => listFiles(`packages/${name}/src`).filter((file) => file.endsWith('.ts')));
 
 /**
+Every `.ts` file under an app's `src/`, guarded on its own so an empty app walk cannot pass on the
+package files alone.
+*/
+const APP_SOURCE_FILES = nonEmpty(
+    appNames().flatMap((app) =>
+        listFiles(`apps/${app}/src`).filter((file) => file.endsWith('.ts'))
+    ),
+    'app source files'
+);
+
+/**
 Every `.ts` file under an app's or a package's `src/`. The rule is the same one for both, with no
 per-file exception; each half is guarded so neither can vanish silently.
 */
 const SOURCE_FILES = [
-    ...appNames().flatMap((app) =>
-        listFiles(`apps/${app}/src`).filter((file) => file.endsWith('.ts'))
-    ),
+    ...APP_SOURCE_FILES,
     ...nonEmpty(PACKAGE_SOURCE_FILES, 'package source files'),
 ];
 
@@ -68,6 +77,17 @@ function lineCount(relativePath: string): number {
 }
 
 describe('the source size budget', () => {
+    it('the 400-line budget covers app sources and package sources', () => {
+        expect(
+            SOURCE_FILES.some((file) => file.startsWith('apps/')),
+            'the 400-line budget covers no app source file'
+        ).toBe(true);
+        expect(
+            SOURCE_FILES.some((file) => file.startsWith('packages/')),
+            'the 400-line budget covers no package source file'
+        ).toBe(true);
+    });
+
     it.each(nonEmpty(SOURCE_FILES, 'source files'))(
         '%s is within the 400-line source budget',
         (file) => {

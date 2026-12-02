@@ -6,8 +6,10 @@ ticket's pruned record is history. `foreign ticket` still applies to either clos
 is read-only and the board is local state, so each case runs against a throwaway fixture root: a board
 directory plus the `tmp/gate/` tree the body refers to.
 
-Every fixture ticket carries a real `## Dev lead review` heading, so the pre-existing review-heading
-check stays quiet and only the citation check is under test.
+The closing-column half of the audit has its own cases at the end: a ticket with no review section
+must fail in `done` and `owner-review`, and a heading inside a fenced block is an example, not a
+section. Every other fixture carries a real `## Dev lead review` heading, so the citation cases see
+only the citation check.
 */
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -37,11 +39,14 @@ async function makeFixture(files: Record<string, string>): Promise<string> {
     return root;
 }
 
+const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
+
 /**
 A ticket whose frontmatter parses and whose body carries the Reviewer's heading. `result` is appended
-as a `## Result` section when a case needs a citation; `status` chooses the closing column.
+as a `## Result` section when a case needs a citation; `status` chooses the closing column; `review`
+replaces the heading, and an empty string omits it, so a case can prove a close is refused.
 */
-function ticket(id: string, result?: string, status = 'done'): string {
+function ticket(id: string, result?: string, status = 'done', review = REVIEW_HEADING): string {
     const lines = [
         '---',
         `id: "${id}"`,
@@ -58,11 +63,10 @@ function ticket(id: string, result?: string, status = 'done'): string {
         '',
         `# ${id}`,
         '',
-        '## Dev lead review — 2026-11-26T00:00:00.000Z',
-        '',
-        'Verdict.',
-        '',
     ];
+    if (review !== '') {
+        lines.push(review, '', 'Verdict.', '');
+    }
     if (result !== undefined) {
         lines.push('## Result — 2026-11-26T00:00:00.000Z', '', result, '');
     }
@@ -247,5 +251,42 @@ describe('kanban-query --audit gate records', () => {
         });
 
         expect(runAudit(discussed).exit).toBe(0);
+    });
+
+    it('fails a done ticket whose body has no review section, naming the ticket', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', ''),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
+    });
+
+    it('fails an owner-review ticket whose body has no review section, naming the ticket', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'owner-review', ''),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
+    });
+
+    it('fails when the only review heading sits inside a fenced block', async () => {
+        const fenced = ['```md', REVIEW_HEADING, '', 'Verdict.', '```'].join('\n');
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', fenced),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
     });
 });
