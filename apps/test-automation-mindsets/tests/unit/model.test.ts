@@ -3,6 +3,8 @@ REQ-app-tam-03 — the model validates its own shape and never hands a half-pars
 renderer.
 REQ-app-tam-06 — model shape and default: the mindset parameters are the model's own polygons, a
 marker is `{ id, text, at, target }`, and the default is the Full preset with no markers.
+REQ-app-tam-08 — the region list has no fixed length: a six-region model still parses and still
+answers.
 */
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +13,7 @@ import {
     MAX_MARKERS,
     cloneModel,
     createDefaultModel,
+    mindsetAt,
     nextMarkerId,
     parseModel,
     setView,
@@ -123,6 +126,45 @@ describe('parseModel', () => {
         expect(parsed?.regions).not.toBe(model.regions);
         expect(parsed?.regions[0]?.boundary).not.toBe(model.regions[0]?.boundary);
         expect(parsed?.regions[0]?.boundary).toEqual(model.regions[0]?.boundary);
+    });
+});
+
+describe('REQ-app-tam-08 a six-region model still parses and still answers', () => {
+    it('keeps the sixth region through parseModel and answers it from mindsetAt', () => {
+        const model = cloneModel(createDefaultModel());
+        // Prepended over first-steps' area: the full plane tiles, so the sixth region shares a
+        // footprint and mindsetAt's first-match rule is what makes it answer. (1, 5) is inside
+        // first-steps and clear of the person avoid zone.
+        model.regions = [
+            {
+                id: 'sixth-mindset',
+                label: 'Sixth mindset',
+                icon: 'dot',
+                anchor: { x: 1, y: 5 },
+                boundary: [
+                    { x: 0, y: 1 },
+                    { x: 2.5, y: 1 },
+                    { x: 2.5, y: 10 },
+                    { x: 0, y: 10 },
+                ],
+            },
+            ...model.regions,
+        ];
+
+        const parsed = parseModel(model);
+        if (parsed === undefined) {
+            throw new Error('the six-region model did not parse');
+        }
+        expect(parsed.regions).toHaveLength(6);
+        expect(parsed.regions.map((region) => region.id)).toEqual([
+            'sixth-mindset',
+            'first-steps',
+            'cherry-pick',
+            'everything',
+            'multi-team',
+            'enterprise',
+        ]);
+        expect(mindsetAt(parsed.regions, { x: 1, y: 5 })?.id).toBe('sixth-mindset');
     });
 });
 

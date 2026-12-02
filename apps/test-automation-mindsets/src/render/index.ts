@@ -10,6 +10,7 @@ import { appendFrame, appendSparkles, svgElement } from '@repo/svg';
 import type { MindsetsModel } from '../model';
 import { viewOf } from '../model';
 import type { MindsetsStyle } from '../styles';
+import { appendAttribution } from './attribution';
 import { appendAxes, appendScaleBreaks } from './axes';
 import { appendAvoidLabels, appendRegionLabels } from './labels';
 import { layoutSheet } from './layout';
@@ -44,6 +45,10 @@ export interface RenderOptions {
     */
     readonly shouldIncludeTitle?: boolean;
     readonly shouldIncludeDescription?: boolean;
+    /**
+    Draw the builder's URL in a strip below the frame. Exports set it; the editing canvas does not.
+    */
+    readonly shouldDrawAttribution?: boolean;
     readonly selected?: RenderSelection;
 }
 
@@ -60,6 +65,7 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
         isEditing,
         shouldIncludeTitle: options.shouldIncludeTitle,
         shouldIncludeDescription: options.shouldIncludeDescription,
+        shouldDrawAttribution: options.shouldDrawAttribution,
     });
     const palette = style.canvas[isDark ? 'dark' : 'light'];
     const title = (model.title ?? '').trim();
@@ -89,7 +95,11 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
 
     const bounds = { width: layout.width, height: layout.height };
     appendSparkles(svg, { bounds, inset: 8, salt: 3, sparkles: style.sparkles });
-    appendFrame(svg, { bounds, frame: style.frame, stroke: palette.ink });
+    appendFrame(svg, {
+        bounds: { width: layout.width, height: layout.frameHeight },
+        frame: style.frame,
+        stroke: palette.ink,
+    });
 
     appendAxes(svg, layout.plot, style, isDark);
     appendRegions(svg, {
@@ -125,6 +135,9 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
     });
     appendTitle(svg, { layout, model, style, isDark, isEditing });
     appendDescriptor(svg, layout, style, isDark, isEditing);
+    if (options.shouldDrawAttribution === true) {
+        appendAttribution(svg, layout, style, palette);
+    }
 
     return { svg, width: layout.width, height: layout.height };
 }

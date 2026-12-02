@@ -82,6 +82,7 @@ const manifest = defineBuilderManifest<MindsetsModel, MindsetsEditor>({
                 isTransparent: request.isTransparent,
                 shouldIncludeTitle: request.shouldIncludeTitle,
                 shouldIncludeDescription: request.shouldIncludeDescription,
+                shouldDrawAttribution: true,
             });
             return { svg, width, height };
         },

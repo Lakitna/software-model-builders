@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@repo/e2e-support';
 
+import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
 test('REQ-app-tam-16 the SVG export is standalone with no editing overlay', async ({ page }) => {
@@ -158,6 +159,58 @@ test('REQ-app-tam-16 region labels name the style face', async ({ page }) => {
     }
 });
 
+/**
+The builder's URL: an export caption only, never drawn on the editing canvas.
+*/
+const ATTRIBUTION = 'https://share.lakitna.nl/test-automation-mindsets-builder';
+
+test('REQ-06 the export carries its attribution and every text names its face', async ({
+    page,
+}) => {
+    await gotoApp(page);
+
+    // A marker's words are a `<text>` node too; the default model has none, so place one so the
+    // all-text sweep covers the marker layer as well as the title, descriptor, axes and labels.
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await sheet(page).click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-dialog')).toBeVisible();
+
+    const started = page.waitForEvent('download');
+    await page.locator('#svg-download').click();
+    const download = await started;
+    const svg = await readFile(await download.path(), 'utf8');
+
+    // The URL reaches the file exactly once, in its caption strip below the frame.
+    expect(svg.split(ATTRIBUTION)).toHaveLength(2);
+
+    // The placed marker's words reached the file, so the sweep below is not carried by the title
+    // alone.
+    expect(svg).toContain('Smoke suite');
+
+    // Every text node names its face: a file with no page to inherit from never falls to the
+    // reader's serif, so a `<text>` with no `font-family` is exactly the reported defect.
+    const tags = svg
+        .matchAll(/<text\b[^>]*>/gu)
+        .map((match) => match[0])
+        .toArray();
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) {
+        const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+        expect(family.trim(), tag).not.toBe('');
+    }
+
+    // The editing canvas draws no attribution: the URL is an export caption, not chrome.
+    await expect(page.locator('#test-automation-mindsets-container')).not.toContainText(
+        ATTRIBUTION
+    );
+});
+
 test('REQ-06 the PNG is exactly the size the dialog promised', async ({ page }) => {
     // Must precede the first navigation; a no-op once the reused page already has the capture.
     await captureDownloads(page);
@@ -176,6 +229,75 @@ test('REQ-06 the PNG is exactly the size the dialog promised', async ({ page }) 
     const actual = pngSize(download.bytes);
     expect(actual.width).toBe(promised.width);
     expect(actual.height).toBe(promised.height);
+});
+
+/**
+The ground `rect` an opaque export paints behind the whole sheet, matched by its size and colour.
+
+Matching the full-sheet rect rather than any `fill` of that colour matters: a region label's chip is
+the same paper as the light ground, so an "any `fill` equals the background" check would red a
+correct transparent export. (The pyramid's `downloads.spec.ts` records the same trap.)
+*/
+function groundRect(svg: string, background: string): string | undefined {
+    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg)?.groups;
+    const width = viewBox?.width;
+    const height = viewBox?.height;
+    if (width === undefined || height === undefined) {
+        throw new Error('The exported SVG has no numeric viewBox');
+    }
+    return new RegExp(
+        String.raw`<rect\b(?=[^>]*\sx="0")(?=[^>]*\sy="0")(?=[^>]*\swidth="${width}")(?=[^>]*\sheight="${height}")(?=[^>]*\sfill="${background}")[^>]*>`,
+        'u'
+    ).exec(svg)?.[0];
+}
+
+test('REQ-06 the downloaded file honours the colour mode and the transparent background', async ({
+    page,
+}) => {
+    // Must precede the first navigation: the export is read back from the anchor, not the event.
+    await captureDownloads(page);
+    await gotoApp(page);
+
+    const openSvgDialog = async (): Promise<void> => {
+        await page.locator('#btn-share').click();
+        await page.locator('#btn-export-svg').click();
+        await expect(page.locator('#svg-dialog')).toBeVisible();
+    };
+    const downloadSvg = async (): Promise<string> => {
+        const download = await downloadTriggered(page, async () =>
+            page.locator('#svg-download').click()
+        );
+        return download.bytes.toString('utf8');
+    };
+
+    await openSvgDialog();
+    const lightSvg = await downloadSvg();
+
+    // Dark is a dialog choice, independent of the app theme, and it reaches the file.
+    await openSvgDialog();
+    await page.locator('#svg-theme-dark').check();
+    const darkSvg = await downloadSvg();
+
+    const { canvas } = getStyle('classic');
+    expect(lightSvg).toContain(`fill="${canvas.light.background}"`);
+    expect(darkSvg).toContain(`fill="${canvas.dark.background}"`);
+    expect(darkSvg).not.toContain(`fill="${canvas.light.background}"`);
+    expect(darkSvg).not.toBe(lightSvg);
+
+    // A transparent export drops the ground the stored colour mode paints, and keeps the sheet.
+    await openSvgDialog();
+    await page.locator('#svg-transparent').check();
+    const transparentSvg = await downloadSvg();
+    expect(groundRect(transparentSvg, canvas.light.background)).toBeUndefined();
+    expect(groundRect(transparentSvg, canvas.dark.background)).toBeUndefined();
+    expect(transparentSvg).toContain('data-region');
+    expect(transparentSvg).toContain('data-edit-field="region-label"');
+
+    // Unchecking it paints the ground again; dark is still the stored colour mode.
+    await openSvgDialog();
+    await page.locator('#svg-transparent').uncheck();
+    const opaqueSvg = await downloadSvg();
+    expect(groundRect(opaqueSvg, canvas.dark.background)).toBeDefined();
 });
 
 /**

@@ -38,6 +38,13 @@ function titleBaseline(marginTop: number, band: number, size: number): number {
 
 export interface SheetLayout {
     readonly width: number;
+    /**
+    The sheet's own content height, without the export's attribution strip.
+    */
+    readonly frameHeight: number;
+    /**
+    The full height, including the attribution strip an export reserves below the frame.
+    */
     readonly height: number;
     readonly plot: PlotBox;
     readonly titleY: number;
@@ -57,6 +64,10 @@ export interface LayoutOptions {
     */
     readonly shouldIncludeTitle?: boolean;
     readonly shouldIncludeDescription?: boolean;
+    /**
+    An export reserves a strip below the frame for the attribution URL; the canvas does not.
+    */
+    readonly shouldDrawAttribution?: boolean;
 }
 
 export function layoutSheet(
@@ -88,7 +99,7 @@ export function layoutSheet(
         options.isEditing ||
         ((options.shouldIncludeDescription ?? true) && descriptorLines.length > 0);
     const descriptorTop = plot.y + plot.height + layout.descriptorSpace;
-    const height = hasDescriptor
+    const contentHeight = hasDescriptor
         ? descriptorTop +
           Math.max(1, descriptorLines.length) * typography.roles.descriptor.lineHeight +
           layout.padding
@@ -96,7 +107,8 @@ export function layoutSheet(
 
     return {
         width: layout.margin.left + layout.plotWidth + layout.margin.right,
-        height,
+        frameHeight: contentHeight,
+        height: contentHeight + (options.shouldDrawAttribution === true ? 18 : 0),
         plot,
         titleY: titleBaseline(layout.margin.top, titleSpace, typography.roles.title.size),
         hasTitle,

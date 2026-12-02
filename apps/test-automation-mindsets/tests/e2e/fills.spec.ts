@@ -6,7 +6,7 @@ alpha the colour picker stored.
  * the sheet in every one of them, including the styles whose own fill mode is solid.
 */
 import { expect, test, type Page } from '@playwright/test';
-import { pickAlpha } from '@repo/e2e-support';
+import { choosePickerFill, openColorPicker, pickAlpha } from '@repo/e2e-support';
 import { STYLE_MENU } from '@repo/styles';
 
 import { gotoApp, sheet } from './helpers';
@@ -98,6 +98,69 @@ for (const styleId of FILL_STYLES) {
         await expect(sheet(page).locator(`defs pattern[id="${id}"]`)).toHaveCount(1);
     });
 }
+
+/**
+A press on another region dismisses the picker, and that press changes the selection before the
+picker's deferred commit runs. The colour must still land on the region the picker opened on: a
+commit to whatever is selected by then repaints the region the author pressed to get out of the way.
+*/
+test('REQ-app-tam-19 the dismissing press commits to the region it opened on', async ({ page }) => {
+    await gotoApp(page);
+    const first = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(first.x, first.y);
+
+    const popover = await openColorPicker(page, 'Colour');
+    await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
+    // No Enter: the press on the other region is the dismissing gesture, and it must be the one
+    // that commits. `pickColor` presses Enter, which closes the picker before the selection moves.
+    await expect(popover).toBeVisible();
+
+    const other = await pressablePoint(page, 'multi-team');
+    await page.mouse.click(other.x, other.y);
+
+    await expect(popover).toHaveCount(0);
+    const cherry = sheet(page).locator('[data-region="cherry-pick"]');
+    const multiTeam = sheet(page).locator('[data-region="multi-team"]');
+    await expect.poll(async () => cherry.getAttribute('fill')).toBe('#123456');
+    await expect(multiTeam).not.toHaveAttribute('fill', '#123456');
+    // The dismissing press really did change the selection — otherwise the case proves nothing.
+    await expect(sheet(page).locator('[data-selection="region"]')).toHaveAttribute(
+        'd',
+        (await multiTeam.getAttribute('d')) ?? ''
+    );
+});
+
+/**
+A region is painted from the same `ShapeFill` as a marker, so its Gradient tab must reach the sheet
+and leave a def behind: a `url(#…)` with no matching `linearGradient` paints nothing. The fill also
+has to survive the draft round trip a reselect starts.
+*/
+test('REQ-app-tam-19 a region takes a custom gradient', async ({ page }) => {
+    await gotoApp(page);
+    const first = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(first.x, first.y);
+
+    await choosePickerFill(page, 'Gradient', 'Custom gradient');
+
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    const gradientFill = /^url\(#tam-grad-\d+\)$/u;
+    await expect.poll(async () => region.getAttribute('fill')).toMatch(gradientFill);
+
+    const fill = await region.getAttribute('fill');
+    const id = fill?.replaceAll(/^url\(#|\)$/gu, '') ?? '';
+    const gradientRamp = sheet(page).locator(`defs linearGradient[id="${id}"]`);
+    await expect(gradientRamp).toHaveCount(1);
+    // A ramp needs at least two stops; one stop paints a solid colour under a gradient reference.
+    expect(await gradientRamp.locator('stop').count()).toBeGreaterThanOrEqual(2);
+
+    // Select another region, then come back: `syncDraft()` rebuilds this region's draft.
+    const other = await pressablePoint(page, 'multi-team');
+    await page.mouse.click(other.x, other.y);
+    await page.mouse.click(first.x, first.y);
+
+    await expect.poll(async () => region.getAttribute('fill')).toMatch(gradientFill);
+    await expect(sheet(page).locator(`defs linearGradient[id="${id}"]`)).toHaveCount(1);
+});
 
 /**
  * A hatch is a fill override like any other: it must survive the draft round trip that a reselect
