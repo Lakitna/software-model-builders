@@ -123,7 +123,7 @@
 ### REQ-pkg-ui-15 — Export option controls beyond the legend
 
 - Every `data-export-option` checkbox the markup offers is shown from the stored setting on open,
-  defaulting to checked when nothing is stored.
+  defaulting to the markup's checked state when nothing is stored.
 - A download reads each option's checked state into the common export values, so the choice is
   persisted beside the legend and the next open reflects it.
 - A change to any such option asks for a new preview, exactly as the legend and transparency

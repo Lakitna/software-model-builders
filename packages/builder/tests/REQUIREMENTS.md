@@ -11,9 +11,11 @@
 - `isRecord`, `isHexColor`, `isHexColorList`, `isFiniteNumber` and `isOptionalString` answer a
   question and never raise: they are the first line of defence when reading untrusted JSON (a shared
   link, stored settings).
-- Each boundary is exact: `isHexColor` accepts `#rrggbb` and `#rgb` and rejects everything else;
-  `isHexColorList` rejects a non-array and any element that is not a colour; `isFiniteNumber`
-  rejects `NaN` and `Infinity`; `isOptionalString` accepts `undefined || string` only.
+- Each boundary is exact: `isHexColor` accepts only `#rrggbb` in either case and rejects every other
+  notation, three-digit shorthand and alpha suffixes included, because the models' own writers emit
+  only `#rrggbb`; `isHexColorList` rejects a non-array and any element that is not a colour;
+  `isFiniteNumber` rejects `NaN` and `Infinity`; `isOptionalString` accepts `undefined || string`
+  only.
 
 ### REQ-pkg-builder-03 — The `#p=` payload envelope round-trips
 

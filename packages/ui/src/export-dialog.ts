@@ -63,8 +63,9 @@ export function collectDialogElements(prefix: string): DialogElements {
 }
 
 /**
-Every `data-export-option` input in this dialog, keyed by its option id. Generic, so a future option
-is readable without touching this module.
+Every `data-export-option` input in this dialog, keyed by its option id. Collection and the restore
+in `show()` are generic; turning an id into a renderer option still needs an explicit request field
+(`sheet-export-panels.ts`).
 */
 function collectOptionInputs(prefix: string): ReadonlyMap<string, HTMLInputElement> {
     const inputs = new Map<string, HTMLInputElement>();
@@ -97,7 +98,65 @@ export interface CommonExportValues {
     shouldIncludeTitle?: boolean;
     shouldIncludeDescription?: boolean;
     shouldIncludeLegend?: boolean;
+    /**
+    The checked state of every `data-export-option` checkbox, keyed by its option id. An absent
+    record (or absent id) is "nothing stored", which opens at the input's markup default.
+    */
+    optionValues?: Readonly<Record<string, boolean>>;
     theme: 'light' | 'dark';
+}
+
+type LegacyOptionField = 'shouldIncludeTitle' | 'shouldIncludeDescription' | 'shouldIncludeLegend';
+
+/**
+The explicit settings the three shipped option ids had before the id-keyed record existed. New ids
+need no entry: they live only in `optionValues`.
+*/
+const LEGACY_OPTION_SETTINGS = new Map<string, LegacyOptionField>([
+    ['title', 'shouldIncludeTitle'],
+    ['description', 'shouldIncludeDescription'],
+    ['legend', 'shouldIncludeLegend'],
+]);
+
+/**
+The stored choice for one option id. The id-keyed record wins; the three legacy fields keep a record
+written before it from losing its preference. `undefined` is "nothing stored", shown as the input's
+markup default.
+*/
+function storedOption(settings: CommonExportValues, id: string): boolean | undefined {
+    const value = settings.optionValues?.[id];
+    if (typeof value === 'boolean') {
+        return value;
+    }
+    const field = LEGACY_OPTION_SETTINGS.get(id);
+    return field === undefined ? undefined : settings[field];
+}
+
+/**
+Every option input's checked state, keyed by its `data-export-option` id: the one mapping used by
+both `show()` and the download snapshot.
+*/
+function readOptionValues(inputs: ReadonlyMap<string, HTMLInputElement>): Record<string, boolean> {
+    const values: Record<string, boolean> = {};
+    for (const [id, input] of inputs) {
+        values[id] = input.checked;
+    }
+    return values;
+}
+
+/**
+Refresh the three legacy fields from the same record, so a saved record keeps both shapes.
+*/
+function legacyOptionValues(
+    values: Readonly<Record<string, boolean>>
+): Partial<Pick<CommonExportValues, LegacyOptionField>> {
+    const legacy: Partial<Pick<CommonExportValues, LegacyOptionField>> = {};
+    for (const [id, field] of LEGACY_OPTION_SETTINGS) {
+        if (Object.hasOwn(values, id)) {
+            legacy[field] = values[id];
+        }
+    }
+    return legacy;
 }
 
 export interface ExportDialogOptions<T extends CommonExportValues> {
@@ -181,6 +240,7 @@ export function createExportDialog<T extends CommonExportValues>(
         });
     }
     element.downloadButton.addEventListener('click', () => {
+        const optionValues = readOptionValues(element.optionInputs);
         current = options.readCommon(current, {
             filename: normalizeFilename(
                 element.filenameInput.value,
@@ -188,9 +248,8 @@ export function createExportDialog<T extends CommonExportValues>(
                 options.extension
             ),
             isTransparent: element.transparentInput.checked,
-            shouldIncludeTitle: element.optionInputs.get('title')?.checked,
-            shouldIncludeDescription: element.optionInputs.get('description')?.checked,
-            shouldIncludeLegend: element.legendInput?.checked,
+            optionValues,
+            ...legacyOptionValues(optionValues),
             theme: element.themeDarkRadio.checked ? 'dark' : 'light',
         });
         options.saveSettings(current);
@@ -203,16 +262,8 @@ export function createExportDialog<T extends CommonExportValues>(
             const settings = options.loadSettings();
             element.filenameInput.value = settings.filename;
             element.transparentInput.checked = settings.isTransparent;
-            const titleInput = element.optionInputs.get('title');
-            if (titleInput !== undefined) {
-                titleInput.checked = settings.shouldIncludeTitle ?? true;
-            }
-            const descriptionInput = element.optionInputs.get('description');
-            if (descriptionInput !== undefined) {
-                descriptionInput.checked = settings.shouldIncludeDescription ?? true;
-            }
-            if (element.legendInput !== undefined) {
-                element.legendInput.checked = settings.shouldIncludeLegend ?? true;
+            for (const [id, input] of element.optionInputs) {
+                input.checked = storedOption(settings, id) ?? input.defaultChecked;
             }
             (settings.theme === 'dark' ? element.themeDarkRadio : element.themeLightRadio).checked =
                 true;

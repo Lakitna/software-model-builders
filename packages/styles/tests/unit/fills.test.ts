@@ -393,4 +393,11 @@ describe('REQ-pkg-styles-03 shapeOpacity', () => {
         expect(shapeOpacity(shape(), 1)).toBe(1);
         expect(shapeOpacity(shape({ opacity: 0.4 }), 1)).toBe(0.4);
     });
+
+    it('clamps a stored opacity into the shared bounds, falling back for a non-finite one', () => {
+        expect(shapeOpacity(shape({ opacity: 0 }), 1)).toBe(0.05);
+        expect(shapeOpacity(shape({ opacity: 5 }), 1)).toBe(1);
+        expect(shapeOpacity(shape({ opacity: 0.4 }), 1)).toBe(0.4);
+        expect(shapeOpacity(shape({ opacity: NaN }), 0.5)).toBe(0.5);
+    });
 });

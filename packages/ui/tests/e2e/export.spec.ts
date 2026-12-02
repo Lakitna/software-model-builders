@@ -207,4 +207,47 @@ test.describe('REQ-pkg-ui-15 export options beyond the legend', () => {
         await openDialog();
         await expect(page.locator('#png-title')).not.toBeChecked();
     });
+
+    test('restores a stored choice for an option id it does not know by name', async () => {
+        const page = harness();
+
+        // `attribution` is not one of the ids `show()` restores by name, so only the id-keyed record
+        // can open this checked-by-markup box unchecked.
+        await page.evaluate(() => {
+            localStorage.setItem(
+                'harness:png-export',
+                JSON.stringify({
+                    filename: 'sheet.png',
+                    width: 1500,
+                    isTransparent: false,
+                    theme: 'light',
+                    optionValues: { attribution: false },
+                })
+            );
+        });
+
+        await openDialog();
+        await expect(page.locator('#png-attribution')).not.toBeChecked();
+
+        await page.locator('#png-attribution').check();
+        await page.locator('#png-download').click();
+        await expect(page.locator(DIALOG)).toBeHidden();
+
+        // The reopen alone cannot prove the write: this box is checked by its markup, so it would
+        // also pass if the download never stored the id-keyed record.
+        const stored = await page.evaluate(() => localStorage.getItem('harness:png-export'));
+        expect(stored).toContain('"attribution":true');
+
+        await openDialog();
+        await expect(page.locator('#png-attribution')).toBeChecked();
+    });
+
+    test('keeps an option the markup renders unchecked unchecked when nothing is stored', async () => {
+        const page = harness();
+
+        await openDialog();
+        // The markup default is the fallback, not a literal `true`: the old loop would have opened
+        // this `checkedByDefault: false` shape checked.
+        await expect(page.locator('#png-opt-out')).not.toBeChecked();
+    });
 });

@@ -1,8 +1,10 @@
 # Risks — e2e-support (`e2e`)
 
 The Playwright helpers every builder's GUI suite boots, waits, captures and compares through. The
-package deliberately has no GUI suite of its own (`REQ-pkg-e2e-08`): its proof runs inside the apps'
-suites, so a `gui` row below names the app spec that must carry it or says a gui probe is owed.
+package owns a page-only suite for proofs that need a page but no app, and it carries the page-only
+config shape plus both file-to-file proofs: the comparator's fixed fixtures (`REQ-pkg-e2e-07`) and
+the settle wait (`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites too, so a `gui`
+row below names the app spec that must carry it or says a gui probe is owed.
 
 Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 untestable.
 

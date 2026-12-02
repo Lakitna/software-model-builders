@@ -263,12 +263,32 @@ Opening the app is app-specific in exactly one respect — what "the model has b
 so that check arrives as `waitForReady`. Settling the URL here is what keeps navigations honest: the
 shell debounces its write by 250 ms, so a test that walked away mid-write would leave an async encode
 racing the next document.
+
+A target that is the document already displayed is left first, because Chromium would treat the
+identical URL — or a fragment-only change — as a same-document navigation and boot nothing. The
+comparison ignores the fragment, so a second `gotoApp(page)` boots too.
 */
 export function createGotoApp(
     waitForReady: (page: Page) => Promise<void>
 ): (page: Page, options?: GotoOptions) => Promise<void> {
     return async (page: Page, options: GotoOptions = {}): Promise<void> => {
         const { hash = '', storage } = options;
+
+        // A goto to the document's own URL — or one that differs only in the fragment — is a
+        // same-document navigation: Chromium does not load the document, so the hash is never
+        // decoded and the boot this call promises never happens. Leave first when origin, pathname
+        // and search all match; the ordinary case stays the single `page.goto` below.
+        const live = new URL(page.url());
+        if (live.protocol === 'http:' || live.protocol === 'https:') {
+            const target = new URL(`/${hash}`, live);
+            if (
+                target.origin === live.origin &&
+                target.pathname === live.pathname &&
+                target.search === live.search
+            ) {
+                await page.goto('about:blank', { waitUntil: 'domcontentloaded' });
+            }
+        }
 
         // The page is reused, so this first navigation starts from the storage Playwright reset for
         // us — it never carries state over from the previous test.

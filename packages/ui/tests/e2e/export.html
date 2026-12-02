@@ -63,12 +63,28 @@
             </fieldset>
             <label><input id="png-transparent" type="checkbox" />Transparent background</label>
             <label
-                ><input id="png-title" type="checkbox" data-export-option="title" />Include
+                ><input id="png-title" type="checkbox" data-export-option="title" checked />Include
                 title</label
             >
             <label
-                ><input id="png-legend" type="checkbox" data-export-option="legend" />Include
-                legend</label
+                ><input
+                    id="png-legend"
+                    type="checkbox"
+                    data-export-option="legend"
+                    checked
+                />Include legend</label
+            >
+            <label
+                ><input
+                    id="png-attribution"
+                    type="checkbox"
+                    data-export-option="attribution"
+                    checked
+                />Include attribution</label
+            >
+            <label
+                ><input id="png-opt-out" type="checkbox" data-export-option="opt-out" />Opt
+                out</label
             >
             <label for="png-filename">File name</label>
             <input id="png-filename" type="text" />

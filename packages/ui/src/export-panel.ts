@@ -32,6 +32,10 @@ export interface PanelSettings extends ExportSettingsBase {
     shouldIncludeTitle?: boolean;
     shouldIncludeDescription?: boolean;
     shouldIncludeLegend?: boolean;
+    /**
+    The checked state of every export option, keyed by its `data-export-option` id.
+    */
+    optionValues?: Readonly<Record<string, boolean>>;
 }
 
 export interface ExportPanelOptions<TValues extends PanelSettings> {
@@ -143,6 +147,9 @@ export function createExportPanel<TValues extends PanelSettings>(
             }
             if (common.shouldIncludeLegend !== undefined) {
                 next.shouldIncludeLegend = common.shouldIncludeLegend;
+            }
+            if (common.optionValues !== undefined) {
+                next.optionValues = common.optionValues;
             }
             return next;
         },

@@ -71,6 +71,23 @@ function shouldIncludeOption(stored: unknown, shouldDefault = true): boolean {
 }
 
 /**
+An id-keyed option record, keeping only boolean entries. Anything else is "nothing stored", which
+the dialog opens checked.
+*/
+function optionValuesOr(stored: unknown): Record<string, boolean> | undefined {
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
+        return undefined;
+    }
+    const values: Record<string, boolean> = {};
+    for (const [id, value] of Object.entries(stored)) {
+        if (isStoredBoolean(value)) {
+            values[id] = value;
+        }
+    }
+    return values;
+}
+
+/**
 The five toggles a sheet build needs, read from one dialog's controls.
 */
 function requestFor(dialog: DialogElements): SheetRenderRequest {
@@ -209,6 +226,9 @@ export function createSheetExportPanels<TModel>(
         validate: (stored, fallback) => ({
             ...validateExportSettings(stored, fallback),
             width: pngWidthOr(stored.width, fallback.width),
+            ...(stored.optionValues !== undefined && {
+                optionValues: optionValuesOr(stored.optionValues),
+            }),
             ...(hasOption(pngDialog, 'title') && {
                 shouldIncludeTitle: shouldIncludeOption(
                     stored.shouldIncludeTitle,
@@ -268,6 +288,9 @@ export function createSheetExportPanels<TModel>(
         defaults: svgDefaults,
         validate: (stored, fallback) => ({
             ...validateExportSettings(stored, fallback),
+            ...(stored.optionValues !== undefined && {
+                optionValues: optionValuesOr(stored.optionValues),
+            }),
             ...(hasOption(svgDialog, 'title') && {
                 shouldIncludeTitle: shouldIncludeOption(
                     stored.shouldIncludeTitle,

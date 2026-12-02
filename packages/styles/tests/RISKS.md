@@ -3,11 +3,11 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 6 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind   | Status |
 | -------------------- | ------ | ------ | ------ |
-| `RISK-pkg-styles-01` | medium | render | gap    |
+| `RISK-pkg-styles-01` | medium | render | tested |
 | `RISK-pkg-styles-02` | medium | a11y   | tested |
 | `RISK-pkg-styles-03` | high   | render | tested |
 | `RISK-pkg-styles-04` | medium | render | tested |
@@ -26,11 +26,14 @@ Medium+ totals: 6 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                                                                        |
 | Requirements | `REQ-pkg-styles-03`                                                                                                                                                                                                           |
 | Red if       | `shapeOpacity({ opacity: 0 }, 1)` returns `0` instead of `0.05`, or `shapeOpacity({ opacity: 5 }, 1)` returns `5` instead of `1`.                                                                                             |
-| Mutation     | Have `shapeOpacity` trust the stored value instead of clamping it — the current code already returns `shape.opacity ?? fallback`; the fix is to route it through `clampOpacity`.                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                              |
-| Status       | gap                                                                                                                                                                                                                           |
+| Mutation     | Make `shapeOpacity` return `shape.opacity ?? fallback` instead of routing it through `clampOpacity`.                                                                                                                          |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                        |
 
 **Tests**
+
+- unit — `packages/styles/tests/unit/fills.test.ts` — "REQ-pkg-styles-03 shapeOpacity > clamps a
+  stored opacity into the shared bounds, falling back for a non-finite one"
 
 ### RISK-pkg-styles-02 — A style palette drops below its contrast claim
 

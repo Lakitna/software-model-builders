@@ -210,10 +210,11 @@ export interface ShapeFill {
 }
 
 /**
-A shape's opacity, or the builder's default when it has none.
+A shape's opacity, clamped into the shared bounds, or the builder's default when it has none. A
+stored value outside the bounds is clamped rather than trusted.
 */
 export function shapeOpacity(shape: ShapeFill, fallback: number): number {
-    return shape.opacity ?? fallback;
+    return clampOpacity(shape.opacity ?? fallback, fallback);
 }
 
 /**

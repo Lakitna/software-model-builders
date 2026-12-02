@@ -8,6 +8,9 @@
   Screenshot targets get one more wait on top of this — see REQ-pkg-e2e-09.
 - Storage seeding is "load, write, reload" in one call, because an app only reads its preferences at
   boot.
+- A goto whose resolved target is the document already displayed still loads it: `createGotoApp`
+  leaves the document first when origin, pathname and search match, because a same-URL or
+  fragment-only navigation is same-document and never boots the app.
 
 ### REQ-pkg-e2e-02 — Reading the URL never polls blindly
 
@@ -49,17 +52,23 @@
 - `presetPicker` / `applyPreset` locate the preset picker by `createPresetPicker`'s accessible name
   (`Use preset`), never by a positional `<select>` index. Both builders applied a preset with their
   own copy of the call; a new builder re-exports this one.
-- The package has no GUI suite of its own (its helpers run inside the apps' suites), so its ids are
-  a recorded contract rather than cited from a `tests/` file; `app-e2e-shell.test.ts` in
-  `@repo/typescript-config` proves the registration side.
+- The helper runs inside the apps' suites, so this id is proven there rather than by a test in this
+  package's `tests/` (the package's own page-only suite proves the page-only config shape and both
+  file-to-file proofs — the comparator's fixed fixtures and the settle wait — not the toolbar
+  helpers); `app-e2e-shell.test.ts` in `@repo/typescript-config` proves the registration side.
 
 ### REQ-pkg-e2e-09 — A baseline is only taken from a settled canvas
 
 - `waitForSettled(page, selector)` returns only once no font is in flight (`document.fonts.ready`,
   re-checked as `document.fonts.status` inside the frame loop) and the element's box has been
   identical for three consecutive animation frames.
-- It is never called on its own: the capture that follows it is `expectSettledScreenshot`
-  (REQ-pkg-e2e-10), which owns the pair for every baseline in every builder.
+- It is never called on its own for a capture: the capture that follows it is
+  `expectSettledScreenshot` (REQ-pkg-e2e-10), which owns the pair for every baseline in every
+  builder. The one direct call is the failing-capable proof in
+  `packages/e2e-support/tests/e2e/settle.spec.ts`: a test-owned `#settle-harness` div whose height
+  animates from `100px` to `200px` over ~300 ms. A fonts-only wait reads an intermediate height; the
+  frame loop reads the final `200`, and nothing is captured. The proof runs on the page-only suite's
+  `about:blank` document and boots no app.
 - A canvas whose height follows its content is not a fixed box: a builder's style supplies the
   chrome font (`--font-ui`), the app writes it onto the root _before_ it paints, and the page frame
   above the canvas reflows when that face lands — so the box a screenshot is clipped to can move

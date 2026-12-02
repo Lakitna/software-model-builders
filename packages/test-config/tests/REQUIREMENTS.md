@@ -21,6 +21,7 @@
 - `reuseContext` keeps one context per worker rather than one per test: per-test teardown is what
   reds a Firefox run on Windows.
 - The web server builds and serves the app before the suite starts, so a suite never tests a stale
-  bundle.
+  bundle. The component shape's default serves `build:e2e` from `dist/e2e`; `webServer: false` is
+  the page-only shape — one Chromium page at `about:blank`, no build, no server, no `baseURL`.
 - Both factories must be loadable by their tools' own config loaders, which resolve the package
   entry with plain Node ESM — the entry stays a single self-contained file for that reason.

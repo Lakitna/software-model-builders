@@ -210,9 +210,15 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
 export interface ComponentTestConfigOptions {
     /**
     Port the shared static server listens on. Each package gets its own so suites can run side by
-    side.
+    side. Ignored in page-only mode.
     */
     readonly port: number;
+    /**
+    Serve a `build:e2e` bundle on `port`. Defaults to `true`, the component tier the build-serving
+    package suites use. Set to `false` for a page-only suite: one Chromium page at `about:blank`, with
+    no build, no server and no `baseURL`.
+    */
+    readonly webServer?: boolean;
 }
 
 /**
@@ -226,11 +232,16 @@ different shape from an app suite and must not be expressed by loosening `define
   app's `dist/web` is.
 - **no clipboard permissions and no context reuse.** There is one browser and no Firefox teardown to
   dodge, so Playwright's default per-test context is right.
+- **page-only is opt-in.** With `webServer: false` the config omits both the build/serve `webServer`
+  and `use.baseURL`, leaving the one Chromium page at `about:blank` — no build, no server, no
+  `baseURL` — for a suite whose helpers need a page but no app. The default is `true`, so every
+  component suite that passes only `{ port }` is unchanged.
 */
 export function defineComponentTestConfig(
     options: ComponentTestConfigOptions
 ): PlaywrightTestConfig {
-    const portText = String(options.port);
+    const { port, webServer = true } = options;
+    const portText = String(port);
     const baseUrl = `http://localhost:${portText}`;
 
     return {
@@ -242,7 +253,7 @@ export function defineComponentTestConfig(
         forbidOnly: process.env.CI !== undefined,
         reporter: [['list']],
         use: {
-            baseURL: baseUrl,
+            ...(webServer && { baseURL: baseUrl }),
             trace: 'retain-on-failure',
             screenshot: 'only-on-failure',
         },
@@ -255,13 +266,15 @@ export function defineComponentTestConfig(
                 },
             },
         ],
-        webServer: {
-            command: `npm run build:e2e && node ../../scripts/serve.mjs dist/e2e ${portText}`,
-            url: baseUrl,
-            reuseExistingServer: process.env.CI === undefined,
-            timeout: 120_000,
-            stdout: 'ignore',
-            stderr: 'pipe',
-        },
+        ...(webServer && {
+            webServer: {
+                command: `npm run build:e2e && node ../../scripts/serve.mjs dist/e2e ${portText}`,
+                url: baseUrl,
+                reuseExistingServer: process.env.CI === undefined,
+                timeout: 120_000,
+                stdout: 'ignore',
+                stderr: 'pipe',
+            },
+        }),
     };
 }

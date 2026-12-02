@@ -4,7 +4,8 @@
  * validator live in `sheet-export-panels.ts` — the PNG panel always persists `width`, and both
  * panels persist each export option (`shouldIncludeTitle`, `shouldIncludeDescription`,
  * `shouldIncludeLegend`) only when that dialog's markup offers the matching
- * `data-export-option` control. Storage keys are site-wide (`model-builders:png-export`,
+ * `data-export-option` control, plus the id-keyed `optionValues` record covering every such control.
+ * Storage keys are site-wide (`model-builders:png-export`,
  * `model-builders:svg-export`); unknown/absent values fall back to defaults, so a renamed field
  * costs the stored preference once and never a crash.
  */
