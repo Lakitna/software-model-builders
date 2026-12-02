@@ -4,20 +4,24 @@ Index and rules: `model-builders.md`.
 
 - **Four tiers.** `packages/*/tests/unit` + `apps/*/tests/unit` are the component tier (vitest,
   `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
-  `packages/{ui,svg}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the assembled-site
-  tier; `tests/workspace` is the workspace conformance tier. Every package and app carries
-  `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
-- **Both package GUI suites are in the aggregate run (2026-11-16).** Root `pnpm test` calls
-  `pnpm test:packages`, which runs `@repo/ui`'s then `@repo/svg`'s `test:e2e` serially — one browser
-  suite at a time — and each serves itself (`build:e2e` → `dist/e2e` in its own `webServer`), so the
-  root chain prepares nothing. `pnpm --filter @repo/svg test:e2e` still runs only the svg package's
-  own GUI specs (markup and label). `verify` stays browser-free: no e2e step belongs there. Both
-  package GUI suites run `playwright test --shuffle` like the app and site tiers, and every package
-  spec is order-independent for a stated reason, not "by construction": the ui specs reset in
-  `beforeEach`, and `chrome.spec.ts` relies on the `#events` log and drains its leaked flash timer
-  (see `#reset` resets the DOM, not time); `color-picker.spec.ts` / `inline-editor.spec.ts` carry
-  their own `beforeEach`, and `markup.spec.ts` and `label.spec.ts` only read the one page they open
-  in `beforeAll`.
+  `packages/{ui,svg,e2e-support}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the
+  assembled-site tier; `tests/workspace` is the workspace conformance tier. Every package and app
+  carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
+- **The three package GUI suites are in the aggregate run (2026-11-16; e2e-support added
+  2026-12-02).** Root `pnpm test` calls `pnpm test:packages`, which runs `@repo/ui`'s, then
+  `@repo/svg`'s, then `@repo/e2e-support`'s `test:e2e` serially — one browser suite at a time. Ui
+  and svg each serve themselves (`build:e2e` → `dist/e2e` in their own `webServer`), so the root
+  chain prepares nothing; `@repo/e2e-support` is the page-only shape (`webServer: false` in
+  `packages/e2e-support/playwright.config.ts`), so it builds and serves nothing and runs on
+  `about:blank`. `pnpm --filter @repo/svg test:e2e` still runs only the svg package's own GUI specs
+  (markup and label). `verify` stays browser-free: no e2e step belongs there. All three package GUI
+  suites run `playwright test --shuffle` like the app and site tiers, and every package spec is
+  order-independent for a stated reason, not "by construction": the ui specs reset in `beforeEach`,
+  and `chrome.spec.ts` relies on the `#events` log and drains its leaked flash timer (see `#reset`
+  resets the DOM, not time); `color-picker.spec.ts` / `inline-editor.spec.ts` carry their own
+  `beforeEach`, `markup.spec.ts` and `label.spec.ts` only read the one page they open in
+  `beforeAll`, and `page-only.spec.ts` reads the resolved config and the default `about:blank` page
+  with no fixture state to leak.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
   `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
@@ -37,6 +41,22 @@ Index and rules: `model-builders.md`.
   spec. A bare `REQ-NN` always means the root file's requirement wherever it is written - a member's
   own ids are spelled out - so a package header writing `REQ-04` for its own `REQ-pkg-<name>-04`
   cites Keyboard by mistake.
+- **A `tests/REQUIREMENTS.md` sentence is a claim the tree must satisfy, so a false one is debt
+  equal to an untested requirement (2026-12-01).** `verify:requirements` proves an id is declared
+  and cited, never that the sentence is true: a requirement whose cited spec proves a narrower
+  claim, or whose sentence the code contradicts, passes the gate. When they disagree, decide which
+  artefact is wrong — code, spec, requirement or `agent_memory/` — and record the call; the sentence
+  is not automatically the winner, and a lone sentence contradicted by the code, a comment and a
+  test loses. Correcting a stale sentence is a change like any other, never a silent edit to make a
+  gate green. The same holds for an `EXPECTED RED` marker in a test: the change that makes the case
+  green removes the marker, so a green case never keeps one.
+- **A member with no test config is exempt from the citation half of `verify:requirements`; adding
+  one ends it (2026-12-02).** `checkEveryDeclaredIdIsCited` skips a declared id whose owner has
+  neither `vitest.config.ts` nor `playwright.config.ts` (`scripts/verify-requirements.mjs:150-166`).
+  The day a member adds either — a package gaining a GUI suite, say — every id in its
+  `tests/REQUIREMENTS.md` must be cited by a `.ts` under its own `tests/` or listed in
+  `PROVEN_ELSEWHERE` (`:35-54`), which is also where an id proven in another member's suite (a
+  package's helpers proven by the apps) or by a gate belongs. Cite only what the file proves.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -65,6 +85,14 @@ Index and rules: `model-builders.md`.
   the deferred focus so that reset has already run. An app-tier spec's single `editor.fill()` is not
   exposed by that race: Playwright focuses before it inserts, and no app spec follows the fill with
   a second typing step, so a deferred select landing after it only moves a caret.
+- **The shared editor's blur commit masks a missing explicit commit (2026-11-30).** The editor
+  commits on blur (its `chrome-ui.md` entry), so removing `dependencies.inlineEdit.commitActive()`
+  from `didConsumePointerDown` (`apps/test-pyramid/src/editor/pointer.ts`) still saves the open
+  value; what reds is the second editor never opening, because `start()` is a no-op while an editor
+  is active. A "one press commits the first and opens the second" case must therefore lean on the
+  second editor's count — and on `textarea.inline-editor` vs `input.inline-editor` to name _which_
+  field — not on the first field's rendered text: `inline-edit.spec.ts`'s
+  `clicking a second field commits the first and opens the second`.
 - **E2E BUDGET (owner rule): ≤ 2 minutes per app for the whole GUI tier.** Save time by deleting
   redundant specs, cutting startup (one boot per page state), pushing assertions down to unit and
   merging similar specs. Raising the worker count is not a lever — the decision is
@@ -82,6 +110,12 @@ Index and rules: `model-builders.md`.
   inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
   in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`. It
   is a naming rule, not a clean-tree gate — nothing here reads `git status`.
+- **A probe that removes the only use of an import must keep it referenced in type position
+  (2026-11-30).** In `apps/test-pyramid/src/editor/pointer.ts`, `onDragMove` resolving `clampWidth`
+  to the raw signed product left the import unused, so the e2e webServer's build (`tsdown` +
+  `tsc --noEmit`) failed with exit 2 before a browser started: a compile red, not the assertion red.
+  The probe value typed `const width: ReturnType<typeof clampWidth>` keeps the import live and lets
+  the run fail on the behaviour — field `-107`, right handle `cx` `-9` against left `633`.
 - **Headless Chromium reserves a `scrollbar-gutter` even with a zero-width scrollbar; Firefox does
   not (2026-11-29).** Both report `innerWidth === documentElement.clientWidth` headless, yet
   `html { scrollbar-gutter: stable both-edges }` still insets Chromium's initial containing block 15
@@ -101,7 +135,7 @@ Index and rules: `model-builders.md`.
   so under the classic scrollbar the right-edge assertion is gutter-blind and the left edge is the
   pin.
 - **The component GUI tier has no scrollbar override (2026-11-28).** `defineComponentTestConfig`
-  (`packages/test-config/src/index.ts:230`) passes only `devices['Desktop Chrome']` and
+  (`packages/test-config/src/index.ts:240`) passes only `devices['Desktop Chrome']` and
   `headless: true`, so `@repo/ui`'s suites run with Playwright's default `--hide-scrollbars` and no
   `launchOptions`. With no gutter reserved, a `position: fixed` popover's box and its `left`/`top`
   style values share an origin, so `placement.ts` needs no compensation between the two.
@@ -150,6 +184,14 @@ Index and rules: `model-builders.md`.
 - **The Shift graph is driven with `mouseClick`/`dragElement`** (trusted input, no actionability
   re-checks): every control survives a real click except `[data-curve-add]`, whose handler replaces
   the SVG inside its own pointerdown. Header buttons take ordinary clicks (`openHeaderMenu`).
+- **A held modifier reaches the pointer events `page.mouse` sends (2026-12-01).**
+  `page.keyboard.down('Shift')` before `dragElement`/`mouseDrag` sets `shiftKey` on every pointer
+  event the drag emits, so a modifier branch is testable through the shared raw-pointer helpers:
+  `curves.spec.ts`'s `snaps a point to a phase tick with Shift` reds when `state.event.shiftKey` is
+  dropped from `startPointDrag`'s snap condition
+  (`apps/shift-left-right/src/editor/domain/curve-drag.ts`). Release with
+  `page.keyboard.up('Shift')`; never synthesize `shiftKey` on a custom event. Measured on Chromium,
+  the only project that collects that spec.
 - **A native-selection assertion needs a drag that starts on real SVG text (2026-11-16).** Chromium
   anchors a selection only when the mousedown target is the `<text>` itself, so a press on a
   `pointer-events: none` plate (a marker's words) selects nothing and that half of a test cannot go
@@ -201,9 +243,33 @@ Index and rules: `model-builders.md`.
   hint is checked against the file's `IHDR` width **and height** — every app's "exactly the size …
   promised" case asserts both, not the width alone. `test-automation-mindsets`'s
   `export-details.spec.ts` uses the same pair for its PNG export.
+- **`triggerDownload`'s 60-second revoke is pinned by fake timers, not by the export specs
+  (2026-12-02).** `packages/ui/tests/unit/download.test.ts`'s `REQ-pkg-ui-11 triggerDownload` case
+  stubs `document` (`createElement`/`body.append`), spies `URL.revokeObjectURL`, and advances fake
+  timers: not called at `59_999` ms, called once with the object URL at `60_000`. The app export
+  specs read the blob immediately through `downloadTriggered`, so they pass before any revoke;
+  shortening `triggerDownload`'s `60_000` (`packages/ui/src/export.ts`) to `2_000` or `0` reds this
+  case at its `59_999` assertion. That measured value stays literal.
+- **Colour mode and transparency are proven from the exported SVG bytes** (2026-12-01): in
+  `apps/test-pyramid/tests/e2e/downloads.spec.ts`, "the downloaded file honours the colour mode"
+  matches `fill="<getStyle('classic').canvas.{light,dark}.background>"`, and "the downloaded file
+  honours the transparent background" matches the full-sheet ground `rect` by its `viewBox` size and
+  colour. Do not assert "no `fill` equals the background" there: classic's label chips paint the
+  same `#ffffff` as its light ground, so that check reds a correct transparent export.
+  `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` proves the same pair in one case,
+  `the downloaded file honours the colour mode and the transparent background`, and needs the same
+  full-sheet match for the same reason.
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
   hash helpers gate on it. Never reintroduce a bare `location.hash` poll.
+- **A `gotoApp` URL-wait proof delays the encode, not `replaceState` (2026-12-01).**
+  `hash-state.ts`'s `write` calls `history.replaceState` without awaiting it, so wrapping
+  `replaceState` still lets `write` resolve and `url-sync` report `current` before the hash moves.
+  Hold `options.write()` open instead: the first `Response.prototype.arrayBuffer` call in
+  `encodeHashPayload`'s `CompressionStream` is the honest lever, and the assertion reads
+  `data-url-state` right after `gotoApp`. Proven by
+  `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s
+  `REQ-pkg-e2e-01 returns only once the URL is current`.
 - **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` inside the same
   `try` as the clipboard write; outside it, a rejected URL write abandoned the handler and the
   button kept saying "Copy link". Pinned by a `boot-url` test that stubs `replaceState` to throw.
@@ -217,12 +283,27 @@ Index and rules: `model-builders.md`.
   `#btn-share` radius **8px** (from chrome's `button` rule), hidden warning banner, dialog radius.
 - **A baseline is only taken from a settled canvas (2026-11-10).** `waitForSettled(page, selector)`
   (REQ-pkg-e2e-09) awaits `document.fonts.ready`, then the box holding still for three frames _and_
-  `document.fonts.status === 'loaded'` on each. It is never called on its own: the capture is
-  `expectSettledScreenshot` (next bullet), which owns the pair. A canvas whose height follows its
-  content is **not** a fixed box: a style supplies the chrome font as `--font-ui`, the shell writes
-  it onto the root _before_ painting, so the page frame above the canvas reflows when that face
-  lands. Without the wait that race is charged to Playwright's element-stability budget and reported
-  as "waiting for element to be stable", which names neither the cause nor the app.
+  `document.fonts.status === 'loaded'` on each. Every baseline capture goes through
+  `expectSettledScreenshot` (next bullet), which owns the pair; the only direct call is the
+  failing-capable proof in `packages/e2e-support/tests/e2e/settle.spec.ts` (REQ-pkg-e2e-09), which
+  runs on the page-only suite's `about:blank` document and boots no app. It appends a test-owned
+  `#settle-harness`, animates its height from 100px to 200px over ~300 ms and asserts the final box
+  — a fonts-only wait reads an intermediate height. It captures nothing and removes the harness in
+  `finally`, so no baseline sees it. A canvas whose height follows its content is **not** a fixed
+  box: a style supplies the chrome font as `--font-ui`, the shell writes it onto the root _before_
+  painting, so the page frame above the canvas reflows when that face lands. Without the wait that
+  race is charged to Playwright's element-stability budget and reported as "waiting for element to
+  be stable", which names neither the cause nor the app.
+- **`compareEngines` is proven by committed fixtures, not by the app's own baselines (2026-12-01,
+  REQ-pkg-e2e-07).** `packages/e2e-support/tests/e2e/engines.spec.ts`'s `engine-compare` case reads
+  six PNGs from `tests/e2e/__screenshots__/{chromium,firefox}/engine-compare/`: `diff.png` (same 4×4
+  size, a 2×2 block recoloured red vs blue), `same.png` (byte-identical in both folders) and
+  `size-mismatch.png` (4×4 vs 5×5). The folder lives under the package suite, outside
+  `tests/workspace/baselines.test.ts`'s walk of `apps/*/tests/e2e/__screenshots__`, and its name is
+  `engine-compare`, never `style-…`; they are fixed inputs, so a later reseed of an app's baselines
+  leaves them alone. Red was forced by making the helper push `{ dimensionsMatch: true, ratio: 0 }`:
+  `diff.png` then reported `ratio 0` and the size mismatch reported `dimensionsMatch: true`, while
+  `same.png` stayed green.
 - **A baseline is captured, not re-settled (2026-11-16, REQ-pkg-e2e-10).**
   `expectSettledScreenshot(page, canvas, name)` (`@repo/e2e-support`) is the one capture:
   `waitForSettled`, then a plain page screenshot clipped to the element's document box (`fullPage`,
@@ -364,10 +445,19 @@ Index and rules: `model-builders.md`.
   absent or malformed (`[]`, `{}`) own record is `missing` for an `owner-review` fixture and passes
   for a `done/` one whose directory the owner pruned, a non-zero own record is
   `exit <n> not discussed` unless the body carries `exit <n>`, and an elided or probe path is prose
-  (`note:` for an elided-only mention). Every fixture ticket carries a real `## Dev lead review`
-  heading, so only the citation check is under test. The rule it pins lives in
+  (`note:` for an elided-only mention). These citation fixtures each carry a real
+  `## Dev lead review` heading, so they exercise only the citation check. The rule it pins lives in
   `agent_memory/model-builders.md`, "A closing column needs the body heading that records who
   checked it".
+- **The closing-column rule has mutation-checked tests (2026-12-02).**
+  `tests/workspace/kanban-audit.test.ts` proves `--audit` exits 1 naming a `done` or `owner-review`
+  ticket whose body has no review section, and that a `## Dev lead review` inside a fenced block
+  does not count. `tests/workspace/kanban-write.test.ts` pins `move` and `new --status`: a `review`
+  ticket with no section is refused with its status and path unchanged, `new --status done` and
+  `new --status owner-review` write no `.md`, `## Wontfix` moves into `done`, and the same
+  `## Wontfix` is refused for `owner-review`. With `closingRefusal` returning `undefined` in a
+  scratch copy, all seven negative cases fail; the Wontfix-into-`done` case controls the exemption
+  and stays green under that mutation.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -407,7 +497,15 @@ Index and rules: `model-builders.md`.
   `packages/*/src/**/*.ts` sits under the same budget as `apps/*/src/**/*.ts` with no per-file
   allow-list. `packageNames()` is the mirror of `appNames()`, but `packages/typescript-config` ships
   no `src/`, so the gate walks a package only when `hasPath('packages/<name>/src')` — a tree guard,
-  not an exception list. The 120-line entry rule stays app-only (`ENTRY_APPS`).
+  not an exception list. The 120-line entry rule stays app-only (`ENTRY_APPS`). Both halves are
+  guarded independently: `APP_SOURCE_FILES` wraps the app walk in `nonEmpty(…, 'app source files')`,
+  exactly as the package half does, so a filter or discovery edit that yields no app `.ts` file
+  fails the suite at import, naming the collection, instead of passing on the package files;
+  `the 400-line budget covers app sources and package sources` also asserts `SOURCE_FILES` holds an
+  `apps/` path and a `packages/` path, and dropping the app spread from `SOURCE_FILES` with the
+  guard intact reds it on `the 400-line budget covers no app source file`. Demonstrated 2026-12-02
+  by mutating the app filter to `.endsWith('.tsx')` in a scratch copy: the pre-fix spec passed 110
+  tests, the fixed one throws `the workspace tier found no app source files`.
 - **The entry budget's app set is derived from the manifest, and equated to the registry apps
   (2026-11-17).** `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest
   `apps/<app>/src/builder.ts` whose text includes the `ENTRY_IMPORT` constant `"from './editor'"`),
@@ -446,3 +544,95 @@ Index and rules: `model-builders.md`.
   item that is neither is a **Blocking** finding that keeps the ticket in `review` until it names
   its test or meets the definition, not a pass to `owner-review`. The rule lives in
   `.opencode/agents/analyzer.md` (step 7) and `.opencode/agents/code-reviewer.md` (step 10).
+- **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
+  case `REQ-app-pyr-01 records a serviceable URL ceiling for a note-heavy model` in
+  `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph
+  on every layer: measured **804** chars on Node v24.22.1, ceiling **1024** (220 margin), and the
+  legacy base64url probe measured **9694**. A change to the pyramid's verbatim wire JSON or its
+  notes must re-measure the comment, not bump the constant silently.
+- **A gradient layer's alpha is set after the Gradient tab, not at boot (2026-12-01).** `#s=unicorn`
+  boots pyramid layer 0 on a solid fill, so `apps/test-pyramid/tests/e2e/opacity.spec.ts`'s
+  `a gradient layer keeps the alpha it is given` opens the picker as `Layer colour`, clicks the
+  Gradient tab, and only then finds `Gradient colour` and `fill="url(#pyr-grad-0)"`. The alpha row
+  writes `shape.opacity` in shared `onInput` (`packages/ui/src/fill-controls.ts`): a throwaway
+  `!isGradient(shape)` guard on that write reds this case (expected `fill-opacity` `0.4`, received
+  `1`) while the solid-layer cases stay green.
+- **The preset-clone leak is proven against the fill captured after the first application
+  (2026-12-01).** `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s
+  `REQ-app-pyr-02 presets › reapplying a preset after an edit returns the shipped model` reads layer
+  0's `fill` right after `applyPreset(page, 'Empty')`, edits it to `#123456`, reapplies, and expects
+  the captured value — never a palette hex, so the case fails on the shared-object leak, not on a
+  colour change. The probe is `PRESETS[index].data` in the picker's `onPick`
+  (`apps/test-pyramid/src/editor/toolbar.ts`); it reds as expected `#e63946`, received `#123456`.
+  The probe declared the value as `ReturnType<typeof cloneModel>` so the import stays live under
+  `noUnusedLocals`.
+- **The pyramid's full-field wire round trip compares against the input model, not
+  `parseModel(model)` (2026-12-01).** `apps/test-pyramid/tests/unit/wire.test.ts`'s
+  `REQ-app-pyr-01 round-trips every field, including the optional layer fields` expects the decoded
+  value to equal the model literal it encoded; running the expected value through `parseModel` would
+  put both sides through `buildLayer`, so a dropped override would disappear from the expectation
+  too. Dropping the `...shapeFillOverrides(fills)` spread reds it on
+  `fillPattern`/`patternColor`/`patternScale`/`colorCustom`/`gradient*` while the round trips that
+  assert no fill override stay green.
+- **`gotoApp(page, { hash })` leaves the document when the target is already displayed (2026-12-01,
+  fixed).** The app syncs its model to `#p=` with `replaceState`, so a spec that captures the hash
+  it just produced and passes it back resolves to the same origin, pathname and search. Chromium
+  would treat that identical URL — or a fragment-only change — as a same-document navigation, so
+  `createGotoApp` goes to `about:blank` first when those three match, and every caller gets the boot
+  it asked for. Before the fix the navigation was a no-op: a page-local marker survived and a
+  `notes: ''` probe in `buildLayer` stayed green; with the fix the probe reds `A helper robot`.
+  `apps/test-pyramid/tests/e2e/boot-url.spec.ts`'s restore case no longer needs its own
+  `about:blank`.
+- **The SLR `#p=` restore case proves a real boot with a page-local marker (2026-12-01).**
+  `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s `restores a shared model from #p=` sets
+  `__bootedBefore` before its second `gotoApp` and asserts it is gone after - the inverse of the
+  pyramid's `__noReload`, where a surviving marker means the navigation was same-document. That
+  marker is what rules out the no-op; the case's `toHaveText('Plan')` does not. A `parsePhase` probe
+  returning `{ label: '' }` reds that assertion, so the decode path is failing-capable too.
+- **A per-keystroke width repaint is proven from the painted `d`, not `layerWidth` (2026-12-01).**
+  Layer 0's bounding box is governed by its wider bottom edge, so a single-digit top-edge change
+  moves `path.layer-fill[data-layer-index="0"]`'s `d` while `layerWidth()`
+  (`apps/test-pyramid/tests/e2e/helpers.ts`, the `visibleBox` bounding box) stays put. The case
+  `the width field repaints for every keystroke, not only on commit` in
+  `apps/test-pyramid/tests/e2e/toolbar.spec.ts` reads the `d` after the first digit and only uses
+  `layerWidth` after Tab commits `40`; the probe `if (number.value.length < 2) return;` at the top
+  of `width-field.ts`'s `input` listener reds it on the unchanged `d` while the whole-value
+  `fill('40')` clamp case stays green. Playwright's `fill('')` on an `input[type=number]` takes the
+  type-into path (focus, select-all, `Delete`), so it fires `input` but no `change`: with the boot
+  top edge already `0`, the empty clear left the painted `d` and the Undo button untouched (measured
+  2026-12-01), and the next `d` change came from the first digit.
+- **A width drag's symmetry is observable only mid-drag, on the handle chrome (2026-12-01).**
+  `apps/test-pyramid/tests/e2e/layers.spec.ts`'s
+  `REQ-app-pyr-03 resizing › drags a width handle and resizes both sides about the centre` reads
+  both `.width-handle[data-edge="0"]` `cx` values after `mouse.move` and before `mouse.up`:
+  `onDragEnd` commits and the full render rebuilds both handles from the stored width, so a
+  post-release read is green even when `selection.ts`'s `updateGeometryLive` moves only the right
+  handle. Freezing the left handle there reds it at the mid-drag read (left `312`→`312`, right
+  `312`→`393`, midpoint `312`→`352.5`, while the painted polygon stays symmetric).
+- **A preset's selection clear is proven only from a live selection (2026-12-01).** The six
+  generated preset cases in `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s `REQ-app-pyr-02 presets`
+  describe boot with nothing selected, so their `.selection-outline` count-0 assertion passes
+  whether or not the clear exists. `applying a preset clears the previous selection` selects layer 0
+  first, asserts the outline and the toolbar's two `input[data-width-edge]` fields, then applies the
+  same five-layer `Better pyramid`, so index 0 stays in range and `selection.render`'s out-of-range
+  guard (`apps/test-pyramid/src/editor/selection.ts`) cannot drop it; removing
+  `context.selected = undefined` from the picker's `onPick` (`toolbar.ts`) reds it
+  (`Expected: 0 / Received: 1` on the outline).
+- **The SLR preset-clone case mirrors the pyramid's captured-fill proof (2026-12-01).**
+  `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts`'s
+  `reapplying a preset after an edit returns the shipped model` applies `Schematic`, selects curve
+  0, captures `g[data-curve-index="0"] .curve-fill`'s `fill` (`#22c1d9` under the default `classic`
+  style), edits it to `#123456` via `pickColor(page, 'Curve colour', '#123456')`, then reapplies and
+  expects the captured value. The probe is `PRESETS[index].data` in `onPick`
+  (`apps/shift-left-right/src/editor/toolbar.ts`), declared as `ReturnType<typeof cloneModel>` so
+  the import stays live; it reds as expected `#22c1d9`, received `#123456`.
+- **A write proof reads the stored record, not a state the markup default also produces
+  (2026-12-02).** In `packages/ui/tests/e2e/export.spec.ts`, the case
+  `restores a stored choice for an option id it does not know by name` seeds
+  `optionValues.attribution = false`, checks the box, downloads, then asserts
+  `localStorage['harness:png-export']` contains `"attribution":true` before reopening. The reopen
+  alone would not prove the write: the box is checked by its markup
+  (`packages/ui/tests/e2e/export.html`), so it also passes when nothing was stored. `show()` reads
+  `storedOption(...) ?? input.defaultChecked` (`packages/ui/src/export-dialog.ts`), which is why the
+  harness keeps a checked default (`#png-title`/`#png-legend`) beside the unchecked `#png-opt-out`
+  shape: the pair is what pins the markup default rather than a literal fallback.

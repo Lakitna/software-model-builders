@@ -112,7 +112,7 @@ Index and rules: `model-builders.md`. Site-wide.
 - **A `scripts/serve.mjs` listen failure is one stderr line, not a stack.** The handler names the
   requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
   taken port is the realistic case. Both `webServer` blocks pipe stderr and set `stdout: 'ignore'`
-  (`packages/test-config/src/index.ts:202-203`, `:263-264`), so a refusal printed with `console.log`
+  (`packages/test-config/src/index.ts:202-203`, `:275-276`), so a refusal printed with `console.log`
   would be invisible in `tmp/gate/<id>/test.log`.
 - **Read the record after the process exits.** Two rounds quoted a previous run's `tree` because
   they sampled `tmp/gate/<id>/verify.exit.json` mid-run.

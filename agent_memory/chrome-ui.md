@@ -8,12 +8,12 @@ colour picker.
   (`opacity: 0.5; cursor: default`, the `button:disabled` strength), so the whole row — box and
   words — reads inert; a dead box beside full-strength label text was the bug. The shell's one
   disabled checkbox is the export dialogs' "Include legend", disabled by
-  `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend, and `REQ-app-pyr-07`
-  in `apps/test-pyramid/tests/e2e/export.spec.ts` asserts the label's computed `opacity` on the
-  `Empty` preset and its absence on the default / `Better pyramid` ones. The rule stays in the
-  shared sheet: `.field-inline` **is** in `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift
-  case matches a rule opening at a selector boundary, so the mindsets' scoped
-  `.toolbar .field.field-inline` override stays legal while a bare app `.field-inline {` reds.
+  `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend. That dim has no GUI
+  proof since the low-tier `RISK-app-pyr-15` case was removed (2026-12-01); a green `export.spec.ts`
+  does not assert it. The rule stays in the shared sheet: `.field-inline` **is** in
+  `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift case matches a rule opening at a
+  selector boundary, so the mindsets' scoped `.toolbar .field.field-inline` override stays legal
+  while a bare app `.field-inline {` reds.
 - **The root reserves no scrollbar gutter (2026-11-29).** `packages/styles/src/chrome/base.css`
   declares no `scrollbar-gutter`, so the app header's band starts at the window's left edge and ends
   at the classic scrollbar, while `.layout`'s `safe center` centres the card in the body — a

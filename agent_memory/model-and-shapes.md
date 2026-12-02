@@ -20,6 +20,9 @@ Index and rules: `model-builders.md`.
   lower-cases colours, clamps a density and elides 1, writing a gradient direction only when stops
   exist and it is not the default. Opacity stays app-side — the pyramid elides its default, the
   graph always writes one.
+- **A model colour is `#rrggbb`, either case.** `isHexColor` rejects three-digit shorthand and alpha
+  suffixes (`packages/builder/src/guards.ts`, `COLOR_PATTERN`) because no writer emits them;
+  `parseHex`'s `#rgb` support is the picker's input path, not a payload notation.
 - **Old links must keep opening.** `decodeHashPayload` owns the one _encoding_ fallback: compressed
   DEFLATE first, then the pre-DEFLATE base64url form. A pre-release _shape_ belongs to the app
   codec: the graph's `model/wire.ts` tells the compact wire from the explicit model by `phases`

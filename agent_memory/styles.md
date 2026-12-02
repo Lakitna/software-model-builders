@@ -180,10 +180,19 @@ Index and rules: `model-builders.md`.
   `requireStyleValidator` from `styles/index.ts`. The one extra `.ts` beside seeds and those two
   files is the mindsets' `classic-palette.ts`, which `styles/classic.ts` value-imports.
   `packages/styles/tests/unit/style-colors.test.ts`'s `seedFiles` comment names exactly this set.
-- **A region icon is drawn on the region's fill, so one palette token cannot guarantee its contrast
-  (2026-11-14).** The icon is `regionLabel` (= the seed's `ink`), outside the chip, and the
-  five-entry ramp spans the whole luminance range in most styles: measured over `STYLES` × themes,
-  six of the seven styles have at least one icon below 3:1 on its fill (de-stijl and bartosz hit
-  1.00:1 where a fill equals the icon colour). Any fix is therefore a per-fill colour or a casing
-  behind the icon — a choice the owner must make, because it repaints every style and reseeds every
-  canvas baseline.
+- **A region icon is seated on the label's ground, so one palette token is enough (2026-11-28).**
+  `iconSeat` (`apps/test-automation-mindsets/src/render/labels.ts`) returns `undefined` only for
+  `plain-halo`; every grounded style (`chip`, `plate`, `bubble`) draws a chip-coloured disc edged
+  like the label box and paints the icon in the label text colour. `REQ-app-tam-22` asserts that
+  `chipText`-on-`chip` pair ≥ 4.5:1 over every style × theme, so the grounded styles no longer
+  depend on `regionLabel` for the icon. `plain-halo` (draftsman) keeps the icon on the plane in
+  `regionLabel`; its regions are hatched pencil strokes over paper, not a solid ramp fill, so the
+  2026-11-14 "icon on the fill" measurement does not describe that painted pair. The old
+  per-fill-colour-or-casing decision applied to the six grounded styles and is settled by the seat;
+  a change to the draftsman icon is a new visual decision, not a reopen of this one.
+- **`shapeOpacity` clamps, so the package is the last line of defence (2026-12-01).** `shapeOpacity`
+  in `packages/styles/src/core/fills.ts` routes `shape.opacity ?? fallback` through `clampOpacity`,
+  so a stored or foreign opacity paints within `0.05`–`1` and a non-finite one takes the builder's
+  default. `packages/styles/tests/unit/fills.test.ts`'s `REQ-pkg-styles-03 shapeOpacity` case is red
+  if the function trusts the stored value again — `opacity: 0` returned `0`, `opacity: 5` returned
+  `5` — and the fallback case must stay green beside it.

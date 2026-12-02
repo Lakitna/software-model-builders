@@ -21,9 +21,19 @@ Detailed, Empty.
   and notes via `@repo/ui`'s `createInlineTextEditor` (see `chrome-ui.md`); this app only maps
   `data-edit-field` to a writer. Keyboard `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`, `Del`/`Backspace`,
   `Esc` (suppressed while typing); JSON-snapshot undo/redo, cap 100.
+- **Phase gestures (`src/editor/domain/axis-drag.ts`, `startPhaseInteraction`):** a same-row drag
+  reorders the phase to the nearest tick; a release below the label row — past
+  `GraphGeom.phaseBottom`, which `render/layout.ts` sets from `phaseLabelY + role.size + 6` —
+  removes it, guarded by `didRemovePhase` so the last phase stays. The hover ✕ is the second removal
+  path.
 - **URL wire format (`model/wire.ts`):** versioned compact wire — phases as plain strings, points as
   `[x, y]` tuples, default-valued fields omitted — through the shared `#p=` envelope. Only the
   payload shape is app-specific (the pyramid sends its model verbatim). **Async** encode/decode:
   always `await`. An invalid hash gives a warning banner + the Schematic default.
+- **Every exported `<text>` names its face, the attribution included.** The attribution in
+  `render/legend.ts` (`renderLegend`) carries `'font-family': style.typography.fallback`, the same
+  value `render/index.ts` (`createSvgRoot`) sets on the root; the export never relies on a page to
+  inherit from (`REQ-06`; the all-text sweep in `tests/e2e/export.spec.ts`, "the export carries its
+  attribution and every text names its face").
 - **Storage keys are site-wide** (`model-builders:*`); the owner table is `ARCHITECTURE.md` §6. The
   graph adds no key of its own.

@@ -58,7 +58,13 @@ A run that finds no change writes nothing. Do not re-date entries you only re-re
   `technical-writing` for the ledger prose. Point at the risk id, the `REQ` ids and the spec; never
   paste a rule that belongs in `agent_memory/`.
 - **The code reviewer owns the ticket verdict.** You own the risk ledger and the failing-capable
-  judgement, not the ticket's column.
+  judgement, not the ticket's column. You never append a `## Dev lead review` or `## Wontfix`
+  section, never move a card into `done` and never close one. A ledger apply is not an exemption
+  from the close rule, and `kanban-query.mjs --audit` refuses a `done` card with no review section -
+  which has happened. When a delivered card's only remaining work is a ledger write, apply the
+  ledger and leave the card where it is for the code reviewer; when a ticket's own job is the ledger
+  write, leave it too and say in the report that the rows are applied and the card is ready to
+  close.
 
 ## Risk ledger
 

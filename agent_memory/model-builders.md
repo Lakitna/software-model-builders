@@ -199,6 +199,13 @@ not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column 
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
 
+**`move --labels` replaces the whole label set, so any move that changes labels — a promotion adding
+`size:*`, a `wontfix` close adding `wontfix` — must pass every label the ticket already carries
+(2026-12-01).** `moveTicket()` does `ticket.fields.set('labels', flags.labels)`, not a merge:
+`move <id> todo --labels size:s` drops a `test-gap` ticket's `test-gap`, area and `risk:*` labels,
+and the coverage reviewer's filing proof — a board search for the risk id — then reads it as
+unfiled. Pass the full list beside the new label.
+
 **`completedAt` records the completion, so `move` stamps it only on entry to `done` (2026-11-26).**
 `moveTicket()` in `kanban-write.mjs` reads the previous `status` (`wasDone`) before overwriting it:
 a move into `done` from any other status stamps `completedAt`, a move that leaves `done` clears it
@@ -218,7 +225,10 @@ directories are prose. A `done/` ticket's own record may be pruned, so an absent
 `missing` finding only for an `owner-review` ticket, where admission happens; a citation of another
 board id stays `foreign ticket` for any closing ticket, and an existing record that names another
 ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26, superseding
-answer 1). Wording lives in `SKILL.md` (2026-11-25).
+answer 1). Wording lives in `SKILL.md` (2026-11-25). Both halves are pinned (2026-12-02):
+`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
+`tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases fail when
+`closingRefusal` returns `undefined`.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
@@ -265,6 +275,12 @@ is Blocking and keeps the card in `review`. That supersedes the 2026-11-22 revie
 `agent-definitions-every-manual-checklist-item-name-2026-11-22`, which let an explicit hand-off
 stand in for the tag. The Analyzer (`analyzer.md` step 7) and the Developer (`developer.md` step 8)
 author checklist items; the Code Reviewer admits the card against this definition (2026-11-25).
+
+**A third-party carrier is not a judgement surface** (owner, 2026-11-30). An item that asks the
+owner to paste the link into a chat or mail client is not `subjective`: the in-repo claim is the
+payload length a failing-capable test pins, and a carrier that truncates the link is a defect
+against the chosen ceiling, not an owner decision. If the app-side claim has no test, the item is
+that test ticket; if it has one, the checklist is empty and the ticket closes to `done`.
 
 **An item whose subject is `agent_memory/` prose — a reading that two passages now agree, that a
 memory sentence matches the code — is never an owner item** (owner, 2026-11-26): `agent_memory/` is

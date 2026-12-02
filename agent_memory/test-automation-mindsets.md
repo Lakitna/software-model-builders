@@ -306,6 +306,13 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   into polygons once, at module load; nothing downstream sees a curve.
 - **More mindsets later is a data edit.** Region ids are strings, the region list has no fixed
   length, the style ramp cycles, and an unknown icon name renders a dot.
+- **The six-region case proves the list has no fixed length (2026-12-02).**
+  `apps/test-automation-mindsets/tests/unit/model.test.ts`'s
+  `REQ-app-tam-08 a six-region model still parses and still answers` clones `createDefaultModel()`,
+  prepends a `sixth-mindset` region over first-steps' area, and asserts `parseModel` keeps all six
+  ids in order and `mindsetAt` answers `sixth-mindset` at `(1, 5)` (inside first-steps, clear of the
+  person avoid zone). The sixth is prepended because the full plane tiles, so first-match is what
+  makes it answer; a cap of five in `parseRegions` reds it on `toHaveLength(6)` (`got 5`).
 - **Geometry, verbatim from the original** (x = test scope %, y = organisation scope in people, log
   1–1000; bands at y 10 and y 100):
 
@@ -342,3 +349,26 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   pair passes; `avoid` still marks the zone through the hatch and the unseated glyph. The disc is
   drawn after `drawLabel` (so it covers the chip's left corner and stroke) and before the icon;
   `no-entry` and `arrow` are unchanged.
+- **A dismissing press on another region adds a redundant override, and a `writeDraft` target
+  mutation alone leaves the new case green (2026-12-01).** `editor/selection.ts`'s `syncDraft`
+  early-returns only while `colorPicker.isOpen()`, but `createPopoverLifecycle`'s document-capture
+  `pointerdown` (`packages/ui/src/color-picker/lifecycle.ts`) closes the picker before
+  `editor/pointer.ts`'s canvas bubble handler calls `select()`, so the guard never fires on that
+  press: `select()` rebuilds the draft from the newly pressed region and the deferred `onChange`
+  writes _that_ region's own ramp into `fills` (a probe decoded the `#p=`:
+  `"multi-team":{"color":"#4a4380"}` beside cherry-pick's `#123456`). The colour still reaches the
+  opened region through `onInput`'s `writeDraft()`, which is why changing `writeDraft`'s region key
+  to `state.selected.region` leaves `fills.spec.ts`'s "the dismissing press commits to the region it
+  opened on" **green**; that case reds on `multi-team` carrying `#123456` only when the draft is
+  preserved _and_ the target is `state.selected`.
+- **An export carries the builder URL below the frame; the canvas does not (2026-12-01).**
+  `render/attribution.ts`'s `appendAttribution(svg, layout, style, palette)` draws one right-aligned
+  `textElement` at `x = layout.width`, `y = layout.frameHeight + 12`, `fill = palette.hint`, 10 px /
+  400, `font-family = style.typography.fallback` — the face every other text node names, so the
+  all-text sweep sees no node without one. `render/index.ts`'s `renderSheet` calls it only when
+  `RenderOptions.shouldDrawAttribution === true` (after the descriptor) and draws the frame at
+  `layout.frameHeight`; `layoutSheet` returns `height = frameHeight + 18` for the strip when the
+  flag is on, so `builder.ts`'s `exportSheet.render` grows the export by 18 while `editor/render.ts`
+  (no flag) keeps today's canvas height and no baseline moves. The case pins the URL (exactly once
+  in the export, absent from the canvas) and the face rule; the strip's 18 px and the caption's
+  `+12` are geometry no spec pins.

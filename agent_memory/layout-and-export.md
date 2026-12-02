@@ -24,8 +24,12 @@ Index and rules: `model-builders.md`.
   drawing plus that band: the pyramid adds `attributionBand` 16 (`src/render/layout.ts`,
   `totalHeight = contentHeight + attributionBand`) with its caption at `contentHeight + 10`
   (`src/render/caption.ts`); the graph adds 18 below `frameBottom` (`src/render/layout.ts`) with its
-  caption at `frameBottom + 12` (`src/render/legend.ts`). The editing canvas keeps the full layout
-  (placeholders, no jump while typing).
+  caption at `frameBottom + 12` (`src/render/legend.ts`); the mindsets reserves the same 18 below
+  its own frame, `layoutSheet` returning `frameHeight` (the content height) and
+  `height = frameHeight + (shouldDrawAttribution ? 18 : 0)` (`src/render/layout.ts`), the frame
+  drawn at `frameHeight` and `src/render/attribution.ts`'s caption at `frameHeight + 12`, gated by
+  `RenderOptions.shouldDrawAttribution` which only `src/builder.ts`'s `exportSheet.render` sets. The
+  editing canvas keeps the full layout (placeholders, no jump while typing).
 - **Sheet width (owner ruling, 2026-11-22):** one fixed `SHEET_WIDTH` on the _editing canvas only_,
   so the frame spans the 1126 px card whatever the layer count; a model wider than `SHEET_WIDTH`
   keeps its own width and the card scrolls. `layoutSheet` implements it as
@@ -34,7 +38,11 @@ Index and rules: `model-builders.md`.
 - **CRITICAL:** `edgeGeometry` / `sketchGeometry` / `layerShapePaths` take an optional `bandsTop`
   (default = padding+titleSpace) and `renderPyramidSvg` MUST pass its content-aware value — paths
   and sheet need one top offset. A desync was the "model too high / labels shifted up" export bug.
-- `RenderOptions.attribution` draws a subtle 10px `palette.hint` URL bottom-right (exports only).
+- `RenderOptions.shouldDrawAttribution` (`apps/test-pyramid/src/render/types.ts:32`) draws a subtle
+  `palette.hint` URL bottom-right (exports only), its size is the style's
+  `typography.roles.attribution.size` (`apps/test-pyramid/src/styles/types.ts:48`; 10 for every
+  style but draftsman's 9.5 at `apps/test-pyramid/src/styles/draftsman.ts:22`), read by the
+  `appendAttribution` guard (`apps/test-pyramid/src/render/caption.ts:68`).
 - **Export dialogs** are `<dialog class="modal">`s in the shared shell (`#png-dialog` /
   `#svg-dialog`: preview, Light/Dark, transparent, PNG-only width 120–8000 with a `.field-hint` for
   the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes. Settings are
@@ -49,16 +57,21 @@ Index and rules: `model-builders.md`.
   `shouldIncludeTitle`/`shouldIncludeDescription`/`shouldIncludeLegend`. An app that offers an
   option ships one import-free `src/export-options.ts` literal, passed to both `createShellOptions`
   and `exportSheet.options`; its array order is the dialog order, and the block renders above
-  "Transparent background" in both dialogs. The panels persist a stored choice only when that dialog
-  has the matching control (`hasOption`/`shouldIncludeOption` in `sheet-export-panels.ts`). **The
-  map is generic, the request is not:** a further id is collected and ignored until it also has a
-  field on `SheetRenderRequest`/`ExportRenderOptions`/`PanelSettings`, a read in
-  `export-dialog.ts`'s download snapshot and `show()`, a copy in `readCommon`, reads in
-  `renderOptions` and `requestFor`, and a consumer in the app's renderer. Only `#{png,svg}-legend`
-  is also bound as `legendInput`, because `legendAvailable` disables that one when the sheet cannot
-  draw a legend. Hiding a field is "as if it were empty": the pyramid's `hasTitle`/`hasDescriptor`
-  (`src/render/layout.ts`) reuse the empty-field collapse, and the editing canvas keeps both via
-  `isEditing ||`. The graph adds the same rule for its title only: `computeLayout` computes
+  "Transparent background" in both dialogs. The panels persist the three explicit choices only when
+  that dialog has the matching control (`hasOption`/`shouldIncludeOption` in
+  `sheet-export-panels.ts`), and restore every `data-export-option` id from the dialog's stored
+  `optionValues` record: `show()` reads `optionValues[id] ?? input.defaultChecked` (falling back to
+  the explicit field for a record saved before the record existed), so an absent choice opens at the
+  markup default — `renderExportOptions`' `checked` / `checkedByDefault: false`. The download
+  snapshot writes the same record (`readOptionValues` in `export-dialog.ts`). **Collection and
+  restore are generic; the request is not:** a further id is collected and restored, but still
+  ignored until it has a field on `SheetRenderRequest`/`ExportRenderOptions`/`PanelSettings`, a copy
+  in `readCommon`, reads in `renderOptions` and `requestFor`, and a consumer in the app's renderer.
+  Only `#{png,svg}-legend` is also bound as `legendInput`, because `legendAvailable` disables that
+  one when the sheet cannot draw a legend. Hiding a field is "as if it were empty": the pyramid's
+  `hasTitle`/`hasDescriptor` (`src/render/layout.ts`) reuse the empty-field collapse, and the
+  editing canvas keeps both via `isEditing ||`. The graph adds the same rule for its title only:
+  `computeLayout` computes
   `hasTitle = isEditing === true || (title non-empty && shouldIncludeTitle ?? true)` and returns it
   on `GraphGeom`, and `appendTitle` (`src/render/index.ts`) returns early on `!geom.hasTitle` so the
   layout and the paint pass cannot disagree. The graph ships no description option — its model has
