@@ -52,7 +52,7 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 - The x-axis phases can be added and removed, and the axis always keeps at least one.
 - Phase labels are editable in place.
 - A phase label can be dragged horizontally to reorder the phases.
-- Dragging a phase label out of the label row removes that phase.
+- Dragging a phase label below the label row removes that phase.
 - Phases are evenly spaced, and the internal phase boundaries are drawn at the band edges (a single
   phase draws no boundary separators).
 

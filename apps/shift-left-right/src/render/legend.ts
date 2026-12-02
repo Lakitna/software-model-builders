@@ -196,6 +196,7 @@ export function renderLegend(
                 'text-anchor': 'end',
                 fill: palette.tickLabel,
                 'font-size': 10,
+                'font-family': style.typography.fallback,
             })
         );
     }

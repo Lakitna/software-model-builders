@@ -4,31 +4,31 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
 | `RISK-app-slr-01` | high   | storage | tested   |
 | `RISK-app-slr-02` | medium | storage | tested   |
-| `RISK-app-slr-03` | medium | style   | tested   |
+| `RISK-app-slr-03` | medium | storage | tested   |
 | `RISK-app-slr-04` | medium | render  | tested   |
 | `RISK-app-slr-05` | medium | render  | tested   |
 | `RISK-app-slr-06` | medium | render  | tested   |
 | `RISK-app-slr-07` | medium | render  | tested   |
 | `RISK-app-slr-08` | medium | editor  | tested   |
-| `RISK-app-slr-09` | medium | editor  | gap      |
-| `RISK-app-slr-10` | medium | editor  | gap      |
+| `RISK-app-slr-09` | medium | editor  | tested   |
+| `RISK-app-slr-10` | medium | editor  | tested   |
 | `RISK-app-slr-11` | medium | editor  | tested   |
 | `RISK-app-slr-12` | medium | editor  | tested   |
 | `RISK-app-slr-13` | medium | editor  | tested   |
-| `RISK-app-slr-14` | medium | editor  | gap      |
+| `RISK-app-slr-14` | medium | editor  | tested   |
 | `RISK-app-slr-15` | medium | editor  | tested   |
 | `RISK-app-slr-16` | medium | editor  | tested   |
 | `RISK-app-slr-17` | medium | editor  | tested   |
 | `RISK-app-slr-18` | medium | editor  | tested   |
 | `RISK-app-slr-19` | medium | editor  | tested   |
 | `RISK-app-slr-20` | medium | editor  | tested   |
-| `RISK-app-slr-21` | medium | editor  | gap      |
+| `RISK-app-slr-21` | medium | editor  | tested   |
 | `RISK-app-slr-22` | medium | editor  | tested   |
 | `RISK-app-slr-23` | medium | editor  | tested   |
 | `RISK-app-slr-24` | medium | render  | tested   |
@@ -36,13 +36,13 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-26` | high   | export  | tested   |
 | `RISK-app-slr-27` | medium | export  | tested   |
 | `RISK-app-slr-28` | medium | export  | tested   |
-| `RISK-app-slr-29` | medium | export  | gap      |
+| `RISK-app-slr-29` | medium | export  | tested   |
 | `RISK-app-slr-30` | medium | export  | tested   |
 | `RISK-app-slr-31` | medium | render  | tested   |
 | `RISK-app-slr-32` | medium | editor  | tested   |
 | `RISK-app-slr-33` | medium | a11y    | tested   |
 | `RISK-app-slr-34` | medium | visual  | tested   |
-| `RISK-app-slr-35` | medium | export  | gap      |
+| `RISK-app-slr-35` | medium | export  | tested   |
 | `RISK-app-slr-36` | low    | editor  | low_risk |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
@@ -59,7 +59,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Drop `...shapeFillOverrides(fills)` in `parseCurve`, or `opacity`/`notes` in `fromWire`.                                                                                                    |
 | Verified     | read, 2026-12-01                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                      |
-| Tracked by   | none                                                                                                                                                                                        |
 
 **Tests**
 
@@ -85,7 +84,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Return a partially sanitized model from `decodeModel`, or remove the builder's `invalidHashMessage`.                                                     |
 | Verified     | read, 2026-12-01                                                                                                                                         |
 | Status       | tested                                                                                                                                                   |
-| Tracked by   | none                                                                                                                                                     |
 
 **Tests**
 
@@ -100,7 +98,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | style                                                                                                                               |
+| Kind         | storage                                                                                                                             |
 | Failure      | A shared link with an unknown style id makes the style lookup throw or stops the model loading, instead of falling back to Classic. |
 | Impact       | 3 (Moderate): The link is unusable until `#s=` is cleared by hand.                                                                  |
 | Likelihood   | 2 (Unlikely): needs a stale or hand-edited style id.                                                                                |
@@ -110,7 +108,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `getStyle` throw on an unregistered id instead of returning the default.                                                       |
 | Verified     | read, 2026-12-01                                                                                                                    |
 | Status       | tested                                                                                                                              |
-| Tracked by   | none                                                                                                                                |
 
 **Tests**
 
@@ -134,7 +131,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `phasePositions` use `index / count` instead of `(index + 0.5) / count`.                                                                           |
 | Verified     | read, 2026-12-01                                                                                                                                        |
 | Status       | tested                                                                                                                                                  |
-| Tracked by   | none                                                                                                                                                    |
 
 **Tests**
 
@@ -157,7 +153,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove `.slice(1, -1)` from `appendPhaseSeparators`.                                                                                                   |
 | Verified     | read, 2026-12-01                                                                                                                                       |
 | Status       | tested                                                                                                                                                 |
-| Tracked by   | none                                                                                                                                                   |
 
 **Tests**
 
@@ -168,6 +163,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                    |
 | Failure      | The area path closes above the baseline or the top edge uses the wrong command for a smooth/straight curve, so the fill does not reach the axis or a straight curve bows. |
 | Impact       | 3 (Moderate): The curve's silhouette is visibly wrong; the user can toggle smooth or re-edit, but the drawing is wrong.                                                   |
 | Likelihood   | 2 (Unlikely): needs a path-helper change.                                                                                                                                 |
@@ -177,7 +173,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Close `curveAreaPath` to `plotY0`; make `topLineCommands` ignore `curve.smooth`.                                                                                          |
 | Verified     | read, 2026-12-01                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                    |
-| Tracked by   | none                                                                                                                                                                      |
 
 **Tests**
 
@@ -192,6 +187,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                              |
 | Failure      | The hand-drawn jitter is seeded from a changing value, so the same model and style shimmer on every repaint and the export differs from the canvas. |
 | Impact       | 3 (Moderate): The drawing is unstable and the export cannot be reproduced; the user notices on comparison.                                          |
 | Likelihood   | 2 (Unlikely): needs a seed change; the seed is one hash.                                                                                            |
@@ -201,7 +197,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Seed `hashNumbers` from `Math.random()` in `jitterPoints`.                                                                                          |
 | Verified     | read, 2026-12-01                                                                                                                                    |
 | Status       | tested                                                                                                                                              |
-| Tracked by   | none                                                                                                                                                |
 
 **Tests**
 
@@ -222,7 +217,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove `nearestPhaseX` from `startPointDrag`'s x calculation.                                                         |
 | Verified     | read, 2026-12-01                                                                                                      |
 | Status       | tested                                                                                                                |
-| Tracked by   | none                                                                                                                  |
 
 **Tests**
 
@@ -241,11 +235,13 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                                   |
 | Red if       | A Shift-drag with the toggle off leaves the point's x off every phase centre.                                                                                      |
 | Mutation     | Drop `state.event.shiftKey` from the snap condition in `startPointDrag`.                                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                |
-| Tracked by   | `shift-left-right-a-s-7ca1a088cb`                                                                                                                                  |
+| Verified     | read, 2026-12-02                                                                                                                                                   |
+| Status       | tested                                                                                                                                                             |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/curves.spec.ts` —
+  `snaps a point to a phase tick with Shift`
 
 ### RISK-app-slr-10 — A full-width curve compresses instead of clamping
 
@@ -259,11 +255,13 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                                             |
 | Red if       | A body drag on a 0–100 curve changes its `d` or bounding box.                                                                                                                |
 | Mutation     | Remove the `Math.max(-minX, Math.min(100 - maxX, …))` clamp in `startMoveCurve`.                                                                                             |
-| Verified     | read, 2026-12-01                                                                                                                                                             |
-| Status       | gap                                                                                                                                                                          |
-| Tracked by   | `shift-left-right-a-s-7ca1a088cb`                                                                                                                                            |
+| Verified     | read, 2026-12-02                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                       |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/curves.spec.ts` —
+  `keeps a full-width curve at the plot edge`
 
 ### RISK-app-slr-11 — Delete removes the wrong thing
 
@@ -279,7 +277,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `deleteSelected` always fall through to `didRemoveCurve`.                                                                                     |
 | Verified     | read, 2026-12-01                                                                                                                                   |
 | Status       | tested                                                                                                                                             |
-| Tracked by   | none                                                                                                                                               |
 
 **Tests**
 
@@ -302,7 +299,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove the `canRemoveCurve`/`canRemovePhase` guard.                                                                          |
 | Verified     | read, 2026-12-01                                                                                                             |
 | Status       | tested                                                                                                                       |
-| Tracked by   | none                                                                                                                         |
 
 **Tests**
 
@@ -325,7 +321,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove `context.selectedCurve = undefined` from the preset picker's `onPick`.                                                                            |
 | Verified     | read, 2026-12-01                                                                                                                                         |
 | Status       | tested                                                                                                                                                   |
-| Tracked by   | none                                                                                                                                                     |
 
 **Tests**
 
@@ -344,11 +339,13 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-02`                                                                                                                                                                              |
 | Red if       | Editing a curve after applying a preset changes what the next application of that preset paints.                                                                                              |
 | Mutation     | Replace `cloneModel(PRESETS[index].data)` with `PRESETS[index].data` in `onPick`.                                                                                                             |
-| Verified     | read, 2026-12-01                                                                                                                                                                              |
-| Status       | gap                                                                                                                                                                                           |
-| Tracked by   | `shift-left-right-rea-f1a97e0944`                                                                                                                                                             |
+| Verified     | read, 2026-12-02                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                        |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` —
+  `reapplying a preset after an edit returns the shipped model`
 
 ### RISK-app-slr-15 — The legend lists the curves in paint order instead of reverse paint order
 
@@ -364,7 +361,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `renderLegend` use `model.curves` order instead of `toReversed()`.                                                                      |
 | Verified     | read, 2026-12-01                                                                                                                             |
 | Status       | tested                                                                                                                                       |
-| Tracked by   | none                                                                                                                                         |
 
 **Tests**
 
@@ -387,7 +383,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `legendDrag`'s `onEnd` return before `didReorderCurve`.                                                            |
 | Verified     | read, 2026-12-01                                                                                                        |
 | Status       | tested                                                                                                                  |
-| Tracked by   | none                                                                                                                    |
 
 **Tests**
 
@@ -398,6 +393,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                         |
 | Failure      | The swatch opens a colour-only copy instead of the toolbar's fill picker, so its hatch, gradient and opacity options are missing and a pick flattens the fill. |
 | Impact       | 3 (Moderate): The legend is a second-class entry point; the author has to go back to the toolbar.                                                              |
 | Likelihood   | 3 (Possible): every legend-swatch pick reaches it.                                                                                                             |
@@ -407,7 +403,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Give the swatch its own `createColorPicker` instead of re-anchoring the toolbar's picker.                                                                      |
 | Verified     | read, 2026-12-01                                                                                                                                               |
 | Status       | tested                                                                                                                                                         |
-| Tracked by   | none                                                                                                                                                           |
 
 **Tests**
 
@@ -430,7 +425,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove the `updateCurveOpacity` call from `fill-controls.ts`'s `opacity` patch.                                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                      |
 | Status       | tested                                                                                                                                                |
-| Tracked by   | none                                                                                                                                                  |
 
 **Tests**
 
@@ -443,6 +437,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                  |
 | Failure      | The picker writes a solid fill instead of tinting the hatch's stroke, so the curve loses its pattern; or the top edge keeps the old colour and disagrees with the fill. |
 | Impact       | 3 (Moderate): The hatch is visibly lost or the edge mismatches; the author can re-pick.                                                                                 |
 | Likelihood   | 3 (Possible): a colour pick on a hatch is a normal but uncommon sequence.                                                                                               |
@@ -452,7 +447,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `updateCurvePattern` set the solid fill instead of the pattern stroke.                                                                                             |
 | Verified     | read, 2026-12-01                                                                                                                                                        |
 | Status       | tested                                                                                                                                                                  |
-| Tracked by   | none                                                                                                                                                                    |
 
 **Tests**
 
@@ -477,7 +471,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `fill-controls.ts`'s `stop` patch call `render()` instead of updating the live stop node.                                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                                     |
 | Status       | tested                                                                                                                                                               |
-| Tracked by   | none                                                                                                                                                                 |
 
 **Tests**
 
@@ -497,12 +490,14 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                         |
 | Requirements | `REQ-app-slr-04`                                                                                                                                                               |
 | Red if       | A downward drag out of the phase-label row leaves the phase count unchanged.                                                                                                   |
-| Mutation     | The current `startPhaseInteraction` has no out-of-row branch; the test must demand it. Once the branch exists, deleting it is the mutation.                                    |
-| Verified     | read, 2026-12-01                                                                                                                                                               |
-| Status       | gap                                                                                                                                                                            |
-| Tracked by   | `shift-left-right-dra-2c82f8f0ff`                                                                                                                                              |
+| Mutation     | Delete the `p.y > g.phaseBottom && didRemovePhase(...)` out-of-row branch from `startPhaseInteraction`, so a below-row release reorders instead of removing.                   |
+| Verified     | read, 2026-12-02                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                         |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/phases.spec.ts` —
+  `dragging a phase label below the row removes it`
 
 ### RISK-app-slr-22 — A new event is not at the centre or is out of order
 
@@ -518,7 +513,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `addEvent` use `x: 0` and skip the sort.                                                                                        |
 | Verified     | read, 2026-12-01                                                                                                                     |
 | Status       | tested                                                                                                                               |
-| Tracked by   | none                                                                                                                                 |
 
 **Tests**
 
@@ -541,7 +535,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Use `nearestPhaseX` instead of `nearestBoundaryX` in `startEventInteraction`.                                                                              |
 | Verified     | read, 2026-12-01                                                                                                                                           |
 | Status       | tested                                                                                                                                                     |
-| Tracked by   | none                                                                                                                                                       |
 
 **Tests**
 
@@ -564,7 +557,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `calloutAnchor` always return `middle`.                                                                                                                              |
 | Verified     | read, 2026-12-01                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                    |
-| Tracked by   | none                                                                                                                                                                      |
 
 **Tests**
 
@@ -588,7 +580,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `hasTitle` ignore `shouldIncludeTitle`.                                                                                                              |
 | Verified     | read, 2026-12-01                                                                                                                                          |
 | Status       | tested                                                                                                                                                    |
-| Tracked by   | none                                                                                                                                                      |
 
 **Tests**
 
@@ -601,6 +592,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                         |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                        |
 | Failure      | An export with "Include legend" checked omits the legend, or an unchecked export keeps it, so the downloaded sheet disagrees with the dialog. |
 | Impact       | 4 (Major): The file is missing or carries a block the user chose; a fresh export is needed.                                                   |
 | Likelihood   | 3 (Possible): both dialogs offer the option on by default.                                                                                    |
@@ -610,7 +602,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Invert `shouldIncludeLegend` in `computeLayout`/`exportSheet.render`.                                                                         |
 | Verified     | read, 2026-12-01                                                                                                                              |
 | Status       | tested                                                                                                                                        |
-| Tracked by   | none                                                                                                                                          |
 
 **Tests**
 
@@ -631,7 +622,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Pass `isDark: false` or `isTransparentBackground: false` unconditionally from `exportSheet.render`.                                                         |
 | Verified     | read, 2026-12-01                                                                                                                                            |
 | Status       | tested                                                                                                                                                      |
-| Tracked by   | none                                                                                                                                                        |
 
 **Tests**
 
@@ -642,6 +632,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                   |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                  |
 | Failure      | The export clones the live sheet while a curve is selected, so the handles, insert badges or editing group land in the downloaded file. |
 | Impact       | 4 (Major): The shared file contains editing UI the user cannot remove; a fresh export is needed.                                        |
 | Likelihood   | 1 (Remote): the export calls `renderGraphSvg` fresh; a leak needs a developer to clone the canvas.                                      |
@@ -651,7 +642,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `exportSheet.render` clone `#graph-container svg` instead of calling `renderGraphSvg`.                                             |
 | Verified     | read, 2026-12-01                                                                                                                        |
 | Status       | tested                                                                                                                                  |
-| Tracked by   | none                                                                                                                                    |
 
 **Tests**
 
@@ -669,12 +659,14 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                           |
 | Requirements | `REQ-06`, `REQ-pkg-svg-05`                                                                                                                                       |
 | Red if       | Any `<text>` tag in the downloaded SVG has no `font-family`.                                                                                                     |
-| Mutation     | Drop `font-family` from `appendTitle`'s `fontStack` (or any non-curve text node).                                                                                |
-| Verified     | read, 2026-12-01                                                                                                                                                 |
-| Status       | gap                                                                                                                                                              |
-| Tracked by   | `shift-left-right-the-e8617c33cc`                                                                                                                                |
+| Mutation     | Drop `font-family` from `appendTitle`'s `fontStack`.                                                                                                             |
+| Verified     | read, 2026-12-02                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
+  `the export carries its attribution and every text names its face`
 
 ### RISK-app-slr-30 — The PNG size hint disagrees with the downloaded file
 
@@ -690,7 +682,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `exportSheet.measure` ignore `shouldIncludeTitle` or `shouldDrawAttribution`.                                                                   |
 | Verified     | read, 2026-12-01                                                                                                                                     |
 | Status       | tested                                                                                                                                               |
-| Tracked by   | none                                                                                                                                                 |
 
 **Tests**
 
@@ -704,6 +695,7 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 
 | Field        | Value                                                                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                       |
 | Failure      | The numeric toggle adds no gridlines, or the rotated y title sits at a fixed x rather than hugging the numeric tick gutter or the axis line. |
 | Impact       | 3 (Moderate): The axis reads wrong or the title floats in a dead band; the user can switch back.                                             |
 | Likelihood   | 2 (Unlikely): needs an axis/clearance change.                                                                                                |
@@ -713,7 +705,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `appendNumericAxis` return early; make `yTitleX` return a constant.                                                                     |
 | Verified     | read, 2026-12-01                                                                                                                             |
 | Status       | tested                                                                                                                                       |
-| Tracked by   | none                                                                                                                                         |
 
 **Tests**
 
@@ -736,7 +727,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make `fieldBinding`'s `write` a no-op; pass the pre-repaint element to `inlineEditor.start`.                                                                            |
 | Verified     | read, 2026-12-01                                                                                                                                                        |
 | Status       | tested                                                                                                                                                                  |
-| Tracked by   | none                                                                                                                                                                    |
 
 **Tests**
 
@@ -761,7 +751,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Remove `user-select: none` from the sheet's CSS.                                                                                                      |
 | Verified     | read, 2026-12-01                                                                                                                                      |
 | Status       | tested                                                                                                                                                |
-| Tracked by   | none                                                                                                                                                  |
 
 **Tests**
 
@@ -782,7 +771,6 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Change a style's label mode or frame without reseeding.                                                                                                           |
 | Verified     | read, 2026-12-01                                                                                                                                                  |
 | Status       | tested                                                                                                                                                            |
-| Tracked by   | none                                                                                                                                                              |
 
 **Tests**
 
@@ -803,11 +791,13 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                                     |
 | Red if       | A downloaded SVG carries no builder URL.                                                                                                                     |
 | Mutation     | Pass `shouldDrawAttribution: false` from `exportSheet.render`.                                                                                               |
-| Verified     | read, 2026-12-01                                                                                                                                             |
-| Status       | gap                                                                                                                                                          |
-| Tracked by   | `shift-left-right-the-e8617c33cc`                                                                                                                            |
+| Verified     | read, 2026-12-02                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
+  `the export carries its attribution and every text names its face`
 
 ### RISK-app-slr-36 — Sending a curve backward loses the selection
 
@@ -823,6 +813,5 @@ Medium+ totals: 29 tested · 0 partial · 6 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Make the backward branch set `context.selectedCurve = index` instead of `afterMove(index, index, index - 1)`.                                                       |
 | Verified     | read, 2026-12-01                                                                                                                                                    |
 | Status       | low_risk                                                                                                                                                            |
-| Tracked by   | none                                                                                                                                                                |
 
 **Tests**

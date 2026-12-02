@@ -42,6 +42,11 @@ function downloadedText(download: CapturedDownload): string {
 }
 
 /**
+The builder's URL: an export caption only, never drawn on the editing canvas.
+*/
+const ATTRIBUTION = 'https://share.lakitna.nl/shift-left-right-builder';
+
+/**
 The height of an exported SVG's `viewBox`, in user units.
 */
 function viewBoxHeight(svg: string): number {
@@ -157,6 +162,31 @@ test.describe('REQ-06 export dialogs', () => {
             const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
             expect(family.split(',', 1)[0].trim()).toBe("'Baloo 2'");
         }
+    });
+
+    test('the export carries its attribution and every text names its face', async ({ page }) => {
+        await gotoApp(page);
+
+        await openDialog(page, 'svg');
+        const svg = downloadedText(await downloadFrom(page, 'svg'));
+
+        // The URL reaches the file exactly once, in its caption strip below the frame.
+        expect(svg.split(ATTRIBUTION)).toHaveLength(2);
+
+        // Every text node names its face: a file with no page to inherit from never falls to the
+        // reader's serif, so a `<text>` with no `font-family` is exactly the reported defect.
+        const tags = svg
+            .matchAll(/<text\b[^>]*>/gu)
+            .map((match) => match[0])
+            .toArray();
+        expect(tags.length).toBeGreaterThan(0);
+        for (const tag of tags) {
+            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            expect(family.trim(), tag).not.toBe('');
+        }
+
+        // The editing canvas draws no attribution: the URL is an export caption, not chrome.
+        await expect(page.locator('#graph-container')).not.toContainText(ATTRIBUTION);
     });
 
     test('drops the legend only when the option is unchecked', async ({ page }) => {

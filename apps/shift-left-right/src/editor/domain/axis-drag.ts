@@ -11,6 +11,7 @@ import type { EditorHost } from '../../editor';
 import {
     type GraphModel,
     clampCoord,
+    didRemovePhase,
     didReorderPhase,
     didSetEventX,
     nearestBoundaryX,
@@ -39,8 +40,9 @@ export function createAxisDrag(dependencies: AxisDragDependencies): AxisDrag {
 
     /**
      * Click-vs-drag on a phase label: releasing without dragging opens the inline text editor;
-     * dragging follows the pointer and, on release, reorders the phase to the nearest tick. The
-     * ✕ revealed on hover (see `src/render/`) is the single way to remove a phase.
+     * dragging follows the pointer and, on release, reorders the phase to the nearest tick when it
+     * stays in the label row. A release below the row removes the phase; the ✕ revealed on hover
+     * (see `src/render/`) is the second way to remove one.
      */
     function startPhaseInteraction(index: number, element: SVGElement, event: PointerEvent): void {
         if (context.svg === undefined || context.geom === undefined) {
@@ -70,8 +72,13 @@ export function createAxisDrag(dependencies: AxisDragDependencies): AxisDrag {
                     dependencies.inlineEditor.start(element);
                     return;
                 }
-                // Reorder to the phase tick nearest the release point.
                 const p = toSvg(state.event.clientX, state.event.clientY);
+                // A release below the label row is the out-of-row gesture: it removes the phase.
+                if (p.y > g.phaseBottom && didRemovePhase(dependencies.model(), index)) {
+                    dependencies.host.onCommit();
+                    return;
+                }
+                // Otherwise reorder to the phase tick nearest the release point.
                 let targetIndex = index;
                 let best = Infinity;
                 for (const [index_, tickX] of g.phaseXs.entries()) {

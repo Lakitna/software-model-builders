@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pickColor } from '@repo/e2e-support';
 
 import { applyPreset, gotoApp, selectCurve, toolbarButton, toolbarCheck } from './helpers';
 
@@ -29,6 +30,23 @@ test.describe('REQ-app-slr-02 toolbar, presets and history', () => {
         await applyPreset(page, 'Detailed');
 
         await expect(page.locator('.point-handle')).toHaveCount(0);
+    });
+
+    test('reapplying a preset after an edit returns the shipped model', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Schematic');
+        await selectCurve(page, 0);
+
+        // Capture what the preset paints rather than hard-coding its palette hex.
+        const fill = page.locator('#graph-container g[data-curve-index="0"] .curve-fill');
+        const shipped = await fill.getAttribute('fill');
+
+        await pickColor(page, 'Curve colour', '#123456');
+        await expect(fill).toHaveAttribute('fill', '#123456');
+
+        // A second application must clone the static preset, not return the curve edited above.
+        await applyPreset(page, 'Schematic');
+        await expect(fill).toHaveAttribute('fill', shipped ?? '');
     });
 
     test('undo and redo reflect what is available', async ({ page }) => {

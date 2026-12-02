@@ -110,11 +110,6 @@ describe('REQ-app-slr-01 / REQ-05 URL encoding', () => {
         expect(await decodeModel('')).toBeUndefined();
     });
 
-    // EXPECTED RED — desired behavior, not yet implemented.
-    // `pipeBytes` in `@repo/builder`'s payload module starts `writer.write(...)` and
-    // `writer.close()` with `void`, so when the stream errors on a corrupt payload those promises
-    // reject with nobody listening. The decode still returns undefined, so the bug is invisible
-    // except as a leaked unhandled rejection on every malformed share link.
     it('leaks no unhandled rejection when a payload is corrupt', async () => {
         const leaks: unknown[] = [];
         const onLeak = (reason: unknown) => {

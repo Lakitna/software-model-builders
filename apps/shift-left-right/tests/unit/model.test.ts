@@ -1,11 +1,8 @@
 /**
  * Component tests for the model contract — the internal API every other module is built on.
  *
- * Two kinds of expectation live here:
- *  - the *contract as documented and relied upon* (clamping rules, strict validation, operation
- *    return values, identity preservation across re-sorts), and
- *  - the *desired* behavior where the current implementation disagrees with it. Those are marked
- *    `EXPECTED RED` — they define the target for the upcoming refactor rather than recording a bug.
+ * Each case pins the contract as documented and relied upon: clamping rules, strict validation,
+ * operation return values, and identity preservation across re-sorts.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -268,11 +265,6 @@ describe('REQ-app-slr-01 model contract: parseModel is strict', () => {
         expect(parseModel(raw)?.events.map((event) => event.label)).toEqual(['early', 'late']);
     });
 
-    // EXPECTED RED — desired behavior, not yet implemented.
-    // `parseModel` promises strict, all-or-nothing validation ("Every field must be present with
-    // the right type — there are no lenient defaults, so a malformed payload is rejected rather
-    // than silently repaired"), yet a present-but-non-numeric opacity is silently replaced with
-    // DEFAULT_OPACITY instead of rejecting the payload.
     it('rejects a present-but-non-numeric opacity', () => {
         const raw = makeRawModel();
         firstRecord(raw, 'curves').opacity = '0.5';
@@ -305,16 +297,10 @@ describe('REQ-app-slr-04 phase math', () => {
         expect(nearestBoundaryX(10, 4)).toBe(0);
     });
 
-    // EXPECTED RED — desired behavior, not yet implemented.
-    // No phases means no boundaries; an empty list is the honest answer. Today this returns
-    // [NaN] because 0/0 is computed for the single boundary.
     it('phaseBoundaries returns an empty list when there are no phases', () => {
         expect(phaseBoundaries(0)).toEqual([]);
     });
 
-    // EXPECTED RED — desired behavior, not yet implemented.
-    // The signature promises a number; today it returns undefined (and NaN distances) for a
-    // zero-phase model instead of a usable position.
     it('nearestPhaseX always returns a real number', () => {
         expect(Number.isFinite(nearestPhaseX(30, 0))).toBe(true);
     });

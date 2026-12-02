@@ -15,6 +15,46 @@ const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
 test.describe('REQ-app-slr-01 boot, default model and URL restore', () => {
+    test('REQ-pkg-e2e-01 returns only once the URL is current', async ({ page }) => {
+        // Hold the boot's async encode open so the app paints while `data-url-state` is still
+        // `pending`: the first `Response.arrayBuffer` is the `CompressionStream` encode inside
+        // `encodeHashPayload`. Delaying `history.replaceState` cannot work — `write` does not await
+        // it — so this is the honest lever (agent_memory/tests.md: "A gotoApp URL-wait proof delays
+        // the encode, not replaceState").
+        await page.addInitScript(() => {
+            function isArrayBufferMethod(
+                value: unknown
+            ): value is (this: Response) => Promise<ArrayBuffer> {
+                return typeof value === 'function';
+            }
+
+            // Read through `Reflect` so the prototype method is not captured as an unbound member.
+            const original = Reflect.get(Response.prototype, 'arrayBuffer') as unknown;
+            if (!isArrayBufferMethod(original)) {
+                return;
+            }
+            let isFirst = true;
+            Response.prototype.arrayBuffer = async function arrayBuffer(this: Response) {
+                const shouldDelay = isFirst;
+                isFirst = false;
+                const buffer = await original.call(this);
+                if (!shouldDelay) {
+                    return buffer;
+                }
+                await new Promise<void>((resolve) => {
+                    setTimeout(resolve, 1500);
+                });
+                return buffer;
+            };
+        });
+
+        await gotoApp(page);
+
+        expect(await page.evaluate(() => document.documentElement.dataset.urlState)).toBe(
+            'current'
+        );
+    });
+
     test('loads the Schematic preset with no hash', async ({ page }) => {
         await gotoApp(page);
 
@@ -39,7 +79,27 @@ test.describe('REQ-app-slr-01 boot, default model and URL restore', () => {
         const hash = await waitForHashChange(page, before);
         expect(hash).toContain('#p=');
 
+        // A page-local marker proves the restore below is a real boot, not a same-document
+        // fragment navigation left over from the live page. Only a new document discards it.
+        // `configurable: true` keeps a second run in the same page from throwing on the define.
+        // Guards the same-document trap in `gotoApp`, not the app — see `agent_memory/tests.md`
+        // ("The SLR `#p=` restore case proves a real boot with a page-local marker").
+        await page.evaluate(() => {
+            Object.defineProperty(globalThis, '__bootedBefore', {
+                value: true,
+                configurable: true,
+            });
+        });
+
         await gotoApp(page, { hash });
+
+        expect(
+            await page.evaluate(() => {
+                const bootedBefore: unknown = Reflect.get(globalThis, '__bootedBefore');
+                return bootedBefore;
+            }),
+            'gotoApp did not reload the document'
+        ).toBeUndefined();
 
         await expect(page.locator('.phase-label')).toHaveCount(6);
         await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Plan');

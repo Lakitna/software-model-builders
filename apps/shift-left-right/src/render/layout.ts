@@ -161,6 +161,7 @@ export function computeLayout(model: GraphModel, options: RenderOptions): GraphG
         baselineY,
         phaseXs,
         phaseLabelY,
+        phaseBottom,
         eventXs,
         eventCallouts,
         eventLabelY,

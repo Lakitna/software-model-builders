@@ -61,6 +61,23 @@ test.describe('REQ-app-slr-03 curve editing', () => {
         expect(centres.some((centre) => Math.abs(centre - snapped) < 1)).toBe(true);
     });
 
+    test('snaps a point to a phase tick with Shift', async ({ page }) => {
+        await gotoApp(page);
+        // The toggle is off at boot, so only the modifier can snap this drag.
+        await expect(toolbarCheck(page, 'Snap to phases')).not.toBeChecked();
+        await selectCurve(page);
+
+        await page.keyboard.down('Shift');
+        await dragElement(page, '.point-handle[data-handle-index="1"]', { x: 90, y: 0 });
+        await page.keyboard.up('Shift');
+
+        const centres = await Promise.all(
+            [0, 1, 2, 3].map(async (index) => phaseLabelX(page, index))
+        );
+        const snapped = await handleX(page, 1);
+        expect(centres.some((centre) => Math.abs(centre - snapped) < 1)).toBe(true);
+    });
+
     test('adds a point from an insert handle on the curve', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page);
@@ -85,6 +102,20 @@ test.describe('REQ-app-slr-03 curve editing', () => {
             throw new Error('a curve path has no bounding box');
         }
         expect(Math.abs(after.x - before.x + 30)).toBeLessThan(5);
+    });
+
+    test('keeps a full-width curve at the plot edge', async ({ page }) => {
+        await gotoApp(page);
+        // Curve 0 is Schematic's Shift-left, which spans the whole plot (x 0..100), so a body drag
+        // has no room to slide: the clamp must leave the path untouched rather than compress it.
+        await selectCurve(page);
+        const line = `${curveGroup(0)} .curve-line`;
+        const before = await page.locator(line).getAttribute('d');
+
+        // A false here is a missed body press, not a clamped curve, so it must fail the case.
+        expect(await isDragCurveBody(page, 0, { x: 40, y: 0 })).toBe(true);
+
+        expect(await page.locator(line).getAttribute('d')).toBe(before);
     });
 
     test('adds and removes curves, keeping the legend in step', async ({ page }) => {

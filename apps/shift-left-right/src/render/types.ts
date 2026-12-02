@@ -116,6 +116,11 @@ export interface GraphGeom {
     phaseXs: number[];
     phaseLabelY: number;
     /**
+    Y of the phase label row's bottom edge: the label baseline plus the role's line box. A drag
+    released below it is the out-of-row removal gesture.
+    */
+    phaseBottom: number;
+    /**
     Pixel x of each event gate, in event order.
     */
     eventXs: number[];

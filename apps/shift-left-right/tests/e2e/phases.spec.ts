@@ -45,15 +45,45 @@ test.describe('REQ-app-slr-04 phase editing', () => {
         await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Discovery');
     });
 
-    test('reorders phases by dragging a label onto another tick', async ({ page }) => {
+    test('dragging a phase label below the row removes it', async ({ page }) => {
         await gotoApp(page);
         const firstBefore = await page.locator('text[data-phase-index="0"]').textContent();
 
+        await dragElement(page, 'text[data-phase-index="0"]', { x: 0, y: 120 });
+
+        await expect(page.locator('.phase-label')).toHaveCount(3);
+        await expect(page.locator('text[data-phase-index="0"]')).not.toHaveText(
+            String(firstBefore)
+        );
+    });
+
+    test('reorders phases by dragging a label onto another tick', async ({ page }) => {
+        await gotoApp(page);
+        const firstBefore = await page.locator('text[data-phase-index="0"]').textContent();
+        // The tick a phase label sits on is its text box's centre; the nearest one to the release
+        // point is the target index. Measured in viewport pixels, the same space the drag uses.
+        const tickCentres = await page.locator('.phase-label').evaluateAll((labels) =>
+            labels.map((label) => {
+                const box = label.getBoundingClientRect();
+                return box.x + box.width / 2;
+            })
+        );
+        const releaseX = tickCentres[0] + 320;
+        let targetIndex = 0;
+        for (const [index, centre] of tickCentres.entries()) {
+            if (Math.abs(centre - releaseX) < Math.abs(tickCentres[targetIndex] - releaseX)) {
+                targetIndex = index;
+            }
+        }
+
         await dragElement(page, 'text[data-phase-index="0"]', { x: 320, y: 0 });
 
-        await expect
-            .poll(async () => page.locator('text[data-phase-index="0"]').textContent())
-            .not.toBe(firstBefore);
+        // A same-row drag must reorder, never remove: the count stays and the label moves to the
+        // tick nearest the release point.
+        await expect(page.locator('.phase-label')).toHaveCount(4);
+        await expect(page.locator(`text[data-phase-index="${String(targetIndex)}"]`)).toHaveText(
+            String(firstBefore)
+        );
     });
 
     test('draws a separator on each internal phase boundary only', async ({ page }) => {
