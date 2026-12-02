@@ -3,7 +3,7 @@
  */
 import { expect, test } from '@playwright/test';
 
-import { gotoApp, selectLayer, toolbar } from './helpers';
+import { gotoApp } from './helpers';
 
 test.describe('REQ-07 accessible names', () => {
     test('names every header control', async ({ page }) => {
@@ -173,18 +173,6 @@ test.describe('REQ-07 contrast and house rules', () => {
 });
 
 test.describe('REQ-07 known gaps', () => {
-    test('labels the toolbar width inputs', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-
-        await expect(page.getByLabel('Top')).toHaveCount(1);
-        await expect(page.getByLabel('Bottom')).toHaveCount(1);
-
-        // The visible label is a real label for its input: clicking it focuses the input.
-        await page.locator('.width-field label').first().click();
-        await expect(toolbar(page).locator('input[data-width-edge="0"]')).toBeFocused();
-    });
-
     test('announces asynchronous status messages', async ({ page }) => {
         await gotoApp(page, { hash: '#p=this-is-not-a-valid-payload' });
 

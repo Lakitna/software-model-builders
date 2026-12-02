@@ -7,6 +7,7 @@
  */
 import { type Page, expect, test } from '@playwright/test';
 
+import { getStyle } from '../../src/styles';
 import {
     type CapturedDownload,
     applyPreset,
@@ -16,6 +17,7 @@ import {
     gotoApp,
     parseSizeHint,
     pngSize,
+    selectLayer,
 } from './helpers';
 
 async function downloadFrom(page: Page, selector: string): Promise<CapturedDownload> {
@@ -26,6 +28,32 @@ async function openPngDialog(page: Page): Promise<void> {
     await page.locator('#btn-share').click();
     await page.locator('#btn-export-png').click();
     await expect(page.locator('#png-dialog')).toBeVisible();
+}
+
+async function openSvgDialog(page: Page): Promise<void> {
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-dialog')).toBeVisible();
+}
+
+/**
+The ground `rect` an opaque export paints behind the whole sheet, matched by its size and colour.
+
+Matching the full-sheet rect rather than any `fill` of that colour matters: classic's label chips are
+the same white as its light ground, so an "any `fill` equals the background" check would red a
+correct transparent export.
+*/
+function groundRect(svg: string, background: string): string | undefined {
+    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg)?.groups;
+    const width = viewBox?.width;
+    const height = viewBox?.height;
+    if (width === undefined || height === undefined) {
+        throw new Error('The exported SVG has no numeric viewBox');
+    }
+    return new RegExp(
+        String.raw`<rect\b(?=[^>]*\sx="0")(?=[^>]*\sy="0")(?=[^>]*\swidth="${width}")(?=[^>]*\sheight="${height}")(?=[^>]*\sfill="${background}")[^>]*>`,
+        'u'
+    ).exec(svg)?.[0];
 }
 
 test.describe('REQ-06 downloads', () => {
@@ -57,6 +85,12 @@ test.describe('REQ-06 downloads', () => {
         expect(download.name).toBe('test-pyramid.svg');
         const svg = download.bytes.toString('utf8');
 
+        // The builder credit travels with the file: one caption, drawn by `appendAttribution`.
+        const attributions = svg.match(/https:\/\/share\.lakitna\.nl\/test-pyramid-builder/gu);
+        expect(attributions?.length ?? 0).toBe(1);
+        // ...and only in the export: the live canvas never shows the attribution.
+        await expect(page.locator('#pyramid-container')).not.toContainText('share.lakitna.nl');
+
         expect(svg.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg')).toBe(true);
         expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
         expect(svg).toContain('aria-label="Test pyramid"');
@@ -78,6 +112,69 @@ test.describe('REQ-06 downloads', () => {
         expect(svg).not.toContain('editing-ui');
         expect(svg).not.toContain('width-handle');
         expect(svg).not.toContain('selection-outline');
+    });
+
+    test('the downloaded file honours the colour mode', async ({ page }) => {
+        await gotoApp(page);
+        await openSvgDialog(page);
+        const light = await downloadFrom(page, '#svg-download');
+        const lightSvg = light.bytes.toString('utf8');
+
+        await openSvgDialog(page);
+        await page.locator('#svg-theme-dark').check();
+        const dark = await downloadFrom(page, '#svg-download');
+        const darkSvg = dark.bytes.toString('utf8');
+
+        const { canvas } = getStyle('classic');
+        expect(lightSvg).toContain(`fill="${canvas.light.background}"`);
+        expect(darkSvg).toContain(`fill="${canvas.dark.background}"`);
+        expect(darkSvg).not.toContain(`fill="${canvas.light.background}"`);
+    });
+
+    test('the downloaded file honours the transparent background', async ({ page }) => {
+        await gotoApp(page);
+        await openSvgDialog(page);
+        await page.locator('#svg-transparent').check();
+        const transparent = await downloadFrom(page, '#svg-download');
+        const transparentSvg = transparent.bytes.toString('utf8');
+
+        const { canvas } = getStyle('classic');
+        expect(groundRect(transparentSvg, canvas.light.background)).toBeUndefined();
+        expect(groundRect(transparentSvg, canvas.dark.background)).toBeUndefined();
+        // Still a sheet, not an empty file.
+        expect(transparentSvg).toContain('data-layer-index="0"');
+        expect(transparentSvg).toContain('data-edit-field="label"');
+
+        await openSvgDialog(page);
+        await page.locator('#svg-transparent').uncheck();
+        const opaque = await downloadFrom(page, '#svg-download');
+        const opaqueSvg = opaque.bytes.toString('utf8');
+        expect(groundRect(opaqueSvg, canvas.light.background)).toBeDefined();
+    });
+
+    test('REQ-app-pyr-03 an export with a layer selected carries no editing chrome', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        // The chrome is painted on the live canvas, so the absence checks below are not vacuous.
+        await expect(page.locator('#pyramid-container .editing-ui')).toHaveCount(1);
+        await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(1);
+        await expect(page.locator('#pyramid-container .width-handle')).toHaveCount(4);
+        await expect(page.locator('#pyramid-container .add-layer')).toHaveCount(2);
+
+        await page.locator('#btn-share').click();
+        await page.locator('#btn-export-svg').click();
+        await expect(page.locator('#svg-dialog')).toBeVisible();
+
+        const download = await downloadFrom(page, '#svg-download');
+        const svg = download.bytes.toString('utf8');
+
+        expect(svg).not.toContain('editing-ui');
+        expect(svg).not.toContain('width-handle');
+        expect(svg).not.toContain('selection-outline');
+        expect(svg).not.toContain('add-layer');
     });
 
     test('the size hint matches the produced PNG at a high width', async ({ page }) => {

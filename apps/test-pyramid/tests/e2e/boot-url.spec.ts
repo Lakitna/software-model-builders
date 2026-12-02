@@ -10,6 +10,7 @@ import {
     gotoApp,
     layerFills,
     layerLabels,
+    selectLayer,
     waitForHashChange,
     waitForHashContaining,
 } from './helpers';
@@ -51,6 +52,20 @@ test.describe('REQ-app-pyr-01 boot, default pyramid and URL restore', () => {
         await expect(page.locator('#warning')).toBeHidden();
         await expect(layerFills(page)).toHaveCount(4);
         await expect(layerLabels(page)).toHaveText(['End-to-end', 'Integration', 'Unit', 'Static']);
+        // The whole model comes back, not only the labels: title, descriptor, a phrase from the
+        // top layer's notes and the last layer's non-default edge widths. The fill overrides stay
+        // in the unit case — Classic paints the stored `color`, so `colorCustom` is invisible here.
+        await expect(page.locator('#pyramid-container [data-edit-field="title"]')).toContainText(
+            'The Original Test Trophy'
+        );
+        await expect(
+            page.locator('#pyramid-container [data-edit-field="descriptor"]')
+        ).toContainText('Kent C. Dodds');
+        await expect(page.locator('#pyramid-container')).toContainText('A helper robot');
+
+        await selectLayer(page, 3);
+        await expect(page.locator('input[data-width-edge="3"]')).toHaveValue('25');
+        await expect(page.locator('input[data-width-edge="4"]')).toHaveValue('50');
     });
 
     test('shows the banner and the default pyramid for an invalid hash', async ({ page }) => {

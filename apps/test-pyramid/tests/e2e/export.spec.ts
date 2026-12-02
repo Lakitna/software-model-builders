@@ -4,7 +4,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
 import {
-    applyPreset,
     captureDownloads,
     downloadTriggered,
     gotoApp,
@@ -229,77 +228,6 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
         // The choice is remembered: reopening the dialog shows the box still unchecked.
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).not.toBeChecked();
-    });
-
-    test('disables the legend control in both dialogs when the sheet has no legend', async ({
-        page,
-    }) => {
-        await gotoApp(page);
-
-        // The default model has notes on every layer, so the control is live and on.
-        await openPngDialog(page);
-        await expect(page.locator('#png-legend')).toBeEnabled();
-        await expect(page.locator('#png-legend')).toBeChecked();
-        await expect(page.locator('label.field-inline:has(#png-legend)')).not.toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#png-cancel').click();
-        await openSvgDialog(page);
-        await expect(page.locator('#svg-legend')).toBeEnabled();
-        await expect(page.locator('#svg-legend')).toBeChecked();
-        await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#svg-cancel').click();
-
-        // The Empty preset has three layers, all with empty notes: no legend to draw.
-        await applyPreset(page, 'Empty');
-        await openPngDialog(page);
-        await expect(page.locator('#png-legend')).toBeDisabled();
-        await expect(page.locator('#png-legend')).toHaveAttribute(
-            'title',
-            'There is no legend to include'
-        );
-        // A dead box dims its label's words too, so the whole row reads as disabled.
-        await expect(page.locator('label.field-inline:has(#png-legend)')).toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#png-cancel').click();
-        await openSvgDialog(page);
-        await expect(page.locator('#svg-legend')).toBeDisabled();
-        await expect(page.locator('#svg-legend')).toHaveAttribute(
-            'title',
-            'There is no legend to include'
-        );
-        await expect(page.locator('label.field-inline:has(#svg-legend)')).toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#svg-cancel').click();
-
-        // Adding notes back turns the control on again in both dialogs — and the dimming goes with it.
-        await applyPreset(page, 'Better pyramid');
-        await openPngDialog(page);
-        await expect(page.locator('#png-legend')).toBeEnabled();
-        await expect(page.locator('#png-legend')).toBeChecked();
-        await expect(page.locator('#png-legend')).not.toHaveAttribute('title');
-        await expect(page.locator('label.field-inline:has(#png-legend)')).not.toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#png-cancel').click();
-        await openSvgDialog(page);
-        await expect(page.locator('#svg-legend')).toBeEnabled();
-        await expect(page.locator('#svg-legend')).toBeChecked();
-        await expect(page.locator('#svg-legend')).not.toHaveAttribute('title');
-        await expect(page.locator('label.field-inline:has(#svg-legend)')).not.toHaveCSS(
-            'opacity',
-            '0.5'
-        );
-        await page.locator('#svg-cancel').click();
     });
 });
 

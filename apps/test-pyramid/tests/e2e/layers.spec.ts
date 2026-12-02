@@ -97,6 +97,93 @@ test.describe('REQ-app-pyr-03 resizing', () => {
         // The drag commits: the toolbar shows the new width.
         await expect(toolbar(page).locator('input[data-width-edge]').first()).not.toHaveValue('0');
     });
+
+    test('drags a width handle and resizes both sides about the centre', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        const handleCx = async (side: 'left' | 'right'): Promise<number> =>
+            Number(
+                await page
+                    .locator(`#pyramid-container .width-handle[data-edge="0"][data-side="${side}"]`)
+                    .getAttribute('cx')
+            );
+
+        const leftBefore = await handleCx('left');
+        const rightBefore = await handleCx('right');
+        const midpointBefore = (leftBefore + rightBefore) / 2;
+
+        const handle = page.locator(
+            '#pyramid-container .width-handle[data-edge="0"][data-side="right"]'
+        );
+        const box = await handle.boundingBox();
+        if (box === null) {
+            throw new Error('The width handle has no box');
+        }
+        const startX = box.x + box.width / 2;
+        const startY = box.y + box.height / 2;
+
+        await page.mouse.move(startX, startY);
+        await page.mouse.down();
+        try {
+            await page.mouse.move(startX + 80, startY, { steps: 6 });
+            // Read the live chrome before release: `onDragEnd` commits and the full render
+            // rebuilds both handles from the stored width, which would hide a one-sided update.
+            const leftAfter = await handleCx('left');
+            const rightAfter = await handleCx('right');
+
+            expect(leftAfter).toBeLessThan(leftBefore);
+            expect(rightAfter).toBeGreaterThan(rightBefore);
+            // Both sides moved by the same amount: the midpoint is unchanged within raster rounding.
+            expect(Math.abs((leftAfter + rightAfter) / 2 - midpointBefore)).toBeLessThan(1);
+        } finally {
+            await page.mouse.up();
+        }
+    });
+
+    test('pins the edge at 0 when a width handle is dragged past the centre', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 1);
+
+        // Better pyramid: layer 1's top edge is 20 and its bottom edge is 40, so the top field is
+        // unambiguous.
+        await expect(toolbar(page).locator('input[data-width-edge="1"]')).toHaveValue('20');
+
+        const canvasBox = await page.locator('#pyramid-container').boundingBox();
+        if (canvasBox === null) {
+            throw new Error('The pyramid container has no box');
+        }
+        const handle = page.locator(
+            '#pyramid-container .width-handle[data-edge="1"][data-side="right"]'
+        );
+        const box = await handle.boundingBox();
+        if (box === null) {
+            throw new Error('The width handle has no box');
+        }
+        const startX = box.x + box.width / 2;
+        const startY = box.y + box.height / 2;
+
+        await page.mouse.move(startX, startY);
+        await page.mouse.down();
+        try {
+            // Far left of the sheet, well past the centre: the signed distance is negative.
+            await page.mouse.move(canvasBox.x + 4, startY, { steps: 8 });
+        } finally {
+            await page.mouse.up();
+        }
+
+        // The commit re-renders the stored width, which the clamp pinned at 0.
+        await expect(toolbar(page).locator('input[data-width-edge="1"]')).toHaveValue('0');
+        const leftX = await page
+            .locator('#pyramid-container .width-handle[data-edge="1"][data-side="left"]')
+            .getAttribute('cx');
+        const rightX = await page
+            .locator('#pyramid-container .width-handle[data-edge="1"][data-side="right"]')
+            .getAttribute('cx');
+        // Width 0 puts both sides on the centre; a negative width would leave the right handle to
+        // the left of the left one.
+        expect(rightX).toBe(leftX);
+    });
 });
 
 test.describe('REQ-app-pyr-03 reordering', () => {
@@ -252,6 +339,41 @@ test.describe('REQ-app-pyr-03 inserting', () => {
 
         await expect(layerFills(page)).toHaveCount(6);
         await expect(selection(page)).toHaveCount(1);
+    });
+
+    test('bottom insert handle inserts below and selects the new layer', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 1);
+
+        const handles = page.locator('#pyramid-container .add-layer');
+        await expect(handles).toHaveCount(2);
+        // DOM order is [selected, selected + 1]: top handle first, then the bottom one.
+        await expect(handles.nth(0)).toHaveAttribute('data-add-edge', '1');
+        await expect(handles.nth(1)).toHaveAttribute('data-add-edge', '2');
+
+        const box = await handles.nth(1).boundingBox();
+        if (box === null) {
+            throw new Error('The bottom insert handle has no box');
+        }
+
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+        // The new layer lands at index 2, below the selected layer, and its generated label names it.
+        await expect(layerLabels(page)).toHaveText([
+            'Multi-application',
+            'Single application',
+            'Layer 3',
+            'Part of application',
+            'Unit',
+            'Line of code',
+        ]);
+
+        // The selection is carried by the edge numbers, not the two-field count: selected = 2 gives
+        // edges 2 and 3, where the old selected = 1 gave edges 1 and 2.
+        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
+        await expect(toolbar(page).locator('input[data-width-edge="2"]')).toHaveCount(1);
+        await expect(toolbar(page).locator('input[data-width-edge="3"]')).toHaveCount(1);
+        await expect(toolbar(page).locator('input[data-width-edge="1"]')).toHaveCount(0);
     });
 
     test('shows no insert handles while nothing is selected', async ({ page }) => {

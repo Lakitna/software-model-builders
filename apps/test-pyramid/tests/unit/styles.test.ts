@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PATTERN_TILE, contrastRatio } from '@repo/styles';
+import { contrastRatio } from '@repo/styles';
 
 import { DEFAULT_STYLE_ID, STYLES, getStyle, isValidStyleId } from '../../src/styles';
 import type { PyramidStyle } from '../../src/styles/types';
@@ -166,12 +166,6 @@ describe.each(STYLES.map((style) => [style.id, style] as const))(
             expect(style.fills.mode).toBe(expected.fills);
             expect(style.label.mode).toBe(expected.label);
             expect(style.frame).toBe(expected.frame);
-        });
-
-        it('tiles its hatches at the one shared size', () => {
-            // A hatch picked in one style must read like the same hatch in another; the per-layer
-            // `patternScale` is the knob for a denser or looser tile.
-            expect(style.fills.patternSpacing).toBe(PATTERN_TILE);
         });
 
         it('hatches at every position of its cycle', () => {

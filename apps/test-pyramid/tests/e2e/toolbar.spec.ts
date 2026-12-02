@@ -2,11 +2,13 @@
  * REQ-app-pyr-02 — toolbar: history, presets, shapes, layer tools, width fields.
  */
 import { type Page, expect, test } from '@playwright/test';
+import { pickColor } from '@repo/e2e-support';
 
 import {
     applyPreset,
     applyShape,
     gotoApp,
+    layerBody,
     layerFills,
     layerLabels,
     layerWidth,
@@ -89,6 +91,39 @@ test.describe('REQ-app-pyr-02 presets', () => {
             await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(0);
         });
     }
+
+    test('applying a preset clears the previous selection', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        // A live selection: the outline and the toolbar's two width fields are present.
+        await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(1);
+        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
+
+        // Same five-layer preset as boot: index 0 stays in range, so only the explicit clear in
+        // the picker can drop the selection.
+        await applyPreset(page, 'Better pyramid');
+
+        await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(0);
+        await expect(page.locator('.add-layer')).toHaveCount(0);
+        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(0);
+    });
+
+    test('reapplying a preset after an edit returns the shipped model', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Empty');
+
+        // Capture what the preset paints rather than hard-coding its palette hex.
+        const shipped = await layerFills(page).first().getAttribute('fill');
+
+        await selectLayer(page, 0);
+        await pickColor(page, 'Layer colour', '#123456');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', '#123456');
+
+        // A second application must clone the static preset, not return the layer edited above.
+        await applyPreset(page, 'Empty');
+        await expect(layerFills(page).first()).toHaveAttribute('fill', shipped ?? '');
+    });
 });
 
 test.describe('REQ-app-pyr-02 shapes', () => {
@@ -167,6 +202,28 @@ test.describe('REQ-app-pyr-02 layer tools', () => {
         await topField.fill('150');
         await topField.press('Tab');
         await expect(topField).toHaveValue('100');
+    });
+
+    test('the width field repaints for every keystroke, not only on commit', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        const topField = toolbar(page).locator('input[data-width-edge="0"]');
+        const before = (await layerBody(page, 0).getAttribute('d')) ?? '';
+        const beforeWidth = await layerWidth(page, 0);
+
+        // Clear to the layer's existing top width, then type one digit. No blur, no Tab.
+        await topField.fill('');
+        await topField.press('4');
+        // The painted outline follows the model live. `layerWidth` cannot see this half: layer 0's
+        // wider bottom edge still governs the bounding box, so a top-edge-only change moves no box.
+        await expect(layerBody(page, 0)).not.toHaveAttribute('d', before);
+
+        // The commit half: the second digit reads 40 and Tab widens the silhouette past the baseline.
+        await topField.press('0');
+        await topField.press('Tab');
+        await expect(topField).toHaveValue('40');
+        expect(await layerWidth(page, 0)).toBeGreaterThan(beforeWidth);
     });
 
     test('moves the selected layer and deletes it', async ({ page }) => {

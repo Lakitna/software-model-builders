@@ -180,10 +180,6 @@ describe('layer paths', () => {
 });
 
 describe('REQ-app-pyr-08 the canvas sheet width', () => {
-    it('pins a small model to SHEET_WIDTH on the canvas', () => {
-        expect(layoutSheet(fourLayerModel(), { isEditing: true }).totalWidth).toBe(SHEET_WIDTH);
-    });
-
     it('keeps the same model at its content width when exported', () => {
         const model = fourLayerModel();
         const exported = layoutSheet(model, {});

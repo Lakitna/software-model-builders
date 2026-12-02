@@ -14,11 +14,11 @@ import { encodeHashPayload } from '@repo/builder';
 import { type HashReadResult, createHashState } from '@repo/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PyramidModel } from '../../src/model';
+import { MAX_LAYERS, MODEL_VERSION, type PyramidModel } from '../../src/model';
 import { decodeModel, encodeModel } from '../../src/model/wire';
 import { DEFAULT_STYLE_ID, isValidStyleId } from '../../src/styles';
 
-import { fourLayerModel } from './fixtures';
+import { fourLayerModel, modelWithLayers } from './fixtures';
 
 const hashState = createHashState<PyramidModel>({
     encodeModel,
@@ -76,6 +76,58 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
+    it('REQ-app-pyr-01 round-trips every field, including the optional layer fields', async () => {
+        // Written already normalised: lower-case hex and the non-default 45° gradient. The expected
+        // value is the input model, never `parseModel(model)` — comparing two decoded models would
+        // let a field the decoder drops disappear from both sides.
+        const model: PyramidModel = {
+            version: MODEL_VERSION,
+            title: 'The full-field trophy',
+            descriptor: 'Line one\nLine two',
+            layers: [
+                {
+                    label: 'A',
+                    notes: 'first line\nsecond line',
+                    color: '#e63946',
+                    fillPattern: 'cross',
+                    patternColor: '#1d3557',
+                    patternScale: 2,
+                },
+                { label: 'B', notes: '', color: '#0a1b2c', colorCustom: true },
+                {
+                    label: 'C',
+                    notes: '',
+                    color: '#f4a261',
+                    gradientColors: ['#e63946', '#2a9d8f'],
+                    gradientAngle: 45,
+                    opacity: 0.4,
+                },
+                { label: 'D', notes: '', color: '#2a9d8f' },
+            ],
+            widths: [0, 15, 30, 45, 100],
+        };
+
+        const decoded = await decodeModel(await encodeModel(model));
+
+        expect(decoded).toEqual(model);
+
+        // The same model with upper-case colours decodes to the lower-case expectation, pinning the
+        // decode-side normalisation without weakening the equality above.
+        const uppercased: PyramidModel = {
+            ...model,
+            layers: [
+                { ...model.layers[0], color: '#E63946', patternColor: '#1D3557' },
+                { ...model.layers[1], color: '#0A1B2C' },
+                { ...model.layers[2], color: '#F4A261', gradientColors: ['#E63946', '#2A9D8F'] },
+                model.layers[3],
+            ],
+        };
+
+        const decodedUppercase = await decodeModel(await encodeModel(uppercased));
+
+        expect(decodedUppercase?.layers).toEqual(model.layers);
+    });
+
     it('produces a URL-safe payload', async () => {
         const encoded = await encodeModel(fourLayerModel());
 
@@ -98,6 +150,23 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel('')).toBeUndefined();
         expect(await decodeModel('not base64!!')).toBeUndefined();
         expect(await decodeModel(truncated)).toBeUndefined();
+    });
+
+    it('REQ-app-pyr-01 records a serviceable URL ceiling for a note-heavy model', async () => {
+        // Measured 804 chars on Node v24.22.1. The ceiling is 1024: a 220-char margin absorbs
+        // small DEFLATE drift, while still sitting below the length a chat or mail client is likely
+        // to carry intact — browser address bars accept far more, so this is the conservative bound.
+        const SERVICEABLE_URL_CEILING = 1024;
+        const model = modelWithLayers(MAX_LAYERS);
+        model.descriptor =
+            'Credits, context and the promise that the link still opens the pyramid for whoever receives it.';
+        for (const [index, layer] of model.layers.entries()) {
+            layer.notes = `Layer ${String(index + 1)}: Keep this layer honest by naming the behaviour it describes, the check that proves it and the person who owns the follow-up. When the process changes, rewrite the note instead of bolting on another paragraph, so the next reader still sees one reason for the layer rather than a pile of history.`;
+        }
+
+        const encoded = await encodeModel(model);
+
+        expect(encoded.length).toBeLessThanOrEqual(SERVICEABLE_URL_CEILING);
     });
 });
 

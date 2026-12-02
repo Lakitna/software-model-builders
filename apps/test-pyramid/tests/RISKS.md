@@ -4,7 +4,7 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
@@ -57,8 +57,8 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-49` | medium | editor  | tested   |
 | `RISK-app-pyr-50` | medium | editor  | tested   |
 | `RISK-app-pyr-51` | medium | render  | tested   |
-| `RISK-app-pyr-52` | medium | export  | gap      |
-| `RISK-app-pyr-53` | medium | export  | gap      |
+| `RISK-app-pyr-52` | medium | export  | tested   |
+| `RISK-app-pyr-53` | medium | export  | tested   |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -312,9 +312,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "REQ-app-pyr-05 layer opacity > is clamped
-  into the shared opacity bounds" → remove
-
 ### RISK-app-pyr-14 — Unchecking "Include legend" leaves the legend in the export
 
 | Field        | Value                                                                                                                           |
@@ -354,9 +351,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-app-pyr-07 export legend option >
-  disables the legend control in both dialogs when the sheet has no legend" → remove
-
 ### RISK-app-pyr-16 — An export option does not drop its band
 
 | Field        | Value                                                                                                                                          |
@@ -395,9 +389,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                            |
 
 **Tests**
-
-- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "REQ-app-pyr-08 the canvas sheet width >
-  pins a small model to SHEET_WIDTH on the canvas" → remove
 
 ### RISK-app-pyr-18 — Exported text depends on a face the file does not carry
 
@@ -497,9 +488,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                           |
 
 **Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 inserting > hides the insert
-  handles at 20 layers" → remove
 
 ### RISK-app-pyr-23 — Dragging a width handle past the centre does not pin the width at 0
 
@@ -852,9 +840,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "REQ-07 known gaps > labels the
-  toolbar width inputs" → remove
-
 ### RISK-app-pyr-40 — The width field repaints only on commit, not on each keystroke
 
 | Field        | Value                                                                                                                                                       |
@@ -893,9 +878,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                        |
 
 **Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "REQ-app-pyr-05 layer opacity > returns to
-  fully opaque without leaving an opacity in the URL" → remove
 
 ### RISK-app-pyr-42 — A model wider than the column is clipped instead of scrolling
 
@@ -979,11 +961,6 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                     |
 
 **Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > every style tiles
-  its hatches at the same size" → remove
-- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"<id>\" structure > tiles its
-  hatches at the one shared size" (seven generated cases) → remove
 
 ### RISK-app-pyr-47 — A shipped preset is not a valid model
 
@@ -1103,10 +1080,13 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                                        |
 | Red if       | A downloaded file produced with the dark option checked is identical to the light one.                                                                          |
 | Mutation     | Pass `isDark: false` unconditionally from `exportSheet.render`.                                                                                                 |
-| Verified     | read, 2026-12-01                                                                                                                                                |
-| Status       | gap                                                                                                                                                             |
+| Verified     | read, 2026-12-02                                                                                                                                                |
+| Status       | tested                                                                                                                                                          |
 
 **Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > the downloaded file
+  honours the colour mode"
 
 ### RISK-app-pyr-53 — The transparent-background option never reaches the downloaded file
 
@@ -1120,7 +1100,10 @@ Medium+ totals: 41 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                                                            |
 | Red if       | A downloaded file produced with the transparent option checked still paints the style's background.                                                                                 |
 | Mutation     | Pass `isTransparentBackground: false` unconditionally from `exportSheet.render`.                                                                                                    |
-| Verified     | read, 2026-12-01                                                                                                                                                                    |
-| Status       | gap                                                                                                                                                                                 |
+| Verified     | read, 2026-12-02                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                              |
 
 **Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > the downloaded file
+  honours the transparent background"

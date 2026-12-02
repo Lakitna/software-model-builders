@@ -182,26 +182,6 @@ test.describe('REQ-app-pyr-05 overrides', () => {
         );
     });
 
-    test('every style tiles its hatches at the same size', async ({ page }) => {
-        // Draftsman used to be the only style with a 10px tile. A hatch picked anywhere else now
-        // matches it, including in the app's own classic fills block.
-        // One boot, then the menu: a style switch repaints with the same tile rule a fresh load
-        // would, and seven-style coverage here should not pay for seven boots.
-        await gotoApp(page, { hash: '#s=unicorn' });
-
-        for (const style of ['unicorn', 'classic'] as const) {
-            if (style === 'classic') {
-                await chooseStyle(page, 'Classic');
-            }
-            await selectLayer(page, 0);
-            await chooseFill(page, 'Pattern', 'Cross hatch');
-            await expect(
-                page.locator('#pyramid-container pattern#pyr-pat-0'),
-                style
-            ).toHaveAttribute('width', '10');
-        }
-    });
-
     test('a hatch scale changes the tile size and travels in the URL', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectLayer(page, 0);

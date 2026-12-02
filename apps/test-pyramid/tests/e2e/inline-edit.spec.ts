@@ -14,6 +14,7 @@ import {
     currentHash,
     gotoApp,
     layerBody,
+    layerLabels,
     waitForHashChange,
     waitForHashContaining,
 } from './helpers';
@@ -73,6 +74,25 @@ test.describe('REQ-app-pyr-04 inline editing', () => {
             ).toContainText('Typed straight away');
         });
     }
+
+    test('clicking a second field commits the first and opens the second', async ({ page }) => {
+        await gotoApp(page);
+
+        // Open the label editor and type, but commit nothing: the next press must do both.
+        await clickElement(page, '[data-edit-field="label"][data-layer-index="0"]');
+        await page.locator(INLINE_EDITOR).fill('Typed across');
+
+        // One press on the notes field, no Tab and no Enter.
+        await clickElement(page, '[data-edit-field="notes"][data-layer-index="0"]');
+
+        // The label committed and the notes editor replaced it, focused and ready to type.
+        await expect(layerLabels(page).first()).toContainText('Typed across');
+        const editor = page.locator(INLINE_EDITOR);
+        await expect(editor).toHaveCount(1);
+        const textarea = page.locator('textarea.inline-editor');
+        await expect(textarea).toHaveCount(1);
+        await expect(textarea).toBeFocused();
+    });
 
     test('commits on Enter and updates the URL', async ({ page }) => {
         await gotoApp(page);
