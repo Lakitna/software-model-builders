@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 13 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -18,11 +18,11 @@ Medium+ totals: 13 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-03` | high   | test-integrity | tested   |
 | `RISK-04` | high   | test-integrity | tested   |
 | `RISK-05` | high   | test-integrity | tested   |
-| `RISK-06` | high   | test-integrity | gap      |
+| `RISK-06` | high   | test-integrity | tested   |
 | `RISK-07` | high   | test-integrity | tested   |
 | `RISK-08` | medium | test-integrity | tested   |
 | `RISK-09` | high   | test-integrity | tested   |
-| `RISK-10` | high   | test-integrity | gap      |
+| `RISK-10` | high   | test-integrity | tested   |
 | `RISK-11` | high   | test-integrity | tested   |
 | `RISK-12` | medium | test-integrity | tested   |
 | `RISK-13` | medium | test-integrity | tested   |
@@ -146,20 +146,28 @@ Medium+ totals: 13 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-06 — Two `verify` runs share `dist/` and `.tsbuildinfo`
 
-| Field        | Value                                                                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                   |
-| Failure      | `runGate` takes the checkout lock only for `test`, so two `verify` runs on one tree both run `build` and `verify:dist`; each writes the tree's single `dist/` and the packages' `tsconfig.node.tsbuildinfo`, and both can write `exit: 0` records that describe a build the other process wrote. |
-| Impact       | 4 (Major): a green record certifies a raced build or a corrupted incremental file; the deployable artifact is the thing under review, and a clean re-run is the only recovery.                                                                                                                   |
-| Likelihood   | 3 (Possible): the repo runs several agents on one checkout, and `build.md` says the runs must still be serialised; the lock is the only enforcement, and it skips `verify`.                                                                                                                      |
-| Tier         | high                                                                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                                                                |
-| Red if       | Two `verify` gates started together on one tree both write a record; the second is not refused (exit 2, no record) and its `build` window overlaps the first's.                                                                                                                                  |
-| Mutation     | Keep `runGate`'s lock conditional on `gate === 'test'` — a `verify` run takes no lock (the current shape).                                                                                                                                                                                       |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                 |
-| Status       | gap                                                                                                                                                                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                          |
+| Failure      | `runGate` does not take the checkout lock for every gate, so two `verify` runs on one tree both run `build` and `verify:dist`; each writes the tree's single `dist/` and the packages' `tsconfig.node.tsbuildinfo`, and both can write `exit: 0` records that describe a build the other process wrote. |
+| Impact       | 4 (Major): a green record certifies a raced build or a corrupted incremental file; the deployable artifact is the thing under review, and a clean re-run is the only recovery.                                                                                                                          |
+| Likelihood   | 3 (Possible): the repo runs several agents on one checkout, and `build.md` says the runs must still be serialised; the lock is the only enforcement, and a conditional lock would skip `verify`.                                                                                                        |
+| Tier         | high                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                       |
+| Red if       | Two `verify` gates started together on one tree both write a record; the second is not refused (exit 2, no record) and its `build` window overlaps the first's.                                                                                                                                         |
+| Mutation     | Keep `runGate`'s lock conditional on `gate === 'test'` — a `verify` run takes no lock.                                                                                                                                                                                                                  |
+| Verified     | run, 2026-12-03                                                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
+
+- unit — `tests/workspace/gate-lock.test.ts` — "locks every gate, not only test"
+- unit — `tests/workspace/gate-lock.test.ts` — "acquires an absent lock and leaves nothing behind on
+  release"
+- unit — `tests/workspace/gate-lock.test.ts` — "refuses while this process holds the lock, naming
+  the owner"
+- unit — `tests/workspace/gate-lock.test.ts` — "replaces a stale lock from a killed run and reports
+  it"
 
 ### RISK-07 — The size gate stops weighing app sources
 
@@ -240,12 +248,31 @@ Medium+ totals: 13 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 3 (Possible): gates run for minutes, siblings and the outside icon writer touch the tree, and a close can quote a record taken before the last edit.                                                                                                                                                                                                                                                                 |
 | Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Red if       | A closing ticket cites its own record whose `tree` differs from the current tree and `--audit` exits 0 (or no reviewer-facing check reports the difference).                                                                                                                                                                                                                                                         |
-| Mutation     | `readRecord`/`recordCitationRefusals` in `kanban-query.mjs` keep ignoring `record.tree` (the current shape).                                                                                                                                                                                                                                                                                                         |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | A closing ticket cites its own record whose `treePaths` map names a path whose content differs from the checkout and `--audit` exits 0 (or no reviewer-facing check reports the difference).                                                                                                                                                                                                                         |
+| Mutation     | `treeDrift()` in `kanban-query.mjs` returns `[]`, so `citationRefusals` ignores `record.treePaths`.                                                                                                                                                                                                                                                                                                                  |
+| Verified     | probe (vitest gate-fingerprint + kanban-audit, `treeDrift` returns `[]`, red), 2026-12-03                                                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
+
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for a content edit in an already-dirty
+  tracked file, and back on revert" (`treePaths`)
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "does not move when an untracked file is
+  created, edited or deleted" (`treePaths`)
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "does not move for a file matched by
+  .gitignore" (`treePaths`)
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "records null for a tracked file deleted on
+  disk"
+- unit — `tests/workspace/kanban-audit.test.ts` — "passes when the cited record treePaths map
+  matches the checkout"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when a tracked path drifted after the gate,
+  naming the path and re-run"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when a path named in treePaths is missing
+  from the checkout"
+- unit — `tests/workspace/kanban-audit.test.ts` — "passes a matching map while an untracked file
+  sits beside it"
+- unit — `tests/workspace/kanban-audit.test.ts` — "passes a record without treePaths, because an
+  older record is history"
 
 ### RISK-11 — A failed git call is recorded as a fingerprint
 

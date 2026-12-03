@@ -385,24 +385,19 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   reset inverted the second assertion reds on `{"color":"#4a4380"}`. An override equal to the ramp
   is not harmless: `render/paint.ts`'s `regionShape` (`:48`) prefers any override through its `??`
   at `:55`, so the region stops following the style across a switch.
-- **`syncDraft` keeps an open picker's draft only while the draft target still resolves (fixed
-  2026-12-03).** `editor/selection.ts`'s `createSelection` has `hasDraftTarget()` reading
-  `dependencies.model()`; the picker-open early return is
-  `state.draft !== undefined && colorPicker.isOpen() && hasDraftTarget()`. The false half is the
-  reachable one: `deleteSelected` filters the marker out and calls `syncDraft`, so a
-  `Delete`/`Backspace` under an open picker falls through to the rebuild branch
-  (`state.draftTarget = {}`, `isDraftDirty = false`, `state.draft = undefined`), and `toolbar.ts`'s
-  `syncToolbar` hides the trigger and closes the picker. The branch is not the dismissing-press
-  guard — the document-capture `pointerdown` closes the picker before `select()`. The true half has
-  **no live caller today**: the only `syncDraft` that runs with the picker open is `deleteSelected`,
-  which deletes the target first, and every other caller (`select`, `editing.ts`, `drag.ts`,
-  `pointer.ts`) follows a pointer that already closed the picker, plus the initial `createEditor`
-  call has it closed. So `hasDraftTarget()` is false whenever it is reached, the live-target
-  preservation is defensive and unpinned, and a `hasDraftTarget() -> false` mutation still passes
-  both relevant cases. The keep-or-delete decision is filed as `test-automation-mind-877b94f910`.
-  `fills.spec.ts`'s "deleting the selected marker while its picker is open leaves no draft" asserts
-  the marker and `.color-popover` count 0 and the trigger hidden; without the gate the popover count
-  stays 1.
+- **`syncDraft` rebuilds the draft on `Delete`/`Backspace`; its picker-open early return is gone
+  (2026-12-03).** `editor/selection.ts`'s `createSelection` had a picker-open early return
+  (`state.draft !== undefined && colorPicker.isOpen() && hasDraftTarget()`) and a `hasDraftTarget()`
+  helper; both were deleted on 2026-12-03 because the true half had no live caller (owner answer 2).
+  The surviving rebuild branch is what closes the picker: `deleteSelected` filters the marker out
+  and calls `syncDraft`, so `state.draftTarget = {}`, `isDraftDirty = false` and
+  `state.draft = undefined` run, and `toolbar.ts`'s `syncToolbar` hides the trigger and closes the
+  picker. Nothing misreads that as the dismissing-press guard — the document-capture `pointerdown`
+  closes the picker before `select()`. Every other caller (`select`, `editing.ts`, `drag.ts`,
+  `pointer.ts`) follows a pointer that already closed the picker, and the initial `createEditor`
+  call has it closed. `fills.spec.ts`'s "deleting the selected marker while its picker is open
+  leaves no draft" asserts the marker and `.color-popover` count 0 and the trigger hidden; remove
+  the `syncDraft()` call from `deleteSelected` (`selection.ts:262`) and the popover count stays 1.
 - **Undo rebuilds the picker draft through the model object's identity (fixed 2026-12-03).**
   `apps/test-automation-mindsets/src/editor.ts`'s `createEditor` holds
   `let renderedModel = model()`; its `render` compares `model()` with it and, on a different object,
@@ -410,12 +405,12 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `SnapshotHistory.step` returns a freshly parsed model and `packages/ui/src/model-history.ts`'s
   `step` installs it wholesale before `onChange`, so undo trips the check; an in-place edit keeps
   the object, and the picker's in-flight draft survives an ordinary repaint. Clearing the draft
-  first bypasses `syncDraft`'s picker-open early return and the rebuild resets `isDraftDirty`, so
-  the close-time `onChange` cannot write the undone fill back. `tests/e2e/fills.spec.ts`'s "undo
-  rebuilds the picker draft and the next close does not restore the undone fill" reds without the
-  check at its trigger `--preview-color` poll (`:172-178` — the trigger shows the stale `#123456`
-  while the restored sheet is `#c0392b`); the close-time fill assertion is green-covered, not the
-  red, and the whole case is green with the check.
+  first and calling `syncDraft` resets `isDraftDirty`, so the close-time `onChange` cannot write the
+  undone fill back. `tests/e2e/fills.spec.ts`'s "undo rebuilds the picker draft and the next close
+  does not restore the undone fill" reds without the check at its trigger `--preview-color` poll
+  (`fills.spec.ts:279-285`, the `getComputedStyle` call at `:282` — the trigger shows the stale
+  `#123456` while the restored sheet is `#c0392b`); the close-time fill assertion is green-covered,
+  not the red, and the whole case is green with the check.
 - **An export carries the builder URL below the frame; the canvas does not (2026-12-01).**
   `render/attribution.ts`'s `appendAttribution(svg, layout, style, palette)` draws one right-aligned
   `textElement` at `x = layout.width`, `y = layout.frameHeight + 12`, `fill = palette.hint`, 10 px /

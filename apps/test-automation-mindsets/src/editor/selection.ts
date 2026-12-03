@@ -61,33 +61,10 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     let isRenderedDark = isDarkMode();
 
     /**
-    Whether the picker's draft still has a target in the model. The false result is the reachable one
-    today: `deleteSelected` removes the target before `syncDraft` runs, so the draft rebuilds rather
-    than editing a gone target. A true result — a live target with the picker still open — has no
-    live caller, so the preservation it enables is defensive and unpinned.
-    */
-    function hasDraftTarget(): boolean {
-        const { draftTarget } = state;
-        const current = dependencies.model();
-        return draftTarget.marker === undefined
-            ? draftTarget.region !== undefined &&
-                  current.regions.some((region) => region.id === draftTarget.region)
-            : current.markers.some((marker) => marker.id === draftTarget.marker);
-    }
-
-    /**
     The picker edits a live object; a region with no override starts from the colour the style would
     have painted, so opening the picker never changes the sheet by itself.
     */
     function syncDraft(): void {
-        // The false half is the reachable one: `deleteSelected` deletes the target before calling
-        // here, so the rebuild below runs and `syncToolbar` closes the picker. Every other caller
-        // follows a pointer that already closed it (the document-capture `pointerdown`). The true
-        // half — a live target with the picker open — has no live caller today, so it is defensive
-        // and unpinned; the keep-or-delete decision is filed with the analyzer.
-        if (state.draft !== undefined && colorPicker.isOpen() && hasDraftTarget()) {
-            return;
-        }
         state.draftTarget = state.selected;
         isDraftDirty = false;
         const current = dependencies.model();

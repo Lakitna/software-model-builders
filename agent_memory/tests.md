@@ -460,13 +460,15 @@ Index and rules: `model-builders.md`.
   unreadable (`undefined`), a blank list registers nothing (`[]`), a literal `{ id }` list resolves
   to its ids — and `nonEmpty`'s naming throw. The fixture is the scanner's own contract, not a
   gate's input: the gates still read the real tree.
-- **The `test` gate's lock has its own behavioural test (2026-11-26).**
-  `tests/workspace/gate-lock.test.ts` pins `acquireGateLock`, `readGateLock` and `releaseGateLock`
-  from `scripts/gate.mjs` against a throwaway lock path under the OS temp directory: acquire and
-  release, refuse a live holder without stealing it, refuse an empty lock, replace a dead-pid lock
-  and report the recovery, replace a non-empty unreadable lock, and never delete another pid's lock.
-  Liveness is injected, so no gate is spawned and the real `tmp/gate/test.lock` is never touched.
-  The behaviour it pins is `build.md`, "One gate at a time per checkout".
+- **The checkout gate lock has its own behavioural test (2026-11-26; covers both gates
+  2026-12-03).** `tests/workspace/gate-lock.test.ts` pins `acquireGateLock`, `readGateLock` and
+  `releaseGateLock` from `scripts/gate.mjs` against a throwaway lock path under the OS temp
+  directory: acquire and release, refuse a live holder without stealing it, refuse an empty lock,
+  replace a dead-pid lock and report the recovery, replace a non-empty unreadable lock, and never
+  delete another pid's lock. Liveness is injected, so no gate is spawned and the real
+  `tmp/gate/gate.lock` is never touched. A source-shape case also reads `scripts/gate.mjs` and pins
+  that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`. The
+  behaviour it pins is `build.md`, "One gate at a time per checkout".
 - **The board writer's stray-file skip has a fixture test (2026-11-26).**
   `tests/workspace/kanban-write.test.ts` spawns `kanban-write.mjs` against a throwaway `mkdtemp`
   board directory and pins the skip: `new` and `move` succeed beside a frontmatter-less `.md` and

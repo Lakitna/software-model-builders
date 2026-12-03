@@ -1,14 +1,16 @@
 /**
-The `test` gate's checkout-wide lock from `scripts/gate.mjs`. Two `test` gates on one tree share the
-settings' fixed ports and `reuseExistingServer`, and the run that spawned a server kills it at
-teardown, so the other run's remaining requests fail `net::ERR_CONNECTION_REFUSED` — infrastructure
-reported as test failures. The lock makes the second run refuse instead.
+The checkout's gate lock from `scripts/gate.mjs`. Every gate shares the tree's single `dist/` and the
+packages' `tsconfig.node.tsbuildinfo`, and a `test` run additionally shares the settings' fixed ports
+and `reuseExistingServer` with the run that spawned a server, which kills it at teardown — so the
+other run's remaining requests fail `net::ERR_CONNECTION_REFUSED`, infrastructure reported as test
+failures. One lock for both gate kinds makes the second run refuse instead.
 
 Each case runs against a throwaway lock path under the OS temp directory; liveness is injected so a
 "killed run" is expressible without spawning a gate. Publication is atomic (whole content staged, then
 linked into place), so the "still being written" state a `wx` create-then-write would expose is not
-stealable. The real lock lives at `tmp/gate/test.lock`.
+stealable. The real lock lives at `tmp/gate/gate.lock`.
 */
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -38,7 +40,7 @@ afterEach(async () => {
     }
 });
 
-describe('the test gate lock', () => {
+describe('the checkout gate lock', () => {
     it('acquires an absent lock and leaves nothing behind on release', async () => {
         const lockPath = await temporaryLock();
 
@@ -119,5 +121,16 @@ describe('the test gate lock', () => {
         releaseGateLock(lockPath);
 
         expect(await readFile(lockPath, 'utf8')).toBe(written);
+    });
+
+    // RISK-06, source shape: the lock is taken unconditionally, so a `verify` run cannot skip it and
+    // race a `test` (or another `verify`) on dist/ and the shared tsbuildinfo. Two full gates are not
+    // spawnable inside this tier, so the site is pinned at the source, as gate-fingerprint.test.ts
+    // pins its untracked read.
+    it('locks every gate, not only test', () => {
+        const source = readFileSync(new URL('../../scripts/gate.mjs', import.meta.url), 'utf8');
+
+        expect(source).toContain('acquireGateLock(GATE_LOCK, ticket)');
+        expect(source).not.toContain("gate === 'test' ? acquireGateLock");
     });
 });

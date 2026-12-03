@@ -82,36 +82,43 @@ Index and rules: `model-builders.md`. Site-wide.
   (next bullet). The record's `ticket` field is the identity check: a record naming another id is
   not this ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
   (`treeFingerprint()` in `scripts/gate.mjs`), so a content edit inside an already-dirty file
-  invalidates a record too. The untracked list is read NUL-separated (`-z`, untrimmed) so a quoted
-  path is the file on disk, and a git call that fails refuses the run — exit 2, no directory, no
-  record, because a degraded value would prove nothing. `tests/workspace/gate-fingerprint.test.ts`
-  pins those sensitivities against a throwaway repository inside `verify:workspace`.
-  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
-  (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its
-  own id, and any other non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes
-  `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit` reports
-  `missing` only for an `owner-review` ticket's own record, where admission happens; a `done/`
-  ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A probe
-  directory (an id that is not a board ticket) stays until the owner deletes it.
-- **One gate at a time per checkout.** The Playwright `webServer` in each suite's Playwright config
-  launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the server kills
-  it at teardown, and the run that **reused** it fails, reporting dozens of `ERR_CONNECTION_REFUSED`
-  as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26 with two
-  `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
-  `net::ERR_CONNECTION_REFUSED`, after the first run's server pid died at that run's teardown).
-  `scripts/gate.mjs` now enforces it for `test`: the run holds `tmp/gate/test.lock` (ticket, pid,
-  startedAt), published whole — written to a pid-unique staging file and linked into place — so no
-  reader can see a half-written lock. A second live `test` gate **exits 2 and writes no record**,
-  naming the holder, instead of racing it. A lock whose pid is dead (killed run) or whose file is
-  non-empty but unparseable is replaced rather than blocking the next gate; an empty lock is
-  refused, never stolen (`tests/workspace/gate-lock.test.ts` pins
-  acquire/refuse/stale-recovery/empty-refusal/release). A hand-run `playwright test` takes no lock,
-  so it must still not overlap a gate. `verify` takes no lock yet: two `verify` runs'
-  `typecheck`/`build` phases share the tree's `dist/` and the packages' `tsconfig.node.tsbuildinfo`
-  (`scripts/verify.mjs:23-26`; `gate.mjs` spawns both in the same cwd), so a per-ticket record can
-  certify a raced build — the checks-vs-build split isolates neither. Parallelism is safe only when
-  the partner never builds and never starts a server — it only reads, or runs a unit spec (an
-  Analyzer, or a Reviewer reading a diff).
+  invalidates a record too. Beside it, `treePaths` maps every tracked path (`git ls-files`) to a
+  12-character sha256 of its working-tree bytes — `null` when the path is absent on disk — and
+  includes tracked paths only, so the untracked `icons/` churn is absent by construction. The
+  untracked list is read NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a
+  git call that fails refuses the run — exit 2, no directory, no record, because a degraded value
+  would prove nothing. `tests/workspace/gate-fingerprint.test.ts` pins both fields' sensitivities
+  against a throwaway repository inside `verify:workspace`. `kanban-query.mjs --audit` compares a
+  cited record's `treePaths` against the checkout and reports a drifted path as
+  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
+  (which would red on `icons/`), and a record without `treePaths` — everything written before the
+  field — is not a finding. `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a
+  `pnpm verify` (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent
+  always passes its own id, and any other non-ticket id handed to `gate.mjs` is a probe directory.
+  The owner prunes `tmp/gate/<id>/` for a `done/` ticket once it closes, so
+  `kanban-query.mjs --audit` reports `missing` only for an `owner-review` ticket's own record, where
+  admission happens; a `done/` ticket's pruned record is history. `foreign ticket` still applies to
+  any closing ticket. A probe directory (an id that is not a board ticket) stays until the owner
+  deletes it.
+- **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
+  `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
+  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:23-26`;
+  `gate.mjs` spawns both in the same cwd). The Playwright `webServer` in each suite's Playwright
+  config launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the
+  server kills it at teardown, and the run that **reused** it fails, reporting dozens of
+  `ERR_CONNECTION_REFUSED` as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26
+  with two `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
+  `net::ERR_CONNECTION_REFUSED`, after the first run's server pid died at that run's teardown). The
+  lock holds (ticket, pid, startedAt), published whole — written to a pid-unique staging file and
+  linked into place — so no reader can see a half-written lock. A second live gate **exits 2 and
+  writes no record**, naming the holder, instead of racing it. A lock whose pid is dead (killed run)
+  or whose file is non-empty but unparseable is replaced rather than blocking the next gate; an
+  empty lock is refused, never stolen (`tests/workspace/gate-lock.test.ts` pins
+  acquire/refuse/stale-recovery/empty-refusal/release, and a source-shape case pins that `runGate`
+  takes the lock for both gate kinds). A hand-run `playwright test` takes no lock, so it must still
+  not overlap a gate. A per-ticket record can certify a raced build unless the runs themselves are
+  serialised. Parallelism is safe only when the partner never builds and never starts a server — it
+  only reads, or runs a unit spec (an Analyzer, or a Reviewer reading a diff).
 - **A `scripts/serve.mjs` listen failure is one stderr line, not a stack.** The handler names the
   requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
   taken port is the realistic case. Both `webServer` blocks pipe stderr and set `stdout: 'ignore'`

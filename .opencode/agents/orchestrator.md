@@ -75,22 +75,23 @@ invariants, and report. Each role below owns its own files; you own only the pro
   `questions`, or a ticket created or moved during this round. At most one agent may run a gate
   (`scripts/gate.mjs`, `pnpm verify`, `pnpm test`, or any check that builds or starts a server) in a
   checkout at a time, and no second agent may build or start a server beside it. The partner
-  qualifies by what it must not do - it never runs `verify` or `test`, never builds the tree and never
-  starts a server - so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`) and an
-  Analyzer working the board qualify outright. The test-coverage reviewer qualifies too, with one
-  command: its single probe is a targeted spec or a targeted gate on a copy under `./tmp`, which
-  writes neither `dist/` nor a `.tsbuildinfo`, so it is a partner and not a gate runner. The coverage
-  reviewer is the one partner with an extra condition: it may run beside a Developer **only** when
-  it is not working the app/package that Developer holds this round, and the prompt names both so
-  the boundary is checked at dispatch rather than discovered from a red gate. A tracked write from
-  any of them during the run is adjudicated per file by mtime (`agent_memory/build.md`, "When a
-  record's `tree` has drifted because a sibling wrote": the run as a whole still needs a matching
-  `tree` to prove it; a particular file is adjudicated by comparing its mtime with the record's
-  `startedAt`). Why: `agent_memory/build.md`, "One gate at a time per checkout" — the run that
-  spawns the `webServer` kills it under the run that reused it, a stray probe left inside a
-  `testDir` reddens the other agent's `format:check` and gate, and two `verify` runs' shared writes
-  let a record's `tree` certify the other agent's bytes. This is a dispatch rule, not a lock: it
-  binds the agents you start, and two orchestrators cannot lock each other from a definition.
+  qualifies by what it must not do - it never runs `verify` or `test`, never builds the tree and
+  never starts a server - so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`)
+  and an Analyzer working the board qualify outright. The test-coverage reviewer qualifies too, with
+  one command: its single probe is a targeted spec or a targeted gate on a copy under `./tmp`, which
+  writes neither `dist/` nor a `.tsbuildinfo`, so it is a partner and not a gate runner. The
+  coverage reviewer is the one partner with an extra condition: it may run beside a Developer
+  **only** when it is not working the app/package that Developer holds this round, and the prompt
+  names both so the boundary is checked at dispatch rather than discovered from a red gate. A
+  tracked write from any of them during the run is adjudicated per file by mtime
+  (`agent_memory/build.md`, "When a record's `tree` has drifted because a sibling wrote": the run as
+  a whole still needs a matching `tree` to prove it; a particular file is adjudicated by comparing
+  its mtime with the record's `startedAt`). Why: `agent_memory/build.md`, "One gate at a time per
+  checkout" — the run that spawns the `webServer` kills it under the run that reused it, a stray
+  probe left inside a `testDir` reddens the other agent's `format:check` and gate, and two `verify`
+  runs' shared writes let a record's `tree` certify the other agent's bytes. This is a dispatch
+  rule, not a lock: it binds the agents you start, and two orchestrators cannot lock each other from
+  a definition.
 - **The Developer never batches.** One Developer invocation moves at most one ticket — into `review`
   or into `questions` — and then stops; a run that moves more than one ticket is a process defect to
   report, not a head start. Sequential dispatches in one round are the round loop working; a single
@@ -133,8 +134,8 @@ It edits exactly two things: the `RISKS.md` ledgers and the board. Its only comm
 probe under `./tmp` - a single spec, or a single gate run against a copied target - so it never runs
 `verify` or `test`, builds nothing in the tree and starts no server; that single probe is what keeps
 it a partner rather than a gate runner. If a probe would build the tree or serve — anything that
-writes `dist/` or a `.tsbuildinfo` — it is no longer a partner action: wait for the Developer's gate to
-finish and run it after. It may run beside a Developer only when it is not working the
+writes `dist/` or a `.tsbuildinfo` — it is no longer a partner action: wait for the Developer's gate
+to finish and run it after. It may run beside a Developer only when it is not working the
 app/package that Developer holds this round (see the gate-runner invariant). Never dispatch it at an
 app mid-way through a test ticket.
 
@@ -327,29 +328,30 @@ definitions above do not already imply; it is where they were broken in practice
 
 - **Documents claim proofs the tree lacks far more often than code does.** Of roughly a dozen
   returns in that cycle, most were prose: a `## Goal` saying "this closes `RISK-NN`" when the row
-  had to stay `partial`; "no `RISKS.md` exists" when fifteen were tracked; a Result quoting a restore
-  hash that did not reproduce; a `REQUIREMENTS.md` sentence naming a test the change had deleted; the
-  file-to-file proofs announced as package-owned a chunk before they moved. A green gate cannot see
-  any of them. When a Result makes a claim about the tree — `closes`, `tested`, `unmodified`,
-  `exists`, `matches`, `only`, `no caller` — it needs a `file:line` or a command's output, and a
-  reviewer who cannot reproduce it sends the card back on the sentence, not on the code.
+  had to stay `partial`; "no `RISKS.md` exists" when fifteen were tracked; a Result quoting a
+  restore hash that did not reproduce; a `REQUIREMENTS.md` sentence naming a test the change had
+  deleted; the file-to-file proofs announced as package-owned a chunk before they moved. A green
+  gate cannot see any of them. When a Result makes a claim about the tree — `closes`, `tested`,
+  `unmodified`, `exists`, `matches`, `only`, `no caller` — it needs a `file:line` or a command's
+  output, and a reviewer who cannot reproduce it sends the card back on the sentence, not on the
+  code.
 - **A mutation that fails at setup is not a red.** `RISK-app-tam-13`'s stored mutation removed
   `syncDraft()` and red `openColorPicker` at a 30 s timeout — the failure was "the fixture could not
-  run", not "the assertion caught the defect". A one-line guarded retarget was the real mutation. The
-  same shape appeared twice more: `stepIndex(command, 'npm run build')` matched `build:e2e`, and a
-  `toContain('dist/web 4321')` matched `web 43210`. A ledger row is only `tested` when the failing
+  run", not "the assertion caught the defect". A one-line guarded retarget was the real mutation.
+  The same shape appeared twice more: `stepIndex(command, 'npm run build')` matched `build:e2e`, and
+  a `toContain('dist/web 4321')` matched `web 43210`. A ledger row is only `tested` when the failing
   line is the assertion it claims.
-- **A test that passes for a neighbouring reason is not coverage.** `the canvas still selects after
-  the picker has been used` asserted that a selection existed — the first region already satisfied it,
-  so the case stayed green with the second press swallowed. `RISK-app-tam-32` had been `tested` on
-  that. Ask what *else* satisfies the assertion.
+- **A test that passes for a neighbouring reason is not coverage.**
+  `the canvas still selects after the picker has been used` asserted that a selection existed — the
+  first region already satisfied it, so the case stayed green with the second press swallowed.
+  `RISK-app-tam-32` had been `tested` on that. Ask what _else_ satisfies the assertion.
 - **Encoding damage is invisible to the usual check.** A PowerShell text round-trip turned em dashes
   into a three-character cp1252 sequence twice; `U+FFFD` was zero both times and
   `format:check`/`lint` cannot see a comment. Scan changed files for that sequence as well as
   `U+FFFD`, and prefer the edit tools to shell string surgery.
 - **A sibling writing a tracked file after a gate makes the record stale.** A coverage pass applying
-  a ledger during a Ticket's `test` gate moved the tree past the record; the fix is a re-run, and the
-  cheapest ordering is the ledger writer finishes *before* the gate starts. Per-file mtime
+  a ledger during a Ticket's `test` gate moved the tree past the record; the fix is a re-run, and
+  the cheapest ordering is the ledger writer finishes _before_ the gate starts. Per-file mtime
   adjudication tells you the code is proven, but the record's `tree` still fails the identity check.
 - **A record's identity is its `ticket` field.** An identical tree under another ticket's record is
   not evidence — that cost a probe-only ticket a return after it had deliberately skipped the gate.

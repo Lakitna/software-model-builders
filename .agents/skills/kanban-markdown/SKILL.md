@@ -90,8 +90,10 @@ The writer enforces this column decision: `move` and `new` refuse either closing
 review section above, so a ticket that skipped `review` is a defect, not a shortcut. The owner's
 extension and a hand edit bypass the script; `kanban-query.mjs --audit` names a close that slipped
 through that way. It also checks a closing ticket's cited gate record -
-`tmp/gate/<id>/<gate>.exit.json` — which must name that ticket and be discussed when it exited
-non-zero; an absent own record is a finding only for an `owner-review` ticket, where admission
-happens, because a `done/` ticket's pruned record is history, while `foreign ticket` still applies
-to either closing column. Only a concrete citation of the ticket's own record is checked, so elided
-(`…`) and probe paths are prose.
+`tmp/gate/<id>/<gate>.exit.json` — which must name that ticket, be discussed when it exited
+non-zero, and match the checkout's tracked paths when the record carries a `treePaths` map (so a
+record taken before a source edit refuses the close; the untracked `icons/` churn is not compared).
+An absent own record is a finding only for an `owner-review` ticket, where admission happens,
+because a `done/` ticket's pruned record is history, while `foreign ticket` still applies to either
+closing column. The path rule is `agent_memory/build.md` ("A gate record is per ticket"). Only a
+concrete citation of the ticket's own record is checked, so elided (`…`) and probe paths are prose.

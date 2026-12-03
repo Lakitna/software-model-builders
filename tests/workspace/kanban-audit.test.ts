@@ -12,6 +12,7 @@ section. Every other fixture carries a real `## Dev lead review` heading, so the
 only the citation check.
 */
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -74,9 +75,16 @@ function ticket(id: string, result?: string, status = 'done', review = REVIEW_HE
 }
 
 /**
-A gate record in the shape `scripts/gate.mjs` writes.
+The digest `treePaths()` stores: sha256 of the file's bytes, truncated to the record's 12 characters.
 */
-function record(ticketId: string, exit = 0): string {
+const digest = (content: string): string =>
+    createHash('sha256').update(content).digest('hex').slice(0, 12);
+
+/**
+A gate record in the shape `scripts/gate.mjs` writes, with an optional per-path map. Omitting
+`treePaths` is a record written before the field existed, which must stay history, not a finding.
+*/
+function record(ticketId: string, exit = 0, treePaths?: Record<string, string | null>): string {
     return `${JSON.stringify(
         {
             gate: 'verify',
@@ -86,6 +94,7 @@ function record(ticketId: string, exit = 0): string {
             finishedAt: '2026-11-26T00:01:00.000Z',
             head: '0000000',
             tree: 'fixture',
+            ...(treePaths !== undefined && { treePaths }),
         },
         undefined,
         4
@@ -251,6 +260,86 @@ describe('kanban-query --audit gate records', () => {
         });
 
         expect(runAudit(discussed).exit).toBe(0);
+    });
+
+    it('passes when the cited record treePaths map matches the checkout', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('alpha'),
+            }),
+            'source.txt': 'alpha',
+        });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
+    it('fails when a tracked path drifted after the gate, naming the path and re-run', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('before'),
+            }),
+            'source.txt': 'after',
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('source.txt');
+        expect(output).toContain('re-run the gate');
+    });
+
+    it('fails when a path named in treePaths is missing from the checkout', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'gone.txt': digest('alpha'),
+            }),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('gone.txt');
+    });
+
+    it('passes a matching map while an untracked file sits beside it', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('alpha'),
+            }),
+            'source.txt': 'alpha',
+            'icons/pixel.bin': 'untracked churn',
+        });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
+    it('passes a record without treePaths, because an older record is history', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket'),
+            'source.txt': 'anything',
+        });
+
+        expect(runAudit(root).exit).toBe(0);
     });
 
     it('fails a done ticket whose body has no review section, naming the ticket', async () => {

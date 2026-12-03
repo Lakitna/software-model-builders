@@ -1,11 +1,14 @@
 /**
-A cross-check of `treeFingerprint()` in `scripts/gate.mjs`, which produces a gate record's `tree`.
+A cross-check of `treeFingerprint()` and `treePaths()` in `scripts/gate.mjs`, which produce a gate
+record's `tree` and its per-path `treePaths`.
 
-The field is the evidence that a record describes the code on disk, so it must move for a content
+The fields are the evidence that a record describes the code on disk, so they must move for a content
 edit inside an already-dirty tracked file, for an untracked file's content and deletion, and for the
-staged/unstaged split — and it must not crash on a path git would quote. Each case runs against a
-throwaway git repository under the OS temp directory: the workspace tier reads the real tree for its
-other gates, but this one needs a tree it may dirty.
+staged/unstaged split — and must not crash on a path git would quote. `treePaths` additionally keeps
+untracked and ignored files out (the coarse `tree` cannot, which is why the audit compares the map)
+and records a tracked deletion as `null`. Each case runs against a throwaway git repository under the
+OS temp directory: the workspace tier reads the real tree for its other gates, but this one needs a
+tree it may dirty.
 */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -15,7 +18,7 @@ import path from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { treeFingerprint } from '../../scripts/gate.mjs';
+import { treeFingerprint, treePaths } from '../../scripts/gate.mjs';
 
 /**
 The throwaway repository, and the working directory `treeFingerprint()` reads. An object because the
@@ -207,5 +210,59 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
 
         await write('ignored.txt', 'b');
         expect(treeFingerprint()).toBe(before);
+    });
+});
+
+/**
+The per-path map the audit compares: every tracked path to its content digest. Unlike the coarse
+`tree`, it must ignore untracked and ignored files — the root `icons/` churn is what makes the coarse
+hash unusable for the audit — while still moving for a tracked file's content and recording a tracked
+file's absence as `null`.
+*/
+describe('treePaths', { timeout: 20_000 }, () => {
+    it('matches itself while the tree is untouched', () => {
+        expect(treePaths()).toStrictEqual(treePaths());
+    });
+
+    it('moves for a content edit in an already-dirty tracked file, and back on revert', async () => {
+        const before = treePaths();
+
+        await write('tracked.txt', 'one changed further\n');
+        expect(treePaths()).not.toStrictEqual(before);
+
+        await write('tracked.txt', 'one changed\n');
+        expect(treePaths()).toStrictEqual(before);
+    });
+
+    it('does not move when an untracked file is created, edited or deleted', async () => {
+        const before = treePaths();
+
+        await write('untracked.txt', 'a');
+        expect(treePaths()).toStrictEqual(before);
+
+        await write('untracked.txt', 'b');
+        expect(treePaths()).toStrictEqual(before);
+
+        await remove('untracked.txt');
+        expect(treePaths()).toStrictEqual(before);
+    });
+
+    it('does not move for a file matched by .gitignore', async () => {
+        const before = treePaths();
+
+        await write('ignored.txt', 'a');
+        expect(treePaths()).toStrictEqual(before);
+
+        await write('ignored.txt', 'b');
+        expect(treePaths()).toStrictEqual(before);
+    });
+
+    it('records null for a tracked file deleted on disk', async () => {
+        await remove('tracked.txt');
+        try {
+            expect(JSON.stringify(treePaths())).toContain('"tracked.txt":null');
+        } finally {
+            await write('tracked.txt', 'one changed\n');
+        }
     });
 });

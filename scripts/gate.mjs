@@ -6,11 +6,15 @@ Usage: node scripts/gate.mjs <verify|test> --ticket <board-ticket-id>
 A gate runs long enough that an agent's turn can end while it is still going, and an interrupted
 terminal loses the exit code — so the record on disk, not the scrollback, is the evidence.
 `tmp/gate/<ticket>/<gate>.log` holds the full output; `tmp/gate/<ticket>/<gate>.exit.json` holds
-`{ gate, ticket, exit, startedAt, finishedAt, head, tree }`.
+`{ gate, ticket, exit, startedAt, finishedAt, head, tree, treePaths }`.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong
 to no ticket (the owner's own `pnpm verify`); an agent always passes its ticket id.
+
+One gate at a time per checkout: `verify` and `test` share the tree's single `dist/` and the
+packages' `tsconfig.node.tsbuildinfo`, so both kinds take `tmp/gate/gate.lock`. A second gate started
+while one is live is refused with exit 2 and no record, because no gate was spawned and none proven.
 
 A missing record means the gate was never run. A record whose `tree` differs from the working tree
 on disk proves nothing about the current code: re-run it. A fingerprint that cannot be built (git
@@ -96,6 +100,40 @@ export const treeFingerprint = () => {
     return createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 12);
 };
 
+/**
+The per-path companion to `treeFingerprint()`: a map from every tracked path to a digest of the
+working-tree bytes behind it.
+
+`tree` is one coarse hash over status, both diffs and the untracked list; that makes it drift for
+reasons unrelated to the code — notably the root `icons/` directory a live outside process writes —
+so the audit cannot compare it path by path. This map is built only from `git ls-files` (tracked
+paths), so untracked and ignored files are absent by construction: `icons/` cannot contribute, and a
+path created untracked after the gate is not this map's business. A tracked path that is absent or
+unreadable on disk is recorded as `null`, so a deletion still reads as a state the audit can notice.
+
+The list is read NUL-separated (`-z`) and untrimmed, so a path git would quote is still the file on
+disk; keys are the POSIX paths git prints. `readGitExact` throws on a failed call, so `main()` refuses
+the run with exit 2 and no record rather than fingerprinting nothing.
+*/
+export const treePaths = () => {
+    const tracked = readGitExact(['ls-files', '-z'])
+        .split('\0')
+        .filter((file) => file !== '')
+        .toSorted((left, right) => (left < right ? -1 : Number(left > right)));
+    const paths = {};
+    for (const file of tracked) {
+        // eslint-disable-next-line unicorn/no-null -- a gate record stores JSON null for an absent path.
+        let digest = null;
+        try {
+            digest = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12);
+        } catch {
+            // A tracked path absent or unreadable on disk keeps `null`: the absence is the state.
+        }
+        paths[file] = digest;
+    }
+    return paths;
+};
+
 const fail = (message) => {
     console.error(message);
     console.error(`usage: node scripts/gate.mjs <${GATES.join('|')}> --ticket <board-ticket-id>`);
@@ -137,19 +175,23 @@ const parseTicket = (arguments_) => {
         : { error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
 };
 
-// ---------------------------------------------------------------- one test gate per checkout
+// ---------------------------------------------------------------- one gate per checkout
 
 /**
-The `test` gate is serialised per checkout, because its Playwright suites all share fixed ports and
-`reuseExistingServer`. The run that **spawned** a `scripts/serve.mjs` server kills it when that run
-ends, so a second `test` gate that reused the server mid-suite reports a burst of
+Every gate is serialised per checkout, `verify` included. Both kinds run the tree's single `build`
+(`pnpm -r build` then `assemble-site.mjs`, which wipes `dist/` before repopulating it) and both
+typecheck with `tsc -p tsconfig.node.json` against the packages' shared `composite`
+`tsconfig.node.tsbuildinfo`, so two runs would race one write target and could each record `exit: 0`
+over a build the other process wrote. A `test` run additionally shares the Playwright suites' fixed
+ports and `reuseExistingServer`: the run that **spawned** a `scripts/serve.mjs` server kills it when
+that run ends, so a second `test` gate that reused the server mid-suite reports a burst of
 `net::ERR_CONNECTION_REFUSED` — infrastructure, not any test's verdict (reproduced 2026-11-26: run
 A `120 passed`, run B `79 passed, 41 failed`, 39 refused, once A's server died).
 
-The lock lives beside the records (`tmp/` is gitignored). `verify` runs no server, so only `test`
-takes it; a second live `test` gate is refused with the owner named instead of racing it.
+The lock lives beside the records (`tmp/` is gitignored). A second live gate — `verify` or `test` —
+is refused with the holder named instead of racing it.
 */
-const TEST_GATE_LOCK = path.resolve('tmp', 'gate', 'test.lock');
+const GATE_LOCK = path.resolve('tmp', 'gate', 'gate.lock');
 
 const processIsAlive = (pid) => {
     try {
@@ -197,7 +239,7 @@ const isIncompleteLock = (lockPath) => {
 };
 
 /**
-Take the checkout-wide `test` lock for `ticket`, or report the live run that holds it.
+Take the checkout-wide gate lock for `ticket`, or report the live run that holds it.
 
 Publication is atomic: the record is written whole to a pid-unique staging file, then `link` gives it
 the lock name in one step and fails `EEXIST` rather than replacing a lock another run published — so
@@ -267,13 +309,13 @@ export const releaseGateLock = (lockPath, pid = process.pid) => {
 };
 
 /**
-Refuse a second `test` gate rather than let it race the first one's server teardown. Exit 2 and no
+Refuse a second gate rather than let it race the first one's build and server teardown. Exit 2 and no
 record, like a fingerprint that could not be built: no gate was spawned, so none was proven.
 */
-const refuseConcurrentTestGate = (lock) => {
+const refuseConcurrentGate = (lock) => {
     if (lock.incomplete === true) {
         console.error(
-            'error: an empty lock file is sitting at tmp/gate/test.lock, so no test gate was started.'
+            'error: an empty lock file is sitting at tmp/gate/gate.lock, so no gate was started.'
         );
         console.error(
             '       This script publishes a lock with its whole content in one link, never empty, so'
@@ -281,7 +323,7 @@ const refuseConcurrentTestGate = (lock) => {
         console.error(
             '       another process is creating it or a crashed tool left it behind. Check it, and'
         );
-        console.error('       delete it only if no test gate is running. No record was written.');
+        console.error('       delete it only if no gate is running. No record was written.');
         process.exitCode = 2;
         return;
     }
@@ -289,16 +331,20 @@ const refuseConcurrentTestGate = (lock) => {
         lock.owner === undefined
             ? 'another run'
             : `ticket ${lock.owner.ticket}, pid ${String(lock.owner.pid)}, started ${lock.owner.startedAt}`;
-    console.error(`error: the test gate is already running on this checkout (${holder}).`);
+    console.error(`error: a gate is already running on this checkout (${holder}).`);
     console.error(
-        '       The suites share fixed ports (8081, 8082, 8083, 8084, 8090, 8100) and reuse an'
+        "       Both gate kinds build into this tree's single dist/ and typecheck against the"
     );
     console.error(
-        '       existing server, which the run that spawned it kills at teardown. A second run would'
+        "       packages' shared tsconfig.node.tsbuildinfo, and a test run also shares the suites'"
     );
     console.error(
-        '       report net::ERR_CONNECTION_REFUSED as test failures, and both would also rebuild dist.'
+        '       fixed ports (8081, 8082, 8083, 8084, 8090, 8100) and reuseExistingServer, whose server'
     );
+    console.error(
+        '       the run that spawned it kills at teardown. A second run would race that build and'
+    );
+    console.error('       report net::ERR_CONNECTION_REFUSED as test failures.');
     console.error(
         '       Wait for that gate to finish, or run this one in its own git worktree. Nothing was started and no record was written.'
     );
@@ -306,21 +352,21 @@ const refuseConcurrentTestGate = (lock) => {
 };
 
 const runGate = (gate, ticket) => {
-    const lock = gate === 'test' ? acquireGateLock(TEST_GATE_LOCK, ticket) : undefined;
-    if (lock !== undefined && !lock.acquired) {
-        refuseConcurrentTestGate(lock);
+    const lock = acquireGateLock(GATE_LOCK, ticket);
+    if (!lock.acquired) {
+        refuseConcurrentGate(lock);
         return;
     }
-    if (lock?.recovered !== undefined) {
+    if (lock.recovered !== undefined) {
         console.log(
-            `test gate lock: replaced a stale lock from ticket ${lock.recovered.ticket} (pid ${String(lock.recovered.pid)}, not running)`
+            `gate lock: replaced a stale lock from ticket ${lock.recovered.ticket} (pid ${String(lock.recovered.pid)}, not running)`
         );
     }
 
     try {
         startGate(gate, ticket);
     } catch (error) {
-        releaseGateLock(TEST_GATE_LOCK);
+        releaseGateLock(GATE_LOCK);
         throw error;
     }
 };
@@ -351,6 +397,9 @@ const startGate = (gate, ticket) => {
         // Identifies the working tree the run proved: the paths and the content of every tracked
         // change (staged and unstaged) and of every untracked file the run saw.
         tree: treeFingerprint(),
+        // The audit's per-path check: every tracked path's content, so a drifted record can name the
+        // file that moved without the untracked `icons/` churn reddening it.
+        treePaths: treePaths(),
     };
 
     // Nothing is written until the fingerprint exists: a failed git call must leave no directory, no
@@ -383,8 +432,8 @@ const startGate = (gate, ticket) => {
             path.join(directory, `${gate}.exit.json`),
             `${JSON.stringify(record, undefined, 4)}\n`
         );
-        // No-op for a `verify` run, and for a `test` run whose lock a recovery already replaced.
-        releaseGateLock(TEST_GATE_LOCK);
+        // No-op for a run whose lock a recovery already replaced.
+        releaseGateLock(GATE_LOCK);
         console.log(
             `\nGATE ${gate} EXIT=${record.exit} tree=${record.tree} -> tmp/gate/${ticket}/${gate}.exit.json`
         );

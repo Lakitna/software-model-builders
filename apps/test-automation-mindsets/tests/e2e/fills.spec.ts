@@ -317,8 +317,8 @@ test('REQ-app-tam-19 deleting the selected marker while its picker is open leave
     await expect(page.locator('.color-popover')).toBeVisible();
     await page.keyboard.press('Delete');
 
-    // The early return kept the draft alive only while its target resolved, so this path rebuilds:
-    // the marker is gone, the popover has been closed and unmounted, and the trigger is hidden.
+    // The deletion rebuilds the draft, so the marker is gone, the popover has been closed and
+    // unmounted, and the trigger is hidden.
     await expect(sheet(page).locator('[data-marker]')).toHaveCount(0);
     await expect(page.locator('.color-popover')).toHaveCount(0);
     await expect(page.locator('#editor-toolbar .color-trigger')).toBeHidden();

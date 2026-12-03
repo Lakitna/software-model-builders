@@ -17,13 +17,16 @@ stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 owner's extension, a hand edit): it names every ticket in `done/` or
 `owner-review` whose body has no review section — a `## Dev lead review`
 heading, or `## Wontfix` for `done` — and every closing ticket whose body
-cites a `tmp/gate/<id>/<gate>.exit.json` record that names another ticket or
-exited non-zero without the body discussing it — plus, for an `owner-review`
-ticket only, an absent own record. A `done/` ticket's own record may be
-pruned, so its absence is history, not a finding; `foreign ticket` applies to
-every closing ticket. Only a concrete citation of the ticket's own record is
-checked (`tmp/gate/…/…` and probe directories are prose) and a purely elided
-mention prints a `note:` line.
+cites a `tmp/gate/<id>/<gate>.exit.json` record that names another ticket,
+exited non-zero without the body discussing it, or carries a `treePaths` map
+with a tracked path whose content no longer matches its stored digest — plus,
+for an `owner-review` ticket only, an absent own record. A `done/` ticket's own
+record may be pruned, so its absence is history, not a finding; `foreign ticket`
+applies to every closing ticket. Only a concrete citation of the ticket's own
+record is checked (`tmp/gate/…/…` and probe directories are prose) and a purely
+elided mention prints a `note:` line. The path comparison is the audit's rule
+at `agent_memory/build.md` ("A gate record is per ticket"); this header names it
+rather than restating it.
 Each finding is one `error:` line to stderr and exit 1. It skips `archived/`
 unless `--include-archive` is passed, because the archive is history and would
 drown the live board. This is a preflight check, not part of `pnpm verify`: the
@@ -33,6 +36,7 @@ board is local state. It prints its own report, so it does not combine with
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
 */
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -70,8 +74,9 @@ const USAGE = `Usage:
   --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
   --limit <n>    Print at most n tickets, from the top of the column
   --audit        Fail when a closed ticket has no review section, or cites a
-                 gate record that is foreign or undiscussed, or one that is
-                 missing for an owner-review ticket
+                 gate record that is foreign, undiscussed, missing for an
+                 owner-review ticket, or no longer matches the checkout (see
+                 agent_memory/build.md, "A gate record is per ticket")
   --include-archive  With --audit, also read tickets under archived/
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
@@ -542,7 +547,7 @@ function auditClosedTickets(tickets, options) {
         process.exit(1);
     }
     console.log(
-        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket and discusses any non-zero exit.'
+        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit and still matches the checkout.'
     );
 }
 
@@ -621,7 +626,52 @@ function citationRefusals(ticket, citation, boardIds) {
             `${ticket.id}: cited gate record ${citation} exited ${record.exit} (exit ${record.exit} not discussed).`,
         ];
     }
-    return [];
+    const [firstDrifted, ...otherDrifted] = treeDrift(record);
+    return firstDrifted === undefined
+        ? []
+        : [
+              `${ticket.id}: cited gate record ${citation} no longer matches the checkout at ${firstDrifted}${
+                  otherDrifted.length === 0 ? '' : ` (and ${String(otherDrifted.length)} more)`
+              } — re-run the gate.`,
+          ];
+}
+
+/**
+The paths a cited record no longer matches, or `[]`.
+
+Only `record.treePaths` is read, never the coarse `tree`: that hash includes the untracked list, so
+the root `icons/` directory a live outside process writes would redden every record for a reason
+unrelated to the code. `treePaths` is a map of tracked path to content digest (or `null` for a
+tracked path absent at gate time); a record without the map (everything written before it) is
+treated as having no paths and is not a finding. Any other shape is likewise absent. Each path is
+re-hashed from `process.cwd()`, and a path whose digest differs from the stored value — including a
+file now missing or unreadable where a digest was stored — is reported.
+*/
+function treeDrift(record) {
+    const stored = record.treePaths;
+    if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) {
+        return [];
+    }
+    const entries = Object.entries(stored);
+    const hasInvalidDigest = entries.some(
+        ([, digest]) => typeof digest !== 'string' && digest !== null
+    );
+    return hasInvalidDigest
+        ? []
+        : entries.filter(([file, digest]) => fileDigest(file) !== digest).map(([file]) => file);
+}
+
+function fileDigest(file) {
+    try {
+        return createHash('sha256')
+            .update(readFileSync(path.resolve(file)))
+            .digest('hex')
+            .slice(0, 12);
+    } catch {
+        // Absent or unreadable reads as `null`, the state a record stores for the same absence.
+        // eslint-disable-next-line unicorn/no-null -- compared against the record's JSON null.
+        return null;
+    }
 }
 
 /**
