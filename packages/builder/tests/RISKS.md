@@ -36,18 +36,18 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 ### RISK-pkg-builder-02 — A guard accepts a value outside its stated boundary
 
-| Field        | Value                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                           |
-| Failure      | A guard answers true for a three-digit colour, an alpha suffix, `NaN`, `Infinity`, a non-array list or a non-string optional field, so a malformed payload narrows into a model and is painted. |
-| Impact       | 3 (Moderate): the drawing is visibly wrong or a field is ignored; reloading the link recovers.                                                                                                  |
-| Likelihood   | 2 (Unlikely): needs a hand-edited or foreign payload; the model writers emit only the accepted forms.                                                                                           |
-| Tier         | medium                                                                                                                                                                                          |
-| Requirements | `REQ-pkg-builder-02`                                                                                                                                                                            |
-| Red if       | `isHexColor('#abc')` is true, `isFiniteNumber(NaN)` is true, `isHexColorList(['#000000'], bounds)` is true, or `isOptionalString(null)` is true.                                                |
-| Mutation     | Widen `COLOR_PATTERN` to `/^#[0-9a-fA-F]{3,8}$/u`.                                                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                               |
+| Failure      | A guard answers true for a three-digit colour, an alpha suffix, `NaN`, `Infinity`, a non-array list, a non-string optional field or an empty or whitespace-only string, so a malformed payload narrows into a model and is painted. |
+| Impact       | 3 (Moderate): the drawing is visibly wrong or a field is ignored; reloading the link recovers.                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): needs a hand-edited or foreign payload; the model writers emit only the accepted forms.                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                              |
+| Requirements | `REQ-pkg-builder-02`                                                                                                                                                                                                                |
+| Red if       | `isHexColor('#abc')` is true, `isFiniteNumber(NaN)` is true, `isHexColorList(['#000000'], bounds)` is true, `isOptionalString(null)` is true, or `isNonEmptyString('   ')` is true.                                                 |
+| Mutation     | Widen `COLOR_PATTERN` to `/^#[0-9a-fA-F]{3,8}$/u`.                                                                                                                                                                                  |
+| Verified     | read, 2026-12-01                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                              |
 
 **Tests**
 
@@ -59,6 +59,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
   lists outside the bounds"
 - unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isOptionalString >
   rejects null and non-strings"
+- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isNonEmptyString >
+  rejects an empty or whitespace-only string"
 
 ### RISK-pkg-builder-03 — The fill encoder writes a value the decoder rejects
 

@@ -107,6 +107,15 @@ export function isGradientMarker(marker: Marker): boolean {
     );
 }
 
+/**
+The alpha a marker's plate paints at: the picker's `opacity` on its stored fill, or fully opaque
+when it has none. The stored value goes through the shared clamp, so a stored or foreign payload
+cannot paint outside `0.05`–`1` and erase the body.
+*/
+export function markerOpacity(marker: Marker): number {
+    return marker.fill === undefined ? 1 : shapeOpacity(marker.fill, 1);
+}
+
 const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
 
 const byteHex = (value: number): string => value.toString(16).padStart(2, '0');
@@ -160,7 +169,7 @@ function solidGroundOf(
     fallback: string
 ): string {
     const paper = paletteOf(style, isDark).markerGround;
-    return blendHex(marker.fill?.color ?? fallback, paper, marker.fill?.opacity ?? 1);
+    return blendHex(marker.fill?.color ?? fallback, paper, markerOpacity(marker));
 }
 
 export interface MarkerColors {

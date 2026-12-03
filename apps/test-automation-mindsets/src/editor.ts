@@ -20,13 +20,17 @@ export function createEditor(
 ): MindsetsEditor {
     const state = createState();
     const model = (): MindsetsModel => handlers.getModel();
-
+    let renderedModel = model();
     dom.canvas.classList.add('editing');
-
     function render(): void {
+        if (model() !== renderedModel) {
+            renderedModel = model();
+            state.draft = undefined;
+            selection.syncDraft();
+        }
+        selection.syncChrome();
         renderer.render();
     }
-
     const selection = createSelection({
         state,
         model,
@@ -40,7 +44,6 @@ export function createEditor(
             handlers.onCommit();
         },
     });
-
     const inlineEditor = createInlineEditing({
         canvas: dom.canvas,
         state,
@@ -53,7 +56,6 @@ export function createEditor(
         },
         syncDraft: selection.syncDraft,
     });
-
     const renderer = createRenderer({
         state,
         canvas: dom.canvas,
@@ -62,7 +64,6 @@ export function createEditor(
             toolbar.syncToolbar();
         },
     });
-
     const toolbar = createToolbarSection({
         toolbar: dom.toolbar,
         state,
@@ -80,7 +81,6 @@ export function createEditor(
         },
         select: selection.select,
     });
-
     const pointer = createPointer({
         state,
         canvas: dom.canvas,

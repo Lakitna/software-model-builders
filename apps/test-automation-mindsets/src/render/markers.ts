@@ -13,6 +13,7 @@ import type { MindsetsStyle } from '../styles';
 import { appendIcon } from './icons';
 import type { MarkerBox, MarkerLayout } from './marker-layout';
 import { measureMarker } from './marker-layout';
+import { markerOpacity } from './paint';
 
 const ARROW_HEAD = 11;
 // The head's base span: `2 * ARROW_HALF` is 18 px, independent of the shaft's width, which is
@@ -207,7 +208,7 @@ function appendMarker(
         'data-marker-body': marker.id,
     };
     if (layout.isGradient && marker.fill?.opacity !== undefined) {
-        plate['fill-opacity'] = marker.fill.opacity;
+        plate['fill-opacity'] = markerOpacity(marker);
     }
     if (layout.placeholder) {
         plate['stroke-dasharray'] = '4 4';

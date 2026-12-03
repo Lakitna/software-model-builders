@@ -4,6 +4,8 @@ dot instead of throwing, so a model may carry a mindset this build has never see
 */
 import { expect, test } from '@playwright/test';
 import { encodeHashPayload } from '@repo/builder';
+import { STORAGE_KEYS } from '@repo/e2e-support';
+import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel } from '../../src/model';
 import { getStyle } from '../../src/styles';
@@ -54,6 +56,35 @@ test('REQ-app-tam-20 the classic icon sits on a chip-coloured seat', async ({ pa
         'stroke',
         getStyle('classic').canvas.light.chipText
     );
+});
+
+test('REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat', async ({
+    page,
+}) => {
+    const style = getStyle('de-stijl').canvas.dark;
+    // In a palette where these collapse the stroke assertion would be vacuous; de-stijl dark keeps
+    // them apart (cream regionLabel, near-black chipText on the cream chip).
+    expect(style.chipText).not.toBe(style.regionLabel);
+
+    await gotoApp(page, {
+        hash: '#s=de-stijl',
+        storage: { [STORAGE_KEYS.theme]: 'dark' },
+    });
+    const label = sheet(page).locator('[data-region-label]').first();
+    const disc = label.locator('circle[fill]');
+    const icon = label.locator('g[aria-hidden="true"]');
+
+    await expect(disc).toHaveCount(1);
+    await expect(disc).toHaveAttribute('fill', style.chip);
+    // The glyph takes the words' colour, not the plane's ink; `.regionLabel` would fail here.
+    await expect(icon).toHaveAttribute('stroke', style.chipText);
+
+    const stroke = (await icon.getAttribute('stroke')) ?? '';
+    const seatFill = (await disc.getAttribute('fill')) ?? '';
+    expect(
+        contrastRatio(stroke, seatFill),
+        `icon ${stroke} on seat ${seatFill}`
+    ).toBeGreaterThanOrEqual(4.5);
 });
 
 test('REQ-app-tam-20 draftsman keeps the icon on the plane', async ({ page }) => {

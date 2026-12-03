@@ -8,6 +8,7 @@ throwaway git repository under the OS temp directory: the workspace tier reads t
 other gates, but this one needs a tree it may dirty.
 */
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -126,17 +127,74 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
 
     // RISK-11: `readGitExact` throws on a failed git call, so `main()` refuses the run with exit 2 and
     // no record. A fixture that stayed inside a repository would never exercise that reader: this case
-    // must `chdir` somewhere git refuses, or it proves nothing.
+    // must `chdir` somewhere git refuses, or it proves nothing. The assertion names the `status` read,
+    // so swapping it for the swallowing `readGit` reds here instead of passing on the next read's
+    // throw; the later three reads have their own cases below.
     it('refuses a directory that is not a git repository instead of returning a hash', async () => {
         const previous = process.cwd();
         const outside = await mkdtemp(path.join(tmpdir(), 'gate-fingerprint-nongit-'));
         try {
             process.chdir(outside);
-            expect(() => treeFingerprint()).toThrow(/cannot fingerprint/u);
+            expect(() => treeFingerprint()).toThrow(
+                /cannot fingerprint the working tree: git status --porcelain failed/u
+            );
         } finally {
             process.chdir(previous);
             await rm(outside, { recursive: true, force: true });
         }
+    });
+
+    // RISK-11, unstaged read: `git status --porcelain` still succeeds, but `GIT_EXTERNAL_DIFF` names a
+    // command that does not exist, so `git diff` exits non-zero and `readGitExact` must throw with the
+    // `diff` call's own message. The fixture's `tracked.txt` is already dirty, which is what gives the
+    // external driver a change to hand off.
+    it('refuses when the unstaged diff fails', () => {
+        const previous = process.env.GIT_EXTERNAL_DIFF;
+        process.env.GIT_EXTERNAL_DIFF = 'gate-fingerprint-missing-diff';
+        try {
+            expect(() => treeFingerprint()).toThrow(
+                /cannot fingerprint the working tree: git diff failed/u
+            );
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GIT_EXTERNAL_DIFF;
+            } else {
+                process.env.GIT_EXTERNAL_DIFF = previous;
+            }
+        }
+    });
+
+    // RISK-11, staged read: staging `tracked.txt` makes the worktree equal the index, so the unstaged
+    // `git diff` has nothing to hand the external driver and only `git diff --cached` reaches it. The
+    // assertion names `--cached`, so a variable that never reached the staged read would show up as
+    // "did not throw", not a false pass.
+    it('refuses when the staged diff fails', () => {
+        git(['add', 'tracked.txt']);
+        const previous = process.env.GIT_EXTERNAL_DIFF;
+        process.env.GIT_EXTERNAL_DIFF = 'gate-fingerprint-missing-diff';
+        try {
+            expect(() => treeFingerprint()).toThrow(
+                /cannot fingerprint the working tree: git diff --cached failed/u
+            );
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GIT_EXTERNAL_DIFF;
+            } else {
+                process.env.GIT_EXTERNAL_DIFF = previous;
+            }
+            git(['reset', '--quiet']);
+        }
+    });
+
+    // RISK-11, untracked read: a shape proof, not a behavioural one. `git ls-files --others` shares the
+    // index and repository with `status` and both diffs, so no fixture can fail it while they succeed;
+    // the one way left to pin the site is the source. `readGit` is called only for `rev-parse`, so a
+    // swap of the `ls-files` read for the swallowing reader reds here, while `readGitExact(` does not
+    // match the pattern.
+    it('keeps the ls-files read on the throwing reader, not the swallowing one', () => {
+        const source = readFileSync(new URL('../../scripts/gate.mjs', import.meta.url), 'utf8');
+
+        expect(source).not.toMatch(/\breadGit\(\s*\[\s*'ls-files'/u);
     });
 
     // RISK-12: `ls-files --others --exclude-standard` keeps a file the repository ignores out of the

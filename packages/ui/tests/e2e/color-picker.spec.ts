@@ -289,6 +289,41 @@ test.describe('REQ-pkg-ui-10 commits and dismissal', () => {
         await expect(reopened.getByTitle('Recently used #123456')).toBeVisible();
     });
 
+    test('an Enter on an untouched hex field commits without a live input', async () => {
+        const page = harness();
+        const popover = await openPicker();
+        await popover.locator('input[aria-label="Hex colour"]').press('Enter');
+        await expect(popover).toBeHidden();
+        await expect(page.locator('#events')).toHaveText('input:0 change:1');
+    });
+
+    test('an Enter on an untouched HSL code field commits without a live input', async () => {
+        const page = harness();
+        const first = await openPicker();
+        const hex = first.locator('input[aria-label="Hex colour"]');
+        await hex.fill('#010203');
+        await hex.press('Enter');
+        await expect(first).toBeHidden();
+
+        const second = await openPicker();
+        await second.getByRole('tab', { name: 'HSL' }).click();
+        const code = second.locator('input[aria-label="Colour code"]');
+        await expect(code).toHaveValue(/^hsl/u);
+        await code.press('Enter');
+        await expect(second).toBeHidden();
+        await expect(page.locator('#events')).toHaveText('input:1 change:2');
+    });
+
+    test('an Enter after a typed colour reports it once and commits', async () => {
+        const page = harness();
+        const popover = await openPicker();
+        const hex = popover.locator('input[aria-label="Hex colour"]');
+        await hex.fill('#123456');
+        await hex.press('Enter');
+        await expect(popover).toBeHidden();
+        await expect(page.locator('#events')).toHaveText('input:1 change:1');
+    });
+
     test('an outside press commits exactly once', async () => {
         const page = harness();
         await openPicker();

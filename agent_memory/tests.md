@@ -419,21 +419,41 @@ Index and rules: `model-builders.md`.
   `scripts/gate.mjs` (the gate record's `tree` field): self-consistency, a content edit inside an
   already-dirty tracked file and its revert, an untracked file's content and deletion, a git-quoted
   `café.txt`, the staged/unstaged split, a file matched by a committed `.gitignore` (pins
-  `--exclude-standard`), and a directory outside any git repository, where the fingerprint must
-  throw rather than return a hash (pins `readGitExact`; the case `chdir`s out and restores in
-  `finally`, and it fails at `treeFingerprint`'s first git call, `status`, so swapping only a later
-  read — `diff`, `diff --cached` or `ls-files` — for the swallowing `readGit` stays green). It needs
-  a tree it may dirty, so it `mkdtemp`s a git repository, `chdir`s into it (the function reads
-  `process.cwd()`), sets `core.autocrlf false` / `core.quotePath true` locally, and restores the cwd
-  in `afterAll` — a `chdir` is process-global, so this file relies on Vitest giving every test file
-  its own process; do not move the root project to a shared-thread pool. The root `tsconfig.json`
-  carries `allowJs` (root project only, `checkJs` off) so the spec can import the `.mjs`; the script
-  stays ESLint's. Every other gate in the tier still only reads the tree. **The describe carries its
-  own `{ timeout: 20_000 }`** (2026-11-26), sized past the heaviest case's sixteen git spawns,
-  because `verify:workspace` runs beside `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default
-  reddened it under that load; a red in this file is a real fingerprint failure only after that
-  budget, because subprocess cost under `checks` is not a fingerprint result. The budget is
-  per-file, never the tier default.
+  `--exclude-standard`), a directory outside any git repository, where the fingerprint must throw
+  rather than return a hash (pins the `status` read; its assertion names
+  `git status --porcelain failed`, so a swapped `status` read reds here rather than passing on the
+  next read's throw, and the case `chdir`s out and restores in `finally`), and — since 2026-12-03 —
+  the unstaged and staged `diff` reads and the `ls-files` read. `GIT_EXTERNAL_DIFF` names a command
+  that does not exist, so `git diff` exits non-zero and the unstaged case asserts `git diff failed`
+  while the staged case asserts `git diff --cached failed`; the staged case `git add`s `tracked.txt`
+  first so the unstaged diff is empty and only `git diff --cached` reaches the driver. Both restore
+  the variable (`delete` when it was unset); the staged case also runs `git reset --quiet` in
+  `finally`. No fixture can fail `ls-files --others` while `status` and the diffs share its index
+  and repository, so the `ls-files` site is pinned by a source-shape assertion, not a behavioural
+  case: it reads `scripts/gate.mjs` and asserts it never matches `readGit(['ls-files'`. Each of the
+  four reads is therefore pinned by a distinct signal — `status` by `git status --porcelain failed`,
+  `diff` by `git diff failed`, `diff --cached` by `git diff --cached failed`, and `ls-files` by the
+  shape assertion. It needs a tree it may dirty, so it `mkdtemp`s a git repository, `chdir`s into it
+  (the function reads `process.cwd()`), sets `core.autocrlf false` / `core.quotePath true` locally,
+  and restores the cwd in `afterAll` — a `chdir` is process-global, so this file relies on Vitest
+  giving every test file its own process; do not move the root project to a shared-thread pool. The
+  root `tsconfig.json` carries `allowJs` (root project only, `checkJs` off) so the spec can import
+  the `.mjs`; the script stays ESLint's. Every other gate in the tier still only reads the tree.
+  **The describe carries its own `{ timeout: 20_000 }`** (2026-11-26), sized past the heaviest
+  case's sixteen git spawns, because `verify:workspace` runs beside
+  `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default reddened it under that load; a red in
+  this file is a real fingerprint failure only after that budget, because subprocess cost under
+  `checks` is not a fingerprint result. The budget is per-file, never the tier default.
+- **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
+  (2026-12-03).** The five `async` cases in
+  `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
+  fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
+  presets — 2.86 s solo and 7.4 s under the `test` gate's load (`FLAKY_TEST.md`, 2026-12-02), where
+  the 5 s default reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`)
+  between title and callback; the fourteen text-only cases in the same file keep the default,
+  because `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst,
+  matching `tests/workspace/root-ignores.test.ts:18`. A red in one of these five is a real config
+  failure only after that budget; a file- or tier-level `testTimeout` is never the fix.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -461,15 +481,17 @@ Index and rules: `model-builders.md`.
   precedence: a `done` ticket in `done/` beats a canonical-named copy in the wrong folder even when
   the wrong-folder copy is newer, `<id>.md` beats `<id>-1.md` even when the numbered sibling is
   newer, and the later `modified` wins only when folder and name tie. Each case asserts the
-  surviving body, not only the file name, and each rule has its own red: in a scratch copy,
-  inverting `isInItsFolder`'s `===` reds both folder cases with the plan naming
-  `remove board/done/<id>-1.md`, inverting `isBaseName`'s `===` reds the name case with
-  `keep board/name-duplicate-1.md`, and inverting the final `modified` comparison reds the
-  `modified` case with `remove board/right/modified-duplicate.md`. The folder case uses a `done`
-  fixture because `isInItsFolder` compares an active ticket's folder to `''`, while `readTicket`
-  stores the features directory's basename — so only `done/` can match until that `to-analyze` gap
-  is fixed. The command's contract is `SKILL.md`; the precedence is `compareCandidates`'s docstring
-  in `kanban-write.mjs`.
+  surviving body, not only the file name, and each rule has its own red: forcing `isInItsFolder` to
+  return `false` reds the active-root case with the plan naming
+  `keep board/archived/active-folder-duplicate.md, remove board/active-folder-duplicate.md`,
+  inverting `isBaseName`'s `===` reds the name case with `keep board/name-duplicate-1.md`, and
+  inverting the final `modified` comparison reds the `modified` case with
+  `remove board/right/modified-duplicate.md`. The folder rule covers both an active root copy (a
+  `todo` ticket directly in the features directory, against a newer `archived/` copy) and a `done/`
+  ticket: `isInItsFolder(directory, ticket)` compares the ticket's resolved directory against the
+  one its status names — the features directory for an active ticket, `done/` for a `done` one — so
+  a copy in any other folder correctly misses. The command's contract is `SKILL.md`; the precedence
+  is `compareCandidates`'s docstring in `kanban-write.mjs`.
 - **The board audit's gate-record check has a fixture test (2026-11-26).**
   `tests/workspace/kanban-audit.test.ts` spawns `kanban-query.mjs --audit` against a throwaway
   `mkdtemp` root holding a board directory and the `tmp/gate/` tree its body cites, and pins the
@@ -676,6 +698,15 @@ Index and rules: `model-builders.md`.
   (a card with no entry fails naming the path, and a stale entry fails too). The looped
   landing/deep-link/preference cases call `builders()`, so a fourth app needs only its
   `CANVAS_SELECTOR` entry, never an edit to the cases.
+- **The landing page's description and lede are pinned at the workspace tier (2026-12-03).**
+  `tests/workspace/site-landing.test.ts` reads `site/index.html` (no browser, no assembled build),
+  derives the builder names from the cards' `<h2>` text, and asserts the one
+  `<meta name="description">` contains every name and drops the stale "Two WYSIWYG model builders"
+  sentence. It also pins both count words — the description's "N WYSIWYG model builders" and the
+  `.lede`'s "N small builders" — to `builderNames().length` via `countWord`/`countedWord`, so a
+  fourth card that only adds its name reds both sentences until their numerals follow.
+  `scripts/assemble-site.mjs:52` copies the page verbatim (`cp(... 'site/index.html' ...)`), so the
+  source assertion is the assembled sentence too.
 - **A write proof reads the stored record, not a state the markup default also produces
   (2026-12-02).** In `packages/ui/tests/e2e/export.spec.ts`, the case
   `restores a stored choice for an option id it does not know by name` seeds

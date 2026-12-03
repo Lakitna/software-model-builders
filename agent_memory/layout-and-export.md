@@ -47,9 +47,11 @@ Index and rules: `model-builders.md`.
   `#svg-dialog`: preview, Light/Dark, transparent, PNG-only width 120–8000 with a `.field-hint` for
   the 10× raster cap, file name LAST, Cancel/Download); a backdrop click closes. Settings are
   SITE-WIDE (`model-builders:png-export` / `-svg-export`), so a viewer's preferences follow them
-  between builders. Plumbing is `createSheetExporter` + `createSheetExportPanels`. **No app wraps
-  the panels:** the shell builds them through `createAppExportPanels`. The PNG preview is ≤ scale 1
-  with a 150 ms debounce and a token guard; the SVG preview is the exact export bytes as a blob URL;
+  between builders; `createExportSettingsStore.write` (`settings.ts`) merges the on-disk record, so
+  a download from a builder without a control keeps the `optionValues` id or legacy field another
+  builder stored. Plumbing is `createSheetExporter` + `createSheetExportPanels`. **No app wraps the
+  panels:** the shell builds them through `createAppExportPanels`. The PNG preview is ≤ scale 1 with
+  a 150 ms debounce and a token guard; the SVG preview is the exact export bytes as a blob URL;
   files go through `normalizeFilename`. Keydown is a no-op while a dialog is open.
 - **Export-option ids are read generically; `legend` is still special-cased for availability.**
   `collectDialogElements` maps every `data-export-option` input into `optionInputs` by id, and

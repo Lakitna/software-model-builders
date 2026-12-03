@@ -11,7 +11,15 @@
 
 import type { PickerChannelId } from './dom';
 import type { applyHslPatch, applyRgbPatch } from './model';
-import { type ColorModel, applySquareFraction, didLoadColour, setAlpha } from './model';
+import {
+    type ColorModel,
+    type ColorModelTab,
+    applySquareFraction,
+    didLoadColour,
+    hexOf,
+    setAlpha,
+    textOf,
+} from './model';
 
 /**
 What the handlers need from the picker that owns them.
@@ -34,6 +42,11 @@ export interface InteractionDependencies {
     */
     readonly editedRgb: (patch: Parameters<typeof applyRgbPatch>[1]) => void;
     readonly editedHsl: (patch: Parameters<typeof applyHslPatch>[1]) => void;
+    /**
+    The active model tab: the code field's canonical text depends on it, so an untouched commit can
+    be told apart from a lossy one.
+    */
+    readonly tab: () => ColorModelTab;
     /**
     The live-edit cadence, late-bound to the assembly that owns it.
     */
@@ -102,11 +115,22 @@ export function createInteractions(dependencies: InteractionDependencies): Inter
     };
 
     function applyText(input: HTMLInputElement): void {
+        const beforeHex = hexOf(colour);
+        // The field's own canonical text: the HSL tab prints rounded degrees and percentages, so
+        // parsing it back can shift the model by a byte even when the user edited nothing.
+        const beforeCode = textOf(colour, dependencies.tab());
         if (!didLoadColour(colour, input.value, undefined)) {
             input.classList.add('is-invalid');
             return;
         }
         input.classList.remove('is-invalid');
+        if (
+            input.value === beforeHex ||
+            input.value === beforeCode ||
+            hexOf(colour) === beforeHex
+        ) {
+            return;
+        }
         afterEdit();
     }
 

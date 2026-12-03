@@ -11,6 +11,7 @@ import {
     isFiniteNumber,
     isHexColor,
     isHexColorList,
+    isNonEmptyString,
     isOptionalString,
     isRecord,
 } from '../../src/index';
@@ -91,6 +92,26 @@ describe('REQ-pkg-builder-02 isFiniteNumber', () => {
         expect(isFiniteNumber(NaN)).toBe(false);
         expect(isFiniteNumber(Infinity)).toBe(false);
         expect(isFiniteNumber('5')).toBe(false);
+    });
+});
+
+describe('REQ-pkg-builder-02 isNonEmptyString', () => {
+    it('accepts a non-empty string, including whitespace-padded text', () => {
+        for (const value of ['x', ' padded ', '\ttabbed\n']) {
+            expect(isNonEmptyString(value)).toBe(true);
+        }
+    });
+
+    it('rejects an empty or whitespace-only string', () => {
+        for (const value of ['', ' '.repeat(3), '\t\n']) {
+            expect(isNonEmptyString(value)).toBe(false);
+        }
+    });
+
+    it('rejects non-strings', () => {
+        for (const value of [null, undefined, 0, {}, []]) {
+            expect(isNonEmptyString(value)).toBe(false);
+        }
     });
 });
 

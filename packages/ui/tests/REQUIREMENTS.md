@@ -15,8 +15,9 @@
 - Stored settings are untrusted: a missing, partial, corrupt or foreign-version record yields
   defaults rather than a broken dialog.
 - `createExportSettingsStore` persists format, colour mode, transparency, legend and width per
-  dialog key (`model-builders:png-export`, `-svg-export`) and never throws when storage is
-  unavailable.
+  dialog key (`model-builders:png-export`, `-svg-export`), merges the persisted record so an option
+  id or legacy field another dialog wrote survives while the present dialog's values overwrite
+  theirs, and never throws when storage is unavailable.
 
 ### REQ-pkg-ui-03 — PNG sizing
 

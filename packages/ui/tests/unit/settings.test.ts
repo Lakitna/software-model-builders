@@ -162,3 +162,102 @@ describe('REQ-pkg-ui-02 createExportSettingsStore', () => {
         expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
     });
 });
+
+/**
+The settings shape that carries the id-keyed option record, used to prove the store merges the
+site-wide record instead of replacing ids or fields another builder wrote.
+*/
+interface OptionSettings extends ExportSettingsBase {
+    optionValues?: Record<string, boolean>;
+    shouldIncludeDescription?: boolean;
+    shouldIncludeTitle?: boolean;
+}
+
+function makeOptionStore() {
+    return createExportSettingsStore<OptionSettings>({
+        key: 'png-export',
+        defaults: (): OptionSettings => ({ ...fallback }),
+        validate: (stored, current) => validateExportSettings(stored, current),
+    });
+}
+
+describe('REQ-pkg-ui-02 createExportSettingsStore merges the persisted record', () => {
+    it('keeps an option id and legacy field another dialog wrote', () => {
+        // The graph ships no description control: its download must not erase the pyramid's
+        // "Include description" preference, stored as both the id record and the legacy field.
+        const { entries } = installStorage({
+            'png-export': JSON.stringify({
+                filename: 'model.png',
+                isTransparent: false,
+                theme: 'light',
+                optionValues: { description: false },
+                shouldIncludeDescription: false,
+                shouldIncludeTitle: true,
+            }),
+        });
+
+        makeOptionStore().write({
+            filename: 'graph.png',
+            isTransparent: true,
+            theme: 'dark',
+            optionValues: { title: true },
+            shouldIncludeTitle: false,
+        });
+
+        const stored: unknown = JSON.parse(entries.get('png-export') ?? '{}');
+        // The top-level fields pin the `{ ...existing, ...settings }` direction: a reversed spread
+        // would keep the stored values, so `filename`/`isTransparent`/`theme`/`shouldIncludeTitle`
+        // must show the present dialog's write.
+        expect(stored).toMatchObject({
+            filename: 'graph.png',
+            isTransparent: true,
+            theme: 'dark',
+            shouldIncludeTitle: false,
+            optionValues: { description: false, title: true },
+            shouldIncludeDescription: false,
+        });
+    });
+
+    it('drops a stored non-boolean entry and overwrites a present id', () => {
+        const { entries } = installStorage({
+            'png-export': JSON.stringify({
+                filename: 'model.png',
+                isTransparent: false,
+                theme: 'light',
+                optionValues: { description: false, legend: false, junk: 'yes' },
+            }),
+        });
+
+        makeOptionStore().write({
+            filename: 'graph.png',
+            isTransparent: true,
+            theme: 'dark',
+            optionValues: { description: true, legend: true },
+        });
+
+        const raw = entries.get('png-export') ?? '{}';
+        const stored: unknown = JSON.parse(raw);
+        expect(stored).toMatchObject({ optionValues: { description: true, legend: true } });
+        expect(raw).not.toContain('junk');
+    });
+
+    it('clears a stored non-record option field', () => {
+        // A hand-edited `optionValues` that is not a record must not be re-persisted by a write
+        // that carries no option record of its own (the corrupt-field edge, not just a bad entry).
+        const { entries } = installStorage({
+            'png-export': JSON.stringify({
+                filename: 'model.png',
+                isTransparent: false,
+                theme: 'light',
+                optionValues: 'junk',
+            }),
+        });
+
+        makeOptionStore().write({ filename: 'graph.png', isTransparent: true, theme: 'dark' });
+
+        const raw = entries.get('png-export') ?? '{}';
+        const stored: unknown = JSON.parse(raw);
+        expect(stored).toMatchObject({ optionValues: {} });
+        expect(raw).not.toContain('junk');
+    });
+});

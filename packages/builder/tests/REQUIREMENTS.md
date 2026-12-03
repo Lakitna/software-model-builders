@@ -8,14 +8,14 @@
 
 ### REQ-pkg-builder-02 — JSON guards never throw
 
-- `isRecord`, `isHexColor`, `isHexColorList`, `isFiniteNumber` and `isOptionalString` answer a
-  question and never raise: they are the first line of defence when reading untrusted JSON (a shared
-  link, stored settings).
+- `isRecord`, `isHexColor`, `isHexColorList`, `isFiniteNumber`, `isNonEmptyString` and
+  `isOptionalString` answer a question and never raise: they are the first line of defence when
+  reading untrusted JSON (a shared link, stored settings).
 - Each boundary is exact: `isHexColor` accepts only `#rrggbb` in either case and rejects every other
   notation, three-digit shorthand and alpha suffixes included, because the models' own writers emit
   only `#rrggbb`; `isHexColorList` rejects a non-array and any element that is not a colour;
-  `isFiniteNumber` rejects `NaN` and `Infinity`; `isOptionalString` accepts `undefined || string`
-  only.
+  `isFiniteNumber` rejects `NaN` and `Infinity`; `isNonEmptyString` accepts only a string that is
+  non-empty after `trim()`; `isOptionalString` accepts `undefined || string` only.
 
 ### REQ-pkg-builder-03 — The `#p=` payload envelope round-trips
 

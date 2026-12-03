@@ -6,7 +6,14 @@ alpha the colour picker stored.
  * the sheet in every one of them, including the styles whose own fill mode is solid.
 */
 import { expect, test, type Page } from '@playwright/test';
-import { choosePickerFill, openColorPicker, pickAlpha, settledHash } from '@repo/e2e-support';
+import {
+    STORAGE_KEYS,
+    choosePickerFill,
+    openColorPicker,
+    pickAlpha,
+    pickColor,
+    settledHash,
+} from '@repo/e2e-support';
 import { STYLE_MENU } from '@repo/styles';
 
 import { decodeModel } from '../../src/model/wire';
@@ -47,6 +54,17 @@ async function pressablePoint(page: Page, regionId: string): Promise<{ x: number
         throw new Error(`no pressable point found inside ${regionId}`);
     }
     return point;
+}
+
+/**
+ * The colour the toolbar trigger shows, read from the same custom property its swatch paints.
+ */
+async function triggerColor(page: Page): Promise<string> {
+    return page
+        .locator('#editor-toolbar .color-trigger-swatch')
+        .evaluate((element) =>
+            getComputedStyle(element).getPropertyValue('--preview-color').trim()
+        );
 }
 
 for (const styleId of FILL_STYLES) {
@@ -142,6 +160,171 @@ test('REQ-app-tam-19 the dismissing press commits to the region it opened on', a
 });
 
 /**
+A style or theme switch repaints the sheet from a new ramp, but it does not replace the model object,
+so the undo identity check cannot see it. A pristine draft must be reseeded from the active style's
+ramp; otherwise the trigger and the reopened picker keep showing the previous style's colour, and an
+edit made from that stale colour writes an override that freezes the region across later switches.
+*/
+test('REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft', async ({
+    page,
+}) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    const point = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(point.x, point.y);
+
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    const fill = async (): Promise<string | null> => region.getAttribute('fill');
+    const before = await fill();
+    expect(before).not.toBeNull();
+    expect(await triggerColor(page)).toBe(before);
+
+    // A pointer press on the style control is an outside press, so the picker stays closed; the
+    // switch must reseed the pristine draft for the new style's ramp.
+    await page.locator('#btn-style').click();
+    await page.locator('#style-menu').getByRole('button', { name: 'High contrast' }).click();
+    await expect.poll(fill).not.toBe(before);
+    const afterStyle = await fill();
+    expect(await triggerColor(page)).toBe(afterStyle);
+
+    let popover = await openColorPicker(page, 'Colour');
+    await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue(afterStyle ?? '');
+    await popover.locator('input[aria-label="Hex colour"]').press('Enter');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+
+    // The toggle flips the theme before the editor renders; the draft must follow the dark ramp.
+    await page.locator('#btn-theme').click();
+    await expect.poll(fill).not.toBe(afterStyle);
+    const afterTheme = await fill();
+    expect(await triggerColor(page)).toBe(afterTheme);
+
+    popover = await openColorPicker(page, 'Colour');
+    await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue(afterTheme ?? '');
+    await popover.locator('input[aria-label="Hex colour"]').press('Enter');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+
+    // An untouched Enter on a pristine draft writes nothing: the settled link carries no override.
+    const link = await settledHash(page);
+    const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
+    const payload = await decodeModel(encoded);
+    expect(payload?.fills?.['cherry-pick']).toBeUndefined();
+});
+
+/**
+The fix resyncs only a pristine draft: an author's in-flight colour must survive the switch. The
+outside press on the style control dismisses the picker and its deferred commit writes the edit, while
+the changed style id must not reseed over it.
+*/
+test('REQ-app-tam-19 a style switch keeps an in-flight region draft', async ({ page }) => {
+    await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
+    const point = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(point.x, point.y);
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+
+    const popover = await openColorPicker(page, 'Colour');
+    await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
+    await expect(popover).toBeVisible();
+
+    await page.locator('#btn-style').click();
+    await page.locator('#style-menu').getByRole('button', { name: 'High contrast' }).click();
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+    // The dismissing press closed the picker; its deferred commit writes the authored colour.
+    await expect.poll(async () => region.getAttribute('fill')).toBe('#123456');
+
+    // A dismissal arms the picker's guard window (`DISMISS_GUARD_MS` in `@repo/ui`'s placement
+    // module), so a reopen is ignored until it elapses. Poll a click until the popover appears
+    // rather than hard-coding the window.
+    const popoverAfter = page.locator('.color-popover');
+    await expect
+        .poll(async () => {
+            if ((await popoverAfter.count()) > 0) {
+                return true;
+            }
+            await page.locator('#editor-toolbar .color-trigger').click();
+            return (await popoverAfter.count()) > 0;
+        })
+        .toBe(true);
+    await expect(popoverAfter).toBeVisible();
+    await expect(popoverAfter.locator('input[aria-label="Hex colour"]')).toHaveValue('#123456');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+
+    const link = await settledHash(page);
+    const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
+    const payload = await decodeModel(encoded);
+    expect(payload?.fills?.['cherry-pick']?.color).toBe('#123456');
+});
+
+/**
+Undo restores the model, but the picker's draft is taken from the pre-undo model: if the draft is not
+rebuilt, the next close writes the undone colour back as a fresh edit. The draft must follow the model
+object replacement, while an in-flight draft survives an ordinary repaint (the dismissing-press case).
+*/
+test('REQ-app-tam-19 undo rebuilds the picker draft and the next close does not restore the undone fill', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const point = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(point.x, point.y);
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    const before = (await region.getAttribute('fill')) ?? '';
+    expect(before).not.toBe('');
+
+    await pickColor(page, 'Colour', '#123456');
+    await expect.poll(async () => region.getAttribute('fill')).toBe('#123456');
+
+    await page.keyboard.press('Control+z');
+    await expect.poll(async () => region.getAttribute('fill')).toBe(before);
+    // The trigger is seeded from the same draft the picker writes, so it reverts with the sheet.
+    const trigger = page.locator('#editor-toolbar .color-trigger-swatch');
+    await expect
+        .poll(async () =>
+            trigger.evaluate((element) =>
+                getComputedStyle(element).getPropertyValue('--preview-color').trim()
+            )
+        )
+        .toBe(before);
+
+    // Close the picker without picking anything: the draft it holds must be the restored model's,
+    // not the undone colour it was taken from.
+    await openColorPicker(page, 'Colour');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+    await expect.poll(async () => region.getAttribute('fill')).toBe(before);
+
+    // No override was authored: the default model has no fills, so the settled link must carry none.
+    const link = await settledHash(page);
+    const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
+    const payload = await decodeModel(encoded);
+    expect(payload?.fills?.['cherry-pick']).toBeUndefined();
+});
+
+/**
+Deleting a marker while its picker is open must not leave the picker mounted on a target that no
+longer exists: the deleted target rebuilds the draft, which closes the picker and hides the trigger.
+Elsewhere the picker keeps its in-flight draft, so a deleting press cannot strand an edit on the model.
+*/
+test('REQ-app-tam-19 deleting the selected marker while its picker is open leaves no draft', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await sheet(page).click({ position: { x: 320, y: 500 } });
+    const editor = page.locator('.inline-editor');
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    await page.locator('#editor-toolbar .color-trigger').click();
+    await expect(page.locator('.color-popover')).toBeVisible();
+    await page.keyboard.press('Delete');
+
+    // The early return kept the draft alive only while its target resolved, so this path rebuilds:
+    // the marker is gone, the popover has been closed and unmounted, and the trigger is hidden.
+    await expect(sheet(page).locator('[data-marker]')).toHaveCount(0);
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+    await expect(page.locator('#editor-toolbar .color-trigger')).toBeHidden();
+});
+
+/**
 A region is painted from the same `ShapeFill` as a marker, so its Gradient tab must reach the sheet
 and leave a def behind: a `url(#…)` with no matching `linearGradient` paints nothing. The fill also
 has to survive the draft round trip a reselect starts.
@@ -228,9 +411,18 @@ test('REQ-app-tam-19 the canvas still selects after the picker has been used', a
         .click();
     await page.mouse.click(first.x, first.y);
 
+    // The outline already follows Cherry-pick from the first press, so a selection existing proves
+    // nothing: read the pressed region's own path and require the outline to have moved to it.
+    const firstD = await sheet(page).locator('[data-region="cherry-pick"]').getAttribute('d');
     const second = await pressablePoint(page, 'multi-team');
     await page.mouse.click(second.x, second.y);
-    await expect(sheet(page).locator('[data-selection="region"]')).toHaveCount(1);
+    const secondD = await sheet(page).locator('[data-region="multi-team"]').getAttribute('d');
+    expect(secondD).not.toBeNull();
+    expect(firstD).not.toBe(secondD);
+    const selection = sheet(page).locator('[data-selection="region"]');
+    await expect(selection).toHaveCount(1);
+    await expect(selection).toHaveAttribute('d', secondD ?? '');
+    await expect(selection).not.toHaveAttribute('d', firstD ?? '');
     await expect(page.locator('#editor-toolbar .color-trigger')).toBeVisible();
 });
 

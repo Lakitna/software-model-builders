@@ -246,6 +246,10 @@ before the test that proves it.
   `stroke-width` stay the style's, so alpha never reaches the border (`fills.spec.ts`). The number
   itself resolves to `1` for a region with no override or an override without `opacity`, so no
   style's ramp changes (`render.test.ts`).
+- A marker's stored fill opacity follows the same `0.05`–`1` bounds (`REQ-pkg-styles-03`): it is
+  painted as the gradient plate's `fill-opacity` and as the solid plate's composite alpha
+  (`render.test.ts`, `marker-layout.test.ts`, `markers.spec.ts`), so a stored or foreign `0` paints
+  `0.05` and `5` paints `1`; the picker already writes a bounded value.
 - A fill choice repaints the sheet while the picker is still open, and survives being dismissed with
   a press on the canvas — the natural gesture, which must not clear the selection it is writing
   (`fills.spec.ts`). The commit is written to the region or marker the picker opened on, not to

@@ -159,7 +159,11 @@ colour picker.
   commits:** `input` updates live and the close is the single history entry. Presets paint but never
   commit; recents are session-only (max 8). **The alpha row is the only opacity control**; stop
   pickers pass no `alpha`, so a custom-gradient shape has none — stated in both `REQUIREMENTS` files
-  and asserted by a test.
+  and asserted by a test. **A text commit reports only a colour that changed:** `applyText` in
+  `packages/ui/src/color-picker/interaction.ts` compares the field's canonical text and the rendered
+  hex before scheduling a live report, so an untouched `Enter` fires no `onInput` (the HSL code
+  field's rounded readout parses back a byte off) while still firing one `onChange`; the apps'
+  payload then gains no redundant `colorCustom` override.
 - **A press on an editable target closes it WITHOUT committing** (`isEditableTarget`, each app
   supplying `target.closest('[data-edit-field]')`): the app's commit re-renders, and `render()`
   closes the editor that press is opening.

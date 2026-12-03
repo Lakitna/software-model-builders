@@ -4,45 +4,50 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status  |
-| ----------------- | ------ | ------- | ------- |
-| `RISK-app-tam-01` | medium | model   | tested  |
-| `RISK-app-tam-02` | medium | model   | tested  |
-| `RISK-app-tam-03` | medium | model   | tested  |
-| `RISK-app-tam-04` | medium | model   | tested  |
-| `RISK-app-tam-05` | high   | storage | tested  |
-| `RISK-app-tam-06` | medium | render  | tested  |
-| `RISK-app-tam-07` | medium | render  | tested  |
-| `RISK-app-tam-08` | medium | render  | tested  |
-| `RISK-app-tam-09` | medium | render  | tested  |
-| `RISK-app-tam-10` | medium | render  | tested  |
-| `RISK-app-tam-11` | medium | render  | tested  |
-| `RISK-app-tam-12` | medium | render  | tested  |
-| `RISK-app-tam-13` | medium | editor  | tested  |
-| `RISK-app-tam-14` | medium | editor  | tested  |
-| `RISK-app-tam-15` | medium | render  | tested  |
-| `RISK-app-tam-16` | medium | render  | tested  |
-| `RISK-app-tam-17` | medium | render  | tested  |
-| `RISK-app-tam-18` | medium | editor  | tested  |
-| `RISK-app-tam-19` | medium | a11y    | tested  |
-| `RISK-app-tam-20` | high   | a11y    | gap     |
-| `RISK-app-tam-21` | medium | export  | tested  |
-| `RISK-app-tam-22` | high   | export  | tested  |
-| `RISK-app-tam-23` | medium | export  | tested  |
-| `RISK-app-tam-24` | medium | export  | tested  |
-| `RISK-app-tam-25` | high   | export  | tested  |
-| `RISK-app-tam-26` | medium | export  | tested  |
-| `RISK-app-tam-27` | medium | export  | tested  |
-| `RISK-app-tam-28` | medium | editor  | tested  |
-| `RISK-app-tam-29` | medium | editor  | tested  |
-| `RISK-app-tam-30` | medium | editor  | tested  |
-| `RISK-app-tam-31` | medium | editor  | tested  |
-| `RISK-app-tam-32` | medium | editor  | tested  |
-| `RISK-app-tam-33` | medium | render  | tested  |
-| `RISK-app-tam-34` | medium | editor  | tested  |
-| `RISK-app-tam-35` | medium | model   | partial |
+| Risk              | Tier   | Kind    | Status |
+| ----------------- | ------ | ------- | ------ |
+| `RISK-app-tam-01` | medium | model   | tested |
+| `RISK-app-tam-02` | medium | model   | tested |
+| `RISK-app-tam-03` | medium | model   | tested |
+| `RISK-app-tam-04` | medium | model   | tested |
+| `RISK-app-tam-05` | high   | storage | tested |
+| `RISK-app-tam-06` | medium | render  | tested |
+| `RISK-app-tam-07` | medium | render  | tested |
+| `RISK-app-tam-08` | medium | render  | tested |
+| `RISK-app-tam-09` | medium | render  | tested |
+| `RISK-app-tam-10` | medium | render  | tested |
+| `RISK-app-tam-11` | medium | render  | tested |
+| `RISK-app-tam-12` | medium | render  | tested |
+| `RISK-app-tam-13` | medium | editor  | tested |
+| `RISK-app-tam-14` | medium | editor  | tested |
+| `RISK-app-tam-15` | medium | render  | tested |
+| `RISK-app-tam-16` | medium | render  | tested |
+| `RISK-app-tam-17` | medium | render  | tested |
+| `RISK-app-tam-18` | medium | editor  | tested |
+| `RISK-app-tam-19` | medium | a11y    | tested |
+| `RISK-app-tam-20` | medium | a11y    | tested |
+| `RISK-app-tam-21` | medium | export  | tested |
+| `RISK-app-tam-22` | high   | export  | tested |
+| `RISK-app-tam-23` | medium | export  | tested |
+| `RISK-app-tam-24` | medium | export  | tested |
+| `RISK-app-tam-25` | high   | export  | tested |
+| `RISK-app-tam-26` | medium | export  | tested |
+| `RISK-app-tam-27` | medium | export  | tested |
+| `RISK-app-tam-28` | medium | editor  | tested |
+| `RISK-app-tam-29` | medium | editor  | tested |
+| `RISK-app-tam-30` | medium | editor  | tested |
+| `RISK-app-tam-31` | medium | editor  | tested |
+| `RISK-app-tam-32` | medium | editor  | tested |
+| `RISK-app-tam-33` | medium | render  | tested |
+| `RISK-app-tam-34` | medium | editor  | tested |
+| `RISK-app-tam-35` | medium | model   | tested |
+| `RISK-app-tam-36` | medium | export  | tested |
+| `RISK-app-tam-37` | medium | render  | tested |
+| `RISK-app-tam-38` | medium | editor  | tested |
+| `RISK-app-tam-39` | high   | editor  | tested |
+| `RISK-app-tam-40` | high   | editor  | tested |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -296,18 +301,18 @@ Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-13 — A fill picked on one region is committed to the selected region
 
-| Field        | Value                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                   |
-| Failure      | A colour or fill picked on region A is written to whatever is selected when the picker closes, so a press on region B to dismiss the picker repaints B and leaves A unchanged.           |
-| Impact       | 3 (Moderate): The wrong region is repainted; the author has to find the right one and re-pick.                                                                                           |
-| Likelihood   | 3 (Possible): picking a fill and dismissing the picker with a press on another region is an ordinary editing sequence.                                                                   |
-| Tier         | medium                                                                                                                                                                                   |
-| Requirements | `REQ-app-tam-19`                                                                                                                                                                         |
-| Red if       | After choosing a colour on region A and pressing region B to dismiss, B carries the colour and A does not.                                                                               |
-| Mutation     | In `select()`, replace the `syncDraft()` call with `state.draftTarget = next;`, so the dismissing press keeps the previous draft and the deferred commit writes it to the new selection. |
-| Verified     | read, 2026-12-02                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                      |
+| Failure      | A colour or fill picked on region A is written to whatever is selected when the picker closes, so a press on region B to dismiss the picker repaints B and leaves A unchanged.                                                                              |
+| Impact       | 3 (Moderate): The wrong region is repainted; the author has to find the right one and re-pick.                                                                                                                                                              |
+| Likelihood   | 3 (Possible): picking a fill and dismissing the picker with a press on another region is an ordinary editing sequence.                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                            |
+| Red if       | After choosing a colour on region A and pressing region B to dismiss, B carries the colour and A does not.                                                                                                                                                  |
+| Mutation     | In `select()`, replace the `syncDraft()` call with `if (state.draft === undefined) syncDraft(); else state.draftTarget = next;`, so a dismissing press keeps the in-flight draft and retargets it, and the deferred commit writes it to the pressed region. |
+| Verified     | probe (pnpm --filter @repo/app-test-automation-mindsets exec playwright test tests/e2e/fills.spec.ts -g "the dismissing press commits to the region it opened on", red), 2026-12-03                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                      |
 
 **Tests**
 
@@ -325,8 +330,8 @@ Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                             |
 | Requirements | `REQ-app-tam-19`                                                                                                                                                                                                   |
 | Red if       | After choosing Gradient and a custom gradient, the region's `fill` is not `url(#tam-grad-…)`, or no matching `linearGradient` def exists.                                                                          |
-| Mutation     | Make `regionPaint` ignore `gradientColors`, so the region keeps the style's solid paint.                                                                                                                           |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                   |
+| Mutation     | In `regionPaint`, spread `regionShape(model, style, region, index, isDark)` with `gradientColors: undefined`, so the region keeps the style's solid paint.                                                         |
+| Verified     | probe (pnpm --filter @repo/app-test-automation-mindsets exec playwright test tests/e2e/fills.spec.ts -g "a region takes a custom gradient", red), 2026-12-03                                                       |
 | Status       | tested                                                                                                                                                                                                             |
 
 **Tests**
@@ -450,20 +455,29 @@ Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-20 — A region icon is invisible on its fill in a dark style
 
-| Field        | Value                                                                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                                                |
-| Failure      | A region label's icon is painted in the plane's ink, and in `de-stijl` dark two of the five region fills are the same cream or a yellow close to it, so those icons disappear and the region loses its second name. |
-| Impact       | 3 (Moderate): A region is identified by its icon and its name; the icon is gone until the style or theme changes.                                                                                                   |
-| Likelihood   | 5 (Almost certain): every `de-stijl` dark reader sees it in this build.                                                                                                                                             |
-| Tier         | high                                                                                                                                                                                                                |
-| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`, `REQ-pkg-styles-07`                                                                                                                                                             |
-| Red if       | In `de-stijl` dark, a region icon painted on its fill is below 3:1 against that fill.                                                                                                                               |
-| Mutation     | Keep `regionLabel` as `palette.ink` (the current status quo) instead of a per-fill icon colour or a halo.                                                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                    |
-| Status       | gap                                                                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                                         |
+| Failure      | A grounded region label's icon is painted in the plane's ink (or directly on the region's fill) instead of the label's own ground, so in a dark style whose fill is cream or yellow the glyph vanishes and the region loses its second name. |
+| Impact       | 3 (Moderate): A region is identified by its icon and its name; the icon is gone until the style or theme changes, so the second name is lost until a code fix.                                                                               |
+| Likelihood   | 2 (Unlikely): every grounded style seats its icon on a chip-coloured disc in the label's text colour today (`iconSeat`); a renderer or label-style edit is needed to remove the seat or paint the plane ink again.                           |
+| Tier         | medium                                                                                                                                                                                                                                       |
+| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`, `REQ-pkg-styles-07`                                                                                                                                                                                      |
+| Red if       | A grounded region label's glyph is painted in the plane's `regionLabel`/ink instead of the label's text colour (whether the seat is missing or the glyph ignores `textColor`), so it falls below 3:1 on a cream or yellow dark fill.         |
+| Mutation     | Make `iconSeat` return `undefined` for every style, so the grounded glyph paints the plane's `regionLabel` on the fill.                                                                                                                      |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                       |
 
 **Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `REQ-app-tam-20 seats every grounded icon on its label ground`
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `keeps every region label legible on its chip, in both themes`
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
+  `REQ-app-tam-20 the classic icon sits on a chip-coloured seat`
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
+  `REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat`
 
 ### RISK-app-tam-21 — Editing chrome leaks into the exported SVG
 
@@ -693,18 +707,18 @@ Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-32 — The colour picker holds the canvas hostage after a fill
 
-| Field        | Value                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | editor                                                                                                                                                 |
-| Failure      | After a fill is picked and the picker dismissed, a press on a region no longer selects it because the picker's open guard swallows every canvas press. |
-| Impact       | 3 (Moderate): The editor stops responding until reload; the author loses the in-progress work.                                                         |
-| Likelihood   | 2 (Unlikely): needs the guard to survive the dismissal; the current close path is one place.                                                           |
-| Tier         | medium                                                                                                                                                 |
-| Requirements | `REQ-app-tam-19`                                                                                                                                       |
-| Red if       | After a fill has been picked and dismissed, a press on another region leaves no selection.                                                             |
-| Mutation     | Keep the picker's "open" guard active after `colorPicker.close()` in `syncDraft`/the pointer path.                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                       |
-| Status       | tested                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                          |
+| Failure      | After a fill is picked and the picker dismissed, a press on another region no longer changes the selection because a picker "open" guard still withholds every canvas press; the editor stays on the first region until reload. |
+| Impact       | 3 (Moderate): The editor stops selecting; the author loses the in-progress work and reloads.                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): needs a guard to survive the picker's close; the current pointer path has none.                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                |
+| Red if       | After a fill has been picked and dismissed, a press on another region leaves the selection on the first region instead of selecting the pressed one.                                                                            |
+| Mutation     | In `onPointerDown`, return early whenever `state.draft !== undefined` (a guard that withholds canvas presses once the picker holds a draft), so every press after a fill is swallowed.                                          |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -765,11 +779,121 @@ Medium+ totals: 33 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-08`                                                                                                                                                            |
 | Red if       | A six-region model fails `parseModel` or renders five regions.                                                                                                              |
 | Mutation     | In `parseRegions`, reject when `regions.length > 5` (or slice the render's region list to five).                                                                            |
-| Verified     | read, 2026-12-02                                                                                                                                                            |
-| Status       | partial                                                                                                                                                                     |
+| Verified     | read, 2026-12-03                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` — "REQ-app-tam-08 a six-region
   model still parses and still answers > keeps the sixth region through parseModel and answers it
   from mindsetAt"
+- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "REQ-app-tam-08 a six-region model
+  draws six regions, labels and paint defs"
+
+### RISK-app-tam-36 — The export's attribution caption is clipped out of the file
+
+| Field        | Value                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                      |
+| Failure      | The export reserves no strip below the frame, or the caption's baseline moves past the strip, so the builder URL is outside the `viewBox` and the visible download carries no credit even though the text is in the markup. |
+| Impact       | 3 (Moderate): The downloaded artifact is missing its credit; the user notices only on inspection and needs a fresh export after the geometry is fixed.                                                                      |
+| Likelihood   | 2 (Unlikely): the strip is one layout constant and the caption one offset; a layout or attribution edit is needed to move either.                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                      |
+| Requirements | `REQ-06`, `REQ-app-tam-11`                                                                                                                                                                                                  |
+| Red if       | The flagged layout's `height - frameHeight` is not `18`, or the exported caption's `y` is not `viewBoxHeight - 6` / is not inside the `viewBox`, so the URL is clipped from the visible file.                               |
+| Mutation     | In `layoutSheet`, change `contentHeight + (options.shouldDrawAttribution === true ? 18 : 0)` to `contentHeight` (or `? 0 : 0`), so the export reserves no strip and the caption falls outside the `viewBox`.                |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > reserves an 18 px strip for the attribution and leaves the frame height alone`
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `REQ-06 the export carries its attribution and every text names its face`
+
+### RISK-app-tam-37 — A stored marker opacity outside the shared bounds erases or overpaints the plate
+
+| Field        | Value                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                     |
+| Failure      | A marker fill stored with `opacity: 0` paints the plate fully transparent (a gradient `fill-opacity` of `0`, or a solid composite equal to the paper), and a value above `1` reaches the gradient attribute raw, so a crafted or foreign share link loses the marker body. |
+| Impact       | 3 (Moderate): The marker's body is visibly wrong or missing; the author can re-pick the fill or reopen a good link.                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): the picker writes a bounded value, but the parser stores any finite one, so a hand-edited or foreign share link reaches it.                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-19`, `REQ-pkg-styles-03`                                                                                                                                                                                                                                      |
+| Red if       | A marker fill with stored `opacity: 0` paints the body at `0` (gradient `fill-opacity="0"` or a solid ground equal to the paper), or a stored `5` paints raw `5`, instead of the shared `0.05`–`1` bounds.                                                                 |
+| Mutation     | Make `markerOpacity` return `marker.fill?.opacity ?? 1` instead of routing the stored fill through `shapeOpacity(marker.fill, 1)`, so the raw value reaches both plate shapes.                                                                                             |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `clamps a marker’s stored fill opacity to the shared bounds (REQ-app-tam-19)`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `clamps a stored zero opacity before compositing the solid plate`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `REQ-app-tam-19 a stored marker opacity is clamped on the gradient plate`
+
+### RISK-app-tam-38 — Deleting the selected marker while its colour picker is open leaves the picker on a dead target
+
+| Field        | Value                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                    |
+| Failure      | Pressing `Delete`/`Backspace` on the selected marker while its colour picker is open removes the marker but leaves the picker and the colour trigger mounted on the deleted target, so the close-time commit and every later edit are written to nothing. |
+| Impact       | 3 (Moderate): The picker shows a target that is gone and silently drops edits; the author can click away or reload, but the editing session is interrupted.                                                                                               |
+| Likelihood   | 3 (Possible): deleting a marker while its colour picker is open is a normal but uncommon tool sequence.                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                          |
+| Red if       | After deleting the selected marker with its picker open, the marker is gone but the popover and the colour trigger remain.                                                                                                                                |
+| Mutation     | In `syncDraft`, drop `&& hasDraftTarget()` from the picker-open early return, so the deleted target keeps the in-flight draft and `syncToolbar` leaves the picker open.                                                                                   |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `REQ-app-tam-19 deleting the selected marker while its picker is open leaves no draft`
+
+### RISK-app-tam-39 — Undo leaves the colour picker's draft on the undone value
+
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                               |
+| Failure      | After an authored fill edit, undo restores the model but not the picker's draft: the sheet paints the restored colour while the colour trigger and the next picker close still carry the undone fill, so the undo is written back as a new override. |
+| Impact       | 3 (Moderate): The undone edit reappears and the region is frozen to an override; the author can undo again or re-pick.                                                                                                                               |
+| Likelihood   | 4 (Likely): pressing undo after a colour edit is an ordinary path.                                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                     |
+| Red if       | After undo, the sheet paints the pre-edit colour while the colour trigger still shows the undone fill, or reopening and closing the picker writes that fill back.                                                                                    |
+| Mutation     | Remove the `if (model() !== renderedModel) { … }` rebuild from `createEditor`'s `render`, so the model is replaced but `state.draft` is not cleared and reseeded.                                                                                    |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `REQ-app-tam-19 undo rebuilds the picker draft and the next close does not restore the undone fill`
+
+### RISK-app-tam-40 — A style or theme switch leaves the colour picker on the previous ramp
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                             |
+| Failure      | With a region selected and no fill override, switching style or theme repaints the sheet but leaves the picker's pristine draft seeded from the previous style's ramp; the trigger and the picker show the old colour, and pressing Enter writes that old ramp as an override, so the region stops following later style switches. |
+| Impact       | 3 (Moderate): The trigger and picker disagree with the sheet, and a commit freezes the region on the wrong colour; the author can re-pick or undo.                                                                                                                                                                                 |
+| Likelihood   | 4 (Likely): selecting a region and switching style or theme is an ordinary path.                                                                                                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                                                                                   |
+| Red if       | After selecting a no-override region and switching style or theme, the colour trigger or the opened picker still shows the previous ramp while the region paints the new one.                                                                                                                                                      |
+| Mutation     | Remove `selection.syncChrome();` from `editor.ts`'s `render`, so the pristine draft survives the style/theme switch and `syncToolbar` seeds the trigger from the old ramp.                                                                                                                                                         |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft`
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `REQ-app-tam-19 a style switch keeps an in-flight region draft`

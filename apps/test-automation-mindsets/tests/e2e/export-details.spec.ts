@@ -189,6 +189,20 @@ test('REQ-06 the export carries its attribution and every text names its face', 
     // The URL reaches the file exactly once, in its caption strip below the frame.
     expect(svg.split(ATTRIBUTION)).toHaveLength(2);
 
+    // The caption sits inside the strip the layout reserved for it: an 18 px strip with the
+    // baseline 12 px below the frame, so the file's `viewBox` height minus 6. A strip of zero
+    // would push the baseline past the `viewBox`, which the second assertion names.
+    const captionTag =
+        /<text\b[^>]*>https:\/\/share\.lakitna\.nl\/test-automation-mindsets-builder</u.exec(
+            svg
+        )?.[0];
+    if (captionTag === undefined) {
+        throw new Error('the exported SVG has no attribution caption');
+    }
+    const captionY = Number(/\by="(?<y>[^"]*)"/u.exec(captionTag)?.groups?.y);
+    expect(captionY).toBe(viewBoxHeight(svg) - 6);
+    expect(captionY).toBeLessThan(viewBoxHeight(svg));
+
     // The placed marker's words reached the file, so the sweep below is not carried by the title
     // alone.
     expect(svg).toContain('Smoke suite');

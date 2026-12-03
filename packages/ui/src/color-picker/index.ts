@@ -228,6 +228,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         editedHsl: (patch) => {
             painter.editedHsl(patch);
         },
+        tab: () => tab,
         schedule: () => {
             live.schedule();
         },

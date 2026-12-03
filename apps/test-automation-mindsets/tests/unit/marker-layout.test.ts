@@ -3,6 +3,9 @@ REQ-app-tam-10 — the marker plate's geometry and colours: measured wrapping, t
 ellipsis, the SVG clamp, the solid/gradient text ground, and the hit test the editor shares with the
 renderer.
 
+REQ-app-tam-19 — a marker's stored fill opacity is clamped through the shared bounds when the solid
+plate is composited.
+
 DOM-free on purpose: `textWidth` falls back to `length * 8` under the canvas stub, so the assertions
 are about relationships (min size, bounded width, three lines) rather than one browser's metrics.
 */
@@ -196,6 +199,16 @@ describe('markerColors', () => {
 
     it('composites a low-opacity fill against the paper', () => {
         expect(blendHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+    });
+
+    it('clamps a stored zero opacity before compositing the solid plate', () => {
+        const subject = marker('CI');
+        subject.fill = { color: '#000000', opacity: 0 };
+        const colors = markerColors(createDefaultModel(), classic, subject, false);
+        // The stored `0` is held at the shared floor, so the body keeps some ground instead of
+        // dissolving into the paper.
+        expect(colors.ground).toBe(blendHex('#000000', classic.canvas.light.markerGround, 0.05));
+        expect(colors.ground).not.toBe(classic.canvas.light.markerGround);
     });
 
     it('falls back to ink when the region colour would disappear on the plate', () => {

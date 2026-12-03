@@ -35,7 +35,7 @@ export interface MindsetsSelection {
     readonly shapeFill: ShapeFillControls;
     readonly select: (next: { marker?: string; region?: string }) => void;
     readonly syncDraft: () => void;
-    readonly writeDraft: () => void;
+    readonly syncChrome: () => void;
     readonly clearSelection: () => void;
     readonly hasSelectedMarker: () => boolean;
     readonly deleteSelected: () => void;
@@ -53,13 +53,39 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     let isDraftDirty = false;
 
     /**
+    The chrome the current draft was seeded from. A style or theme switch repaints the sheet without
+    replacing the model, so the entry's identity check cannot see it; these two values let
+    `syncChrome` notice the change the undo path cannot.
+    */
+    let renderedStyleId = style().id;
+    let isRenderedDark = isDarkMode();
+
+    /**
+    Whether the picker's draft still has a target in the model. The false result is the reachable one
+    today: `deleteSelected` removes the target before `syncDraft` runs, so the draft rebuilds rather
+    than editing a gone target. A true result — a live target with the picker still open — has no
+    live caller, so the preservation it enables is defensive and unpinned.
+    */
+    function hasDraftTarget(): boolean {
+        const { draftTarget } = state;
+        const current = dependencies.model();
+        return draftTarget.marker === undefined
+            ? draftTarget.region !== undefined &&
+                  current.regions.some((region) => region.id === draftTarget.region)
+            : current.markers.some((marker) => marker.id === draftTarget.marker);
+    }
+
+    /**
     The picker edits a live object; a region with no override starts from the colour the style would
     have painted, so opening the picker never changes the sheet by itself.
     */
     function syncDraft(): void {
-        // A press elsewhere while the picker is open is dismissing it, and the picker commits on
-        // that press: keep the in-flight draft (and its target) so the choice is not thrown away.
-        if (state.draft !== undefined && colorPicker.isOpen()) {
+        // The false half is the reachable one: `deleteSelected` deletes the target before calling
+        // here, so the rebuild below runs and `syncToolbar` closes the picker. Every other caller
+        // follows a pointer that already closed it (the document-capture `pointerdown`). The true
+        // half — a live target with the picker open — has no live caller today, so it is defensive
+        // and unpinned; the keep-or-delete decision is filed with the analyzer.
+        if (state.draft !== undefined && colorPicker.isOpen() && hasDraftTarget()) {
             return;
         }
         state.draftTarget = state.selected;
@@ -87,6 +113,25 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             override === undefined
                 ? { color: regionColor(style(), index, isDarkMode()) }
                 : toMutable(override);
+    }
+
+    /**
+    Resync a pristine draft when the chrome that seeds it changes. A style or theme switch keeps the
+    model object, so it reaches `render` without tripping the entry's identity check; an in-flight
+    edit (or an open picker) is left alone and only the chrome signature is recorded.
+    */
+    function syncChrome(): void {
+        const styleId = style().id;
+        const isDark = isDarkMode();
+        if (styleId === renderedStyleId && isDark === isRenderedDark) {
+            return;
+        }
+        renderedStyleId = styleId;
+        isRenderedDark = isDark;
+        if (isDraftDirty || colorPicker.isOpen()) {
+            return;
+        }
+        syncDraft();
     }
 
     function writeDraft(): void {
@@ -188,6 +233,18 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         isEditableTarget: (target) =>
             target instanceof Element && target.closest('[data-edit-field]') !== null,
         onInput: (hex, alpha) => {
+            // A preset reports through `afterEdit` even when it picks the shape's own seed. On a
+            // pristine draft that re-apply would mark it dirty and write the seed as an authored
+            // override, so it is ignored. The untouched `Enter` is already suppressed by the shared
+            // `applyText`; this guard remains for `onPreset`.
+            if (
+                !isDraftDirty &&
+                state.draft !== undefined &&
+                hex === shapeFill.seed() &&
+                alpha === shapeFill.opacity()
+            ) {
+                return;
+            }
             shapeFill.onInput(hex, alpha);
             writeDraft();
             dependencies.render();
@@ -266,7 +323,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         shapeFill,
         select,
         syncDraft,
-        writeDraft,
+        syncChrome,
         clearSelection,
         hasSelectedMarker,
         deleteSelected,

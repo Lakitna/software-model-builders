@@ -414,6 +414,29 @@ describe('kanban-write normalize keeps the documented duplicate-id keeper', () =
         await expect(access(path.join(root, WRONG_FOLDER))).rejects.toThrow();
     });
 
+    it('keeps the active root copy over a newer archived copy for an active ticket', async () => {
+        const id = 'active-folder-duplicate';
+        const canonical = `board/${id}.md`;
+        const archived = `board/archived/${id}.md`;
+        const root = await makeFixture({
+            [canonical]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Root body'),
+            [archived]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Archived body'),
+        });
+
+        const dryRun = runWrite(root, 'normalize', '--dir', 'board');
+        expect(dryRun.exit).toBe(0);
+        expect(dryRun.output).toContain(`keep ${canonical}`);
+        expect(dryRun.output).toContain(`remove ${archived}`);
+        // The dry run is non-destructive: both bodies are still on disk.
+        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Root body');
+        expect(await readFile(path.join(root, archived), 'utf8')).toContain('# Archived body');
+
+        const applied = runWrite(root, 'normalize', '--apply', '--dir', 'board');
+        expect(applied.exit).toBe(0);
+        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Root body');
+        await expect(access(path.join(root, archived))).rejects.toThrow();
+    });
+
     it('keeps the canonical name over its numbered sibling, even when the sibling is newer', async () => {
         const id = 'name-duplicate';
         const canonical = `board/${id}.md`;

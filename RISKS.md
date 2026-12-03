@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 11 tested · 2 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 13 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -23,12 +23,12 @@ Medium+ totals: 11 tested · 2 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-08` | medium | test-integrity | tested   |
 | `RISK-09` | high   | test-integrity | tested   |
 | `RISK-10` | high   | test-integrity | gap      |
-| `RISK-11` | high   | test-integrity | partial  |
+| `RISK-11` | high   | test-integrity | tested   |
 | `RISK-12` | medium | test-integrity | tested   |
 | `RISK-13` | medium | test-integrity | tested   |
 | `RISK-14` | low    | test-integrity | low_risk |
 | `RISK-15` | low    | test-integrity | low_risk |
-| `RISK-16` | high   | model          | partial  |
+| `RISK-16` | high   | model          | tested   |
 | `RISK-17` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
@@ -260,12 +260,16 @@ Medium+ totals: 11 tested · 2 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | `treeFingerprint()` in a directory that is not a git repository (or with a failing git call) returns a hash instead of throwing.                                                                                                                                                                                                                                        |
 | Mutation     | Replace the four `readGitExact` reads in `treeFingerprint` with the swallowing `readGit`.                                                                                                                                                                                                                                                                               |
 | Verified     | probe (vitest gate-fingerprint, four readers → readGit, red), 2026-12-02                                                                                                                                                                                                                                                                                                |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 
 - unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses a directory that is not a git
   repository instead of returning a hash"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses when the unstaged diff fails"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses when the staged diff fails"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "keeps the ls-files read on the throwing
+  reader, not the swallowing one"
 
 ### RISK-12 — Ignored files are not pinned out of the fingerprint
 
@@ -353,8 +357,8 @@ Medium+ totals: 11 tested · 2 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                          |
 | Red if       | Two files share an id, the intended copy is the one `compareCandidates` ranks second, and `normalize --apply` deletes it (or the dry run plans to remove it).                                                                                                              |
 | Mutation     | Invert the folder check in `compareCandidates` (`Number(check(left)) - Number(check(right))`) so a ticket in the wrong folder is kept.                                                                                                                                     |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                           |
-| Status       | partial                                                                                                                                                                                                                                                                    |
+| Verified     | probe (vitest kanban-write -t "active root copy", isInItsFolder forced false → red), 2026-12-03                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -362,6 +366,8 @@ Medium+ totals: 11 tested · 2 partial · 2 gap · 0 stale · 0 suspect · 0 unt
   duplicate-id keeper > plans to remove the wrong-folder copy and leaves both bodies in place"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write normalize keeps the documented
   duplicate-id keeper > keeps the copy in the folder its status names and its body intact"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write normalize keeps the documented
+  duplicate-id keeper > keeps the active root copy over a newer archived copy for an active ticket"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write normalize keeps the documented
   duplicate-id keeper > keeps the canonical name over its numbered sibling, even when the sibling is
   newer"

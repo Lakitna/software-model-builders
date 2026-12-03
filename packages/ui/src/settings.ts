@@ -96,6 +96,24 @@ export function pngWidthOr(stored: unknown, fallback: number): number {
 }
 
 /**
+Only the boolean entries of a stored option record, or `undefined` when the value is not a record.
+The same rule as `optionValuesOr` (which cannot be imported here without a cycle), so a hand-edited
+junk id is not re-persisted when a dialog writes its own options.
+*/
+function storedBooleans(value: unknown): Record<string, boolean> | undefined {
+    if (!isRecord(value)) {
+        return undefined;
+    }
+    const values: Record<string, boolean> = {};
+    for (const [id, entry] of Object.entries(value)) {
+        if (isStoredBoolean(entry)) {
+            values[id] = entry;
+        }
+    }
+    return values;
+}
+
+/**
 A localStorage-backed settings object, validated field-by-field against fresh defaults. `key` scopes
 the entry, `defaults` supplies today's values (including the current color mode) and `validate`
 rejects stored junk one field at a time.
@@ -105,7 +123,9 @@ export interface SettingsStore<T> {
     write(settings: T): void;
 }
 
-export function createExportSettingsStore<T extends ExportSettingsBase>(options: {
+export function createExportSettingsStore<
+    T extends ExportSettingsBase & { optionValues?: Readonly<Record<string, boolean>> },
+>(options: {
     key: string;
     defaults: () => T;
     validate: (stored: Record<string, unknown>, fallback: T) => Partial<T>;
@@ -118,7 +138,21 @@ export function createExportSettingsStore<T extends ExportSettingsBase>(options:
             return stored === undefined ? fallback : { ...fallback, ...validate(stored, fallback) };
         },
         write(settings: T): void {
-            writeJson(key, settings);
+            // Storage keys are site-wide, so a dialog only offers some of the fields another builder
+            // may have written. Merge over the on-disk record: a field this dialog does not carry
+            // (e.g. the graph's absent `shouldIncludeDescription`) survives, while a field it does
+            // carry overwrites. `optionValues` unions id-by-id so one dialog's ids are not erased.
+            const existing = readJson(key);
+            const next: Record<string, unknown> = { ...existing, ...settings };
+            // Presence of the stored key, not whether it parsed, decides the branch: a hand-edited
+            // non-record (`optionValues: "junk"`, an array, `null`) must be replaced, not carried.
+            if (existing?.optionValues !== undefined || settings.optionValues !== undefined) {
+                next.optionValues = {
+                    ...storedBooleans(existing?.optionValues),
+                    ...settings.optionValues,
+                };
+            }
+            writeJson(key, next);
         },
     };
 }

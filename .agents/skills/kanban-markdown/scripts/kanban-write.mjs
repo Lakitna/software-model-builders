@@ -318,7 +318,9 @@ function normalize(directory, isApply) {
         .values()
         .filter((group) => group.length > 1)
         .map((group) => {
-            const [keeper] = group.toSorted(compareCandidates);
+            const [keeper] = group.toSorted((left, right) =>
+                compareCandidates(directory, left, right)
+            );
             const others = group.filter((ticket) => ticket.filePath !== keeper.filePath);
             return { id: keeper.fields.get('id'), keeper, others };
         })
@@ -351,8 +353,8 @@ function normalize(directory, isApply) {
 The file whose directory matches its own `status` wins (a `done` ticket belongs in `done/`); then the
 canonical `<id>.md` name over a `<id>-1.md` sibling; then the later `modified`.
 */
-function compareCandidates(left, right) {
-    const checks = [(ticket) => isInItsFolder(ticket), (ticket) => isBaseName(ticket)];
+function compareCandidates(directory, left, right) {
+    const checks = [(ticket) => isInItsFolder(directory, ticket), (ticket) => isBaseName(ticket)];
     for (const check of checks) {
         const difference = Number(check(right)) - Number(check(left));
         if (difference !== 0) {
@@ -366,8 +368,9 @@ function isBaseName(ticket) {
     return path.basename(ticket.filePath) === `${ticket.fields.get('id')}.md`;
 }
 
-function isInItsFolder(ticket) {
-    return ticket.folder === (ticket.fields.get('status') === DONE ? DONE : '');
+function isInItsFolder(directory, ticket) {
+    const expected = path.resolve(directory, ticket.fields.get('status') === DONE ? DONE : '');
+    return path.resolve(path.dirname(ticket.filePath)) === expected;
 }
 
 function commit(directory, ticket) {
@@ -439,7 +442,6 @@ function readTicket(filePath) {
         fields,
         body: text.slice(match[0].length),
         filePath,
-        folder: path.basename(path.dirname(filePath)),
     };
 }
 

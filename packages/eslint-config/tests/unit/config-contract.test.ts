@@ -31,6 +31,14 @@ const RULES_PROPERTY = /(?<![\w$])rules\s*:/u;
 const AGENT_GLOB = '.agents/**/*.mjs';
 
 /**
+ * A resolving case builds a fresh `ESLint` and lets it load the factory graph and its typed
+ * presets, so the 5 s default is the wrong budget: 2.86 s solo and 7.4 s under the `test` gate's
+ * load (FLAKY_TEST.md, 2026-12-02). Sized ~4x the worst, matching `root-ignores.test.ts`, because
+ * `agent_memory/tests.md` puts the budget on the work that pays it, never on the tier default.
+ */
+const ESLINT_RESOLVE_TIMEOUT_MS = 30_000;
+
+/**
  * Read a repo-relative file as UTF-8 text.
  */
 function read(relativePath: string): string {
@@ -217,51 +225,74 @@ describe('REQ-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
 });
 
 describe('REQ-pkg-eslintcfg-01 no enabled rule resolves to warn', () => {
-    it('every rule resolved for a package source file is off or error', async () => {
-        const rules = await resolvedRules('packages/eslint-config', 'src/index.ts');
-        expect(Object.keys(rules).length).toBeGreaterThan(0);
+    it(
+        'every rule resolved for a package source file is off or error',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            const rules = await resolvedRules('packages/eslint-config', 'src/index.ts');
+            expect(Object.keys(rules).length).toBeGreaterThan(0);
 
-        for (const [ruleId, entry] of Object.entries(rules)) {
-            const severity = severityOf(entry);
-            expect([0, 2], `${ruleId} resolved to ${String(severity)}`).toContain(severity);
+            for (const [ruleId, entry] of Object.entries(rules)) {
+                const severity = severityOf(entry);
+                expect([0, 2], `${ruleId} resolved to ${String(severity)}`).toContain(severity);
+            }
         }
-    });
+    );
 
-    it('no-console still gates an app source file', async () => {
-        // `src/index.ts` is the factory's documented console sink; a sibling source file is not.
-        const rules = await resolvedRules('apps/test-pyramid', 'src/builder.ts');
-        expect(severityOf(rules['no-console'])).toBe(2);
-    });
+    it(
+        'no-console still gates an app source file',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            // `src/index.ts` is the factory's documented console sink; a sibling source file is not.
+            const rules = await resolvedRules('apps/test-pyramid', 'src/builder.ts');
+            expect(severityOf(rules['no-console'])).toBe(2);
+        }
+    );
 });
 
 describe('REQ-pkg-eslintcfg-02 domain-hostile defaults stay off', () => {
-    it('keeps the documented off-list off in a package source file', async () => {
-        const rules = await resolvedRules('packages/eslint-config', 'src/index.ts');
+    it(
+        'keeps the documented off-list off in a package source file',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            const rules = await resolvedRules('packages/eslint-config', 'src/index.ts');
 
-        for (const ruleId of [
-            'no-magic-numbers',
-            'sort-keys',
-            'one-var',
-            'no-ternary',
-            'max-statements',
-        ]) {
-            expect(severityOf(rules[ruleId]), `${ruleId} is not off`).toBe(0);
+            for (const ruleId of [
+                'no-magic-numbers',
+                'sort-keys',
+                'one-var',
+                'no-ternary',
+                'max-statements',
+            ]) {
+                expect(severityOf(rules[ruleId]), `${ruleId} is not off`).toBe(0);
+            }
         }
-    });
+    );
 });
 
 describe('REQ-pkg-eslintcfg-04 browser globals are declared for e2e callbacks', () => {
-    it('declares document for an app e2e spec', async () => {
-        const globals = await resolvedGlobals('apps/test-pyramid', 'tests/e2e/boot-url.spec.ts');
+    it(
+        'declares document for an app e2e spec',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            const globals = await resolvedGlobals(
+                'apps/test-pyramid',
+                'tests/e2e/boot-url.spec.ts'
+            );
 
-        expect(globals.document).toBe('readonly');
-    });
+            expect(globals.document).toBe('readonly');
+        }
+    );
 });
 
 describe('REQ-pkg-eslintcfg-05 tool configs are exempt from the side-effect rule', () => {
-    it('turns the side-effect rule off for a root config', async () => {
-        const rules = await resolvedRules('packages/ui', 'vitest.config.ts');
+    it(
+        'turns the side-effect rule off for a root config',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            const rules = await resolvedRules('packages/ui', 'vitest.config.ts');
 
-        expect(severityOf(rules['unicorn/no-top-level-side-effects'])).toBe(0);
-    });
+            expect(severityOf(rules['unicorn/no-top-level-side-effects'])).toBe(0);
+        }
+    );
 });

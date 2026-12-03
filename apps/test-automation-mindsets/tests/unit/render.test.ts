@@ -27,7 +27,7 @@ import {
 } from '../../src/model';
 import { yAxisTitleX } from '../../src/render/axes';
 import { INK_ASCENT, TITLE_INK_TOP, layoutSheet } from '../../src/render/layout';
-import { markerPaint, regionOpacity, regionPaint } from '../../src/render/paint';
+import { markerOpacity, markerPaint, regionOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
 import { STYLES, getStyle, regionColor } from '../../src/styles';
 
@@ -154,6 +154,20 @@ describe('layoutSheet', () => {
         expect(editing.height).toBeGreaterThan(exported.height);
     });
 
+    it('reserves an 18 px strip for the attribution and leaves the frame height alone', () => {
+        const model = createDefaultModel();
+        const withStrip = layoutSheet(model, classic, {
+            isEditing: false,
+            shouldDrawAttribution: true,
+        });
+        const withoutStrip = layoutSheet(model, classic, { isEditing: false });
+        // The export's strip is the only difference: the framed sheet is the same in both calls.
+        expect(withStrip.height - withStrip.frameHeight).toBe(18);
+        expect(withStrip.height).toBe(withoutStrip.height + 18);
+        expect(withStrip.frameHeight).toBe(withoutStrip.frameHeight);
+        expect(withoutStrip.height).toBe(withoutStrip.frameHeight);
+    });
+
     it('breaks the description on explicit newlines and wraps a long line', () => {
         const model = createDefaultModel();
         model.descriptor = 'First line\nSecond line';
@@ -272,6 +286,20 @@ describe('paint', () => {
 
         marker.fill = { color: '#1f4e79', colorCustom: true };
         expect(markerPaint(model, classic, marker, 0, false)).toBe('#1f4e79');
+    });
+
+    it('clamps a marker’s stored fill opacity to the shared bounds (REQ-app-tam-19)', () => {
+        const marker: Marker = { id: 'm1', text: 'x', at: { x: 8, y: 3 }, target: undefined };
+        // No fill of its own: the plate is fully opaque.
+        expect(markerOpacity(marker)).toBe(1);
+
+        // A stored or foreign value lands inside the same 0.05–1 range as a region's.
+        marker.fill = { color: '#000000', opacity: 0 };
+        expect(markerOpacity(marker)).toBe(0.05);
+        marker.fill = { color: '#000000', opacity: 5 };
+        expect(markerOpacity(marker)).toBe(1);
+        marker.fill = { color: '#000000', opacity: 0.4 };
+        expect(markerOpacity(marker)).toBe(0.4);
     });
 });
 

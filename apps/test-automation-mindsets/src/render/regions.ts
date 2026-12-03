@@ -1,5 +1,5 @@
 /**
-The five regions and the avoid zones: polygons, their shared edges, and the selection outline.
+The regions and the avoid zones: polygons, their shared edges, and the selection outline.
 
 Every polygon is drawn as its own path with a border in the paper colour, so two neighbours share one
 visible line rather than two. The avoid zones are hatched on top, and their hatch is the style's

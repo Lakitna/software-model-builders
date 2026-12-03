@@ -309,6 +309,40 @@ test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Patt
     expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
 });
 
+test('REQ-app-tam-19 a stored marker opacity is clamped on the gradient plate', async ({
+    page,
+}) => {
+    // A foreign payload can carry any finite opacity; the plate paints the shared 0.05–1 range.
+    const stops = ['#1f4e79', '#e8e8e8'];
+    const encoded = await encodeHashPayload({
+        ...createDefaultModel(),
+        markers: [
+            {
+                id: 'lo',
+                text: 'Low',
+                at: { x: 30, y: 5 },
+                fill: { color: '#1f4e79', gradientColors: stops, opacity: 0 },
+            },
+            {
+                id: 'hi',
+                text: 'High',
+                at: { x: 70, y: 5 },
+                fill: { color: '#1f4e79', gradientColors: stops, opacity: 5 },
+            },
+        ],
+    });
+    await gotoApp(page, { hash: `#p=${encoded}` });
+
+    const svg = sheet(page);
+    const lo = svg.locator('[data-marker-body="lo"]');
+    const hi = svg.locator('[data-marker-body="hi"]');
+    await expect(lo).toHaveAttribute('fill', /^url\(#tam-grad-/u);
+    await expect(hi).toHaveAttribute('fill', /^url\(#tam-grad-/u);
+    // The attribute is DOM-only, so this is the tier that can see the clamp reach the paint.
+    await expect(lo).toHaveAttribute('fill-opacity', '0.05');
+    await expect(hi).toHaveAttribute('fill-opacity', '1');
+});
+
 test("REQ-app-tam-10 a marker with no fill paints its region's colour", async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);

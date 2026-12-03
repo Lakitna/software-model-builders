@@ -66,6 +66,14 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   by "a region paints at the alpha the picker stored" (the attribute on the selected path, and the
   border unchanged) plus the `REQ-app-tam-19` unit case in `render.test.ts` for the resolution and
   the `1` default; which tier proves what is `tests.md`'s rule, not a per-case note.
+- **A marker's alpha uses the same clamp (2026-12-03).** `render/paint.ts`'s `markerOpacity(marker)`
+  returns `1` with no fill and `shapeOpacity(marker.fill, 1)` otherwise; `solidGroundOf` composites
+  the solid plate at that alpha and `render/markers.ts` writes it as a gradient plate's
+  `fill-opacity` only when the fill stores an opacity, so an ordinary marker's DOM is unchanged. The
+  picker already bounds the value, so only a stored or foreign `0`/`5` can reach it; those paint
+  `0.05`/`1` rather than the paper or an invisible plate. Pinned by the `REQ-app-tam-19` cases in
+  `tests/unit/render.test.ts` (`markerOpacity`) and `tests/unit/marker-layout.test.ts` (solid
+  composite), and by `markers.spec.ts` for the DOM-only gradient attribute.
 - **A marker is an auto-sized plate (2026-11-08), not a disc.** `render/marker-layout.ts` measures
   the text once and is the only geometry source for the renderer and the editor's hit test. Minimum
   48×40, text wraps at 168 px to at most 3 measured lines then ellipsises; the full text stays in
@@ -306,13 +314,21 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   into polygons once, at module load; nothing downstream sees a curve.
 - **More mindsets later is a data edit.** Region ids are strings, the region list has no fixed
   length, the style ramp cycles, and an unknown icon name renders a dot.
-- **The six-region case proves the list has no fixed length (2026-12-02).**
-  `apps/test-automation-mindsets/tests/unit/model.test.ts`'s
-  `REQ-app-tam-08 a six-region model still parses and still answers` clones `createDefaultModel()`,
-  prepends a `sixth-mindset` region over first-steps' area, and asserts `parseModel` keeps all six
-  ids in order and `mindsetAt` answers `sixth-mindset` at `(1, 5)` (inside first-steps, clear of the
-  person avoid zone). The sixth is prepended because the full plane tiles, so first-match is what
-  makes it answer; a cap of five in `parseRegions` reds it on `toHaveLength(6)` (`got 5`).
+- **The six-region cases prove the list has no fixed length, in the model and in the render
+  (2026-12-02).** Both prepend the shared `SIXTH_MINDSET` from
+  `apps/test-automation-mindsets/tests/fixtures/six-region.ts` (a `sixth-mindset` region over
+  first-steps' area). The unit case (`apps/test-automation-mindsets/tests/unit/model.test.ts`'s
+  `REQ-app-tam-08 a six-region model still parses and still answers`) asserts `parseModel` keeps all
+  six ids in order and `mindsetAt` answers `sixth-mindset` at `(1, 5)` (inside first-steps, clear of
+  the person avoid zone); a cap of five in `parseRegions` reds it on `toHaveLength(6)` (`got 5`).
+  The GUI case (`apps/test-automation-mindsets/tests/e2e/smoke.spec.ts`'s
+  `REQ-app-tam-08 a six-region model draws six regions, labels and paint defs`) loads it through
+  `#p=…&s=draftsman` (draftsman emits one `tam-pat-` def per region; classic is solid) and asserts
+  six `[data-region]` paths, six `[data-region-label]` groups and six `defs pattern[id^="tam-pat-"]`
+  defs. Slicing `model.regions` to five in `appendRegions` (`regions.ts:43`), `appendRegionLabels`
+  (`labels.ts:172`) or `appendPaintDefs` (`paint.ts:333`) reds that layer's own count at 5 (received
+  5), independently. The sixth is prepended because the full plane tiles, so first-match is what
+  makes it answer.
 - **Geometry, verbatim from the original** (x = test scope %, y = organisation scope in people, log
   1–1000; bands at y 10 and y 100):
 
@@ -348,7 +364,12 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   own ink (`chipText`) on a `chip`, `plate` or `bubble`, and `avoid` on a `plain-halo` halo, whose
   pair passes; `avoid` still marks the zone through the hatch and the unseated glyph. The disc is
   drawn after `drawLabel` (so it covers the chip's left corner and stroke) and before the icon;
-  `no-entry` and `arrow` are unchanged.
+  `no-entry` and `arrow` are unchanged. Since 2026-12-03 `tests/e2e/icons.spec.ts`'s
+  `REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat` pins the grounded
+  branch's `color: textColor`: de-stijl dark is the style where `chipText` (`#0b0b0b`) and
+  `regionLabel` (`#f4f1e8`) differ, and the case asserts the painted `stroke` plus
+  `contrastRatio(stroke, seatFill) >= 4.5` after a `chipText !== regionLabel` guard. `classic`'s
+  seat case is vacuous for this half because there both tokens are `ink`.
 - **A dismissing press on another region no longer stores a redundant override (fixed 2026-12-02).**
   `createPopoverLifecycle`'s document-capture `pointerdown`
   (`packages/ui/src/color-picker/lifecycle.ts`) closes the picker before `editor/pointer.ts`'s
@@ -364,6 +385,37 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   reset inverted the second assertion reds on `{"color":"#4a4380"}`. An override equal to the ramp
   is not harmless: `render/paint.ts`'s `regionShape` (`:48`) prefers any override through its `??`
   at `:55`, so the region stops following the style across a switch.
+- **`syncDraft` keeps an open picker's draft only while the draft target still resolves (fixed
+  2026-12-03).** `editor/selection.ts`'s `createSelection` has `hasDraftTarget()` reading
+  `dependencies.model()`; the picker-open early return is
+  `state.draft !== undefined && colorPicker.isOpen() && hasDraftTarget()`. The false half is the
+  reachable one: `deleteSelected` filters the marker out and calls `syncDraft`, so a
+  `Delete`/`Backspace` under an open picker falls through to the rebuild branch
+  (`state.draftTarget = {}`, `isDraftDirty = false`, `state.draft = undefined`), and `toolbar.ts`'s
+  `syncToolbar` hides the trigger and closes the picker. The branch is not the dismissing-press
+  guard — the document-capture `pointerdown` closes the picker before `select()`. The true half has
+  **no live caller today**: the only `syncDraft` that runs with the picker open is `deleteSelected`,
+  which deletes the target first, and every other caller (`select`, `editing.ts`, `drag.ts`,
+  `pointer.ts`) follows a pointer that already closed the picker, plus the initial `createEditor`
+  call has it closed. So `hasDraftTarget()` is false whenever it is reached, the live-target
+  preservation is defensive and unpinned, and a `hasDraftTarget() -> false` mutation still passes
+  both relevant cases. The keep-or-delete decision is filed as `test-automation-mind-877b94f910`.
+  `fills.spec.ts`'s "deleting the selected marker while its picker is open leaves no draft" asserts
+  the marker and `.color-popover` count 0 and the trigger hidden; without the gate the popover count
+  stays 1.
+- **Undo rebuilds the picker draft through the model object's identity (fixed 2026-12-03).**
+  `apps/test-automation-mindsets/src/editor.ts`'s `createEditor` holds
+  `let renderedModel = model()`; its `render` compares `model()` with it and, on a different object,
+  reassigns it, sets `state.draft = undefined`, calls `selection.syncDraft()`, then paints.
+  `SnapshotHistory.step` returns a freshly parsed model and `packages/ui/src/model-history.ts`'s
+  `step` installs it wholesale before `onChange`, so undo trips the check; an in-place edit keeps
+  the object, and the picker's in-flight draft survives an ordinary repaint. Clearing the draft
+  first bypasses `syncDraft`'s picker-open early return and the rebuild resets `isDraftDirty`, so
+  the close-time `onChange` cannot write the undone fill back. `tests/e2e/fills.spec.ts`'s "undo
+  rebuilds the picker draft and the next close does not restore the undone fill" reds without the
+  check at its trigger `--preview-color` poll (`:172-178` — the trigger shows the stale `#123456`
+  while the restored sheet is `#c0392b`); the close-time fill assertion is green-covered, not the
+  red, and the whole case is green with the check.
 - **An export carries the builder URL below the frame; the canvas does not (2026-12-01).**
   `render/attribution.ts`'s `appendAttribution(svg, layout, style, palette)` draws one right-aligned
   `textElement` at `x = layout.width`, `y = layout.frameHeight + 12`, `fill = palette.hint`, 10 px /
@@ -374,4 +426,37 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   flag is on, so `builder.ts`'s `exportSheet.render` grows the export by 18 while `editor/render.ts`
   (no flag) keeps today's canvas height and no baseline moves. The case pins the URL (exactly once
   in the export, absent from the canvas) and the face rule; the strip's 18 px and the caption's
-  `+12` are geometry no spec pins.
+  `+12` are pinned: `tests/unit/render.test.ts`'s `layoutSheet` case asserts
+  `height − frameHeight === 18` with the flag and `height === frameHeight` without it (and the same
+  `frameHeight` in both), while the export case reads the caption's `y` and asserts
+  `Number(y) === viewBoxHeight(svg) - 6` plus `Number(y) < viewBoxHeight(svg)`, so a zero-height
+  strip or a moved baseline reds (`attribution.ts`'s `frameHeight + 12` still puts the baseline 12
+  px below the frame inside the 18 px strip).
+- **A style/theme switch resyncs a pristine draft, and an untouched picker commit writes no override
+  (2026-12-03).** `apps/test-automation-mindsets/src/editor/selection.ts`'s `createSelection`
+  records `renderedStyleId` (`style().id`) and `isRenderedDark` (`isDarkMode()`); `syncChrome()`
+  returns when both are unchanged, otherwise stores them and, when `isDraftDirty` is false and
+  `colorPicker.isOpen()` is false, calls `syncDraft()`.
+  `apps/test-automation-mindsets/src/editor.ts`'s `render` calls `selection.syncChrome()`
+  immediately before `renderer.render()`; the entry stays at 120 lines. A preset reports even when
+  it picks the shape's own seed (`packages/ui/src/color-picker/index.ts`'s `onPreset` -> `afterEdit`
+  -> live `onInput`), which would set `isDraftDirty` through `shapeFill`'s `patch.solid`;
+  `selection.ts`'s colour-picker `onInput` therefore returns when a pristine draft re-applies
+  `shapeFill.seed()` at `shapeFill.opacity()` (the untouched `Enter` is already suppressed by the
+  shared `applyText`), so `writeDraft`'s `!isDraftDirty` return keeps an untouched commit out of the
+  model. `tests/e2e/fills.spec.ts`'s
+  `REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft` reds without
+  `syncChrome` at the trigger `--preview-color` (classic `#c0392b` against contrast `#b1000f`), and
+  `REQ-app-tam-19 a style switch keeps an in-flight region draft` pins the dirty guard; reopening a
+  picker after a dismissing press must wait out `DISMISS_GUARD_MS` (350 ms,
+  `packages/ui/src/color-picker/placement.ts`).
+- **The canvas-hostage case pins the selected outline's `d` (2026-12-03).**
+  `apps/test-automation-mindsets/tests/e2e/fills.spec.ts`'s
+  `REQ-app-tam-19 the canvas still selects after the picker has been used` reads
+  `[data-region="cherry-pick"]`'s `d` before the second press and `[data-region="multi-team"]`'s
+  after it, then requires the `[data-selection="region"]` path's `d` to equal the second and
+  explicitly not the first; `render/regions.ts`'s `appendRegions` draws that outline from the
+  selected region's boundary, so the old "a selection exists" assertion stayed green on the first
+  region's outline. Red: `editor/pointer.ts`'s `onPointerDown` returning early when
+  `state.draft !== undefined` leaves the first region's `d` on the outline. The `RISK-app-tam-32`
+  ledger row stays the coverage reviewer's.
