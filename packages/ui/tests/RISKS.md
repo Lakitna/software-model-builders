@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 13 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind    | Status |
 | ---------------- | ------ | ------- | ------ |
@@ -24,7 +24,7 @@ Medium+ totals: 13 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-14` | medium | model   | tested |
 | `RISK-pkg-ui-15` | medium | model   | tested |
 | `RISK-pkg-ui-16` | low    | editor  | gap    |
-| `RISK-pkg-ui-17` | medium | export  | gap    |
+| `RISK-pkg-ui-17` | medium | export  | tested |
 
 ### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
 
@@ -385,7 +385,10 @@ Medium+ totals: 13 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`, `REQ-pkg-ui-11`                                                                                                                                                                      |
 | Red if       | The object URL is revoked before 60 seconds (or before the browser has been given the blob).                                                                                                   |
 | Mutation     | Change the `60_000` delay in `triggerDownload` to `2_000` (the measured failure).                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                               |
-| Status       | gap                                                                                                                                                                                            |
+| Verified     | read, 2026-12-02                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                         |
 
 **Tests**
+
+- unit — `packages/ui/tests/unit/download.test.ts` — "REQ-pkg-ui-11 triggerDownload > keeps the
+  object URL alive for a full 60 seconds after the click"

@@ -1,0 +1,6 @@
+{
+  // ESLint's `project` for the root `vitest.config.ts`. It is not a referenced project, so it needs
+  // neither `composite` nor a `references` entry in `tsconfig.json`.
+  "extends": "./tsconfig.json",
+  "include": ["vitest.config.ts"]
+}

@@ -13,9 +13,16 @@ proves every look.
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, declaredStyleIds, listFiles, nonEmpty, read, visualStyleIds } from './helpers';
+import {
+    appNames,
+    declaredStyleIds,
+    isShellFrameRegistered,
+    listFiles,
+    nonEmpty,
+    read,
+    visualStyleIds,
+} from './helpers';
 
-const SHELL_REGISTRATION = 'describeShellFrame(';
 const STYLE_REGISTRATION = 'describeStyleBaselines(';
 
 /**
@@ -27,9 +34,7 @@ function specFiles(app: string): string[] {
 
 describe('every builder registers the shared suites', () => {
     it.each(nonEmpty(appNames(), 'apps'))('%s registers the shared shell frame', (app) => {
-        const registering = specFiles(app).filter((file) =>
-            read(file).includes(SHELL_REGISTRATION)
-        );
+        const registering = specFiles(app).filter((file) => isShellFrameRegistered(read(file)));
 
         expect(registering, `${app} does not call describeShellFrame`).not.toEqual([]);
     });
@@ -50,6 +55,23 @@ describe('every builder registers the shared suites', () => {
             );
         }
     );
+
+    it('rejects a spec whose only shell registration is commented out', () => {
+        const file = 'apps/test-pyramid/tests/e2e/shell.spec.ts';
+        const source = read(file);
+
+        expect(isShellFrameRegistered(source), `${file} does not register the shell frame`).toBe(
+            true
+        );
+
+        const commented = source.replace(/^describeShellFrame\(/mu, '// describeShellFrame(');
+
+        expect(commented, `cannot find the describeShellFrame call in ${file}`).not.toBe(source);
+        expect(
+            isShellFrameRegistered(commented),
+            `${file} still registers with the call commented`
+        ).toBe(false);
+    });
 
     it.each(nonEmpty(appNames(), 'apps'))('%s proves every style its own registry ships', (app) => {
         const shipped = declaredStyleIds(app);

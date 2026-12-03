@@ -4,16 +4,16 @@ The Playwright helpers every builder's GUI suite boots, waits, captures and comp
 package owns a page-only suite for proofs that need a page but no app, and it carries the page-only
 config shape plus both file-to-file proofs: the comparator's fixed fixtures (`REQ-pkg-e2e-07`) and
 the settle wait (`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites too, so a `gui`
-row below names the app spec that must carry it or says a gui probe is owed.
+row below names the spec that carries it, in this package or an app's suite.
 
-Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status |
 | ----------------- | ------ | -------------- | ------ |
 | `RISK-pkg-e2e-01` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-02` | medium | test-integrity | gap    |
-| `RISK-pkg-e2e-03` | high   | test-integrity | gap    |
-| `RISK-pkg-e2e-04` | high   | test-integrity | gap    |
+| `RISK-pkg-e2e-02` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-03` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-04` | high   | test-integrity | tested |
 
 ### RISK-pkg-e2e-01 — A goto to the displayed URL boots nothing
 
@@ -27,7 +27,7 @@ Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-e2e-01`                                                                                                                                                                                                          |
 | Red if       | A second `gotoApp(page, { hash })` to the displayed origin/path leaves a page-local marker alive.                                                                                                                         |
 | Mutation     | Delete the `about:blank` pre-navigation block from `createGotoApp`.                                                                                                                                                       |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                         |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                                    |
 
 **Tests**
@@ -47,10 +47,13 @@ Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-e2e-01`                                                                                                                                                                                                                    |
 | Red if       | `gotoApp` resolves while `data-url-state` is `pending`, or a spec can read a hash the boot write later replaces.                                                                                                                    |
 | Mutation     | Remove `await waitForUrlCurrent(page)` from `createGotoApp`.                                                                                                                                                                        |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                              |
 
 **Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "REQ-app-slr-01 boot, default model and
+  URL restore > REQ-pkg-e2e-01 returns only once the URL is current"
 
 ### RISK-pkg-e2e-03 — A baseline is captured before the canvas settles
 
@@ -64,10 +67,13 @@ Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-e2e-09`, `REQ-pkg-e2e-10`                                                                                                                                                                                                 |
 | Red if       | `waitForSettled` resolves while the element's box is still changing, or while `document.fonts.status` is not `loaded`.                                                                                                             |
 | Mutation     | Replace the frame loop with `await document.fonts.ready; return;`.                                                                                                                                                                 |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                                  |
-| Status       | gap                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                             |
 
 **Tests**
+
+- gui — `packages/e2e-support/tests/e2e/settle.spec.ts` — "REQ-pkg-e2e-09 the settle wait returns
+  only on a still box > a box that is still animating is not reported settled"
 
 ### RISK-pkg-e2e-04 — The cross-engine comparator reports agreement it did not measure
 
@@ -81,7 +87,10 @@ Medium+ totals: 1 tested · 0 partial · 3 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-e2e-07`                                                                                                                                                                                                                   |
 | Red if       | Two images that differ by more than the channel threshold are reported as agreeing (`ratio: 0`), or differing dimensions are reported as matching.                                                                                 |
 | Mutation     | In `compareEngines`, always push `{ dimensionsMatch: true, ratio: 0 }` instead of reading the pixels.                                                                                                                              |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                                  |
-| Status       | gap                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                             |
 
 **Tests**
+
+- gui — `packages/e2e-support/tests/e2e/engines.spec.ts` — "REQ-pkg-e2e-07 engine-compare >
+  different images differ, identical images agree, a size mismatch is flagged"

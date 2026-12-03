@@ -17,4 +17,7 @@ pnpm-lock.yaml
 FLAKY_TEST.md
 OWNER_REVIEW.md
 
+# Gitignored probe scratch: named explicitly so the guarantee does not rest on .gitignore.
+/tmp/
+
 .vscode/

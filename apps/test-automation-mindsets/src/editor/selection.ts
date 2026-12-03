@@ -46,6 +46,13 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     const { state } = dependencies;
 
     /**
+    Whether the current draft carries an edit the author made. A draft rebuilt for a new target is
+    pristine, and the dismissal commit that follows a press on another region must not persist it:
+    the picker's live `onInput` already saved the edit that was actually made.
+    */
+    let isDraftDirty = false;
+
+    /**
     The picker edits a live object; a region with no override starts from the colour the style would
     have painted, so opening the picker never changes the sheet by itself.
     */
@@ -56,6 +63,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             return;
         }
         state.draftTarget = state.selected;
+        isDraftDirty = false;
         const current = dependencies.model();
         state.draft = undefined;
         if (state.selected.marker !== undefined) {
@@ -82,7 +90,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
     }
 
     function writeDraft(): void {
-        if (state.draft === undefined) {
+        if (!isDraftDirty || state.draft === undefined) {
             return;
         }
         const current = dependencies.model();
@@ -134,6 +142,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         repaint: () => {
             // The picker mutates the draft, so a canvas repaint has to write it first: rendering
             // from the model alone would keep painting the fill the author just replaced.
+            isDraftDirty = true;
             writeDraft();
             dependencies.render();
         },
@@ -145,18 +154,22 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         solidLabel: 'Colour',
         patch: {
             opacity: () => {
+                isDraftDirty = true;
                 writeDraft();
                 dependencies.render();
             },
             stop: () => {
+                isDraftDirty = true;
                 writeDraft();
                 dependencies.render();
             },
             hatch: () => {
+                isDraftDirty = true;
                 writeDraft();
                 dependencies.render();
             },
             solid: () => {
+                isDraftDirty = true;
                 writeDraft();
                 dependencies.render();
             },

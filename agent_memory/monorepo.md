@@ -35,6 +35,15 @@ Index and rules: `model-builders.md`. Site-wide.
       dev-depend on it — the reverse devDependency closes a workspace task cycle and
       `pnpm -r typecheck`/`lint` refuse to run. Its vitest config is therefore self-contained. Do
       not "fix" the missing wrapper without breaking that cycle first.
+- **A preset is proven by its resolved chain, not its file-local keys (2026-12-02).**
+  `packages/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every
+  preset with `ts.getParsedCommandLineOfConfigFile`, so `base.json`'s `types: []` and the four base
+  flags (`strict`, `noUnusedLocals`, `verbatimModuleSyntax`, `noEmit`), `browser-app.json`'s
+  inherited `types: []`/DOM libs and those four flags, and `node-tooling.json`'s
+  `types: ["node"]`/`lib: ["ESNext"]` plus the same four flags are the asserted values. Deleting
+  `types: []` from `base.json` reds the base and browser cases; adding `"strict": false` or
+  `"noUnusedLocals": false` to `browser-app.json` reds the browser case; adding `"noEmit": false` to
+  `node-tooling.json` reds the node case.
 - **Boundaries (`pnpm boundaries`):** no app imports another app, no package imports an app, no deep
   imports into packages (one entry = each `exports["."]`), no cycles. Rules only see _resolvable_
   imports, and capture groups resolve per rule — a sibling-app exemption needs a negative lookahead.

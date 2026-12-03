@@ -3,35 +3,109 @@
  * deep links, and the site-wide `model-builders:*` preference keys. Each builder's own suite remains
  * the contract for its behaviour; nothing here re-derives it.
  *
+ * The builder set is discovered from the assembled landing page's cards, not typed as a literal: a
+ * new builder that ships a card is exercised without editing this spec, and one that is missing its
+ * canvas entry fails naming the builder instead of being skipped.
+ *
  * Deliberately no `page.evaluate` with browser globals: preferences are exercised through the UI
  * and the URL, the way a visitor does it.
  */
+import { readFileSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-const BUILDERS = [
-    {
-        path: 'test-pyramid',
-        card: 'Open the pyramid builder',
-        canvas: '#pyramid-container svg',
-    },
-    {
-        path: 'shift-left-right',
-        card: 'Open the graph builder',
-        canvas: '#graph-container svg',
-    },
-    {
-        path: 'test-automation-mindsets',
-        card: 'Open the mindsets builder',
-        canvas: '#test-automation-mindsets-container svg',
-    },
-] as const;
+/**
+ * The canvas selector is the one app-specific fact a landing card does not carry. Keyed by builder
+ * path; a discovered card with no entry fails rather than being skipped (`builder coverage`).
+ */
+const CANVAS_SELECTOR = new Map<string, string>([
+    ['test-pyramid', '#pyramid-container svg'],
+    ['shift-left-right', '#graph-container svg'],
+    ['test-automation-mindsets', '#test-automation-mindsets-container svg'],
+]);
+
+interface LandingCard {
+    path: string;
+    card: string;
+}
+
+interface Builder extends LandingCard {
+    canvas: string;
+}
+
+/**
+ * Every builder card on the assembled landing page, in the page's own order. The card's accessible
+ * name is its call-to-action (`Open the …`), which the link role matches as a substring.
+ */
+function landingCards(): LandingCard[] {
+    const landing = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
+    const cards: LandingCard[] = [];
+
+    for (const match of landing.matchAll(/<a\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)<\/a>/gu)) {
+        const attributes = match.groups?.attributes ?? '';
+        if (!attributes.includes('class="card"')) {
+            continue;
+        }
+        const path = /href="\.\/(?<path>[^"/]+)\/"/u.exec(attributes)?.groups?.path;
+        const card = /<span class="go">(?<text>[^<]+)<\/span>/u.exec(match.groups?.body ?? '')
+            ?.groups?.text;
+        if (path === undefined || card === undefined) {
+            throw new Error(
+                `the assembled landing page has a card without an href or "Open the …" action: ${match[0]}`
+            );
+        }
+        cards.push({ path, card });
+    }
+
+    if (cards.length === 0) {
+        throw new Error('the assembled landing page lists no builder cards');
+    }
+
+    return cards;
+}
+
+/**
+ * The landing cards resolved through the canvas table. A card with no table entry throws here, with
+ * the builder named, so no case silently skips it.
+ */
+function builders(): Builder[] {
+    return landingCards().map(({ path, card }) => {
+        const canvas = CANVAS_SELECTOR.get(path);
+        if (canvas === undefined) {
+            throw new Error(
+                `the landing page lists "${path}" but CANVAS_SELECTOR has no canvas selector for it — add its entry to tests/site/site.spec.ts`
+            );
+        }
+
+        return { path, card, canvas };
+    });
+}
+
+test.describe('builder coverage', () => {
+    test('every landing card has a canvas entry and every canvas entry a landing card', () => {
+        const cardPaths = landingCards().map((landing) => landing.path);
+        const tablePaths = CANVAS_SELECTOR.keys().toArray();
+
+        const withoutEntry = cardPaths.filter((path) => !CANVAS_SELECTOR.has(path));
+        expect(
+            withoutEntry,
+            `landing cards with no CANVAS_SELECTOR entry: ${withoutEntry.join(', ')}`
+        ).toEqual([]);
+
+        const withoutCard = tablePaths.filter((path) => !cardPaths.includes(path));
+        expect(
+            withoutCard,
+            `CANVAS_SELECTOR entries with no landing card: ${withoutCard.join(', ')}`
+        ).toEqual([]);
+    });
+});
 
 test.describe('landing page', () => {
     test('links to every builder and the links resolve', async ({ page }) => {
         await page.goto('/');
         await expect(page.getByRole('heading', { level: 1, name: 'Model Builders' })).toBeVisible();
 
-        for (const builder of BUILDERS) {
+        for (const builder of builders()) {
             await page.getByRole('link', { name: builder.card }).click();
             await expect(page).toHaveURL(new RegExp(`/${builder.path}/$`, 'u'));
             await expect(page.locator(builder.canvas)).toBeVisible();
@@ -41,7 +115,7 @@ test.describe('landing page', () => {
     });
 
     test('each builder has one way back to the landing page', async ({ page }) => {
-        for (const builder of BUILDERS) {
+        for (const builder of builders()) {
             await page.goto(`/${builder.path}/`);
             await expect(page.locator(builder.canvas)).toBeVisible();
             // One back arrow beside the builder's name replaced the cross-builder nav bar.
@@ -73,7 +147,7 @@ test.describe('deep links on the assembled site', () => {
     });
 
     test('a style in the URL wins on a cold load in every builder', async ({ page }) => {
-        for (const builder of BUILDERS) {
+        for (const builder of builders()) {
             await page.goto(`/${builder.path}/#s=toon`);
             await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
         }
@@ -82,7 +156,7 @@ test.describe('deep links on the assembled site', () => {
 
 test.describe('site-wide preferences', () => {
     test('the theme choice carries across every builder', async ({ page }) => {
-        await page.goto(`/${BUILDERS[0].path}/`);
+        await page.goto(`/${builders()[0].path}/`);
         const themeButton = page.getByRole('button', { name: /mode$/u });
         await expect(themeButton).toBeVisible();
         const before = await page.locator('html').getAttribute('data-theme');
@@ -90,7 +164,7 @@ test.describe('site-wide preferences', () => {
         const toggled = before === 'dark' ? 'light' : 'dark';
         await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
 
-        for (const builder of BUILDERS) {
+        for (const builder of builders()) {
             await page.goto(`/${builder.path}/`);
             await expect(page.locator('html')).toHaveAttribute('data-theme', toggled);
         }
@@ -99,12 +173,12 @@ test.describe('site-wide preferences', () => {
     test('the style choice carries across every builder', async ({ page }) => {
         // A style chosen through the menu is the viewer's preference and persists (a style in the
         // URL deliberately does not overwrite it — that is the documented precedence).
-        await page.goto(`/${BUILDERS[0].path}/`);
+        await page.goto(`/${builders()[0].path}/`);
         await page.locator('#btn-style').click();
         await page.locator('#style-menu button', { hasText: /unicorn/iu }).click();
         await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
 
-        for (const builder of BUILDERS) {
+        for (const builder of builders()) {
             await page.goto(`/${builder.path}/`);
             await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
         }

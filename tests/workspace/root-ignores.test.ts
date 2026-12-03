@@ -1,0 +1,37 @@
+/**
+`tmp/` is the documented home for probes and gate records (`agent_memory/build.md` "Windows tooling
+traps"). It is gitignored, so it is outside `treeFingerprint()`, and a partner's live probe must not
+redden another agent's `verify`. Every assertion is path-based: they need no probe file of their own
+and read what each tool would do with a `tmp/` path.
+*/
+import path from 'node:path';
+
+import { ESLint } from 'eslint';
+import { getFileInfo } from 'prettier';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = path.resolve(import.meta.dirname, '../..');
+
+describe('the root text gates ignore tmp/', () => {
+    // The flat config loads the whole `@repo/eslint-config` graph; under the parallel `verify`
+    // phase that can take longer than vitest's 5 s default, so this case carries its own budget.
+    it('the root ESLint config ignores a tmp/ path', { timeout: 30_000 }, async () => {
+        expect(await new ESLint({ cwd: ROOT }).isPathIgnored('tmp/probe.mjs')).toBe(true);
+    });
+
+    it('the root Prettier config ignores a tmp/ path through .prettierignore', async () => {
+        const info = await getFileInfo(path.join(ROOT, 'tmp/probe.mjs'), {
+            ignorePath: [path.join(ROOT, '.prettierignore')],
+        });
+
+        expect(info.ignored).toBe(true);
+    });
+
+    it('the root Prettier config ignores only the root tmp/, not a nested tmp/ path', async () => {
+        const info = await getFileInfo(path.join(ROOT, 'apps/test-pyramid/tmp/probe.mjs'), {
+            ignorePath: [path.join(ROOT, '.prettierignore')],
+        });
+
+        expect(info.ignored).toBe(false);
+    });
+});

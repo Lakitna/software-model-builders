@@ -332,7 +332,10 @@ Index and rules: `model-builders.md`.
   applies to a reproduction clause that asks for a clean `git status` after a file is moved back: on
   a tree carrying another ticket's uncommitted edits the output is never empty, so the falsifier is
   the delta against the pre-reproduction list (the moved path absent), not an empty output
-  (2026-11-25).
+  (2026-11-25). `tests/workspace/baselines.test.ts` (REQ-09) now reads this bullet, requires the
+  extracted pathspec to end in `/*` or `/**`, and runs `git ls-files` with it against the real
+  index, requiring every baseline the matrix reports — so the prose is executable and this bullet
+  stays the pathspec's one home.
 - **A low-contrast recolour is invisible to the snapshot matcher (2026-11-16).** `toMatchSnapshot`
   compares through `maxDiffPixels` (150, `@repo/test-config`) **and** a per-pixel colour `threshold`
   (Playwright's default 0.2), so a small shift in hue can change thousands of pixels and still score
@@ -380,7 +383,11 @@ Index and rules: `model-builders.md`.
   gate is what keeps a shipped app's registry at the full seven). The three shipped builders
   therefore stay seven styles × light/dark × both engines, and no `style-*.png` may fall outside it.
   A scaffold ships one style and no visual spec, so it owes no baselines until it adds one.
-  `suites.test.ts` asserts every app calls `describeShellFrame(` and that any app with a
+  `suites.test.ts` asserts every app's spec carries an `@repo/e2e-support` import specifier and
+  **calls** `describeShellFrame(` (`isShellFrameRegistered` in `helpers.ts` blanks comments before
+  reading the specifier and comments plus string contents before reading the call, so a
+  commented-out, docblock or quoted call is not a registration; the two halves are read
+  independently, so the specifier is not tied to the call's binding) and that any app with a
   `visual.spec.ts` calls `describeStyleBaselines(`; since 2026-11-16 it also reads **every** call
   site's `styles:` argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and
   only the argument object's own top-level property is read, then the value must be the bare
@@ -393,29 +400,40 @@ Index and rules: `model-builders.md`.
   code — a builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the
   tree is read instead. **The reader is a scanner, not a parser — these are its bounds, discovered
   not defects (2026-11-16):** a string or template literal containing the text
-  `describeStyleBaselines(` is read as a call site (over-strict, fails closed); an unbalanced
-  `{`/`}`/`)` inside a string literal can truncate `balanced` (fails closed); a duplicate `styles:`
-  key resolves to the first (fails open, but TS1117 forbids the shape); a spread beside literal
-  entries resolves to the literals alone (`[{ id: 'classic' }, ...BASE_STYLES]` → `classic`), which
-  the coverage assertion then reds. The empty-list rule is part of the same bound: a bracketed
-  `styles:` body that names no `id:` entry (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot
-  read the styles argument…"), while only a blank body (`[]`) registers nothing (`[]`). Leave the
-  behaviour alone unless one becomes reachable in a real spec.
+  `describeStyleBaselines(` is read as a call site (over-strict, fails closed; the styles reader
+  keeps string contents, while `isShellFrameRegistered` blanks them). The shell half has its own
+  bounds: a call inside a template-literal interpolation, a renamed import (`as frame`) or a
+  specifier-less barrel import is not a registration (fails closed); any package specifier beside a
+  locally defined `describeShellFrame(` passes, a corner only a shim of that name reaches. A regex
+  literal is read as text, so an escaped slash before its closing delimiter (`/https?:\/\//`) makes
+  a `//` that blanks the rest of the line (fails closed). An unbalanced `{`/`}`/`)` inside a string
+  literal can truncate `balanced` (fails closed); a duplicate `styles:` key resolves to the first
+  (fails open, but TS1117 forbids the shape); a spread beside literal entries resolves to the
+  literals alone (`[{ id: 'classic' }, ...BASE_STYLES]` → `classic`), which the coverage assertion
+  then reds. The empty-list rule is part of the same bound: a bracketed `styles:` body that names no
+  `id:` entry (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot read the styles argument…"),
+  while only a blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one
+  becomes reachable in a real spec.
 - **The workspace tier's repository-building behavioural test builds its own repository
   (2026-11-25).** `tests/workspace/gate-fingerprint.test.ts` pins `treeFingerprint()` from
   `scripts/gate.mjs` (the gate record's `tree` field): self-consistency, a content edit inside an
   already-dirty tracked file and its revert, an untracked file's content and deletion, a git-quoted
-  `café.txt`, and the staged/unstaged split. It needs a tree it may dirty, so it `mkdtemp`s a git
-  repository, `chdir`s into it (the function reads `process.cwd()`), sets `core.autocrlf false` /
-  `core.quotePath true` locally, and restores the cwd in `afterAll` — a `chdir` is process-global,
-  so this file relies on Vitest giving every test file its own process; do not move the root project
-  to a shared-thread pool. The root `tsconfig.json` carries `allowJs` (root project only, `checkJs`
-  off) so the spec can import the `.mjs`; the script stays ESLint's. Every other gate in the tier
-  still only reads the tree. **The describe carries its own `{ timeout: 20_000 }`** (2026-11-26),
-  sized past the heaviest case's sixteen git spawns, because `verify:workspace` runs beside
-  `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default reddened it under that load; a red in
-  this file is a real fingerprint failure only after that budget, because subprocess cost under
-  `checks` is not a fingerprint result. The budget is per-file, never the tier default.
+  `café.txt`, the staged/unstaged split, a file matched by a committed `.gitignore` (pins
+  `--exclude-standard`), and a directory outside any git repository, where the fingerprint must
+  throw rather than return a hash (pins `readGitExact`; the case `chdir`s out and restores in
+  `finally`, and it fails at `treeFingerprint`'s first git call, `status`, so swapping only a later
+  read — `diff`, `diff --cached` or `ls-files` — for the swallowing `readGit` stays green). It needs
+  a tree it may dirty, so it `mkdtemp`s a git repository, `chdir`s into it (the function reads
+  `process.cwd()`), sets `core.autocrlf false` / `core.quotePath true` locally, and restores the cwd
+  in `afterAll` — a `chdir` is process-global, so this file relies on Vitest giving every test file
+  its own process; do not move the root project to a shared-thread pool. The root `tsconfig.json`
+  carries `allowJs` (root project only, `checkJs` off) so the spec can import the `.mjs`; the script
+  stays ESLint's. Every other gate in the tier still only reads the tree. **The describe carries its
+  own `{ timeout: 20_000 }`** (2026-11-26), sized past the heaviest case's sixteen git spawns,
+  because `verify:workspace` runs beside `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default
+  reddened it under that load; a red in this file is a real fingerprint failure only after that
+  budget, because subprocess cost under `checks` is not a fingerprint result. The budget is
+  per-file, never the tier default.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -436,6 +454,22 @@ Index and rules: `model-builders.md`.
   `Clean: 1 id(s)`), and a frontmatter-less file at a ticket's canonical path still refuses `new`
   with `already exists`, not the old frontmatter abort. It is the only suite that spawns the writer;
   the rule it pins lives in `references/data-model.md` §File Storage.
+- **The board writer's keeper choice has mutation-checked tests (2026-12-02).**
+  `tests/workspace/kanban-write.test.ts`'s
+  `kanban-write normalize keeps the documented duplicate-id keeper` spawns `kanban-write.mjs`
+  against `mkdtemp` boards under the repository's gitignored `./tmp` and pins `normalize`'s
+  precedence: a `done` ticket in `done/` beats a canonical-named copy in the wrong folder even when
+  the wrong-folder copy is newer, `<id>.md` beats `<id>-1.md` even when the numbered sibling is
+  newer, and the later `modified` wins only when folder and name tie. Each case asserts the
+  surviving body, not only the file name, and each rule has its own red: in a scratch copy,
+  inverting `isInItsFolder`'s `===` reds both folder cases with the plan naming
+  `remove board/done/<id>-1.md`, inverting `isBaseName`'s `===` reds the name case with
+  `keep board/name-duplicate-1.md`, and inverting the final `modified` comparison reds the
+  `modified` case with `remove board/right/modified-duplicate.md`. The folder case uses a `done`
+  fixture because `isInItsFolder` compares an active ticket's folder to `''`, while `readTicket`
+  stores the features directory's basename — so only `done/` can match until that `to-analyze` gap
+  is fixed. The command's contract is `SKILL.md`; the precedence is `compareCandidates`'s docstring
+  in `kanban-write.mjs`.
 - **The board audit's gate-record check has a fixture test (2026-11-26).**
   `tests/workspace/kanban-audit.test.ts` spawns `kanban-query.mjs --audit` against a throwaway
   `mkdtemp` root holding a board directory and the `tmp/gate/` tree its body cites, and pins the
@@ -490,6 +524,14 @@ Index and rules: `model-builders.md`.
   `mkdtemp` fixture test (`apps.test.ts`) pins the membership filter, a stray-only root's `[]` and
   the named throw. The three gates read every app file through `appFile()`, which names the app and
   the missing path instead of letting a reader `ENOENT`.
+- **The config-contract tier pins both halves of the workspace (2026-12-02).** `package tsconfigs`
+  in `packages/typescript-config/tests/unit/app-tsconfig.test.ts` derives every member from
+  `packages/*/package.json` through a local `packageNames()`/`packageFile()` pair, then asserts each
+  root extends one of the two presets and declares no `compilerOptions` except `e2e-support`'s
+  `types: ["node"]` (`PACKAGE_NODE_OPT_IN`), and each `packages/<name>/tests/tsconfig.json` extends
+  `../tsconfig.json` with only `types: ["node"]`. The app-tests case asserts the same exact
+  `compilerOptions`, so a member cannot add `"strict": false` and stay green. `RISK-pkg-tscfg-03`'s
+  mutation, `"strict": false` in `packages/theme/tests/tsconfig.json`, fails the theme case.
 - **The 400-line rule covers package sources too (2026-11-26).** The budget and the decision are
   `model-builders.md`'s "delivered shape"; this bullet is the gate's mechanics.
   `tests/workspace/file-size.test.ts` builds `SOURCE_FILES` from `appNames()` and `packageNames()`
@@ -626,6 +668,14 @@ Index and rules: `model-builders.md`.
   expects the captured value. The probe is `PRESETS[index].data` in `onPick`
   (`apps/shift-left-right/src/editor/toolbar.ts`), declared as `ReturnType<typeof cloneModel>` so
   the import stays live; it reds as expected `#22c1d9`, received `#123456`.
+- **The site suite discovers its builders from the assembled landing page (2026-12-02).**
+  `tests/site/site.spec.ts`'s `landingCards()` reads every `<a class="card" href="./<path>/">` and
+  its `.go` action text from `dist/index.html`, and throws when the page yields no cards, so a
+  missing build or a card-markup change reds rather than running zero cases; `CANVAS_SELECTOR` is
+  the per-path canvas map, and the `builder coverage` case asserts set equality in both directions
+  (a card with no entry fails naming the path, and a stale entry fails too). The looped
+  landing/deep-link/preference cases call `builders()`, so a fourth app needs only its
+  `CANVAS_SELECTOR` entry, never an edit to the cases.
 - **A write proof reads the stored record, not a state the markup default also produces
   (2026-12-02).** In `packages/ui/tests/e2e/export.spec.ts`, the case
   `restores a stored choice for an option id it does not know by name` seeds

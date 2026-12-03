@@ -298,6 +298,22 @@ The fastest analyst is the one with nothing to do.
   `ARCHITECTURE.md`, anyone committing or staging): report it and re-check those paths next
   preflight.
 
+## When a dispatch fails
+
+You run on a laptop that travels; the model endpoint is remote, so dispatches fail outright when
+there is no network (`getaddrinfo ENOTFOUND`, or a provider timeout). The gate, the git index and
+every record are local, so nothing durable is lost — but no subagent can run either.
+
+- **Retry once.** A second identical failure means offline: stop, say so, wait for the connection to
+  be restored. Do not keep re-dispatching; a loop of identical failures looks like progress and is
+  not.
+- A dispatch that never started wrote nothing, so an offline stretch leaves no orphan. A subagent
+  killed _mid-run_ does: it may have edited files and never gated them. On the first dispatch after
+  connectivity returns, run preflight (`git status --short --untracked-files=all` and
+  `kanban-query.mjs --audit`) **before** any new dispatch, and treat an `in-progress` ticket with a
+  half-applied change as the orphan it is — hand it back to the Developer to resume, or to the
+  Reviewer if the Result is complete.
+
 ## Output Format
 
 - **Round** — the ticket worked, and each role's verdict.

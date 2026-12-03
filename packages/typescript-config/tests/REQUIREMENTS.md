@@ -24,6 +24,11 @@
   back into `types: ["node"]`.
 - Proven by `tests/unit/app-tsconfig.test.ts`: a new app cannot re-inline the strict block, so
   strictness cannot silently drift between builders.
+- The same contract covers the rest of the workspace: every `packages/*/tsconfig.json` extends one
+  of the two presets and declares no `compilerOptions` of its own, except `e2e-support`'s deliberate
+  `types: ["node"]`, and every `packages/*/tests/tsconfig.json` extends `../tsconfig.json` and
+  declares only that opt-in. Proven by the same file's `package tsconfigs` cases, so a member cannot
+  add `"strict": false` and keep the gate green.
 
 ### REQ-pkg-tscfg-05 — every builder registers the shared shell suite
 

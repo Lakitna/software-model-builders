@@ -349,18 +349,21 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   pair passes; `avoid` still marks the zone through the hatch and the unseated glyph. The disc is
   drawn after `drawLabel` (so it covers the chip's left corner and stroke) and before the icon;
   `no-entry` and `arrow` are unchanged.
-- **A dismissing press on another region adds a redundant override, and a `writeDraft` target
-  mutation alone leaves the new case green (2026-12-01).** `editor/selection.ts`'s `syncDraft`
-  early-returns only while `colorPicker.isOpen()`, but `createPopoverLifecycle`'s document-capture
-  `pointerdown` (`packages/ui/src/color-picker/lifecycle.ts`) closes the picker before
-  `editor/pointer.ts`'s canvas bubble handler calls `select()`, so the guard never fires on that
-  press: `select()` rebuilds the draft from the newly pressed region and the deferred `onChange`
-  writes _that_ region's own ramp into `fills` (a probe decoded the `#p=`:
-  `"multi-team":{"color":"#4a4380"}` beside cherry-pick's `#123456`). The colour still reaches the
-  opened region through `onInput`'s `writeDraft()`, which is why changing `writeDraft`'s region key
-  to `state.selected.region` leaves `fills.spec.ts`'s "the dismissing press commits to the region it
-  opened on" **green**; that case reds on `multi-team` carrying `#123456` only when the draft is
-  preserved _and_ the target is `state.selected`.
+- **A dismissing press on another region no longer stores a redundant override (fixed 2026-12-02).**
+  `createPopoverLifecycle`'s document-capture `pointerdown`
+  (`packages/ui/src/color-picker/lifecycle.ts`) closes the picker before `editor/pointer.ts`'s
+  canvas bubble handler calls `select()`, so `editor/selection.ts`'s `syncDraft` sees a closed
+  picker and rebuilds the draft for the pressed region; the deferred `onChange` used to write that
+  pristine draft as `fills[<pressed region>]`. `createSelection`'s `isDraftDirty` records an author
+  edit: set by `repaint` and the `opacity`/`stop`/`hatch`/`solid` `patch` callbacks, reset when
+  `syncDraft` takes a new target, and checked by `writeDraft`
+  (`!isDraftDirty || state.draft === undefined`), so the close-time `onChange` still persists an
+  edited draft's default-`opacity` deletion but not a rebuilt ramp. `fills.spec.ts`'s "the
+  dismissing press commits to the region it opened on" decodes the settled `#p=` and asserts
+  `fills['cherry-pick'].color` is `#123456` while `fills['multi-team']` is `undefined`; with the
+  reset inverted the second assertion reds on `{"color":"#4a4380"}`. An override equal to the ramp
+  is not harmless: `render/paint.ts`'s `regionShape` (`:48`) prefers any override through its `??`
+  at `:55`, so the region stops following the style across a switch.
 - **An export carries the builder URL below the frame; the canvas does not (2026-12-01).**
   `render/attribution.ts`'s `appendAttribution(svg, layout, style, palette)` draws one right-aligned
   `textElement` at `x = layout.width`, `y = layout.frameHeight + 12`, `fill = palette.hint`, 10 px /

@@ -6,12 +6,13 @@ import { strictConfig } from '@repo/eslint-config';
  * `.dependency-cruiser.mjs`.
  *
  * `apps/**` and `packages/**` carry their own thin wrapper configs; ignoring them here keeps the
- * root pass from double-linting files their configs own.
+ * root pass from double-linting files their configs own. `tmp/**` is gitignored probe scratch,
+ * outside `treeFingerprint()` and the gate, so a live partner probe must not redden `lint:root`.
  */
 export default [
     ...strictConfig({
         rootDir: import.meta.dirname,
-        ignores: ['apps/**', 'packages/**'],
+        ignores: ['apps/**', 'packages/**', 'tmp/**'],
     }),
     {
         // Agent skill scripts are command-line tools that agents run through a shell, exactly like

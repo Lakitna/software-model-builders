@@ -1,0 +1,224 @@
+/**
+ * REQ-pkg-testcfg-02 — the GUI factory's projects collect every spec the tree ships.
+ *
+ * Two silent losses are possible: the Chromium project stops collecting a `*.spec.ts` under an
+ * app's `tests/e2e` (a `testMatch` change), or an engine-sensitive spec is missing from that app's
+ * Firefox list. A third is a spec placed outside `tests/e2e`, where neither project can see it.
+ * All three are read from the tree instead of trusted: the package test may not import an app's
+ * config (`no-package-to-app` in `.dependency-cruiser.mjs`), so each
+ * `apps/<app>/playwright.config.ts` is scanned as text.
+ *
+ * The engine reason for the `shift-left-right` export spec: it reads the exported bytes through
+ * `captureDownloads`, so it never waits on Playwright's `download` event — the event Firefox drops.
+ * Its behaviour is exactly what the second engine is for, like `test-pyramid`'s `downloads.spec.ts`.
+ * `test-automation-mindsets`'s `export-details.spec.ts` still waits on the event, so it stays
+ * Chromium-only.
+ *
+ * REQ-pkg-testcfg-01 is cited here because adding this package's unit tier ends
+ * `verify:requirements`' no-test-tier exemption; the last describe asserts the unit factory's own
+ * defaults so the citation is proof, not a comment.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { defineBrowserTestConfig, defineUnitTestConfig } from '../../src/index';
+
+/**
+Repository root, resolved from this file so the test runs from any working directory.
+*/
+const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
+
+/**
+Every app: a workspace member is an `apps/` directory carrying a `package.json`.
+*/
+function appNames(): string[] {
+    const apps = path.join(ROOT, 'apps');
+
+    return readdirSync(apps, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(apps, name, 'package.json')))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+The specs under an app's GUI suite.
+*/
+function specFiles(app: string): string[] {
+    return readdirSync(path.join(ROOT, 'apps', app, 'tests', 'e2e'))
+        .filter((name) => name.endsWith('.spec.ts'))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+Every `*.spec.ts` under an app's `tests/`, relative to `tests/` with forward slashes.
+
+The Chromium project only ever looks inside `tests/e2e`, so a spec moved to another `tests/`
+directory is invisible to both projects. This read is what names it.
+*/
+function allSpecFiles(app: string): string[] {
+    return readdirSync(path.join(ROOT, 'apps', app, 'tests'), {
+        recursive: true,
+        encoding: 'utf8',
+    })
+        .filter((name) => name.endsWith('.spec.ts'))
+        .map((name) => name.split(path.sep).join('/'))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+A config's `testMatch` (or another list-valued option) as plain glob strings.
+*/
+function globs(value: string | RegExp | (string | RegExp)[] | undefined): string[] {
+    const list = Array.isArray(value) ? value : [value];
+
+    return list.filter((entry): entry is string => typeof entry === 'string');
+}
+
+/**
+The `crossEngineSpecs` an app's config declares, scanned out of its source text.
+
+The file is read, never imported: a package test reaching into `apps/` would red `pnpm boundaries`.
+An app that omits the option inherits the factory default and declares nothing here. A present
+option must be a literal list: a spread or any other expression is unreadable as text, so it throws
+instead of returning an empty list that would make the exclusion cases pass vacuously.
+*/
+function crossEngineSpecs(app: string): string[] {
+    const source = readFileSync(path.join(ROOT, 'apps', app, 'playwright.config.ts'), 'utf8');
+    if (!/crossEngineSpecs\s*:/u.test(source)) {
+        return [];
+    }
+
+    const declaration = /crossEngineSpecs\s*:\s*\[(?<body>[^\]]*)\]/u.exec(source);
+    const rawBody = declaration === null ? '' : declaration.groups?.body;
+    const body = (rawBody ?? '').trim();
+    const specs = body
+        .matchAll(/['"](?<spec>[^'"]+)['"]/gu)
+        .map((match) => match.groups?.spec)
+        .filter((spec): spec is string => spec !== undefined)
+        .toArray();
+
+    if (declaration === null || body.includes('...') || (body !== '' && specs.length === 0)) {
+        throw new Error(
+            `${app}'s crossEngineSpecs must be a literal list the scanner can read, got: ${body === '' ? '(no array literal)' : body}`
+        );
+    }
+
+    return specs;
+}
+
+/**
+Whether a project list would collect `spec` (a bare file name under `tests/e2e`).
+*/
+function doesCollect(patterns: readonly string[], spec: string): boolean {
+    return patterns.some((pattern) => path.matchesGlob(spec, pattern));
+}
+
+const APP_NAMES = appNames();
+const config = defineBrowserTestConfig({ port: 1 });
+const chromiumMatch = globs(
+    config.projects?.find((project) => project.name === 'chromium')?.testMatch ?? config.testMatch
+);
+const firefoxMatch = globs(
+    config.projects?.find((project) => project.name === 'firefox')?.testMatch
+);
+
+describe('REQ-pkg-testcfg-02 the GUI projects collect the specs the tree ships', () => {
+    it('finds every app with a GUI suite', () => {
+        expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('keeps the visual suite as the Firefox default', () => {
+        expect(firefoxMatch).toContain('**/visual.spec.ts');
+    });
+
+    it.each(APP_NAMES)('%s has no dead spec: Chromium collects every file', (app) => {
+        const specs = specFiles(app);
+        expect(specs.length, `${app} has no tests/e2e/*.spec.ts`).toBeGreaterThan(0);
+
+        for (const spec of specs) {
+            expect(
+                doesCollect(chromiumMatch, spec),
+                `${app}/tests/e2e/${spec} is not collected by the Chromium project`
+            ).toBe(true);
+        }
+    });
+
+    it.each(APP_NAMES)('%s keeps every spec under tests/e2e', (app) => {
+        const outside = allSpecFiles(app).filter((spec) => !spec.startsWith('e2e/'));
+
+        expect(
+            outside,
+            `${app} has spec(s) outside tests/e2e, where neither project collects them: ${outside.join(', ')}`
+        ).toEqual([]);
+    });
+
+    it.each(APP_NAMES)('%s crossEngineSpecs names only specs that exist', (app) => {
+        const specs = specFiles(app);
+
+        for (const pattern of crossEngineSpecs(app)) {
+            expect(
+                specs.some((spec) => path.matchesGlob(spec, pattern)),
+                `${app}'s crossEngineSpecs names ${pattern}, which resolves to no spec under tests/e2e`
+            ).toBe(true);
+        }
+    });
+
+    it('runs shift-left-right export on both engines', () => {
+        expect(
+            doesCollect(crossEngineSpecs('shift-left-right'), 'export.spec.ts'),
+            "shift-left-right's crossEngineSpecs must name export.spec.ts: it reads the exported bytes through captureDownloads, so it never waits on Firefox's dropped download event"
+        ).toBe(true);
+    });
+
+    it('keeps test-pyramid downloads and visual on both engines', () => {
+        const patterns = crossEngineSpecs('test-pyramid');
+
+        for (const spec of ['downloads.spec.ts', 'visual.spec.ts']) {
+            expect(
+                doesCollect(patterns, spec),
+                `test-pyramid's crossEngineSpecs must name ${spec}`
+            ).toBe(true);
+        }
+    });
+
+    it('leaves the mindsets export spec to Chromium, for its download-event wait', () => {
+        expect(
+            doesCollect(crossEngineSpecs('test-automation-mindsets'), 'export-details.spec.ts')
+        ).toBe(false);
+
+        // The exclusion has a reason, and the spec still carries it: the event wait Firefox drops.
+        const spec = readFileSync(
+            path.join(
+                ROOT,
+                'apps',
+                'test-automation-mindsets',
+                'tests',
+                'e2e',
+                'export-details.spec.ts'
+            ),
+            'utf8'
+        );
+        expect(spec).toContain("waitForEvent('download')");
+    });
+});
+
+describe('REQ-pkg-testcfg-01 the unit factory keeps its one shape', () => {
+    it('runs node with explicit imports, restored mocks and shuffled order', () => {
+        const unit = defineUnitTestConfig();
+
+        expect(unit.test?.environment).toBe('node');
+        expect(globs(unit.test?.include)).toEqual(['tests/unit/**/*.test.ts']);
+        expect(unit.test?.globals).toBe(false);
+        expect(unit.test?.restoreMocks).toBe(true);
+        expect(unit.test?.sequence?.shuffle).toEqual({ files: true, tests: true });
+    });
+
+    it('includes the setup file by default and lets an app empty it', () => {
+        expect(globs(defineUnitTestConfig().test?.setupFiles)).toEqual(['tests/unit/setup.ts']);
+        expect(globs(defineUnitTestConfig({ setupFiles: [] }).test?.setupFiles)).toEqual([]);
+    });
+});

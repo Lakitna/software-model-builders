@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { appNames, nonEmpty, visualStyleIds } from './helpers';
+import { appNames, nonEmpty, isShellFrameRegistered, visualStyleIds } from './helpers';
 
 // The app argument is read only by the `STYLES` branch, which none of these fixtures reach, so
 // `test-pyramid` is a placeholder that stands in for all three builders.
@@ -32,6 +32,34 @@ describe('the visual styles reader reads a styles argument, or refuses it', () =
         }
 
         expect(ids).toEqual(expected);
+    });
+});
+
+const SHELL_IMPORT = "import { describeShellFrame } from '@repo/e2e-support';\n";
+const SHELL_CALL = 'describeShellFrame({ gotoApp });\n';
+
+describe('the shell registration reader reads an import and a call, not a comment', () => {
+    it('accepts a spec that imports the shared suite and calls it', () => {
+        expect(isShellFrameRegistered(`${SHELL_IMPORT}${SHELL_CALL}`)).toBe(true);
+    });
+
+    it('rejects a call that is only commented out', () => {
+        expect(isShellFrameRegistered(`${SHELL_IMPORT}// ${SHELL_CALL}`)).toBe(false);
+        expect(isShellFrameRegistered(`${SHELL_IMPORT}/* ${SHELL_CALL} */`)).toBe(false);
+    });
+
+    it('rejects a docblock mention of the call', () => {
+        expect(isShellFrameRegistered(`${SHELL_IMPORT}/**\n * ${SHELL_CALL}\n */`)).toBe(false);
+    });
+
+    it('rejects a call that appears only inside a string literal', () => {
+        expect(
+            isShellFrameRegistered(`${SHELL_IMPORT}const note = '${SHELL_CALL.trim()}';\n`)
+        ).toBe(false);
+    });
+
+    it('rejects a call with no import from the shared package', () => {
+        expect(isShellFrameRegistered(SHELL_CALL)).toBe(false);
     });
 });
 

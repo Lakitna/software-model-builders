@@ -39,13 +39,16 @@ Index and rules: `model-builders.md`. Site-wide.
   `unicorn/number-literal-case` demands upper case, so the two affected lines carry a justified
   `eslint-disable` — never disable the rule globally. `.prettierrc` (OS "hidden" attribute) and
   `.vscode/` (Peacock rewrites `settings.json`) stay in `.prettierignore`.
-- **`prettier --check .` sees everything `.prettierignore` does not, and Prettier never reads
-  `.gitignore` (2026-11-17).** A scratch file at the repo root is therefore inside the gate whether
-  or not git tracks it: `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry **both** entries —
-  `.gitignore`'s "Temporary agent files" block and `.prettierignore` — and an unparseable stray
-  (2026-11-16) reddened `format` / `format:check` with exit 2 on a repository that had no formatting
-  problem, until the file was deleted. `.agents/` is in that same scope, so a skill script is
-  Prettier-managed source: let `pnpm format` own its formatting before it is committed.
+- **`prettier --check .` sees everything its ignore files do not.** Prettier 3.9.10's default
+  `ignorePath` is `['.gitignore', '.prettierignore']`
+  (`node_modules/prettier/internal/legacy-cli.mjs:955-961`). A scratch file at the repo root that
+  either ignore file matches is therefore outside `format:check`, and one that neither matches is
+  inside. `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry **both** entries — `.gitignore`'s "Temporary
+  agent files" block and `.prettierignore` — because relying on `.gitignore` is incidental: the
+  explicit `.prettierignore` entry is the contract. An unparseable stray (2026-11-16) reddened
+  `format` / `format:check` with exit 2 on a repository that had no formatting problem, until the
+  file was deleted. `.agents/` is in that same scope, so a skill script is Prettier-managed source:
+  let `pnpm format` own its formatting before it is committed.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
@@ -166,8 +169,10 @@ Index and rules: `model-builders.md`. Site-wide.
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`
   with a string replaces only the **first** match (use `replaceAll`); and a scratch `.mjs` left in
-  the checkout is inside the gate whether or not git ignores it — `lint:root` (`eslint .`) and
-  `format:check` both read `tmp/`, so run a probe and delete it in the same command.
+  the checkout is inside `lint:root` whether or not git ignores it — `lint:root` (`eslint .`) read
+  `tmp/` until the root ignore was added, and `format:check` skips it because Prettier 3's default
+  `ignorePath` includes `.gitignore`, whose `/tmp/` entry covers it, and `.prettierignore` now names
+  it too. For scratch outside `tmp/`, still run a probe and delete it in the same command.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the _new_ location **and** exclude names the module declares itself — verify
   with `tsc`, not by eye.

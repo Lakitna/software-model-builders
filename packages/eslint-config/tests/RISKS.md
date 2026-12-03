@@ -2,16 +2,17 @@
 
 The one strict flat-config factory every package and app composes. A broken preset is usually a
 compile error or a red lint run, so this file records the silent failures: a wrapper that weakens a
-rule, a severity that stops the gate failing, and a root tool config that loses its typed rules. The
-package has no unit tier of its own today; each row says what a contract test must assert and which
-wrapper a mutation can reach.
+rule, a severity that stops the gate failing, and a root tool config that loses its typed rules.
+`tests/unit/config-contract.test.ts` pins the wrapper and severity failures by reading every
+consumer wrapper and resolving ESLint's config; the root tool config's typed-preset opt-in is still
+unguarded, so `RISK-pkg-eslintcfg-03` remains a gap.
 
-Medium+ totals: 0 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
-| `RISK-pkg-eslintcfg-01` | medium | test-integrity | gap    |
-| `RISK-pkg-eslintcfg-02` | medium | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-01` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-02` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
@@ -26,10 +27,15 @@ Medium+ totals: 0 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                   |
 | Red if       | A consumer's ESLint wrapper declares a `rules` block that does not come from the shared factory, apart from the root's documented `.agents/**/*.mjs` console exception.                                                                                                          |
 | Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                      |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                 |
-| Status       | gap                                                                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                           |
 
 **Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "%s spreads the factory
+  without appending rules" (generated for each wrapper)
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "no-console still gates an
+  app source file"
 
 ### RISK-pkg-eslintcfg-02 — A rule drops from error to warn and `eslint .` exits 0
 
@@ -43,10 +49,13 @@ Medium+ totals: 0 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-02`                                                                                                                                                     |
 | Red if       | Any enabled rule in the config ESLint resolves for a package source file has severity `warn` (1) instead of `error` (2).                                                                           |
 | Mutation     | Change `'@typescript-eslint/max-params': ['error', { max: 5 }]` to `['warn', { max: 5 }]` in `src/index.ts`.                                                                                       |
-| Verified     | read, 2026-12-01                                                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                                                |
+| Verified     | read, 2026-12-02                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                             |
 
 **Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "every rule resolved for a
+  package source file is off or error"
 
 ### RISK-pkg-eslintcfg-03 — A root tool config in a package without `tsconfigNode` loses the typed preset
 

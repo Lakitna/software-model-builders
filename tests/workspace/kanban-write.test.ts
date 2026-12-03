@@ -12,7 +12,6 @@ rule: both `move` and `new --status` refuse a close with no review section, and 
 */
 import { spawnSync } from 'node:child_process';
 import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,12 +22,19 @@ const SCRIPT = fileURLToPath(
 );
 
 /**
+ * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
+ * repository's gitignored `./tmp`, never the real `.devtool/features`.
+ */
+const FIXTURE_ROOT = fileURLToPath(new URL('../../tmp', import.meta.url));
+
+/**
  * Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
  */
 const fixture = { roots: [] as string[] };
 
 async function makeFixture(files: Record<string, string>): Promise<string> {
-    const root = await mkdtemp(path.join(tmpdir(), 'kanban-write-'));
+    await mkdir(FIXTURE_ROOT, { recursive: true });
+    const root = await mkdtemp(path.join(FIXTURE_ROOT, 'kanban-write-'));
     fixture.roots.push(root);
     for (const [relativePath, content] of Object.entries(files)) {
         const absolute = path.join(root, relativePath);
@@ -102,6 +108,30 @@ function fieldOf(text: string, field: string): string | undefined {
 
 const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
 const WONTFIX_HEADING = '## Wontfix — 2026-11-26T00:00:00.000Z';
+
+/**
+ * A duplicate-id ticket for `normalize` fixtures: only the fields the keeper rule reads are
+ * parameterised — `status`, `modified` and the body whose survival the case proves.
+ */
+function duplicateTicket(id: string, status: string, modified: string, body: string): string {
+    return [
+        '---',
+        `id: "${id}"`,
+        `status: "${status}"`,
+        'priority: "medium"',
+        'assignee: null',
+        'dueDate: null',
+        'created: "2026-11-26T00:00:00.000Z"',
+        `modified: "${modified}"`,
+        'completedAt: null',
+        'labels: []',
+        'order: "a0"',
+        '---',
+        '',
+        `# ${body}`,
+        '',
+    ].join('\n');
+}
 
 /**
  * A ticket that may close: the body carries the Reviewer's heading, so `move … done` is allowed.
@@ -336,4 +366,88 @@ describe('kanban-write enforces the closing-column review rule', () => {
             expect(files.filter((file) => file.endsWith('.md'))).toEqual([]);
         }
     );
+});
+
+/**
+ * `normalize --apply` `rmSync`s every duplicate of an id but the keeper, so the keeper rule is the
+ * only thing between a duplicate id and a permanently deleted body. Each case names the surviving
+ * body, not only the file, and the folder case gives the wrong-folder copy the later `modified` so
+ * the folder rule has to outrank the last-resort tie-breaker.
+ */
+describe('kanban-write normalize keeps the documented duplicate-id keeper', () => {
+    const ID = 'folder-duplicate';
+    const KEEPER = `board/done/${ID}-1.md`;
+    const WRONG_FOLDER = `board/${ID}.md`;
+    const FIXTURE = {
+        [KEEPER]: duplicateTicket(ID, 'done', '2026-11-26T00:00:00.000Z', 'Keeper body'),
+        [WRONG_FOLDER]: duplicateTicket(
+            ID,
+            'done',
+            '2026-11-27T00:00:00.000Z',
+            'Wrong-folder body'
+        ),
+    };
+
+    it('plans to remove the wrong-folder copy and leaves both bodies in place', async () => {
+        const root = await makeFixture(FIXTURE);
+
+        const { exit, output } = runWrite(root, 'normalize', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        expect(output).toContain(`keep ${KEEPER}`);
+        expect(output).toContain(`remove ${WRONG_FOLDER}`);
+        expect(await readFile(path.join(root, KEEPER), 'utf8')).toContain('# Keeper body');
+        expect(await readFile(path.join(root, WRONG_FOLDER), 'utf8')).toContain(
+            '# Wrong-folder body'
+        );
+    });
+
+    it('keeps the copy in the folder its status names and its body intact', async () => {
+        const root = await makeFixture(FIXTURE);
+
+        const { exit, output } = runWrite(root, 'normalize', '--apply', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        // The applied plan names the copy it deletes, so a wrong keeper reds here by naming that body.
+        expect(output).toContain(`remove ${WRONG_FOLDER}`);
+        expect(await readFile(path.join(root, KEEPER), 'utf8')).toContain('# Keeper body');
+        await expect(access(path.join(root, WRONG_FOLDER))).rejects.toThrow();
+    });
+
+    it('keeps the canonical name over its numbered sibling, even when the sibling is newer', async () => {
+        const id = 'name-duplicate';
+        const canonical = `board/${id}.md`;
+        const numbered = `board/${id}-1.md`;
+        const root = await makeFixture({
+            [canonical]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Canonical body'),
+            [numbered]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Numbered body'),
+        });
+
+        const dryRun = runWrite(root, 'normalize', '--dir', 'board');
+        expect(dryRun.exit).toBe(0);
+        expect(dryRun.output).toContain(`keep ${canonical}`);
+        expect(dryRun.output).toContain(`remove ${numbered}`);
+
+        const applied = runWrite(root, 'normalize', '--apply', '--dir', 'board');
+        expect(applied.exit).toBe(0);
+        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Canonical body');
+        await expect(access(path.join(root, numbered))).rejects.toThrow();
+    });
+
+    it('keeps the later modified copy when the folder and name rules tie', async () => {
+        const id = 'modified-duplicate';
+        const earlier = `board/left/${id}.md`;
+        const later = `board/right/${id}.md`;
+        const root = await makeFixture({
+            [earlier]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Earlier body'),
+            [later]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Later body'),
+        });
+
+        const { exit, output } = runWrite(root, 'normalize', '--apply', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        expect(output).toContain(`remove ${earlier}`);
+        expect(await readFile(path.join(root, later), 'utf8')).toContain('# Later body');
+        await expect(access(path.join(root, earlier))).rejects.toThrow();
+    });
 });

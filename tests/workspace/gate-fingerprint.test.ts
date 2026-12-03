@@ -41,7 +41,10 @@ beforeAll(async () => {
     git(['config', 'core.autocrlf', 'false']);
     git(['config', 'core.quotePath', 'true']);
     await write('tracked.txt', 'one\n');
-    git(['add', 'tracked.txt']);
+    // A committed ignore rule, so the ignored-file case below pins `--exclude-standard` rather than
+    // the absence of any ignore file.
+    await write('.gitignore', 'ignored.txt\n');
+    git(['add', 'tracked.txt', '.gitignore']);
     git([
         '-c',
         'user.name=fixture',
@@ -66,6 +69,7 @@ afterAll(async () => {
 afterEach(async () => {
     await remove('untracked.txt');
     await remove('café.txt');
+    await remove('ignored.txt');
 });
 
 // Sixteen `execFileSync` git spawns against a temp repository, and `verify:workspace` runs beside
@@ -117,6 +121,33 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         expect(treeFingerprint()).not.toBe(before);
 
         git(['reset', '--quiet']);
+        expect(treeFingerprint()).toBe(before);
+    });
+
+    // RISK-11: `readGitExact` throws on a failed git call, so `main()` refuses the run with exit 2 and
+    // no record. A fixture that stayed inside a repository would never exercise that reader: this case
+    // must `chdir` somewhere git refuses, or it proves nothing.
+    it('refuses a directory that is not a git repository instead of returning a hash', async () => {
+        const previous = process.cwd();
+        const outside = await mkdtemp(path.join(tmpdir(), 'gate-fingerprint-nongit-'));
+        try {
+            process.chdir(outside);
+            expect(() => treeFingerprint()).toThrow(/cannot fingerprint/u);
+        } finally {
+            process.chdir(previous);
+            await rm(outside, { recursive: true, force: true });
+        }
+    });
+
+    // RISK-12: `ls-files --others --exclude-standard` keeps a file the repository ignores out of the
+    // untracked half. Dropping the flag would make every gate's own `tmp/` scratch enter the tree.
+    it('does not move for a file matched by .gitignore, before or after a content edit', async () => {
+        const before = treeFingerprint();
+
+        await write('ignored.txt', 'a');
+        expect(treeFingerprint()).toBe(before);
+
+        await write('ignored.txt', 'b');
         expect(treeFingerprint()).toBe(before);
     });
 });

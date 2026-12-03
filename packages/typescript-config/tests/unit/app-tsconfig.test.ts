@@ -1,14 +1,22 @@
 /**
- * REQ-pkg-tscfg-04 — every builder app consumes the shared browser preset.
+ * REQ-pkg-tscfg-01, REQ-pkg-tscfg-02, REQ-pkg-tscfg-03 and REQ-pkg-tscfg-04 — the shared presets
+ * and the builder apps that consume them.
  *
- * F1 in the de-duplication plan: the three apps inlined a byte-identical `compilerOptions` block
- * while every package already extended a preset. This gate keeps app #4 from copying it back: an
- * app's root `tsconfig.json` must `extends` `browser-app.json` and must not re-declare
- * `compilerOptions`, and its test config extends the same preset and opts back into Node globals.
+ * `the presets themselves` resolves each preset's `extends` chain, so `base.json`'s `types: []`,
+ * DOM libs and strict flags are asserted as a consumer inherits them, not just as file-local keys.
+ * `app tsconfigs` is the de-duplication gate that keeps app #4 from copying the compilerOptions
+ * block back: an app's root `tsconfig.json` must `extends` `browser-app.json` and must not
+ * re-declare `compilerOptions`, and its test config extends the same preset and opts back into Node
+ * globals.
+ *
+ * `package tsconfigs` is the same contract for the other half of the workspace: every
+ * `packages/<name>/tsconfig.json` extends one of the two presets and re-declares nothing except
+ * `e2e-support`'s deliberate `types: ["node"]`, and every `packages/<name>/tests/tsconfig.json`
+ * extends the package root and declares only that Node opt-in.
  *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import ts from 'typescript';
@@ -17,7 +25,10 @@ import { describe, expect, it } from 'vitest';
 import { ROOT, appFile, appNames } from './apps';
 
 const PACKAGE = path.join(ROOT, 'packages', 'typescript-config');
-const PRESET = '@repo/typescript-config/browser-app.json';
+const BROWSER_PRESET = '@repo/typescript-config/browser-app.json';
+const NODE_PRESET = '@repo/typescript-config/node-tooling.json';
+const PACKAGE_TESTS_EXTENDS = '../tsconfig.json';
+const PRESET = BROWSER_PRESET;
 
 const readConfig = (file: string): Record<string, unknown> => {
     const result = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
@@ -29,7 +40,76 @@ const readConfig = (file: string): Record<string, unknown> => {
     return result.config as Record<string, unknown>;
 };
 
+/**
+ * Resolve a preset through its `extends` chain with TypeScript's own reader.
+ *
+ * `readConfig` sees only one file's keys; a resolved `ParsedCommandLine` is what a consumer
+ * actually compiles under, so an inherited `types: []` or `strict: true` is the thing asserted.
+ */
+const resolveConfig = (file: string): ts.ParsedCommandLine => {
+    const host: ts.ParseConfigFileHost = {
+        ...ts.sys,
+        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+            throw new Error(
+                `${file}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`
+            );
+        },
+    };
+    const parsed = ts.getParsedCommandLineOfConfigFile(file, {}, host);
+    if (parsed === undefined) {
+        throw new Error(`${file}: could not be parsed`);
+    }
+    if (parsed.errors.length > 0) {
+        throw new Error(
+            `${file}: ${parsed.errors
+                .map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n'))
+                .join('\n')}`
+        );
+    }
+    return parsed;
+};
+
+const libNames = (options: ts.CompilerOptions): readonly string[] =>
+    (options.lib ?? []).map((lib) => path.basename(lib));
+
 const APP_NAMES = appNames();
+
+/**
+ * Every package under `packages/`, sorted. A package is a directory carrying `package.json`; unlike
+ * an app it may be config-only (`packages/typescript-config` ships no `src/`), so membership does
+ * not require one.
+ */
+const packageNames = (): string[] =>
+    readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(ROOT, 'packages', name, 'package.json')))
+        .toSorted((left, right) => left.localeCompare(right));
+
+/**
+ * A file inside a package, named in the throw when it does not exist.
+ */
+const packageFile = (pkg: string, ...segments: string[]): string => {
+    const file = path.join(ROOT, 'packages', pkg, ...segments);
+    if (!existsSync(file)) {
+        throw new Error(`${pkg} has no ${segments.join('/')}`);
+    }
+
+    return file;
+};
+
+const PACKAGE_NAMES = packageNames();
+const PACKAGE_TESTS_NAMES = PACKAGE_NAMES.filter((pkg) =>
+    existsSync(path.join(ROOT, 'packages', pkg, 'tests', 'tsconfig.json'))
+);
+
+/**
+ * The only package root that deliberately opts back into Node types.
+ *
+ * `e2e-support` reads committed baselines from disk and is never bundled into an app; any other
+ * package root that re-declares `compilerOptions` is drift.
+ */
+const PACKAGE_NODE_OPT_IN = new Set(['e2e-support']);
 
 describe('app tsconfigs', () => {
     it('finds every builder app', () => {
@@ -51,13 +131,42 @@ describe('app tsconfigs', () => {
         const compilerOptions = config.compilerOptions as { types?: readonly string[] } | undefined;
 
         expect(config.extends).toBe(PRESET);
-        expect(compilerOptions?.types).toEqual(['node']);
+        expect(compilerOptions).toEqual({ types: ['node'] });
     });
+});
+
+describe('package tsconfigs', () => {
+    it('finds every workspace package', () => {
+        expect(PACKAGE_NAMES.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each(PACKAGE_NAMES)(
+        '%s extends a shared preset without re-declaring compilerOptions: REQ-pkg-tscfg-04',
+        (pkg) => {
+            const config = readConfig(packageFile(pkg, 'tsconfig.json'));
+
+            expect([BROWSER_PRESET, NODE_PRESET]).toContain(config.extends);
+            expect(config.compilerOptions).toEqual(
+                PACKAGE_NODE_OPT_IN.has(pkg) ? { types: ['node'] } : undefined
+            );
+        }
+    );
+
+    it.each(PACKAGE_TESTS_NAMES)(
+        '%s test config extends the package root with Node globals only: REQ-pkg-tscfg-04',
+        (pkg) => {
+            const config = readConfig(packageFile(pkg, 'tests', 'tsconfig.json'));
+
+            expect(config.extends).toBe(PACKAGE_TESTS_EXTENDS);
+            expect(config.compilerOptions).toEqual({ types: ['node'] });
+        }
+    );
 });
 
 describe('the presets themselves', () => {
     it('base.json is the strict default: REQ-pkg-tscfg-01', () => {
-        const { compilerOptions } = readConfig(path.join(PACKAGE, 'base.json')) as {
+        const file = path.join(PACKAGE, 'base.json');
+        const { compilerOptions } = readConfig(file) as {
             compilerOptions: Record<string, unknown>;
         };
 
@@ -67,10 +176,20 @@ describe('the presets themselves', () => {
             verbatimModuleSyntax: true,
             noEmit: true,
         });
+        expect(compilerOptions.types).toEqual([]);
+
+        expect(resolveConfig(file).options).toMatchObject({
+            strict: true,
+            noUnusedLocals: true,
+            verbatimModuleSyntax: true,
+            noEmit: true,
+            types: [],
+        });
     });
 
     it('browser-app.json adds the DOM libs and no Node types: REQ-pkg-tscfg-02', () => {
-        const config = readConfig(path.join(PACKAGE, 'browser-app.json')) as {
+        const file = path.join(PACKAGE, 'browser-app.json');
+        const config = readConfig(file) as {
             extends: string;
             compilerOptions?: Record<string, unknown>;
         };
@@ -78,10 +197,23 @@ describe('the presets themselves', () => {
         expect(config.extends).toBe('./base.json');
         // `types: []` lives in `base.json`; the browser preset must not undo it.
         expect(config.compilerOptions?.types).toBeUndefined();
+
+        const { options } = resolveConfig(file);
+        expect(options).toMatchObject({
+            strict: true,
+            noUnusedLocals: true,
+            verbatimModuleSyntax: true,
+            noEmit: true,
+        });
+        expect(options.types).toEqual([]);
+        expect(libNames(options)).toEqual(
+            expect.arrayContaining(['lib.dom.d.ts', 'lib.dom.iterable.d.ts'])
+        );
     });
 
     it('node-tooling.json opts into Node and drops the DOM libs: REQ-pkg-tscfg-03', () => {
-        const config = readConfig(path.join(PACKAGE, 'node-tooling.json')) as {
+        const file = path.join(PACKAGE, 'node-tooling.json');
+        const config = readConfig(file) as {
             extends: string;
             compilerOptions: { lib: readonly string[]; types: readonly string[] };
         };
@@ -89,5 +221,15 @@ describe('the presets themselves', () => {
         expect(config.extends).toBe('./base.json');
         expect(config.compilerOptions.types).toEqual(['node']);
         expect(config.compilerOptions.lib).toEqual(['ESNext']);
+
+        const { options } = resolveConfig(file);
+        expect(options).toMatchObject({
+            strict: true,
+            noUnusedLocals: true,
+            verbatimModuleSyntax: true,
+            noEmit: true,
+        });
+        expect(options.types).toEqual(['node']);
+        expect(libNames(options)).toEqual(['lib.esnext.d.ts']);
     });
 });

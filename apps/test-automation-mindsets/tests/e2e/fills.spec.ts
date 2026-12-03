@@ -6,9 +6,10 @@ alpha the colour picker stored.
  * the sheet in every one of them, including the styles whose own fill mode is solid.
 */
 import { expect, test, type Page } from '@playwright/test';
-import { choosePickerFill, openColorPicker, pickAlpha } from '@repo/e2e-support';
+import { choosePickerFill, openColorPicker, pickAlpha, settledHash } from '@repo/e2e-support';
 import { STYLE_MENU } from '@repo/styles';
 
+import { decodeModel } from '../../src/model/wire';
 import { gotoApp, sheet } from './helpers';
 
 /**
@@ -128,6 +129,16 @@ test('REQ-app-tam-19 the dismissing press commits to the region it opened on', a
         'd',
         (await multiTeam.getAttribute('d')) ?? ''
     );
+
+    // The share link stores only the colour the author picked. The dismissal commit must not write
+    // the newly selected region's own ramp as an override: `regionShape` (`render/paint.ts:48`)
+    // prefers any override through its `??` (`:55`), so a value equal to the ramp still freezes that
+    // region across a later style switch.
+    const link = await settledHash(page);
+    const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
+    const payload = await decodeModel(encoded);
+    expect(payload?.fills?.['cherry-pick']?.color).toBe('#123456');
+    expect(payload?.fills?.['multi-team']).toBeUndefined();
 });
 
 /**

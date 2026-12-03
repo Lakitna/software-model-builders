@@ -205,36 +205,64 @@ const OPENERS = new Set(['(', '[', '{']);
 const CLOSERS = new Set([')', ']', '}']);
 
 /**
+Skip the string literal whose opening quote is at `start`, returning the index after its closing
+quote (or the end of the source when it never closes). With `isBlankStrings` the contents are
+blanked in `characters` — escapes included — while the quote delimiters survive, so a call quoted in
+a literal is not read as a call. A template literal is treated as one string, which is all these
+gates need.
+*/
+function skipString(
+    characters: string[],
+    source: string,
+    start: number,
+    isBlankStrings: boolean
+): number {
+    const quote = source[start];
+    let index = start + 1;
+
+    while (index < source.length) {
+        const character = source[index];
+
+        if (character === '\\') {
+            if (isBlankStrings) {
+                characters[index] = ' ';
+                if (index + 1 < source.length && source[index + 1] !== '\n') {
+                    characters[index + 1] = ' ';
+                }
+            }
+            index += 2;
+            continue;
+        }
+
+        if (character === quote) {
+            return index + 1;
+        }
+
+        if (isBlankStrings && character !== '\n') {
+            characters[index] = ' ';
+        }
+
+        index += 1;
+    }
+
+    return index;
+}
+
+/**
 The text with every comment blanked out, character for character, so an index in the result is the
 same index in the source and a `styles:` that only appears in a comment is not text at all. Quotes
-are tracked, so a `//` inside a string literal (a URL, a glob) survives; a template literal is
-treated as one string, which is all these gates need.
+are tracked, so a `//` inside a string literal (a URL, a glob) survives; with `isBlankStrings` the
+string contents are blanked too, so a call quoted in a literal is not read as a call.
 */
-function withoutComments(source: string): string {
+function withoutComments(source: string, isBlankStrings = false): string {
     const characters = source.split('');
-    let quote: string | undefined;
     let index = 0;
 
     while (index < source.length) {
         const character = source[index];
 
-        if (quote !== undefined) {
-            if (character === '\\') {
-                index += 2;
-                continue;
-            }
-
-            if (character === quote) {
-                quote = undefined;
-            }
-
-            index += 1;
-            continue;
-        }
-
         if (QUOTES.has(character)) {
-            quote = character;
-            index += 1;
+            index = skipString(characters, source, index, isBlankStrings);
             continue;
         }
 
@@ -270,6 +298,19 @@ function withoutComments(source: string): string {
     }
 
     return characters.join('');
+}
+
+/**
+Whether a spec's source registers the shared shell-frame suite: it imports `describeShellFrame`
+from `@repo/e2e-support` and calls it. The import specifier is read from the comment-stripped text,
+and the call from text whose comments and string contents are blanked, so a commented-out call, a
+docblock mention or a quoted `describeShellFrame(` is not a registration.
+*/
+export function isShellFrameRegistered(source: string): boolean {
+    return (
+        /from\s+['"]@repo\/e2e-support['"]/u.test(withoutComments(source)) &&
+        /\bdescribeShellFrame\s*\(/u.test(withoutComments(source, true))
+    );
 }
 
 /**

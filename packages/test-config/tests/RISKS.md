@@ -3,35 +3,41 @@
 The vitest and Playwright factories every builder app and package composes. The shared suites prove
 the app behaviour; this file owns the defaults that decide what those suites collect and what they
 run against. The cross-engine comparator itself is `RISK-pkg-e2e-04`; the rows below own the
-defaults that decide which specs Firefox runs and whether a spec is collected at all. The package
-has no unit tier today, so a row with no test is a gap even where every consumer suite is green.
+defaults that decide which specs Firefox runs and whether a spec is collected at all. The package's
+unit tier reads the returned configs directly, so a row with no test is a gap even where every
+consumer suite is green.
 
-Medium+ totals: 0 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                  | Tier   | Kind           | Status |
 | --------------------- | ------ | -------------- | ------ |
-| `RISK-pkg-testcfg-01` | high   | test-integrity | gap    |
-| `RISK-pkg-testcfg-02` | medium | test-integrity | gap    |
-| `RISK-pkg-testcfg-03` | high   | test-integrity | gap    |
+| `RISK-pkg-testcfg-01` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-02` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-03` | high   | test-integrity | tested |
 | `RISK-pkg-testcfg-04` | low    | visual         | gap    |
-| `RISK-pkg-testcfg-05` | medium | test-integrity | gap    |
+| `RISK-pkg-testcfg-05` | medium | test-integrity | tested |
 
 ### RISK-pkg-testcfg-01 — Firefox runs only the default visual spec
 
-| Field        | Value                                                                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                       |
-| Failure      | The Firefox project runs only `crossEngineSpecs`, which defaults to `**/visual.spec.ts`; `shift-left-right`'s export spec already reads the captured bytes the way the cross-engine visual suite does and still runs Chromium-only, so a Firefox-only defect in the export path passes the GUI gate. |
-| Impact       | 4 (Major): the second engine is claimed but not exercised for that behaviour; a user of that engine hits a bug the suite said was absent, and recovery is a code fix and a fresh run.                                                                                                                |
-| Likelihood   | 4 (Likely): `shift-left-right`'s `export.spec.ts` is in that state today; it uses `captureDownloads`, the helper that made `test-pyramid`'s exports safe on both engines, and the app's `playwright.config.ts` does not list it.                                                                     |
-| Tier         | high                                                                                                                                                                                                                                                                                                 |
-| Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                                                                 |
-| Red if       | `shift-left-right`'s `export.spec.ts` is not collected by that app's Firefox project, or the default list no longer names the visual suite.                                                                                                                                                          |
-| Mutation     | The current `apps/shift-left-right/playwright.config.ts` omits `crossEngineSpecs`, so its export spec runs on Chromium alone; the factory default `crossEngineSpecs = []` is the regression the same test must also catch.                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                               |
+| Failure      | The Firefox project runs only `crossEngineSpecs`, which defaults to `**/visual.spec.ts`; an engine-sensitive export spec that reads the captured bytes the way the cross-engine visual suite does is left out of that list, so a Firefox-only defect in the export path passes the GUI gate. |
+| Impact       | 4 (Major): the second engine is claimed but not exercised for that behaviour; a user of that engine hits a bug the suite said was absent, and recovery is a code fix and a fresh run.                                                                                                        |
+| Likelihood   | 4 (Likely): the list is per app and an engine-sensitive spec is easy to omit; `shift-left-right`'s export spec needed exactly that entry, and a future spec can be added without one.                                                                                                        |
+| Tier         | high                                                                                                                                                                                                                                                                                         |
+| Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                                                         |
+| Red if       | `shift-left-right`'s `export.spec.ts` is not collected by that app's Firefox project, or the default list no longer names the visual suite.                                                                                                                                                  |
+| Mutation     | Remove `**/export.spec.ts` from `apps/shift-left-right/playwright.config.ts`'s `crossEngineSpecs`.                                                                                                                                                                                           |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                                                                       |
 
 **Tests**
+
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
+  projects collect the specs the tree ships > keeps the visual suite as the Firefox default"
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
+  projects collect the specs the tree ships > runs shift-left-right export on both engines"
 
 ### RISK-pkg-testcfg-02 — The unit tier silently loses its node, explicit-import and isolation shape
 
@@ -45,10 +51,13 @@ Medium+ totals: 0 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-testcfg-01`                                                                                                                                                                                                                                                           |
 | Red if       | The config returned by `defineUnitTestConfig()` does not report `environment: 'node'`, `globals: false`, `restoreMocks: true`, and shuffling for both files and tests.                                                                                                         |
 | Mutation     | Set `globals: true` in `defineUnitTestConfig`.                                                                                                                                                                                                                                 |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                               |
-| Status       | gap                                                                                                                                                                                                                                                                            |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                         |
 
 **Tests**
+
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-01 the unit
+  factory keeps its one shape > runs node with explicit imports, restored mocks and shuffled order"
 
 ### RISK-pkg-testcfg-03 — The GUI suite runs against the previous bundle
 
@@ -62,10 +71,15 @@ Medium+ totals: 0 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                               |
 | Red if       | The `webServer.command` of `defineBrowserTestConfig` or `defineComponentTestConfig` does not run the app's build before `serve.mjs`.                                                               |
 | Mutation     | Change the app factory's command to `node ../../scripts/serve.mjs dist/web ${portText}`.                                                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                                                |
+| Verified     | read, 2026-12-02                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                             |
 
 **Tests**
+
+- unit — `packages/test-config/tests/unit/web-server.test.ts` — "REQ-pkg-testcfg-02 the web server
+  builds before it serves > defineBrowserTestConfig runs the app build before serve.mjs"
+- unit — `packages/test-config/tests/unit/web-server.test.ts` — "REQ-pkg-testcfg-02 the web server
+  builds before it serves > defineComponentTestConfig runs build:e2e before serve.mjs"
 
 ### RISK-pkg-testcfg-04 — The 1× raster pin is dropped and baselines are reseeded at the monitor's scale
 
@@ -96,7 +110,14 @@ Medium+ totals: 0 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                  |
 | Red if       | A file under an app's `tests/e2e` that contains a Playwright `test(` is not collected by the Chromium project, or a spec placed outside `tests/e2e` is not reported.                  |
 | Mutation     | Change the factory's `testMatch` to `['**/visual.spec.ts']`.                                                                                                                          |
-| Verified     | read, 2026-12-01                                                                                                                                                                      |
-| Status       | gap                                                                                                                                                                                   |
+| Verified     | read, 2026-12-02                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                |
 
 **Tests**
+
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
+  projects collect the specs the tree ships > %s has no dead spec: Chromium collects every file"
+  (generated for each app)
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
+  projects collect the specs the tree ships > %s keeps every spec under tests/e2e" (generated for
+  each app)
