@@ -61,6 +61,10 @@ fix yourself.
   acceptance criterion with no test behind it. The record this ticket's Result cites is
   `tmp/gate/<id>/<gate>.exit.json`; a record whose `ticket` field names another id is not this
   ticket's evidence.
+- **A Result's claims about the tree are findings, not context.** Every `closes`, `tested`,
+  `unmodified`, `exists`, `matches`, `only` or `no caller` sentence needs a `file:line` or a command's
+  output you can reproduce; an uncited claim sends the card back on the sentence, not on the code.
+  Documents claim proofs the tree lacks far more often than code does.
 - **Every ticket body you edit or file follows the `kanban-write-ticket` skill.** Repo rules and
   durable facts are pointed at from their `agent_memory/` home, never restated; correct a pasted
   rule into a pointer while you are in the file.
@@ -92,6 +96,12 @@ fix yourself.
       function is named. This is the failure that recurred most: on 2026-11-26, seven corrections to
       two definitions were all rules that could not be executed as written; the durable facts behind
       them are the board-writer and citation bullets in `agent_memory/model-builders.md`.
+    - **Re-derive the ticket's `## Assumptions` against the code before judging the change.** An
+      assumption the tree contradicts is a finding even when the code is right, because the change is
+      built on a false premise. Three recent ones were wrong: a 5 s budget claimed in
+      `project-coverage.test.ts`, a file that resolves no ESLint; a `writeDraft` path attributed to
+      `packages/ui` when it lives in the mindsets app's `selection.ts`; and "an untouched Enter writes
+      nothing" when the picker's `applyText` re-applies the field and sets `isDraftDirty`.
 5. **Judge behaviour, not taste:** correctness, edge cases, error paths, `data-*` hook rules, dead
    code/CSS, drift from the shared kits, and whether the ticket's acceptance criteria are actually
    met. Flag duplication that should reuse an existing extension or when new extensions should be
@@ -122,6 +132,8 @@ fix yourself.
       between is a flake, recorded not counted; a transient non-test red (e.g. a `format:check` that
       passes unchanged on re-run) is recorded in the Result with the command, the quoted output, and
       the tree/diff before and after.
+    - **A risk row is `tested` only when its `Mutation`, re-derived against the current code, reds the
+      cited case** — quote the failing assertion; a mutation that fails at setup is no red at all.
 8. **Carry the change forward.** This is half the job.
     - **`ARCHITECTURE.md`** — update every statement the change made false: tier lists, file
       inventories, module responsibilities, line-count claims, which package owns what. It describes

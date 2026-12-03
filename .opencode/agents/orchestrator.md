@@ -75,9 +75,11 @@ invariants, and report. Each role below owns its own files; you own only the pro
   `questions`, or a ticket created or moved during this round. At most one agent may run a gate
   (`scripts/gate.mjs`, `pnpm verify`, `pnpm test`, or any check that builds or starts a server) in a
   checkout at a time, and no second agent may build or start a server beside it. The partner
-  qualifies by what it must not do — it "never builds and never starts a server" and runs no gate —
-  so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`), an Analyzer working the
-  board, and a test-coverage reviewer maintaining a `RISKS.md` ledger all qualify. The coverage
+  qualifies by what it must not do - it never runs `verify` or `test`, never builds the tree and never
+  starts a server - so a Reviewer reviewing (it writes `ARCHITECTURE.md` and `agent_memory/`) and an
+  Analyzer working the board qualify outright. The test-coverage reviewer qualifies too, with one
+  command: its single probe is a targeted spec or a targeted gate on a copy under `./tmp`, which
+  writes neither `dist/` nor a `.tsbuildinfo`, so it is a partner and not a gate runner. The coverage
   reviewer is the one partner with an extra condition: it may run beside a Developer **only** when
   it is not working the app/package that Developer holds this round, and the prompt names both so
   the boundary is checked at dispatch rather than discovered from a red gate. A tracked write from
@@ -127,10 +129,14 @@ dispatch it with the app (or apps) and the exact rows those tickets owed. Let it
 from the tree and the gate records rather than trusting a ticket's prose; its whole job is to say
 whether a case exists, asserts the observable and names a one-line mutation that reds it.
 
-It edits exactly two things: the `RISKS.md` ledgers and the board. It runs no gate, builds nothing
-and starts no server, so it is a non-building partner — but it may run beside a Developer only when
-it is not working the app/package that Developer holds this round (see the gate-runner invariant).
-Never dispatch it at an app mid-way through a test ticket.
+It edits exactly two things: the `RISKS.md` ledgers and the board. Its only command is one targeted
+probe under `./tmp` - a single spec, or a single gate run against a copied target - so it never runs
+`verify` or `test`, builds nothing in the tree and starts no server; that single probe is what keeps
+it a partner rather than a gate runner. If a probe would build the tree or serve — anything that
+writes `dist/` or a `.tsbuildinfo` — it is no longer a partner action: wait for the Developer's gate to
+finish and run it after. It may run beside a Developer only when it is not working the
+app/package that Developer holds this round (see the gate-runner invariant). Never dispatch it at an
+app mid-way through a test ticket.
 
 Its answer is a ledger change plus an opinion, not a ticket. Report the rows it moved, the gaps it
 left, what it would attack next, any row it believes mis-rated, and anything in the tree that
@@ -313,6 +319,54 @@ every record are local, so nothing durable is lost — but no subagent can run e
   `kanban-query.mjs --audit`) **before** any new dispatch, and treat an `in-progress` ticket with a
   half-applied change as the orphan it is — hand it back to the Developer to resume, or to the
   Reviewer if the Result is complete.
+
+## What the 2026-12-01 to 2026-12-03 cycle taught
+
+Written down because each line cost a bounce, a re-run, or a wrong report. None of it is a rule the
+definitions above do not already imply; it is where they were broken in practice.
+
+- **Documents claim proofs the tree lacks far more often than code does.** Of roughly a dozen
+  returns in that cycle, most were prose: a `## Goal` saying "this closes `RISK-NN`" when the row
+  had to stay `partial`; "no `RISKS.md` exists" when fifteen were tracked; a Result quoting a restore
+  hash that did not reproduce; a `REQUIREMENTS.md` sentence naming a test the change had deleted; the
+  file-to-file proofs announced as package-owned a chunk before they moved. A green gate cannot see
+  any of them. When a Result makes a claim about the tree — `closes`, `tested`, `unmodified`,
+  `exists`, `matches`, `only`, `no caller` — it needs a `file:line` or a command's output, and a
+  reviewer who cannot reproduce it sends the card back on the sentence, not on the code.
+- **A mutation that fails at setup is not a red.** `RISK-app-tam-13`'s stored mutation removed
+  `syncDraft()` and red `openColorPicker` at a 30 s timeout — the failure was "the fixture could not
+  run", not "the assertion caught the defect". A one-line guarded retarget was the real mutation. The
+  same shape appeared twice more: `stepIndex(command, 'npm run build')` matched `build:e2e`, and a
+  `toContain('dist/web 4321')` matched `web 43210`. A ledger row is only `tested` when the failing
+  line is the assertion it claims.
+- **A test that passes for a neighbouring reason is not coverage.** `the canvas still selects after
+  the picker has been used` asserted that a selection existed — the first region already satisfied it,
+  so the case stayed green with the second press swallowed. `RISK-app-tam-32` had been `tested` on
+  that. Ask what *else* satisfies the assertion.
+- **Encoding damage is invisible to the usual check.** A PowerShell text round-trip turned em dashes
+  into a three-character cp1252 sequence twice; `U+FFFD` was zero both times and
+  `format:check`/`lint` cannot see a comment. Scan changed files for that sequence as well as
+  `U+FFFD`, and prefer the edit tools to shell string surgery.
+- **A sibling writing a tracked file after a gate makes the record stale.** A coverage pass applying
+  a ledger during a Ticket's `test` gate moved the tree past the record; the fix is a re-run, and the
+  cheapest ordering is the ledger writer finishes *before* the gate starts. Per-file mtime
+  adjudication tells you the code is proven, but the record's `tree` still fails the identity check.
+- **A record's identity is its `ticket` field.** An identical tree under another ticket's record is
+  not evidence — that cost a probe-only ticket a return after it had deliberately skipped the gate.
+- **Three things get logged as flakes; only one is one.** A test that fails and passes on the same
+  tree is a flake. A 5 s timeout against 2.86 s of real work is a budget defect — the fix is a
+  per-case budget, never a retry and never a tier default. A piped `Select-Object` reporting exit 1
+  beside "91 passed", or `wait-for-gate` reporting `PENDING` at its own 100 s window, is a tool
+  artefact. File the first, budget the second, keep the third out of the ledger.
+- **`done/` is not a reliable column.** A subagent archived 66 completed records mid-cycle — nothing
+  in the tooling does that — so a count taken from that folder silently changes meaning. Count by
+  `status` from `kanban-query --json` or by `completedAt`.
+- **Escalation works; use it at the bounce, not the fourth review.** The one card parked on a third
+  return came back answered and closed in a single round. Park when the remaining disagreement is a
+  policy question ("is the port worth pinning?"), not a defect.
+- **Gate cost grows with the tree.** `verify` + `test` ran ~3 m 20 s at the cycle's start and ~6
+  minutes by the end. Per-ticket records never prove the combined tree, so a stretch of work needs
+  one combined run before anyone commits it.
 
 ## Output Format
 

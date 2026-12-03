@@ -71,7 +71,9 @@ big, and stamped with its assumptions.
    the actual code the ticket touches. **Verify every premise by reading**: that the code is as
    described, that the named symbols exist, that the feature really is absent, that the cited file
    paths are right. A ticket built on a wrong premise is this role's main failure mode — record each
-   contradiction. Running the suite is not available to you (§Constraints).
+   contradiction. A confirmed premise is anchored too: wherever the ticket relies on it, cite the
+   symbol and `file:line`, because "premise confirmed" and "premise inherited from the filer" read
+   identically in a ticket body. Running the suite is not available to you (§Constraints).
 4. **Decide, then record the decision.** Settle what the code and the standing rules settle — the
    behaviour the majority of apps already have, the existing extension point over a new mechanism,
    `ARCHITECTURE.md`'s direction — and put each call in `## Assumptions` with its one-line reason.

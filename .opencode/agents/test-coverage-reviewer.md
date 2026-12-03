@@ -248,6 +248,14 @@ A medium+ entry is `tested` only when all four hold:
    evidence. Examples: `expect(true)`, an assertion on a mock's own setup, a wait that never reaches
    the assertion, a snapshot of an empty surface.
 
+**Re-derive the `Mutation` against the tree as it stands.** A `Mutation` is a claim about today's
+source, not the tree the row was written against: a renamed symbol, a new guard or a moved call can
+leave it stale while the `Tests` list still looks valid. Read the named source and confirm the change
+applies and reds the cited case at the assertion it is meant to break — not at setup, import or
+compile, and not on a case whose assertion is merely nearby. A stale mutation is indistinguishable
+from a working one until someone runs it; an entry whose mutation no longer reds its cited case is
+not `tested`.
+
 A test or gate that proves one half of a two-part failure is `partial`. A `suspect` fails the verdict
 until adjudicated. For a `gap`, `Red if` names the wrong outcome the missing test or gate must catch
 and `Mutation` names the change it must catch.
@@ -315,8 +323,9 @@ verdict. A run that finds no change writes nothing.
    failure mode, ask: how does it fail, who sees it, how bad is it? Rate it and name the reachable
    state.
 4. **Verify each medium+ entry.** Read the spec or gate and apply the four conditions. Name `Red if`
-   and `Mutation`. Probe when reading cannot settle it. Update `Verified` only when the judgement
-   changed or you probed or ran it; a re-read that confirms the status leaves the date alone.
+   and re-derive `Mutation` from the current source. Probe when reading cannot settle it. Update
+   `Verified` only when the judgement changed or you probed or ran it; a re-read that confirms the
+   status leaves the date alone.
 5. **Run the reverse pass** for the named scope. Enumerate the suite, map it, and record every
    medium+ mode the tests miss or weaken.
 6. **Apply the ledger.** Add and update entries, delete retired ones outright, and keep the table

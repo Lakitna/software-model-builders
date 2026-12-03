@@ -41,6 +41,10 @@ gate is green.
   it. If you could not run something, say that plainly instead of implying it passed — the reviewer
   and the owner now trust this section as the gate, so a claim they cannot reproduce from your
   transcript is Blocking.
+- **Never round-trip a file through shell text I/O** (`Get-Content`/`Set-Content`, or `>`
+  redirection): it re-encodes non-ASCII — an em dash becomes a three-character cp1252 sequence that
+  a `U+FFFD` scan and every lint rule miss. Use the edit tools, and before hand-over scan each file
+  you wrote for that sequence as well as `U+FFFD`.
 - DO NOT fix defects outside the ticket's scope inline, even when the fix looks obvious. Record each
   one as a **new** ticket with status `to-analyze` — symptom, `file:line` with the symbol or anchor
   named beside it (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the
@@ -142,7 +146,7 @@ gate is green.
     suite and the filtered run looks green for the wrong reason.
 
 8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket: what changed
-   per app/file — the files this change touches and whether the index holds any of them
+   per app/file — the files this ticket owns and whether the index holds any of them
    (`git status --short -- <paths>`); a file staged by another session is the tree's state, not this
    patch's; files added and deleted; every command run with its exit code; the red-then-green proof
    (below), the baseline statement for the ticket type (below), the ticket's **manual checklist with
@@ -170,12 +174,17 @@ Every Result carries this shape, or says in one line why it cannot:
 1. **Red first** — before the fix, run the **narrowest** command in the ticket's Evidence that
    carries the changed behaviour's assertion (the affected spec or path); the gate itself runs once,
    green. If the only named proof is the gate, run the one spec/file that carries the assertion.
-   Quote its failure message and confirm it fails for the intended reason (an assertion about the
-   behaviour), not because of a typo, a missing import or a compile error.
+   Quote the failing assertion's line and message and confirm it fails for the intended reason (an
+   assertion about the behaviour), not because of a typo, a missing import or a compile error. A
+   mutation is a run, not a sentence: if one fails before reaching the assertion — a setup error, a
+   missing fixture, a harness timeout — say plainly "failed at setup" and find a change that reds
+   the assertion instead; a red that never reached the assertion proves nothing.
 2. **Green after** — the same command passes; quote it.
 3. **Restored** — if the red was produced by temporarily reversing the fix, revert that reversal; a
-   test-first red has nothing to restore and its new test stays in the shipped diff. `git diff` /
-   `git status` shows no residue in the shipped change.
+   test-first red has nothing to restore and its new test stays in the shipped diff. In a shared
+   tree another agent's uncommitted work is indistinguishable in `git diff`, so name the files the
+   ticket owns and prove "no residue" against each one's own hash or mtime before and after the
+   mutation — not by `git diff -- <path>` being empty, which a shared tree can never satisfy.
 4. **Impossible cases are declared, not skipped** — docs-only and comment-only changes have no red;
    a type-only change's red is the failing `typecheck`, or the consumer failing to compile, unless
    the type is genuinely unobservable and the Result says why; a behaviour-preserving refactor and a
