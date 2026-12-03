@@ -3,7 +3,6 @@ description:
     'Use when: running a development round, driving the kanban board forward through agent dispatch,
     process orchestration, dispatching subagents.'
 mode: primary
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#low
 permissions:
     - action: subagent

@@ -4,7 +4,6 @@ description:
     tickets in the review column, or carrying a completed change forward (updating ARCHITECTURE.md,
     correcting downstream tickets, filing defect tickets).'
 mode: all
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
     - action: subagent

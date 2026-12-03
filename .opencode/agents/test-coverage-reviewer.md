@@ -5,7 +5,6 @@ description:
     this risk really tested". Owner-invoked; not part of the ticket review flow yet. Audits and
     applies in one run: updates the ledger and files or updates tickets.'
 mode: all
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
     - action: subagent

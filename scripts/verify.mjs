@@ -7,7 +7,7 @@ independent and run together:
     format:check                     fast, serial: a formatting drift is cheap to see and cheap to fix
 
     typecheck, lint, deadcode,       read `src/` and the manifests only; they never touch an output
-    deadcss, verify:requirements,
+    deadcss, verify:risks,
     boundaries, verify:workspace
 
     build ──► verify:dist            serial: `assemble-site.mjs` wipes `dist/` before repopulating it
@@ -76,7 +76,7 @@ const PHASES = [
             { name: 'lint:packages', command: 'pnpm -r --parallel lint' },
             { name: 'deadcode', command: 'pnpm deadcode' },
             { name: 'deadcss', command: 'pnpm deadcss' },
-            { name: 'verify:requirements', command: 'pnpm verify:requirements' },
+            { name: 'verify:risks', command: 'pnpm verify:risks' },
             { name: 'boundaries', command: 'pnpm boundaries' },
             { name: 'verify:workspace', command: 'pnpm verify:workspace' },
         ],

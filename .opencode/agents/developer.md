@@ -3,7 +3,6 @@ description:
     'Use when: implementing a kanban ticket, picking up the next todo ticket, implementing a
     feature, build this feature ticket, continue development work.'
 mode: all
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#low
 permissions:
     - action: subagent

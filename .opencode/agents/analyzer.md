@@ -4,7 +4,6 @@ description:
     breaking a feature ticket into chunks, working the board to-analyze column, triage a rough
     ticket.'
 mode: all
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#low
 permissions:
     - action: subagent

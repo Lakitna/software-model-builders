@@ -4,7 +4,6 @@ description:
     this a good design, should this be a new package or mechanism, reviewing the package graph, or
     finding architectural improvement opportunities across the codebase, agent memory and the board.'
 mode: all
-# DeepSeek V4.1 Flash 1017 — the registry keeps the unsuffixed id
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
     - action: subagent
