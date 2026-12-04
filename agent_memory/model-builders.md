@@ -11,11 +11,12 @@ Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `ren
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
 time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
 knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
-`ARCHITECTURE.md`, never at a scratch plan or target. Both are in `.gitignore` (owner, 2026-10-31).
-A plan's ID series is scratch too — a new plan picks its own letters, except `T`, which belongs to
-`TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule, 2026-11-08): move its
-durable half here first, then remove the file — a closed plan left on disk is mistaken for live
-work.
+`ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
+`.gitignore` (owner, 2026-10-31); `TARGET_ARCHITECTURE.md` is not, so delete a target doc rather
+than commit it and never rely on an ignore entry. A plan's ID series is scratch too — a new plan
+picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in
+the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a
+closed plan left on disk is mistaken for live work.
 
 ## The memory is shared; the architecture map is not
 
@@ -39,29 +40,26 @@ tracked deletion belongs in a ticket's diff, where the diff and `git status` cat
 `opencode.jsonc:7`). No allow matches a reflog subcommand but the exact `git reflog` and
 `git reflog show*` (`:26-27`), so `git reflog expire` and `git reflog delete` fall to the `git *`
 deny (`:5`) as the **last** matching rule — OpenCode applies the last match, which is why the
-narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is denied (observed
-2026-11-26: `git reflog expire --dry-run` and `git reflog -4` rejected, `git reflog show -1` and
-`git log -g --oneline -3` allowed).
+narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is denied.
 
 ## A defect is not fixed inline
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
-the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14; mechanism corrected
-2026-11-16 — the queue is the status the query script filters on, not a tag): that is the analyzer's
-queue, the analyzer triages it into `todo`, and the fix closes it. **Every role that files a ticket
-uses that status, the reviewer included** — a ticket filed in any other column is invisible to the
-analyzer, so it is never triaged and never fixed. No role files straight into `todo` except the
-analyzer. What a resolved issue taught us belongs in the matching `agent_memory/` file — the board
-is the log, the memory is the record, so code comments point here, never at a ticket. A test that
-pins an expected-red defect states the observed value and the `RISK` id it cites.
+the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14): the queue is the status
+the query script filters on, not a tag. That is the analyzer's queue, the analyzer triages it into
+`todo`, and the fix closes it. **Every role that files a ticket uses that status, the reviewer
+included** — a ticket filed in any other column is invisible to the analyzer, so it is never triaged
+and never fixed. No role files straight into `todo` except the analyzer. What a resolved issue
+taught us belongs in the matching `agent_memory/` file — the board is the log, the memory is the
+record, so code comments point here, never at a ticket. A test that pins an expected-red defect
+states the observed value and the `RISK` id it cites.
 
 ## A ticket that needs the owner is parked, not left in the queue
 
-**When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14; mechanism
-corrected 2026-11-16):** `status: questions`. `to-analyze` and `questions` are two states of one
-ticket, never both: `to-analyze` means "the analyzer may work", `questions` means "waiting on the
-owner", and every role skips anything in `questions`. The owner answers inline and moves it back —
-`to-analyze` for the analyzer, `todo` for anything else. The parked shape is in the next section.
+**When the analyzer cannot settle a ticket from the code, it parks it (owner, 2026-11-14):**
+`status: questions`. `to-analyze` and `questions` are two states of one ticket, never both:
+`to-analyze` means "the analyzer may work", `questions` means "waiting on the owner", and every role
+skips anything in `questions`. The parked shape is in the next section.
 
 ## A question is a board state, not a chat message (owner, 2026-11-26)
 
@@ -156,9 +154,9 @@ A single-task request never creates an entry: it is done, or it is asked about.
 **Never present a workaround as a fix unless the owner says so.** Lowering a worker pool,
 suppressing a lint rule, adding a retry or raising a timeout makes a symptom disappear while the
 defect remains. When you cannot fix a defect properly: leave the configuration as it is, record it
-as `backlog` + `to_analyze` with the evidence and the durable fix, and say plainly that it is
-unfixed. Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" —
-never described as fixed.
+as a `to-analyze` ticket with the evidence and the durable fix, and say plainly that it is unfixed.
+Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" — never
+described as fixed.
 
 ## The board is one file per id, and `done/` is where a done ticket lives
 
@@ -173,12 +171,12 @@ unchanged and the query lists the id once, with no `warning:`).
 
 **`archived/` is history by audit scope, not a storage home (2026-11-26).** `kanban-query.mjs` skips
 it only so `--audit` does not report archived tickets, and `--include-archive` is the switch that
-audits it anyway; `references/data-model.md` §File Storage ("Completed features (`done`):
-`{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still say where a done ticket lives,
-so a live done ticket in `archived/` is in the wrong place. The one exception is a close that cannot
-carry a heading: a `done` ticket closed before the review-heading rule, with neither
-`## Dev lead review` nor `## Wontfix`, stays in `archived/`, which the preflight skips, because
-inventing a verdict and claiming "won't fix" are both false.
+audits it anyway; `.agents/skills/kanban-markdown/references/data-model.md` §File Storage
+("Completed features (`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still
+say where a done ticket lives, so a live done ticket in `archived/` is in the wrong place. The one
+exception is a close that cannot carry a heading: a `done` ticket closed before the review-heading
+rule, with neither `## Dev lead review` nor `## Wontfix`, stays in `archived/`, which the preflight
+skips, because inventing a verdict and claiming "won't fix" are both false.
 
 **Before filing a defect, search `to-analyze`, `todo` and `done/` for the same symbol or
 `file:line`; if a record exists, amend it instead of minting a second — one defect, one record.**
@@ -231,11 +229,10 @@ only a concrete citation of the ticket's own record: elided paths (`tmp/gate/…
 directories are prose. A `done/` ticket's own record may be pruned, so an absent own record is a
 `missing` finding only for an `owner-review` ticket, where admission happens; a citation of another
 board id stays `foreign ticket` for any closing ticket, and an existing record that names another
-ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26, superseding
-answer 1). Wording lives in `SKILL.md` (2026-11-25). Both halves are pinned (2026-12-02):
-`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
-`tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases fail when
-`closingRefusal` returns `undefined`.
+ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26). Wording lives
+in `SKILL.md`. Both halves are pinned: `tests/workspace/kanban-write.test.ts` for the writer's
+`move` and `new --status` and `tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative
+cases fail when `closingRefusal` returns `undefined`.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
@@ -249,8 +246,8 @@ pattern, because a canonical id may end in the hash or a legacy date
 definitions use it — a defect ticket in `developer.md`, a `### Noticed, not done` item in the same
 file, a review finding in `code-reviewer.md`, a ticket authored in `analyzer.md`, an Architectural
 Drift in `architect.md` — so where a ticket cites a `file:line`, keep it and add the symbol or
-anchor beside it: four tickets were bounced on stale `:39`, `:30`, `:1009` and `:135-138` after the
-same change shifted the line, while "`CARD_RULE` in `columnWidthReader()`" cannot go stale.
+anchor beside it: a bare `:39` is stale after the next change, while "`CARD_RULE` in
+`columnWidthReader()`" cannot go stale.
 
 ## `owner-review` is a limit, not a target (owner, 2026-11-26)
 
@@ -278,10 +275,9 @@ item is one the owner will be asked to tick — and each carries three things:
 3. **One falsifier** — "what wrong looks like", in a sentence.
 
 **The tag is the only key** (2026-11-25): an untagged `not verified — owner to run in owner review`
-is Blocking and keeps the card in `review`. That supersedes the 2026-11-22 review of
-`agent-definitions-every-manual-checklist-item-name-2026-11-22`, which let an explicit hand-off
-stand in for the tag. The Analyzer (`analyzer.md` step 7) and the Developer (`developer.md` step 8)
-author checklist items; the Code Reviewer admits the card against this definition (2026-11-25).
+is Blocking and keeps the card in `review`. The Analyzer (`analyzer.md` step 7) and the Developer
+(`developer.md` step 8) author checklist items; the Code Reviewer admits the card against this
+definition (2026-11-25).
 
 **A third-party carrier is not a judgement surface** (owner, 2026-11-30). An item that asks the
 owner to paste the link into a chat or mail client is not `subjective`: the in-repo claim is the
@@ -325,7 +321,7 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   controls (`@repo/ui`) are shared.
 - **`PALETTE` is not shared** — the arrays are seeded differently on purpose.
 - **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
-  bundle names, `data-*` editor attributes.
+  bundle names, `data-*` editor attributes and class names a test selects.
 - **The e2e worker count, timeouts, retries and `maxDiffPixels` are not refactoring levers**, and a
   **visual baseline is only reseeded for an intentional visual change**, in its own change — and
   **the developer does that reseed** when the ticket calls for it (owner, 2026-11-14: the owner

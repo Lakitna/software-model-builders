@@ -5,7 +5,7 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Layout:** pnpm workspace (`apps/*`, `packages/*`), no Turborepo. Root scripts delegate to
   `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two browser suites at once
   CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
-  `@repo/svg` 8084, site suite 8090.
+  `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
 - **No versioning/publishing tooling:** every package is `private` at `0.0.0`. Changesets were
   REMOVED on purpose (owner, 2026-10-31) — do not reintroduce `.changeset/`, a `changeset` script,
@@ -72,7 +72,7 @@ Index and rules: `model-builders.md`. Site-wide.
   `tsconfig.node.json`) — extensionless fails in tsdown. The duplicate-declaration half is its own
   case: `%s declares APP_META exactly once` walks the app's `src/` for `.ts` files matching
   `export const|let|var APP_META` instead of reading the expected file, so a second declaring file
-  reds the suite (probed 2026-12-04 with `apps/test-pyramid/src/app-meta-2.ts`).
+  reds the suite.
 - **App entry points are wiring only.** `index.ts` imports the manifest and calls
   `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
   wiring surface — `defineBuilder` descriptor, `defineBuilderManifest` with `meta`, `builder`,

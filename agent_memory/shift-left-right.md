@@ -16,7 +16,8 @@ Detailed, Empty.
   `GraphModel { version, title?, yAxisTitle?, numericAxis, phases, events, curves }`, plus
   `PALETTE`, `PRESETS`, `cloneModel`, `parseModel` and the `did*` ops (add/remove/reorder curve,
   point, phase, event; `nearestPhaseX`/`nearestBoundaryX`; arrow-key point nudge). `PALETTE` is
-  seeded for this builder — do not share it with the pyramid.
+  seeded for this builder — the decision is `model-builders.md`'s "Settled by the shared-package
+  refactor".
 - **Editing:** inline text on the chart title, Y-axis title, phase and event labels, curve labels
   and notes via `@repo/ui`'s `createInlineTextEditor` (see `chrome-ui.md`); this app only maps
   `data-edit-field` to a writer. Keyboard `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`, `Del`/`Backspace`,

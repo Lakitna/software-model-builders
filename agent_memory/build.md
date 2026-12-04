@@ -95,33 +95,34 @@ Index and rules: `model-builders.md`. Site-wide.
   cited record's `treePaths` against the checkout and reports a drifted path as
   `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
   (which would red on `icons/`), and a record without `treePaths` — everything written before the
-  field — is not a finding. `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a
-  `pnpm verify` (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent
-  always passes its own id, and any other non-ticket id handed to `gate.mjs` is a probe directory.
-  The owner prunes `tmp/gate/<id>/` for a `done/` ticket once it closes, so
-  `kanban-query.mjs --audit` reports `missing` only for an `owner-review` ticket's own record, where
-  admission happens; a `done/` ticket's pruned record is history. `foreign ticket` still applies to
-  any closing ticket. A probe directory (an id that is not a board ticket) stays until the owner
-  deletes it.
+  field — is not a finding. The comparison is admission-time, not historical: a `done/` ticket's
+  record that was not pruned drifts on the next commit that touches any tracked path it names, and
+  the audit reports it with the `re-run the gate` wording written for an `owner-review` ticket — the
+  board preflight then stays red until the record is pruned. `tmp/gate/owner/` is the non-ticket
+  directory a direct run uses, from a `pnpm verify` (`GATE_TICKET` unset) or
+  `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id, and any other
+  non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes `tmp/gate/<id>/` for a
+  `done/` ticket once it closes, so `kanban-query.mjs --audit` reports `missing` only for an
+  `owner-review` ticket's own record, where admission happens; a `done/` ticket's pruned record is
+  history. `foreign ticket` still applies to any closing ticket. A probe directory (an id that is
+  not a board ticket) stays until the owner deletes it.
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:23-26`;
   `gate.mjs` spawns both in the same cwd). The Playwright `webServer` in each suite's Playwright
   config launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the
   server kills it at teardown, and the run that **reused** it fails, reporting dozens of
-  `ERR_CONNECTION_REFUSED` as if every test broke (2026-11-26: three tickets; reproduced 2026-11-26
-  with two `@repo/app-shift-left-right` suites on 8082 — the second run `79 passed, 41 failed`, 39
-  `net::ERR_CONNECTION_REFUSED`, after the first run's server pid died at that run's teardown). The
-  lock holds (ticket, pid, startedAt), published whole — written to a pid-unique staging file and
-  linked into place — so no reader can see a half-written lock. A second live gate **exits 2 and
-  writes no record**, naming the holder, instead of racing it. A lock whose pid is dead (killed run)
-  or whose file is non-empty but unparseable is replaced rather than blocking the next gate; an
-  empty lock is refused, never stolen (`tests/workspace/gate-lock.test.ts` pins
-  acquire/refuse/stale-recovery/empty-refusal/release, and a source-shape case pins that `runGate`
-  takes the lock for both gate kinds). A hand-run `playwright test` takes no lock, so it must still
-  not overlap a gate. A per-ticket record can certify a raced build unless the runs themselves are
-  serialised. Parallelism is safe only when the partner never builds and never starts a server — it
-  only reads, or runs a unit spec (an Analyzer, or a Reviewer reading a diff).
+  `ERR_CONNECTION_REFUSED` as if every test broke. The lock holds (ticket, pid, startedAt),
+  published whole — written to a pid-unique staging file and linked into place — so no reader can
+  see a half-written lock. A second live gate **exits 2 and writes no record**, naming the holder,
+  instead of racing it. A lock whose pid is dead (killed run) or whose file is non-empty but
+  unparseable is replaced rather than blocking the next gate; an empty lock is refused, never stolen
+  (`tests/workspace/gate-lock.test.ts` pins acquire/refuse/stale-recovery/empty-refusal/release, and
+  a source-shape case pins that `runGate` takes the lock for both gate kinds). A hand-run
+  `playwright test` takes no lock, so it must still not overlap a gate. A per-ticket record can
+  certify a raced build unless the runs themselves are serialised. Parallelism is safe only when the
+  partner never builds and never starts a server — it only reads, or runs a unit spec (an Analyzer,
+  or a Reviewer reading a diff).
 - **A `scripts/serve.mjs` listen failure is one stderr line, not a stack.** The handler names the
   requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
   taken port is the realistic case. Both `webServer` blocks pipe stderr and set `stdout: 'ignore'`
@@ -181,13 +182,13 @@ Index and rules: `model-builders.md`. Site-wide.
   site on 8080. Both resolve their root argument relative to the CWD — and
   `pnpm --filter <app> build` does NOT refresh the assembled `dist/<app>/`.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` **undercounts** — trust
-  `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
-  **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`
-  with a string replaces only the **first** match (use `replaceAll`); and a scratch `.mjs` left in
-  the checkout is inside `lint:root` whether or not git ignores it — `lint:root` (`eslint .`) read
-  `tmp/` until the root ignore was added, and `format:check` skips it because Prettier 3's default
-  `ignorePath` includes `.gitignore`, whose `/tmp/` entry covers it, and `.prettierignore` now names
-  it too. For scratch outside `tmp/`, still run a probe and delete it in the same command.
+  `(await readFile(f,'utf8')).split('\n').length`. PowerShell encodes bytes badly
+  (`model-builders.md` §"Report only what the tooling can prove"), so read git output through
+  `execFileSync(…, { encoding: 'utf8' })`; `String.replace` with a string replaces only the
+  **first** match (use `replaceAll`); and a scratch `.mjs` left in the checkout is inside
+  `lint:root` whether or not git ignores it, while `format:check` skips it because Prettier 3's
+  default `ignorePath` includes `.gitignore`, whose `/tmp/` entry covers it, and `.prettierignore`
+  names it too. For scratch outside `tmp/`, still run a probe and delete it in the same command.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the _new_ location **and** exclude names the module declares itself — verify
   with `tsc`, not by eye.
@@ -205,10 +206,9 @@ Index and rules: `model-builders.md`. Site-wide.
   bullet, while `-07` is `untestable` (a watch session copies `src/` only, so a shared-sheet or
   template edit needs a restart) and its `**Tests**` section is empty
   (`packages/build-config/tests/RISKS.md`), not a `REQ` exemption or citation.
-- **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** Chrome owns tokens,
-  body, header, controls, toolbar, buttons, menus, dialogs, fields, layout and footer;
-  `shell-drift.test.ts` fails if any `apps/*/src/styles.css` re-declares one of those selectors. The
-  template sheet keeps `.canvas-column` (stacking is per builder) and the canvas card.
+- **A scaffold's `styles.css` holds only canvas/editor rules.** The frame's ownership and the
+  `shell-drift.test.ts` rule are `chrome-ui.md`'s "Shell frame is fully shared"; the template sheet
+  keeps `.canvas-column` (stacking is per builder) and the canvas card.
 - **The scaffold must be knip-clean.** Template files export exactly what the generated app's tests
   import: no `export` on helper interfaces, no re-export of `contrastRatio`/ `validateStyle`, and
   `tests/e2e/helpers.ts` only re-exports what its specs use (they import the rest straight from

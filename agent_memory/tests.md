@@ -7,21 +7,14 @@ Index and rules: `model-builders.md`.
   `packages/{ui,svg,e2e-support}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the
   assembled-site tier; `tests/workspace` is the workspace conformance tier. Every package and app
   carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
-- **The three package GUI suites are in the aggregate run (2026-11-16; e2e-support added
-  2026-12-02).** Root `pnpm test` calls `pnpm test:packages`, which runs `@repo/ui`'s, then
-  `@repo/svg`'s, then `@repo/e2e-support`'s `test:e2e` serially — one browser suite at a time. Ui
-  and svg each serve themselves (`build:e2e` → `dist/e2e` in their own `webServer`), so the root
-  chain prepares nothing; `@repo/e2e-support` is the page-only shape (`webServer: false` in
-  `packages/e2e-support/playwright.config.ts`), so it builds and serves nothing and runs on
-  `about:blank`. `pnpm --filter @repo/svg test:e2e` still runs only the svg package's own GUI specs
-  (markup and label). `verify` stays browser-free: no e2e step belongs there. All three package GUI
-  suites run `playwright test --shuffle` like the app and site tiers, and every package spec is
-  order-independent for a stated reason, not "by construction": the ui specs reset in `beforeEach`,
-  and `chrome.spec.ts` relies on the `#events` log and drains its leaked flash timer (see `#reset`
-  resets the DOM, not time); `color-picker.spec.ts` / `inline-editor.spec.ts` carry their own
-  `beforeEach`, `markup.spec.ts` and `label.spec.ts` only read the one page they open in
-  `beforeAll`, and `page-only.spec.ts` reads the resolved config and the default `about:blank` page
-  with no fixture state to leak.
+- **The three package GUI suites are in the aggregate run.** Root `pnpm test` calls
+  `pnpm test:packages`, which runs `@repo/ui`'s, then `@repo/svg`'s, then `@repo/e2e-support`'s
+  `test:e2e` serially — one browser suite at a time. Ui and svg each serve themselves (`build:e2e` →
+  `dist/e2e` in their own `webServer`), so the root chain prepares nothing; `@repo/e2e-support` is
+  the page-only shape (`webServer: false` in `packages/e2e-support/playwright.config.ts`), so it
+  builds and serves nothing and runs on `about:blank`. `verify` stays browser-free: no e2e step
+  belongs there. All three run `playwright test --shuffle` like the app and site tiers, so every
+  package spec must be order-independent for a stated reason, not "by construction".
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts;
   `scripts/verify-risks.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than ignoring
@@ -51,31 +44,22 @@ Index and rules: `model-builders.md`.
   `REQ-pkg-buildcfg-04`: the committed ledger has `RISK-pkg-buildcfg-04` naming
   `REQ-pkg-buildcfg-07`, `RISK-pkg-e2e-05` naming `REQ-pkg-e2e-02`, and `RISK-pkg-e2e-10` naming
   `REQ-pkg-e2e-06`. Read the row; a ticket that assumes the suffixes align is stale on arrival.
-- **A REQ→RISK migration maps each citing test through the risk whose `**Tests**` bullet names it,
-  not through the `Requirements` row (2026-12-04).** The bullet quotes the runner's title, id token
-  included; where the naming bullet is an app risk, a test that used a package `REQ` (e.g.
-  `REQ-pkg-styles-02` for the canvas column) cites that app risk. A rename therefore leaves the
-  bullet stale, so refreshing the ledger's quoted titles is a separate pass after the migration.
-- **A ledger-title resolver must also read the shared suite generators (2026-12-04).** A scan of a
-  spec's own `describe`/`it`/`test` literals reports correct bullets as misses when the case is
-  generated: `describeStyleBaselines` (`packages/e2e-support/src/visual-suites.ts`) emits
-  `style ${style.id} in light and dark`, `visual.spec.ts`'s preset loop emits
-  `preset ${preset} in light and dark`, and `describeShellFrame`
-  (`packages/e2e-support/src/shell-suites.ts`) emits `applies the shared chrome around the canvas`.
-  Resolve those from the helper module (or treat `${…}` as a substituted value); the
-  `apps/shift-left-right/tests/RISKS.md` sweep checked 110 bullets and reported 0 misses this way.
-- **A ledger-title resolver must also expand data-table and `describe.each` titles (2026-12-04).**
-  `apps/test-pyramid/tests/unit/model.test.ts:281-282` titles every case from the `cases` object
-  with `it(name, …)`, and `apps/test-pyramid/tests/unit/styles.test.ts:106-108` titles
-  `describe.each` rows with `%s`; resolving only string-literal `describe`/`it` calls reports those
-  citations as misses. Expand the object keys and the `%s` rows (or treat them as substituted
-  values) before declaring 0 misses.
-- **A wrapped ledger title must not break immediately before the `>` of a `describe > test` path
-  (2026-12-04).** Markdown reads a line-initial `>` inside a list item as a blockquote, so the
-  bullet renders the title split and its closing quote inside the quote; Prettier preserves it and
-  `format:check` stays green, and a whitespace-collapsing resolver still reports 0 misses. Break
-  before an ordinary word (or keep the title on one line). A break followed by a blank line makes
-  the bullet titleless to a parser that ends a bullet at a blank line.
+- **A ledger-title resolver resolves the runner, not the spec's literal text (2026-12-04).** A
+  `**Tests**` bullet quotes a runner title; a scan of a spec's own `describe`/`it`/`test` literals
+  reports correct bullets as misses when the title is generated or substituted. Resolve the shared
+  suite generators — `describeStyleBaselines` (`packages/e2e-support/src/visual-suites.ts`),
+  `visual.spec.ts`'s preset loop and `describeShellFrame`
+  (`packages/e2e-support/src/shell-suites.ts`) — the data-table object keys
+  (`apps/test-pyramid/tests/unit/model.test.ts:281-282`) and `describe.each` `%s` rows
+  (`apps/test-pyramid/tests/unit/styles.test.ts:106-108`), or treat a `${…}`/`%s` as a substituted
+  value. Compare codepoints literally: folding U+2019 to U+0027 reports a stale title as a match. A
+  rename leaves the quoted title stale, so refreshing the ledger after a `REQ`→`RISK` migration is
+  its own pass, and a citing test maps through the risk whose `**Tests**` bullet names it — not
+  through the `Requirements` row. **A wrapped title must not break immediately before the `>` of a
+  `describe > test` path:** Markdown reads the line-initial `>` as a blockquote, and Prettier
+  preserves it while `format:check` stays green. Break before an ordinary word, or keep the title on
+  one line; a break followed by a blank line makes the bullet titleless to a parser that ends a
+  bullet at a blank line.
 - **A literal `|` in a ledger table cell must be escaped `\|` (2026-12-04).** Prettier neither
   escapes nor rejects it, so `format:check` stays green while the cell splits and every later column
   shifts; in `packages/ui/tests/RISKS.md` the `Failure`, `Red if` and `Mutation` rows of
@@ -93,15 +77,15 @@ Index and rules: `model-builders.md`.
   comment and a test loses. Correcting a stale sentence is a change like any other, never a silent
   edit to make a gate green. The same holds for an `EXPECTED RED` marker in a test: the change that
   makes the case green removes the marker, so a green case never keeps one.
-- **`verify:risks` has no exemption list (2026-12-03).** A declared `REQ` must be named by a risk's
-  `Requirements` row across the whole tree. The old gate's `PROVEN_ELSEWHERE` set and no-test-config
-  skip were deleted with it, so a requirement proven in another member's suite or by a gate needs
-  its risk, not an allow-list entry; the `Requirements` row is the only `REQ` → `RISK` mapping and
-  the `**Tests**` bullets are not parsed for coverage. A test cites a `RISK` and never a `REQ`: a
-  `REQ` marker in `apps/*/tests` or `packages/*/tests` is an error (`scanCitations()` in
-  `scripts/verify-risks.mjs`), with no allow-list to appeal to. The root `tests/` tree is a fixture
-  surface, not a member's citation — `tests/workspace/verify-risks.test.ts` deliberately holds `REQ`
-  fixture strings — so the strict rule does not reach it.
+- **`verify:risks` has no exemption list.** A declared `REQ` must be named by a risk's
+  `Requirements` row across the whole tree, so a requirement proven in another member's suite or by
+  a gate needs its risk, not an allow-list entry; the `Requirements` row is the only `REQ` → `RISK`
+  mapping and the `**Tests**` bullets are not parsed for coverage. A test cites a `RISK` and never a
+  `REQ`: a `REQ` marker in `apps/*/tests` or `packages/*/tests` is an error (`scanCitations()` in
+  `scripts/verify-risks.mjs`). The root `tests/` tree is not scanned because
+  `tests/workspace/verify-risks.test.ts` deliberately holds `REQ` fixture strings, so the citation
+  half reaches members only, and a member with neither ledger document is skipped rather than
+  failed.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -256,10 +240,10 @@ Index and rules: `model-builders.md`.
   and `expectEnginesAgree` (both engines' committed PNGs compared in one page). App helpers
   re-export what their specs use — do not fork them (`test-automation-mindsets` has no re-export
   block; its specs import this package directly — that app's convention, not a fork). It is the only
-  package with `"types": ["node"]`, because it reads files. Since 2026-11-08 it also owns
-  `applyPreset` / `presetPicker` (by the picker's accessible name) and
-  `describeShellFrame({ gotoApp })` — the one shell suite every builder registers;
-  `@repo/typescript-config` has a gate that fails if an app is missing that call.
+  package with `"types": ["node"]`, because it reads files. It also owns `applyPreset` /
+  `presetPicker` (by the picker's accessible name) and `describeShellFrame({ gotoApp })` — the one
+  shell suite every builder registers; `@repo/typescript-config` has a gate that fails if an app is
+  missing that call.
 - **`tests/unit/setup.ts` must stay** in each app (never per-test), but it is three lines:
   `installCanvasStub()` from `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context
   stub to take its `length * 8` branch, keeping geometry assertions exact; the stub throws for any
@@ -281,13 +265,12 @@ Index and rules: `model-builders.md`.
   wrapper then threw on every export while the app reported "export failed". **The export triggers
   live inside the share disclosure** (`#share-menu`, rendered `hidden`), so a spec clicks
   `#btn-share` first — otherwise Playwright waits on an invisible button until the test times out.
-  **All three apps now read the bytes**; the pyramid's `downloads.spec.ts` was the last holdout and
-  is in its `crossEngineSpecs` since 2026-11-08, because a spec that no longer waits on the event is
-  engine-safe. The pyramid's `export.spec.ts` now reads the blob too, through the shared
-  `parseSizeHint`/`pngSize` (`packages/e2e-support/src/png.ts`), so a PNG dialog's rendered size
-  hint is checked against the file's `IHDR` width **and height** — every app's "exactly the size …
-  promised" case asserts both, not the width alone. `test-automation-mindsets`'s
-  `export-details.spec.ts` uses the same pair for its PNG export.
+  **Every app reads the bytes.** The pyramid's `downloads.spec.ts` is in its `crossEngineSpecs`
+  because a spec that no longer waits on `download` is engine-safe. Its `export.spec.ts` checks the
+  PNG dialog's rendered size hint against the file's `IHDR` width **and height** through the shared
+  `parseSizeHint`/`pngSize` (`packages/e2e-support/src/png.ts`); every app's "exactly the size …
+  promised" case asserts both, not the width alone, and `test-automation-mindsets`'s
+  `export-details.spec.ts` uses the same pair.
 - **`triggerDownload`'s 60-second revoke is pinned by fake timers, not by the export specs
   (2026-12-02).** `packages/ui/tests/unit/download.test.ts`'s `RISK-pkg-ui-17 triggerDownload` case
   stubs `document` (`createElement`/`body.append`), spies `URL.revokeObjectURL`, and advances fake
@@ -371,10 +354,8 @@ Index and rules: `model-builders.md`.
   `model-builders.md`'s "Settled by the shared-package refactor"; this bullet is the procedure. A
   ticket that intentionally alters rendering runs `npm run test:e2e:update` (or the app's
   `test:e2e:update`) in the same change, inspects the PNGs, and lists them in the ticket's Result;
-  the owner reviews the pixels in Git. The old hand-off — developer stops, a separate owner-approved
-  ticket reseeds — left `pnpm test` red and the change incomplete, which is indistinguishable from a
-  regression to the next agent. A reseed is still never how an _unintended_ pixel change disappears:
-  if a PNG the ticket did not name moves, stop and file that instead.
+  the owner reviews the pixels in Git. A reseed is never how an _unintended_ pixel change
+  disappears: if a PNG the ticket did not name moves, stop and file that instead.
 - **The baseline-drift check ends in a file segment (2026-11-24).** The one invocation is
   `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; the agent definitions point here
   rather than pasting it a third time. A **wildcarded** pathspec is not expanded into a directory,
@@ -425,90 +406,69 @@ Index and rules: `model-builders.md`.
   `toHaveAttribute('data-theme', …)` / `('data-style', …)`, so PurgeCSS now sees those attributes
   and keeps every `:root[data-theme='dark']` / `:root[data-style='contrast']` rule. A selector
   declared while it is still matched fails the audit.
-- **A fourth tier: the workspace conformance gates** (`tests/workspace`, since 2026-11-10). Root
-  `vitest.config.ts`, run by `pnpm verify:workspace`, which sits in `verify` beside `boundaries`,
-  before `build`. The root is not a workspace package, so `pnpm -r test` never reaches it. The gates
-  read the tree and assert only what is already true: the style ids and their house order — the full
-  seven in house order for a registry app, the declared subset in house order for a scaffold (see
-  the two-shapes bullet) — and how every app's suites and baselines are wired. **The baseline matrix
-  is owned by `baselines.test.ts` and derived, not literal (2026-11-14):** the apps it must cover
-  are the ones that own a `tests/e2e/visual.spec.ts` (that equality is asserted, so a spec cannot
-  sit outside the matrix), and each listed app's required ids are its own `BY_ID` registry, parsed
-  by `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads; the style-menu
-  gate is what keeps a shipped app's registry at the full seven). The three shipped builders
-  therefore stay seven styles × light/dark × both engines, and no `style-*.png` may fall outside it.
-  A scaffold ships one style and no visual spec, so it owes no baselines until it adds one.
+- **A fourth tier: the workspace conformance gates** (`tests/workspace`). Root `vitest.config.ts`,
+  run by `pnpm verify:workspace`, which sits in `verify` beside `boundaries`, before `build`. The
+  root is not a workspace package, so `pnpm -r test` never reaches it. The gates read the tree and
+  assert only what is already true: the style ids and their house order — the full seven in house
+  order for a registry app, the declared subset in house order for a scaffold (see the two-shapes
+  bullet) — and how every app's suites and baselines are wired. **The baseline matrix is owned by
+  `baselines.test.ts` and derived, not literal (2026-11-14):** the apps it must cover are the ones
+  that own a `tests/e2e/visual.spec.ts` (that equality is asserted, so a spec cannot sit outside the
+  matrix), and each listed app's required ids are its own `BY_ID` registry, parsed by
+  `registryIds(app)` in `helpers.ts` (the same slice `style-menu.test.ts` reads; the style-menu gate
+  is what keeps a shipped app's registry at the full seven). The three shipped builders therefore
+  stay seven styles × light/dark × both engines, and no `style-*.png` may fall outside it. A
+  scaffold ships one style and no visual spec, so it owes no baselines until it adds one.
   `suites.test.ts` asserts every app's spec carries an `@repo/e2e-support` import specifier and
   **calls** `describeShellFrame(` (`isShellFrameRegistered` in `helpers.ts` blanks comments before
   reading the specifier and comments plus string contents before reading the call, so a
   commented-out, docblock or quoted call is not a registration; the two halves are read
   independently, so the specifier is not tied to the call's binding) and that any app with a
-  `visual.spec.ts` calls `describeStyleBaselines(`; since 2026-11-16 it also reads **every** call
-  site's `styles:` argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and
-  only the argument object's own top-level property is read, then the value must be the bare
-  `STYLES` identifier or a literal `{ id }` list — anything else fails closed) and requires each
-  registration to cover exactly the app's `declaredStyleIds`; an app that ships a visual spec with
-  an empty registry fails rather than passing vacuously, so **`suites.test.ts` owns the spec ↔
-  registry tie and `baselines.test.ts` owns the registry ↔ PNG tie** — a spec that screenshots one
-  style can no longer hide behind the PNGs a full registry left on disk. A failing gate here means
-  the gate is wrong until a chunk deliberately changes the shape. The gates never import **app**
-  code — a builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the
-  tree is read instead. **The reader is a scanner, not a parser — these are its bounds, discovered
-  not defects (2026-11-16):** a string or template literal containing the text
-  `describeStyleBaselines(` is read as a call site (over-strict, fails closed; the styles reader
-  keeps string contents, while `isShellFrameRegistered` blanks them). The shell half has its own
-  bounds: a call inside a template-literal interpolation, a renamed import (`as frame`) or a
-  specifier-less barrel import is not a registration (fails closed); any package specifier beside a
-  locally defined `describeShellFrame(` passes, a corner only a shim of that name reaches. A regex
-  literal is read as text, so an escaped slash before its closing delimiter (`/https?:\/\//`) makes
-  a `//` that blanks the rest of the line (fails closed). An unbalanced `{`/`}`/`)` inside a string
-  literal can truncate `balanced` (fails closed); a duplicate `styles:` key resolves to the first
-  (fails open, but TS1117 forbids the shape); a spread beside literal entries resolves to the
-  literals alone (`[{ id: 'classic' }, ...BASE_STYLES]` → `classic`), which the coverage assertion
-  then reds. The empty-list rule is part of the same bound: a bracketed `styles:` body that names no
-  `id:` entry (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot read the styles argument…"),
-  while only a blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one
-  becomes reachable in a real spec.
-- **The workspace tier's repository-building behavioural test builds its own repository
-  (2026-11-25).** `tests/workspace/gate-fingerprint.test.ts` pins `treeFingerprint()` from
-  `scripts/gate.mjs` (the gate record's `tree` field): self-consistency, a content edit inside an
-  already-dirty tracked file and its revert, an untracked file's content and deletion, a git-quoted
-  `café.txt`, the staged/unstaged split, a file matched by a committed `.gitignore` (pins
-  `--exclude-standard`), a directory outside any git repository, where the fingerprint must throw
-  rather than return a hash (pins the `status` read; its assertion names
-  `git status --porcelain failed`, so a swapped `status` read reds here rather than passing on the
-  next read's throw, and the case `chdir`s out and restores in `finally`), and — since 2026-12-03 —
-  the unstaged and staged `diff` reads and the `ls-files` read. `GIT_EXTERNAL_DIFF` names a command
-  that does not exist, so `git diff` exits non-zero and the unstaged case asserts `git diff failed`
-  while the staged case asserts `git diff --cached failed`; the staged case `git add`s `tracked.txt`
-  first so the unstaged diff is empty and only `git diff --cached` reaches the driver. Both restore
-  the variable (`delete` when it was unset); the staged case also runs `git reset --quiet` in
-  `finally`. No fixture can fail `ls-files --others` while `status` and the diffs share its index
-  and repository, so the `ls-files` site is pinned by a source-shape assertion, not a behavioural
-  case: it reads `scripts/gate.mjs` and asserts it never matches `readGit(['ls-files'`. Each of the
-  four reads is therefore pinned by a distinct signal — `status` by `git status --porcelain failed`,
-  `diff` by `git diff failed`, `diff --cached` by `git diff --cached failed`, and `ls-files` by the
-  shape assertion. It needs a tree it may dirty, so it `mkdtemp`s a git repository, `chdir`s into it
-  (the function reads `process.cwd()`), sets `core.autocrlf false` / `core.quotePath true` locally,
-  and restores the cwd in `afterAll` — a `chdir` is process-global, so this file relies on Vitest
-  giving every test file its own process; do not move the root project to a shared-thread pool. The
+  `visual.spec.ts` calls `describeStyleBaselines(`; it also reads **every** call site's `styles:`
+  argument (`visualStyleIds` in `helpers.ts`: comments are blanked out first and only the argument
+  object's own top-level property is read, then the value must be the bare `STYLES` identifier or a
+  literal `{ id }` list — anything else fails closed) and requires each registration to cover
+  exactly the app's `declaredStyleIds`; an app that ships a visual spec with an empty registry fails
+  rather than passing vacuously, so **`suites.test.ts` owns the spec ↔ registry tie and
+  `baselines.test.ts` owns the registry ↔ PNG tie** — a spec that screenshots one style can no
+  longer hide behind the PNGs a full registry left on disk. A failing gate here means the gate is
+  wrong until a chunk deliberately changes the shape. The gates never import **app** code — a
+  builder's `src/` reaches the DOM and a manifest cannot be imported under Node, so the tree is read
+  instead. **The reader is a scanner, not a parser — these are its bounds, discovered not defects
+  (2026-11-16):** a string or template literal containing the text `describeStyleBaselines(` is read
+  as a call site (over-strict, fails closed; the styles reader keeps string contents, while
+  `isShellFrameRegistered` blanks them). The shell half has its own bounds: a call inside a
+  template-literal interpolation, a renamed import (`as frame`) or a specifier-less barrel import is
+  not a registration (fails closed); any package specifier beside a locally defined
+  `describeShellFrame(` passes, a corner only a shim of that name reaches. A regex literal is read
+  as text, so an escaped slash before its closing delimiter (`/https?:\/\//`) makes a `//` that
+  blanks the rest of the line (fails closed). An unbalanced `{`/`}`/`)` inside a string literal can
+  truncate `balanced` (fails closed); a duplicate `styles:` key resolves to the first (fails open,
+  but TS1117 forbids the shape); a spread beside literal entries resolves to the literals alone
+  (`[{ id: 'classic' }, ...BASE_STYLES]` → `classic`), which the coverage assertion then reds. The
+  empty-list rule is part of the same bound: a bracketed `styles:` body that names no `id:` entry
+  (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot read the styles argument…"), while only a
+  blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one becomes reachable
+  in a real spec.
+- **The workspace tier's repository-building test builds its own git repository**
+  (`tests/workspace/gate-fingerprint.test.ts`): it `mkdtemp`s, `chdir`s in (the function reads
+  `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its own
+  process — do not move the root project to a shared-thread pool. A `chdir` is process-global. The
   root `tsconfig.json` carries `allowJs` (root project only, `checkJs` off) so the spec can import
-  the `.mjs`; the script stays ESLint's. Every other gate in the tier still only reads the tree.
-  **The describe carries its own `{ timeout: 20_000 }`** (2026-11-26), sized past the heaviest
-  case's sixteen git spawns, because `verify:workspace` runs beside
-  `typecheck`/`lint`/`deadcode`/`deadcss` and a 5 s default reddened it under that load; a red in
-  this file is a real fingerprint failure only after that budget, because subprocess cost under
-  `checks` is not a fingerprint result. The budget is per-file, never the tier default.
+  the `.mjs`; the script stays ESLint's. The describe carries its own `{ timeout: 20_000 }`, sized
+  past the heaviest case's git spawns because `verify:workspace` runs beside the other checks; a red
+  in this file is a real fingerprint failure only after that budget. The budget is per-file, never
+  the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
   (2026-12-03).** The five `async` cases in
   `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
   fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
-  presets — 2.86 s solo and 7.4 s under the `test` gate's load (`FLAKY_TEST.md`, 2026-12-02), where
-  the 5 s default reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`)
-  between title and callback; the fourteen text-only cases in the same file keep the default,
-  because `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst,
-  matching `tests/workspace/root-ignores.test.ts:18`. A red in one of these five is a real config
-  failure only after that budget; a file- or tier-level `testTimeout` is never the fix.
+  presets — 2.86 s solo and 7.4 s under the `test` gate's load (2026-12-02), where the 5 s default
+  reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`) between title
+  and callback; the fourteen text-only cases in the same file keep the default, because
+  `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst, matching
+  `tests/workspace/root-ignores.test.ts:18`. A red in one of these five is a real config failure
+  only after that budget; a file- or tier-level `testTimeout` is never the fix.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -524,53 +484,11 @@ Index and rules: `model-builders.md`.
   `tmp/gate/gate.lock` is never touched. A source-shape case also reads `scripts/gate.mjs` and pins
   that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`. The
   behaviour it pins is `build.md`, "One gate at a time per checkout".
-- **The board writer's stray-file skip has a fixture test (2026-11-26).**
-  `tests/workspace/kanban-write.test.ts` spawns `kanban-write.mjs` against a throwaway `mkdtemp`
-  board directory and pins the skip: `new` and `move` succeed beside a frontmatter-less `.md` and
-  leave it untouched, a frontmatter file without an `id` is still skipped (`normalize` reports
-  `Clean: 1 id(s)`), and a frontmatter-less file at a ticket's canonical path still refuses `new`
-  with `already exists`, not the old frontmatter abort. It is the only suite that spawns the writer;
-  the rule it pins lives in `references/data-model.md` §File Storage.
-- **The board writer's keeper choice has mutation-checked tests (2026-12-02).**
-  `tests/workspace/kanban-write.test.ts`'s
-  `kanban-write normalize keeps the documented duplicate-id keeper` spawns `kanban-write.mjs`
-  against `mkdtemp` boards under the repository's gitignored `./tmp` and pins `normalize`'s
-  precedence: a `done` ticket in `done/` beats a canonical-named copy in the wrong folder even when
-  the wrong-folder copy is newer, `<id>.md` beats `<id>-1.md` even when the numbered sibling is
-  newer, and the later `modified` wins only when folder and name tie. Each case asserts the
-  surviving body, not only the file name, and each rule has its own red: forcing `isInItsFolder` to
-  return `false` reds the active-root case with the plan naming
-  `keep board/archived/active-folder-duplicate.md, remove board/active-folder-duplicate.md`,
-  inverting `isBaseName`'s `===` reds the name case with `keep board/name-duplicate-1.md`, and
-  inverting the final `modified` comparison reds the `modified` case with
-  `remove board/right/modified-duplicate.md`. The folder rule covers both an active root copy (a
-  `todo` ticket directly in the features directory, against a newer `archived/` copy) and a `done/`
-  ticket: `isInItsFolder(directory, ticket)` compares the ticket's resolved directory against the
-  one its status names — the features directory for an active ticket, `done/` for a `done` one — so
-  a copy in any other folder correctly misses. The command's contract is `SKILL.md`; the precedence
-  is `compareCandidates`'s docstring in `kanban-write.mjs`.
-- **The board audit's gate-record check has a fixture test (2026-11-26).**
-  `tests/workspace/kanban-audit.test.ts` spawns `kanban-query.mjs --audit` against a throwaway
-  `mkdtemp` root holding a board directory and the `tmp/gate/` tree its body cites, and pins the
-  citation half of the audit: an own record that exists passes, a citation of another board id is
-  `foreign ticket` naming both ids whether the directory is foreign or the ticket's own record's
-  `ticket` field names the other id (both on a `done/` fixture, so foreign keeps its reach), an
-  absent or malformed (`[]`, `{}`) own record is `missing` for an `owner-review` fixture and passes
-  for a `done/` one whose directory the owner pruned, a non-zero own record is
-  `exit <n> not discussed` unless the body carries `exit <n>`, and an elided or probe path is prose
-  (`note:` for an elided-only mention). These citation fixtures each carry a real
-  `## Dev lead review` heading, so they exercise only the citation check. The rule it pins lives in
-  `agent_memory/model-builders.md`, "A closing column needs the body heading that records who
+- **The board tooling's workspace tests:** `tests/workspace/kanban-write.test.ts` is the only suite
+  that spawns `kanban-write.mjs`; it and `tests/workspace/kanban-audit.test.ts` pin the rules owned
+  by `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
+  docstring and `model-builders.md`'s "A closing column needs the body heading that records who
   checked it".
-- **The closing-column rule has mutation-checked tests (2026-12-02).**
-  `tests/workspace/kanban-audit.test.ts` proves `--audit` exits 1 naming a `done` or `owner-review`
-  ticket whose body has no review section, and that a `## Dev lead review` inside a fenced block
-  does not count. `tests/workspace/kanban-write.test.ts` pins `move` and `new --status`: a `review`
-  ticket with no section is refused with its status and path unchanged, `new --status done` and
-  `new --status owner-review` write no `.md`, `## Wontfix` moves into `done`, and the same
-  `## Wontfix` is refused for `owner-review`. With `closingRefusal` returning `undefined` in a
-  scratch copy, all seven negative cases fail; the Wontfix-into-`done` case controls the exemption
-  and stays green under that mutation.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -611,38 +529,18 @@ Index and rules: `model-builders.md`.
   `../tsconfig.json` with only `types: ["node"]`. The app-tests case asserts the same exact
   `compilerOptions`, so a member cannot add `"strict": false` and stay green. `RISK-pkg-tscfg-03`'s
   mutation, `"strict": false` in `packages/theme/tests/tsconfig.json`, fails the theme case.
-- **The 400-line rule covers package sources too (2026-11-26).** The budget and the decision are
-  `model-builders.md`'s "delivered shape"; this bullet is the gate's mechanics.
-  `tests/workspace/file-size.test.ts` builds `SOURCE_FILES` from `appNames()` and `packageNames()`
-  (`tests/workspace/helpers.ts`), each `listFiles('<app|package>/src')` filtered to `.ts`, so
-  `packages/*/src/**/*.ts` sits under the same budget as `apps/*/src/**/*.ts` with no per-file
-  allow-list. `packageNames()` is the mirror of `appNames()`, but `packages/typescript-config` ships
-  no `src/`, so the gate walks a package only when `hasPath('packages/<name>/src')` — a tree guard,
-  not an exception list. The 120-line entry rule stays app-only (`ENTRY_APPS`). Both halves are
-  guarded independently: `APP_SOURCE_FILES` wraps the app walk in `nonEmpty(…, 'app source files')`,
-  exactly as the package half does, so a filter or discovery edit that yields no app `.ts` file
-  fails the suite at import, naming the collection, instead of passing on the package files;
-  `the 400-line budget covers app sources and package sources` also asserts `SOURCE_FILES` holds an
-  `apps/` path and a `packages/` path, and dropping the app spread from `SOURCE_FILES` with the
-  guard intact reds it on `the 400-line budget covers no app source file`. Demonstrated 2026-12-02
-  by mutating the app filter to `.endsWith('.tsx')` in a scratch copy: the pre-fix spec passed 110
-  tests, the fixed one throws `the workspace tier found no app source files`.
-- **The entry budget's app set is derived from the manifest, and equated to the registry apps
-  (2026-11-17).** `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest
-  `apps/<app>/src/builder.ts` whose text includes the `ENTRY_IMPORT` constant `"from './editor'"`),
-  not by `hasPath('…/src/editor.ts')`, and the
-  `the entry budget measures every shipped builder, and nothing else` case asserts `ENTRY_APPS`
-  equals `SHIPPED_APPS` (the apps with `src/styles/index.ts`) and that `SHIPPED_APPS` is non-empty.
-  A builder that moves its entry to `src/editor/index.ts` keeps compiling and **stays** in
-  `ENTRY_APPS` (its manifest still imports `./editor`), so the
-  `%s/src/editor.ts is within the 120-line entry budget` case opens with an
-  `expect(hasPath(file), …)` guard that reds and names the app, and a failed `expect` ends the body
-  before `lineCount(file)`/`read()`, so the run shows one named failure rather than a second raw
-  `ENOENT`; what the set equality catches is the other direction — an app whose manifest stops
-  importing its entry drops out of `ENTRY_APPS` and reds the equality instead of passing with a
-  smaller set. Both paths are loud; neither skips the budget. The manifest is the discriminator
-  because it is the only place an app states it ships an entry; the `ENTRY_IMPORT` string match is
-  not widened to a directory entry (a red test is the cheaper signal than a second filename policy).
+- **The 400-line rule covers package sources too.** `tests/workspace/file-size.test.ts` walks every
+  `.ts` under `apps/*/src` and `packages/*/src`; `packageNames()` is guarded by
+  `hasPath('packages/<name>/src')`, a tree guard rather than an allow-list. The case also asserts
+  `SOURCE_FILES` holds an `apps/` path and a `packages/` path, so dropping either spread reds
+  instead of passing on the other.
+- **The entry budget's app set is derived from the manifest, and equated to the registry apps.**
+  `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest whose text includes the
+  `ENTRY_IMPORT` constant `"from './editor'"`), not by `hasPath('…/src/editor.ts')`, and asserts it
+  equals `SHIPPED_APPS` (the apps with `src/styles/index.ts`). A moved entry (`src/editor/index.ts`)
+  stays in the set and reds a named `expect(hasPath(file))` guard; an app that stops importing its
+  entry drops out and reds the equality. The `ENTRY_IMPORT` string match is not widened to a
+  directory entry — a red test is the cheaper signal than a second filename policy.
 - **A gate that iterates a discovered collection asserts it non-empty (2026-11-16).** A workspace
   gate's subject is discovered from the tree, so it iterates through `nonEmpty(collection, what)`
   from `tests/workspace/helpers.ts`, never the collection bare: the helper returns the items
@@ -656,72 +554,53 @@ Index and rules: `model-builders.md`.
   in `packages/build-config/src/tsdown.ts:290`). Nothing in the workspace runs `git checkout`,
   `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
   only test that deletes anything does so inside an `mkdtemp` directory
-  (`packages/build-config/tests/unit/shell-contract.test.ts:122`). A tracked file that disappears
-  from the working tree is therefore external to the repo — the owner's shell has received injected
-  keystrokes — so do not hunt for a script that removed it.
-- **A manual checklist item is either a test or a judgement (2026-11-22).** It names the spec/case
-  that asserts it, or it is tagged `subjective` under the definition in
-  `agent_memory/model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; an
-  item that is neither is a **Blocking** finding that keeps the ticket in `review` until it names
-  its test or meets the definition, not a pass to `owner-review`. The rule lives in
-  `.opencode/agents/analyzer.md` (step 7) and `.opencode/agents/code-reviewer.md` (step 10).
+  (`packages/build-config/tests/unit/shell-contract.test.ts:117-124`). So do not hunt for a script
+  that removed one: no repository command deletes a tracked source file.
+- **A manual checklist item is either a test or a `subjective` judgement.** The definition is
+  `model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; the authoring
+  steps are `.opencode/agents/analyzer.md` step 7 and `.opencode/agents/code-reviewer.md` step 10.
+  An item that is neither is Blocking and keeps the ticket in `review`.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph
   on every layer: measured **804** chars on Node v24.22.1, ceiling **1024** (220 margin), and the
   legacy base64url probe measured **9694**. A change to the pyramid's verbatim wire JSON or its
   notes must re-measure the comment, not bump the constant silently.
-- **A gradient layer's alpha is set after the Gradient tab, not at boot (2026-12-01).** `#s=unicorn`
-  boots pyramid layer 0 on a solid fill, so `apps/test-pyramid/tests/e2e/opacity.spec.ts`'s
-  `a gradient layer keeps the alpha it is given` opens the picker as `Layer colour`, clicks the
-  Gradient tab, and only then finds `Gradient colour` and `fill="url(#pyr-grad-0)"`. The alpha row
-  writes `shape.opacity` in shared `onInput` (`packages/ui/src/fill-controls.ts`): a throwaway
-  `!isGradient(shape)` guard on that write reds this case (expected `fill-opacity` `0.4`, received
-  `1`) while the solid-layer cases stay green.
-- **The preset-clone leak is proven against the fill captured after the first application
-  (2026-12-01).** `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s
-  `RISK-app-pyr-32 presets › reapplying a preset after an edit returns the shipped model` reads
-  layer 0's `fill` right after `applyPreset(page, 'Empty')`, edits it to `#123456`, reapplies, and
-  expects the captured value — never a palette hex, so the case fails on the shared-object leak, not
-  on a colour change. The probe is `PRESETS[index].data` in the picker's `onPick`
-  (`apps/test-pyramid/src/editor/toolbar.ts`); it reds as expected `#e63946`, received `#123456`.
-  The probe declared the value as `ReturnType<typeof cloneModel>` so the import stays live under
-  `noUnusedLocals`.
+- **A gradient layer's alpha is set after the Gradient tab, not at boot.** `#s=unicorn` boots
+  pyramid layer 0 on a solid fill, so a gradient-alpha case opens the picker as `Layer colour`,
+  clicks the Gradient tab, and only then finds `Gradient colour`; the alpha row writes
+  `shape.opacity` in the shared `onInput` (`packages/ui/src/fill-controls.ts`), including for a
+  gradient, and a guard that skips that write must red the case.
+- **A preset-clone case captures the fill after the first application, never a palette hex.**
+  `apps/test-pyramid/tests/e2e/toolbar.spec.ts` reads layer 0's `fill` right after
+  `applyPreset(page, 'Empty')`, edits it to `#123456`, reapplies and expects the captured value; the
+  graph's `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` does the same with curve 0's
+  `.curve-fill` after `Schematic`. The probe is `PRESETS[index].data` in each picker's `onPick`
+  (`src/editor/toolbar.ts`), declared as `ReturnType<typeof cloneModel>` so the import stays live;
+  it reds on the shared-object leak, not on a colour change.
 - **The pyramid's full-field wire round trip compares against the input model, not
-  `parseModel(model)` (2026-12-01).** `apps/test-pyramid/tests/unit/wire.test.ts`'s
-  `RISK-app-pyr-48 round-trips every field, including the optional layer fields` expects the decoded
-  value to equal the model literal it encoded; running the expected value through `parseModel` would
-  put both sides through `buildLayer`, so a dropped override would disappear from the expectation
-  too. Dropping the `...shapeFillOverrides(fills)` spread reds it on
-  `fillPattern`/`patternColor`/`patternScale`/`colorCustom`/`gradient*` while the round trips that
-  assert no fill override stay green.
-- **`gotoApp(page, { hash })` leaves the document when the target is already displayed (2026-12-01,
-  fixed).** The app syncs its model to `#p=` with `replaceState`, so a spec that captures the hash
-  it just produced and passes it back resolves to the same origin, pathname and search. Chromium
-  would treat that identical URL — or a fragment-only change — as a same-document navigation, so
-  `createGotoApp` goes to `about:blank` first when those three match, and every caller gets the boot
-  it asked for. Before the fix the navigation was a no-op: a page-local marker survived and a
-  `notes: ''` probe in `buildLayer` stayed green; with the fix the probe reds `A helper robot`.
-  `apps/test-pyramid/tests/e2e/boot-url.spec.ts`'s restore case no longer needs its own
-  `about:blank`.
-- **The SLR `#p=` restore case proves a real boot with a page-local marker (2026-12-01).**
+  `parseModel(model)`.** Running the expected value through the parser would put both sides through
+  `buildLayer`, so a dropped override would disappear from the expectation too. Dropping the
+  `...shapeFillOverrides(fills)` spread must red it on the override fields while the round trips
+  that assert no fill override stay green.
+- **`gotoApp(page, { hash })` leaves the document when the target is already displayed.** The app
+  syncs its model to `#p=` with `replaceState`, so a spec that captures the hash it just produced
+  and passes it back resolves to the same origin, pathname and search. Chromium would treat that
+  identical URL — or a fragment-only change — as a same-document navigation, so `createGotoApp` goes
+  to `about:blank` first when those three match, and every caller gets the boot it asked for; a
+  page-local marker is the proof that the boot happened, not `toHaveText`.
+- **The SLR `#p=` restore case proves a real boot with a page-local marker.**
   `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s `restores a shared model from #p=` sets
-  `__bootedBefore` before its second `gotoApp` and asserts it is gone after - the inverse of the
+  `__bootedBefore` before its second `gotoApp` and asserts it is gone after — the inverse of the
   pyramid's `__noReload`, where a surviving marker means the navigation was same-document. That
-  marker is what rules out the no-op; the case's `toHaveText('Plan')` does not. A `parsePhase` probe
-  returning `{ label: '' }` reds that assertion, so the decode path is failing-capable too.
-- **A per-keystroke width repaint is proven from the painted `d`, not `layerWidth` (2026-12-01).**
-  Layer 0's bounding box is governed by its wider bottom edge, so a single-digit top-edge change
-  moves `path.layer-fill[data-layer-index="0"]`'s `d` while `layerWidth()`
-  (`apps/test-pyramid/tests/e2e/helpers.ts`, the `visibleBox` bounding box) stays put. The case
-  `the width field repaints for every keystroke, not only on commit` in
-  `apps/test-pyramid/tests/e2e/toolbar.spec.ts` reads the `d` after the first digit and only uses
-  `layerWidth` after Tab commits `40`; the probe `if (number.value.length < 2) return;` at the top
-  of `width-field.ts`'s `input` listener reds it on the unchanged `d` while the whole-value
-  `fill('40')` clamp case stays green. Playwright's `fill('')` on an `input[type=number]` takes the
-  type-into path (focus, select-all, `Delete`), so it fires `input` but no `change`: with the boot
-  top edge already `0`, the empty clear left the painted `d` and the Undo button untouched (measured
-  2026-12-01), and the next `d` change came from the first digit.
+  marker is what rules out the no-op; the case's `toHaveText('Plan')` does not.
+- **A per-keystroke width repaint is proven from the painted `d`, not `layerWidth`.** Layer 0's
+  bounding box is governed by its wider bottom edge, so a single-digit top-edge change moves
+  `path.layer-fill[data-layer-index="0"]`'s `d` while `layerWidth()`
+  (`apps/test-pyramid/tests/e2e/helpers.ts`, the `visibleBox` bounding box) stays put. Read the `d`
+  after the first digit and use `layerWidth` only after Tab commits the whole value. Playwright's
+  `fill('')` on an `input[type=number]` takes the type-into path (focus, select-all, `Delete`), so
+  it fires `input` but no `change`; an empty clear is not a repaint.
 - **A width drag's symmetry is observable only mid-drag, on the handle chrome (2026-12-01).**
   `apps/test-pyramid/tests/e2e/layers.spec.ts`'s
   `RISK-app-pyr-49 resizing › drags a width handle and resizes both sides about the centre` reads
@@ -730,24 +609,11 @@ Index and rules: `model-builders.md`.
   post-release read is green even when `selection.ts`'s `updateGeometryLive` moves only the right
   handle. Freezing the left handle there reds it at the mid-drag read (left `312`→`312`, right
   `312`→`393`, midpoint `312`→`352.5`, while the painted polygon stays symmetric).
-- **A preset's selection clear is proven only from a live selection (2026-12-01).** The six
-  generated preset cases in `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s
-  `RISK-app-pyr-32 presets` describe boot with nothing selected, so their `.selection-outline`
-  count-0 assertion passes whether or not the clear exists.
-  `applying a preset clears the previous selection` selects layer 0 first, asserts the outline and
-  the toolbar's two `input[data-width-edge]` fields, then applies the same five-layer
-  `Better pyramid`, so index 0 stays in range and `selection.render`'s out-of-range guard
-  (`apps/test-pyramid/src/editor/selection.ts`) cannot drop it; removing
-  `context.selected = undefined` from the picker's `onPick` (`toolbar.ts`) reds it
-  (`Expected: 0 / Received: 1` on the outline).
-- **The SLR preset-clone case mirrors the pyramid's captured-fill proof (2026-12-01).**
-  `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts`'s
-  `reapplying a preset after an edit returns the shipped model` applies `Schematic`, selects curve
-  0, captures `g[data-curve-index="0"] .curve-fill`'s `fill` (`#22c1d9` under the default `classic`
-  style), edits it to `#123456` via `pickColor(page, 'Curve colour', '#123456')`, then reapplies and
-  expects the captured value. The probe is `PRESETS[index].data` in `onPick`
-  (`apps/shift-left-right/src/editor/toolbar.ts`), declared as `ReturnType<typeof cloneModel>` so
-  the import stays live; it reds as expected `#22c1d9`, received `#123456`.
+- **A preset's selection clear is proven only from a live selection.** The generated preset cases
+  boot with nothing selected, so their `.selection-outline` count-0 assertion passes whether or not
+  the clear exists; select layer 0 first, then apply a preset whose layer count still covers index
+  0, and assert the outline goes. Removing `context.selected = undefined` from the picker's `onPick`
+  (`toolbar.ts`) must red it.
 - **The site suite discovers its builders from the assembled landing page (2026-12-02).**
   `tests/site/site.spec.ts`'s `landingCards()` reads every `<a class="card" href="./<path>/">` and
   its `.go` action text from `dist/index.html`, and throws when the page yields no cards, so a
@@ -782,9 +648,6 @@ Index and rules: `model-builders.md`.
   every raw token is in the known set, the rendered `tests/RISKS.md` declares six risks whose
   `-01..-05` rows name `REQ-app-<fixture>-01..05` and whose `-06` row names `REQ-07`, and every
   rendered `*.test.ts.tmpl`/`*.spec.ts.tmpl` carries no `REQ` marker. The source builds the marker
-  from parts, because `verify:risks` scans `tests/**` for a contiguous `REQ` citation. The manual
-  `zz-probe` still owns typecheck, lint and build of the linked app; the render test is what runs in
-  the suite.
-- **A ledger-title resolver compares the quoted title literally (2026-12-04).** Folding U+2019
-  (right single quotation mark) to U+0027 reports a stale `**Tests**` bullet as a match; the
-  runner's literal is the authority, so compare the codepoints, never a normalised form.
+  from parts, because `verify:risks` scans a member's `tests/**` for a contiguous `REQ` citation.
+  The manual `zz-probe` still owns typecheck, lint and build of the linked app; the render test is
+  what runs in the suite.

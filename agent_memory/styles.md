@@ -19,10 +19,9 @@ Index and rules: `model-builders.md`.
   `styleFontSpec` / `styleFontStack`. Each app's `styles/index.ts` binds its audit with
   `requireStyleValidator(vocabulary, STYLES)` (`@repo/styles`), which throws when the vocabulary
   supplies no `textPairList` — the app does not build its own validator.
-- `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`). Seven styles:
-  classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. **Ids are public API** — add a
-  style with a new id; never rename one (decision: `model-builders.md`, "Public identifiers never
-  change").
+- `PyramidStyle` contract (`types.ts`) + registry (`index.ts`, default `classic`), carrying the
+  shared `STYLE_MENU` ids in house order (see below). **Ids are public API** — add a style with a
+  new id; never rename one (decision: `model-builders.md`, "Public identifiers never change").
 - New style = one file + an import and array entry in `styles/index.ts` + (if a new typeface) an
   `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.mjs` + the
   regeneration step in `fonts.md`. Verify via `#s=<id>` (screenshots in both themes) and the
@@ -59,20 +58,19 @@ Index and rules: `model-builders.md`.
   not covered by the canvas baselines** — they never see the shell, so a chrome deletion still needs
   the full-viewport hash matrix.
 - **The sheet is a drawing: its `svg` carries `user-select: none` (2026-11-16).** The pyramid has
-  had it from the start, the mindsets sheet matches it, and since 2026-11-16 so does the Shift graph
-  — a drag moves what it grabbed instead of painting a native selection over the plates and axis
-  labels. The graph scopes it to `#graph-container svg.graph-svg` and keeps its `.tool-check`
-  `user-select: none` as well (that one is the WCAG 2.5.8 pointer-target rule, not this one). The
-  rule is scoped to the `svg`, never the container: the inline editor is a sibling of the svg and
-  its text must stay selectable. Do not fix this with `preventDefault()` on `pointerdown` — that
-  disables the compatibility mouse events the click path and the inline editor rely on.
-- **The shared chrome is three sheets (2026-11-08), in this order:**
-  `packages/styles/src/chrome/base.css` (page frame, toolbar, buttons, menus, dialogs, fields,
-  banner, footer, contrast primary), `color-picker.css` (the whole picker skin) and
-  `inline-editor.css`. `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first,
-  then those three, then the app's own sheet. `scripts/audit-css.mjs` lists every shared and app
-  sheet, `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness
-  copies the three so its pages can link them.
+  had it from the start, the mindsets sheet matches it, and so does the Shift graph — a drag moves
+  what it grabbed instead of painting a native selection over the plates and axis labels. The graph
+  scopes it to `#graph-container svg.graph-svg` and keeps its `.tool-check` `user-select: none` as
+  well (that one is the WCAG 2.5.8 pointer-target rule, not this one). The rule is scoped to the
+  `svg`, never the container: the inline editor is a sibling of the svg and its text must stay
+  selectable. Do not fix this with `preventDefault()` on `pointerdown` — that disables the
+  compatibility mouse events the click path and the inline editor rely on.
+- **The shared chrome is three sheets, in this order:** `packages/styles/src/chrome/base.css`,
+  `color-picker.css` and `inline-editor.css`; what each one owns is `chrome-ui.md`'s "Shell frame is
+  fully shared". `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first, then
+  those three, then the app's own sheet. `scripts/audit-css.mjs` lists every shared and app sheet,
+  `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness copies
+  the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
   `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts`
@@ -85,72 +83,64 @@ Index and rules: `model-builders.md`.
   builder writes `canvas: STYLE_COLORS.<id>.canvas` or, when a value differs per surface, spreads
   the table and overrides only that key
   (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). Only `hint` differs.
-  **`classic` follows the same rule** (collapsed 2026-11-08): one `canvas` table serves the pyramid
-  and the graph, built from the pyramid's near-black ink on the white / `#1e232b` ground with the
-  graph's plot tokens derived from that ink — the graph's old navy ink is gone. Its
-  `accent`/`accentBright`/`accentInk` are the graph's chrome overrides; it has no `fills` because
-  both paint `classic` from their stored model `PALETTE` (`colorSource: 'data'`). Text pairs on both
-  grounds: notes/title/chipText/tickLabel/legendMuted ≥ 7.1:1, `hint` 5.43 light / 7.44 dark (the
-  shared value is the graph's; the pyramid's old hint was 2.47 light / 2.91 dark). Grid lines and
-  the chip plate stay decorative at 1.20 (`#2a313c` on `#1e232b`) — the pyramid's own shipped
-  pairing. The mindsets app (`app-tam`) has no canvas block of its own: its `styles/<id>.ts` seeds
-  alias the same tables (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` —
-  the first five entries, since the mindsets are five), keeping a literal only where that surface
-  differs. **No app-named key lives in `STYLE_COLORS` (owner, 2026-11-16):** the mindsets classic
-  palette — its warm `ink`, `muted`/`danger` pairs, chrome `accent` and five-field `regions` ramp —
-  is the app's own `classicPalette` in
-  `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by `styles/classic.ts`;
-  `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and the shared `canvas`.
-  Guarded by `packages/styles/tests/unit/style-colors.test.ts`, which fails if a builder re-types a
-  fill array or a `background:` literal, or if a tam seed does not **value-import** the table by
-  name — `STYLE_COLORS` from `@repo/styles`, or `classicPalette` from a **relative**
-  `./classic-palette` (`moduleImports` keeps each statement's specifier, `typeOnly` flag and
-  bindings). A comment naming either reads no table, and neither does a whole-statement
+  **`classic` follows the same rule:** one `canvas` table serves the pyramid and the graph, built
+  from the pyramid's near-black ink on the white / `#1e232b` ground with the graph's plot tokens
+  derived from that ink. Its `accent`/`accentBright`/`accentInk` are the graph's chrome overrides;
+  it has no `fills` because both paint `classic` from their stored model `PALETTE`
+  (`colorSource: 'data'`). Text pairs on both grounds: notes/title/chipText/tickLabel/legendMuted ≥
+  7.1:1, `hint` 5.43 light / 7.44 dark. Grid lines and the chip plate stay decorative at 1.20
+  (`#2a313c` on `#1e232b`) — the pyramid's own shipped pairing. The mindsets app (`app-tam`) has no
+  canvas block of its own: its `styles/<id>.ts` seeds alias the same tables
+  (`paper`/`ink`/`text`/`chip`/`muted` from `canvas`, `regions` from `fills` — the first five
+  entries, since the mindsets are five), keeping a literal only where that surface differs. **No
+  app-named key lives in `STYLE_COLORS` (owner, 2026-11-16):** the mindsets classic palette — its
+  warm `ink`, `muted`/`danger` pairs, chrome `accent` and five-field `regions` ramp — is the app's
+  own `classicPalette` in `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by
+  `styles/classic.ts`; `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and
+  the shared `canvas`. Guarded by `packages/styles/tests/unit/style-colors.test.ts`, which fails if
+  a builder re-types a fill array or a `background:` literal, or if a tam seed does not
+  **value-import** the table by name — `STYLE_COLORS` from `@repo/styles`, or `classicPalette` from
+  a **relative** `./classic-palette` (`moduleImports` keeps each statement's specifier, `typeOnly`
+  flag and bindings). A comment naming either reads no table, and neither does a whole-statement
   `import type` / `export type` or an all-`type` brace clause. **The provenance gate is per
   statement and stays that way** (wontfix, 2026-11-16): a `type`-marked binding inside a mixed brace
   clause and an `export … from` re-export would satisfy it, but no seed can occupy either shape — no
   seed imports a second value from `@repo/styles`, only `styles/index.ts` writes a mixed clause or a
   re-export — and a seed that reads no table and types its own colours reddens the two literal scans
   first. Do not re-file it as a hardening ticket.
-- **One registry, one assembly (2026-11-08).** Every app's `styles/index.ts` is now
+- **One registry, one assembly.** Every app's `styles/index.ts` is
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` -> `{ STYLES, isValidStyleId, getStyle }`
   (tam passes `classic` as the fallback; its extra `regionColor` accessor stays local). A registry's
   members are **function properties**, not methods: destructuring a method trips
   `@typescript-eslint/unbound-method`.
   `assembleStyle({ id, name, roles, fonts, fallback, canvas, treatment, stroke, layout, chrome, sparkles })`
   builds the `BaseStyle` half.
-- **Seeds override only what differs (pyr + slr, 2026-11-08).** The factory layers each seed's
-  `layout` over the vocabulary's `baseLayout` — **classic's exact values**. A seed names its own
-  `id` (a `StyleId`, so the `CHROME_BASE` lookup needs no assertion) and only the `Partial<layout>`
-  that differs. **Transcribe every differing layout number**: the graph's other six styles all use
-  `titleSpace: 44` and `phaseLabelGap: 32` (classic: 40 / 30), and missing them shortened the sheet
-  by 2–6 px and failed four pixel baselines. The canvas baselines are the only guard on a lost
-  override.
+- **Seeds override only what differs.** The factory layers each seed's `layout` over the
+  vocabulary's `baseLayout` — **classic's exact values**. A seed names its own `id` (a `StyleId`, so
+  the `CHROME_BASE` lookup needs no assertion) and only the `Partial<layout>` that differs.
+  **Transcribe every differing layout number**: the graph's other six styles all use
+  `titleSpace: 44` and `phaseLabelGap: 32` (classic: 40 / 30), and a missing override shortens the
+  sheet by 2–6 px. The canvas baselines are the only guard on a lost override.
 
-- **One factory, one menu (chunk 2, 2026-11-10).** `@repo/styles` now exports `STYLE_MENU` /
-  `StyleId` / `isStyleId` (`core/style-menu.ts`; `DEFAULT_STYLE_ID` is typed against it) and
-  `defineStyleVocabulary` / `createStyleFactory` / `createStyleValidator` plus `Styled` /
-  `StyleSeed` / `StyleVocabulary` (`core/style-factory.ts`). A vocabulary freezes the app's names
-  and merges `layout`/`roles`/`stroke` under a seed, resolves the classic treatment when a seed
-  names no recipe, calls `chrome(seed)` verbatim and spreads the seed's `extra`. **Name collision
-  resolved (chunk 2.5, 2026-11-10):** one public `createStyleValidator` lives in
-  `core/style-factory.ts` and is the vocabulary-bound one (what the apps call); the options-shaped
-  function it wraps is now `createValidator` in `core/validate.ts`, called by `defineStyleValidator`
-  and reached by its own test. Both are exported from the package entry point; nothing deep-imports.
-  Never import `Styled`/`StyleSeed` from an app without the five type arguments in
-  `<TCanvas, TStroke, TLayout, TRoles, TExtra>` order. Font resolution moved to `@repo/svg`
-  (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must not import
-  `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
+- **One factory, one menu.** `@repo/styles` exports `STYLE_MENU` / `StyleId` / `isStyleId`
+  (`core/style-menu.ts`; `DEFAULT_STYLE_ID` is typed against it) and `defineStyleVocabulary` /
+  `createStyleFactory` / `createStyleValidator` plus `Styled` / `StyleSeed` / `StyleVocabulary`
+  (`core/style-factory.ts`). A vocabulary freezes the app's names and merges
+  `layout`/`roles`/`stroke` under a seed, resolves the classic treatment when a seed names no
+  recipe, calls `chrome(seed)` verbatim and spreads the seed's `extra`. One public
+  `createStyleValidator` lives in `core/style-factory.ts` and is the vocabulary-bound one (what the
+  apps call); the options-shaped function it wraps is `createValidator` in `core/validate.ts`,
+  called by `defineStyleValidator` and reached by its own test. Both are exported from the package
+  entry point; nothing deep-imports. Never import `Styled`/`StyleSeed` from an app without the five
+  type arguments in `<TCanvas, TStroke, TLayout, TRoles, TExtra>` order. Font resolution lives in
+  `@repo/svg` (`styleFontSpec` / `styleFontStack`, generic over the role map) because `styles` must
+  not import `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
   `TRoles extends Record<keyof TRoles, FontRole>` constraint.
-- **The delivered style shape, and the scaffold (chunk 7, 2026-11-10; the decision is
-  `model-builders.md`'s "delivered shape"):** one factory (`createStyleFactory(vocabulary)` exported
-  as the app's `defineStyle`), one vocabulary per app (`src/vocabulary.ts`: every
-  canvas/stroke/layout/roles type plus `paletteOf` and the validator adapters), one id list
-  (`STYLE_MENU`) with a `Record<StyleId, T>` in `styles/index.ts`, and the audit bound by
-  `requireStyleValidator(vocabulary, STYLES)`. **Canvas types live in the apps**, not in
-  `@repo/styles` (which keeps only `CanvasTokens` + `groundOf`/`inkOf`). The scaffold follows the
-  same shape with one `classic` seed and no `styles/` directory yet: its `style.ts` keeps a
-  `Partial<Record<StyleId, …>>` in `STYLE_MENU` order, so adding styles is data, not wiring.
+- **The delivered style shape is `model-builders.md`'s "delivered shape".** The app-specific halves
+  are: **canvas types live in the apps**, not in `@repo/styles` (which keeps only `CanvasTokens` +
+  `groundOf`/`inkOf`); and the scaffold follows the same shape with one `classic` seed and no
+  `styles/` directory yet — its `style.ts` keeps a `Partial<Record<StyleId, …>>` in `STYLE_MENU`
+  order, so adding styles is data, not wiring.
 - **A region label is two tokens, and they are not interchangeable (mindsets).** The words are
   `chipText` painted on the `chip` ground; the icon beside them is `regionLabel`, which
   `mindsetsCanvas` derives from the seed's `ink` and draws on the plane, outside the chip. So a

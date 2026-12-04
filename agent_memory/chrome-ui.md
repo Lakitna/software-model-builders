@@ -8,20 +8,18 @@ colour picker.
   (`opacity: 0.5; cursor: default`, the `button:disabled` strength), so the whole row — box and
   words — reads inert; a dead box beside full-strength label text was the bug. The shell's one
   disabled checkbox is the export dialogs' "Include legend", disabled by
-  `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend. That dim has no GUI
-  proof since the low-tier `RISK-app-pyr-15` case was removed (2026-12-01); a green `export.spec.ts`
-  does not assert it. The rule stays in the shared sheet: `.field-inline` **is** in
-  `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift case matches a rule opening at a
-  selector boundary, so the mindsets' scoped `.toolbar .field.field-inline` override stays legal
-  while a bare app `.field-inline {` reds.
+  `packages/ui/src/sheet-export-panels.ts` when the sheet cannot draw a legend. The dim has no GUI
+  test; do not treat a green `export.spec.ts` as proof of it. The rule stays in the shared sheet:
+  `.field-inline` **is** in `shell-drift.test.ts`'s `SHARED_SELECTORS`, and the drift case matches a
+  rule opening at a selector boundary, so the mindsets' scoped `.toolbar .field.field-inline`
+  override stays legal while a bare app `.field-inline {` reds.
 - **The root reserves no scrollbar gutter (2026-11-29).** `packages/styles/src/chrome/base.css`
   declares no `scrollbar-gutter`, so the app header's band starts at the window's left edge and ends
   at the classic scrollbar, while `.layout`'s `safe center` centres the card in the body — a
   scrolling window's right gap is the scrollbar's width wider than the left. That asymmetry is the
-  owner's answer on `scroll-gutters-mess-up-header-2026-11-29`, which reversed
-  `slr-when-in-a-narrower-2026-11-28`. `html` is not in `shell-drift.test.ts`'s `SHARED_SELECTORS`
-  because no chrome sheet declares an `html` rule, and the viewport corner is a press on the page
-  again: the two export-dialog dismiss cases press `(2, 2)` and `(5, 5)`.
+  owner's decision. `html` is not in `shell-drift.test.ts`'s `SHARED_SELECTORS` because no chrome
+  sheet declares an `html` rule, and the viewport corner is a press on the page again: the two
+  export-dialog dismiss cases press `(2, 2)` and `(5, 5)`.
 - **Header chrome is one row:** `.app-heading` = `.app-back` (icon-only link to `../`,
   `aria-label` + `title` "Back to all builders", 32px hit box) then `h1.app-title`, with `.controls`
   opposite. No separate nav row — it pushes the fluid canvas down.
@@ -67,24 +65,23 @@ colour picker.
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
   repaint. All three builders carry the same two buttons in the same place, so keep the strings in
   step (two specs locate them by title).
-- **Shell frame is fully shared (2026-11-06; three sheets since 2026-11-08).** The chrome sheets
-  (`packages/styles/src/chrome/`: `base`, `color-picker`, `inline-editor`) own the whole page frame:
-  base design tokens (light + dark, default accent), `body`, `.app-header`/`.app-title`,
-  `.controls`/`.actions`, the toolbar skin (`.toolbar` container, `.divider`/`.tool-divider`,
-  `.toolbar button` + `.active`, `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`,
-  `.warning` (+dark), `.layout`, the `.canvas-column` base
-  (`min`/`max-width: var(--canvas-column-width, 1240px)`; `.layout` scrolls a narrower window
-  instead of shrinking the sheet — see Canvas sizing for the per-app value), the export-dialog skin
-  (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the contrast 2px-border
-  rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink` overrides plus
-  canvas/editor rules and its own toolbar vocabulary (`.tool-segment`/`.tool-group`/`.tool-check`
-  for the graph, `.width-field` for the pyramid). The canvas is a **two-card** layout everywhere
-  (toolbar card + sheet card, `gap:12px`). A per-app rule opening on a shared selector fails
-  `packages/styles/tests/unit/shell-drift.test.ts` — a scoped descendant or compound form does not
-  count — add new shared selectors to its `SHARED_SELECTORS` (but not `.canvas-column`, which each
-  app still stacks). Every builder runs `assertShellFrame` (`@repo/e2e-support`) from a
-  `shell.spec.ts` (`REQ-07`): computed-style frame check, because a canvas-only baseline cannot see
-  the shell.
+- **Shell frame is fully shared.** The chrome sheets (`packages/styles/src/chrome/`: `base`,
+  `color-picker`, `inline-editor`) own the whole page frame: base design tokens (light + dark,
+  default accent), `body`, `.app-header`/`.app-title`, `.controls`/`.actions`, the toolbar skin
+  (`.toolbar` container, `.divider`/`.tool-divider`, `.toolbar button` + `.active`,
+  `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`,
+  the `.canvas-column` base (`min`/`max-width: var(--canvas-column-width, 1240px)`; `.layout`
+  scrolls a narrower window instead of shrinking the sheet — see Canvas sizing for the per-app
+  value), the export-dialog skin (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus
+  ring and the contrast 2px-border rule. Each app's `styles.css` keeps only its
+  `--accent`/`--accent-ink` overrides plus canvas/editor rules and its own toolbar vocabulary
+  (`.tool-segment`/`.tool-group`/`.tool-check` for the graph, `.width-field` for the pyramid). The
+  canvas is a **two-card** layout everywhere (toolbar card + sheet card, `gap:12px`). A per-app rule
+  opening on a shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — a scoped
+  descendant or compound form does not count — add new shared selectors to its `SHARED_SELECTORS`
+  (but not `.canvas-column`, which each app still stacks). Every builder runs `assertShellFrame`
+  (`@repo/e2e-support`) from a `shell.spec.ts` (`REQ-07`): computed-style frame check, because a
+  canvas-only baseline cannot see the shell.
 - **A unit inside a field is a wrapper, never an overlay** (owner, 2026-11-24): the PNG width field
   is `.field.field-row` = `.field-label` ("Width", flexing) + `.field-control` (the bordered box,
   `flex: 0 0 50%`) around `#png-width` and an `aria-hidden` `.field-unit` "px", with

@@ -6,8 +6,8 @@ Index and rules: `model-builders.md`.
   `gradientForShape` over `ShapeFill`): `colorCustom` beats a gradient, a gradient beats an explicit
   hatch, an explicit hatch beats the style's own cycle; a style with no cycle means "skip the
   palette step", not "skip the fills". Opacity's bounds are one pair (`MIN_OPACITY` 0.05,
-  `MAX_OPACITY` 1, applied by `clampOpacity`); `shapeOpacity` reads a shape's stored value or the
-  builder's fallback, clamped by that same `clampOpacity`. The ramp arithmetic is its own module —
+  `MAX_OPACITY` 1); a stored or foreign value is clamped on read — the rule and the case that proves
+  it are `styles.md`'s `shapeOpacity` bullet. The ramp arithmetic is its own module —
   `core/fill-gradient.ts` holds `FillGradient`, `DEFAULT_GRADIENT_ANGLE`, the stop bounds,
   `normalizeGradientAngle`, `insertGradientStop`, `removeGradientStop` and the private
   `midChannel`/`mixHex`; `core/fills.ts` imports `normalizeGradientAngle`, imports the

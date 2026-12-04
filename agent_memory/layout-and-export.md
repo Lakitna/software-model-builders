@@ -102,7 +102,7 @@ Index and rules: `model-builders.md`.
   until the async render lands and the centred dialog then grows — a click aimed at Cancel landed
   above it. The constants (`PREVIEW_MAX_WIDTH` 320 / `PREVIEW_MAX_HEIGHT` 240 / pad 14×2 + 1px
   border / floor 150) mirror `.modal-preview` and its `img` rule in `styles.css`; change them
-  together. Since 2026-11-08 they are **one shared constant**, `PREVIEW_STRIP` in `@repo/ui`: every
-  builder draws the same `.modal-preview` rule now, `createAppExportPanels` defaults to it, and
+  together. They are **one shared constant**, `PREVIEW_STRIP` in `@repo/ui`: every builder draws the
+  same `.modal-preview` rule now, `createAppExportPanels` defaults to it, and
   `preview-strip.test.ts` derives the numbers from `packages/styles/src/chrome/base.css` (the
   stylesheet wins on a mismatch). An app passes `strip` only to override.
