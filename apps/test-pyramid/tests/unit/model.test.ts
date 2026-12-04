@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- parseModel must be tested against null input. */
 /**
- * Component tests for the data model (REQ-app-pyr-01, REQ-app-pyr-02, REQ-app-pyr-03).
+ * Component tests for the data model (RISK-app-pyr-01, RISK-app-pyr-06, RISK-app-pyr-05).
  *
  * These encode the contract the whole app leans on: the `widths` invariant
  * (`layers.length + 1`), what `parseModel` accepts from an untrusted URL, and the exact
@@ -458,7 +458,7 @@ describe('presets', () => {
         ]);
     });
 
-    it('boots on the Better pyramid preset (REQ-app-pyr-01)', () => {
+    it('boots on the Better pyramid preset (RISK-app-pyr-04)', () => {
         expect(PRESETS[2].name).toBe('Better pyramid');
         expect(PRESETS[2].data.layers).toHaveLength(5);
         expect(PRESETS[2].data.title).toBe('A Better Test Pyramid');

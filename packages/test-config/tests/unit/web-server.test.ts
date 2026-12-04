@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-testcfg-02 / RISK-pkg-testcfg-03 — the GUI factory's web server builds before it serves.
+ * RISK-pkg-testcfg-03 — the GUI factory's web server builds before it serves.
  *
  * Both factories return Playwright's config as plain data, so the command is read directly: no
  * browser, and no app config import (`no-package-to-app` in `.dependency-cruiser.mjs` is why a
@@ -35,7 +35,7 @@ function stepIndex(command: string, step: string): number {
     return index;
 }
 
-describe('REQ-pkg-testcfg-02 the web server builds before it serves', () => {
+describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
     it('defineBrowserTestConfig runs the app build before serve.mjs', () => {
         const command = webServerCommand(defineBrowserTestConfig({ port: 4321 }));
 

@@ -65,13 +65,16 @@ Index and rules: `model-builders.md`. Site-wide.
   result list throws.
 - **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
   alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
-  `verify:requirements`, `boundaries` and `verify:workspace` in parallel, then `build` →
-  `verify:dist` serially. A failed phase skips the rest (`--keep-going` runs them anyway, `--only=`
-  probes one). The one real edge is `build` → `verify:dist`; `typecheck` needs no built `dist/`
-  because every package exports `./src/*.ts`, and it may not overlap `build` because both write the
-  same `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency
-  order needed, worth ~5s) and lint sets the gate's minimum runtime: ~5s of ESLint startup per
-  package, and `--workspace-concurrency` 4, 8 and 12 all take about 50s; more workers do not help.
+  `verify:risks`, `boundaries` and `verify:workspace` in parallel, then `build` → `verify:dist`
+  serially. A failed phase skips the rest (`--keep-going` runs them anyway, `--only=` probes one).
+  `verify:risks` is the requirement→risk→test chain gate: requirements declare, the coverage
+  reviewer derives a risk, tests cite the risk; it checks that every declared `REQ` is named by a
+  risk's `Requirements` row, every cited `RISK` is declared, and a `REQ` citation in a test is an
+  error. The one real edge is `build` → `verify:dist`; `typecheck` needs no built `dist/` because
+  every package exports `./src/*.ts`, and it may not overlap `build` because both write the same
+  `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency order
+  needed, worth ~5s) and lint sets the gate's minimum runtime: ~5s of ESLint startup per package,
+  and `--workspace-concurrency` 4, 8 and 12 all take about 50s; more workers do not help.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
   `verify` is the only gate: a new step belongs in `scripts/verify.mjs` plus `package.json`, and it
   must be green before a ticket leaves the developer.
@@ -153,25 +156,30 @@ Index and rules: `model-builders.md`. Site-wide.
   marker line's own indentation. `writeAgentMemory` emits its `agent_memory/<name>.md` through the
   same `resolveConfig` + `format` pair: `proseWrap: always` re-wraps its paragraphs, so neither a
   hand-wrapped literal nor one long line passes `format:check` on its own. A scaffold is expected to
-  pass `typecheck`, `lint`, `test`, `format:check`, `verify:requirements` and `build` unchanged —
-  that is what the template is for, so prove it after touching it. **The one deliberate exception:**
-  the card text it inserts is `TODO: one sentence describing this builder.`, and `verify-build`
-  fails on that string (and on "scaffolded builder" / "describe it here"), so `verify:dist` stays
-  red until a human writes the card. Shipping a placeholder sentence to the published landing page
-  is the worse failure, and the scaffolder prints this reminder as the last line of its output.
-  **How to prove it:** scaffold a throwaway app (`node scripts/create-builder.mjs zz-probe`), run
-  those gates on it, then delete `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in
-  `site/index.html`, and `pnpm install --lockfile-only`. Linting the rendered output inside the
-  scaffolder is not an option: the typed rules need the app linked into the workspace
-  (`pnpm install`), which the render step cannot do.
+  pass `typecheck`, `lint`, `test`, `format:check`, `verify:risks` and `build` unchanged — that is
+  what the template is for, so prove it after touching it. `tests/RISKS.md.tmpl` ships one risk per
+  generated requirement (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming
+  `REQ-07`, and every generated test or docblock cites a risk id, so a requirement added to the
+  template needs its risk in the same edit. `__DATE__` (substituted with the scaffold date) fills
+  every `Verified` row, and `writeAgentMemory` tells the new builder which RISK each suite cites and
+  which requirement its row names. **The one deliberate exception:** the card text it inserts is
+  `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
+  "scaffolded builder" / "describe it here"), so `verify:dist` stays red until a human writes the
+  card. Shipping a placeholder sentence to the published landing page is the worse failure, and the
+  scaffolder prints this reminder as the last line of its output. **How to prove it:** scaffold a
+  throwaway app (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete
+  `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and
+  `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
+  option: the typed rules need the app linked into the workspace (`pnpm install`), which the render
+  step cannot do.
 - **`pnpm dev`** = `build` plus `tsdown -w`: it runs the same `typecheck:config` + `typecheck:src`
   first, so watch mode cannot hide an error `pnpm build` would reject, then watches (root `pnpm dev`
-  runs it in every app). A **pkg-buildcfg REQ-07 test pins `dev` to `build` + `" -w"`** for every
-  app and the scaffold template — change one and the test fails. Watch covers `src/` only, so a
-  chrome-sheet or shell edit needs a restart. **`pnpm serve:web`** serves one app's `dist/web` on
-  8080; **`pnpm serve`** serves the assembled site on 8080. Both resolve their root argument
-  relative to the CWD — and `pnpm --filter <app> build` does NOT refresh the assembled
-  `dist/<app>/`.
+  runs it in every app). A **pkg-buildcfg test (`RISK-pkg-buildcfg-04 dev is build, still watching`)
+  pins `dev` to `build` + `" -w"`** for every app and the scaffold template — change one and the
+  test fails. Watch covers `src/` only, so a chrome-sheet or shell edit needs a restart.
+  **`pnpm serve:web`** serves one app's `dist/web` on 8080; **`pnpm serve`** serves the assembled
+  site on 8080. Both resolve their root argument relative to the CWD — and
+  `pnpm --filter <app> build` does NOT refresh the assembled `dist/<app>/`.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` **undercounts** — trust
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell redirects (`cmd > file`) write
   **UTF-16**, so read git output through `execFileSync(…, { encoding: 'utf8' })`; `String.replace`
@@ -192,8 +200,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `SHELL_VALUE_KEYS`, and every app's `values`. `packages/build-config` has a vitest tier of its
   own; its REQ-04 (minification) is proven by `verify:dist`'s assertions that the copied CSS carries
   no comments or line breaks and the copied HTML no optional closing tags, and REQ-05 (the watch
-  blind spot) is recorded as proven-elsewhere in `scripts/verify-requirements.mjs` because it is
-  documentation.
+  blind spot) is documentation. Both are named by `RISK-pkg-buildcfg-06` and `-07`'s `Requirements`
+  rows: `-06` carries the ledger's `gate — pnpm verify:dist — "<what it rejects>"` `**Tests**`
+  bullet, while `-07` is `untestable` (a watch session copies `src/` only, so a shared-sheet or
+  template edit needs a restart) and its `**Tests**` section is empty
+  (`packages/build-config/tests/RISKS.md`), not a `REQ` exemption or citation.
 - **A scaffold's `styles.css` holds only canvas/editor rules (2026-11-08).** Chrome owns tokens,
   body, header, controls, toolbar, buttons, menus, dialogs, fields, layout and footer;
   `shell-drift.test.ts` fails if any `apps/*/src/styles.css` re-declares one of those selectors. The

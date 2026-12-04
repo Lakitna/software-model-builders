@@ -1,5 +1,5 @@
 /**
- * REQ-07 — the shared shell frame is applied.
+ * RISK-app-tam-55 — the shared shell frame is applied.
  *
  * The page frame, not the canvas: the canvas baseline cannot see the shell around it, so this
  * proves the shared chrome is applied. The check itself lives in `@repo/e2e-support`
@@ -20,7 +20,7 @@ describeShellFrame({ gotoApp });
  * bare browser widget while the canvas screenshots stayed perfect. Computed styles are used rather
  * than more pixels — deterministic, no network, and they name what broke.
  */
-test('REQ-app-tam-11 the shared shell chrome is applied', async ({ page }) => {
+test('RISK-app-tam-55 the shared shell chrome is applied', async ({ page }) => {
     await gotoApp(page);
 
     const shell = await page.evaluate(() => {

@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-10 — markers: place one, type on it, drag it, delete it. The pointer path only; what a
+RISK-app-tam-52 / RISK-app-tam-53 — markers: place one, type on it, drag it, delete it. The pointer path only; what a
 marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
@@ -11,7 +11,7 @@ import { createDefaultModel } from '../../src/model';
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
-test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }) => {
+test('RISK-app-tam-52 places, edits, drags and deletes a marker', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -49,7 +49,7 @@ test('REQ-app-tam-10 places, edits, drags and deletes a marker', async ({ page }
     await expect(svg.locator('[data-marker]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 double-clicking the plane places a marker at the pointer', async ({
+test('RISK-app-tam-52 double-clicking the plane places a marker at the pointer', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -72,7 +72,7 @@ test('REQ-app-tam-10 double-clicking the plane places a marker at the pointer', 
     await expect(svg.locator('[data-marker]')).toHaveCount(1);
 });
 
-test('REQ-app-tam-10 double-clicking a marker keeps its click and adds nothing', async ({
+test('RISK-app-tam-52 double-clicking a marker keeps its click and adds nothing', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -92,7 +92,7 @@ test('REQ-app-tam-10 double-clicking a marker keeps its click and adds nothing',
     await expect(editor).toBeVisible();
 });
 
-test('REQ-app-tam-15 the Simplified preset swaps the mindset parameters', async ({ page }) => {
+test('RISK-app-tam-46 the Simplified preset swaps the mindset parameters', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -112,7 +112,7 @@ test('REQ-app-tam-15 the Simplified preset swaps the mindset parameters', async 
     await expect(svg.locator('[data-avoid]')).toHaveCount(1);
 });
 
-test('REQ-app-tam-10 clicking a selected marker types on it again', async ({ page }) => {
+test('RISK-app-tam-52 clicking a selected marker types on it again', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -131,7 +131,7 @@ test('REQ-app-tam-10 clicking a selected marker types on it again', async ({ pag
     await expect(svg.locator('[data-marker]')).toContainText('Contract');
 });
 
-test('REQ-app-tam-10 a stationary band press on a selected marker opens the field', async ({
+test('RISK-app-tam-52 a stationary band press on a selected marker opens the field', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -174,7 +174,7 @@ test('REQ-app-tam-10 a stationary band press on a selected marker opens the fiel
     await expect(marker.locator('[data-marker-leader]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 dragging never selects the text on the sheet', async ({ page }) => {
+test('RISK-app-tam-52 dragging never selects the text on the sheet', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -224,7 +224,7 @@ test('REQ-app-tam-10 dragging never selects the text on the sheet', async ({ pag
     expect(await selection()).toBe('');
 });
 
-test('REQ-app-tam-21 a region name is editable and survives the round trip', async ({ page }) => {
+test('RISK-app-tam-28 a region name is editable and survives the round trip', async ({ page }) => {
     await gotoApp(page);
     const label = () =>
         sheet(page).locator('[data-edit-field="region-label"][data-region-id="first-steps"]');
@@ -252,7 +252,7 @@ test('REQ-app-tam-21 a region name is editable and survives the round trip', asy
     await expect(label()).toHaveText('Start here');
 });
 
-test('REQ-app-tam-10 a long suite name stays one bounded plate and is announced', async ({
+test('RISK-app-tam-16 a long suite name stays one bounded plate and is announced', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -280,7 +280,7 @@ test('REQ-app-tam-10 a long suite name stays one bounded plate and is announced'
     );
 });
 
-test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Pattern', async ({
+test('RISK-app-tam-18 the marker picker offers Colour and Gradient but never Pattern', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -309,7 +309,7 @@ test('REQ-app-tam-10 the marker picker offers Colour and Gradient but never Patt
     expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
 });
 
-test('REQ-app-tam-19 a stored marker opacity is clamped on the gradient plate', async ({
+test('RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate', async ({
     page,
 }) => {
     // A foreign payload can carry any finite opacity; the plate paints the shared 0.05–1 range.
@@ -343,7 +343,7 @@ test('REQ-app-tam-19 a stored marker opacity is clamped on the gradient plate', 
     await expect(hi).toHaveAttribute('fill-opacity', '1');
 });
 
-test("REQ-app-tam-10 a marker with no fill paints its region's colour", async ({ page }) => {
+test("RISK-app-tam-17 a marker with no fill paints its region's colour", async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -366,7 +366,9 @@ test("REQ-app-tam-10 a marker with no fill paints its region's colour", async ({
     );
 });
 
-test('REQ-app-tam-19 a picked colour paints the body in a pattern-mode style', async ({ page }) => {
+test('RISK-app-tam-18 a picked colour paints the body in a pattern-mode style', async ({
+    page,
+}) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.style]: 'draftsman' } });
     const svg = sheet(page);
 
@@ -390,7 +392,7 @@ test('REQ-app-tam-19 a picked colour paints the body in a pattern-mode style', a
     );
 });
 
-test('REQ-app-tam-19 a marker with a legacy hatch still paints a picked colour', async ({
+test('RISK-app-tam-18 a marker with a legacy hatch still paints a picked colour', async ({
     page,
 }) => {
     const encoded = await encodeHashPayload({
@@ -420,7 +422,7 @@ test('REQ-app-tam-19 a marker with a legacy hatch still paints a picked colour',
     await expect(marker.locator('[data-marker-body]')).toHaveAttribute('fill', '#123456');
 });
 
-test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', async ({ page }) => {
+test('RISK-app-tam-19 a dark picked fill flips the text to a legible colour', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -447,7 +449,7 @@ test('REQ-app-tam-10 a dark picked fill flips the text to a legible colour', asy
     );
 });
 
-test('REQ-app-tam-10 keeps a long plate inside the SVG at the right edge', async ({ page }) => {
+test('RISK-app-tam-15 keeps a long plate inside the SVG at the right edge', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -466,7 +468,7 @@ test('REQ-app-tam-10 keeps a long plate inside the SVG at the right edge', async
     expect(plateBox.x + plateBox.width).toBeLessThanOrEqual(svgBox.x + svgBox.width + 1);
 });
 
-test('REQ-app-tam-10 a short label gets the minimum plate', async ({ page }) => {
+test('RISK-app-tam-52 a short label gets the minimum plate', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -481,7 +483,7 @@ test('REQ-app-tam-10 a short label gets the minimum plate', async ({ page }) => 
     expect(Number(await plate.getAttribute('height'))).toBeGreaterThanOrEqual(40);
 });
 
-test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead', async ({
+test('RISK-app-tam-53 dragging the border band pulls a leader with an arrowhead', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -564,7 +566,7 @@ test('REQ-app-tam-10 dragging the border band pulls a leader with an arrowhead',
     expect(Number(await headCasing.getAttribute('stroke-width'))).toBe(halo);
 });
 
-test('REQ-app-tam-10 a press on the painted outer border pulls a leader, not a region', async ({
+test('RISK-app-tam-53 a press on the painted outer border pulls a leader, not a region', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -596,7 +598,7 @@ test('REQ-app-tam-10 a press on the painted outer border pulls a leader, not a r
     await expect(svg.locator('[data-selection="region"]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 a band press inside the double-click window still pulls a leader', async ({
+test('RISK-app-tam-53 a band press inside the double-click window still pulls a leader', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -641,7 +643,7 @@ test('REQ-app-tam-10 a band press inside the double-click window still pulls a l
     await expect(editor).not.toBeVisible();
 });
 
-test('REQ-app-tam-10 a band press inside the double-click window pulls an existing leader again', async ({
+test('RISK-app-tam-53 a band press inside the double-click window pulls an existing leader again', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -694,7 +696,7 @@ test('REQ-app-tam-10 a band press inside the double-click window pulls an existi
     await expect(editor).not.toBeVisible();
 });
 
-test('REQ-app-tam-10 a double-click with an armed arrow sets the tip and does not open the field', async ({
+test('RISK-app-tam-53 a double-click with an armed arrow sets the tip and does not open the field', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -743,7 +745,7 @@ test('REQ-app-tam-10 a double-click with an armed arrow sets the tip and does no
     expect(distance).toBeLessThan(12);
 });
 
-test('REQ-app-tam-10 the arrow control arms the press that sets the tip', async ({ page }) => {
+test('RISK-app-tam-53 the arrow control arms the press that sets the tip', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -783,7 +785,7 @@ test('REQ-app-tam-10 the arrow control arms the press that sets the tip', async 
     await expect(svg.locator('[data-marker-leader-grip]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 dragging the arrow control pulls the leader', async ({ page }) => {
+test('RISK-app-tam-53 dragging the arrow control pulls the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -845,7 +847,7 @@ test('REQ-app-tam-10 dragging the arrow control pulls the leader', async ({ page
     expect(await distanceTo(second)).toBeLessThan(12);
 });
 
-test('REQ-app-tam-10 an armed placement wins a press on the arrow control', async ({ page }) => {
+test('RISK-app-tam-53 an armed placement wins a press on the arrow control', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -857,7 +859,7 @@ test('REQ-app-tam-10 an armed placement wins a press on the arrow control', asyn
     await expect(svg.locator('[data-marker]')).toHaveCount(1);
 
     // Arm placement, then press the selected marker's arrow control: the press places a marker, the
-    // way arming the toolbar control and pressing the chart always does (`REQ-app-tam-10`), instead
+    // way arming the toolbar control and pressing the chart always does (`RISK-app-tam-53`), instead
     // of starting a leader drag.
     await page.getByRole('button', { name: 'Add marker' }).click();
     const control = svg.locator('[data-marker-arrow-arm]').first();
@@ -880,7 +882,7 @@ test('REQ-app-tam-10 an armed placement wins a press on the arrow control', asyn
     await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 an armed arrow is abandoned by a placement', async ({ page }) => {
+test('RISK-app-tam-53 an armed arrow is abandoned by a placement', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -915,7 +917,7 @@ test('REQ-app-tam-10 an armed arrow is abandoned by a placement', async ({ page 
     await expect(svg.locator('[data-marker-leader]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-10 a preset pick abandons an armed arrow', async ({ page }) => {
+test('RISK-app-tam-53 a preset pick abandons an armed arrow', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -957,7 +959,7 @@ test('REQ-app-tam-10 a preset pick abandons an armed arrow', async ({ page }) =>
     );
 });
 
-test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page }) => {
+test('RISK-app-tam-53 dragging the tip handle moves the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -1003,7 +1005,7 @@ test('REQ-app-tam-10 dragging the tip handle moves the leader', async ({ page })
     await expect(line).not.toHaveAttribute('y2', beforeY ?? '');
 });
 
-test('REQ-app-tam-10 the arrow affordances show the pointer cursor', async ({ page }) => {
+test('RISK-app-tam-53 the arrow affordances show the pointer cursor', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
     const container = page.locator('#test-automation-mindsets-container');
@@ -1054,7 +1056,7 @@ test('REQ-app-tam-10 the arrow affordances show the pointer cursor', async ({ pa
     await expect(container).not.toHaveCSS('cursor', 'pointer');
 });
 
-test('REQ-app-tam-10 right-clicking an arrow handle removes the leader', async ({ page }) => {
+test('RISK-app-tam-53 right-clicking an arrow handle removes the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -1202,7 +1204,7 @@ test('REQ-app-tam-10 right-clicking an arrow handle removes the leader', async (
 builds its marker there rather than through `Add marker`: after a right-click clears the leader,
 drawing a new one must still paint the stored colour — the removal clears `target` alone.
 */
-test("REQ-app-tam-10 right-clicking an arrow handle keeps the author's arrow colour", async ({
+test("RISK-app-tam-53 right-clicking an arrow handle keeps the author's arrow colour", async ({
     page,
 }) => {
     const arrow = '#e11d48';
@@ -1288,7 +1290,7 @@ const centreOf = (b: { x: number; y: number; width: number; height: number }) =>
     y: b.y + b.height / 2,
 });
 
-test('REQ-app-tam-10 the marker editor centres on the plate, not the leader', async ({ page }) => {
+test('RISK-app-tam-52 the marker editor centres on the plate, not the leader', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -1335,7 +1337,7 @@ test('REQ-app-tam-10 the marker editor centres on the plate, not the leader', as
     ).toBeGreaterThan(3);
 });
 
-test('REQ-app-tam-10 the arrow keys nudge the selected marker', async ({ page }) => {
+test('RISK-app-tam-52 the arrow keys nudge the selected marker', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -1355,7 +1357,7 @@ test('REQ-app-tam-10 the arrow keys nudge the selected marker', async ({ page })
     await expect.poll(async () => Number(await plate.getAttribute('y'))).toBeLessThan(beforeY);
 });
 
-test('REQ-app-tam-10 editing an existing marker down to nothing drops it', async ({ page }) => {
+test('RISK-app-tam-29 editing an existing marker down to nothing drops it', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -1379,7 +1381,7 @@ The press is the marker: a plate may be pinned against the sheet's edge when it 
 point the marker stores is the point the author pressed — including over an axis or the margin, where
 a plate is allowed to sit (`measureMarker` clamps to the sheet, not the plot).
 */
-test('REQ-app-tam-10 a placed marker keeps the press point, over an axis or the margin too', async ({
+test('RISK-app-tam-52 a placed marker keeps the press point, over an axis or the margin too', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -1592,7 +1594,7 @@ async function expectSecondPlacementCentred(
     expect(Math.abs(centres[index].y - local.y)).toBeLessThanOrEqual(2);
 }
 
-test('REQ-app-tam-10 a second placement keeps a named first marker under its own press', async ({
+test('RISK-app-tam-30 a second placement keeps a named first marker under its own press', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -1622,7 +1624,7 @@ test('REQ-app-tam-10 a second placement keeps a named first marker under its own
     await expectSecondPlacementCentred(page, secondPress, 1);
 });
 
-test('REQ-app-tam-10 a second placement drops a blank first marker and centres the second', async ({
+test('RISK-app-tam-29 a second placement drops a blank first marker and centres the second', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -1656,7 +1658,7 @@ A repaint that arrives while the sheet is being replaced must not swap which she
 the blur `replaceChildren` fires commits the open editor from inside the paint, and the commit's own
 repaint has to be folded into one more paint rather than win the DOM.
 */
-test('REQ-app-tam-10 a repaint that lands inside a repaint keeps the sheet on the page', async ({
+test('RISK-app-tam-31 a repaint that lands inside a repaint keeps the sheet on the page', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -1695,14 +1697,14 @@ test('REQ-app-tam-10 a repaint that lands inside a repaint keeps the sheet on th
 
 /**
 A double-click on a marker opens its editor in one gesture and does not nudge it. This is the
-behaviour `state.lastMarkerPress` adds (`REQ-app-tam-10`): the first press selects the marker and
+behaviour `state.lastMarkerPress` adds (`RISK-app-tam-52`): the first press selects the marker and
 re-renders the sheet, so the second press has to be recognised in `onPointerDown` *before* the drag
 is set up. Without that branch a second press that drifts a few pixels — above the 3 px drag
 threshold, but a double-click and not a drag — starts a body drag and moves the plate by that drift.
 The test drifts the second press 6 px and asserts both halves: the field opened, and the plate is
 exactly where the first press left it.
 */
-test('REQ-app-tam-10 a double-click on a marker opens its editor and does not nudge it', async ({
+test('RISK-app-tam-52 a double-click on a marker opens its editor and does not nudge it', async ({
     page,
 }) => {
     await gotoApp(page);

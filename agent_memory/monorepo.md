@@ -69,7 +69,10 @@ Index and rules: `model-builders.md`. Site-wide.
   so `tsdown.config.ts` can load it in Node. `id === fileBase === directory`, enforced by
   `packages/typescript-config/tests/unit/app-meta.test.ts`. Consequence: a config importing it must
   write `./src/app-meta.ts` (extension included; `allowImportingTsExtensions` is set in every
-  `tsconfig.node.json`) — extensionless fails in tsdown.
+  `tsconfig.node.json`) — extensionless fails in tsdown. The duplicate-declaration half is its own
+  case: `%s declares APP_META exactly once` walks the app's `src/` for `.ts` files matching
+  `export const|let|var APP_META` instead of reading the expected file, so a second declaring file
+  reds the suite (probed 2026-12-04 with `apps/test-pyramid/src/app-meta-2.ts`).
 - **App entry points are wiring only.** `index.ts` imports the manifest and calls
   `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
   wiring surface — `defineBuilder` descriptor, `defineBuilderManifest` with `meta`, `builder`,

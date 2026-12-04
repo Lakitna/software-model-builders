@@ -73,7 +73,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('REQ-pkg-ui-06 createHashState read', () => {
+describe('RISK-pkg-ui-04 createHashState read', () => {
     it('reports absence, not failure, when the hash is empty', async () => {
         const read = await createState().read();
 
@@ -115,7 +115,7 @@ describe('REQ-pkg-ui-06 createHashState read', () => {
     });
 });
 
-describe('REQ-pkg-ui-06 createHashState write', () => {
+describe('RISK-pkg-ui-04 createHashState write', () => {
     it('writes the payload and omits the style for the default', async () => {
         await createState().write({ n: 42 }, DEFAULT_STYLE);
 

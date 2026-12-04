@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-10 / REQ-app-tam-19 — the marker's picker policy and the draft it hands over.
+RISK-app-tam-18 — the marker's picker policy and the draft it hands over.
 
 DOM-free: the policy is pure once the style's fill data is given, and `markerDraft` is the marker's
 seam over the shared `toMutable` copy.
@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { markerDraft, markerFills, toMutable } from '../../src/editor/domain/marker';
 import { getStyle } from '../../src/styles';
 
-describe('REQ-app-tam-10 the marker fill policy', () => {
+describe('RISK-app-tam-18 the marker fill policy', () => {
     it("carries the style's gradients but not its hatch cycle", () => {
         const unicorn = getStyle('unicorn');
         const fills = markerFills(unicorn.fills);

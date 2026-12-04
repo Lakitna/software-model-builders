@@ -1,5 +1,5 @@
 /**
- * REQ-06 — the files the dialogs actually produce.
+ * RISK-app-pyr-18 — the files the dialogs actually produce.
  *
  * The assertions read the exact bytes the app handed the browser instead of waiting for
  * Playwright's `download` event, which Firefox drops often enough to red a run while the app is
@@ -56,7 +56,7 @@ function groundRect(svg: string, background: string): string | undefined {
     ).exec(svg)?.[0];
 }
 
-test.describe('REQ-06 downloads', () => {
+test.describe('RISK-app-pyr-18 downloads', () => {
     test.beforeEach(async ({ page }) => {
         // Must precede the first navigation; a no-op once the reused page has the capture.
         await captureDownloads(page);
@@ -152,7 +152,7 @@ test.describe('REQ-06 downloads', () => {
         expect(groundRect(opaqueSvg, canvas.light.background)).toBeDefined();
     });
 
-    test('REQ-app-pyr-03 an export with a layer selected carries no editing chrome', async ({
+    test('RISK-app-pyr-19 an export with a layer selected carries no editing chrome', async ({
         page,
     }) => {
         await gotoApp(page);

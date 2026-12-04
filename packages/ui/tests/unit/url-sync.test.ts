@@ -18,7 +18,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('REQ-pkg-ui-07 createUrlSync', () => {
+describe('RISK-pkg-ui-23 createUrlSync', () => {
     it('writes once, after the delay', async () => {
         const write = vi.fn<() => void>();
         const sync = createUrlSync({ write, delayMs: 250 });
@@ -74,19 +74,34 @@ describe('REQ-pkg-ui-07 createUrlSync', () => {
 
     it('resolves the flush only once an async write has finished', async () => {
         const order: string[] = [];
+        const writeHeld = Promise.withResolvers<undefined>();
+        let isFlushResolved = false;
         const sync = createUrlSync({
             write: async () => {
                 order.push('write start');
-                await Promise.resolve();
+                await writeHeld.promise;
                 order.push('write end');
             },
             delayMs: 10,
         });
 
         // Copy-link reads the URL back straight after awaiting the flush, so the write must have
-        // completed by then — not merely started.
-        await sync.flush();
-        order.push('flush resolved');
+        // completed by then — not merely started. Hold the write open past a microtask turn: a flush
+        // that does not await it settles here, before `write end`.
+        const flush = (async () => {
+            await sync.flush();
+            isFlushResolved = true;
+            order.push('flush resolved');
+        })();
+
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(isFlushResolved).toBe(false);
+        expect(order).toEqual(['write start']);
+
+        writeHeld.resolve(undefined);
+        await flush;
 
         expect(order).toEqual(['write start', 'write end', 'flush resolved']);
     });
@@ -96,7 +111,7 @@ describe('REQ-pkg-ui-07 createUrlSync', () => {
 The GUI suite needs the fact, not a window: "the hash changed" cannot distinguish a write that is
 still coming from one that never happened. `isPending` is that fact, reported as transitions.
 */
-describe('REQ-pkg-ui-07 createUrlSync pending signal', () => {
+describe('RISK-pkg-ui-05 createUrlSync pending signal', () => {
     it('reports pending when a write is scheduled, and current once it lands', async () => {
         const write = vi.fn<() => void>();
         const states: boolean[] = [];

@@ -1,5 +1,5 @@
 /**
- * The shared export dialog's contract (`REQ-pkg-ui-13`).
+ * The shared export dialog's contract (`RISK-pkg-ui-13`).
  *
  * Every builder wires the same dialog twice (PNG and SVG), so what is asserted here is the part that
  * was copied between them: the settings it shows on open, the order of the open hooks, what a
@@ -30,7 +30,7 @@ async function openDialog(): Promise<void> {
     await expect(page.locator(DIALOG)).toBeVisible();
 }
 
-test.describe('REQ-pkg-ui-13 export dialog', () => {
+test.describe('RISK-pkg-ui-13 export dialog', () => {
     test('opens showing the stored settings, with the file name focused and selected', async () => {
         const page = harness();
 
@@ -183,7 +183,7 @@ test.describe('REQ-pkg-ui-13 export dialog', () => {
     });
 });
 
-test.describe('REQ-pkg-ui-15 export options beyond the legend', () => {
+test.describe('RISK-pkg-ui-22 export options beyond the legend', () => {
     test('defaults a title option to checked, refreshes on change, and persists the choice', async () => {
         const page = harness();
 

@@ -1,5 +1,5 @@
 /**
- * REQ-app-slr-03 — per-curve fill overrides: hatch, hatch tint, gradients.
+ * RISK-app-slr-19 — per-curve fill overrides: hatch, hatch tint, gradients.
  *
  * The pyramid covers the same ground in its own `fills.spec.ts`. Every builder resolves fills with
  * one shared rule (`@repo/styles`), so these tests prove the graph's *controls* are wired to it —
@@ -19,7 +19,7 @@ function curveFills(page: Page): Locator {
     return page.locator('#graph-container .curve-fill');
 }
 
-test.describe('REQ-app-slr-03 curve fills', () => {
+test.describe('RISK-app-slr-19 curve fills', () => {
     test('the picker offers the fill tabs once a curve is selected', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page, 0);

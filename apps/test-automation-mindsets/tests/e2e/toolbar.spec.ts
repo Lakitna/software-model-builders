@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-14 — the toolbar: history first, in the same place and the same words as the other
+RISK-app-tam-34 / RISK-app-tam-56 — the toolbar: history first, in the same place and the same words as the other
 builders, and the two view toggles travelling in the payload rather than in the session.
 */
 import { expect, test } from '@playwright/test';
@@ -9,7 +9,7 @@ import { gotoApp, sheet } from './helpers';
 
 const TOOLBAR = 'Test Automation Mindsets editing tools';
 
-test('REQ-app-tam-14 the toolbar leads with undo and redo', async ({ page }) => {
+test('RISK-app-tam-56 the toolbar leads with undo and redo', async ({ page }) => {
     await gotoApp(page);
     const buttons = page.getByRole('toolbar', { name: TOOLBAR }).getByRole('button');
 
@@ -40,7 +40,7 @@ test('REQ-app-tam-14 the toolbar leads with undo and redo', async ({ page }) => 
     await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
 });
 
-test('REQ-app-tam-14 both toggles travel in the share link', async ({ page }) => {
+test('RISK-app-tam-34 both toggles travel in the share link', async ({ page }) => {
     const readClipboard = await spyOnClipboardWrites(page);
     await gotoApp(page);
 

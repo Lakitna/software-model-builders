@@ -3,8 +3,9 @@
 Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
 
 - **Contract:** `REQUIREMENTS.md` (requirements only, written before the tests) and
-  `tests/REQUIREMENTS.md` (what is proven). Id tag is **`tam`** — a dashed app name is invisible to
-  `verify:requirements`.
+  `tests/REQUIREMENTS.md` (what is proven). Id tag is **`tam`** — `verify:risks` reads the tag the
+  doc declares, not the app's dashed directory name (`test-automation-mindsets`); a tag may contain
+  dashes.
 - **e2e port: 8100.** Do not share; the root `pnpm test` serializes the suites.
 - **The descriptor is the model's own sentence** (`presets.ts`), drawn under the title, editable,
   exported and carried in `#p=`. So it must be true on the default sheet. Changing it moves **every
@@ -64,14 +65,14 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   without `opacity`) is exactly `1` — every style's ramp paints as before. `appendRegions` writes it
   as the path's `fill-opacity` and leaves `stroke`/`stroke-width` alone. Pinned in `fills.spec.ts`
   by "a region paints at the alpha the picker stored" (the attribute on the selected path, and the
-  border unchanged) plus the `REQ-app-tam-19` unit case in `render.test.ts` for the resolution and
+  border unchanged) plus the `RISK-app-tam-12` unit case in `render.test.ts` for the resolution and
   the `1` default; which tier proves what is `tests.md`'s rule, not a per-case note.
 - **A marker's alpha uses the same clamp (2026-12-03).** `render/paint.ts`'s `markerOpacity(marker)`
   returns `1` with no fill and `shapeOpacity(marker.fill, 1)` otherwise; `solidGroundOf` composites
   the solid plate at that alpha and `render/markers.ts` writes it as a gradient plate's
   `fill-opacity` only when the fill stores an opacity, so an ordinary marker's DOM is unchanged. The
   picker already bounds the value, so only a stored or foreign `0`/`5` can reach it; those paint
-  `0.05`/`1` rather than the paper or an invisible plate. Pinned by the `REQ-app-tam-19` cases in
+  `0.05`/`1` rather than the paper or an invisible plate. Pinned by the `RISK-app-tam-37` cases in
   `tests/unit/render.test.ts` (`markerOpacity`) and `tests/unit/marker-layout.test.ts` (solid
   composite), and by `markers.spec.ts` for the DOM-only gradient attribute.
 - **A marker is an auto-sized plate (2026-11-08), not a disc.** `render/marker-layout.ts` measures
@@ -318,11 +319,11 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   (2026-12-02).** Both prepend the shared `SIXTH_MINDSET` from
   `apps/test-automation-mindsets/tests/fixtures/six-region.ts` (a `sixth-mindset` region over
   first-steps' area). The unit case (`apps/test-automation-mindsets/tests/unit/model.test.ts`'s
-  `REQ-app-tam-08 a six-region model still parses and still answers`) asserts `parseModel` keeps all
-  six ids in order and `mindsetAt` answers `sixth-mindset` at `(1, 5)` (inside first-steps, clear of
-  the person avoid zone); a cap of five in `parseRegions` reds it on `toHaveLength(6)` (`got 5`).
-  The GUI case (`apps/test-automation-mindsets/tests/e2e/smoke.spec.ts`'s
-  `REQ-app-tam-08 a six-region model draws six regions, labels and paint defs`) loads it through
+  `RISK-app-tam-35 a six-region model still parses and still answers`) asserts `parseModel` keeps
+  all six ids in order and `mindsetAt` answers `sixth-mindset` at `(1, 5)` (inside first-steps,
+  clear of the person avoid zone); a cap of five in `parseRegions` reds it on `toHaveLength(6)`
+  (`got 5`). The GUI case (`apps/test-automation-mindsets/tests/e2e/smoke.spec.ts`'s
+  `RISK-app-tam-35 a six-region model draws six regions, labels and paint defs`) loads it through
   `#p=…&s=draftsman` (draftsman emits one `tam-pat-` def per region; classic is solid) and asserts
   six `[data-region]` paths, six `[data-region-label]` groups and six `defs pattern[id^="tam-pat-"]`
   defs. Slicing `model.regions` to five in `appendRegions` (`regions.ts:43`), `appendRegionLabels`
@@ -365,7 +366,7 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   pair passes; `avoid` still marks the zone through the hatch and the unseated glyph. The disc is
   drawn after `drawLabel` (so it covers the chip's left corner and stroke) and before the icon;
   `no-entry` and `arrow` are unchanged. Since 2026-12-03 `tests/e2e/icons.spec.ts`'s
-  `REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat` pins the grounded
+  `RISK-app-tam-20 the de-stijl dark icon takes the words colour on its seat` pins the grounded
   branch's `color: textColor`: de-stijl dark is the style where `chipText` (`#0b0b0b`) and
   `regionLabel` (`#f4f1e8`) differ, and the case asserts the painted `stroke` plus
   `contrastRatio(stroke, seatFill) >= 4.5` after a `chipText !== regionLabel` guard. `classic`'s
@@ -440,14 +441,14 @@ Index and rules: `model-builders.md`. Third builder, scaffolded 2026-10-31.
   `shapeFill.seed()` at `shapeFill.opacity()` (the untouched `Enter` is already suppressed by the
   shared `applyText`), so `writeDraft`'s `!isDraftDirty` return keeps an untouched commit out of the
   model. `tests/e2e/fills.spec.ts`'s
-  `REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft` reds without
+  `RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft` reds without
   `syncChrome` at the trigger `--preview-color` (classic `#c0392b` against contrast `#b1000f`), and
-  `REQ-app-tam-19 a style switch keeps an in-flight region draft` pins the dirty guard; reopening a
+  `RISK-app-tam-40 a style switch keeps an in-flight region draft` pins the dirty guard; reopening a
   picker after a dismissing press must wait out `DISMISS_GUARD_MS` (350 ms,
   `packages/ui/src/color-picker/placement.ts`).
 - **The canvas-hostage case pins the selected outline's `d` (2026-12-03).**
   `apps/test-automation-mindsets/tests/e2e/fills.spec.ts`'s
-  `REQ-app-tam-19 the canvas still selects after the picker has been used` reads
+  `RISK-app-tam-32 the canvas still selects after the picker has been used` reads
   `[data-region="cherry-pick"]`'s `d` before the second press and `[data-region="multi-team"]`'s
   after it, then requires the `[data-selection="region"]` path's `d` to equal the second and
   explicitly not the first; `render/regions.ts`'s `appendRegions` draws that outline from the

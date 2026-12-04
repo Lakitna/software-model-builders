@@ -1,0 +1,139 @@
+# Risks — __APP_NAME__
+
+The scaffold's own model, renderer, exports and style registry. Shell and package contracts are
+cited, not restated: a bare `REQ-NN` is the root shell file; this app's ids are
+`REQ-app-__APP_NAME__-NN`. A risk lives here when the failure is in this app's code, not in a shared
+package.
+
+Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+
+| Risk                       | Tier   | Kind    | Status |
+| -------------------------- | ------ | ------- | ------ |
+| `RISK-app-__APP_NAME__-01` | medium | render  | tested |
+| `RISK-app-__APP_NAME__-02` | medium | model   | tested |
+| `RISK-app-__APP_NAME__-03` | medium | model   | tested |
+| `RISK-app-__APP_NAME__-04` | medium | export  | tested |
+| `RISK-app-__APP_NAME__-05` | medium | storage | tested |
+| `RISK-app-__APP_NAME__-06` | medium | render  | tested |
+
+### RISK-app-__APP_NAME__-01 — The app does not boot or paint its sheet
+
+| Field        | Value                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                |
+| Failure      | The app fails to mount or render its sheet, so a share link or the default model opens a blank canvas instead of the title and items. |
+| Impact       | 3 (Moderate): the canvas stays blank until the app is fixed; a reload does not recover.                                               |
+| Likelihood   | 2 (Unlikely): only a boot or render edit reaches it; the default model paints today.                                                  |
+| Tier         | medium                                                                                                                                |
+| Requirements | `REQ-app-__APP_NAME__-01`                                                                                                             |
+| Red if       | The initial page shows no `svg` sheet, or the sheet does not carry the default model's title and items.                               |
+| Mutation     | Skip appending the title `text` in `apps/__APP_NAME__/src/render.ts`.                                                                 |
+| Verified     | read, __DATE__                                                                                                                      |
+| Status       | tested                                                                                                                                |
+
+**Tests**
+
+- gui — `apps/__APP_NAME__/tests/e2e/smoke.spec.ts` — "RISK-app-__APP_NAME__-01 boots and renders the
+  sheet"
+
+### RISK-app-__APP_NAME__-02 — The model does not survive the URL round-trip
+
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                   |
+| Failure      | The model does not survive the `#p=` round-trip — a shared link loses the title or items, or junk is accepted — so a recipient opens a different sheet. |
+| Impact       | 3 (Moderate): a shared link paints the wrong model; re-copying from the source recovers.                                                                |
+| Likelihood   | 2 (Unlikely): only a codec or model-shape edit reaches it; links round-trip today.                                                                      |
+| Tier         | medium                                                                                                                                                  |
+| Requirements | `REQ-app-__APP_NAME__-02`                                                                                                                               |
+| Red if       | A model with non-ASCII text survives encode/decode with different content, or junk decodes to a model instead of `undefined`.                           |
+| Mutation     | Drop the `await decodeHashPayload` call in `apps/__APP_NAME__/src/model.ts`, returning the raw payload.                                                 |
+| Verified     | read, __DATE__                                                                                                                                        |
+| Status       | tested                                                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/__APP_NAME__/tests/e2e/smoke.spec.ts` — "RISK-app-__APP_NAME__-02 the share link
+  round-trips the model"
+- unit — `apps/__APP_NAME__/tests/unit/model.test.ts` — "round-trips non-ASCII text"
+
+### RISK-app-__APP_NAME__-03 — Model validation accepts a foreign or malformed payload
+
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                |
+| Failure      | `parseModel` accepts a payload that is not this builder's model (wrong version, wrong field types, another app's link) and hands it to the renderer. |
+| Impact       | 3 (Moderate): the renderer draws garbage or throws; the shell's default-model fallback never runs.                                                   |
+| Likelihood   | 2 (Unlikely): a version bump or a codec change reaches it; the guard ships today.                                                                    |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-app-__APP_NAME__-03`                                                                                                                            |
+| Red if       | `parseModel` returns a model for a bumped version, a non-string title, or a non-string item.                                                         |
+| Mutation     | Remove the `version === 1` clause from `parseModel` in `apps/__APP_NAME__/src/model.ts`.                                                             |
+| Verified     | read, __DATE__                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
+
+**Tests**
+
+- unit — `apps/__APP_NAME__/tests/unit/model.test.ts` — "rejects anything that is not this builder's
+  model"
+- unit — `apps/__APP_NAME__/tests/unit/model.test.ts` — "returns a detached copy"
+
+### RISK-app-__APP_NAME__-04 — An export downloads a sheet that is not on screen
+
+| Field        | Value                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                    |
+| Failure      | The SVG or PNG export downloads a different sheet than the one on screen — the export path uses its own model or style — so the downloaded file is wrong. |
+| Impact       | 3 (Moderate): the download is wrong; re-exporting from the source recovers.                                                                               |
+| Likelihood   | 2 (Unlikely): an export wiring or render edit reaches it; the export path ships wired today.                                                              |
+| Tier         | medium                                                                                                                                                    |
+| Requirements | `REQ-app-__APP_NAME__-04`                                                                                                                                 |
+| Red if       | The SVG and PNG dialogs download a sheet that does not match the on-screen model, or a download is empty.                                                 |
+| Mutation     | Make `exportSheet.render` in `apps/__APP_NAME__/src/builder.ts` call `renderSheet(createDefaultModel(), …)` instead of the passed model.                  |
+| Verified     | read, __DATE__                                                                                                                                          |
+| Status       | tested                                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/__APP_NAME__/tests/e2e/smoke.spec.ts` — "RISK-app-__APP_NAME__-04 both exports download
+  the sheet"
+
+### RISK-app-__APP_NAME__-05 — A shipped style id stops resolving
+
+| Field        | Value                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                      |
+| Failure      | A shipped style id is renamed or dropped, or an unknown id throws, so old share links and stored preferences stop resolving. |
+| Impact       | 3 (Moderate): an old link opens the wrong look or errors; a code fix or a fresh link recovers.                               |
+| Likelihood   | 2 (Unlikely): only a registry edit reaches it; the id ships today.                                                           |
+| Tier         | medium                                                                                                                       |
+| Requirements | `REQ-app-__APP_NAME__-05`                                                                                                    |
+| Red if       | `STYLES` no longer ships exactly `classic`, or `getStyle('nope')` does not fall back to the default.                         |
+| Mutation     | Rename the `classic` id in `apps/__APP_NAME__/src/style.ts`.                                                                 |
+| Verified     | read, __DATE__                                                                                                             |
+| Status       | tested                                                                                                                       |
+
+**Tests**
+
+- unit — `apps/__APP_NAME__/tests/unit/style.test.ts` — "ships exactly these ids"
+- unit — `apps/__APP_NAME__/tests/unit/style.test.ts` — "falls back to the default for an unknown or
+  missing id"
+
+### RISK-app-__APP_NAME__-06 — The shared shell frame is not applied
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                           |
+| Failure      | The app stops applying the shared chrome, so the header, toolbar, share button or dialog render as bare browser widgets while the canvas baseline stays perfect. |
+| Impact       | 3 (Moderate): the page frame is visibly broken in this builder; a shared-chrome import or token repair recovers.                                                 |
+| Likelihood   | 2 (Unlikely): only a stylesheet import or token edit reaches it; the shared sheet ships today.                                                                   |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-07`                                                                                                                                                         |
+| Red if       | `body` has a non-zero margin, `.app-header` is not flex, `.canvas-column` has no fixed max-width, or the share button has no radius.                             |
+| Mutation     | Set `body { margin: 8px }` in `apps/__APP_NAME__/src/styles.css`, overriding the shared frame.                                                                   |
+| Verified     | read, __DATE__                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/__APP_NAME__/tests/e2e/shell.spec.ts` — "applies the shared chrome around the canvas"

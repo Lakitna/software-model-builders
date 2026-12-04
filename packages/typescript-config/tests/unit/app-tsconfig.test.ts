@@ -1,6 +1,6 @@
 /**
- * REQ-pkg-tscfg-01, REQ-pkg-tscfg-02, REQ-pkg-tscfg-03 and REQ-pkg-tscfg-04 — the shared presets
- * and the builder apps that consume them.
+ * RISK-pkg-tscfg-01, RISK-pkg-tscfg-02, RISK-pkg-tscfg-03 and RISK-pkg-tscfg-05 — the shared
+ * presets and the builder apps that consume them.
  *
  * `the presets themselves` resolves each preset's `extends` chain, so `base.json`'s `types: []`,
  * DOM libs and strict flags are asserted as a consumer inherits them, not just as file-local keys.
@@ -141,7 +141,7 @@ describe('package tsconfigs', () => {
     });
 
     it.each(PACKAGE_NAMES)(
-        '%s extends a shared preset without re-declaring compilerOptions: REQ-pkg-tscfg-04',
+        '%s extends a shared preset without re-declaring compilerOptions: RISK-pkg-tscfg-03',
         (pkg) => {
             const config = readConfig(packageFile(pkg, 'tsconfig.json'));
 
@@ -153,7 +153,7 @@ describe('package tsconfigs', () => {
     );
 
     it.each(PACKAGE_TESTS_NAMES)(
-        '%s test config extends the package root with Node globals only: REQ-pkg-tscfg-04',
+        '%s test config extends the package root with Node globals only: RISK-pkg-tscfg-03',
         (pkg) => {
             const config = readConfig(packageFile(pkg, 'tests', 'tsconfig.json'));
 
@@ -164,7 +164,7 @@ describe('package tsconfigs', () => {
 });
 
 describe('the presets themselves', () => {
-    it('base.json is the strict default: REQ-pkg-tscfg-01', () => {
+    it('base.json is the strict default: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'base.json');
         const { compilerOptions } = readConfig(file) as {
             compilerOptions: Record<string, unknown>;
@@ -187,7 +187,7 @@ describe('the presets themselves', () => {
         });
     });
 
-    it('browser-app.json adds the DOM libs and no Node types: REQ-pkg-tscfg-02', () => {
+    it('browser-app.json adds the DOM libs and no Node types: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'browser-app.json');
         const config = readConfig(file) as {
             extends: string;
@@ -211,7 +211,7 @@ describe('the presets themselves', () => {
         );
     });
 
-    it('node-tooling.json opts into Node and drops the DOM libs: REQ-pkg-tscfg-03', () => {
+    it('node-tooling.json opts into Node and drops the DOM libs: RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'node-tooling.json');
         const config = readConfig(file) as {
             extends: string;

@@ -39,7 +39,7 @@ const builder: Builder<Model> = {
     },
 };
 
-describe('REQ-pkg-builder-01 defineBuilder', () => {
+describe('RISK-pkg-builder-05 defineBuilder', () => {
     it('returns the descriptor unchanged', () => {
         expect(defineBuilder(builder)).toBe(builder);
     });

@@ -1,5 +1,5 @@
 /**
- * REQ-app-pyr-05 — per-layer fill overrides, opacity half.
+ * RISK-app-pyr-24 — per-layer fill overrides, opacity half.
  *
  * Opacity is now the colour picker's alpha row: the separate range slider was removed (see
  * `agent_memory/chrome-ui.md`),
@@ -19,7 +19,7 @@ async function alphaField(page: Page) {
     return popover.locator('input[aria-label="Alpha value"]');
 }
 
-test.describe('REQ-app-pyr-05 layer opacity', () => {
+test.describe('RISK-app-pyr-24 layer opacity', () => {
     test('is opaque by default and has no separate range control', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

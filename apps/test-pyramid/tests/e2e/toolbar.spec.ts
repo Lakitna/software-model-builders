@@ -1,5 +1,5 @@
 /**
- * REQ-app-pyr-02 — toolbar: history, presets, shapes, layer tools, width fields.
+ * RISK-app-pyr-32 — toolbar: history, presets, shapes, layer tools, width fields.
  */
 import { type Page, expect, test } from '@playwright/test';
 import { pickColor } from '@repo/e2e-support';
@@ -38,7 +38,7 @@ function deleteButton(page: Page) {
     return toolbar(page).locator('button[title="Delete the selected layer (Del)"]');
 }
 
-test.describe('REQ-03 history', () => {
+test.describe('RISK-app-pyr-59 history', () => {
     test('undo and redo reflect availability', async ({ page }) => {
         await gotoApp(page);
 
@@ -59,7 +59,7 @@ test.describe('REQ-03 history', () => {
     });
 });
 
-test.describe('REQ-app-pyr-02 presets', () => {
+test.describe('RISK-app-pyr-32 presets', () => {
     const PRESETS: [string, number][] = [
         ['Original pyramid', 3],
         ['Average pyramid', 4],
@@ -126,7 +126,7 @@ test.describe('REQ-app-pyr-02 presets', () => {
     });
 });
 
-test.describe('REQ-app-pyr-02 shapes', () => {
+test.describe('RISK-app-pyr-06 shapes', () => {
     const SHAPES = [
         'Pyramid',
         'Inverted pyramid',
@@ -170,7 +170,7 @@ test.describe('REQ-app-pyr-02 shapes', () => {
     });
 });
 
-test.describe('REQ-app-pyr-02 layer tools', () => {
+test.describe('RISK-app-pyr-07 layer tools', () => {
     test('shows the selection-only controls only while a layer is selected', async ({ page }) => {
         await gotoApp(page);
 

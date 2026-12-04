@@ -1,5 +1,5 @@
 /**
-REQ-app-__APP_NAME__-02, REQ-app-__APP_NAME__-03 — the model travels in the URL (encode/decode is
+RISK-app-__APP_NAME__-02, RISK-app-__APP_NAME__-03 — the model travels in the URL (encode/decode is
 lossless and rejects junk) and validates its own shape, so the renderer never sees a half-parsed
 payload.
 */
@@ -55,7 +55,11 @@ describe('encodeModel / decodeModel', () => {
     });
 
     it('round-trips non-ASCII text', async () => {
-        const model = { version: 1 as const, title: 'Café — naïve ✅', items: ['日本語', 'Ünïcode'] };
+        const model = {
+            version: 1 as const,
+            title: 'Café — naïve ✅',
+            items: ['日本語', 'Ünïcode'],
+        };
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 

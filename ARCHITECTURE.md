@@ -127,10 +127,11 @@ the comparator's fixed-fixture proof and the settle proof (`engines.spec.ts`, `s
 Only `tests/` may import it.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`. Declare each once in
-`tests/REQUIREMENTS.md`, cite it from the proving spec, and name it from a risk's `Requirements`
-row. `verify:risks` checks both directions, not correctness: every declared requirement is named by
-a risk, and every cited `RISK`/`REQ` is declared. A claim with no requirement, or a requirement with
-no risk, is debt. Rules: `agent_memory/tests.md`. The public contract is:
+`tests/REQUIREMENTS.md`; the coverage reviewer derives a `RISK-…` from it, and a spec cites the
+risk, never the requirement. `verify:risks` checks the chain: every declared requirement is named by
+a risk, every cited `RISK` is declared, and a `REQ` citation in a test is an error. A claim with no
+requirement, or a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public
+contract is:
 
 - `#p=` is URL-safe base64 of DEFLATE JSON (`builder` payload, not `hash.ts`). `#s=` is a style id,
   omitted for classic. URL beats stored, stored beats default. Invalid hash: message plus default.

@@ -1,5 +1,5 @@
 /**
- * Component tests for the URL wire format (REQ-app-slr-01, REQ-05).
+ * Component tests for the URL wire format (RISK-app-slr-01).
  *
  * `encodeModel` / `decodeModel` only need `CompressionStream`, `TextEncoder` and `btoa`, all of
  * which Node provides, so the round-trip contract is testable without a browser. The `#p=`/`#s=`
@@ -31,7 +31,7 @@ function deflateAsHash(value: unknown): string {
     return deflateRawSync(bytes).toString('base64url');
 }
 
-describe('REQ-app-slr-01 / REQ-05 URL encoding', () => {
+describe('RISK-app-slr-01 URL encoding', () => {
     it('round-trips every shipped preset', async () => {
         for (const preset of PRESETS) {
             const model = cloneModel(preset.data);

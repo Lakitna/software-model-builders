@@ -1,12 +1,12 @@
 /**
-REQ-app-tam-17 — the sheet and its tools are reachable without a pointer: an image with a name, a
+RISK-app-tam-47 — the sheet and its tools are reachable without a pointer: an image with a name, a
 named canvas region, and a control with a role and a name for every action.
 */
 import { expect, test } from '@playwright/test';
 
 import { gotoApp, sheet } from './helpers';
 
-test('REQ-app-tam-17 the sheet is an image with a name', async ({ page }) => {
+test('RISK-app-tam-47 the sheet is an image with a name', async ({ page }) => {
     await gotoApp(page);
     await expect(
         page.getByRole('region', { name: 'Test Automation Mindsets canvas' })
@@ -17,7 +17,7 @@ test('REQ-app-tam-17 the sheet is an image with a name', async ({ page }) => {
     await expect(page.getByRole('img').locator('text').first()).toBeVisible();
 });
 
-test('REQ-app-tam-17 every toolbar control has a role and a name', async ({ page }) => {
+test('RISK-app-tam-47 every toolbar control has a role and a name', async ({ page }) => {
     await gotoApp(page);
     const toolbar = page.getByRole('toolbar', {
         name: 'Test Automation Mindsets editing tools',
@@ -35,7 +35,7 @@ test('REQ-app-tam-17 every toolbar control has a role and a name', async ({ page
     await expect(toolbar.getByRole('combobox', { name: 'Use preset' })).toBeVisible();
 });
 
-test('REQ-app-tam-17 every suite is listed beside the image', async ({ page }) => {
+test('RISK-app-tam-47 every suite is listed beside the image', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -52,7 +52,7 @@ test('REQ-app-tam-17 every suite is listed beside the image', async ({ page }) =
     await expect(svg.locator('[data-marker-summary]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-17 the inventory names the regions and the shown avoid zones', async ({
+test('RISK-app-tam-47 the inventory names the regions and the shown avoid zones', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -73,7 +73,7 @@ test('REQ-app-tam-17 the inventory names the regions and the shown avoid zones',
     await expect(sheet(page).locator('[data-marker-summary]')).toHaveCount(0);
 });
 
-test('REQ-app-tam-17 the header controls are reachable in order', async ({ page }) => {
+test('RISK-app-tam-47 the header controls are reachable in order', async ({ page }) => {
     await gotoApp(page);
     const reached = await page.evaluate(() => {
         const ids: string[] = [];

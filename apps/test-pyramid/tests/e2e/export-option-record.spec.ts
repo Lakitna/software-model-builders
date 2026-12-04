@@ -1,5 +1,5 @@
 /**
- * `REQ-pkg-ui-15` at the app boundary. The package component harness wires `createExportDialog`
+ * `RISK-app-pyr-56` at the app boundary. The package component harness wires `createExportDialog`
  * directly, so its own settings store bypasses the panel validators the shipped builders use. This
  * case seeds only the id-keyed record and drives the real pyramid panels, proving `optionValuesOr`
  * keeps a valid option choice through the store, a download and a reopen.
@@ -14,7 +14,7 @@ async function openPngDialog(page: Page): Promise<void> {
     await expect(page.locator('#png-dialog')).toBeVisible();
 }
 
-test('REQ-pkg-ui-15 a stored option record survives the app validator, download and reopen', async ({
+test('RISK-app-pyr-56 a stored option record survives the app validator, download and reopen', async ({
     page,
 }) => {
     await captureDownloads(page);

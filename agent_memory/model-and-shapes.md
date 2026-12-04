@@ -26,7 +26,7 @@ Index and rules: `model-builders.md`.
 - **A model id is non-empty after `trim()`.** `isNonEmptyString` (`packages/builder/src/guards.ts`)
   rejects `''` and whitespace-only text as well as non-strings, which is why an empty or padded id
   from a hand-edited payload never reaches the mindsets parser; its boundary is pinned by
-  `REQ-pkg-builder-02 isNonEmptyString` in `packages/builder/tests/unit/guards.test.ts`.
+  `RISK-pkg-builder-02 isNonEmptyString` in `packages/builder/tests/unit/guards.test.ts`.
 - **Old links must keep opening.** `decodeHashPayload` owns the one _encoding_ fallback: compressed
   DEFLATE first, then the pre-DEFLATE base64url form. A pre-release _shape_ belongs to the app
   codec: the graph's `model/wire.ts` tells the compact wire from the explicit model by `phases`

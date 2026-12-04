@@ -1,5 +1,5 @@
 /**
- * Contract tests for the parameterized validator (REQ-pkg-styles-07 contrast claims).
+ * Contract tests for the parameterized validator (RISK-pkg-styles-02 contrast claims).
  * The apps' own `tests/unit/validate.test.ts` keep asserting against their real style data;
  * this file pins the shared loop: exemption, thresholds, strictText gating and message shape.
  */
@@ -48,7 +48,7 @@ const config: ValidationConfig<FakeStyle> = {
 const plain: FakeStyle = { id: 'plain' };
 const outlined: FakeStyle = { id: 'outlined' };
 
-describe('REQ-pkg-styles-07 validateStyleAgainst', () => {
+describe('RISK-pkg-styles-02 validateStyleAgainst', () => {
     it('skips the fill check when boundaries are exempt', () => {
         expect(validateStyleAgainst(outlined, config, { strictText: false })).toEqual([]);
     });
@@ -82,7 +82,7 @@ describe('REQ-pkg-styles-07 validateStyleAgainst', () => {
 The factory is what each app binds: same loop, same thresholds, only the two callbacks differ. The
 rule worth pinning here is that `contrast` is the strict-text style and nothing else is.
 */
-describe('REQ-pkg-styles-07 createValidator', () => {
+describe('RISK-pkg-styles-02 createValidator', () => {
     const plainStyle = { id: 'plain' };
     const contrastStyle = { id: 'contrast' };
     const validator = createValidator({
@@ -131,7 +131,7 @@ describe('REQ-pkg-styles-07 createValidator', () => {
 The builder-facing half: the fill gate and the text-pair wording every `validate.ts` used to
 copy-paste, and the `fillList` / `textPairList` binding that replaced `createValidator`.
 */
-describe('REQ-pkg-styles-08 the builder-facing validator helpers', () => {
+describe('RISK-pkg-styles-10 the builder-facing validator helpers', () => {
     it('gates the fill check on a solid fill and no ink outline', () => {
         expect(hasUnoutlinedSolidFills(0, 'solid')).toBe(true);
         expect(hasUnoutlinedSolidFills(1, 'solid')).toBe(false);

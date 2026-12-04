@@ -1,5 +1,5 @@
 /**
- * Contract tests for the model-history application layer (`REQ-pkg-ui-01`).
+ * Contract tests for the model-history application layer (`RISK-pkg-ui-15`).
  *
  * `SnapshotHistory` owns the stack and is tested on its own; this is the layer above it — push, step,
  * install, notify — and the two rules that only exist here: a snapshot the app's parser rejects must
@@ -38,7 +38,7 @@ const fixture = () => {
     return { history, log, models };
 };
 
-describe('REQ-pkg-ui-01 createModelHistory', () => {
+describe('RISK-pkg-ui-15 createModelHistory', () => {
     it('undo restores the previous model, then asks for one repaint', () => {
         const { history, log, models } = fixture();
 

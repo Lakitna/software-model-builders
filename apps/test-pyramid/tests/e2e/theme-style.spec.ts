@@ -1,5 +1,5 @@
 /**
- * REQ-01 light/dark theme and REQ-02 visual styles.
+ * RISK-app-pyr-60 light/dark theme and RISK-app-pyr-61 visual styles.
  */
 import { expect, test } from '@playwright/test';
 
@@ -41,7 +41,7 @@ const STYLE_NAMES = [
     'Bartosz',
 ];
 
-test.describe('REQ-01 theme', () => {
+test.describe('RISK-app-pyr-60 theme', () => {
     test.beforeEach(async ({ page }) => {
         await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     });
@@ -91,7 +91,7 @@ test.describe('REQ-01 theme', () => {
     });
 });
 
-test.describe('REQ-02 visual styles', () => {
+test.describe('RISK-app-pyr-61 visual styles', () => {
     test('lists the seven styles in order and refreshes their swatches with the theme', async ({
         page,
     }) => {

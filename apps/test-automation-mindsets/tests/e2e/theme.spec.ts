@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-13 — the theme is chrome: the toggle repaints the sheet with that theme's ground and
+RISK-app-tam-45 — the theme is chrome: the toggle repaints the sheet with that theme's ground and
 never reaches the model or the URL.
 */
 import { expect, test } from '@playwright/test';
@@ -7,7 +7,7 @@ import { STORAGE_KEYS } from '@repo/e2e-support';
 
 import { gotoApp, sheet } from './helpers';
 
-test('REQ-app-tam-13 the theme toggle repaints the sheet and stays out of the payload', async ({
+test('RISK-app-tam-45 the theme toggle repaints the sheet and stays out of the payload', async ({
     page,
 }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });

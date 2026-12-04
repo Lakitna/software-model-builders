@@ -90,8 +90,9 @@ gate is green.
    by an app's `src/` is a `devDependency`; no deep imports; `@repo/styles` never imports
    `@repo/svg`; `app-meta.ts` and `export-options.ts` stay import-free because `tsdown.config.ts`
    loads them in Node. New behaviour gets a `REQ-*` id in the owning `tests/REQUIREMENTS.md`
-   (append-only, never renumbered, citation ≠ proof) and a test whose `describe`/`it` name carries
-   it. Reuse the shared kits rather than a parallel mechanism.
+   (append-only, never renumbered); the coverage reviewer derives its risk, and a test cites that
+   `RISK-*`, not the requirement (citation ≠ proof). Reuse the shared kits rather than a parallel
+   mechanism.
 6. **Test as you go.** Unit tests for pure logic; a browser test only for what a browser uniquely
    proves (painting, pointer input, real storage, real blobs). Run only the affected project while
    working; one full regression at the end, never the gate twice. **A docs-only change adds no test

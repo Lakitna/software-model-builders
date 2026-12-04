@@ -1,6 +1,6 @@
 /**
- * Contract tests for the shared snapshot history (`REQ-pkg-ui-01`, and REQ-03/REQ-04 undo/redo
- * requirements; the keyboard/toolbar wiring stays covered by the apps' e2e suites).
+ * Contract tests for the shared snapshot history (`RISK-pkg-ui-14`; the keyboard/toolbar wiring
+ * stays covered by the apps' e2e suites).
  */
 import { describe, expect, it } from 'vitest';
 
@@ -27,7 +27,7 @@ function parse(raw: unknown): Numbered | undefined {
     return raw.v === 9999 ? undefined : raw;
 }
 
-describe('REQ-pkg-ui-01 SnapshotHistory', () => {
+describe('RISK-pkg-ui-14 SnapshotHistory', () => {
     it('starts with nothing to undo or redo', () => {
         const history = new SnapshotHistory(parse);
         expect(history.canUndo()).toBe(false);

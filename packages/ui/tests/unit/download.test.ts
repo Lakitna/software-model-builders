@@ -17,7 +17,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('REQ-pkg-ui-11 triggerDownload', () => {
+describe('RISK-pkg-ui-17 triggerDownload', () => {
     it('keeps the object URL alive for a full 60 seconds after the click', () => {
         vi.useFakeTimers();
         const anchor = { href: '', download: '', click: vi.fn(), remove: vi.fn() };

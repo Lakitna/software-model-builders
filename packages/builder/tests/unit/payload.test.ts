@@ -1,5 +1,5 @@
 /**
- * Contract tests for the `#p=` payload envelope (REQ-pkg-builder-03).
+ * Contract tests for the `#p=` payload envelope (RISK-pkg-builder-01 / RISK-pkg-builder-04).
  *
  * The envelope is a plain string transform over bytes, so Node 22 runs all of it — `CompressionStream`,
  * `btoa`/`atob` and `TextEncoder` are the same implementations the browser uses. What cannot be
@@ -27,7 +27,7 @@ The pre-compression shape: base64url of the raw JSON text, which `decodeHashPayl
 */
 const legacyPayload = (text: string): string => toBase64Url(new TextEncoder().encode(text));
 
-describe('REQ-pkg-builder-03 encodeHashPayload', () => {
+describe('RISK-pkg-builder-04 encodeHashPayload', () => {
     it('round-trips an object unchanged', async () => {
         const payload = {
             title: 'A Better Test Pyramid',
@@ -61,7 +61,7 @@ describe('REQ-pkg-builder-03 encodeHashPayload', () => {
     });
 });
 
-describe('REQ-pkg-builder-03 decodeHashPayload', () => {
+describe('RISK-pkg-builder-01 decodeHashPayload', () => {
     it('still reads a payload written before the envelope was compressed', async () => {
         const text = JSON.stringify({ a: 1, b: 'two' });
 

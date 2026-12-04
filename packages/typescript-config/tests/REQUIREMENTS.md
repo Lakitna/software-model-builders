@@ -33,9 +33,9 @@
 ### REQ-pkg-tscfg-05 — every builder registers the shared shell suite
 
 - `@repo/e2e-support` exports `describeShellFrame({ gotoApp })`; each app's
-  `tests/e2e/shell.spec.ts` is one call to it plus its literal `REQ-07`.
-  `tests/unit/app-e2e-shell.test.ts` fails if an app is missing the registration, so app #4 cannot
-  ship without the shared shell check.
+  `tests/e2e/shell.spec.ts` is one call to it plus its own risk citation whose `Requirements` row
+  names `REQ-07`. `tests/unit/app-e2e-shell.test.ts` fails if an app is missing the registration, so
+  app #4 cannot ship without the shared shell check.
 
 ### REQ-pkg-tscfg-06 — an app's identity is declared once
 

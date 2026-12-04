@@ -127,7 +127,7 @@ function listTracked(pathspec: string): string[] {
         .filter((line) => line !== '');
 }
 
-describe('REQ-09 the documented baseline-drift check reaches the committed baselines', () => {
+describe('RISK-09 the documented baseline-drift check reaches the committed baselines', () => {
     it('reads one pathspec from agent_memory/tests.md that ends in /* or /**', () => {
         const { pathspec, sentence } = driftPathspec(read('agent_memory/tests.md'));
 

@@ -1,5 +1,5 @@
 /**
- * REQ-04 — keyboard shortcuts and their precedence.
+ * RISK-app-pyr-58 — keyboard shortcuts and their precedence.
  */
 import { expect, test } from '@playwright/test';
 
@@ -9,7 +9,7 @@ function undoButton(page: Parameters<typeof toolbar>[0]) {
     return toolbar(page).locator('button[title="Undo (Ctrl+Z)"]');
 }
 
-test.describe('REQ-04 history shortcuts', () => {
+test.describe('RISK-app-pyr-33 history shortcuts', () => {
     test('Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo', async ({ page }) => {
         await gotoApp(page);
         await applyPreset(page, 'Empty');
@@ -40,7 +40,7 @@ test.describe('REQ-04 history shortcuts', () => {
     });
 });
 
-test.describe('REQ-04 Escape precedence', () => {
+test.describe('RISK-app-pyr-58 Escape precedence', () => {
     test('closes the style menu, then the share menu, then the selection', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 1);
@@ -62,7 +62,7 @@ test.describe('REQ-04 Escape precedence', () => {
     });
 });
 
-test.describe('REQ-04 guards', () => {
+test.describe('RISK-app-pyr-58 guards', () => {
     test('does nothing while typing in a field', async ({ page }) => {
         await gotoApp(page);
         await applyPreset(page, 'Empty');

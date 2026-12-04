@@ -1,7 +1,7 @@
 /**
- * Component tests for the font pipeline contract — backs REQ-pkg-fonts-01 (the manifest and the
- * files agree) and REQ-pkg-fonts-03 (an unbundled face is rejected rather than painted in a
- * fallback).
+ * Component tests for the font pipeline contract — backs RISK-pkg-fonts-01 (the manifest and the
+ * files agree), RISK-pkg-fonts-02 (the duplicate family/weight) and RISK-pkg-fonts-03 (an unbundled
+ * face is rejected rather than painted in a fallback).
  *
  * The manifest (`src/fonts.generated.ts`) and the files in `src/fonts/` are two lists that must
  * agree. When they drift, the page silently falls back to a different typeface while an export
@@ -28,7 +28,7 @@ function slug(family: string): string {
     return family.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-');
 }
 
-describe('REQ-pkg-fonts-01 font manifest', () => {
+describe('RISK-pkg-fonts-01 / RISK-pkg-fonts-02 font manifest', () => {
     it('names every face with its family, weight and a content hash', () => {
         for (const face of FONT_FACES) {
             const match = FILE_NAME.exec(face.url);
@@ -68,7 +68,7 @@ describe('REQ-pkg-fonts-01 font manifest', () => {
     });
 });
 
-describe('REQ-pkg-fonts-03 unbundled faces', () => {
+describe('RISK-pkg-fonts-03 unbundled faces', () => {
     it('rejects a named face that is not in the manifest, and leaves an empty list a no-op', async () => {
         await expect(embeddedFontFaceCss([['Nope', 400]])).rejects.toThrow(
             /Nope.*400.*not bundled/u

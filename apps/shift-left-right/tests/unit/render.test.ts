@@ -1,8 +1,8 @@
 /**
- * Component tests for the graph renderer's geometry (REQ-app-slr-03, REQ-app-slr-04,
- * REQ-app-slr-06, REQ-app-slr-08).
+ * Component tests for the graph renderer's geometry (RISK-app-slr-06, RISK-app-slr-04,
+ * RISK-app-slr-15, RISK-app-slr-07).
  *
- * `REQ-app-slr-02` rides along: the rotated y title's x in both gutters — hugging the numeric tick
+ * `RISK-app-slr-31` rides along: the rotated y title's x in both gutters — hugging the numeric tick
  * labels when the axis is on, the bare axis line otherwise.
  *
  * Everything asserted here is a pure function of the model and the style: the plot rect, the phase
@@ -396,7 +396,7 @@ describe('curve paths', () => {
     });
 });
 
-describe('yTitleX (REQ-app-slr-02)', () => {
+describe('yTitleX (RISK-app-slr-31)', () => {
     it('hugs the numeric tick gutter or the axis line, one clearance to its left', () => {
         // classic: margin.left 64, tickLabel 12, axisTitle 14 → clearance 12.
         expect(yTitleX(classic, true)).toBe(30); // 64 - 10 - 12 - 12

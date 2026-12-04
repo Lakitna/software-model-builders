@@ -1,5 +1,5 @@
 /**
- * The Gradient tab's Add/Remove stop rules (`REQ-pkg-ui-10`): every press edits the ramp the row
+ * The Gradient tab's Add/Remove stop rules (`RISK-pkg-ui-11`): every press edits the ramp the row
  * shows, so the stored `gradientColors` stays within the 2–8 stop contract and the row, the canvas
  * and the model never disagree.
  *
@@ -65,7 +65,7 @@ function addStopAtEnd(shape: MutableShapeFill): void {
     fills.gradient?.addStop();
 }
 
-describe('REQ-pkg-ui-10 fill stop edits', () => {
+describe('RISK-pkg-ui-11 fill stop edits', () => {
     it('adds a stop to the ramp the row shows for a style-default shape', () => {
         const shape: MutableShapeFill = { color: '#3366cc' };
         addStopAtEnd(shape);

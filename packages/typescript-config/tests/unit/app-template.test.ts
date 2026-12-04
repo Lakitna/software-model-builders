@@ -1,11 +1,11 @@
 /**
- * REQ-pkg-tscfg-07 — the scaffold emits the current pattern, not last month's.
+ * RISK-pkg-tscfg-07 — the scaffold emits the current pattern, not last month's.
  *
  * The template fell behind two gates (it inlined `compilerOptions`, and had no shared shell spec) so
  * a freshly scaffolded builder failed `pnpm test` before anyone touched it. These assertions make
  * the template itself the thing under test, so the next standardisation pass cannot skip it.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +29,7 @@ const readJson = (relative: string): Record<string, unknown> => {
     return result.config as Record<string, unknown>;
 };
 
-describe('REQ-pkg-tscfg-07 the scaffold follows the current app pattern', () => {
+describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () => {
     it('emits the shared tsconfig chain', () => {
         const root = readJson('tsconfig.json.tmpl');
         const tests = readJson('tests/tsconfig.json.tmpl');
@@ -78,6 +78,124 @@ describe('REQ-pkg-tscfg-07 the scaffold follows the current app pattern', () => 
                 existsSync(path.join(TEMPLATE, 'src', `${obsolete}.ts.tmpl`)),
                 `src/${obsolete}.ts.tmpl should be gone`
             ).toBe(false);
+        }
+    });
+});
+
+const FIXTURE_NAME = 'alpha';
+
+/**
+The substitutions `scripts/create-builder.mjs` applies, carried here because the script parses
+`process.argv` and scaffolds on import, so a package unit test may not import it.
+*/
+const SUBSTITUTIONS: Record<string, string> = {
+    __APP_NAME__: FIXTURE_NAME,
+    __APP_TITLE_LOWER__: 'alpha',
+    __APP_TITLE__: 'Alpha',
+    __BUNDLE_NAME__: `model-${FIXTURE_NAME}`,
+    __PACKAGE_NAME__: `@repo/app-${FIXTURE_NAME}`,
+    __PORT__: '8099',
+    __DATE__: '2026-12-04',
+};
+
+const PLACEHOLDER = /__[A-Z][A-Z\d_]*__/gu;
+
+const listTemplates = (directory: string): string[] =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const absolute = path.join(directory, entry.name);
+        return entry.isDirectory() ? listTemplates(absolute) : [absolute];
+    });
+
+const templateFiles = listTemplates(TEMPLATE).map((absolute) => path.relative(TEMPLATE, absolute));
+
+const render = (source: string): string =>
+    Object.entries(SUBSTITUTIONS).reduce(
+        (content, [token, value]) => content.split(token).join(value),
+        source
+    );
+
+const requirementsRow = (section: string): string | undefined =>
+    section.split('\n').find((line) => line.startsWith('| Requirements |'));
+
+/*
+Build the marker from parts: `verify:risks` scans every `.ts` under a member's `tests/`, and a
+contiguous `REQ` citation is an error (see `agent_memory/tests.md`, "`verify:risks` has no
+exemption list"), so the source must not carry one even though the rendered templates do.
+*/
+const requirementId = (...parts: string[]): string => ['REQ', ...parts].join('-');
+
+describe('RISK-pkg-tscfg-09 the scaffold templates render cleanly', () => {
+    it('uses only the placeholders create-builder substitutes', () => {
+        const unknown: string[] = [];
+
+        for (const relative of templateFiles) {
+            for (const [token] of read(relative).matchAll(PLACEHOLDER)) {
+                if (!Object.hasOwn(SUBSTITUTIONS, token)) {
+                    unknown.push(`${relative}: ${token}`);
+                }
+            }
+        }
+
+        expect(unknown).toEqual([]);
+    });
+
+    it('renders every template with no placeholder left', () => {
+        const leftovers: string[] = [];
+
+        for (const relative of templateFiles) {
+            for (const [token] of render(read(relative)).matchAll(PLACEHOLDER)) {
+                leftovers.push(`${relative}: ${token}`);
+            }
+        }
+
+        expect(leftovers).toEqual([]);
+    });
+
+    it('renders the risks ledger with six risks mapped to the generated requirements', () => {
+        const rendered = render(read(path.join('tests', 'RISKS.md.tmpl')));
+        const headingPattern = new RegExp(`^### (RISK-app-${FIXTURE_NAME}-\\d{2}) — `, 'gmu');
+        const headings = [...rendered.matchAll(headingPattern)].map((match) => match[1]);
+
+        expect(headings).toEqual([
+            `RISK-app-${FIXTURE_NAME}-01`,
+            `RISK-app-${FIXTURE_NAME}-02`,
+            `RISK-app-${FIXTURE_NAME}-03`,
+            `RISK-app-${FIXTURE_NAME}-04`,
+            `RISK-app-${FIXTURE_NAME}-05`,
+            `RISK-app-${FIXTURE_NAME}-06`,
+        ]);
+
+        const sections = new Map<string, string>();
+        for (const block of rendered.split(/^### /mu).slice(1)) {
+            sections.set(block.slice(0, block.indexOf(' — ')), block);
+        }
+
+        for (let index = 1; index <= 5; index += 1) {
+            const suffix = String(index).padStart(2, '0');
+            const id = `RISK-app-${FIXTURE_NAME}-${suffix}`;
+            const row = requirementsRow(sections.get(id) ?? '');
+
+            expect(row, `${id} has no Requirements row`).toBeDefined();
+            expect(row).toContain(requirementId('app', FIXTURE_NAME, suffix));
+        }
+
+        const shellRisk = `RISK-app-${FIXTURE_NAME}-06`;
+        const shellRow = requirementsRow(sections.get(shellRisk) ?? '');
+
+        expect(shellRow, `${shellRisk} has no Requirements row`).toBeDefined();
+        expect(shellRow).toContain(requirementId('07'));
+    });
+
+    it('renders the test templates without a requirement marker', () => {
+        const testTemplates = templateFiles.filter(
+            (relative) => relative.endsWith('.test.ts.tmpl') || relative.endsWith('.spec.ts.tmpl')
+        );
+        const requirementMarker = new RegExp(`\\b${requirementId('')}`, 'u');
+
+        for (const relative of testTemplates) {
+            expect(render(read(relative)), `${relative} cites a REQ marker`).not.toMatch(
+                requirementMarker
+            );
         }
     });
 });

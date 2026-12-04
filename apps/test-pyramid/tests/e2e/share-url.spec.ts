@@ -1,5 +1,5 @@
 /**
- * REQ-05 — sharing via the URL.
+ * RISK-app-pyr-57 — sharing via the URL.
  */
 import { expect, test } from '@playwright/test';
 
@@ -11,7 +11,7 @@ import {
     waitForHashContaining,
 } from './helpers';
 
-test.describe('REQ-05 URL sharing', () => {
+test.describe('RISK-app-pyr-57 URL sharing', () => {
     test('copies a link that reproduces the current pyramid', async ({ page }) => {
         const readClipboardWrites = await spyOnClipboardWrites(page);
         await gotoApp(page);

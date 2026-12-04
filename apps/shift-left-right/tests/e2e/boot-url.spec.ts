@@ -14,8 +14,8 @@ import {
 const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
-test.describe('REQ-app-slr-01 boot, default model and URL restore', () => {
-    test('REQ-pkg-e2e-01 returns only once the URL is current', async ({ page }) => {
+test.describe('RISK-app-slr-01 boot, default model and URL restore', () => {
+    test('RISK-app-slr-45 returns only once the URL is current', async ({ page }) => {
         // Hold the boot's async encode open so the app paints while `data-url-state` is still
         // `pending`: the first `Response.arrayBuffer` is the `CompressionStream` encode inside
         // `encodeHashPayload`. Delaying `history.replaceState` cannot work — `write` does not await
@@ -152,7 +152,7 @@ test.describe('REQ-app-slr-01 boot, default model and URL restore', () => {
     });
 });
 
-test.describe('REQ-05 sharing via URL', () => {
+test.describe('RISK-app-slr-41 sharing via URL', () => {
     test('tracks the model in the URL as it is edited', async ({ page }) => {
         await gotoApp(page);
         await applyPreset(page, 'Empty');

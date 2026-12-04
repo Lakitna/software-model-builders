@@ -10,7 +10,7 @@ import { STYLES } from '../../src/styles';
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
 
 /**
- * REQ-app-slr-08 — visual regression baseline.
+ * RISK-app-slr-34 — visual regression baseline.
  *
  * These snapshots describe **the build as it exists today**: they are a characterization baseline,
  * not a statement of desired behaviour. When a change intentionally alters rendering, re-seed them
@@ -35,7 +35,7 @@ const CANVAS = '#graph-container';
 const PRESETS = ['Schematic', 'Detailed', 'Empty'] as const;
 const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
 
-test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
+test.describe('RISK-app-slr-34 visual baseline: the three presets', () => {
     for (const preset of PRESETS) {
         test(`preset ${preset} in light and dark`, async ({ page }) => {
             await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
@@ -51,7 +51,7 @@ test.describe('REQ-app-slr-08 visual baseline: the three presets', () => {
     }
 });
 
-test.describe('REQ-app-slr-08 visual baseline: the seven styles', () => {
+test.describe('RISK-app-slr-34 visual baseline: the seven styles', () => {
     describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
 });
 
@@ -63,7 +63,7 @@ const SCREENSHOT_NAMES = [
     ...STYLES.flatMap(({ id }) => [`style-${id}-light.png`, `style-${id}-dark.png`]),
 ];
 
-test.describe('REQ-app-slr-08 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {
+test.describe('RISK-app-slr-34 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');

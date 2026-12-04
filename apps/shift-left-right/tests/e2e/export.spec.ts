@@ -13,7 +13,7 @@ import {
 } from './helpers';
 
 /**
- * REQ-06 — PNG / SVG export.
+ * RISK-app-slr-28 — PNG / SVG export.
  *
  * The assertions read the **real exported bytes** — the exact blob the app hands the browser — not a
  * mocked blob: the SVG must be standalone with its fonts embedded and no editing overlays, and the
@@ -76,7 +76,7 @@ async function expectRowsTopToBottom(page: Page, selectors: readonly string[]): 
     }
 }
 
-test.describe('REQ-06 export dialogs', () => {
+test.describe('RISK-app-slr-28 export dialogs', () => {
     test('opens both dialogs with a live preview', async ({ page }) => {
         await gotoApp(page);
 
@@ -222,7 +222,7 @@ test.describe('REQ-06 export dialogs', () => {
         expect(withoutLegend).not.toContain('legend-block');
     });
 
-    test('REQ-app-slr-09 offers an on-by-default title option that empties the export', async ({
+    test('RISK-app-slr-25 / RISK-app-slr-30 offers an on-by-default title option that empties the export', async ({
         page,
     }) => {
         await gotoApp(page);

@@ -28,7 +28,7 @@ fix yourself.
 - DO NOT fix defects, bugs, or design problems inline — even if the fix looks obvious. Report the
   defect and file a ticket for it (step 9); the owner fixes it in a separate, reviewed change.
 - **The boundary between a Should-fix and a filed ticket is the change's subject.** A defect
-  _inside_ what this change is meant to deliver — a wrong-but-valid `REQ-*` citation, a stale
+  _inside_ what this change is meant to deliver — a wrong-but-valid `RISK-*` citation, a stale
   comment in a file the change already edits, a shared-package knob added without its opt-in or
   without its own test — is a **Should-fix in this ticket**: send it back, do not file it. Filing is
   for a defect the change exposed but does not own. A chain of follow-up tickets needed to make one
@@ -83,8 +83,9 @@ fix yourself.
    `design-constraints.md`, and the per-app file if relevant.
 4. **Check the change against the standing rules:** the change respects the architecture in
    `ARCHITECTURE.md`; no commit-producing commands; `PLAN*.md` / `TASKS.md` never made load-bearing;
-   no defect fixed inline; no new dependency without cause; `REQ-*` ids and their tests stay
-   consistent (`tests/REQUIREMENTS.md`, stable ids, citation ≠ proof); category-first script naming;
+   no defect fixed inline; no new dependency without cause; `REQ-*` ids stay stable in
+   `tests/REQUIREMENTS.md`, every test cites a `RISK-*` (a `REQ-*` citation is an error), and the
+   cited risk is the one the test proves (citation ≠ proof); category-first script naming;
    prettier/lint gates; the single-owner CSS rules; and the design constraints (no all-caps, no
    neon/acid yellow, Klein-blue accent).
     - **Read every instruction as the agent who must follow it, and name the exact command it would

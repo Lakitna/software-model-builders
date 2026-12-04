@@ -4,7 +4,7 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status |
 | ----------------- | ------ | ------- | ------ |
@@ -48,6 +48,25 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-tam-38` | medium | editor  | tested |
 | `RISK-app-tam-39` | high   | editor  | tested |
 | `RISK-app-tam-40` | high   | editor  | tested |
+| `RISK-app-tam-41` | medium | render  | tested |
+| `RISK-app-tam-42` | high   | export  | tested |
+| `RISK-app-tam-43` | medium | model   | tested |
+| `RISK-app-tam-44` | medium | render  | tested |
+| `RISK-app-tam-45` | medium | render  | tested |
+| `RISK-app-tam-46` | medium | model   | tested |
+| `RISK-app-tam-47` | medium | a11y    | tested |
+| `RISK-app-tam-48` | medium | render  | tested |
+| `RISK-app-tam-49` | medium | render  | tested |
+| `RISK-app-tam-50` | medium | render  | tested |
+| `RISK-app-tam-51` | medium | render  | tested |
+| `RISK-app-tam-52` | medium | editor  | tested |
+| `RISK-app-tam-53` | medium | editor  | tested |
+| `RISK-app-tam-54` | medium | visual  | tested |
+| `RISK-app-tam-55` | medium | render  | tested |
+| `RISK-app-tam-56` | medium | editor  | tested |
+| `RISK-app-tam-57` | medium | model   | tested |
+| `RISK-app-tam-58` | medium | render  | tested |
+| `RISK-app-tam-59` | medium | render  | tested |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -151,6 +170,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
   `encodeModel / decodeModel > round-trips markers, a leader, a fill override and non-ASCII text`
 
+- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "RISK-app-tam-05 the share link
+  round-trips the model"
+
 ### RISK-app-tam-06 — The y axis is not logarithmic
 
 | Field        | Value                                                                                                                                        |
@@ -233,7 +255,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > puts the top blank at the sheet’s padding for every role size`
 - gui — `apps/test-automation-mindsets/tests/e2e/layout.spec.ts` —
-  `REQ-app-tam-11 the frame keeps its padding > the frame keeps its padding above the title and left of the y name`
+  `RISK-app-tam-09 the frame keeps its padding > the frame keeps its padding above the title and left of the y name`
 
 ### RISK-app-tam-10 — The sheet width depends on the model
 
@@ -295,9 +317,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 a region paints at the alpha the picker stored`
+  `RISK-app-tam-12 a region paints at the alpha the picker stored`
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
-  `region fill-opacity (REQ-app-tam-19) > resolves the alpha the region paints at, and 1 with no override`
+  `region fill-opacity (RISK-app-tam-12) > resolves the alpha the region paints at, and 1 with no override`
 
 ### RISK-app-tam-13 — A fill picked on one region is committed to the selected region
 
@@ -317,7 +339,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 the dismissing press commits to the region it opened on`
+  `RISK-app-tam-13 the dismissing press commits to the region it opened on`
 
 ### RISK-app-tam-14 — A gradient picked for a region never paints it
 
@@ -337,7 +359,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 a region takes a custom gradient`
+  `RISK-app-tam-14 a region takes a custom gradient`
 
 ### RISK-app-tam-15 — A marker plate is not clamped to the sheet
 
@@ -359,7 +381,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `measureMarker > clamps the plate inside the SVG, not the plot`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 keeps a long plate inside the SVG at the right edge`
+  `RISK-app-tam-15 keeps a long plate inside the SVG at the right edge`
 
 ### RISK-app-tam-16 — A long marker label overflows its plate
 
@@ -381,7 +403,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `measureMarker > wraps to three lines and ellipsises the overflow`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a long suite name stays one bounded plate and is announced`
+  `RISK-app-tam-16 a long suite name stays one bounded plate and is announced`
 
 ### RISK-app-tam-17 — A default marker paints the ink instead of its region's colour
 
@@ -401,9 +423,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
-  `markerColors > paints a marker with no fill on its region’s colour`
+  `markerColors > paints a marker with no fill on its region's colour`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a marker with no fill paints its region's colour`
+  `RISK-app-tam-17 a marker with no fill paints its region's colour`
 
 ### RISK-app-tam-18 — The marker picker offers a fill the plate cannot paint
 
@@ -423,13 +445,16 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 the marker picker offers Colour and Gradient but never Pattern`
+  `RISK-app-tam-18 the marker picker offers Colour and Gradient but never Pattern`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-19 a marker with a legacy hatch still paints a picked colour`
+  `RISK-app-tam-18 a marker with a legacy hatch still paints a picked colour`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
-  `REQ-app-tam-10 the marker fill policy > carries the style's gradients but not its hatch cycle`
+  `RISK-app-tam-18 the marker fill policy > carries the style's gradients but not its hatch cycle`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
-  `REQ-app-tam-10 the marker fill policy > hands a stored fill to the picker as a solid fill, dropping a legacy hatch`
+  `RISK-app-tam-18 the marker fill policy > hands a stored fill to the picker as a solid fill, dropping a legacy hatch`
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-18 a picked colour
+  paints the body in a pattern-mode style"
 
 ### RISK-app-tam-19 — A marker's text falls below 4.5:1 on its plate
 
@@ -449,9 +474,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
-  `markerColors > gives every style’s default plate a ≥ 4.5:1 pair in both themes`
+  `markerColors > gives every style's default plate a ≥ 4.5:1 pair in both themes`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a dark picked fill flips the text to a legible colour`
+  `RISK-app-tam-19 a dark picked fill flips the text to a legible colour`
 
 ### RISK-app-tam-20 — A region icon is invisible on its fill in a dark style
 
@@ -471,13 +496,26 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
-  `REQ-app-tam-20 seats every grounded icon on its label ground`
+  `RISK-app-tam-20 seats every grounded icon on its label ground`
 - unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
   `keeps every region label legible on its chip, in both themes`
 - gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
-  `REQ-app-tam-20 the classic icon sits on a chip-coloured seat`
+  `RISK-app-tam-20 the classic icon sits on a chip-coloured seat`
 - gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
-  `REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat`
+  `RISK-app-tam-20 the de-stijl dark icon takes the words colour on its seat`
+
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` — "RISK-app-tam-20 every region
+  label carries a drawn icon"
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` — "RISK-app-tam-20 an unknown icon
+  name draws a dot"
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` — "RISK-app-tam-20 draftsman keeps
+  the icon on the plane"
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` — "RISK-app-tam-20 only the region
+  icons get a seat"
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "RISK-app-tam-20 keeps every
+  avoid label legible on its ground, in both themes"
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "RISK-app-tam-20 keeps the
+  unseated avoid icon visible on the plane"
 
 ### RISK-app-tam-21 — Editing chrome leaks into the exported SVG
 
@@ -497,9 +535,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-app-tam-16 the SVG export is standalone with no editing overlay`
+  `RISK-app-tam-21 / RISK-app-tam-42 the SVG export is standalone with no editing overlay`
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-app-tam-10 an exported SVG carries no marker affordances`
+  `RISK-app-tam-21 an exported SVG carries no marker affordances`
 
 ### RISK-app-tam-22 — The exported SVG omits the attribution URL
 
@@ -519,7 +557,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the export carries its attribution and every text names its face`
+  `RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its attribution and every text names its face`
 
 ### RISK-app-tam-23 — The dark export colour mode never reaches the file
 
@@ -539,7 +577,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the downloaded file honours the colour mode and the transparent background`
+  `RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour mode and the transparent background`
 
 ### RISK-app-tam-24 — The transparent background option never reaches the file
 
@@ -559,7 +597,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the downloaded file honours the colour mode and the transparent background`
+  `RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour mode and the transparent background`
 
 ### RISK-app-tam-25 — A hidden title or description still appears in the export
 
@@ -579,7 +617,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-app-tam-24 both dialogs offer title and description, and a hidden field leaves the export`
+  `RISK-app-tam-25 both dialogs offer title and description, and a hidden field leaves the export`
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > drops the description band on an export and keeps it while editing`
 
@@ -601,7 +639,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the PNG is exactly the size the dialog promised`
+  `RISK-app-tam-26 the PNG is exactly the size the dialog promised`
 
 ### RISK-app-tam-27 — A non-region text node in the export names no face
 
@@ -621,7 +659,10 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the export carries its attribution and every text names its face`
+  `RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its attribution and every text names its face`
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` — "RISK-app-tam-27 region
+  labels name the style face"
 
 ### RISK-app-tam-28 — A committed region name does not survive the share round-trip
 
@@ -641,7 +682,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-21 a region name is editable and survives the round trip`
+  `RISK-app-tam-28 a region name is editable and survives the round trip`
 
 ### RISK-app-tam-29 — A marker edited down to nothing is kept
 
@@ -661,9 +702,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 editing an existing marker down to nothing drops it`
+  `RISK-app-tam-29 editing an existing marker down to nothing drops it`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a second placement drops a blank first marker and centres the second`
+  `RISK-app-tam-29 a second placement drops a blank first marker and centres the second`
 
 ### RISK-app-tam-30 — A second placement moves or drops the first marker
 
@@ -683,7 +724,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a second placement keeps a named first marker under its own press`
+  `RISK-app-tam-30 a second placement keeps a named first marker under its own press`
 
 ### RISK-app-tam-31 — A repaint inside a repaint leaves the editor on a detached sheet
 
@@ -703,7 +744,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-10 a repaint that lands inside a repaint keeps the sheet on the page`
+  `RISK-app-tam-31 a repaint that lands inside a repaint keeps the sheet on the page`
 
 ### RISK-app-tam-32 — The colour picker holds the canvas hostage after a fill
 
@@ -723,7 +764,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 the canvas still selects after the picker has been used`
+  `RISK-app-tam-32 the canvas still selects after the picker has been used`
 
 ### RISK-app-tam-33 — The selection outline is invisible in an ink-outlined style
 
@@ -743,7 +784,8 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 a region takes a custom hatch (classic)` (four generated cases)
+  `RISK-app-tam-33 / RISK-app-tam-59 a region takes a custom hatch (${styleId})` (four generated
+  cases)
 
 ### RISK-app-tam-34 — A view toggle does not travel in the share link
 
@@ -763,9 +805,9 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/toolbar.spec.ts` —
-  `REQ-app-tam-14 both toggles travel in the share link`
+  `RISK-app-tam-34 both toggles travel in the share link`
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
-  `view > REQ-app-tam-14 merges one toggle at a time into the payload`
+  `view > RISK-app-tam-34 merges one toggle at a time into the payload`
 
 ### RISK-app-tam-35 — A six-region model is rejected or truncated
 
@@ -784,11 +826,14 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` — "REQ-app-tam-08 a six-region
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` — "RISK-app-tam-35 a six-region
   model still parses and still answers > keeps the sixth region through parseModel and answers it
   from mindsetAt"
-- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "REQ-app-tam-08 a six-region model
-  draws six regions, labels and paint defs"
+- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "RISK-app-tam-35 a six-region
+  model draws six regions, labels and paint defs"
+
+- unit — `apps/test-automation-mindsets/tests/fixtures/six-region.ts` — "the sixth-region fixture
+  both RISK-app-tam-35 cases prepend"
 
 ### RISK-app-tam-36 — The export's attribution caption is clipped out of the file
 
@@ -810,7 +855,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > reserves an 18 px strip for the attribution and leaves the frame height alone`
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `REQ-06 the export carries its attribution and every text names its face`
+  `RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its attribution and every text names its face`
 
 ### RISK-app-tam-37 — A stored marker opacity outside the shared bounds erases or overpaints the plate
 
@@ -830,11 +875,11 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
-  `clamps a marker’s stored fill opacity to the shared bounds (REQ-app-tam-19)`
+  `clamps a marker’s stored fill opacity to the shared bounds (RISK-app-tam-37)`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `clamps a stored zero opacity before compositing the solid plate`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `REQ-app-tam-19 a stored marker opacity is clamped on the gradient plate`
+  `RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate`
 
 ### RISK-app-tam-38 — Deleting the selected marker while its colour picker is open leaves the picker on a dead target
 
@@ -854,7 +899,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 deleting the selected marker while its picker is open leaves no draft`
+  `RISK-app-tam-38 deleting the selected marker while its picker is open leaves no draft`
 
 ### RISK-app-tam-39 — Undo leaves the colour picker's draft on the undone value
 
@@ -874,7 +919,7 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 undo rebuilds the picker draft and the next close does not restore the undone fill`
+  `RISK-app-tam-39 undo rebuilds the picker draft and the next close does not restore the undone fill`
 
 ### RISK-app-tam-40 — A style or theme switch leaves the colour picker on the previous ramp
 
@@ -894,6 +939,471 @@ Medium+ totals: 40 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft`
+  `RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft`
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `REQ-app-tam-19 a style switch keeps an in-flight region draft`
+  `RISK-app-tam-40 a style switch keeps an in-flight region draft`
+
+### RISK-app-tam-41 — The sheet boots without its avoid zones or vector icons
+
+| Field        | Value                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                         |
+| Failure      | A boot-time render skips the avoid-zone pass or draws an icon as a character, so a fresh page shows fewer than three avoid zones and an emoji where the sheet promises a path. |
+| Impact       | 3 (Moderate): the first screen is missing named regions or an icon is unreadable; toggling the zones on again or reloading does not recover until the renderer is fixed.       |
+| Likelihood   | 2 (Unlikely): only an edit to the renderer reaches it; the default sheet draws both today.                                                                                     |
+| Tier         | medium                                                                                                                                                                         |
+| Requirements | `REQ-app-tam-01`                                                                                                                                                               |
+| Red if       | A fresh sheet with `Show avoid zones` on draws fewer than three avoid zones.                                                                                                   |
+| Mutation     | Change `if (view.avoidZones)` to `if (false && view.avoidZones)` in `renderSheet`.                                                                                             |
+| Verified     | read, 2026-12-03                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                         |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "RISK-app-tam-41 boots and renders
+  the sheet"
+
+### RISK-app-tam-42 — The export carries the editing overlay instead of the sheet
+
+| Field        | Value                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                            |
+| Failure      | The download path renders with the editing flags on, so an exported SVG contains editable text markers and hints from the canvas and is not the clean sheet the dialog previewed. |
+| Impact       | 4 (Major): the downloaded file contains editing UI the user cannot remove from the image; a fresh export after a fix is needed.                                                   |
+| Likelihood   | 2 (Unlikely): the export path calls a fresh render with editing off; the leak needs a deliberate flag.                                                                            |
+| Tier         | high                                                                                                                                                                              |
+| Requirements | `REQ-app-tam-04`                                                                                                                                                                  |
+| Red if       | A downloaded SVG contains `class="editable-text` or an editing hint, or either dialog fails to produce its file.                                                                  |
+| Mutation     | Add `isEditing: true` to the `renderSheet` call in the app's `exportSheet.render` (`apps/test-automation-mindsets/src/builder.ts`).                                               |
+| Verified     | read, 2026-12-03                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "RISK-app-tam-42 both exports
+  download the sheet"
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` — "RISK-app-tam-21 /
+  RISK-app-tam-42 the SVG export is standalone with no editing overlay"
+
+### RISK-app-tam-43 — A shipped style id is renamed or reordered
+
+| Field        | Value                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                    |
+| Failure      | The app's registry stops following the shared seven-id menu, so a stored preference or `#s=` written by another builder opens a different look or falls back to classic. |
+| Impact       | 3 (Moderate): the wrong look opens from a shared link or the viewer's saved preference; picking the intended style again recovers.                                       |
+| Likelihood   | 2 (Unlikely): only an edit to the app's registry map reaches it; the shared menu still names all seven ids.                                                              |
+| Tier         | medium                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-05`                                                                                                                                                         |
+| Red if       | The app's registry ids or their order differ from the seven public ids.                                                                                                  |
+| Mutation     | Reverse the array in the app's `defineStyleRegistry` call (`[...STYLE_MENU].reverse().map(...)`).                                                                        |
+| Verified     | read, 2026-12-03                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "ships exactly these ids"
+
+### RISK-app-tam-44 — A style ships a region ramp shorter than its mindsets
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                      |
+| Failure      | A style's light or dark region ramp drops below five colours, so a model with five mindsets cycles two regions onto one colour or paints an undefined fill. |
+| Impact       | 3 (Moderate): two regions share a colour, or a region is unpainted; the style or theme switch does not recover.                                             |
+| Likelihood   | 2 (Unlikely): only a palette edit reaches it; every style ships five or more today.                                                                         |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | `REQ-app-tam-12`                                                                                                                                            |
+| Red if       | Any style has fewer than five region colours in either theme.                                                                                               |
+| Mutation     | Remove one colour from `classicPalette.regions.light`.                                                                                                      |
+| Verified     | read, 2026-12-03                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "gives every style a ramp of at
+  least five colours in both themes"
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "cycles the ramp, so a sixth
+  mindset still gets a colour"
+
+### RISK-app-tam-45 — The theme toggle changes the chrome but not the sheet
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                           |
+| Failure      | Flipping the theme updates the button and the chrome tokens but never repaints the editor, so the canvas keeps the light ground while the page switches to dark. |
+| Impact       | 3 (Moderate): the sheet and the chrome disagree; the next edit or reload repaints, but the current view is wrong.                                                |
+| Likelihood   | 2 (Unlikely): only an edit to the theme callback reaches it; the full render runs today.                                                                         |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-app-tam-13`                                                                                                                                                 |
+| Red if       | After a toggle to dark, the sheet's ground rectangle still carries the light background.                                                                         |
+| Mutation     | Delete the `editor.render()` call from the theme toggle's `onChange` in `createBuilderApp`.                                                                      |
+| Verified     | read, 2026-12-03                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/theme.spec.ts` — "RISK-app-tam-45 the theme toggle
+  repaints the sheet and stays out of the payload"
+
+### RISK-app-tam-46 — The Simplified preset paints the Full preset's shapes
+
+| Field        | Value                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                  |
+| Failure      | The Simplified preset is wired to the Full parameter block, so choosing it leaves the curved regions and three avoid zones on screen while the picker says Simplified. |
+| Impact       | 3 (Moderate): the preset visibly does not do what it says; choosing Full or reloading recovers the intended sheet.                                                     |
+| Likelihood   | 2 (Unlikely): only an edit to the preset table reaches it; the two parameter blocks are distinct today.                                                                |
+| Tier         | medium                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-15`                                                                                                                                                       |
+| Red if       | After choosing Simplified, the first region's path is still a curve, or the sheet still shows three avoid zones.                                                       |
+| Mutation     | Set `SIMPLIFIED_PRESET.params` to `FULL`.                                                                                                                              |
+| Verified     | read, 2026-12-03                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/geometry.test.ts` — "differ only in their mindset
+  parameters, and keep the five ids"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-46 the Simplified
+  preset swaps the mindset parameters"
+
+### RISK-app-tam-47 — The sheet has no accessible name
+
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                    |
+| Failure      | The rendered SVG loses its image role or its name, so a screen reader reaches the toolbar but not the drawing and cannot tell what the canvas contains. |
+| Impact       | 3 (Moderate): a screen-reader user cannot reach the sheet's content; reloading does not recover.                                                        |
+| Likelihood   | 2 (Unlikely): only an edit to the SVG root reaches it; the role and name ship today.                                                                    |
+| Tier         | medium                                                                                                                                                  |
+| Requirements | `REQ-app-tam-17`                                                                                                                                        |
+| Red if       | The canvas SVG has no `img` role or no accessible name.                                                                                                 |
+| Mutation     | Change the SVG's `aria-label` to a fixed `'Sheet'` in `renderSheet`.                                                                                    |
+| Verified     | read, 2026-12-03                                                                                                                                        |
+| Status       | tested                                                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 the sheet is an
+  image with a name"
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 every toolbar
+  control has a role and a name"
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 every suite is
+  listed beside the image"
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 the inventory
+  names the regions and the shown avoid zones"
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 the header
+  controls are reachable in order"
+
+### RISK-app-tam-48 — An empty description band collapses while it is being edited
+
+| Field        | Value                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                      |
+| Failure      | The layout reserves the description band only when text exists, so clicking into an empty description drops its band, and a long description does not wrap below the chart. |
+| Impact       | 3 (Moderate): the page jumps while the author types, or the description runs past the sheet; the next render or export may recover the geometry but the edit is disrupted.  |
+| Likelihood   | 2 (Unlikely): only an edit to the layout's band rule reaches it; the editing flag keeps the band today.                                                                     |
+| Tier         | medium                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-18`                                                                                                                                                            |
+| Red if       | An empty description has no band while editing, or a multi-line description is not split at its newlines.                                                                   |
+| Mutation     | Remove the `options.isEditing` alternative from `hasDescriptor` in `layoutSheet`.                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "drops the description band on
+  an export and keeps it while editing"
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "breaks the description on
+  explicit newlines and wraps a long line"
+
+### RISK-app-tam-49 — A chip or plate edge disappears into its ground
+
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                  |
+| Failure      | A boxed label's edge is painted in the label's own ground, so a chip or plate has no visible boundary and a low-vision reader cannot separate the label from the sheet. |
+| Impact       | 3 (Moderate): the label boundary is lost; a style or theme switch may recover, but the shipped look is wrong until the palette is fixed.                                |
+| Likelihood   | 2 (Unlikely): only a palette edit reaches it; every boxed style clears 3:1 today.                                                                                       |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-app-tam-23`                                                                                                                                                        |
+| Red if       | A chip or plate's `chipStroke` is below 3:1 against its `chip` in either theme.                                                                                         |
+| Mutation     | Derive `chipStroke` from `seed.paper` in `mindsetsCanvas`.                                                                                                              |
+| Verified     | read, 2026-12-03                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` — "RISK-app-tam-49 keeps every
+  boxed label edge visible on its plate, in both themes"
+
+### RISK-app-tam-50 — A narrow window scales the sheet instead of scrolling the frame
+
+| Field        | Value                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                             |
+| Failure      | At a window narrower than the fixed canvas column the editor paints the sheet below its viewBox width, so on-screen text no longer matches the export and the frame never scrolls. |
+| Impact       | 3 (Moderate): The canvas stops being WYSIWYG; widening the window or reloading restores the 1:1 view.                                                                              |
+| Likelihood   | 2 (Unlikely): The column width and the sheet width are the only guards; a stylesheet edit reaches it.                                                                              |
+| Tier         | medium                                                                                                                                                                             |
+| Requirements | `REQ-08`                                                                                                                                                                           |
+| Red if       | At a 600 px viewport the rendered sheet width is below its viewBox width, or the `.layout` frame has no horizontal overflow.                                                       |
+| Mutation     | Set `--canvas-column-width: 600px` in `apps/test-automation-mindsets/src/styles.css`.                                                                                              |
+| Verified     | read, 2026-12-03                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/layout.spec.ts` — "RISK-app-tam-50 canvas sizing >
+  shows the sheet at its intrinsic size and scrolls instead of scaling"
+
+### RISK-app-tam-51 — The canvas column stops matching the drawing
+
+| Field        | Value                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                    |
+| Failure      | `--canvas-column-width` drifts from the sheet width plus the card padding and border, so the card no longer hugs the drawing or clips it. |
+| Impact       | 3 (Moderate): The frame floats inside the card or the sheet is cut off; a CSS edit repairs it.                                            |
+| Likelihood   | 2 (Unlikely): An edit to the drawing width or the card chrome reaches it.                                                                 |
+| Tier         | medium                                                                                                                                    |
+| Requirements | `REQ-pkg-styles-02`                                                                                                                       |
+| Red if       | The `:root` `--canvas-column-width` is not `SHEET_WIDTH` plus 12 px padding and 1 px border on each side.                                 |
+| Mutation     | Set `--canvas-column-width: 1200px` in `apps/test-automation-mindsets/src/styles.css`.                                                    |
+| Verified     | read, 2026-12-03                                                                                                                          |
+| Status       | tested                                                                                                                                    |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/column-width.test.ts` — "RISK-app-tam-51 the
+  canvas column width"
+
+### RISK-app-tam-52 — A marker cannot be placed, selected, edited or dragged from the sheet
+
+| Field        | Value                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                |
+| Failure      | A press or double-click on the sheet fails to add a marker at the pointer, or a press on a marker fails to select it, open its field, drag it, nudge it with the arrow keys, or drop a blank one, so the author cannot author suites. |
+| Impact       | 3 (Moderate): Marker authoring is blocked until the page is reloaded; the pointer path is the core editing flow.                                                                                                                      |
+| Likelihood   | 3 (Possible): Every marker placement and edit starts with one of these presses.                                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                      |
+| Red if       | A double-click on the plane leaves no marker at the press point, or a press on a marker leaves it unselected or its inline field unopened.                                                                                            |
+| Mutation     | Make `placeMarker` return before `current.markers.push(marker)` in `src/editor/pointer.ts`.                                                                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 places, edits,
+  drags and deletes a marker"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 double-clicking
+  the plane places a marker at the pointer"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 double-clicking
+  a marker keeps its click and adds nothing"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 clicking a
+  selected marker types on it again"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a stationary
+  band press on a selected marker opens the field"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 dragging never
+  selects the text on the sheet"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a short label
+  gets the minimum plate"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 the marker
+  editor centres on the plate, not the leader"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 the arrow keys
+  nudge the selected marker"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a placed marker
+  keeps the press point, over an axis or the margin too"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a double-click
+  on a marker opens its editor and does not nudge it"
+
+### RISK-app-tam-53 — A marker leader cannot be pulled, armed, moved or removed
+
+| Field        | Value                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                                       |
+| Failure      | Dragging the plate border band, arming the arrow control, dragging the tip handle or right-clicking an arrow handle fails to draw, move or remove the leader, so a marker never points at what it describes. |
+| Impact       | 3 (Moderate): The leader is missing or stale; the author can re-drag it or reload the page.                                                                                                                  |
+| Likelihood   | 3 (Possible): The band drag, arrow control and tip handle are the documented leader gestures.                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                       |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                             |
+| Red if       | A band drag from a selected marker leaves no `[data-marker-leader]` line, or right-clicking an arrow handle leaves the leader in place.                                                                      |
+| Mutation     | Drop the `layout.leader !== undefined` branch from `appendMarker` in `src/render/markers.ts`.                                                                                                                |
+| Verified     | read, 2026-12-03                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                       |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
+  border band pulls a leader with an arrowhead"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a press on the
+  painted outer border pulls a leader, not a region"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a band press
+  inside the double-click window still pulls a leader"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a band press
+  inside the double-click window pulls an existing leader again"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a double-click
+  with an armed arrow sets the tip and does not open the field"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 the arrow
+  control arms the press that sets the tip"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
+  arrow control pulls the leader"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 an armed
+  placement wins a press on the arrow control"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 an armed arrow
+  is abandoned by a placement"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a preset pick
+  abandons an armed arrow"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
+  tip handle moves the leader"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 the arrow
+  affordances show the pointer cursor"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 right-clicking
+  an arrow handle removes the leader"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 right-clicking
+  an arrow handle keeps the author's arrow colour"
+
+### RISK-app-tam-54 — A style or theme's visual signature changes without a baseline move
+
+| Field        | Value                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | visual                                                                                                                                                             |
+| Failure      | A style's fills, label treatment, frame or sparkles change while the committed screenshot stays green, so the app's look drifts without the change being compared. |
+| Impact       | 3 (Moderate): The on-canvas and exported identity of a style is visibly wrong; reseeding the baseline is the repair.                                               |
+| Likelihood   | 2 (Unlikely): A style edit is a normal refactor target.                                                                                                            |
+| Tier         | medium                                                                                                                                                             |
+| Requirements | `REQ-app-tam-11`, `REQ-app-tam-12`                                                                                                                                 |
+| Red if       | A changed style or theme renders a different structural signature than its committed screenshot.                                                                   |
+| Mutation     | Change classic's recipe from `contrast` to `toon` in `src/styles/classic.ts` without reseeding the baseline.                                                       |
+| Verified     | read, 2026-12-03                                                                                                                                                   |
+| Status       | tested                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 preset ${preset}
+  in light and dark"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 an avoid label
+  in unicorn dark"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 a marker on its
+  region"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 a long suite
+  name"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 a gradient
+  marker"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 a dark marker
+  fill"
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "RISK-app-tam-54 a selected
+  marker in dark mode"
+
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` — "style ${style.id} in light and
+  dark (seven generated cases)"
+
+### RISK-app-tam-55 — The shared shell chrome is not applied to the page
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                           |
+| Failure      | The app stops applying the shared chrome, so the header, toolbar, share button or dialog render as bare browser widgets while the canvas baseline stays perfect. |
+| Impact       | 3 (Moderate): The page frame is visibly broken in this builder; a shared-chrome import or token repair recovers.                                                 |
+| Likelihood   | 2 (Unlikely): Only a stylesheet import or token edit reaches it; the shared sheet ships today.                                                                   |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-07`, `REQ-app-tam-11`                                                                                                                                       |
+| Red if       | `body` has a non-zero margin, `.app-header` is not flex, `.canvas-column` has no fixed max-width, or the share button has no radius.                             |
+| Mutation     | Set `body { margin: 8px }` in `apps/test-automation-mindsets/src/styles.css`, overriding the shared frame.                                                       |
+| Verified     | read, 2026-12-03                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/shell.spec.ts` — "RISK-app-tam-55 the shared shell
+  chrome is applied"
+
+- gui — `apps/test-automation-mindsets/tests/e2e/shell.spec.ts` — "applies the shared chrome around
+  the canvas"
+
+### RISK-app-tam-56 — The toolbar controls are out of the documented order
+
+| Field        | Value                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                       |
+| Failure      | The toolbar groups are reordered or a control is dropped, so undo/redo no longer leads and the author has to hunt for history on every edit. |
+| Impact       | 3 (Moderate): The toolbar stops matching the documented order; the author adapts or reloads.                                                 |
+| Likelihood   | 2 (Unlikely): A toolbar layout edit reaches it; the order ships today.                                                                       |
+| Tier         | medium                                                                                                                                       |
+| Requirements | `REQ-app-tam-14`                                                                                                                             |
+| Red if       | Undo/redo is not the first toolbar group, or one of the two is missing.                                                                      |
+| Mutation     | Move the preset picker before the history group in `src/editor/toolbar.ts`.                                                                  |
+| Verified     | read, 2026-12-03                                                                                                                             |
+| Status       | tested                                                                                                                                       |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/toolbar.spec.ts` — "RISK-app-tam-56 the toolbar
+  leads with undo and redo"
+
+### RISK-app-tam-57 — The default view turns avoid zones on or region labels off
+
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                   |
+| Failure      | The default view differs from the documented mind-sets-only default, so every fresh sheet and every link without `view` opens with the wrong avoid-zone or label state. |
+| Impact       | 3 (Moderate): Every new visitor sees the wrong default; a code fix or a good link recovers.                                                                             |
+| Likelihood   | 2 (Unlikely): A `DEFAULT_VIEW` edit reaches it.                                                                                                                         |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-app-tam-14`                                                                                                                                                        |
+| Red if       | `createDefaultModel().view` is not absent or `{ avoidZones: false, regionLabels: true }`.                                                                               |
+| Mutation     | Set `DEFAULT_VIEW.avoidZones = true` in `src/model/types.ts`.                                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` — "RISK-app-tam-57 defaults to the
+  mindsets alone, with their names on"
+
+### RISK-app-tam-58 — The rotated y name is not set one clearance left of the tick words
+
+| Field        | Value                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                             |
+| Failure      | The rotated y name is placed at a fixed offset instead of a measured clearance from the widest tick word, so a wider tick word is overlapped or a dead band opens beside the axis. |
+| Impact       | 3 (Moderate): The axis name is clipped or the plot shifts on a style switch; another style or a reload recovers.                                                                   |
+| Likelihood   | 2 (Unlikely): An edit to the one function reaches it.                                                                                                                              |
+| Tier         | medium                                                                                                                                                                             |
+| Requirements | `REQ-app-tam-07`                                                                                                                                                                   |
+| Red if       | `yAxisTitleX` is not the widest tick word's left edge minus the style's one clearance, or does not move right of the old fixed 136 px offset.                                      |
+| Mutation     | Return a fixed `plot.x - 28` from `yAxisTitleX` in `src/render/axes.ts`.                                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "yAxisTitleX (RISK-app-tam-58)"
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "yAxisTitleX
+  (RISK-app-tam-58) > hugs the widest tick word, one measured clearance left of it"
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "yAxisTitleX
+  (RISK-app-tam-58) > measures from each style’s own layout and roles, not a shared constant"
+
+### RISK-app-tam-59 — A region's picked hatch is repainted or lost on reselect
+
+| Field        | Value                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                   |
+| Failure      | A region's picked hatch is painted as the style's solid fill, or disappears when the picker is dismissed and the region reselected, so the author's fill choice is lost. |
+| Impact       | 3 (Moderate): The region is visibly wrong; re-picking the fill recovers.                                                                                                 |
+| Likelihood   | 3 (Possible): Every custom-hatch pick on a region passes through this path.                                                                                              |
+| Tier         | medium                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                         |
+| Red if       | After a hatch pick, the region path has no `url(#tam-pattern-…)` fill, or the hatch is gone after reselecting and dismissing the picker.                                 |
+| Mutation     | Make `regionPaint` spread `regionShape(...)` with `fillPattern: undefined`, so the region keeps the style's solid paint.                                                 |
+| Verified     | read, 2026-12-03                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` — "RISK-app-tam-33 / RISK-app-tam-59
+  a region takes a custom hatch (${styleId})" (four generated cases)
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` — "RISK-app-tam-59 a region keeps
+  its hatch when reselected and the picker is dismissed"

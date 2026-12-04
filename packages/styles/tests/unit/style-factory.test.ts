@@ -97,7 +97,7 @@ const baseSeed: StyleSeed<Canvas, Stroke, Layout, Roles, Extra> = {
     extra: { shapes: ['a', 'b'], count: 2 },
 };
 
-describe('REQ-pkg-styles-10 createStyleFactory', () => {
+describe('RISK-pkg-styles-12 createStyleFactory', () => {
     it('uses the vocabulary classic treatment when the seed names no recipe', () => {
         const style = defineStyle(baseSeed);
         expect(style.fills).toBe(classicTreatment.fills);
@@ -146,13 +146,13 @@ describe('REQ-pkg-styles-10 createStyleFactory', () => {
     });
 });
 
-describe('REQ-pkg-styles-10 defineStyleVocabulary', () => {
+describe('RISK-pkg-styles-12 defineStyleVocabulary', () => {
     it('returns a frozen vocabulary', () => {
         expect(Object.isFrozen(vocabulary)).toBe(true);
     });
 });
 
-describe('REQ-pkg-styles-10 createStyleValidator', () => {
+describe('RISK-pkg-styles-12 createStyleValidator', () => {
     it('is undefined when the vocabulary supplies neither adapter', () => {
         expect(
             createStyleValidator({ ...vocabulary, textPairList: undefined }, [])
@@ -169,7 +169,7 @@ describe('REQ-pkg-styles-10 createStyleValidator', () => {
     });
 });
 
-describe('REQ-pkg-styles-10 requireStyleValidator', () => {
+describe('RISK-pkg-styles-12 requireStyleValidator', () => {
     it('throws when the vocabulary supplies no textPairList', () => {
         const style = defineStyle(baseSeed);
         const bare = { ...vocabulary, textPairList: undefined };
@@ -190,7 +190,7 @@ describe('REQ-pkg-styles-10 requireStyleValidator', () => {
     });
 });
 
-describe('REQ-pkg-styles-10 STYLE_MENU', () => {
+describe('RISK-pkg-styles-12 STYLE_MENU', () => {
     it('is the seven ids in the documented order', () => {
         expect(STYLE_MENU).toEqual([
             'classic',

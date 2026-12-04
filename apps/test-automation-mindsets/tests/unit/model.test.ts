@@ -1,9 +1,9 @@
 /**
-REQ-app-tam-03 — the model validates its own shape and never hands a half-parsed payload to the
+RISK-app-tam-01 / RISK-app-tam-02 / RISK-app-tam-03 — the model validates its own shape and never hands a half-parsed payload to the
 renderer.
-REQ-app-tam-06 — model shape and default: the mindset parameters are the model's own polygons, a
+RISK-app-tam-04 — model shape and default: the mindset parameters are the model's own polygons, a
 marker is `{ id, text, at, target }`, and the default is the Full preset with no markers.
-REQ-app-tam-08 — the region list has no fixed length: a six-region model still parses and still
+RISK-app-tam-35 — the region list has no fixed length: a six-region model still parses and still
 answers.
 */
 import { describe, expect, it } from 'vitest';
@@ -130,7 +130,7 @@ describe('parseModel', () => {
     });
 });
 
-describe('REQ-app-tam-08 a six-region model still parses and still answers', () => {
+describe('RISK-app-tam-35 a six-region model still parses and still answers', () => {
     it('keeps the sixth region through parseModel and answers it from mindsetAt', () => {
         const model = cloneModel(createDefaultModel());
         model.regions = [SIXTH_MINDSET, ...model.regions];
@@ -166,11 +166,11 @@ describe('cloneModel', () => {
 });
 
 describe('view', () => {
-    it('REQ-app-tam-14 defaults to the mindsets alone, with their names on', () => {
+    it('RISK-app-tam-57 defaults to the mindsets alone, with their names on', () => {
         expect(viewOf(createDefaultModel())).toEqual({ avoidZones: false, regionLabels: true });
     });
 
-    it('REQ-app-tam-14 merges one toggle at a time into the payload', () => {
+    it('RISK-app-tam-34 merges one toggle at a time into the payload', () => {
         const model = createDefaultModel();
         setView(model, { avoidZones: true });
         expect(model.view).toEqual({ avoidZones: true, regionLabels: true });

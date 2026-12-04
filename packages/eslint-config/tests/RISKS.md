@@ -7,13 +7,15 @@ rule, a severity that stops the gate failing, and a root tool config that loses 
 consumer wrapper and resolving ESLint's config; the root tool config's typed-preset opt-in is still
 unguarded, so `RISK-pkg-eslintcfg-03` remains a gap.
 
-Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
 | `RISK-pkg-eslintcfg-01` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-02` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-04` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-05` | medium | test-integrity | tested |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
@@ -37,6 +39,9 @@ Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "no-console still gates an
   app source file"
 
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block"
+
 ### RISK-pkg-eslintcfg-02 — A rule drops from error to warn and `eslint .` exits 0
 
 | Field        | Value                                                                                                                                                                                              |
@@ -57,6 +62,11 @@ Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "every rule resolved for a
   package source file is off or error"
 
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
+  enabled rule resolves to warn"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02
+  domain-hostile defaults stay off"
+
 ### RISK-pkg-eslintcfg-03 — A root tool config in a package without `tsconfigNode` loses the typed preset
 
 | Field        | Value                                                                                                                                                                                                                                                                                   |
@@ -73,3 +83,43 @@ Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Status       | gap                                                                                                                                                                                                                                                                                     |
 
 **Tests**
+
+### RISK-pkg-eslintcfg-04 — An e2e browser global is missing from the lint scope
+
+| Field        | Value                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                    |
+| Failure      | The `tests/e2e/**` block stops declaring a browser global that a serialised `page.evaluate` callback uses, so lint reports the spec as using an undefined name or tells `unicorn/isolated-functions` a falsehood about the scope. |
+| Impact       | 3 (Moderate): the lint gate reddens on a correct spec until the config is fixed; no shipped output is wrong, but the gate stops proving the member.                                                                               |
+| Likelihood   | 3 (Possible): every new spec that reaches for a different browser API adds a global; the list grows only when one is used.                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-eslintcfg-04`                                                                                                                                                                                                            |
+| Red if       | ESLint resolves no `document` global for an app e2e spec.                                                                                                                                                                         |
+| Mutation     | Delete `document: 'readonly'` from the `tests/e2e/**` globals in `packages/eslint-config/src/index.ts`.                                                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-04
+  browser globals are declared for e2e callbacks > declares document for an app e2e spec"
+
+### RISK-pkg-eslintcfg-05 — A tool config is held to the side-effect rule
+
+| Field        | Value                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                               |
+| Failure      | The exemption for `.config.js` and `.config.ts` files is removed, so a Playwright, tsdown or Vitest config that exports a factory call is reported as a top-level side effect and the lint gate reddens on a correct config. |
+| Impact       | 3 (Moderate): a correct tool config fails lint; the workaround is to add the exemption back, and no shipped output is wrong.                                                                                                 |
+| Likelihood   | 2 (Unlikely): only a preset or factory edit reaches it; the exemption ships today.                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                       |
+| Requirements | `REQ-pkg-eslintcfg-05`                                                                                                                                                                                                       |
+| Red if       | `unicorn/no-top-level-side-effects` resolves to anything but off for a root config file.                                                                                                                                     |
+| Mutation     | Delete the config-files block that sets `'unicorn/no-top-level-side-effects': 'off'`.                                                                                                                                        |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-05 tool
+  configs are exempt from the side-effect rule > turns the side-effect rule off for a root config"

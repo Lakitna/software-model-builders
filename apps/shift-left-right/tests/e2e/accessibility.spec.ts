@@ -3,9 +3,9 @@ import { type Page, expect, test } from '@playwright/test';
 import { applyPreset, gotoApp } from './helpers';
 
 /**
- * REQ-07 — WCAG 2.2 Level AA, the criteria a browser can actually check.
+ * RISK-app-slr-37 — WCAG 2.2 Level AA, the criteria a browser can actually check.
  *
- * The contrast half of REQ-07 is covered by the component tier (`tests/unit/validate.test.ts`),
+ * The contrast half of RISK-app-slr-37 is covered by the component tier (`tests/unit/validate.test.ts`),
  * because it is arithmetic over the style palettes. What is left needs a real layout engine: focus
  * visibility, target size, reflow, text spacing, accessible names and labels.
  */
@@ -27,7 +27,7 @@ async function focusedLabel(page: Page): Promise<string> {
     });
 }
 
-test.describe('REQ-07 accessibility: WCAG 2.2 Level AA', () => {
+test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {
     test('AA: keyboard reaches every control', async ({ page }) => {
         await gotoApp(page);
         // A disabled control is correctly not focusable, so first give the history a middle state:
@@ -251,7 +251,7 @@ test.describe('REQ-07 accessibility: WCAG 2.2 Level AA', () => {
     });
 });
 
-test.describe('REQ-07 accessibility: reflow', () => {
+test.describe('RISK-app-slr-37 accessibility: reflow', () => {
     // WCAG 1.4.10: content must reflow to a 320 CSS px wide viewport without needing two dimensions
     // of scrolling. The plot itself is essential 2D content and keeps its aspect inside a scrolling
     // container, so what matters here is that the *page* does not scroll sideways.

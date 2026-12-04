@@ -1,6 +1,6 @@
 /**
- * Contract tests for the settings helpers (`REQ-pkg-ui-02`, and REQ-06 "settings persist"
- * requirements). The store is a JSON round-trip over a guarded localStorage: validation must reject
+ * Contract tests for the settings helpers (`RISK-pkg-ui-01`). The store is a JSON round-trip over a
+ * guarded localStorage: validation must reject
  * stored junk one field at a time and never throw, which the GUI suite can only show for the values
  * a user can type.
  */
@@ -17,7 +17,7 @@ import {
     validateExportSettings,
 } from '../../src/index';
 
-describe('REQ-pkg-ui-02 clampPngWidth', () => {
+describe('RISK-pkg-ui-01 clampPngWidth', () => {
     it('falls back for non-finite input', () => {
         expect(clampPngWidth(NaN)).toBe(1500);
     });
@@ -29,7 +29,7 @@ describe('REQ-pkg-ui-02 clampPngWidth', () => {
     });
 });
 
-describe('REQ-pkg-ui-02 stored-value guards', () => {
+describe('RISK-pkg-ui-01 stored-value guards', () => {
     it('textOr keeps usable strings only', () => {
         expect(textOr('ok', 'fb')).toBe('ok');
         expect(textOr(' '.repeat(3), 'fb')).toBe('fb');
@@ -53,7 +53,7 @@ const fallback: ExportSettingsBase = {
     theme: 'light',
 };
 
-describe('REQ-pkg-ui-02 validateExportSettings', () => {
+describe('RISK-pkg-ui-01 validateExportSettings', () => {
     it('keeps every valid field', () => {
         expect(
             validateExportSettings(
@@ -71,7 +71,7 @@ describe('REQ-pkg-ui-02 validateExportSettings', () => {
     });
 });
 
-describe('REQ-pkg-ui-02 pngWidthOr', () => {
+describe('RISK-pkg-ui-01 pngWidthOr', () => {
     it('accepts a stored number inside the dialog range', () => {
         expect(pngWidthOr(600, 1500)).toBe(600);
         expect(pngWidthOr(799.6, 1500)).toBe(800);
@@ -116,7 +116,7 @@ function makeStore() {
     });
 }
 
-describe('REQ-pkg-ui-02 createExportSettingsStore', () => {
+describe('RISK-pkg-ui-01 createExportSettingsStore', () => {
     it('returns fresh defaults when nothing is stored', () => {
         installStorage();
         expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
@@ -181,7 +181,7 @@ function makeOptionStore() {
     });
 }
 
-describe('REQ-pkg-ui-02 createExportSettingsStore merges the persisted record', () => {
+describe('RISK-pkg-ui-01 createExportSettingsStore merges the persisted record', () => {
     it('keeps an option id and legacy field another dialog wrote', () => {
         // The graph ships no description control: its download must not erase the pyramid's
         // "Include description" preference, stored as both the id record and the legacy field.

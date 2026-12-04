@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { applyPreset, gotoApp, handleY, mouseClick, openHeaderMenu, selectCurve } from './helpers';
 
-test.describe('REQ-04 keyboard shortcuts', () => {
+test.describe('RISK-app-slr-38 keyboard shortcuts', () => {
     test('undoes and redoes with Ctrl+Z and Ctrl+Y', async ({ page }) => {
         await gotoApp(page);
         await applyPreset(page, 'Detailed');

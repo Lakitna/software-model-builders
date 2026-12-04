@@ -53,7 +53,7 @@ uses that status, the reviewer included** — a ticket filed in any other column
 analyzer, so it is never triaged and never fixed. No role files straight into `todo` except the
 analyzer. What a resolved issue taught us belongs in the matching `agent_memory/` file — the board
 is the log, the memory is the record, so code comments point here, never at a ticket. A test that
-pins an expected-red defect states the observed value and its `REQ`.
+pins an expected-red defect states the observed value and the `RISK` id it cites.
 
 ## A ticket that needs the owner is parked, not left in the queue
 
@@ -99,6 +99,13 @@ a bare `>` still writes UTF-16LE whatever the encoding.
 
 **`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` / `Select-String`
 is the shell tool here.
+
+**A console dump best-fit-maps what it cannot encode, so a heading read off the terminal is not the
+file's bytes.** `Get-Content -Encoding utf8 packages/fonts/tests/RISKS.md` prints
+`### RISK-pkg-fonts-01 - The manifest…` while the file holds an em dash (U+2014) at that position —
+the console codepage substitutes `-`, and no mojibake appears to betray it (observed 2026-12-03). A
+regex written from that output silently misses every entry; confirm a separator with the `grep`
+tool, which reads the bytes.
 
 **An argument with embedded double quotes is split before a native command sees it (Windows
 PowerShell 5.1).** `git grep -n '"resource": "git reflog'` reached git as a pattern plus a `reflog`

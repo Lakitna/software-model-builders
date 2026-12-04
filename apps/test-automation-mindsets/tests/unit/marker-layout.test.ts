@@ -1,9 +1,9 @@
 /**
-REQ-app-tam-10 — the marker plate's geometry and colours: measured wrapping, the three-line
+RISK-app-tam-15 / RISK-app-tam-16 / RISK-app-tam-17 / RISK-app-tam-19 — the marker plate's geometry and colours: measured wrapping, the three-line
 ellipsis, the SVG clamp, the solid/gradient text ground, and the hit test the editor shares with the
 renderer.
 
-REQ-app-tam-19 — a marker's stored fill opacity is clamped through the shared bounds when the solid
+RISK-app-tam-37 — a marker's stored fill opacity is clamped through the shared bounds when the solid
 plate is composited.
 
 DOM-free on purpose: `textWidth` falls back to `length * 8` under the canvas stub, so the assertions

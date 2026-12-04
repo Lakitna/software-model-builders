@@ -1,5 +1,5 @@
 /**
-The sixth region both tiers' `REQ-app-tam-08` cases prepend: the unit case proves it parses and
+The sixth region both tiers' `RISK-app-tam-35` cases prepend: the unit case proves it parses and
 answers, the GUI case proves it renders. One object keeps the two halves from drifting.
 */
 import type { RegionSpec } from '../../src/model';

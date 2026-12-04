@@ -8,8 +8,9 @@ criteria, and the mindsets builder checks its own marker surface. Forcing those 
 would be the "mega-factory" the plan rejected, so they stay local; this module holds what is
 actually identical.
 
-A builder registers a suite with one call and keeps its own literal `REQ-…` citation in the spec
-file (the requirements gate greps the apps' test files, not this package).
+A builder registers a suite with one call and keeps its own risk citation (the ledger's `Requirements`
+row names the requirement) in the spec file (the requirements gate greps the apps' test files, not
+this package).
  */
 
 import { test, type Page } from '@playwright/test';

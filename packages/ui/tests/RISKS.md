@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind    | Status |
 | ---------------- | ------ | ------- | ------ |
@@ -25,6 +25,12 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-15` | medium | model   | tested |
 | `RISK-pkg-ui-16` | low    | editor  | gap    |
 | `RISK-pkg-ui-17` | medium | export  | tested |
+| `RISK-pkg-ui-18` | medium | a11y    | tested |
+| `RISK-pkg-ui-19` | medium | render  | tested |
+| `RISK-pkg-ui-20` | high   | storage | tested |
+| `RISK-pkg-ui-21` | medium | editor  | tested |
+| `RISK-pkg-ui-22` | medium | export  | tested |
+| `RISK-pkg-ui-23` | medium | storage | tested |
 
 ### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
 
@@ -43,12 +49,18 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/settings.test.ts` — "REQ-pkg-ui-02 validateExportSettings >
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 validateExportSettings >
   replaces junk field by field, keeping the valid ones"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "REQ-pkg-ui-02 createExportSettingsStore >
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
   survives corrupt JSON and non-object payloads"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "REQ-pkg-ui-02 createExportSettingsStore >
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
   keeps working when storage throws"
+
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 clampPngWidth"
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 stored-value guards"
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 pngWidthOr"
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
+  merges the persisted record"
 
 ### RISK-pkg-ui-02 — The PNG size hint promises a size the raster does not deliver
 
@@ -67,10 +79,12 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/png-size.test.ts` — "REQ-pkg-ui-03 pngExportSize > reports the
+- unit — `packages/ui/tests/unit/png-size.test.ts` — "RISK-pkg-ui-02 pngExportSize > reports the
   capped size rather than the request"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-06 PNG size hint > the downloaded file
-  is exactly the size the hint promised"
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-14 PNG size hint > the
+  downloaded file is exactly the size the hint promised"
+
+- unit — `packages/ui/tests/unit/png-size.test.ts` — "RISK-pkg-ui-02 pngScaleForWidth"
 
 ### RISK-pkg-ui-03 — The export dialog grows when the preview lands
 
@@ -89,8 +103,13 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` — "REQ-06 export dialogs > keeps the dialog
-  still while the preview arrives"
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` — "RISK-app-slr-28 export dialogs > keeps
+  the dialog still while the preview arrives"
+
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 vectorPreviewHeight"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 PREVIEW_STRIP mirrors
+  `.modal-preview`"
 
 ### RISK-pkg-ui-04 — An undecodable `#p=` is reported as absent
 
@@ -109,8 +128,10 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/hash-state.test.ts` — "REQ-pkg-ui-06 createHashState read > reports
-  an undecodable payload as present with no model"
+- unit — `packages/ui/tests/unit/hash-state.test.ts` — "RISK-pkg-ui-04 createHashState read >
+  reports an undecodable payload as present with no model"
+
+- unit — `packages/ui/tests/unit/hash-state.test.ts` — "RISK-pkg-ui-04 createHashState write"
 
 ### RISK-pkg-ui-05 — URL sync reports `current` while a newer write is in flight
 
@@ -129,9 +150,9 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/url-sync.test.ts` — "REQ-pkg-ui-07 createUrlSync pending signal >
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-05 createUrlSync pending signal >
   stays pending when a newer write is scheduled while one is in flight"
-- unit — `packages/ui/tests/unit/url-sync.test.ts` — "REQ-pkg-ui-07 createUrlSync pending signal >
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-05 createUrlSync pending signal >
   reports the flush as pending until its write resolves"
 
 ### RISK-pkg-ui-06 — A link's style overwrites the stored preference
@@ -151,9 +172,9 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/style-state.test.ts` — "REQ-pkg-ui-05 pickStyleId > prefers the
+- unit — `packages/ui/tests/unit/style-state.test.ts` — "RISK-pkg-ui-06 pickStyleId > prefers the
   link over the stored preference and the default"
-- unit — `packages/ui/tests/unit/style-state.test.ts` — "REQ-pkg-ui-05 createStyleState > does not
+- unit — `packages/ui/tests/unit/style-state.test.ts` — "RISK-pkg-ui-06 createStyleState > does not
   persist a style that came from a link"
 
 ### RISK-pkg-ui-07 — A failed copy looks like success, or copies a stale URL
@@ -173,10 +194,10 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `packages/ui/tests/e2e/chrome.spec.ts` — "REQ-pkg-ui-14 chrome > a rejected clipboard write
+- gui — `packages/ui/tests/e2e/chrome.spec.ts` — "RISK-pkg-ui-07 chrome > a rejected clipboard write
   reads as a failure, never as success"
-- gui — `packages/ui/tests/e2e/chrome.spec.ts` — "REQ-pkg-ui-14 chrome > copying prepares the URL
-  before it writes, then reports success"
+- gui — `packages/ui/tests/e2e/chrome.spec.ts` — "RISK-pkg-ui-07 chrome > RISK-pkg-ui-20 copying
+  prepares the URL before it writes, then reports success"
 
 ### RISK-pkg-ui-08 — The shell's shortcut dispatcher fires while a field is focused
 
@@ -195,10 +216,10 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "REQ-04 guards > does nothing while typing
-  in a field"
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "REQ-04 guards > does nothing while an
-  export dialog is open"
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
+  while typing in a field"
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
+  while an export dialog is open"
 
 > The separate `isTypingTarget` guard inside `bindKeymap` is not what these cases prove: the shell
 > returns before the keymap runs, so removing the keymap's clauses leaves them green. Its standalone
@@ -221,10 +242,12 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "REQ-pkg-ui-09 finishing an edit > Escape
+- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 finishing an edit > Escape
   cancels: no write, and the app is asked to repaint"
-- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "REQ-pkg-ui-09 finishing an edit > losing
+- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 finishing an edit > losing
   focus commits instead of dropping the edit"
+
+- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 opening it"
 
 ### RISK-pkg-ui-10 — An outside press commits the picker twice or destroys the editor it opens
 
@@ -243,10 +266,20 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "REQ-pkg-ui-10 commits and dismissal > a
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 commits and dismissal > a
   press on an editable target closes it WITHOUT committing"
-- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "REQ-pkg-ui-10 commits and dismissal > an
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 commits and dismissal > an
   outside press commits exactly once"
+
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 the popover"
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 fill tabs"
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 the trigger"
+- unit — `packages/ui/tests/unit/color-model.test.ts` — "RISK-pkg-ui-10 didLoadColour"
+- unit — `packages/ui/tests/unit/color-model.test.ts` — "RISK-pkg-ui-10 channel patches"
+- unit — `packages/ui/tests/unit/color-model.test.ts` — "RISK-pkg-ui-10 textOf"
+- unit — `packages/ui/tests/unit/color-model.test.ts` — "RISK-pkg-ui-10 trackStrings"
+- unit — `packages/ui/tests/unit/color-model.test.ts` — "RISK-pkg-ui-10 readStoredTab"
+- unit — `packages/ui/tests/unit/fill-tab.test.ts` — "RISK-pkg-ui-10 firstFillTab"
 
 ### RISK-pkg-ui-11 — Adding or removing a stop leaves the ramp outside its bounds
 
@@ -265,32 +298,32 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "REQ-pkg-ui-10 fill stop edits > never
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > never
   stores a placeholder black or a list outside the stop bounds when added twice"
-- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "REQ-pkg-ui-10 fill stop edits > adds a
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > adds a
   stop to the ramp the row shows for a style-default shape"
 
 ### RISK-pkg-ui-12 — A typed file name keeps a path separator or loses its extension
 
-| Field        | Value                                                                     |
-| ------------ | ------------------------------------------------------------------------- |
-| Kind         | export                                                                    |
-| Failure      | `normalizeFilename` leaves `\ / : * ? " < >                               | ` in the name or appends a second extension, so the download is rejected by the OS or saved under the wrong type. |
-| Impact       | 2 (Minor): the user renames the file or downloads again; no work is lost. |
-| Likelihood   | 2 (Unlikely): needs a typed path character or a hand-typed extension.     |
-| Tier         | low                                                                       |
-| Requirements | `REQ-pkg-ui-08`                                                           |
-| Red if       | `normalizeFilename('a/b\\c:d*e?f"g<h>i                                    | j', fallback, 'png')`keeps any reserved character, or`named.PNG`becomes`named.PNG.png`.                           |
-| Mutation     | Remove the `.replaceAll(/[\\/:*?"<>                                       | ]/gu, '')`call from`normalizeFilename`.                                                                           |
-| Verified     | read, 2026-12-01                                                          |
-| Status       | tested                                                                    |
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                           |
+| Failure      | `normalizeFilename` leaves `\ / : * ? " < > \| ` in the name or appends a second extension, so the download is rejected by the OS or saved under the wrong type. |
+| Impact       | 2 (Minor): the user renames the file or downloads again; no work is lost.                                                                                        |
+| Likelihood   | 2 (Unlikely): needs a typed path character or a hand-typed extension.                                                                                            |
+| Tier         | low                                                                                                                                                              |
+| Requirements | `REQ-pkg-ui-08`                                                                                                                                                  |
+| Red if       | `normalizeFilename('a/b\\c:d*e?f"g<h>i\|j', fallback, 'png')` keeps any reserved character, or `named.PNG` becomes `named.PNG.png`.                              |
+| Mutation     | Remove the `.replaceAll(/[\\/:*?"<>\|]/gu, '')` call from `normalizeFilename`.                                                                                   |
+| Verified     | read, 2026-12-01                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/ui.test.ts` — "REQ-pkg-ui-08 normalizeFilename > strips path
+- unit — `packages/ui/tests/unit/ui.test.ts` — "RISK-pkg-ui-12 normalizeFilename > strips path
   separators and reserved characters"
-- unit — `packages/ui/tests/unit/ui.test.ts` — "REQ-pkg-ui-08 normalizeFilename > keeps an extension
-  already present, case-insensitively"
+- unit — `packages/ui/tests/unit/ui.test.ts` — "RISK-pkg-ui-12 normalizeFilename > keeps an
+  extension already present, case-insensitively"
 
 ### RISK-pkg-ui-13 — Closing a dialog leaves the preview blob alive
 
@@ -309,10 +342,10 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `packages/ui/tests/e2e/export.spec.ts` — "REQ-pkg-ui-13 export dialog > a shown preview is
+- gui — `packages/ui/tests/e2e/export.spec.ts` — "RISK-pkg-ui-13 export dialog > a shown preview is
   released when the dialog closes"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-06 PNG dialog > releases the preview
-  blob when the dialog closes"
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > releases the
+  preview blob when the dialog closes"
 
 ### RISK-pkg-ui-14 — Undo restores a rejected snapshot or keeps a stale redo branch
 
@@ -331,9 +364,9 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/history.test.ts` — "REQ-pkg-ui-01 SnapshotHistory > leaves the
+- unit — `packages/ui/tests/unit/history.test.ts` — "RISK-pkg-ui-14 SnapshotHistory > leaves the
   position untouched when a snapshot fails to parse"
-- unit — `packages/ui/tests/unit/history.test.ts` — "REQ-pkg-ui-01 SnapshotHistory > drops the redo
+- unit — `packages/ui/tests/unit/history.test.ts` — "RISK-pkg-ui-14 SnapshotHistory > drops the redo
   tail when a new state is pushed"
 
 ### RISK-pkg-ui-15 — The restored model is installed after the repaint is requested
@@ -353,7 +386,7 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/model-history.test.ts` — "REQ-pkg-ui-01 createModelHistory > undo
+- unit — `packages/ui/tests/unit/model-history.test.ts` — "RISK-pkg-ui-15 createModelHistory > undo
   restores the previous model, then asks for one repaint"
 
 ### RISK-pkg-ui-16 — A keymap used on its own swallows a keystroke meant for a field
@@ -390,5 +423,143 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/download.test.ts` — "REQ-pkg-ui-11 triggerDownload > keeps the
+- unit — `packages/ui/tests/unit/download.test.ts` — "RISK-pkg-ui-17 triggerDownload > keeps the
   object URL alive for a full 60 seconds after the click"
+
+- unit — `packages/ui/tests/unit/sheet-export.test.ts` — "RISK-pkg-ui-17
+  createSheetExporter.measureSheet"
+
+### RISK-pkg-ui-18 — The theme toggle names the mode it left, not the action it performs
+
+| Field        | Value                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                                     |
+| Failure      | The theme control writes its icon, tooltip and accessible name from the wrong branch, so after a flip it still says `Switch to dark mode` while the page is dark; a screen-reader user is told the opposite of what the next press does. |
+| Impact       | 3 (Moderate): the control misleads the next action; the theme still toggles, and a second press or reload recovers.                                                                                                                      |
+| Likelihood   | 2 (Unlikely): only an edit to the label branch reaches it; the three strings ship correctly today.                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                   |
+| Requirements | `REQ-01`                                                                                                                                                                                                                                 |
+| Red if       | After a toggle, the theme button's accessible name still states the mode it left instead of the action it now performs.                                                                                                                  |
+| Mutation     | Hardcode `const action = 'Switch to dark mode'` in `createThemeToggle`.                                                                                                                                                                  |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "describes the next action in its
+  accessible name"
+
+### RISK-pkg-ui-19 — The style menu opens with no active entry
+
+| Field        | Value                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                    |
+| Failure      | The shared menu renderer stops marking the applied style, so the menu opens with no active row and a viewer cannot tell which look is on. |
+| Impact       | 3 (Moderate): the active look is not identifiable in the menu; picking the known style again recovers.                                    |
+| Likelihood   | 2 (Unlikely): only an edit to the menu renderer reaches it.                                                                               |
+| Tier         | medium                                                                                                                                    |
+| Requirements | `REQ-02`                                                                                                                                  |
+| Red if       | The style menu opens with no entry marked `active` for the applied style.                                                                 |
+| Mutation     | Make `renderMenuEntries` ignore `activeId` (`if (false && entry.id === activeId)`).                                                       |
+| Verified     | read, 2026-12-03                                                                                                                          |
+| Status       | tested                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "the style menu marks the active entry"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "lists the seven styles in order and
+  refreshes their swatches with the theme"
+
+### RISK-pkg-ui-20 — The copied link is read before the pending write lands
+
+| Field        | Value                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                                                              |
+| Failure      | The copy control writes `location.href` before the app's pending URL write resolves, so the clipboard holds the previous model and the recipient opens a link missing the last edit. |
+| Impact       | 4 (Major): the share link is the save file; the copied URL is one edit behind, and a fresh copy after noticing recovers.                                                             |
+| Likelihood   | 2 (Unlikely): needs a copy pressed while a debounced write is still queued or in flight.                                                                                             |
+| Tier         | high                                                                                                                                                                                 |
+| Requirements | `REQ-05`                                                                                                                                                                             |
+| Red if       | The clipboard write precedes the `prepare()` flush, so the copied URL can be the one from before the pending edit.                                                                   |
+| Mutation     | In `createShareMenu`, write `globalThis.location.href` to the clipboard before `await options.prepare()`.                                                                            |
+| Verified     | read, 2026-12-03                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/chrome.spec.ts` — "RISK-pkg-ui-20 copying prepares the URL before it
+  writes, then reports success"
+- gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "copies a link that reproduces the current
+  pyramid"
+
+### RISK-pkg-ui-21 — A cancelled pointer leaves its move and up listeners attached
+
+| Field        | Value                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                      |
+| Failure      | The gesture tracker stops listening for `pointercancel`, so a cancelled touch leaves its move and release handlers on the page and the next unrelated pointerup finishes the stale gesture. |
+| Impact       | 3 (Moderate): a later press finishes a drag nobody started, or commits the wrong target; reloading the page recovers.                                                                       |
+| Likelihood   | 2 (Unlikely): needs a cancelled touch or pen gesture.                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                      |
+| Requirements | `REQ-pkg-ui-12`                                                                                                                                                                             |
+| Red if       | A `pointercancel` does not fire `onEnd` exactly once, or a later `pointerup` adds a second end to the gesture's log.                                                                        |
+| Mutation     | Delete the `globalThis.addEventListener('pointercancel', finish)` line in `startGesture`.                                                                                                   |
+| Verified     | read, 2026-12-03                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                      |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/gesture.spec.ts` — "pointercancel ends the gesture once, and the next
+  pointerup does nothing"
+- gui — `packages/ui/tests/e2e/gesture.spec.ts` — "a new gesture starts from scratch, however the
+  previous one ended"
+
+- gui — `packages/ui/tests/e2e/gesture.spec.ts` — "RISK-pkg-ui-21 gestures"
+
+### RISK-pkg-ui-22 — A stored export option is ignored when the dialog opens
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                        |
+| Failure      | The dialog restores every `data-export-option` box to its markup default instead of the stored choice, so a title the author unchecked comes back checked on the next open and the next download includes it. |
+| Impact       | 3 (Moderate): the exported file contains text the author removed; reopening and unchecking again, then exporting, recovers.                                                                                   |
+| Likelihood   | 3 (Possible): every reopen of a dialog whose option was changed hits it.                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-ui-15`                                                                                                                                                                                               |
+| Red if       | An option stored as false opens checked on the next open.                                                                                                                                                     |
+| Mutation     | Replace `storedOption(settings, id) ?? input.defaultChecked` with `input.defaultChecked` in `show()`.                                                                                                         |
+| Verified     | read, 2026-12-03                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                        |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/export.spec.ts` — "defaults a title option to checked, refreshes on
+  change, and persists the choice"
+- gui — `packages/ui/tests/e2e/export.spec.ts` — "restores a stored choice for an option id it does
+  not know by name"
+
+- gui — `packages/ui/tests/e2e/export.spec.ts` — "RISK-pkg-ui-22 export options beyond the legend"
+
+### RISK-pkg-ui-23 — The debounce or flush contract is lost
+
+| Field        | Value                                                                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                                                                         |
+| Failure      | A burst of edits writes to the URL once per change instead of once per debounce window, a flush is followed by the write it was meant to replace, or a copy-link reads the URL before an async write has updated it — so a drag sprays history-sized writes or a copied link is one edit stale. |
+| Impact       | 3 (Moderate): the URL is written repeatedly, or a copied link is one edit stale; a fresh copy or a later write recovers.                                                                                                                                                                        |
+| Likelihood   | 3 (Possible): copy-link is pressed while a write is pending — a normal but uncommon sequence; the same debounce window is what a drag reschedules.                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-ui-07`                                                                                                                                                                                                                                                                                 |
+| Red if       | A burst of edits inside one debounce window writes to the URL more than once, a flush is followed by the write it was meant to replace, or a copy-link reads the URL before an async write settles.                                                                                             |
+| Mutation     | In `schedule`, drop the `cancel()` so each change queues its own write; in `flush`, drop the `cancel()` so the scheduled write still fires; in `runWrite`, change `await options.write()` to `void options.write()`.                                                                            |
+| Verified     | probe (throwaway runWrite no-await edit, pnpm --filter @repo/ui exec vitest run tests/unit/url-sync.test.ts, red; earlier debounce/flush probe), 2026-12-04                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > replaces a
+  pending write instead of queueing one per change"
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > writes
+  immediately on flush and cancels the pending write"
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > resolves the
+  flush only once an async write has finished"

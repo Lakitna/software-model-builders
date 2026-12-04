@@ -193,6 +193,6 @@ Index and rules: `model-builders.md`.
 - **`shapeOpacity` clamps, so the package is the last line of defence (2026-12-01).** `shapeOpacity`
   in `packages/styles/src/core/fills.ts` routes `shape.opacity ?? fallback` through `clampOpacity`,
   so a stored or foreign opacity paints within `0.05`–`1` and a non-finite one takes the builder's
-  default. `packages/styles/tests/unit/fills.test.ts`'s `REQ-pkg-styles-03 shapeOpacity` case is red
-  if the function trusts the stored value again — `opacity: 0` returned `0`, `opacity: 5` returned
-  `5` — and the fallback case must stay green beside it.
+  default. `packages/styles/tests/unit/fills.test.ts`'s `RISK-pkg-styles-01 shapeOpacity` case is
+  red if the function trusts the stored value again — `opacity: 0` returned `0`, `opacity: 5`
+  returned `5` — and the fallback case must stay green beside it.

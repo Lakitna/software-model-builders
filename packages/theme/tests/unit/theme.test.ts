@@ -1,5 +1,6 @@
 /**
- * Contract tests for theme boot and toggle (`REQ-pkg-theme-01`, `REQ-pkg-theme-02`).
+ * Contract tests for theme boot and toggle (`RISK-pkg-theme-01`, `RISK-pkg-theme-02`,
+ * `RISK-pkg-theme-03`).
  *
  * The branches no app spec can reach are the point of this file: storage that throws (private mode)
  * and a stored value nobody recognises. Both must fall back to the system preference instead of
@@ -54,7 +55,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('REQ-pkg-theme-01 booting the theme', () => {
+describe('RISK-pkg-theme-01 / RISK-pkg-theme-02 booting the theme', () => {
     it('applies a stored choice, whichever way it goes', () => {
         const dark = applyGlobals({ stored: 'dark', systemDark: false });
         initTheme();
@@ -94,7 +95,7 @@ describe('REQ-pkg-theme-01 booting the theme', () => {
     });
 });
 
-describe('REQ-pkg-theme-02 toggling the theme', () => {
+describe('RISK-pkg-theme-03 toggling the theme', () => {
     it('flips the applied theme and persists the new choice', () => {
         const fixture = applyGlobals({ stored: 'light' });
         initTheme();

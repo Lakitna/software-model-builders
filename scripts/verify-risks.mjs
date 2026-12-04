@@ -1,18 +1,18 @@
-// Requirement ids are declared once, in a REQUIREMENTS.md, and cited from the tests that prove
-// them: `REQ-NN` is generic (the repo-root file only), `REQ-app-<name>-NN` and
-// `REQ-pkg-<name>-NN` are namespaced. Risk ids follow the same three shapes under `RISK`, but they
-// are an independent sequence: a risk names the requirements it can fail, it never derives its
-// suffix from one.
+// Requirement ids are declared once, in a REQUIREMENTS.md: `REQ-NN` is generic (the repo-root file
+// only), `REQ-app-<name>-NN` and `REQ-pkg-<name>-NN` are namespaced. A test cites the `RISK` id
+// that proves the requirement, never the requirement itself. Risk ids follow the same three shapes
+// under `RISK`, but they are an independent sequence: a risk names the requirements it can fail, it
+// never derives its suffix from one.
 //
 // The chain a change relies on is checked in both directions. Every declared `REQ` must be named by
-// a risk's `Requirements` row — the derivation — and every `RISK` or `REQ` a test cites must be
-// declared — the citation. The row is the only requirement-to-risk mapping; `**Tests**` bullets are
-// not parsed for coverage. Declaration is global: a test may cite a risk from another member and a
-// row may name another member's `REQ`, as the tree already does.
+// a risk's `Requirements` row — the derivation — and every `RISK` a test cites must be declared —
+// the citation; a `REQ` marker in a test is an error. The row is the only requirement-to-risk
+// mapping; `**Tests**` bullets are not parsed for coverage. Declaration is global: a test may cite
+// a risk from another member and a row may name another member's `REQ`, as the tree already does.
 //
 // Correctness is not a gate input: a cited id need not be the one the file proves, and a risk's
-// status is the reviewer's judgement. During the staged migration a test may cite either scheme;
-// `tests-remove-the-req-1a59fc0ee8` drops the `REQ` citation path.
+// status is the reviewer's judgement. A test cites only a `RISK`; a `REQ` citation there is an
+// error (`REQ ids are declared, not cited`).
 
 import { access, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -159,6 +159,12 @@ const scanCitations = async (file, declared) => {
     const problems = [];
     const text = await readFile(file, 'utf8');
     for (const [marker] of text.matchAll(MARKER)) {
+        if (marker.startsWith('REQ-')) {
+            problems.push(
+                `${file}: ${marker}: REQ ids are declared, not cited; cite the RISK id that proves it`
+            );
+            continue;
+        }
         markers.push(marker);
         if (!declared.has(marker)) {
             problems.push(`${file}: ${marker} is not declared in any REQUIREMENTS.md or RISKS.md`);

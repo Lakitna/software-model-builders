@@ -111,15 +111,16 @@ big, and stamped with its assumptions.
    failure and the spec path, so the coverage reviewer can attach its risk id. Never hand a
    machine-checkable fact to the owner.** An item whose subject is `agent_memory/` prose is
    `verified` by the Code Reviewer's read, never `subjective`. Respect the developer's gates:
-   `REQ-*` ids in the owning `tests/REQUIREMENTS.md`, no baseline reseed unless this ticket is the
-   one seeding, gate evidence quoted in the Result. **Where a ticket cites a `file:line`, name the
-   symbol or anchor beside it** (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_
-   the `file:line`"). **Before writing or rewriting a ticket, search `to-analyze`, `todo` and
-   `done/` for the same symbol or `file:line`** (`code-reviewer.md` step 9); if a record exists,
-   amend it instead of minting a second. If the ticket is already developer-ready, say so and change
-   only its `size:*` label and status. A parked ticket instead gains `## Options for owner` in the
-   shape of `agent_memory/model-builders.md` §"A question is a board state, not a chat message",
-   including its hand-back line.
+   `REQ-*` ids in the owning `tests/REQUIREMENTS.md`, a test that cites a `RISK-*` (never a `REQ-*`)
+   rather than the requirement, no baseline reseed unless this ticket is the one seeding, gate
+   evidence quoted in the Result. **Where a ticket cites a `file:line`, name the symbol or anchor
+   beside it** (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the
+   `file:line`"). **Before writing or rewriting a ticket, search `to-analyze`, `todo` and `done/`
+   for the same symbol or `file:line`** (`code-reviewer.md` step 9); if a record exists, amend it
+   instead of minting a second. If the ticket is already developer-ready, say so and change only its
+   `size:*` label and status. A parked ticket instead gains `## Options for owner` in the shape of
+   `agent_memory/model-builders.md` §"A question is a board state, not a chat message", including
+   its hand-back line.
 8. **Promote it.** `kanban-write.mjs move <id> todo --labels <ids>` - never edit the frontmatter by
    hand - giving the single `size:*` label the effort rubric assigns (replacing any other size
    label). `--labels` **sets** the field rather than merging: pass every label the ticket already

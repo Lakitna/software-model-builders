@@ -22,7 +22,7 @@ const SHIFT_LEFT_POINTS = 7;
 const curveGroup = (index: number) =>
     `#graph-container g.curves > g[data-curve-index="${String(index)}"]`;
 
-test.describe('REQ-app-slr-03 curve editing', () => {
+test.describe('RISK-app-slr-06 curve editing', () => {
     test('selecting a curve reveals its control points', async ({ page }) => {
         await gotoApp(page);
         await expect(page.locator('.point-handle')).toHaveCount(0);

@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-eslintcfg-01 / REQ-pkg-eslintcfg-03 — the published factory is the whole ruleset.
+ * RISK-pkg-eslintcfg-01 / RISK-pkg-eslintcfg-02 — the published factory is the whole ruleset.
  *
  * Two silent gate holes, both mutation-only regressions on a correct tree:
  *  - RISK-pkg-eslintcfg-01: a consumer wrapper spreads the shared factory and appends its own
@@ -199,7 +199,7 @@ function severityOf(entry: unknown): unknown {
     return Array.isArray(entry) ? entry[0] : entry;
 }
 
-describe('REQ-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
+describe('RISK-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
     it.each(wrappers().map(({ name, file }) => [name, file] as const))(
         '%s spreads the factory without appending rules',
         (_name, file) => {
@@ -224,7 +224,7 @@ describe('REQ-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
     });
 });
 
-describe('REQ-pkg-eslintcfg-01 no enabled rule resolves to warn', () => {
+describe('RISK-pkg-eslintcfg-02 no enabled rule resolves to warn', () => {
     it(
         'every rule resolved for a package source file is off or error',
         { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
@@ -250,7 +250,7 @@ describe('REQ-pkg-eslintcfg-01 no enabled rule resolves to warn', () => {
     );
 });
 
-describe('REQ-pkg-eslintcfg-02 domain-hostile defaults stay off', () => {
+describe('RISK-pkg-eslintcfg-02 domain-hostile defaults stay off', () => {
     it(
         'keeps the documented off-list off in a package source file',
         { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
@@ -270,7 +270,7 @@ describe('REQ-pkg-eslintcfg-02 domain-hostile defaults stay off', () => {
     );
 });
 
-describe('REQ-pkg-eslintcfg-04 browser globals are declared for e2e callbacks', () => {
+describe('RISK-pkg-eslintcfg-04 browser globals are declared for e2e callbacks', () => {
     it(
         'declares document for an app e2e spec',
         { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
@@ -285,7 +285,7 @@ describe('REQ-pkg-eslintcfg-04 browser globals are declared for e2e callbacks', 
     );
 });
 
-describe('REQ-pkg-eslintcfg-05 tool configs are exempt from the side-effect rule', () => {
+describe('RISK-pkg-eslintcfg-05 tool configs are exempt from the side-effect rule', () => {
     it(
         'turns the side-effect rule off for a root config',
         { timeout: ESLINT_RESOLVE_TIMEOUT_MS },

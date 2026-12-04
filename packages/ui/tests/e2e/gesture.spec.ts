@@ -1,5 +1,5 @@
 /**
- * The shared pointer-gesture plumbing (`REQ-pkg-ui-12`).
+ * The shared pointer-gesture plumbing (`RISK-pkg-ui-21`).
  *
  * The apps only ever exercise happy-path drags, so the two rules that make `startGesture` safe are
  * unpinned without this file: the threshold decides click-versus-drag, and `pointercancel` has to end
@@ -26,7 +26,7 @@ async function targetBox() {
     return box;
 }
 
-test.describe('REQ-pkg-ui-12 gestures', () => {
+test.describe('RISK-pkg-ui-21 gestures', () => {
     test('a move under the threshold is a click: no onMove, and onEnd reports hasMoved false', async () => {
         const box = await targetBox();
 

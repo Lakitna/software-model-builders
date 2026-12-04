@@ -1,11 +1,11 @@
 /**
-REQ-app-tam-11 — the sheet: a fixed drawing whose bands collapse when nobody wrote in them, drawn
+RISK-app-tam-09 / RISK-app-tam-10 / RISK-app-tam-25 / RISK-app-tam-48 — the sheet: a fixed drawing whose bands collapse when nobody wrote in them, drawn
 from model units and mapped once.
-REQ-app-tam-07 — the rotated y name is set one measured clearance left of the widest tick word, not
+RISK-app-tam-58 — the rotated y name is set one measured clearance left of the widest tick word, not
 at a fixed offset.
-REQ-app-tam-18 — the title and the description: the description breaks on newlines and wraps, and an
+RISK-app-tam-25 / RISK-app-tam-48 — the title and the description: the description breaks on newlines and wraps, and an
 empty field keeps its band only while editing.
-REQ-app-tam-19 — colour overrides resolve through the shared fill rule, so a region with no override
+RISK-app-tam-11 / RISK-app-tam-12 — colour overrides resolve through the shared fill rule, so a region with no override
 paints the style's ramp and a picked colour wins outright, while the picker's alpha rides the region's
 `fill-opacity` (opaque when nobody set one).
 
@@ -187,7 +187,7 @@ describe('layoutSheet', () => {
     });
 });
 
-describe('yAxisTitleX (REQ-app-tam-07)', () => {
+describe('yAxisTitleX (RISK-app-tam-58)', () => {
     it('hugs the widest tick word, one measured clearance left of it', () => {
         const x = yAxisTitleX(classic, PLOT);
         expect(x).toBe(expectedX(classic));
@@ -288,7 +288,7 @@ describe('paint', () => {
         expect(markerPaint(model, classic, marker, 0, false)).toBe('#1f4e79');
     });
 
-    it('clamps a marker’s stored fill opacity to the shared bounds (REQ-app-tam-19)', () => {
+    it('clamps a marker’s stored fill opacity to the shared bounds (RISK-app-tam-37)', () => {
         const marker: Marker = { id: 'm1', text: 'x', at: { x: 8, y: 3 }, target: undefined };
         // No fill of its own: the plate is fully opaque.
         expect(markerOpacity(marker)).toBe(1);
@@ -303,7 +303,7 @@ describe('paint', () => {
     });
 });
 
-describe('region fill-opacity (REQ-app-tam-19)', () => {
+describe('region fill-opacity (RISK-app-tam-12)', () => {
     it('resolves the alpha the region paints at, and 1 with no override', () => {
         const model = createDefaultModel();
         const region = regionAt(model, 1);

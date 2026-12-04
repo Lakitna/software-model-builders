@@ -3,7 +3,7 @@
 The domain-free SVG primitives every renderer and exporter calls: the seed hash, deterministic
 noise, text measurement and wrapping, gradient geometry, label drawing and the fill `<defs>`.
 
-Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind   | Status |
 | ----------------- | ------ | ------ | ------ |
@@ -13,6 +13,7 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-svg-04` | medium | export | tested |
 | `RISK-pkg-svg-05` | medium | render | tested |
 | `RISK-pkg-svg-06` | medium | render | tested |
+| `RISK-pkg-svg-07` | medium | render | tested |
 
 ### RISK-pkg-svg-01 — The seed hash moves, so every drawing and baseline moves
 
@@ -31,7 +32,7 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/svg/tests/unit/hash.test.ts` — "REQ-pkg-svg-01 hashNumbers > pins the seeded
+- unit — `packages/svg/tests/unit/hash.test.ts` — "RISK-pkg-svg-01 hashNumbers > pins the seeded
   values both builders draw with"
 
 ### RISK-pkg-svg-02 — A collapsed column wraps one character per line
@@ -51,10 +52,17 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/svg/tests/unit/text.test.ts` — "REQ-pkg-svg-03 wrapToWidth > returns each
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 wrapToWidth > returns each
   paragraph unwrapped for a non-positive width"
-- unit — `packages/svg/tests/unit/text.test.ts` — "REQ-pkg-svg-03 wrapToWidth > returns no lines for
-  empty text"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 wrapToWidth > returns no lines
+  for empty text"
+
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 round2"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 textWidth fallback (no canvas)"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 fontSpec"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 styleFontSpec / styleFontStack"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 titleClearance"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 sparkleStar"
 
 ### RISK-pkg-svg-03 — A label exports without its face
 
@@ -73,9 +81,9 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `packages/svg/tests/e2e/label.spec.ts` — "REQ-pkg-svg-05 label text names its face > both
+- gui — `packages/svg/tests/e2e/label.spec.ts` — "RISK-pkg-svg-03 label text names its face > both
   treatments carry the role family, then the fallback stack"
-- gui — `packages/svg/tests/e2e/label.spec.ts` — "REQ-pkg-svg-05 label text names its face > a role
+- gui — `packages/svg/tests/e2e/label.spec.ts` — "RISK-pkg-svg-03 label text names its face > a role
   with no family names the fallback stack alone"
 
 ### RISK-pkg-svg-04 — Serialising an element from another document throws
@@ -95,8 +103,8 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `packages/svg/tests/e2e/markup.spec.ts` — "REQ-pkg-svg-05 markup helpers > serialises an svg
-  that lives in another realm"
+- gui — `packages/svg/tests/e2e/markup.spec.ts` — "RISK-pkg-svg-04 / RISK-pkg-svg-05 markup
+  helpers > serialises an svg that lives in another realm"
 
 ### RISK-pkg-svg-05 — A `none` hatch emits a def it should not, or a needed one is missing
 
@@ -115,8 +123,8 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `packages/svg/tests/e2e/markup.spec.ts` — "REQ-pkg-svg-05 markup helpers > emits exactly one
-  def per shape that needs one, and none for `none`"
+- gui — `packages/svg/tests/e2e/markup.spec.ts` — "RISK-pkg-svg-04 / RISK-pkg-svg-05 markup
+  helpers > emits exactly one def per shape that needs one, and none for `none`"
 
 ### RISK-pkg-svg-06 — The gradient direction flips
 
@@ -135,7 +143,30 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/svg/tests/unit/gradient.test.ts` — "REQ-pkg-svg-04 gradientVector > maps the four
-  cardinal directions to edges of the box"
-- unit — `packages/svg/tests/unit/gradient.test.ts` — "REQ-pkg-svg-04 gradientVector > reaches the
+- unit — `packages/svg/tests/unit/gradient.test.ts` — "RISK-pkg-svg-06 gradientVector > maps the
+  four cardinal directions to edges of the box"
+- unit — `packages/svg/tests/unit/gradient.test.ts` — "RISK-pkg-svg-06 gradientVector > reaches the
   corners on the diagonal, which is the historical look"
+
+### RISK-pkg-svg-07 — The smooth noise leaves its [-1, 1] band
+
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                 |
+| Failure      | `smoothNoise` stops normalising its harmonic sum, so a sampled value exceeds 1 and every jittered edge or sparkle offset built from it can jump outside the drawing's intended wobble. |
+| Impact       | 3 (Moderate): a wobbly edge or sparkle visibly jumps or leaves the sheet; every style that samples the noise is affected, and restoring the divisor recovers.                          |
+| Likelihood   | 2 (Unlikely): only an edit to the noise function reaches it; the one normalisation line is the guard.                                                                                  |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-svg-02`                                                                                                                                                                       |
+| Red if       | A sampled `smoothNoise` value is outside [-1, 1].                                                                                                                                      |
+| Mutation     | Delete the `/ norm` from the value `smoothNoise` returns.                                                                                                                              |
+| Verified     | read, 2026-12-03                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 smoothNoise > is deterministic
+  and bounded to [-1, 1]"
+- unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 smoothNoise > actually moves"
+
+- unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 mulberry32"

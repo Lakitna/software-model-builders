@@ -11,6 +11,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-builder-02` | medium | model   | tested |
 | `RISK-pkg-builder-03` | medium | storage | tested |
 | `RISK-pkg-builder-04` | medium | storage | tested |
+| `RISK-pkg-builder-05` | low    | model   | tested |
 
 ### RISK-pkg-builder-01 — A corrupt `#p=` payload is handed back as data instead of rejected
 
@@ -29,9 +30,9 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/builder/tests/unit/payload.test.ts` — "REQ-pkg-builder-03 decodeHashPayload >
+- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-01 decodeHashPayload >
   rejects a string that is not base64url"
-- unit — `packages/builder/tests/unit/payload.test.ts` — "REQ-pkg-builder-03 decodeHashPayload >
+- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-01 decodeHashPayload >
   rejects base64 that is not JSON in either form"
 
 ### RISK-pkg-builder-02 — A guard accepts a value outside its stated boundary
@@ -51,16 +52,18 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isHexColor > rejects
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isHexColor > rejects
   every other notation"
-- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isFiniteNumber > accepts
-  finite numbers and rejects everything else"
-- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isHexColorList > rejects
-  lists outside the bounds"
-- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isOptionalString >
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isFiniteNumber >
+  accepts finite numbers and rejects everything else"
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isHexColorList >
+  rejects lists outside the bounds"
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isOptionalString >
   rejects null and non-strings"
-- unit — `packages/builder/tests/unit/guards.test.ts` — "REQ-pkg-builder-02 isNonEmptyString >
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isNonEmptyString >
   rejects an empty or whitespace-only string"
+
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isRecord"
 
 ### RISK-pkg-builder-03 — The fill encoder writes a value the decoder rejects
 
@@ -79,12 +82,15 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "REQ-pkg-builder-04
+- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "RISK-pkg-builder-03
   shapeFillOverrides > clamps the hatch density to the styled bounds"
-- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "REQ-pkg-builder-04
+- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "RISK-pkg-builder-03
   shapeFillOverrides > elides the default diagonal, which is what an old model already means"
-- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "REQ-pkg-builder-04
+- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "RISK-pkg-builder-03
   shapeFillOverrides > lower-cases the colours it stores"
+
+- unit — `packages/builder/tests/unit/shape-fields.test.ts` — "RISK-pkg-builder-03
+  readShapeFillFields"
 
 ### RISK-pkg-builder-04 — A note-heavy payload is truncated at the byte-to-string chunk boundary
 
@@ -103,7 +109,27 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/builder/tests/unit/payload.test.ts` — "REQ-pkg-builder-03 encodeHashPayload >
+- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-04 encodeHashPayload >
   crosses the 8 KB chunk boundary without truncating"
-- unit — `packages/builder/tests/unit/payload.test.ts` — "REQ-pkg-builder-03 encodeHashPayload >
+- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-04 encodeHashPayload >
   keeps unicode text intact"
+
+### RISK-pkg-builder-05 — `defineBuilder` changes the descriptor it is given
+
+| Field        | Value                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                         |
+| Failure      | The helper clones, merges or adds defaults to a builder descriptor, so the object an app ships is not the one it wrote and a field a caller reads from the definition disagrees with the app. |
+| Impact       | 2 (Minor): a definition read back is not the object the app authored; no task changes, and the obvious workaround is to read the app's own value.                                             |
+| Likelihood   | 1 (Remote): a deliberate edit to a one-line pass-through is the only path.                                                                                                                    |
+| Tier         | low                                                                                                                                                                                           |
+| Requirements | `REQ-pkg-builder-01`                                                                                                                                                                          |
+| Red if       | `defineBuilder(descriptor)` is not the same object reference.                                                                                                                                 |
+| Mutation     | Return `{ ...config }` from `defineBuilder`.                                                                                                                                                  |
+| Verified     | read, 2026-12-03                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `packages/builder/tests/unit/builder.test.ts` — "RISK-pkg-builder-05 defineBuilder >
+  returns the descriptor unchanged"

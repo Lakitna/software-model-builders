@@ -53,7 +53,7 @@ function chipValue(chip: { readonly value: string } | undefined, what: string): 
     return chip.value;
 }
 
-describe('REQ-pkg-ui-10 firstFillTab', () => {
+describe('RISK-pkg-ui-10 firstFillTab', () => {
     it('opens a shape that has picked nothing on the kind its style paints', () => {
         const hatched = chipsOf(PATTERN);
         const ramp = chipsOf(GRADIENT);

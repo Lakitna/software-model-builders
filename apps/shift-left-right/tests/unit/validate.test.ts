@@ -1,5 +1,5 @@
 /**
- * Component tests for the WCAG contrast math behind the style system (REQ-07), plus a
+ * Component tests for the WCAG contrast math behind the style system (RISK-app-slr-37), plus a
  * synthetic style that exercises the gating rules directly.
  */
 import { describe, expect, it } from 'vitest';
@@ -46,7 +46,7 @@ function syntheticStyle(): GraphStyle {
     };
 }
 
-describe('REQ-07 contrast math', () => {
+describe('RISK-app-slr-37 contrast math', () => {
     it('relativeLuminance spans 0 for black to 1 for white', () => {
         expect(relativeLuminance('#000000')).toBe(0);
         expect(relativeLuminance('#ffffff')).toBeCloseTo(1, 6);
@@ -70,7 +70,7 @@ describe('REQ-07 contrast math', () => {
     });
 });
 
-describe('REQ-07 validateStyle gating', () => {
+describe('RISK-app-slr-37 validateStyle gating', () => {
     it('flags curve fills below 3:1 when solid fills carry the curve boundaries', () => {
         const issues = validateStyle(syntheticStyle(), false);
         expect(issues).toHaveLength(2);
@@ -147,7 +147,7 @@ function textContrastViolations(
     return violations;
 }
 
-describe('REQ-07 WCAG 2.2 Level AA', () => {
+describe('RISK-app-slr-37 WCAG 2.2 Level AA', () => {
     it('AA: every style reaches 4.5:1 on normal text and 3:1 on large text', () => {
         expect(textContrastViolations((pair) => (pair.large ? 3 : 4.5))).toEqual([]);
     });

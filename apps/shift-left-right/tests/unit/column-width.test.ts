@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-styles-02 — the canvas column matches the drawing.
+ * RISK-app-slr-40 — the canvas column matches the drawing.
  *
  * The column is one fixed width per app, and it is `SHEET_WIDTH` plus the card's own chrome: the
  * padding and border on each side, read from the app's card rule. The drawing width comes from
@@ -86,7 +86,7 @@ function cardChrome(): number {
     return 2 * (Number(padding) + Number(border));
 }
 
-describe('REQ-pkg-styles-02 the canvas column width', () => {
+describe('RISK-app-slr-40 the canvas column width', () => {
     it('pins --canvas-column-width to the drawing plus the card chrome', () => {
         const value = /--canvas-column-width:\s*(?<width>\d+)px;/u.exec(rootBlock())?.groups?.width;
         expect(value, 'src/styles.css has no --canvas-column-width in :root').toBeDefined();

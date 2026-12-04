@@ -1,5 +1,5 @@
 /**
- * The markup harness: builds the three things `REQ-pkg-svg-05` claims, into a real document.
+ * The markup harness: builds the three things `RISK-pkg-svg-05` claims, into a real document.
  *
  * Nothing is asserted here — the page only produces the evidence the spec reads:
  * 1. a `<defs>` for three shapes where the middle one has no hatch and two of them share a kind,

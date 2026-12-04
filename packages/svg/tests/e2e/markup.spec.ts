@@ -1,5 +1,6 @@
 /**
- * The DOM primitives' contract (`REQ-pkg-svg-05`), pinned where they can actually run.
+ * The DOM primitives' contract (`RISK-pkg-svg-04 / RISK-pkg-svg-05`), pinned where they can
+ * actually run.
  *
  * The three claims this file exists for are the ones the node tier cannot reach: `serializeSvg`'s
  * cross-realm structural check, `fillDefsElement`'s one-def-per-shape rule (including `none` meaning
@@ -34,7 +35,7 @@ test.afterAll(async () => {
     await shared.page?.close();
 });
 
-test.describe('REQ-pkg-svg-05 markup helpers', () => {
+test.describe('RISK-pkg-svg-04 / RISK-pkg-svg-05 markup helpers', () => {
     test('emits exactly one def per shape that needs one, and none for `none`', async () => {
         const defs = harness().locator(`${SHEET} defs > *`);
 

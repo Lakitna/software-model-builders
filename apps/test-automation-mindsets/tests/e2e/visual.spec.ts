@@ -6,7 +6,7 @@ import { STYLES } from '../../src/styles';
 import { gotoApp } from './helpers';
 
 /**
- * REQ-app-tam-11 — visual regression baseline.
+ * RISK-app-tam-54 — visual regression baseline.
  *
  * These snapshots describe **the build as it exists today**: a characterization baseline, not a
  * statement of desired behaviour. When a change intentionally alters rendering, re-seed them
@@ -24,7 +24,7 @@ const CANVAS = '#test-automation-mindsets-container';
 const PRESETS = ['Full', 'Simplified'] as const;
 
 for (const preset of PRESETS) {
-    test(`REQ-app-tam-11 preset ${preset} in light and dark`, async ({ page }) => {
+    test(`RISK-app-tam-54 preset ${preset} in light and dark`, async ({ page }) => {
         await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
@@ -41,7 +41,7 @@ for (const preset of PRESETS) {
 }
 
 /**
- * REQ-app-tam-12 — every style in the registry, in both themes.
+ * RISK-app-tam-54 — every style in the registry, in both themes.
  *
  * The list is the app's own registry, which is `STYLE_MENU` order — the same seven looks the other
  * builders ship. The helper owns the test titles and the `style-<id>-<theme>.png` names; the shell
@@ -54,7 +54,7 @@ describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
  * An avoid label with its icon unseated: `avoid` on the chip misses 3:1 in four dark styles, so
  * this unicorn-dark capture is the artifact that shows the glyph back on the plane.
  */
-test('REQ-app-tam-20 an avoid label in unicorn dark', async ({ page }) => {
+test('RISK-app-tam-54 an avoid label in unicorn dark', async ({ page }) => {
     await gotoApp(page, {
         storage: { [STORAGE_KEYS.style]: 'unicorn', [STORAGE_KEYS.theme]: 'dark' },
     });
@@ -62,7 +62,7 @@ test('REQ-app-tam-20 an avoid label in unicorn dark', async ({ page }) => {
     await page.getByLabel('Show avoid zones').check();
     await expect(page.locator(`${CANVAS} [data-avoid]`)).toHaveCount(3);
 
-    // REQ-app-tam-22: the words take the label ground's own ink, so the rendered pair clears 4.5:1.
+    // RISK-app-tam-54: the words take the label ground's own ink, so the rendered pair clears 4.5:1.
     // Scope to the SVG — the `.sr-only` inventory beside it also contains "Avoid zones".
     const word = page.locator(`${CANVAS} svg text`, { hasText: 'Avoid' }).first();
     const wordFill = await word.getAttribute('fill');
@@ -79,7 +79,7 @@ test('REQ-app-tam-20 an avoid label in unicorn dark', async ({ page }) => {
  * the region colour only over an author's fill that clears 3:1), and the text is the palette colour
  * that stays legible on that ground.
  */
-test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
+test('RISK-app-tam-54 a marker on its region', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     await page.getByRole('button', { name: 'Add marker' }).click();
     await expect(page.locator(CANVAS)).toBeVisible();
@@ -96,7 +96,7 @@ test('REQ-app-tam-10 a marker on its region', async ({ page }) => {
 /**
  * A long suite name: measured wrapping up to three lines, one plate, bounded width.
  */
-test('REQ-app-tam-10 a long suite name', async ({ page }) => {
+test('RISK-app-tam-54 a long suite name', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     await page.getByRole('button', { name: 'Add marker' }).click();
     await page.locator(`${CANVAS} svg`).click({ position: { x: 360, y: 500 } });
@@ -112,7 +112,7 @@ test('REQ-app-tam-10 a long suite name', async ({ page }) => {
 /**
  * A gradient marker: the ramp is a frame around the inset solid text pad.
  */
-test('REQ-app-tam-10 a gradient marker', async ({ page }) => {
+test('RISK-app-tam-54 a gradient marker', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     await page.getByRole('button', { name: 'Add marker' }).click();
     await page.locator(`${CANVAS} svg`).click({ position: { x: 320, y: 500 } });
@@ -132,7 +132,7 @@ test('REQ-app-tam-10 a gradient marker', async ({ page }) => {
 /**
  * A dark picked fill: the ink flips to a legible pair.
  */
-test('REQ-app-tam-10 a dark marker fill', async ({ page }) => {
+test('RISK-app-tam-54 a dark marker fill', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     await page.getByRole('button', { name: 'Add marker' }).click();
     await page.locator(`${CANVAS} svg`).click({ position: { x: 320, y: 500 } });
@@ -157,7 +157,7 @@ test('REQ-app-tam-10 a dark marker fill', async ({ page }) => {
  * depends on menu interaction, and the leader is pulled from the arrow control rather than the
  * plate's 2 px border band, which selects the region instead on Firefox.
  */
-test('REQ-app-tam-10 a selected marker in dark mode', async ({ page }) => {
+test('RISK-app-tam-54 a selected marker in dark mode', async ({ page }) => {
     await gotoApp(page, {
         storage: { [STORAGE_KEYS.style]: 'unicorn', [STORAGE_KEYS.theme]: 'dark' },
     });

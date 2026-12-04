@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-styles-09 — one canvas vocabulary, with role accessors so shared code never assumes a
+ * RISK-pkg-styles-11 — one canvas vocabulary, with role accessors so shared code never assumes a
  * painter's token name.
  *
  * `CanvasTokens` is the part every painter shares; each app extends it in its own `styles/types.ts`
@@ -20,7 +20,7 @@ const canvas: CanvasTokens = {
     hint: '#999999',
 };
 
-describe('REQ-pkg-styles-09 canvas roles', () => {
+describe('RISK-pkg-styles-11 canvas roles', () => {
     it('reads the ground and ink every painter shares', () => {
         expect(groundOf(canvas)).toBe('#ffffff');
         expect(inkOf(canvas)).toBe('#111111');

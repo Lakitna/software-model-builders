@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-02 — the model travels in the URL: encode/decode is lossless and rejects junk.
+RISK-app-tam-05 — the model travels in the URL: encode/decode is lossless and rejects junk.
 
 Both halves are async (the shared envelope DEFLATEs through a stream), so every call is awaited.
 */

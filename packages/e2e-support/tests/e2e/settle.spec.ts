@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-e2e-09 — the settle wait is a proof, not a fonts wait.
+ * RISK-pkg-e2e-03 — the settle wait is a proof, not a fonts wait.
  *
  * The canvases the builder suites screenshot are settled by the time the app is ready, so none of
  * them can show whether `waitForSettled` would notice a box that is still moving. The harness below
@@ -15,7 +15,7 @@ import { expect, test } from '@playwright/test';
 
 import { waitForSettled } from '@repo/e2e-support';
 
-test.describe('REQ-pkg-e2e-09 the settle wait returns only on a still box', () => {
+test.describe('RISK-pkg-e2e-03 the settle wait returns only on a still box', () => {
     test('a box that is still animating is not reported settled', async ({ page }) => {
         try {
             await page.evaluate(() => {

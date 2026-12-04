@@ -1,12 +1,13 @@
 /**
- * REQ-pkg-tscfg-06 — an app's identity is declared once.
+ * RISK-pkg-tscfg-08 — an app's identity is declared once.
  *
  * Before this, the directory name, `builder.id`, the bundle name, the canvas id, the download names
  * and the canvas selector were typed by hand in four or five files with nothing checking they
  * agreed. `src/app-meta.ts` is now the only place they are written; this gate checks that the app
  * still derives from it, and that `tsdown.config.ts` can load it (no imports, constants only).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -20,7 +21,19 @@ const read = (file: string): string => readFileSync(file, 'utf8');
 const field = (text: string, name: string): string | undefined =>
     new RegExp(String.raw`\b${name}:\s*'([^']*)'`, 'u').exec(text)?.[1];
 
-describe('REQ-pkg-tscfg-06 one app-meta per builder', () => {
+/** Every `.ts` file under a directory, at any depth. */
+const sourceFiles = (directory: string): string[] =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const absolute = path.join(directory, entry.name);
+
+        if (entry.isDirectory()) {
+            return sourceFiles(absolute);
+        }
+
+        return entry.name.endsWith('.ts') ? [absolute] : [];
+    });
+
+describe('RISK-pkg-tscfg-08 one app-meta per builder', () => {
     it.each(APP_NAMES)('%s declares its identity in src/app-meta.ts', (app) => {
         const file = appFile(app, 'src', 'app-meta.ts');
         expect(existsSync(file), `${app} has no src/app-meta.ts`).toBe(true);
@@ -47,5 +60,14 @@ describe('REQ-pkg-tscfg-06 one app-meta per builder', () => {
         expect(manifest).toContain('defineBuilderManifest');
         // The canvas selector cannot import the constant, so the gate ties it to the same value.
         expect(read(appFile(app, 'src', 'styles.css'))).toContain(`#${String(canvasId)}`);
+    });
+
+    it.each(APP_NAMES)('%s declares APP_META exactly once', (app) => {
+        const src = appFile(app, 'src');
+        const declaring = sourceFiles(src).filter((file) =>
+            /\bexport\s+(?:const|let|var)\s+APP_META\b/u.test(read(file))
+        );
+
+        expect(declaring.map((file) => path.relative(src, file))).toEqual(['app-meta.ts']);
     });
 });

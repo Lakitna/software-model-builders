@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { applyPreset, clickRevealedBadge, dragElement, gotoApp, mouseClick } from './helpers';
 
-test.describe('REQ-app-slr-04 phase editing', () => {
+test.describe('RISK-app-slr-21 phase editing', () => {
     test('adds a phase at the end of the axis', async ({ page }) => {
         await gotoApp(page);
         await expect(page.locator('.phase-label')).toHaveCount(4);

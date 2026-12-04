@@ -1,5 +1,5 @@
 /**
- * REQ-06 — export dialogs (behaviour); `downloads.spec.ts` covers the produced files.
+ * RISK-app-pyr-62 — export dialogs (behaviour); `downloads.spec.ts` covers the produced files.
  */
 import { type Page, expect, test } from '@playwright/test';
 
@@ -58,7 +58,7 @@ async function checkboxIds(page: Page, dialog: string): Promise<string[]> {
         .evaluateAll((inputs) => inputs.map((input) => input.id));
 }
 
-test.describe('REQ-06 PNG dialog', () => {
+test.describe('RISK-app-pyr-62 PNG dialog', () => {
     test('opens with a preview, the default settings and a size hint', async ({ page }) => {
         await gotoApp(page);
         await openPngDialog(page);
@@ -160,7 +160,7 @@ test.describe('REQ-06 PNG dialog', () => {
     });
 });
 
-test.describe('REQ-06 SVG dialog', () => {
+test.describe('RISK-app-pyr-62 SVG dialog', () => {
     test('opens with a preview and no raster-only fields', async ({ page }) => {
         await gotoApp(page);
         await openSvgDialog(page);
@@ -193,7 +193,7 @@ test.describe('REQ-06 SVG dialog', () => {
     });
 });
 
-test.describe('REQ-app-pyr-07 export legend option', () => {
+test.describe('RISK-app-pyr-14 export legend option', () => {
     test.beforeEach(async ({ page }) => {
         // Must precede the first navigation; a no-op once the reused page has the capture.
         await captureDownloads(page);
@@ -231,7 +231,7 @@ test.describe('REQ-app-pyr-07 export legend option', () => {
     });
 });
 
-test.describe('REQ-06 PNG size hint', () => {
+test.describe('RISK-app-pyr-14 PNG size hint', () => {
     test.beforeEach(async ({ page }) => {
         // Must precede the first navigation; a no-op once the reused page has the capture.
         await captureDownloads(page);
@@ -274,7 +274,7 @@ test.describe('REQ-06 PNG size hint', () => {
     });
 });
 
-test.describe('REQ-app-pyr-09 export title and description options', () => {
+test.describe('RISK-app-pyr-16 export title and description options', () => {
     test.beforeEach(async ({ page }) => {
         // Must precede the first navigation; a no-op once the reused page has the capture.
         await captureDownloads(page);

@@ -1,5 +1,5 @@
 /**
- * Component tests for the style↔font agreement (REQ-06).
+ * Component tests for the style↔font agreement (RISK-app-pyr-18).
  *
  * The manifest-vs-disk contract moved to `@repo/fonts` (packages/fonts/tests/unit/fonts.test.ts)
  * when the pipeline was extracted; this file keeps the app-side half, which needs the style

@@ -1,5 +1,5 @@
 /**
- * REQ-app-pyr-06 — visual regression baseline.
+ * RISK-app-pyr-35 — visual regression baseline.
  *
  * Characterization only: these snapshots describe today's build, not a statement of desired
  * behaviour. Re-seed them deliberately (`npm run test:e2e:update`) in a commit whose message says
@@ -32,7 +32,7 @@ const SCREENSHOT_NAMES = STYLES.flatMap(({ id }) =>
     THEMES.map((theme) => `style-${id}-${theme}.png`)
 );
 
-test.describe('REQ-app-pyr-06 / REQ-09 / REQ-pkg-e2e-07 cross-browser visual comparison', () => {
+test.describe('RISK-app-pyr-35 cross-browser visual comparison', () => {
     test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
         // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
         test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');

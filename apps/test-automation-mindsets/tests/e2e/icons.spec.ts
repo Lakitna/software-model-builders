@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-20 — every region label carries a drawn icon, and an unknown icon name falls back to a
+RISK-app-tam-20 — every region label carries a drawn icon, and an unknown icon name falls back to a
 dot instead of throwing, so a model may carry a mindset this build has never seen.
 */
 import { expect, test } from '@playwright/test';
@@ -11,7 +11,7 @@ import { createDefaultModel } from '../../src/model';
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
-test('REQ-app-tam-20 every region label carries a drawn icon', async ({ page }) => {
+test('RISK-app-tam-20 every region label carries a drawn icon', async ({ page }) => {
     await gotoApp(page);
     const icons = sheet(page).locator('g[aria-hidden="true"]');
 
@@ -21,7 +21,7 @@ test('REQ-app-tam-20 every region label carries a drawn icon', async ({ page }) 
     expect(drawn.every((count) => count >= 2)).toBe(true);
 });
 
-test('REQ-app-tam-20 an unknown icon name draws a dot', async ({ page }) => {
+test('RISK-app-tam-20 an unknown icon name draws a dot', async ({ page }) => {
     const base = createDefaultModel();
     // `icon` is app data, not an author field, so the test rebuilds the list instead of editing it.
     const model = {
@@ -43,7 +43,7 @@ test('REQ-app-tam-20 an unknown icon name draws a dot', async ({ page }) => {
     await expect(sheet(page).locator('[data-region]')).toHaveCount(5);
 });
 
-test('REQ-app-tam-20 the classic icon sits on a chip-coloured seat', async ({ page }) => {
+test('RISK-app-tam-20 the classic icon sits on a chip-coloured seat', async ({ page }) => {
     await gotoApp(page);
     const label = sheet(page).locator('[data-region-label]').first();
     const seat = label.locator('circle[fill]');
@@ -58,7 +58,7 @@ test('REQ-app-tam-20 the classic icon sits on a chip-coloured seat', async ({ pa
     );
 });
 
-test('REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat', async ({
+test('RISK-app-tam-20 the de-stijl dark icon takes the words colour on its seat', async ({
     page,
 }) => {
     const style = getStyle('de-stijl').canvas.dark;
@@ -87,7 +87,7 @@ test('REQ-app-tam-20 the de-stijl dark icon takes the words colour on its seat',
     ).toBeGreaterThanOrEqual(4.5);
 });
 
-test('REQ-app-tam-20 draftsman keeps the icon on the plane', async ({ page }) => {
+test('RISK-app-tam-20 draftsman keeps the icon on the plane', async ({ page }) => {
     await gotoApp(page, { hash: '#s=draftsman' });
     const label = sheet(page).locator('[data-region-label]').first();
 
@@ -98,7 +98,7 @@ test('REQ-app-tam-20 draftsman keeps the icon on the plane', async ({ page }) =>
     );
 });
 
-test('REQ-app-tam-20 only the region icons get a seat', async ({ page }) => {
+test('RISK-app-tam-20 only the region icons get a seat', async ({ page }) => {
     await gotoApp(page);
     await page.getByLabel('Show avoid zones').check();
 

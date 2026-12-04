@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test';
 import { gotoApp, mouseClick, toolbarCheck } from './helpers';
 
 /**
- * REQ-app-slr-07 — every editable text on the canvas is edited in place, the graph's side of it.
+ * RISK-app-slr-32 — every editable text on the canvas is edited in place, the graph's side of it.
  *
  * The editor's own contract — one input centred and focused, Enter / Ctrl+Enter / Escape / blur — is
  * asserted once in `@repo/ui`'s component suite. What is left here is which fields the resolver
  * offers (the title, the y-axis, a curve label on the canvas and a legend row's label + note) and the
  * centring proof for the one click that repaints the SVG on its way to opening the editor.
  */
-test.describe('REQ-app-slr-07 inline WYSIWYG text editing', () => {
+test.describe('RISK-app-slr-32 inline WYSIWYG text editing', () => {
     test('edits the title and the y-axis title', async ({ page }) => {
         await gotoApp(page);
 
@@ -77,7 +77,7 @@ test.describe('REQ-app-slr-07 inline WYSIWYG text editing', () => {
     });
 
     /**
-     * REQ-app-slr-07 — the sheet is a drawing, so a press on its own `<text>` moves or selects what
+     * RISK-app-slr-33 — the sheet is a drawing, so a press on its own `<text>` moves or selects what
      * it grabbed and paints no native selection, while the inline editor (a sibling of the svg)
      * keeps its text selectable. The numeric axis is the only state that puts un-hooked `<text>` on
      * the sheet, and a tick label carries no `data-edit-field`, so the press is a press on the

@@ -16,7 +16,7 @@ import {
     isRecord,
 } from '../../src/index';
 
-describe('REQ-pkg-builder-02 isRecord', () => {
+describe('RISK-pkg-builder-02 isRecord', () => {
     it('accepts plain objects', () => {
         for (const value of [{}, { a: 1 }, { nested: { b: 2 } }]) {
             expect(isRecord(value)).toBe(true);
@@ -30,7 +30,7 @@ describe('REQ-pkg-builder-02 isRecord', () => {
     });
 });
 
-describe('REQ-pkg-builder-02 isHexColor', () => {
+describe('RISK-pkg-builder-02 isHexColor', () => {
     it('accepts #rrggbb in either case', () => {
         for (const value of ['#000000', '#ffffff', '#AABBCC', '#a1B2c3']) {
             expect(isHexColor(value)).toBe(true);
@@ -44,7 +44,7 @@ describe('REQ-pkg-builder-02 isHexColor', () => {
     });
 });
 
-describe('REQ-pkg-builder-02 isHexColorList', () => {
+describe('RISK-pkg-builder-02 isHexColorList', () => {
     const bounds = { min: 2, max: 8 };
 
     it('accepts a list inside the bounds the caller passes in', () => {
@@ -85,7 +85,7 @@ describe('REQ-pkg-builder-02 isHexColorList', () => {
     });
 });
 
-describe('REQ-pkg-builder-02 isFiniteNumber', () => {
+describe('RISK-pkg-builder-02 isFiniteNumber', () => {
     it('accepts finite numbers and rejects everything else', () => {
         expect(isFiniteNumber(0)).toBe(true);
         expect(isFiniteNumber(-12.5)).toBe(true);
@@ -95,7 +95,7 @@ describe('REQ-pkg-builder-02 isFiniteNumber', () => {
     });
 });
 
-describe('REQ-pkg-builder-02 isNonEmptyString', () => {
+describe('RISK-pkg-builder-02 isNonEmptyString', () => {
     it('accepts a non-empty string, including whitespace-padded text', () => {
         for (const value of ['x', ' padded ', '\ttabbed\n']) {
             expect(isNonEmptyString(value)).toBe(true);
@@ -115,7 +115,7 @@ describe('REQ-pkg-builder-02 isNonEmptyString', () => {
     });
 });
 
-describe('REQ-pkg-builder-02 isOptionalString', () => {
+describe('RISK-pkg-builder-02 isOptionalString', () => {
     it('accepts a string or undefined', () => {
         for (const value of ['', 'text', undefined]) {
             expect(isOptionalString(value)).toBe(true);

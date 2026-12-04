@@ -1,9 +1,9 @@
 /**
-REQ-app-tam-07 — the axes: one pair for every preset, the y axis logarithmic, and a mapping whose
+RISK-app-tam-06 / RISK-app-tam-08 — the axes: one pair for every preset, the y axis logarithmic, and a mapping whose
 inverse lands back on every tick.
-REQ-app-tam-08 — the mindset regions: point-in-polygon over the model's own polygons, a list rather
+RISK-app-tam-07 — the mindset regions: point-in-polygon over the model's own polygons, a list rather
 than a fixed five.
-REQ-app-tam-09 — the avoid zones: the complement of the regions, so a point is in exactly one of the
+RISK-app-tam-07 — the avoid zones: the complement of the regions, so a point is in exactly one of the
 two.
 */
 import { describe, expect, it } from 'vitest';

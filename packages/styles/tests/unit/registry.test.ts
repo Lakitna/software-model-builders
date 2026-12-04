@@ -1,5 +1,5 @@
 /**
- * Contract tests for the generic style registry (backs REQ-pkg-styles-01 style-id stability —
+ * Contract tests for the generic style registry (backs RISK-pkg-styles-05 style-id stability —
  * the ids themselves are app data; the *machinery* is shared).
  */
 import { describe, expect, it } from 'vitest';
@@ -16,7 +16,7 @@ const toon: FakeStyle = { id: 'toon', name: 'Toon' };
 
 const registry = createStyleRegistry<FakeStyle>([classic, toon]);
 
-describe('REQ-pkg-styles-01 style registry', () => {
+describe('RISK-pkg-styles-05 style registry', () => {
     it('defaults the fallback id to classic', () => {
         expect(DEFAULT_STYLE_ID).toBe('classic');
     });

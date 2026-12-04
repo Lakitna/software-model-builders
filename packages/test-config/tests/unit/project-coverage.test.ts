@@ -1,5 +1,6 @@
 /**
- * REQ-pkg-testcfg-02 — the GUI factory's projects collect every spec the tree ships.
+ * RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 — the GUI factory's projects collect every spec the tree
+ * ships.
  *
  * Two silent losses are possible: the Chromium project stops collecting a `*.spec.ts` under an
  * app's `tests/e2e` (a `testMatch` change), or an engine-sensitive spec is missing from that app's
@@ -14,8 +15,7 @@
  * `test-automation-mindsets`'s `export-details.spec.ts` still waits on the event, so it stays
  * Chromium-only.
  *
- * REQ-pkg-testcfg-01 is cited here because adding this package's unit tier ends
- * `verify:requirements`' no-test-tier exemption; the last describe asserts the unit factory's own
+ * RISK-pkg-testcfg-02 is cited here because the last describe asserts the unit factory's own
  * defaults so the citation is proof, not a comment.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -126,7 +126,7 @@ const firefoxMatch = globs(
     config.projects?.find((project) => project.name === 'firefox')?.testMatch
 );
 
-describe('REQ-pkg-testcfg-02 the GUI projects collect the specs the tree ships', () => {
+describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships', () => {
     it('finds every app with a GUI suite', () => {
         expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
     });
@@ -206,7 +206,7 @@ describe('REQ-pkg-testcfg-02 the GUI projects collect the specs the tree ships',
     });
 });
 
-describe('REQ-pkg-testcfg-01 the unit factory keeps its one shape', () => {
+describe('RISK-pkg-testcfg-02 the unit factory keeps its one shape', () => {
     it('runs node with explicit imports, restored mocks and shuffled order', () => {
         const unit = defineUnitTestConfig();
 

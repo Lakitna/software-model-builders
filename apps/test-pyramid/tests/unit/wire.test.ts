@@ -1,5 +1,5 @@
 /**
- * Component tests for the pyramid's URL wire form (REQ-app-pyr-01, REQ-05).
+ * Component tests for the pyramid's URL wire form (RISK-app-pyr-48, RISK-app-pyr-20).
  *
  * The contract: the payload is base64url DEFLATE of JSON (the shared `@repo/builder` envelope),
  * decoding is total (garbage in → `undefined`, never a throw), links written before the platform
@@ -76,7 +76,7 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
-    it('REQ-app-pyr-01 round-trips every field, including the optional layer fields', async () => {
+    it('RISK-app-pyr-48 round-trips every field, including the optional layer fields', async () => {
         // Written already normalised: lower-case hex and the non-default 45° gradient. The expected
         // value is the input model, never `parseModel(model)` — comparing two decoded models would
         // let a field the decoder drops disappear from both sides.
@@ -152,7 +152,7 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel(truncated)).toBeUndefined();
     });
 
-    it('REQ-app-pyr-01 records a serviceable URL ceiling for a note-heavy model', async () => {
+    it('RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model', async () => {
         // Measured 804 chars on Node v24.22.1. The ceiling is 1024: a 220-char margin absorbs
         // small DEFLATE drift, while still sitting below the length a chat or mail client is likely
         // to carry intact — browser address bars accept far more, so this is the conservative bound.

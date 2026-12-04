@@ -3,10 +3,10 @@
 The shared compiler presets and the config-contract tier that proves the builder apps consume them.
 A broken preset is usually a compile error, so this file records the silent ones: a preset that
 undoes the base, a member that re-declares an option, and an identity field no gate reads. The
-config-contract tier is the package's own test tier; six of the seven rows below are proven by it,
-and the low app-meta row is not.
+config-contract tier is the package's own test tier; every medium row below is proven by it, and the
+low app-meta field row is the exception.
 
-Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status |
 | ------------------- | ------ | -------------- | ------ |
@@ -17,6 +17,8 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-tscfg-05` | medium | test-integrity | tested |
 | `RISK-pkg-tscfg-06` | medium | test-integrity | tested |
 | `RISK-pkg-tscfg-07` | medium | test-integrity | tested |
+| `RISK-pkg-tscfg-08` | medium | model          | tested |
+| `RISK-pkg-tscfg-09` | medium | test-integrity | tested |
 
 ### RISK-pkg-tscfg-01 — The browser preset stops excluding Node types
 
@@ -36,9 +38,9 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "the presets themselves >
-  base.json is the strict default: REQ-pkg-tscfg-01"
+  base.json is the strict default: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02"
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "the presets themselves >
-  browser-app.json adds the DOM libs and no Node types: REQ-pkg-tscfg-02"
+  browser-app.json adds the DOM libs and no Node types: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02"
 
 ### RISK-pkg-tscfg-02 — A preset undoes a base strict flag
 
@@ -58,11 +60,11 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "the presets themselves >
-  base.json is the strict default: REQ-pkg-tscfg-01"
+  base.json is the strict default: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02"
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "the presets themselves >
-  browser-app.json adds the DOM libs and no Node types: REQ-pkg-tscfg-02"
+  browser-app.json adds the DOM libs and no Node types: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02"
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "the presets themselves >
-  node-tooling.json opts into Node and drops the DOM libs: REQ-pkg-tscfg-03"
+  node-tooling.json opts into Node and drops the DOM libs: RISK-pkg-tscfg-02"
 
 ### RISK-pkg-tscfg-03 — A package or tests tsconfig re-declares a compiler option and drifts
 
@@ -82,11 +84,11 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "package tsconfigs > %s
-  extends a shared preset without re-declaring compilerOptions: REQ-pkg-tscfg-04" (generated for
+  extends a shared preset without re-declaring compilerOptions: RISK-pkg-tscfg-03" (generated for
   each package)
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "package tsconfigs > theme
-  test config extends the package root with Node globals only: REQ-pkg-tscfg-04" (generated for each
-  package; the mutation's failing case)
+  test config extends the package root with Node globals only: RISK-pkg-tscfg-03" (generated for
+  each package; the mutation's failing case)
 - unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "app tsconfigs > %s test
   config extends the preset with Node globals" (generated for each app; exact `compilerOptions`)
 
@@ -148,13 +150,13 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "REQ-pkg-tscfg-05 every
+- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "RISK-pkg-tscfg-06 every
   builder registers the shared shell suite > test-pyramid has a shell spec calling
   describeShellFrame"
-- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "REQ-pkg-tscfg-05 every
+- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "RISK-pkg-tscfg-06 every
   builder registers the shared shell suite > shift-left-right has a shell spec calling
   describeShellFrame"
-- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "REQ-pkg-tscfg-05 every
+- unit — `packages/typescript-config/tests/unit/app-e2e-shell.test.ts` — "RISK-pkg-tscfg-06 every
   builder registers the shared shell suite > test-automation-mindsets has a shell spec calling
   describeShellFrame"
 
@@ -175,7 +177,56 @@ Medium+ totals: 6 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "REQ-pkg-tscfg-07 the
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
   scaffold follows the current app pattern > registers the shared shell suite"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "REQ-pkg-tscfg-07 the
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
   scaffold follows the current app pattern > emits the shared tsconfig chain"
+
+### RISK-pkg-tscfg-08 — An app declares its identity twice or not at all
+
+| Field        | Value                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                       |
+| Failure      | An app ships zero or two `app-meta` declarations, so the identity the scaffold and the config-contract gate read is missing or ambiguous and one copy wins by import order. |
+| Impact       | 3 (Moderate): The app's identity is unreadable or the wrong copy is used; a code fix and rebuild recover.                                                                   |
+| Likelihood   | 2 (Unlikely): The scaffold writes one declaration; a hand copy or a rename reaches the second.                                                                              |
+| Tier         | medium                                                                                                                                                                      |
+| Requirements | `REQ-pkg-tscfg-06`                                                                                                                                                          |
+| Red if       | An app has no `app-meta` declaration, or two declarations export the same `APP_META` identity fields.                                                                       |
+| Mutation     | Add a second `apps/test-pyramid/src/app-meta-2.ts` exporting another `APP_META`.                                                                                            |
+| Verified     | probe (a second `APP_META` export reds the new case), 2026-12-04                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-meta.test.ts` — "RISK-pkg-tscfg-08 one app-meta
+  per builder"
+- unit — `packages/typescript-config/tests/unit/app-meta.test.ts` — "RISK-pkg-tscfg-08 one app-meta
+  per builder > %s declares APP_META exactly once" (generated for each app)
+
+### RISK-pkg-tscfg-09 — A scaffold template renders with a leftover token or an off-scheme ledger
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | A template gains an unknown `__TOKEN__`, keeps a placeholder after substitution, a rendered `.ts` test template cites a `REQ` marker, or its rendered `tests/RISKS.md` no longer declares six risks mapping one-to-one to `REQ-app-<name>-01..05` plus `REQ-07`, so a freshly scaffolded builder ships a literal token, a REQ citation or a broken ledger and the suite stays green. |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder or a ledger that no longer maps its requirements; a manual repair or a re-scaffold is needed.                                                                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                                                                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                                                                                                                                                                                                   |
+| Red if       | A rendered template still matches `__[A-Z][A-Z\d_]*__`, a raw template uses a token `create-builder` does not substitute, the rendered `tests/RISKS.md` does not declare `RISK-app-<name>-01..06` with the matching requirements, or a rendered `.ts` test template cites a `REQ` marker.                                                                                            |
+| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `scripts/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > renders the risks ledger with six risks mapped to the
+  generated requirements"
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > renders the test templates without a requirement marker"
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > uses only the placeholders create-builder substitutes"
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > renders every template with no placeholder left"

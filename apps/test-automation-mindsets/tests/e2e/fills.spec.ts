@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-19 — a region can be painted with a custom hatch, in any style, and it paints at the
+RISK-app-tam-12 / RISK-app-tam-33 / RISK-app-tam-59 — a region can be painted with a custom hatch, in any style, and it paints at the
 alpha the colour picker stored.
 *
  * The style's own recipe decides what it paints by default; a hatch the author picks has to reach
@@ -68,7 +68,9 @@ async function triggerColor(page: Page): Promise<string> {
 }
 
 for (const styleId of FILL_STYLES) {
-    test(`REQ-app-tam-19 a region takes a custom hatch (${styleId})`, async ({ page }) => {
+    test(`RISK-app-tam-33 / RISK-app-tam-59 a region takes a custom hatch (${styleId})`, async ({
+        page,
+    }) => {
         await gotoApp(page, { storage: { 'model-builders:style': styleId } });
 
         const point = await pressablePoint(page, 'cherry-pick');
@@ -123,7 +125,9 @@ A press on another region dismisses the picker, and that press changes the selec
 picker's deferred commit runs. The colour must still land on the region the picker opened on: a
 commit to whatever is selected by then repaints the region the author pressed to get out of the way.
 */
-test('REQ-app-tam-19 the dismissing press commits to the region it opened on', async ({ page }) => {
+test('RISK-app-tam-13 the dismissing press commits to the region it opened on', async ({
+    page,
+}) => {
     await gotoApp(page);
     const first = await pressablePoint(page, 'cherry-pick');
     await page.mouse.click(first.x, first.y);
@@ -165,7 +169,7 @@ so the undo identity check cannot see it. A pristine draft must be reseeded from
 ramp; otherwise the trigger and the reopened picker keep showing the previous style's colour, and an
 edit made from that stale colour writes an override that freezes the region across later switches.
 */
-test('REQ-app-tam-19 a style or theme switch re-seeds a pristine region draft', async ({
+test('RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft', async ({
     page,
 }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
@@ -214,7 +218,7 @@ The fix resyncs only a pristine draft: an author's in-flight colour must survive
 outside press on the style control dismisses the picker and its deferred commit writes the edit, while
 the changed style id must not reseed over it.
 */
-test('REQ-app-tam-19 a style switch keeps an in-flight region draft', async ({ page }) => {
+test('RISK-app-tam-40 a style switch keeps an in-flight region draft', async ({ page }) => {
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     const point = await pressablePoint(page, 'cherry-pick');
     await page.mouse.click(point.x, point.y);
@@ -259,7 +263,7 @@ Undo restores the model, but the picker's draft is taken from the pre-undo model
 rebuilt, the next close writes the undone colour back as a fresh edit. The draft must follow the model
 object replacement, while an in-flight draft survives an ordinary repaint (the dismissing-press case).
 */
-test('REQ-app-tam-19 undo rebuilds the picker draft and the next close does not restore the undone fill', async ({
+test('RISK-app-tam-39 undo rebuilds the picker draft and the next close does not restore the undone fill', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -303,7 +307,7 @@ Deleting a marker while its picker is open must not leave the picker mounted on 
 longer exists: the deleted target rebuilds the draft, which closes the picker and hides the trigger.
 Elsewhere the picker keeps its in-flight draft, so a deleting press cannot strand an edit on the model.
 */
-test('REQ-app-tam-19 deleting the selected marker while its picker is open leaves no draft', async ({
+test('RISK-app-tam-38 deleting the selected marker while its picker is open leaves no draft', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -329,7 +333,7 @@ A region is painted from the same `ShapeFill` as a marker, so its Gradient tab m
 and leave a def behind: a `url(#…)` with no matching `linearGradient` paints nothing. The fill also
 has to survive the draft round trip a reselect starts.
 */
-test('REQ-app-tam-19 a region takes a custom gradient', async ({ page }) => {
+test('RISK-app-tam-14 a region takes a custom gradient', async ({ page }) => {
     await gotoApp(page);
     const first = await pressablePoint(page, 'cherry-pick');
     await page.mouse.click(first.x, first.y);
@@ -361,7 +365,7 @@ test('REQ-app-tam-19 a region takes a custom gradient', async ({ page }) => {
  * starts. The marker's solid draft is deliberately not the region's copy — if the two share one
  * builder, selecting away and back strips the hatch and the next commit writes it out.
  */
-test('REQ-app-tam-19 a region keeps its hatch when reselected and the picker is dismissed', async ({
+test('RISK-app-tam-59 a region keeps its hatch when reselected and the picker is dismissed', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -398,7 +402,9 @@ test('REQ-app-tam-19 a region keeps its hatch when reselected and the picker is 
  * region still selects. (A guard that skipped canvas presses while the picker was "open" swallowed
  * every interaction after the first fill.)
  */
-test('REQ-app-tam-19 the canvas still selects after the picker has been used', async ({ page }) => {
+test('RISK-app-tam-32 the canvas still selects after the picker has been used', async ({
+    page,
+}) => {
     await gotoApp(page);
     const first = await pressablePoint(page, 'cherry-pick');
     await page.mouse.click(first.x, first.y);
@@ -432,7 +438,7 @@ picker's alpha row reaches `fill-opacity` on the same `[data-region]` element, l
 is open, and the border stays the style's. Deleting the attribute from `appendRegions` reds this
 case, which is why it exists next to the unit case that only resolves the number.
 */
-test('REQ-app-tam-19 a region paints at the alpha the picker stored', async ({ page }) => {
+test('RISK-app-tam-12 a region paints at the alpha the picker stored', async ({ page }) => {
     await gotoApp(page);
     const point = await pressablePoint(page, 'cherry-pick');
     await page.mouse.click(point.x, point.y);

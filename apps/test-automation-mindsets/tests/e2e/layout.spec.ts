@@ -1,7 +1,7 @@
 /**
- * REQ-08 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the frame scrolls
+ * RISK-app-tam-50 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the frame scrolls
  * instead of shrinking it, so on-screen text and rules match what the exports produce. The column's
- * one fixed width per app is `REQ-pkg-styles-02`; this spec proves the half of the rule a baseline
+ * one fixed width per app is `RISK-app-tam-51`; this spec proves the half of the rule a baseline
  * cannot: at a window narrower than the column, the drawing keeps its intrinsic width. That matters
  * most here, because the sheet is `width: 100%` — it is the card's width that makes it resolve 1:1.
  */
@@ -11,7 +11,7 @@ import { STORAGE_KEYS } from '@repo/e2e-support';
 import { STYLES } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
-test.describe('REQ-08 canvas sizing', () => {
+test.describe('RISK-app-tam-50 canvas sizing', () => {
     test('shows the sheet at its intrinsic size and scrolls instead of scaling', async ({
         page,
     }) => {
@@ -37,7 +37,7 @@ test.describe('REQ-08 canvas sizing', () => {
     });
 });
 
-test.describe('REQ-app-tam-11 the frame keeps its padding', () => {
+test.describe('RISK-app-tam-09 the frame keeps its padding', () => {
     test('the frame keeps its padding above the title and left of the y name', async ({ page }) => {
         const leftBlanks: { id: string; blank: number }[] = [];
         for (const style of STYLES) {

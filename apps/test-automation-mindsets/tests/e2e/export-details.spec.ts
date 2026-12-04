@@ -1,5 +1,5 @@
 /**
-REQ-app-tam-16 — the downloaded SVG is standalone and carries no editing overlay.
+RISK-app-tam-21 / RISK-app-tam-42 — the downloaded SVG is standalone and carries no editing overlay.
 *
  * The file is read from Playwright's download, which is Chromium-only here (`crossEngineSpecs` is the
  * visual suite); Firefox drops that event often enough that the graph's suite captures downloads a
@@ -13,7 +13,9 @@ import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@re
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
-test('REQ-app-tam-16 the SVG export is standalone with no editing overlay', async ({ page }) => {
+test('RISK-app-tam-21 / RISK-app-tam-42 the SVG export is standalone with no editing overlay', async ({
+    page,
+}) => {
     await gotoApp(page);
 
     // Select a region, so the live sheet carries an overlay the export must not.
@@ -41,7 +43,7 @@ test('REQ-app-tam-16 the SVG export is standalone with no editing overlay', asyn
     expect(svg).not.toContain('class="editable-text');
 });
 
-test('REQ-app-tam-10 an exported SVG carries no marker affordances', async ({ page }) => {
+test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -137,7 +139,7 @@ function fontFamiliesOf(svg: string, fragment: string): string[] {
         .toArray();
 }
 
-test('REQ-app-tam-16 region labels name the style face', async ({ page }) => {
+test('RISK-app-tam-27 region labels name the style face', async ({ page }) => {
     // `#s=` is the public style id; De Stijl sets the region label in Jost 600.
     await gotoApp(page, { hash: '#s=de-stijl' });
     await expect(page.locator('html')).toHaveAttribute('data-style', 'de-stijl');
@@ -164,7 +166,7 @@ The builder's URL: an export caption only, never drawn on the editing canvas.
 */
 const ATTRIBUTION = 'https://share.lakitna.nl/test-automation-mindsets-builder';
 
-test('REQ-06 the export carries its attribution and every text names its face', async ({
+test('RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its attribution and every text names its face', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -225,7 +227,7 @@ test('REQ-06 the export carries its attribution and every text names its face', 
     );
 });
 
-test('REQ-06 the PNG is exactly the size the dialog promised', async ({ page }) => {
+test('RISK-app-tam-26 the PNG is exactly the size the dialog promised', async ({ page }) => {
     // Must precede the first navigation; a no-op once the reused page already has the capture.
     await captureDownloads(page);
     await gotoApp(page);
@@ -265,7 +267,7 @@ function groundRect(svg: string, background: string): string | undefined {
     ).exec(svg)?.[0];
 }
 
-test('REQ-06 the downloaded file honours the colour mode and the transparent background', async ({
+test('RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour mode and the transparent background', async ({
     page,
 }) => {
     // Must precede the first navigation: the export is read back from the anchor, not the event.
@@ -354,7 +356,7 @@ async function expectRowsTopToBottom(page: Page, selectors: readonly string[]): 
     }
 }
 
-test('REQ-app-tam-24 both dialogs offer title and description, and a hidden field leaves the export', async ({
+test('RISK-app-tam-25 both dialogs offer title and description, and a hidden field leaves the export', async ({
     page,
 }) => {
     await gotoApp(page);

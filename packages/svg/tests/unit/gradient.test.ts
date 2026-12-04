@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { gradientVector } from '../../src/index';
 
-describe('REQ-pkg-svg-04 gradientVector', () => {
+describe('RISK-pkg-svg-06 gradientVector', () => {
     it('maps the four cardinal directions to edges of the box', () => {
         // 0 = to top, 90 = to right, 180 = to bottom, 270 = to left (the CSS convention).
         expect(gradientVector(0)).toEqual({ x1: 0.5, y1: 1, x2: 0.5, y2: 0 });

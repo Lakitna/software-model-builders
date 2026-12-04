@@ -1,6 +1,6 @@
 /**
- * Component tests for geometry, the canvas sheet width and fill resolution (REQ-app-pyr-03,
- * REQ-app-pyr-05, REQ-app-pyr-06, REQ-app-pyr-08).
+ * Component tests for geometry, the canvas sheet width and fill resolution (RISK-app-pyr-29,
+ * RISK-app-pyr-30, RISK-app-pyr-51, RISK-app-pyr-42).
  *
  * Text measurement (`@repo/svg`'s `text.ts`) creates a canvas 2D context on the first call;
  * `tests/unit/setup.ts` makes that resolve to `null`, which the module already handles by falling
@@ -179,7 +179,7 @@ describe('layer paths', () => {
     });
 });
 
-describe('REQ-app-pyr-08 the canvas sheet width', () => {
+describe('RISK-app-pyr-42 the canvas sheet width', () => {
     it('keeps the same model at its content width when exported', () => {
         const model = fourLayerModel();
         const exported = layoutSheet(model, {});

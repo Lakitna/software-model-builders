@@ -15,7 +15,7 @@ import { PREVIEW_STRIP, rasterPreviewHeight, vectorPreviewHeight } from '../../s
 
 const METRICS = { minHeight: 150, chrome: 29, maxWidth: 320, maxHeight: 240 };
 
-describe('REQ-pkg-ui-04 rasterPreviewHeight', () => {
+describe('RISK-pkg-ui-03 rasterPreviewHeight', () => {
     it('fits a wide sheet into maxWidth and scales the height with it', () => {
         // 1280 × 640 fitted into 320 wide is 160 high.
         expect(rasterPreviewHeight({ width: 1280, height: 640 }, METRICS)).toBe(160);
@@ -35,7 +35,7 @@ describe('REQ-pkg-ui-04 rasterPreviewHeight', () => {
     });
 });
 
-describe('REQ-pkg-ui-04 vectorPreviewHeight', () => {
+describe('RISK-pkg-ui-03 vectorPreviewHeight', () => {
     it('fits into the maxWidth × maxHeight box without upscaling', () => {
         // Limited by width: 1280 × 640 → 320 × 160
         expect(vectorPreviewHeight({ width: 1280, height: 640 }, METRICS)).toBe(160);
@@ -87,7 +87,7 @@ const length = (value: string): number => {
     return Number(match.groups.value);
 };
 
-describe('REQ-pkg-ui-04 PREVIEW_STRIP mirrors `.modal-preview`', () => {
+describe('RISK-pkg-ui-03 PREVIEW_STRIP mirrors `.modal-preview`', () => {
     it('derives the strip geometry from chrome/base.css', () => {
         const strip = ruleBody('.modal-preview');
         const image = ruleBody('.modal-preview img');

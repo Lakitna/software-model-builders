@@ -1,6 +1,5 @@
 /**
- * Component tests for the WCAG maths and the style contrast claims (REQ-07,
- * REQ-pkg-styles-07).
+ * Component tests for the WCAG maths and the style contrast claims (RISK-app-pyr-54).
  *
  * Historical note: bartosz used to ship two mint bands at 1.4:1 on white as a deliberate
  * brand call. The palette has since been changed to purples that all reach 3:1, so

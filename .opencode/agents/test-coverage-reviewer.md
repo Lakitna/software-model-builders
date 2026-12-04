@@ -238,8 +238,7 @@ stale or whose linked requirement or test changed.
 
 A medium+ entry is `tested` only when all four hold:
 
-1. A test or gate in the tree identifies the failure mode. Titles stay as they are for now; moving
-   from `REQ` ids to risk ids in test titles is a separate change.
+1. A test or gate in the tree identifies the failure mode.
 2. The test or gate asserts the observable named in `Red if`, not a nearby one.
 3. You can name the `Mutation`, one source change, and it reds that test or gate.
 4. It is not vacuous. The principle: an assertion that would stay green under the `Mutation` is not

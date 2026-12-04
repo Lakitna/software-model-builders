@@ -1,5 +1,5 @@
 /**
- * REQ-app-pyr-04 — inline WYSIWYG text editing, the pyramid's side of it.
+ * RISK-app-pyr-10 — inline WYSIWYG text editing, the pyramid's side of it.
  *
  * The editor's own contract — one input centred and focused, `Enter` / `Ctrl`+`Enter` / `Escape` / blur,
  * and the rule that typing never reaches the canvas — is asserted once in `@repo/ui`'s component suite.
@@ -29,7 +29,7 @@ async function clickElement(page: Page, selector: string): Promise<void> {
     await page.mouse.click(box.x + 5, box.y + box.height / 2);
 }
 
-test.describe('REQ-app-pyr-04 inline editing', () => {
+test.describe('RISK-app-pyr-10 inline editing', () => {
     /**
      * A click that also changes the selection repaints the canvas, so the element the editor was
      * told to sit on can already be detached. Existence cannot see that: the input is in the DOM

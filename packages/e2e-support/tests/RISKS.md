@@ -6,7 +6,7 @@ config shape plus both file-to-file proofs: the comparator's fixed fixtures (`RE
 the settle wait (`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites too, so a `gui`
 row below names the spec that carries it, in this package or an app's suite.
 
-Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status |
 | ----------------- | ------ | -------------- | ------ |
@@ -14,6 +14,13 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-e2e-02` | medium | test-integrity | tested |
 | `RISK-pkg-e2e-03` | high   | test-integrity | tested |
 | `RISK-pkg-e2e-04` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-05` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-06` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-07` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-08` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-09` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-10` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-11` | medium | test-integrity | tested |
 
 ### RISK-pkg-e2e-01 — A goto to the displayed URL boots nothing
 
@@ -32,8 +39,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "REQ-app-slr-01 boot, default model and
-  URL restore > restores a shared model from #p="
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "RISK-app-slr-01 boot, default model
+  and URL restore > restores a shared model from #p="
 
 ### RISK-pkg-e2e-02 — `gotoApp` resolves before the URL write lands
 
@@ -52,8 +59,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "REQ-app-slr-01 boot, default model and
-  URL restore > REQ-pkg-e2e-01 returns only once the URL is current"
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "RISK-app-slr-01 boot, default model
+  and URL restore > RISK-app-slr-45 returns only once the URL is current"
 
 ### RISK-pkg-e2e-03 — A baseline is captured before the canvas settles
 
@@ -72,7 +79,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `packages/e2e-support/tests/e2e/settle.spec.ts` — "REQ-pkg-e2e-09 the settle wait returns
+- gui — `packages/e2e-support/tests/e2e/settle.spec.ts` — "RISK-pkg-e2e-03 the settle wait returns
   only on a still box > a box that is still animating is not reported settled"
 
 ### RISK-pkg-e2e-04 — The cross-engine comparator reports agreement it did not measure
@@ -92,5 +99,144 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- gui — `packages/e2e-support/tests/e2e/engines.spec.ts` — "REQ-pkg-e2e-07 engine-compare >
+- gui — `packages/e2e-support/tests/e2e/engines.spec.ts` — "RISK-pkg-e2e-04 engine-compare >
   different images differ, identical images agree, a size mismatch is flagged"
+
+### RISK-pkg-e2e-05 — A URL read resolves before the app says the write landed
+
+| Field        | Value                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                    |
+| Failure      | A hash helper returns a value the next write replaces, or reads before `data-url-state` is `current`, so a spec treats the previous document's URL as the app's answer and its green describes a model the page never settled on. |
+| Impact       | 3 (Moderate): a spec is flaky or asserts a stale URL; the model may be right while the hash is not, so a red or green is not evidence.                                                                                            |
+| Likelihood   | 2 (Unlikely): only an edit to a helper reaches it; every URL read goes through them.                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-e2e-02`                                                                                                                                                                                                                  |
+| Red if       | A hash read resolves with the value from before an action, or before the app reports `data-url-state` as `current`.                                                                                                               |
+| Mutation     | Drop the `hash === previous` guard in `waitForHashChange` (`packages/e2e-support/src/hash.ts:94`), so it returns the hash already on the page before the action's write lands.                                                    |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
+  URL restore > restores a shared model from #p= exactly"
+
+### RISK-pkg-e2e-06 — Clipboard capture misses or invents what the app copied
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                           |
+| Failure      | `spyOnClipboardWrites` installs after the app boots, replaces the wrong method or records a copy the app did not make, so a share spec asserts against an empty or unrelated write list. |
+| Impact       | 3 (Moderate): the share flow's proof is vacuous; a broken copy link stays green or a working one reds for the wrong reason.                                                              |
+| Likelihood   | 2 (Unlikely): the spy is installed by the spec and read once; only a change to the helper or its ordering reaches it.                                                                    |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-e2e-03`                                                                                                                                                                         |
+| Red if       | A copy the app made does not appear in the spy's writes, or the recorded text is not the link that reproduces the model.                                                                 |
+| Mutation     | Return `read` from `spyOnClipboardWrites` without installing the `navigator.clipboard.writeText` hook (`packages/e2e-support/src/boot.ts:74-93`), so no copy is ever recorded.           |
+| Verified     | read, 2026-12-03                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "RISK-app-pyr-57 URL sharing > copies a
+  link that reproduces the current pyramid"
+
+### RISK-pkg-e2e-07 — Pointer helpers stop moving the real mouse
+
+| Field        | Value                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                        |
+| Failure      | A pointer helper synthesises a DOM event or skips the real button press, so a drag or click that a user cannot perform moves the element anyway and the spec proves a gesture the app never received. |
+| Impact       | 3 (Moderate): a pointer-driven suite green-lights an interaction that is broken for a user; the gesture needs a fresh probe.                                                                          |
+| Likelihood   | 2 (Unlikely): only an edit to a helper reaches it; the suites drive every drag through them.                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                |
+| Requirements | `REQ-pkg-e2e-04`                                                                                                                                                                                      |
+| Red if       | A 40px `dragElement` does not move the point by ~40, or a click helper moves the element without a real mouse button press.                                                                           |
+| Mutation     | Remove `page.mouse.down()`/`page.mouse.up()` from `mouseDrag` (`packages/e2e-support/src/pointer.ts:107-111`), so the pointer moves but no drag is ever started.                                      |
+| Verified     | read, 2026-12-03                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/curves.spec.ts` — "RISK-app-slr-06 curve editing > drags a
+  point freely in two dimensions"
+
+### RISK-pkg-e2e-08 — The colour picker's entry points drift from its contract
+
+| Field        | Value                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                      |
+| Failure      | A colour-picker helper hardcodes a selector, the wrong commit key or a stale accessible label, so a spec opens another control or leaves the picker open and the colour it meant to commit never reaches the model. |
+| Impact       | 3 (Moderate): the picker flow's proof breaks or passes against the wrong surface; the app's colour behaviour is no longer tested by the call it names.                                                              |
+| Likelihood   | 2 (Unlikely): the picker's contract lives in `@repo/ui`; only an edit to a helper or a component rename reaches it.                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                              |
+| Requirements | `REQ-pkg-e2e-05`                                                                                                                                                                                                    |
+| Red if       | Committing a typed colour leaves the popover open, or the typed value does not reach the picked model.                                                                                                              |
+| Mutation     | Drop the Enter press in `commitColorPicker` (`packages/e2e-support/src/picker.ts:69`), so the popover never closes on the commit the helper names.                                                                  |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > a preset swatch
+  applies that colour and marks the layer custom"
+
+### RISK-pkg-e2e-09 — Toolbar controls are found by position, not name
+
+| Field        | Value                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                      |
+| Failure      | `presetPicker` / `applyPreset` locate the preset dropdown by a positional `select` index or ignore the requested name, so adding a toolbar control silently targets the wrong dropdown and a preset is not applied. |
+| Impact       | 3 (Moderate): preset coverage goes vacuous or reds on an unrelated toolbar change; the model a spec thinks it loaded is not the one asserted.                                                                       |
+| Likelihood   | 2 (Unlikely): the helper is shared by every suite; only its own edit or a new toolbar select reaches it.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                              |
+| Requirements | `REQ-pkg-e2e-08`                                                                                                                                                                                                    |
+| Red if       | Applying a named preset leaves the model and the selection unchanged.                                                                                                                                               |
+| Mutation     | Remove the `selectOption` call in `applyPreset` (`packages/e2e-support/src/toolbar.ts:23`), so the helper is a no-op.                                                                                               |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` — "RISK-app-slr-13 toolbar,
+  presets and history > applying a preset clears the selection"
+
+### RISK-pkg-e2e-10 — An app's `src/` imports the Playwright package
+
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                       |
+| Failure      | A module under an app's or package's `src/` imports `@repo/e2e-support`, so Playwright's helper code is bundled into the shipped bundle the tests are meant to sit outside of; the import resolves because the package is a workspace devDependency. |
+| Impact       | 4 (Major): a production bundle carries test plumbing, bloating it and risking behaviour that only the suites should depend on; a fresh build is needed.                                                                                              |
+| Likelihood   | 2 (Unlikely): no app imports it today; a copy-paste from a spec into `src/` reaches it, and the devDependency keeps it resolvable.                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-e2e-06`                                                                                                                                                                                                                                     |
+| Red if       | An app or package `src/` module imports `@repo/e2e-support` and the boundaries gate reports no violation.                                                                                                                                            |
+| Mutation     | Add `import '@repo/e2e-support';` to an app's `src/index.ts`, which the `no-src-into-e2e-support` rule in `.dependency-cruiser.mjs` rejects.                                                                                                         |
+| Verified     | probe (depcruise apps packages --config .dependency-cruiser.mjs on a ./tmp fixture, red), 2026-12-03                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- gate — `pnpm boundaries` — "an app src importing @repo/e2e-support"
+
+### RISK-pkg-e2e-11 — The page-only component config shape drifts from the helper
+
+| Field        | Value                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                     |
+| Failure      | The page-only test-config shape (`page: true`, no app boot) drifts from what `defineComponentTestConfig` returns, so a page-only spec boots an app or accepts a config the component suite was never meant to run. |
+| Impact       | 3 (Moderate): A page-only proof runs against the wrong surface and its green is not evidence; a helper fix recovers.                                                                                               |
+| Likelihood   | 2 (Unlikely): Only an edit to the shared test-config helper reaches it.                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                               |
+| Red if       | The page-only config returned by the shared helper is not the documented shape (page-only, no app server) or the e2e-support page-only spec boots an app.                                                          |
+| Mutation     | In `packages/test-config`’s `defineComponentTestConfig`, ignore the page-only flag and return the app config.                                                                                                      |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `packages/e2e-support/tests/e2e/page-only.spec.ts` — "RISK-pkg-e2e-11 page-only component
+  config"

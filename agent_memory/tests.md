@@ -23,40 +23,85 @@ Index and rules: `model-builders.md`.
   `beforeAll`, and `page-only.spec.ts` reads the resolved config and the default `about:blank` page
   with no fixture state to leak.
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
-  — the gate reads only the `tests/` file, so a root copy silently drifts. Since 2026-11-08
-  `scripts/verify-requirements.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
-  ignoring it. (Requirements proven outside a package's own tests belong in the script's
-  `PROVEN_ELSEWHERE`; do not add a test tier to a package whose ids are only proven by the apps.)
+  — the gate reads only the `tests/` file, so a root copy silently drifts;
+  `scripts/verify-risks.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than ignoring
+  it, and on a stray `<member>/RISKS.md` for the same reason. Do not add a test tier to a package
+  whose ids are only proven by the apps.
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
-  app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. The mapping
-  is grep over every `.ts` under a member's `tests/`: a full id in the module docblock or in a
-  `describe`/`it` name is cited, while a shorthand (`REQ-app-<name>-02 / -03`) cites only the id
-  before the slash. Scheme: `REQ-NN` (root file only), `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN`
-  (`<name>` = the tag in the doc's H1, dashes allowed — a scaffolded app is named after its
-  directory), numbered without gaps; retiring an id deletes its entry and its tests.
-  `pnpm verify:requirements` checks both directions — a cited id exists, a declared id is cited —
-  but **not that the cited id is the one the file proves**: a valid id from another tier, or the
-  wrong id in the same member, passes the gate. So a test file's header and `describe` naming its
-  own member's ids is a review obligation, not a gate, and a citation is not proof: read the named
-  spec. A bare `REQ-NN` always means the root file's requirement wherever it is written - a member's
-  own ids are spelled out - so a package header writing `REQ-04` for its own `REQ-pkg-<name>-04`
-  cites Keyboard by mistake.
+  app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. Requirements
+  are declared once: the coverage reviewer derives a `RISK-…` from each, and the tests that prove it
+  cite that risk — never the requirement. Scheme: `REQ-NN` (root file only), `REQ-app-<name>-NN`,
+  `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a scaffolded app is
+  named after its directory), numbered without gaps; retiring an id deletes its entry and its tests.
+  Risk ids mirror the shapes under `RISK` and are an independent sequence (`RISK-…` bullet below).
+  `pnpm verify:risks` checks the chain — a cited `RISK` id exists, a declared `REQ` is named by a
+  risk's `Requirements` row, and a `REQ` citation in a test is an error — but **not that the cited
+  id is the one the file proves**: a valid id from another tier, or the wrong id in the same member,
+  passes the gate. So a test file's header and `describe` naming its own member's risk is a review
+  obligation, not a gate, and a citation is not proof: read the named spec. The citation mapping is
+  a `MARKER` match over the whole text of every `.ts` below a member's `tests/`: any contiguous id
+  anywhere in the file is cited — module docblock, `describe`/`it` name or a string alike, which is
+  why a fixture that must name a `REQ` builds the token from parts — while a shorthand
+  (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN` always means the
+  root file's requirement wherever it is written; a member's own ids are spelled out, so a doc
+  writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
+- **A risk id is an independent sequence, never a rename of a requirement id (2026-12-03).** The
+  ledger's scheme is owned by `.opencode/agents/test-coverage-reviewer.md` §Risk ledger, and its
+  `Requirements` row is the _only_ `REQ` → `RISK` mapping. Do not infer `RISK-pkg-buildcfg-04` from
+  `REQ-pkg-buildcfg-04`: the committed ledger has `RISK-pkg-buildcfg-04` naming
+  `REQ-pkg-buildcfg-07`, `RISK-pkg-e2e-05` naming `REQ-pkg-e2e-02`, and `RISK-pkg-e2e-10` naming
+  `REQ-pkg-e2e-06`. Read the row; a ticket that assumes the suffixes align is stale on arrival.
+- **A REQ→RISK migration maps each citing test through the risk whose `**Tests**` bullet names it,
+  not through the `Requirements` row (2026-12-04).** The bullet quotes the runner's title, id token
+  included; where the naming bullet is an app risk, a test that used a package `REQ` (e.g.
+  `REQ-pkg-styles-02` for the canvas column) cites that app risk. A rename therefore leaves the
+  bullet stale, so refreshing the ledger's quoted titles is a separate pass after the migration.
+- **A ledger-title resolver must also read the shared suite generators (2026-12-04).** A scan of a
+  spec's own `describe`/`it`/`test` literals reports correct bullets as misses when the case is
+  generated: `describeStyleBaselines` (`packages/e2e-support/src/visual-suites.ts`) emits
+  `style ${style.id} in light and dark`, `visual.spec.ts`'s preset loop emits
+  `preset ${preset} in light and dark`, and `describeShellFrame`
+  (`packages/e2e-support/src/shell-suites.ts`) emits `applies the shared chrome around the canvas`.
+  Resolve those from the helper module (or treat `${…}` as a substituted value); the
+  `apps/shift-left-right/tests/RISKS.md` sweep checked 110 bullets and reported 0 misses this way.
+- **A ledger-title resolver must also expand data-table and `describe.each` titles (2026-12-04).**
+  `apps/test-pyramid/tests/unit/model.test.ts:281-282` titles every case from the `cases` object
+  with `it(name, …)`, and `apps/test-pyramid/tests/unit/styles.test.ts:106-108` titles
+  `describe.each` rows with `%s`; resolving only string-literal `describe`/`it` calls reports those
+  citations as misses. Expand the object keys and the `%s` rows (or treat them as substituted
+  values) before declaring 0 misses.
+- **A wrapped ledger title must not break immediately before the `>` of a `describe > test` path
+  (2026-12-04).** Markdown reads a line-initial `>` inside a list item as a blockquote, so the
+  bullet renders the title split and its closing quote inside the quote; Prettier preserves it and
+  `format:check` stays green, and a whitespace-collapsing resolver still reports 0 misses. Break
+  before an ordinary word (or keep the title on one line). A break followed by a blank line makes
+  the bullet titleless to a parser that ends a bullet at a blank line.
+- **A literal `|` in a ledger table cell must be escaped `\|` (2026-12-04).** Prettier neither
+  escapes nor rejects it, so `format:check` stays green while the cell splits and every later column
+  shifts; in `packages/ui/tests/RISKS.md` the `Failure`, `Red if` and `Mutation` rows of
+  `RISK-pkg-ui-12` carried an unescaped `|` inside a backtick span. GFM consumes `\|` before inline
+  parsing, so the span still renders one `|`. A split row also hides how many pipes its cell held —
+  `a || b` lands in the raw row as `a |     | b` — so reconstruct the content from the raw
+  separators and escape every one: `\|\|` is a logical OR, and escaping one of two silently changes
+  the value.
 - **A `tests/REQUIREMENTS.md` sentence is a claim the tree must satisfy, so a false one is debt
-  equal to an untested requirement (2026-12-01).** `verify:requirements` proves an id is declared
-  and cited, never that the sentence is true: a requirement whose cited spec proves a narrower
-  claim, or whose sentence the code contradicts, passes the gate. When they disagree, decide which
-  artefact is wrong — code, spec, requirement or `agent_memory/` — and record the call; the sentence
-  is not automatically the winner, and a lone sentence contradicted by the code, a comment and a
-  test loses. Correcting a stale sentence is a change like any other, never a silent edit to make a
-  gate green. The same holds for an `EXPECTED RED` marker in a test: the change that makes the case
-  green removes the marker, so a green case never keeps one.
-- **A member with no test config is exempt from the citation half of `verify:requirements`; adding
-  one ends it (2026-12-02).** `checkEveryDeclaredIdIsCited` skips a declared id whose owner has
-  neither `vitest.config.ts` nor `playwright.config.ts` (`scripts/verify-requirements.mjs:150-166`).
-  The day a member adds either — a package gaining a GUI suite, say — every id in its
-  `tests/REQUIREMENTS.md` must be cited by a `.ts` under its own `tests/` or listed in
-  `PROVEN_ELSEWHERE` (`:35-54`), which is also where an id proven in another member's suite (a
-  package's helpers proven by the apps) or by a gate belongs. Cite only what the file proves.
+  equal to an untested requirement (2026-12-01).** `verify:risks` proves an id is declared and (for
+  a `REQ`) named by a risk, never that the sentence is true: a requirement whose cited spec proves a
+  narrower claim, or whose sentence the code contradicts, passes the gate. When they disagree,
+  decide which artefact is wrong — code, spec, requirement or `agent_memory/` — and record the call;
+  the sentence is not automatically the winner, and a lone sentence contradicted by the code, a
+  comment and a test loses. Correcting a stale sentence is a change like any other, never a silent
+  edit to make a gate green. The same holds for an `EXPECTED RED` marker in a test: the change that
+  makes the case green removes the marker, so a green case never keeps one.
+- **`verify:risks` has no exemption list (2026-12-03).** A declared `REQ` must be named by a risk's
+  `Requirements` row across the whole tree. The old gate's `PROVEN_ELSEWHERE` set and no-test-config
+  skip were deleted with it, so a requirement proven in another member's suite or by a gate needs
+  its risk, not an allow-list entry; the `Requirements` row is the only `REQ` → `RISK` mapping and
+  the `**Tests**` bullets are not parsed for coverage. A test cites a `RISK` and never a `REQ`: a
+  `REQ` marker in `apps/*/tests` or `packages/*/tests` is an error (`scanCitations()` in
+  `scripts/verify-risks.mjs`), with no allow-list to appeal to. The root `tests/` tree is a fixture
+  surface, not a member's citation — `tests/workspace/verify-risks.test.ts` deliberately holds `REQ`
+  fixture strings — so the strict rule does not reach it.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -128,12 +173,12 @@ Index and rules: `model-builders.md`.
   `apps/shift-left-right/tests/e2e/layout.spec.ts` sets a **file-level**
   `test.use({ launchOptions: { args: […, '--blink-settings=hideScrollbars=false'] } })`, which
   restores the 15 px classic scrollbar (`clientWidth` 1325 at a 1340 px window) so the
-  `REQ-pkg-styles-02` header case measures the desktop frame with the header's right edge on the
-  scrollbar's own; because the options differ from the project's, the file gets its own worker, the
-  project's 1x raster pin is repeated, and Playwright refuses `test.use({ launchOptions })` inside a
-  `describe` ("it forces a new worker"). `documentElement.clientWidth` ignores the reserved gutter,
-  so under the classic scrollbar the right-edge assertion is gutter-blind and the left edge is the
-  pin.
+  `RISK-app-slr-39 the app header spans the window` case measures the desktop frame with the
+  header's right edge on the scrollbar's own; because the options differ from the project's, the
+  file gets its own worker, the project's 1x raster pin is repeated, and Playwright refuses
+  `test.use({ launchOptions })` inside a `describe` ("it forces a new worker").
+  `documentElement.clientWidth` ignores the reserved gutter, so under the classic scrollbar the
+  right-edge assertion is gutter-blind and the left edge is the pin.
 - **The component GUI tier has no scrollbar override (2026-11-28).** `defineComponentTestConfig`
   (`packages/test-config/src/index.ts:240`) passes only `devices['Desktop Chrome']` and
   `headless: true`, so `@repo/ui`'s suites run with Playwright's default `--hide-scrollbars` and no
@@ -244,7 +289,7 @@ Index and rules: `model-builders.md`.
   promised" case asserts both, not the width alone. `test-automation-mindsets`'s
   `export-details.spec.ts` uses the same pair for its PNG export.
 - **`triggerDownload`'s 60-second revoke is pinned by fake timers, not by the export specs
-  (2026-12-02).** `packages/ui/tests/unit/download.test.ts`'s `REQ-pkg-ui-11 triggerDownload` case
+  (2026-12-02).** `packages/ui/tests/unit/download.test.ts`'s `RISK-pkg-ui-17 triggerDownload` case
   stubs `document` (`createElement`/`body.append`), spies `URL.revokeObjectURL`, and advances fake
   timers: not called at `59_999` ms, called once with the object URL at `60_000`. The app export
   specs read the blob immediately through `downloadTriggered`, so they pass before any revoke;
@@ -269,7 +314,17 @@ Index and rules: `model-builders.md`.
   `encodeHashPayload`'s `CompressionStream` is the honest lever, and the assertion reads
   `data-url-state` right after `gotoApp`. Proven by
   `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s
-  `REQ-pkg-e2e-01 returns only once the URL is current`.
+  `RISK-app-slr-45 returns only once the URL is current`.
+- **A flush-awaiting unit case holds its write open past a microtask turn (2026-12-04).** A
+  single-microtask write cannot distinguish `flush()` awaiting `runWrite()` awaiting
+  `options.write()` from not awaiting: the continuation runs after the flush has already settled.
+  `packages/ui/tests/unit/url-sync.test.ts`'s
+  `resolves the flush only once an async write has finished` keeps `options.write()` on a
+  `Promise.withResolvers` until the test resolves it, drains three `await Promise.resolve()` turns,
+  then asserts `isFlushResolved` is false and the order is `write start` / `write end` /
+  `flush resolved`; changing `packages/ui/src/url-sync.ts`'s `runWrite` `await options.write()` to
+  `void options.write()` reds the `isFlushResolved` assertion at `:100`, which is why
+  `RISK-pkg-ui-23` is `tested`.
 - **A failed copy must look failed.** `createShareMenu` awaits the app's `prepare()` inside the same
   `try` as the clipboard write; outside it, a rejected URL write abandoned the handler and the
   button kept saying "Copy link". Pinned by a `boot-url` test that stubs `replaceState` to throw.
@@ -611,7 +666,7 @@ Index and rules: `model-builders.md`.
   its test or meets the definition, not a pass to `owner-review`. The rule lives in
   `.opencode/agents/analyzer.md` (step 7) and `.opencode/agents/code-reviewer.md` (step 10).
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
-  case `REQ-app-pyr-01 records a serviceable URL ceiling for a note-heavy model` in
+  case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph
   on every layer: measured **804** chars on Node v24.22.1, ceiling **1024** (220 margin), and the
   legacy base64url probe measured **9694**. A change to the pyramid's verbatim wire JSON or its
@@ -625,16 +680,16 @@ Index and rules: `model-builders.md`.
   `1`) while the solid-layer cases stay green.
 - **The preset-clone leak is proven against the fill captured after the first application
   (2026-12-01).** `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s
-  `REQ-app-pyr-02 presets › reapplying a preset after an edit returns the shipped model` reads layer
-  0's `fill` right after `applyPreset(page, 'Empty')`, edits it to `#123456`, reapplies, and expects
-  the captured value — never a palette hex, so the case fails on the shared-object leak, not on a
-  colour change. The probe is `PRESETS[index].data` in the picker's `onPick`
+  `RISK-app-pyr-32 presets › reapplying a preset after an edit returns the shipped model` reads
+  layer 0's `fill` right after `applyPreset(page, 'Empty')`, edits it to `#123456`, reapplies, and
+  expects the captured value — never a palette hex, so the case fails on the shared-object leak, not
+  on a colour change. The probe is `PRESETS[index].data` in the picker's `onPick`
   (`apps/test-pyramid/src/editor/toolbar.ts`); it reds as expected `#e63946`, received `#123456`.
   The probe declared the value as `ReturnType<typeof cloneModel>` so the import stays live under
   `noUnusedLocals`.
 - **The pyramid's full-field wire round trip compares against the input model, not
   `parseModel(model)` (2026-12-01).** `apps/test-pyramid/tests/unit/wire.test.ts`'s
-  `REQ-app-pyr-01 round-trips every field, including the optional layer fields` expects the decoded
+  `RISK-app-pyr-48 round-trips every field, including the optional layer fields` expects the decoded
   value to equal the model literal it encoded; running the expected value through `parseModel` would
   put both sides through `buildLayer`, so a dropped override would disappear from the expectation
   too. Dropping the `...shapeFillOverrides(fills)` spread reds it on
@@ -669,19 +724,20 @@ Index and rules: `model-builders.md`.
   2026-12-01), and the next `d` change came from the first digit.
 - **A width drag's symmetry is observable only mid-drag, on the handle chrome (2026-12-01).**
   `apps/test-pyramid/tests/e2e/layers.spec.ts`'s
-  `REQ-app-pyr-03 resizing › drags a width handle and resizes both sides about the centre` reads
+  `RISK-app-pyr-49 resizing › drags a width handle and resizes both sides about the centre` reads
   both `.width-handle[data-edge="0"]` `cx` values after `mouse.move` and before `mouse.up`:
   `onDragEnd` commits and the full render rebuilds both handles from the stored width, so a
   post-release read is green even when `selection.ts`'s `updateGeometryLive` moves only the right
   handle. Freezing the left handle there reds it at the mid-drag read (left `312`→`312`, right
   `312`→`393`, midpoint `312`→`352.5`, while the painted polygon stays symmetric).
 - **A preset's selection clear is proven only from a live selection (2026-12-01).** The six
-  generated preset cases in `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s `REQ-app-pyr-02 presets`
-  describe boot with nothing selected, so their `.selection-outline` count-0 assertion passes
-  whether or not the clear exists. `applying a preset clears the previous selection` selects layer 0
-  first, asserts the outline and the toolbar's two `input[data-width-edge]` fields, then applies the
-  same five-layer `Better pyramid`, so index 0 stays in range and `selection.render`'s out-of-range
-  guard (`apps/test-pyramid/src/editor/selection.ts`) cannot drop it; removing
+  generated preset cases in `apps/test-pyramid/tests/e2e/toolbar.spec.ts`'s
+  `RISK-app-pyr-32 presets` describe boot with nothing selected, so their `.selection-outline`
+  count-0 assertion passes whether or not the clear exists.
+  `applying a preset clears the previous selection` selects layer 0 first, asserts the outline and
+  the toolbar's two `input[data-width-edge]` fields, then applies the same five-layer
+  `Better pyramid`, so index 0 stays in range and `selection.render`'s out-of-range guard
+  (`apps/test-pyramid/src/editor/selection.ts`) cannot drop it; removing
   `context.selected = undefined` from the picker's `onPick` (`toolbar.ts`) reds it
   (`Expected: 0 / Received: 1` on the outline).
 - **The SLR preset-clone case mirrors the pyramid's captured-fill proof (2026-12-01).**
@@ -719,3 +775,16 @@ Index and rules: `model-builders.md`.
   `storedOption(...) ?? input.defaultChecked` (`packages/ui/src/export-dialog.ts`), which is why the
   harness keeps a checked default (`#png-title`/`#png-legend`) beside the unchecked `#png-opt-out`
   shape: the pair is what pins the markup default rather than a literal fallback.
+- **The scaffold templates carry a render-level unit test (2026-12-04, `RISK-pkg-tscfg-09`).**
+  `packages/typescript-config/tests/unit/app-template.test.ts` reads every `.tmpl` under
+  `scripts/template-builder` and applies the `create-builder.mjs` substitution map it carries itself
+  (the script scaffolds on import, so it is never imported): no `__TOKEN__` survives the render,
+  every raw token is in the known set, the rendered `tests/RISKS.md` declares six risks whose
+  `-01..-05` rows name `REQ-app-<fixture>-01..05` and whose `-06` row names `REQ-07`, and every
+  rendered `*.test.ts.tmpl`/`*.spec.ts.tmpl` carries no `REQ` marker. The source builds the marker
+  from parts, because `verify:risks` scans `tests/**` for a contiguous `REQ` citation. The manual
+  `zz-probe` still owns typecheck, lint and build of the linked app; the render test is what runs in
+  the suite.
+- **A ledger-title resolver compares the quoted title literally (2026-12-04).** Folding U+2019
+  (right single quotation mark) to U+0027 reports a stale `**Tests**` bullet as a match; the
+  runner's literal is the authority, so compare the codepoints, never a normalised form.

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readShapeFillFields, shapeFillOverrides } from '../../src/index';
 
-describe('REQ-pkg-builder-04 readShapeFillFields', () => {
+describe('RISK-pkg-builder-03 readShapeFillFields', () => {
     it('accepts a shape with no fill overrides', () => {
         // `toEqual`, not `toStrictEqual`: the fields are present-but-undefined, which means the same
         // thing to a parser and keeps the encoder's `!== undefined` checks readable.
@@ -54,7 +54,7 @@ describe('REQ-pkg-builder-04 readShapeFillFields', () => {
     });
 });
 
-describe('REQ-pkg-builder-04 shapeFillOverrides', () => {
+describe('RISK-pkg-builder-03 shapeFillOverrides', () => {
     it('stores nothing it does not have to', () => {
         expect(shapeFillOverrides({})).toStrictEqual({});
         // `false` is the absent case, and a scale of 1 is the style's own density.

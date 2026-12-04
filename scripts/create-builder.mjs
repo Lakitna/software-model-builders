@@ -58,6 +58,7 @@ async function scaffold(appName, isDryRun) {
         __BUNDLE_NAME__: `model-${appName}`,
         __PACKAGE_NAME__: `@repo/app-${appName}`,
         __PORT__: String(port),
+        __DATE__: new Date().toISOString().slice(0, 10),
     };
 
     // Render every template into memory first: a template that does not render cleanly must fail
@@ -131,7 +132,7 @@ async function scaffold(appName, isDryRun) {
             '',
             `Scaffolded apps/${appName} (e2e port ${port}). Next:`,
             '  1. pnpm install',
-            '  2. read/replace tests/REQUIREMENTS.md — it is the contract, written before the tests',
+            '  2. read/replace tests/REQUIREMENTS.md and tests/RISKS.md — the requirement is the contract, written before the test that cites its risk',
             `  3. pnpm --filter @repo/app-${appName} test`,
             '  4. pnpm build && pnpm verify:dist',
             '',
@@ -251,11 +252,12 @@ async function writeAgentMemory(appName, title, port) {
         `# ${title} builder`,
         '',
         'Scaffolded by `pnpm run create builder`. Fill this file in as the',
-        'builder grows: where the model lives, what the render pipeline promises, which REQ each',
-        'suite guards, and any gotchas worth remembering.',
+        'builder grows: where the model lives, what the render pipeline promises, which RISK each',
+        'suite cites and which requirement its row names, and any gotchas worth remembering.',
         '',
         `- e2e port: **${port}** (do not share; the root \`pnpm test\` serializes the suites).`,
         '- Contract: `tests/REQUIREMENTS.md` is written before the tests and stays authoritative.',
+        '- Ledger: `tests/RISKS.md` declares one risk per requirement; each test cites its risk id.',
         '- Shared code comes from `@repo/*`; app→app imports are forbidden (`pnpm boundaries`).',
         '',
     ].join('\n');

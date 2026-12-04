@@ -1,7 +1,7 @@
 /**
- * REQ-08 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the frame scrolls
+ * RISK-app-slr-39 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the frame scrolls
  * instead of shrinking it, so on-screen text and rules match what the exports produce. The column's
- * one fixed width per app is `REQ-pkg-styles-02`; this spec proves the half of the rule a baseline
+ * one fixed width per app is `RISK-app-slr-40`; this spec proves the half of the rule a baseline
  * cannot: at a window narrower than the column, the drawing keeps its intrinsic width.
  */
 import { expect, test } from '@playwright/test';
@@ -22,7 +22,7 @@ test.use({
     },
 });
 
-test.describe('REQ-08 canvas sizing', () => {
+test.describe('RISK-app-slr-39 canvas sizing', () => {
     test('shows the sheet at its intrinsic size and scrolls instead of scaling', async ({
         page,
     }) => {
@@ -50,12 +50,12 @@ test.describe('REQ-08 canvas sizing', () => {
 });
 
 /**
- * REQ-pkg-styles-02 — the app header reaches the window's left edge. The root used to reserve a
+ * RISK-app-slr-39 — the app header reaches the window's left edge. The root used to reserve a
  * scrollbar gutter on both edges (`scrollbar-gutter: stable both-edges`), which put a strip of the
  * page background between the header band and each window edge. With the reservation gone the band
  * starts at the scrollport's left edge; on the right it ends at the classic scrollbar.
  */
-test.describe('REQ-pkg-styles-02 the app header spans the window', () => {
+test.describe('RISK-app-slr-39 the app header spans the window', () => {
     test.use({ viewport: { width: 1340, height: 600 } });
 
     test('starts at the left edge and ends at the scrollbar', async ({ page }) => {

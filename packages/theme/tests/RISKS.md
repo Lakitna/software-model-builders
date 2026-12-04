@@ -28,10 +28,10 @@ Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-01 booting the theme > falls
-  back to the system preference when storage throws"
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-01 booting the theme > applies a
-  stored choice, whichever way it goes"
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-01 / RISK-pkg-theme-02 booting
+  the theme > falls back to the system preference when storage throws"
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-01 / RISK-pkg-theme-02 booting
+  the theme > applies a stored choice, whichever way it goes"
 
 ### RISK-pkg-theme-02 — An unknown stored value paints the wrong theme
 
@@ -44,16 +44,16 @@ Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                      |
 | Requirements | `REQ-pkg-theme-01`                                                                                                                                                          |
 | Red if       | A stored `'purple'` with a light system preference opens dark instead of following the system.                                                                              |
-| Mutation     | Change the condition to `stored !== undefined                                                                                                                               |     | isSystemDark`. |
+| Mutation     | Change the condition to `stored !== undefined \|\| isSystemDark`.                                                                                                           |
 | Verified     | read, 2026-12-01                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                      |
 
 **Tests**
 
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-01 booting the theme > ignores a
-  stored value nobody recognises"
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-01 booting the theme > follows
-  the system preference when nothing is stored"
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-01 / RISK-pkg-theme-02 booting
+  the theme > ignores a stored value nobody recognises"
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-01 / RISK-pkg-theme-02 booting
+  the theme > follows the system preference when nothing is stored"
 
 ### RISK-pkg-theme-03 — Toggling fails when storage throws, or persists the wrong value
 
@@ -72,7 +72,7 @@ Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-02 toggling the theme > flips
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-03 toggling the theme > flips
   the applied theme and persists the new choice"
-- unit — `packages/theme/tests/unit/theme.test.ts` — "REQ-pkg-theme-02 toggling the theme > still
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-03 toggling the theme > still
   toggles for the session when storage throws"

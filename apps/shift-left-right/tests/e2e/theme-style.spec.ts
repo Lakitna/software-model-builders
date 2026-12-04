@@ -22,7 +22,7 @@ const STYLE_NAMES = [
     'Bartosz',
 ];
 
-test.describe('REQ-01 light/dark theme', () => {
+test.describe('RISK-app-slr-43 light/dark theme', () => {
     test('toggles between light and dark', async ({ page }) => {
         await gotoApp(page);
         const root = page.locator('html');
@@ -52,7 +52,7 @@ test.describe('REQ-01 light/dark theme', () => {
     });
 });
 
-test.describe('REQ-02 visual style system', () => {
+test.describe('RISK-app-slr-44 visual style system', () => {
     test('opens the style menu with a real click, and Escape closes it', async ({ page }) => {
         await gotoApp(page);
         const button = page.locator('#btn-style');

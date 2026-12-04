@@ -1,8 +1,9 @@
 /**
-A cross-check of the requirement-to-risk chain in `scripts/verify-risks.mjs`. The gate proves two
+A cross-check of the requirement-to-risk chain in `scripts/verify-risks.mjs`. The gate proves three
 directions over the real tree, so each half needs a tree it may shape: a declared `REQ` no risk's
-`Requirements` row names, a cited `RISK` no ledger declares, a stray ledger, and the cases that must
-*not* fail (a `—` row, a risk with no test, a member ledger naming a root `REQ`).
+`Requirements` row names, a cited `RISK` no ledger declares, a test citing a declared `REQ` (tests
+cite risks, not requirements), a stray ledger, and the cases that must *not* fail (a `—` row, a risk
+with no test, a member ledger naming a root `REQ`).
 
 The fixture is one `mkdtemp` root; each case writes its own sub-tree through `writeTree`, so the
 readers take the root as an argument and share nothing between cases. The heading separator is the
@@ -26,7 +27,7 @@ const base = () => ({
     'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n`,
     'apps/alpha/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-alpha-01 ${DASH} An alpha claim\n`,
     'apps/alpha/tests/RISKS.md': `# Risks\n\n### RISK-app-alpha-01 ${DASH} An alpha failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-app-alpha-01\` |\n`,
-    'apps/alpha/tests/unit/alpha.test.ts': `/** REQ-app-alpha-01 ${DASH} an alpha proof */\n`,
+    'apps/alpha/tests/unit/alpha.test.ts': `/** RISK-app-alpha-01 ${DASH} an alpha proof */\n`,
 });
 
 const writeTree = async (files: Record<string, string>) => {
@@ -89,7 +90,7 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('an undeclared RISK citation fails, naming the file and the id', async () => {
         const root = await writeTree({
             ...base(),
-            'apps/alpha/tests/unit/alpha.test.ts': `/** REQ-app-alpha-01 ${DASH} an alpha proof, RISK-99 */\n`,
+            'apps/alpha/tests/unit/alpha.test.ts': `/** RISK-app-alpha-01 ${DASH} an alpha proof, RISK-99 */\n`,
         });
 
         const problems = await checkRequirements(root);
@@ -97,6 +98,27 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems).toHaveLength(1);
         expect(problems[0]).toContain('RISK-99');
         expect(problems[0]).toContain('alpha.test.ts');
+    });
+
+    it('a test citing a declared REQ fails, because tests cite risks', async () => {
+        const root = await writeTree({
+            ...base(),
+            'apps/alpha/tests/unit/alpha.test.ts': `/** REQ-app-alpha-01 ${DASH} an alpha proof */\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain('alpha.test.ts');
+        expect(problems[0]).toContain(
+            'REQ ids are declared, not cited; cite the RISK id that proves it'
+        );
+    });
+
+    it('a test citing a declared RISK passes', async () => {
+        const root = await writeTree(base());
+
+        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
     });
 
     it('a declared risk with no citing test passes', async () => {

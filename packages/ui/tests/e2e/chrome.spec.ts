@@ -1,5 +1,5 @@
 /**
- * The shared chrome contract (`REQ-pkg-ui-14`): the dropdown disclosure and the copy-link dance.
+ * The shared chrome contract (`RISK-pkg-ui-07`): the dropdown disclosure and the copy-link dance.
  *
  * Both builders re-asserted these — the style menu and the share menu were the same code in two
  * apps — and the copy half is the one that went wrong before: a failed copy that looked identical to
@@ -43,7 +43,7 @@ test.afterEach(async () => {
     await expect(page.locator(COPY)).toBeEnabled();
 });
 
-test.describe('REQ-pkg-ui-14 chrome', () => {
+test.describe('RISK-pkg-ui-07 chrome', () => {
     test('a trigger toggles its menu and mirrors aria-expanded', async () => {
         const page = harness();
 
@@ -87,7 +87,7 @@ test.describe('REQ-pkg-ui-14 chrome', () => {
         await expect(page.locator(STYLE_MENU)).toBeVisible();
     });
 
-    test('copying prepares the URL before it writes, then reports success', async () => {
+    test('RISK-pkg-ui-20 copying prepares the URL before it writes, then reports success', async () => {
         const page = harness();
 
         await page.locator(SHARE_BUTTON).click();

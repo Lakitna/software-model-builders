@@ -4,7 +4,7 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
@@ -59,6 +59,15 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-51` | medium | render  | tested   |
 | `RISK-app-pyr-52` | medium | export  | tested   |
 | `RISK-app-pyr-53` | medium | export  | tested   |
+| `RISK-app-pyr-54` | medium | a11y    | tested   |
+| `RISK-app-pyr-55` | medium | render  | tested   |
+| `RISK-app-pyr-56` | medium | storage | tested   |
+| `RISK-app-pyr-57` | high   | storage | tested   |
+| `RISK-app-pyr-58` | medium | editor  | tested   |
+| `RISK-app-pyr-59` | medium | editor  | tested   |
+| `RISK-app-pyr-60` | medium | render  | tested   |
+| `RISK-app-pyr-61` | medium | model   | tested   |
+| `RISK-app-pyr-62` | medium | export  | tested   |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -98,7 +107,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "REQ-app-pyr-01 boot, default pyramid and
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > shows the banner and the default pyramid for an invalid hash"
 
 ### RISK-app-pyr-03 — A future model version is accepted as the current one
@@ -140,8 +149,11 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style classic in light and dark"
-- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "REQ-app-pyr-01 boot, default pyramid and
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > opens the Better pyramid with no hash"
+
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "boots on the Better pyramid preset
+  (RISK-app-pyr-04)"
 
 ### RISK-app-pyr-05 — A layer mutation lets `widths` drift from `layers.length + 1`
 
@@ -184,7 +196,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "applyShape > samples each profile onto
   every edge"
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 shapes > lists every shape,
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-06 shapes > lists every shape,
   resets the select, and rewrites the edges"
 
 ### RISK-app-pyr-07 — A width field accepts an out-of-range or fractional value
@@ -204,7 +216,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 layer tools > the width
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > the width
   fields clamp, commit and change the geometry"
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "clampWidth > rounds, clamps and rejects
   non-finite input"
@@ -226,7 +238,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 selection > selects a layer
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-08 selection > selects a layer
   on click and deselects on empty canvas"
 
 ### RISK-app-pyr-09 — A drop lands one row off when the title band offsets the rows
@@ -246,9 +258,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 reordering > moves a layer up
-  one row when the rows hit the height floor"
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 reordering > draws the drop
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-09 reordering > moves a layer
+  up one row when the rows hit the height floor"
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-09 reordering > draws the drop
   indicator on a layer boundary"
 
 ### RISK-app-pyr-10 — The inline editor anchors to the pre-repaint element
@@ -268,9 +280,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "REQ-app-pyr-04 inline editing > one
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > one
   click on a layer label opens a usable editor"
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "REQ-app-pyr-04 inline editing > one
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > one
   click on a layer notes opens a usable editor"
 
 ### RISK-app-pyr-12 — A fill override is lost when the style changes
@@ -290,9 +302,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > a custom colour
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > a custom colour
   paints the layer and becomes data"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > style default
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > style default
   removes the override"
 
 ### RISK-app-pyr-13 — Layer opacity is not clamped to the shared bounds
@@ -329,10 +341,10 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-app-pyr-07 export legend option > drops
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-14 export legend option > drops
   the legend column from the SVG export when unchecked"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-06 PNG size hint > dropping the legend
-  column narrows the file at the raster cap"
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-14 PNG size hint > dropping the
+  legend column narrows the file at the raster cap"
 
 ### RISK-app-pyr-15 — The legend control is live when the sheet has no legend
 
@@ -368,9 +380,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-app-pyr-09 export title and description
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-16 export title and description
   options > the SVG dialog drops the title or descriptor and shrinks the sheet"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "REQ-app-pyr-09 export title and description
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-16 export title and description
   options > the PNG dialog shrinks the file for either hidden field and remembers the choice"
 
 ### RISK-app-pyr-17 — A small model is not pinned to the canvas column
@@ -407,8 +419,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > downloads a standalone
-  SVG with the style fonts embedded"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > downloads a
+  standalone SVG with the style fonts embedded"
 - unit — `apps/test-pyramid/tests/unit/fonts.test.ts` — "style fonts vs the bundled manifest >
   resolves every face a style declares"
 
@@ -429,8 +441,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > REQ-app-pyr-03 an
-  export with a layer selected carries no editing chrome"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads >
+  RISK-app-pyr-19 an export with a layer selected carries no editing chrome"
 
 ### RISK-app-pyr-20 — A note-heavy pyramid encodes above the serviceable URL ceiling
 
@@ -449,7 +461,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > REQ-app-pyr-01
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > RISK-app-pyr-20
   records a serviceable URL ceiling for a note-heavy model"
 
 ### RISK-app-pyr-21 — Clicking a second field does not commit the first
@@ -469,7 +481,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "REQ-app-pyr-04 inline editing >
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing >
   clicking a second field commits the first and opens the second"
 
 ### RISK-app-pyr-22 — The insert handles remain at the 20-layer maximum
@@ -484,7 +496,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-03`                                                                                                                                   |
 | Red if       | A selected layer at 20 layers still draws insert handles.                                                                                          |
 | Mutation     | Remove `canAddLayer(m)` from the `selection.ts` guard.                                                                                             |
-| Verified     | probe (`canAddLayer(m)                                                                                                                             |     | true`in`selection.render`, red `Received: 2`), 2026-11-30 |
+| Verified     | probe (`canAddLayer(m) \|\| true` in `selection.render`, red `Received: 2`), 2026-11-30                                                            |
 | Status       | low_risk                                                                                                                                           |
 
 **Tests**
@@ -506,8 +518,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 resizing > pins the edge at 0
-  when a width handle is dragged past the centre"
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-49 resizing > pins the edge at
+  0 when a width handle is dragged past the centre"
 
 ### RISK-app-pyr-24 — The alpha row on a gradient layer does not write the layer opacity
 
@@ -526,7 +538,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "REQ-app-pyr-05 layer opacity > a gradient
+- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > a gradient
   layer keeps the alpha it is given"
 - gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > a gradient keeps one
   swatch, and its alpha is the shape opacity"
@@ -548,7 +560,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 presets > reapplying a
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > reapplying a
   preset after an edit returns the shipped model"
 
 ### RISK-app-pyr-26 — The bottom `+` inserts above the layer or selects another one
@@ -568,9 +580,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 inserting > bottom insert
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-26 inserting > bottom insert
   handle inserts below and selects the new layer"
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 inserting > inserts a layer
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-26 inserting > inserts a layer
   from the + handle on the selected layer"
 
 ### RISK-app-pyr-27 — The export omits the attribution URL
@@ -590,8 +602,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > downloads a standalone
-  SVG with the style fonts embedded"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > downloads a
+  standalone SVG with the style fonts embedded"
 
 ### RISK-app-pyr-28 — Applying a shape is not a single undo step
 
@@ -669,9 +681,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > a gradient can be
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > a gradient can be
   given more stops and a direction"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > a hatch scale
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > a hatch scale
   changes the tile size and travels in the URL"
 
 ### RISK-app-pyr-32 — A preset application leaves the previous layer count
@@ -691,10 +703,13 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 presets > applies \"Empty\"
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > applies \"Empty\"
   and resets the select"
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 presets > applies \"Better
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > applies \"Better
   pyramid\" and resets the select"
+
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > applies
+  \"${name}\" and resets the select (six generated cases)"
 
 ### RISK-app-pyr-33 — Delete or Backspace removes no layer
 
@@ -713,9 +728,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "REQ-04 history shortcuts > Delete and
-  Backspace remove the selected layer"
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 layer tools > moves the
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-33 history shortcuts > Delete
+  and Backspace remove the selected layer"
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > moves the
   selected layer and deletes it"
 
 ### RISK-app-pyr-34 — The last remaining layer can be removed
@@ -737,7 +752,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
   invariant > refuses to remove the last remaining layer"
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 layer tools > disables
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > disables
   delete at the one-layer minimum"
 
 ### RISK-app-pyr-35 — A style's visual signature changes without a baseline move
@@ -761,6 +776,12 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > keeps its
   fill, label and frame signature"
 
+- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "RISK-app-pyr-35 cross-browser visual
+  comparison > chromium and firefox agree on every baseline"
+
+- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style ${style.id} in light and dark (seven
+  generated cases)"
+
 ### RISK-app-pyr-36 — A committed inline edit is not written to the model or URL
 
 | Field        | Value                                                                                                                                             |
@@ -778,9 +799,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "REQ-app-pyr-04 inline editing > commits
-  on Enter and updates the URL"
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "REQ-app-pyr-04 inline editing > edits
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing >
+  commits on Enter and updates the URL"
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > edits
   the title and the descriptor in place"
 
 ### RISK-app-pyr-37 — A live picker edit rebuilds the toolbar and destroys the open popover
@@ -820,7 +841,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 drag updates > updates the
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-38 drag updates > updates the
   canvas in place instead of rebuilding it"
 
 ### RISK-app-pyr-39 — The width field's visible label does not name or focus its input
@@ -857,9 +878,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 layer tools > the width
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > the width
   field repaints for every keystroke, not only on commit"
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 layer tools > the width
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > the width
   fields clamp, commit and change the geometry"
 
 ### RISK-app-pyr-41 — Resetting opacity leaves an opacity field in the URL
@@ -896,10 +917,10 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "REQ-app-pyr-08 the canvas sheet width >
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "RISK-app-pyr-42 the canvas sheet width >
   keeps a model wider than the column at its own width (the card scrolls)"
-- gui — `apps/test-pyramid/tests/e2e/layout.spec.ts` — "REQ-08 canvas sizing > shows the sheet at
-  its intrinsic size and scrolls instead of scaling"
+- gui — `apps/test-pyramid/tests/e2e/layout.spec.ts` — "RISK-app-pyr-42 canvas sizing > shows the
+  sheet at its intrinsic size and scrolls instead of scaling"
 
 ### RISK-app-pyr-43 — The fill picker offers or marks a fill the renderer does not apply
 
@@ -920,7 +941,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillSelectionFor > reports the
   strongest override the renderer would apply"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > a style-default
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > a style-default
   hatch opens on the hatch the style paints"
 
 ### RISK-app-pyr-44 — A colour tint on a hatched layer flattens the hatch
@@ -940,9 +961,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > picking a colour
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > picking a colour
   on a hatched layer tints the hatch"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > the pattern tab
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > the pattern tab
   tints, previews the hatch and can go back to solid"
 
 ### RISK-app-pyr-45 — Hatch tile sizes drift between styles
@@ -999,9 +1020,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > REQ-app-pyr-01
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > RISK-app-pyr-48
   round-trips every field, including the optional layer fields"
-- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "REQ-app-pyr-01 boot, default pyramid and
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > restores a shared model from #p= exactly"
 
 ### RISK-app-pyr-49 — A width drag moves only one side of the edge
@@ -1021,9 +1042,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 resizing > drags a width
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-49 resizing > drags a width
   handle and resizes both sides about the centre"
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "REQ-app-pyr-03 resizing > drags a width
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-49 resizing > drags a width
   handle and widens the edge symmetrically"
 
 ### RISK-app-pyr-50 — Applying a preset keeps the previous layer selection
@@ -1043,7 +1064,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "REQ-app-pyr-02 presets > applying a preset
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > applying a preset
   clears the previous selection"
 
 ### RISK-app-pyr-51 — A layer's own gradient or hatch loses to the style cycle
@@ -1065,7 +1086,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > prefers a custom
   gradient to the style cycle"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "REQ-app-pyr-05 overrides > gradients work in
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-12 overrides > gradients work in
   a hatch style too"
 
 ### RISK-app-pyr-52 — The dark export colour mode never reaches the downloaded file
@@ -1085,8 +1106,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > the downloaded file
-  honours the colour mode"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > the
+  downloaded file honours the colour mode"
 
 ### RISK-app-pyr-53 — The transparent-background option never reaches the downloaded file
 
@@ -1105,5 +1126,193 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "REQ-06 downloads > the downloaded file
-  honours the transparent background"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > the
+  downloaded file honours the transparent background"
+
+### RISK-app-pyr-54 — The sheet or its controls lose their accessible name, order or contrast
+
+| Field        | Value                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                 |
+| Failure      | The canvas loses its image role or name, a toolbar control loses its role or name, or the keyboard focus order and contrast claims regress, so a keyboard or screen-reader user cannot reach the sheet or its tools. |
+| Impact       | 3 (Moderate): The sheet is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                                                                      |
+| Likelihood   | 2 (Unlikely): Only a render or markup edit reaches it; the role and names ship today.                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                               |
+| Requirements | `REQ-07`                                                                                                                                                                                                             |
+| Red if       | The canvas has no image role or accessible name, a toolbar control has no role or name, or a documented contrast/focus pass turns red.                                                                               |
+| Mutation     | Remove the canvas `aria-label` from `src/render/index.ts`.                                                                                                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
+  rules"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 known gaps"
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "WCAG maths"
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims"
+
+- gui — `apps/test-pyramid/tests/e2e/shell.spec.ts` — "applies the shared chrome around the canvas"
+
+### RISK-app-pyr-55 — The canvas column stops matching the drawing width
+
+| Field        | Value                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                    |
+| Failure      | `--canvas-column-width` drifts from the sheet width plus the card chrome, so the card no longer hugs the drawing or the sheet is clipped. |
+| Impact       | 3 (Moderate): The frame floats inside the card or the drawing is cut off; a CSS edit repairs it.                                          |
+| Likelihood   | 2 (Unlikely): An edit to the drawing width or the card chrome reaches it.                                                                 |
+| Tier         | medium                                                                                                                                    |
+| Requirements | `REQ-pkg-styles-02`                                                                                                                       |
+| Red if       | The app column width is not `SHEET_WIDTH` plus 12 px padding and 1 px border on each side, or the canvas column rule is missing.          |
+| Mutation     | Set `--canvas-column-width: 1200px` in `apps/test-pyramid/src/styles.css`.                                                                |
+| Verified     | read, 2026-12-03                                                                                                                          |
+| Status       | tested                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/shell.spec.ts` — "RISK-app-pyr-55 the canvas column matches the
+  drawing width"
+- unit — `apps/test-pyramid/tests/unit/column-width.test.ts` — "RISK-app-pyr-55 the canvas column
+  width"
+
+### RISK-app-pyr-56 — A stored export option record loses an option at the app boundary
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                          |
+| Failure      | A stored export option record loses an option id or a legacy field when the app validator, download and reopen run, so a choice the user made is silently reset. |
+| Impact       | 3 (Moderate): The next dialog shows the wrong options; reopening and re-picking recovers.                                                                        |
+| Likelihood   | 2 (Unlikely): Needs a stored option record and a download/reopen; every app boot reads it.                                                                       |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-pkg-ui-15`                                                                                                                                                  |
+| Red if       | After a download and reopen, the stored option record no longer carries the option id or legacy field it was given.                                              |
+| Mutation     | In `src/export-options.ts`, overwrite the stored record with `{ ...settings }` instead of merging the unknown ids and legacy fields.                             |
+| Verified     | read, 2026-12-03                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/export-option-record.spec.ts` — "RISK-app-pyr-56 a stored
+  option record survives the app validator, download and reopen"
+
+### RISK-app-pyr-57 — An edit does not replace the URL or the copied share link
+
+| Field        | Value                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                       |
+| Failure      | An edit repaints the model but not the URL, or a copied share link reproduces the pre-edit model, so the recipient opens a different pyramid. |
+| Impact       | 4 (Major): The share link is the save file; a stale link loses the edit for the recipient and needs a fresh copy.                             |
+| Likelihood   | 3 (Possible): Every edit goes through the URL write.                                                                                          |
+| Tier         | high                                                                                                                                          |
+| Requirements | `REQ-05`                                                                                                                                      |
+| Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                                  |
+| Mutation     | Drop the `replaceState` call from the app host in `src/editor/host.ts`.                                                                       |
+| Verified     | read, 2026-12-03                                                                                                                              |
+| Status       | tested                                                                                                                                        |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-57 URL tracking > keeps the
+  model in the URL as it is edited"
+- gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "RISK-app-pyr-57 URL sharing"
+
+### RISK-app-pyr-58 — Escape closes the wrong layer or a shortcut fires while typing
+
+| Field        | Value                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                         |
+| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target. |
+| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                            |
+| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                  |
+| Tier         | medium                                                                                                                                                         |
+| Requirements | `REQ-04`                                                                                                                                                       |
+| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                 |
+| Mutation     | Remove the typing/dialog guard from the app keymap so the shortcut fires in a field.                                                                           |
+| Verified     | read, 2026-12-03                                                                                                                                               |
+| Status       | tested                                                                                                                                                         |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 Escape precedence"
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards"
+
+### RISK-app-pyr-59 — The history buttons do not reflect or step the history
+
+| Field        | Value                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                         |
+| Failure      | Undo/redo stay enabled at an end or do not step the history, so the author cannot reverse an edit and the buttons lie about what is available. |
+| Impact       | 3 (Moderate): An edit cannot be reversed from the toolbar; reloading loses it.                                                                 |
+| Likelihood   | 3 (Possible): Every commit updates the buttons.                                                                                                |
+| Tier         | medium                                                                                                                                         |
+| Requirements | `REQ-03`                                                                                                                                       |
+| Red if       | After an edit undo is disabled, or at an end of the history a button stays enabled.                                                            |
+| Mutation     | Make the history controls always disable undo and redo.                                                                                        |
+| Verified     | read, 2026-12-03                                                                                                                               |
+| Status       | tested                                                                                                                                         |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-59 history > undo and redo
+  reflect availability"
+
+### RISK-app-pyr-60 — The theme toggle changes the chrome but not the sheet
+
+| Field        | Value                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                 |
+| Failure      | Flipping the theme updates the button but leaves the canvas on the light ground, so the sheet and the chrome disagree. |
+| Impact       | 3 (Moderate): The canvas is visibly wrong until the next repaint or reload.                                            |
+| Likelihood   | 2 (Unlikely): Only an edit to the theme callback reaches it.                                                           |
+| Tier         | medium                                                                                                                 |
+| Requirements | `REQ-01`                                                                                                               |
+| Red if       | After a toggle, `data-theme` is unchanged or the canvas ground still carries the old theme.                            |
+| Mutation     | Remove the theme `onChange` repaint from `src/builder.ts`.                                                             |
+| Verified     | read, 2026-12-03                                                                                                       |
+| Status       | tested                                                                                                                 |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme"
+
+### RISK-app-pyr-61 — The seven-style menu loses an id, its order or a swatch
+
+| Field        | Value                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                               |
+| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry. |
+| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                         |
+| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                          |
+| Tier         | medium                                                                                                                                              |
+| Requirements | `REQ-02`                                                                                                                                            |
+| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                         |
+| Mutation     | Reverse the app style registry array in `src/styles/index.ts`.                                                                                      |
+| Verified     | read, 2026-12-03                                                                                                                                    |
+| Status       | tested                                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles"
+
+### RISK-app-pyr-62 — An export dialog loses its preview, settings or blob release
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                   |
+| Failure      | An export dialog opens without its live preview, forgets the stored settings, leaks the preview blob after close or loses its half-width width row, so the download is missing or stale. |
+| Impact       | 3 (Moderate): The wrong output is downloaded or the page leaks a blob; reopening and re-downloading recovers.                                                                            |
+| Likelihood   | 2 (Unlikely): A dialog-state or layout edit reaches it.                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | `REQ-06`                                                                                                                                                                                 |
+| Red if       | A dialog opens without its preview or settings, leaks its preview blob after close, or forgets a setting across reopen.                                                                  |
+| Mutation     | Return the defaults from the stored-settings reader in `src/export-options.ts`, so the dialog forgets the stored choice.                                                                 |
+| Verified     | read, 2026-12-03                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog"
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog"

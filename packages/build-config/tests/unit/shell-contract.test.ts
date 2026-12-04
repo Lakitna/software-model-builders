@@ -1,12 +1,13 @@
 /**
- * REQ-pkg-buildcfg-01/02/03 — the build contract the three apps share.
+ * RISK-pkg-buildcfg-08 / RISK-pkg-buildcfg-01 / RISK-pkg-buildcfg-02 / RISK-pkg-buildcfg-03 — the
+ * build contract the three apps share.
  *
  * The pure halves are here: the bundle shape, the sheet order, and rendering the shared shell
- * (including the typedef that keeps `values` honest). Minification (REQ-pkg-buildcfg-04) is an
+ * (including the typedef that keeps `values` honest). Minification (RISK-pkg-buildcfg-06) is an
  * output check proven by `verify:dist`, which asserts the copied CSS carries no comments or line
  * breaks and the copied HTML no optional closing tags; the watch-mode blind spot
- * (REQ-pkg-buildcfg-05) is documentation. Both are recorded as proven-elsewhere in
- * `scripts/verify-requirements.mjs` rather than faked with a test.
+ * (RISK-pkg-buildcfg-07) is documentation. They are `RISK-pkg-buildcfg-06` and `-07` in the ledger,
+ * so the ledger's `Requirements` row names them rather than the requirement being faked with a test.
  */
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -60,7 +61,7 @@ const distinctPlaceholdersIn = (html: string): string[] =>
 const sorted = (keys: readonly string[]): string[] =>
     [...keys].toSorted((left, right) => left.localeCompare(right));
 
-describe('REQ-pkg-buildcfg-01 one web bundle per app', () => {
+describe('RISK-pkg-buildcfg-08 one web bundle per app', () => {
     it('bundles src/index.ts into dist/web/<outName>.js as a minified browser ESM', () => {
         const config = defineWebBuild({ outName: 'model-a' });
 
@@ -77,7 +78,7 @@ describe('REQ-pkg-buildcfg-01 one web bundle per app', () => {
     });
 });
 
-describe('REQ-pkg-buildcfg-02 the shared chrome sheet loads first', () => {
+describe('RISK-pkg-buildcfg-01 the shared chrome sheet loads first', () => {
     it('joins the shared sheets ahead of the app sheet', () => {
         expect(joinSheets(['tokens{}', 'chrome{}'], 'app{}')).toBe('tokens{}\nchrome{}\napp{}');
     });
@@ -87,7 +88,7 @@ describe('REQ-pkg-buildcfg-02 the shared chrome sheet loads first', () => {
     });
 });
 
-describe('REQ-pkg-buildcfg-03 the shell is generated, not copied', () => {
+describe('RISK-pkg-buildcfg-02 / RISK-pkg-buildcfg-03 the shell is generated, not copied', () => {
     it('the template declares exactly the typed values plus the shell-rendered options', async () => {
         const found = distinctPlaceholdersIn(await readFile(TEMPLATE, 'utf8'));
         const declared = sorted([...SHELL_VALUE_KEYS, ...SHELL_OPTION_KEYS]);
@@ -125,9 +126,9 @@ describe('REQ-pkg-buildcfg-03 the shell is generated, not copied', () => {
 });
 
 /**
-REQ-pkg-buildcfg-06 — an app types its own words, never the shell's plumbing.
+RISK-pkg-buildcfg-09 — an app types its own words, never the shell's plumbing.
 */
-describe('REQ-pkg-buildcfg-06 shell options are built, not typed', () => {
+describe('RISK-pkg-buildcfg-09 shell options are built, not typed', () => {
     const input = {
         outName: 'model-a',
         title: 'Builder A',

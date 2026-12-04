@@ -1,5 +1,5 @@
 /**
- * `drawLabel` names its face (`REQ-pkg-svg-05`), pinned in the browser tier for the same reason the
+ * `drawLabel` names its face (`RISK-pkg-svg-03`), pinned in the browser tier for the same reason the
  * rest of this folder is: the painter needs a real document and a real canvas measurement, and the
  * package's unit tier deliberately has neither.
  *
@@ -33,7 +33,7 @@ test.afterAll(async () => {
     await shared.page?.close();
 });
 
-test.describe('REQ-pkg-svg-05 label text names its face', () => {
+test.describe('RISK-pkg-svg-03 label text names its face', () => {
     test('both treatments carry the role family, then the fallback stack', async () => {
         for (const probe of ['halo', 'chip']) {
             await expect(

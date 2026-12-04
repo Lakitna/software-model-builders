@@ -3,7 +3,7 @@ import { pickColor } from '@repo/e2e-support';
 
 import { applyPreset, gotoApp, selectCurve, toolbarButton, toolbarCheck } from './helpers';
 
-test.describe('REQ-app-slr-02 toolbar, presets and history', () => {
+test.describe('RISK-app-slr-13 toolbar, presets and history', () => {
     test('applies each preset in one step and resets the picker', async ({ page }) => {
         await gotoApp(page);
         const picker = page.locator('#editor-toolbar select[aria-label="Use preset"]');

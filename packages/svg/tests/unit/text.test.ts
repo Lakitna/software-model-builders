@@ -16,20 +16,20 @@ import {
     wrapToWidth,
 } from '../../src/index';
 
-describe('REQ-pkg-svg-03 round2', () => {
+describe('RISK-pkg-svg-02 round2', () => {
     it('keeps two decimals', () => {
         expect(round2(1.234)).toBe(1.23);
         expect(round2(2.5)).toBe(2.5);
     });
 });
 
-describe('REQ-pkg-svg-03 textWidth fallback (no canvas)', () => {
+describe('RISK-pkg-svg-02 textWidth fallback (no canvas)', () => {
     it('measures 8px per character', () => {
         expect(textWidth('abcd', 'x')).toBe(32);
     });
 });
 
-describe('REQ-pkg-svg-03 wrapToWidth', () => {
+describe('RISK-pkg-svg-02 wrapToWidth', () => {
     it('wraps by measured width', () => {
         expect(wrapToWidth('aaa bbb ccc', 24, 'x')).toEqual(['aaa', 'bbb', 'ccc']);
     });
@@ -56,7 +56,7 @@ describe('REQ-pkg-svg-03 wrapToWidth', () => {
     });
 });
 
-describe('REQ-pkg-svg-03 fontSpec', () => {
+describe('RISK-pkg-svg-02 fontSpec', () => {
     it('joins weight, size and the family+fallback stack', () => {
         const role = { family: 'Jost', weight: 500, size: 20 };
         expect(fontSpec(role, 'sans-serif')).toBe('500 20px Jost, sans-serif');
@@ -68,7 +68,7 @@ describe('REQ-pkg-svg-03 fontSpec', () => {
     });
 });
 
-describe('REQ-pkg-svg-03 styleFontSpec / styleFontStack', () => {
+describe('RISK-pkg-svg-02 styleFontSpec / styleFontStack', () => {
     const style = {
         typography: {
             fallback: 'sans-serif',
@@ -90,14 +90,14 @@ describe('REQ-pkg-svg-03 styleFontSpec / styleFontStack', () => {
     });
 });
 
-describe('REQ-pkg-svg-03 titleClearance', () => {
+describe('RISK-pkg-svg-02 titleClearance', () => {
     it('turns a role’s size into a rotated title’s baseline clearance', () => {
         expect(titleClearance({ family: '', weight: 400, size: 14 })).toBe(12);
         expect(titleClearance({ family: '', weight: 400, size: 20 })).toBe(15);
     });
 });
 
-describe('REQ-pkg-svg-03 sparkleStar', () => {
+describe('RISK-pkg-svg-02 sparkleStar', () => {
     it('draws a closed four-point star', () => {
         const d = sparkleStar(10, 10, 4);
         expect(d.startsWith('M')).toBe(true);

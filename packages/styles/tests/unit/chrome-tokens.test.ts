@@ -1,5 +1,5 @@
 /**
- * Contract tests for the chrome token set (REQ-pkg-styles-02).
+ * Contract tests for the chrome token set (RISK-pkg-styles-03).
  *
  * A missing or empty token paints a transparent or invisible control, and the failure looks like a
  * styling bug in one app rather than a hole in the shared set — which is exactly how the
@@ -24,7 +24,7 @@ const OPTIONAL_TOKENS = new Set(['--accent-ink']);
 const tokensOf = (style: string, theme: (typeof THEMES)[number]): Map<string, string> =>
     new Map(Object.entries(CHROME_BY_STYLE[style][theme]));
 
-describe('REQ-pkg-styles-02 chrome tokens', () => {
+describe('RISK-pkg-styles-03 chrome tokens', () => {
     it('covers exactly the registry’s seven styles, in order', () => {
         expect(STYLE_IDS).toEqual([
             'classic',

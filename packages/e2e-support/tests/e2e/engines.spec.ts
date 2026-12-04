@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-e2e-07 — `compareEngines` against fixed, committed fixtures.
+ * RISK-pkg-e2e-04 — `compareEngines` against fixed, committed fixtures.
  *
  * These six PNGs are inputs, not baselines: `diff.png` is one picture recoloured, `same.png` is
  * byte-identical in both engine folders, and `size-mismatch.png` is a 4×4 against a 5×5. They are
@@ -14,7 +14,7 @@ import { expect, test } from '@playwright/test';
 
 import { compareEngines } from '@repo/e2e-support';
 
-test.describe('REQ-pkg-e2e-07 engine-compare', () => {
+test.describe('RISK-pkg-e2e-04 engine-compare', () => {
     test('different images differ, identical images agree, a size mismatch is flagged', async ({
         page,
     }) => {

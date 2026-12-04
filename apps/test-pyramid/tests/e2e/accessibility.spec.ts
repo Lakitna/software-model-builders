@@ -1,11 +1,11 @@
 /**
- * REQ-07 — accessibility and the house rules.
+ * RISK-app-pyr-54 — accessibility and the house rules.
  */
 import { expect, test } from '@playwright/test';
 
 import { gotoApp } from './helpers';
 
-test.describe('REQ-07 accessible names', () => {
+test.describe('RISK-app-pyr-54 accessible names', () => {
     test('names every header control', async ({ page }) => {
         await gotoApp(page);
 
@@ -58,7 +58,7 @@ test.describe('REQ-07 accessible names', () => {
     });
 });
 
-test.describe('REQ-07 keyboard and focus', () => {
+test.describe('RISK-app-pyr-54 keyboard and focus', () => {
     test('puts keyboard focus on a real interactive element', async ({ page }) => {
         await gotoApp(page);
 
@@ -82,7 +82,7 @@ test.describe('REQ-07 keyboard and focus', () => {
     });
 });
 
-test.describe('REQ-07 contrast and house rules', () => {
+test.describe('RISK-app-pyr-54 contrast and house rules', () => {
     test('never upper-cases text and keeps tracking tight', async ({ page }) => {
         await gotoApp(page, { hash: '#s=bartosz' });
 
@@ -172,7 +172,7 @@ test.describe('REQ-07 contrast and house rules', () => {
     });
 });
 
-test.describe('REQ-07 known gaps', () => {
+test.describe('RISK-app-pyr-54 known gaps', () => {
     test('announces asynchronous status messages', async ({ page }) => {
         await gotoApp(page, { hash: '#p=this-is-not-a-valid-payload' });
 

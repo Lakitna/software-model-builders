@@ -64,7 +64,7 @@ The hatch tile, shared by the painted `<pattern>` and the picker's chip masks. T
 the contract: `@repo/svg`'s `patternElement` draws exactly these, so a chip previews the tile it
 applies.
 */
-describe('REQ-pkg-styles-04 patternTile', () => {
+describe('RISK-pkg-styles-07 patternTile', () => {
     const DIAG45 = 'M0 10L10 0M-5 5L5 -5M5 15L15 5';
     const DIAG135 = 'M0 0L10 10M-5 5L5 15M5 -5L15 5';
 
@@ -129,7 +129,7 @@ function resolve(
     });
 }
 
-describe('REQ-pkg-styles-03 stylePatternAt', () => {
+describe('RISK-pkg-styles-04 stylePatternAt', () => {
     it('returns the style pattern for the position, tinted by the caller when given', () => {
         expect(stylePatternAt(PATTERN_FILLS, 0, INK)).toStrictEqual({
             name: 'diag45',
@@ -155,7 +155,7 @@ describe('REQ-pkg-styles-03 stylePatternAt', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 styleGradientAt', () => {
+describe('RISK-pkg-styles-04 styleGradientAt', () => {
     it('returns the style gradient for the position, wrapping the cycle', () => {
         expect(styleGradientAt(GRADIENT_FILLS, 0)?.stops).toStrictEqual(['#ff9a9e', '#fad0c4']);
         expect(styleGradientAt(GRADIENT_FILLS, 1)?.stops).toStrictEqual(['#a18cd1', '#fbc2eb']);
@@ -170,7 +170,7 @@ describe('REQ-pkg-styles-03 styleGradientAt', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 patternForShape', () => {
+describe('RISK-pkg-styles-04 patternForShape', () => {
     it("uses the shape's own hatch, tinted by its patternColor, over the style cycle", () => {
         expect(
             patternForShape(PATTERN_FILLS, shape({ fillPattern: 'dots' }), 0, INK)
@@ -240,7 +240,7 @@ describe('REQ-pkg-styles-03 patternForShape', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 gradientForShape', () => {
+describe('RISK-pkg-styles-04 gradientForShape', () => {
     it("uses the shape's own stops over the style cycle", () => {
         expect(
             gradientForShape(GRADIENT_FILLS, shape({ gradientColors: ['#111111', '#222222'] }), 0)
@@ -288,7 +288,7 @@ describe('REQ-pkg-styles-03 gradientForShape', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 clampPatternScale', () => {
+describe('RISK-pkg-styles-04 clampPatternScale', () => {
     it('holds the multiplier inside its bounds, to two decimals', () => {
         expect(clampPatternScale(1.234)).toBe(1.23);
         expect(clampPatternScale(0.1)).toBe(MIN_PATTERN_SCALE);
@@ -301,7 +301,7 @@ describe('REQ-pkg-styles-03 clampPatternScale', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 fillForShape', () => {
+describe('RISK-pkg-styles-04 fillForShape', () => {
     it('lets a hand-picked colour win over every style-driven fill', () => {
         expect(resolve(PATTERN_FILLS, { colorCustom: true }, { palette: PALETTE })).toBe('#abcdef');
         expect(resolve(GRADIENT_FILLS, { colorCustom: true }, { palette: PALETTE })).toBe(
@@ -341,7 +341,7 @@ describe('REQ-pkg-styles-03 fillForShape', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 normalizeGradientAngle', () => {
+describe('RISK-pkg-styles-04 normalizeGradientAngle', () => {
     it('wraps into [0, 360) and rounds', () => {
         expect(normalizeGradientAngle(-10)).toBe(350);
         expect(normalizeGradientAngle(370)).toBe(10);
@@ -356,7 +356,7 @@ describe('REQ-pkg-styles-03 normalizeGradientAngle', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 insertGradientStop', () => {
+describe('RISK-pkg-styles-06 insertGradientStop', () => {
     it('adds the midpoint of the neighbours after the given index', () => {
         expect(insertGradientStop(['#000000', '#ffffff'], 0)).toEqual([
             '#000000',
@@ -375,7 +375,7 @@ describe('REQ-pkg-styles-03 insertGradientStop', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 removeGradientStop', () => {
+describe('RISK-pkg-styles-06 removeGradientStop', () => {
     it('drops the stop at the index', () => {
         expect(removeGradientStop(['#000000', '#808080', '#ffffff'], 1)).toEqual([
             '#000000',
@@ -388,7 +388,7 @@ describe('REQ-pkg-styles-03 removeGradientStop', () => {
     });
 });
 
-describe('REQ-pkg-styles-03 shapeOpacity', () => {
+describe('RISK-pkg-styles-01 shapeOpacity', () => {
     it('falls back to the builder default when the shape has none', () => {
         expect(shapeOpacity(shape(), 1)).toBe(1);
         expect(shapeOpacity(shape({ opacity: 0.4 }), 1)).toBe(0.4);

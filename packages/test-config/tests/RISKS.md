@@ -34,10 +34,12 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
-  projects collect the specs the tree ships > keeps the visual suite as the Firefox default"
-- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
-  projects collect the specs the tree ships > runs shift-left-right export on both engines"
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-01 /
+  RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships > keeps the visual suite as
+  the Firefox default"
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-01 /
+  RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships > runs shift-left-right
+  export on both engines"
 
 ### RISK-pkg-testcfg-02 — The unit tier silently loses its node, explicit-import and isolation shape
 
@@ -56,7 +58,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-01 the unit
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-02 the unit
   factory keeps its one shape > runs node with explicit imports, restored mocks and shuffled order"
 
 ### RISK-pkg-testcfg-03 — The GUI suite runs against the previous bundle
@@ -76,9 +78,9 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/test-config/tests/unit/web-server.test.ts` — "REQ-pkg-testcfg-02 the web server
+- unit — `packages/test-config/tests/unit/web-server.test.ts` — "RISK-pkg-testcfg-03 the web server
   builds before it serves > defineBrowserTestConfig runs the app build before serve.mjs"
-- unit — `packages/test-config/tests/unit/web-server.test.ts` — "REQ-pkg-testcfg-02 the web server
+- unit — `packages/test-config/tests/unit/web-server.test.ts` — "RISK-pkg-testcfg-03 the web server
   builds before it serves > defineComponentTestConfig runs build:e2e before serve.mjs"
 
 ### RISK-pkg-testcfg-04 — The 1× raster pin is dropped and baselines are reseeded at the monitor's scale
@@ -115,9 +117,9 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
-  projects collect the specs the tree ships > %s has no dead spec: Chromium collects every file"
-  (generated for each app)
-- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "REQ-pkg-testcfg-02 the GUI
-  projects collect the specs the tree ships > %s keeps every spec under tests/e2e" (generated for
-  each app)
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-01 /
+  RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships > %s has no dead spec:
+  Chromium collects every file" (generated for each app)
+- unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-01 /
+  RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships > %s keeps every spec under
+  tests/e2e" (generated for each app)

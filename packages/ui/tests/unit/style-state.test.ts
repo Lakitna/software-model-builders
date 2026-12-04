@@ -120,7 +120,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('REQ-pkg-ui-05 pickStyleId', () => {
+describe('RISK-pkg-ui-06 pickStyleId', () => {
     it('prefers the link over the stored preference and the default', () => {
         expect(pickStyleId('toon', 'bartosz', 'classic')).toBe('toon');
     });
@@ -134,7 +134,7 @@ describe('REQ-pkg-ui-05 pickStyleId', () => {
     });
 });
 
-describe('REQ-pkg-ui-05 createStyleState', () => {
+describe('RISK-pkg-ui-06 createStyleState', () => {
     it('starts on the default style', () => {
         const { state } = makeState();
         expect(state.getActiveStyleId()).toBe('classic');

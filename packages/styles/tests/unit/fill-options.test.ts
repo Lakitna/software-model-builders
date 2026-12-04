@@ -52,7 +52,7 @@ const ANGLED: StyleFills = {
 
 const PALETTE = ['#111111', '#222222'];
 
-describe('REQ-pkg-styles-05 presetSwatchesFor', () => {
+describe('RISK-pkg-styles-08 presetSwatchesFor', () => {
     it('lists the palette first, then hatches, then gradient stops', () => {
         const swatches = presetSwatchesFor({ fills: PATTERNED, palette: PALETTE });
 
@@ -121,7 +121,7 @@ describe('REQ-pkg-styles-05 presetSwatchesFor', () => {
 The chip's mask and the painted `<pattern>` are two renderings of one tile. This is the anti-drift
 assertion: the mask must contain exactly the path `patternTile` describes, and repeat at the tile edge.
 */
-describe('REQ-pkg-styles-05 fillChipsFor hatch masks', () => {
+describe('RISK-pkg-styles-08 fillChipsFor hatch masks', () => {
     const chips = fillChipsFor({
         fills: PATTERNED,
         shape: { color: '#ffffff' },
@@ -161,7 +161,7 @@ The `Custom gradient` chip, its stop row and its Angle row must show the ramp a 
 `gradientForShape()` is the resolver both the renderer and `applyFillChoiceToShape` use, so the chip
 cannot promise a ramp the click does not write.
 */
-describe('REQ-pkg-styles-05 fillChipsFor gradient seed', () => {
+describe('RISK-pkg-styles-08 fillChipsFor gradient seed', () => {
     const INK = '#000000';
 
     it('shows the colour-plus-shade seed when a solid policy carries unapplied gradients', () => {
@@ -339,7 +339,7 @@ describe('REQ-pkg-styles-05 fillChipsFor gradient seed', () => {
 Re-pressing the active `Custom gradient` chip is not a data change: the shape's own stops and angle
 survive because the branch resolves the ramp the chip showed before it clears the shape.
 */
-describe('REQ-pkg-styles-05 applyFillChoiceToShape keeps own stops', () => {
+describe('RISK-pkg-styles-08 applyFillChoiceToShape keeps own stops', () => {
     const INK = '#000000';
     const OWN_STOPS = ['#111111', '#222222'];
     const ownStopsShape = (): MutableShapeFill => ({
@@ -403,7 +403,7 @@ describe('REQ-pkg-styles-05 applyFillChoiceToShape keeps own stops', () => {
 The one transition every builder runs. Every case below is a rule the two editors used to reimplement
 separately — and got slightly differently (the graph kept a stale `gradientAngle`).
 */
-describe('REQ-pkg-styles-05 applyFillChoiceToShape', () => {
+describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
     const context = { fills: PATTERNED, index: 1, colour: '#123456', ink: '#000000' };
 
     it('paints the picked colour and clears every style-driven fill', () => {
@@ -529,7 +529,7 @@ describe('REQ-pkg-styles-05 applyFillChoiceToShape', () => {
     });
 });
 
-describe('REQ-pkg-styles-05 fillSelectionFor', () => {
+describe('RISK-pkg-styles-08 fillSelectionFor', () => {
     it('reports what the shape paints, in the menu vocabulary', () => {
         expect(fillSelectionFor({ color: '#123456' })).toBe('');
         expect(fillSelectionFor({ color: '#123456', fillPattern: 'dots' })).toBe('pat:dots');
@@ -558,7 +558,7 @@ describe('REQ-pkg-styles-05 fillSelectionFor', () => {
     });
 });
 
-describe('REQ-pkg-styles-05 fillChoiceOf', () => {
+describe('RISK-pkg-styles-08 fillChoiceOf', () => {
     it('reads every value the menu can produce', () => {
         expect(fillChoiceOf('')).toEqual({ kind: 'styleDefault' });
         expect(fillChoiceOf('color')).toEqual({ kind: 'customColor' });
@@ -593,7 +593,7 @@ describe('REQ-pkg-styles-05 fillChoiceOf', () => {
     });
 });
 
-describe('REQ-pkg-styles-05 isPatternName', () => {
+describe('RISK-pkg-styles-08 isPatternName', () => {
     it('accepts exactly the names in the register', () => {
         for (const name of Object.keys(PATTERN_LABELS)) {
             expect(isPatternName(name)).toBe(true);
@@ -606,7 +606,7 @@ describe('REQ-pkg-styles-05 isPatternName', () => {
     });
 });
 
-describe('REQ-pkg-styles-05 PATTERN_LABELS', () => {
+describe('RISK-pkg-styles-08 PATTERN_LABELS', () => {
     it('labels every hatch, and keeps none in the register without offering it', () => {
         expect(PATTERN_LABELS).toEqual({
             none: 'Plain (no fill)',

@@ -1,5 +1,5 @@
 /**
- * REQ-pkg-buildcfg-07 — `dev` is `build`, still watching.
+ * RISK-pkg-buildcfg-04 — `dev` is `build`, still watching.
  *
  * The two scripts drifted twice: `build` grew a typecheck that `dev` never got, so a watch session
  * hid the very errors `build` would have rejected. Pinning `dev` to `build` plus the watch flag
@@ -54,7 +54,7 @@ const manifests = (): { name: string; file: string }[] => {
     ];
 };
 
-describe('REQ-pkg-buildcfg-07 dev is build, still watching', () => {
+describe('RISK-pkg-buildcfg-04 dev is build, still watching', () => {
     it('every app and the scaffold template runs dev as build plus the watch flag', () => {
         for (const { name, file } of manifests()) {
             const { build, dev } = scriptsOf(file);
