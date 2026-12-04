@@ -49,6 +49,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `format` / `format:check` with exit 2 on a repository that had no formatting problem, until the
   file was deleted. `.agents/` is in that same scope, so a skill script is Prettier-managed source:
   let `pnpm format` own its formatting before it is committed.
+- **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.**
+  `format` is `prettier --write .` (`package.json:28`), so it rewrites every matched file,
+  `agent_memory/*.md` and `.opencode/agents/*.md` included; the Developer's step 7 owns when it
+  runs, and a file it touched that you did not edit is not yours to claim. While a sibling session
+  is live, format only the paths you own with `pnpm exec prettier --write <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
@@ -152,18 +157,21 @@ Index and rules: `model-builders.md`. Site-wide.
   `build:e2e` → `dist/e2e`). A hand-written `defineConfig` in a package is now a bug.
 - **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it with the
   repo's own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
-  unresolved placeholders or unparsable `package.json` before writing anything. The port is parsed
-  from each app's `defineBrowserTestConfig({ port })`, and the landing card is inserted at the
-  marker line's own indentation. `writeAgentMemory` emits its `agent_memory/<name>.md` through the
-  same `resolveConfig` + `format` pair: `proseWrap: always` re-wraps its paragraphs, so neither a
-  hand-wrapped literal nor one long line passes `format:check` on its own. A scaffold is expected to
-  pass `typecheck`, `lint`, `test`, `format:check`, `verify:risks` and `build` unchanged — that is
-  what the template is for, so prove it after touching it. `tests/RISKS.md.tmpl` ships one risk per
-  generated requirement (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming
-  `REQ-07`, and every generated test or docblock cites a risk id, so a requirement added to the
-  template needs its risk in the same edit. `__DATE__` (substituted with the scaffold date) fills
-  every `Verified` row, and `writeAgentMemory` tells the new builder which RISK each suite cites and
-  which requirement its row names. **The one deliberate exception:** the card text it inserts is
+  unresolved placeholders or unparsable `package.json` before writing anything. Never run Prettier
+  over the `*.tmpl` source itself: `.tmpl` has no inferred parser, and forcing the Markdown parser
+  reads a bare `__APP_NAME__` as emphasis and writes `**APP_NAME**`; the rendered tree is what
+  `format:check` sees. The port is parsed from each app's `defineBrowserTestConfig({ port })`, and
+  the landing card is inserted at the marker line's own indentation. `writeAgentMemory` emits its
+  `agent_memory/<name>.md` through the same `resolveConfig` + `format` pair: `proseWrap: always`
+  re-wraps its paragraphs, so neither a hand-wrapped literal nor one long line passes `format:check`
+  on its own. A scaffold is expected to pass `typecheck`, `lint`, `test`, `format:check`,
+  `verify:risks` and `build` unchanged — that is what the template is for, so prove it after
+  touching it. `tests/RISKS.md.tmpl` ships one risk per generated requirement
+  (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming `REQ-07`, and every
+  generated test or docblock cites a risk id, so a requirement added to the template needs its risk
+  in the same edit. `__DATE__` (substituted with the scaffold date) fills every `Verified` row, and
+  `writeAgentMemory` tells the new builder which RISK each suite cites and which requirement its row
+  names. **The one deliberate exception:** the card text it inserts is
   `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
   "scaffolded builder" / "describe it here"), so `verify:dist` stays red until a human writes the
   card. Shipping a placeholder sentence to the published landing page is the worse failure, and the

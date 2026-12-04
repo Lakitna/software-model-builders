@@ -158,6 +158,14 @@ as a `to-analyze` ticket with the evidence and the durable fix, and say plainly 
 Only the owner can accept a workaround; it then belongs under "Deliberate exceptions" — never
 described as fixed.
 
+## An `in-progress` ticket is not proof of an orphan (2026-12-04)
+
+**A ticket at `in-progress` with no round of yours running may be owned by another orchestrator or
+session; that is not proof of an orphan.** Before adopting or re-dispatching it, look for a live
+sibling — the `tmp/gate/gate.lock`, a running `scripts/gate.mjs`/`verify.mjs`, or a fresh
+`tmp/gate/<id>/` record — because two agents on one ticket corrupt its evidence; the lock serialises
+runs, not board ownership.
+
 ## The board is one file per id, and `done/` is where a done ticket lives
 
 **A `done` ticket belongs in `done/{id}.md`; `archived/` is not a folder the skill defines.** The

@@ -55,11 +55,13 @@ Index and rules: `model-builders.md`.
   value. Compare codepoints literally: folding U+2019 to U+0027 reports a stale title as a match. A
   rename leaves the quoted title stale, so refreshing the ledger after a `REQ`→`RISK` migration is
   its own pass, and a citing test maps through the risk whose `**Tests**` bullet names it — not
-  through the `Requirements` row. **A wrapped title must not break immediately before the `>` of a
-  `describe > test` path:** Markdown reads the line-initial `>` as a blockquote, and Prettier
-  preserves it while `format:check` stays green. Break before an ordinary word, or keep the title on
-  one line; a break followed by a blank line makes the bullet titleless to a parser that ends a
-  bullet at a blank line.
+  through the `Requirements` row. An unnamed test is the ledger's gap: only the coverage reviewer's
+  ledger write adds a `**Tests**` bullet (`.opencode/agents/test-coverage-reviewer.md` §Run), so a
+  citing ticket waits for that `all` pass. **A wrapped title must not break immediately before the
+  `>` of a `describe > test` path:** Markdown reads the line-initial `>` as a blockquote, and
+  Prettier preserves it while `format:check` stays green. Break before an ordinary word, or keep the
+  title on one line; a break followed by a blank line makes the bullet titleless to a parser that
+  ends a bullet at a blank line.
 - **A literal `|` in a ledger table cell must be escaped `\|` (2026-12-04).** Prettier neither
   escapes nor rejects it, so `format:check` stays green while the cell splits and every later column
   shifts; in `packages/ui/tests/RISKS.md` the `Failure`, `Red if` and `Mutation` rows of

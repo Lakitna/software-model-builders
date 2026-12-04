@@ -166,14 +166,17 @@ Run `git status --short --untracked-files=all` and classify every line:
   recurring defect: it sits in Playwright's `testDir`, compares at zero tolerance against
   uncommitted baselines, and reads like a product failure. Check every round and name it.
 - **Orphaned** — a ticket still `in-progress`, or one carrying a `## Result` anywhere but `review`,
-  with no round of yours running. A `done/` or `owner-review` ticket with no review section counts
-  too — the kanban-markdown **Write** rule `--audit` enforces (the verdict, or `## Wontfix` for
-  `done` only): a cut round, crash or hand-drag leaves it looking finished, like nothing in the
-  tree. Find with `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero
-  exit is an orphaned close — report it and hand the ticket to the Reviewer, never move it yourself.
-  **Finish each before any new dispatch:** to the Reviewer when the Result is complete, back to the
-  Developer when the tree holds half a change. Say it once, then it is normal; diffing the tree to
-  reconstruct who did what is the expensive alternative, needed twice.
+  with no round of yours running — but first check for a live sibling: `tmp/gate/gate.lock`, a
+  running `scripts/gate.mjs`/`verify.mjs`, or a fresh `tmp/gate/<id>/` record. Another orchestrator
+  may own it; the lock serialises runs, not board ownership. A `done/` or `owner-review` ticket with
+  no review section counts too — the kanban-markdown **Write** rule `--audit` enforces (the verdict,
+  or `## Wontfix` for `done` only): a cut round, crash or hand-drag leaves it looking finished, like
+  nothing in the tree. Find with
+  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero exit is an
+  orphaned close — report it and hand the ticket to the Reviewer, never move it yourself. **Finish
+  each before any new dispatch:** to the Reviewer when the Result is complete, back to the Developer
+  when the tree holds half a change. Say it once, then it is normal; diffing the tree to reconstruct
+  who did what is the expensive alternative, needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
