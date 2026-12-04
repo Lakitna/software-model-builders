@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -44,7 +44,7 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-34` | medium | visual         | tested   |
 | `RISK-app-slr-35` | medium | export         | tested   |
 | `RISK-app-slr-36` | low    | editor         | low_risk |
-| `RISK-app-slr-37` | medium | a11y           | tested   |
+| `RISK-app-slr-37` | medium | a11y           | partial  |
 | `RISK-app-slr-38` | medium | editor         | tested   |
 | `RISK-app-slr-39` | medium | render         | tested   |
 | `RISK-app-slr-40` | medium | render         | tested   |
@@ -888,9 +888,9 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                             |
 | Requirements | `REQ-07`                                                                                                                                                                           |
 | Red if       | The canvas has no image role or accessible name, a control has no focus/name, or a documented contrast/reflow pass turns red.                                                      |
-| Mutation     | Remove the canvas role/name from the shared render root used by `src/builder.ts`.                                                                                                  |
-| Verified     | read, 2026-12-03                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                             |
+| Mutation     | Set `canvasLabel: ''` in `APP_META` in `apps/shift-left-right/src/app-meta.ts`, so `#graph-container` renders an empty `aria-label`.                                               |
+| Verified     | read, 2026-12-04                                                                                                                                                                   |
+| Status       | partial                                                                                                                                                                            |
 
 **Tests**
 
@@ -917,13 +917,15 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                    |
 | Requirements | `REQ-04`                                                                                                                                                  |
 | Red if       | Escape closes the style menu before the share menu and the selection, or a shortcut fires while a field or dialog has focus.                              |
-| Mutation     | Remove the typing/dialog guard from the app keymap so the shortcut fires in a field.                                                                      |
-| Verified     | read, 2026-12-03                                                                                                                                          |
+| Mutation     | Delete the `isTyping` block (or the `isModalOpen` early return) from `bindShortcuts` in `packages/ui/src/builder-app.ts`.                                 |
+| Verified     | read, 2026-12-04                                                                                                                                          |
 | Status       | tested                                                                                                                                                    |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/keyboard.spec.ts` — "RISK-app-slr-38 keyboard shortcuts"
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
+  while typing in a field"
 
 ### RISK-app-slr-39 — A narrow window scales the sheet or the header band starts inside the window edge
 
@@ -970,22 +972,25 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-slr-41 — A copied share link reproduces the pre-edit model
 
-| Field        | Value                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | storage                                                                                                                              |
-| Failure      | An edit repaints the model but not the URL, or the copied link carries the previous model, so the recipient opens a different graph. |
-| Impact       | 4 (Major): The share link is the save file; a stale link loses the edit for the recipient and needs a fresh copy.                    |
-| Likelihood   | 3 (Possible): Every edit goes through the URL write.                                                                                 |
-| Tier         | high                                                                                                                                 |
-| Requirements | `REQ-05`                                                                                                                             |
-| Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                         |
-| Mutation     | Drop the `replaceState` call from the app host in `src/editor/host.ts`.                                                              |
-| Verified     | read, 2026-12-03                                                                                                                     |
-| Status       | tested                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                |
+| Failure      | An edit repaints the model but not the URL, or the copied link carries the previous model, so the recipient opens a different graph.                                                                                   |
+| Impact       | 4 (Major): The share link is the save file; a stale link loses the edit for the recipient and needs a fresh copy.                                                                                                      |
+| Likelihood   | 3 (Possible): Every edit goes through the URL write.                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                   |
+| Requirements | `REQ-05`                                                                                                                                                                                                               |
+| Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                                                                                                           |
+| Mutation     | In `packages/ui/src/builder-app.ts`, make `replaceModel`/`onCommit` call `editor.render()` instead of `render()`, so a preset edit repaints the canvas but never schedules the URL write (the boot write still lands). |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                 |
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "RISK-app-slr-41 sharing via URL"
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "tracks the model in the URL as it is
+  edited"
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "copy link reproduces the current
+  model"
 
 ### RISK-app-slr-42 — The history buttons do not reflect or step the history
 
@@ -998,13 +1003,15 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                              |
 | Requirements | `REQ-03`                                                                                                            |
 | Red if       | Undo does not restore the previous model after an edit, or a button stays enabled at its end of the history.        |
-| Mutation     | Make the history controls always disable undo and redo.                                                             |
-| Verified     | read, 2026-12-03                                                                                                    |
+| Mutation     | Make `sync()` in `packages/ui/src/toolbar.ts` always set `undo.disabled` and `redo.disabled` to true.               |
+| Verified     | read, 2026-12-04                                                                                                    |
 | Status       | tested                                                                                                              |
 
 **Tests**
 
 - unit — `apps/shift-left-right/tests/unit/history.test.ts` — "RISK-app-slr-42 undo/redo history"
+- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` — "undo and redo reflect what is
+  available"
 
 ### RISK-app-slr-43 — The theme toggle changes the chrome but not the sheet
 
@@ -1017,13 +1024,14 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                 |
 | Requirements | `REQ-01`                                                                                                               |
 | Red if       | After a toggle, `data-theme` is unchanged or the canvas ground still carries the old theme.                            |
-| Mutation     | Remove the theme `onChange` repaint from `src/builder.ts`.                                                             |
-| Verified     | read, 2026-12-03                                                                                                       |
+| Mutation     | Remove `editor.render()` from the theme toggle's `onChange` in `packages/ui/src/builder-app.ts`.                       |
+| Verified     | read, 2026-12-04                                                                                                       |
 | Status       | tested                                                                                                                 |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/theme-style.spec.ts` — "RISK-app-slr-43 light/dark theme"
+- gui — `apps/shift-left-right/tests/e2e/visual.spec.ts` — "preset Schematic in light and dark"
 
 ### RISK-app-slr-44 — The seven-style menu loses an id, its order or a swatch
 

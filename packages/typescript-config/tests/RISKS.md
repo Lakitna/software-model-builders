@@ -200,8 +200,6 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-meta.test.ts` — "RISK-pkg-tscfg-08 one app-meta
-  per builder"
-- unit — `packages/typescript-config/tests/unit/app-meta.test.ts` — "RISK-pkg-tscfg-08 one app-meta
   per builder > %s declares APP_META exactly once" (generated for each app)
 
 ### RISK-pkg-tscfg-09 — A scaffold template renders with a leftover token or an off-scheme ledger

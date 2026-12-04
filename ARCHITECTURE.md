@@ -27,7 +27,7 @@ domain rendering).
 `styles` imports no `@repo/*`. `svg` and `builder` import `styles`. `ui` imports `builder` (type
 only), `styles`, `svg`, `theme`, and `fonts`. The graph is acyclic.
 
-Tooling: `build-config` (build, shell, minify, and no `test-config`), `test-config`,
+Tooling: `build-config` (build, shell, minify; it does not host test config), `test-config`,
 `eslint-config`, `typescript-config`, and `e2e-support` (tests only).
 
 Boundaries:
@@ -109,8 +109,8 @@ custom properties, never in the payload.
 - `assemble-site.mjs` discovers `apps/*`, copies each `dist/web`, and ships `site/index.html`,
   `site/404.html`, and one `fonts/`. Bundles request `../fonts/`. `verify-build` enforces the file
   set and the single font folder.
-- `pnpm verify` is the gate. No CI. `pnpm test` is the browser tier. Details:
-  `agent_memory/build.md`.
+- `pnpm verify` is the gate. No CI. `pnpm test` is the test suite (unit, GUI, and site);
+  `verify:workspace` runs inside `verify`. Details: `agent_memory/build.md`.
 
 CSS: `theme/tokens.css` (neutral palette), `styles/chrome/{base,color-picker,inline-editor}.css`
 (shell frame, picker, editor), and `apps/<app>/src/styles.css` (canvas rules and identity). Load
@@ -126,11 +126,13 @@ suite (`webServer: false`, one Chromium page at `about:blank`) proves the page-o
 the comparator's fixed-fixture proof and the settle proof (`engines.spec.ts`, `settle.spec.ts`).
 Only `tests/` may import it.
 
-Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`. Declare each once in
-`tests/REQUIREMENTS.md`; the coverage reviewer derives a `RISK-…` from it, and a spec cites the
-risk, never the requirement. `verify:risks` checks the chain: every declared requirement is named by
-a risk, every cited `RISK` is declared, and a `REQ` citation in a test is an error. A claim with no
-requirement, or a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public
+Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, declared once in the root
+`REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer writes a risk
+whose `Requirements` row names it; the id scheme and the mapping are `agent_memory/tests.md`. A
+member's spec cites the risk, never the requirement. `verify:risks` checks the chain: every declared
+requirement is named by a risk, every `RISK` cited by a member's tests is declared, and a `REQ`
+citation in a member's test is an error (the root `tests/` exemption is in `tests.md`). A claim with
+no requirement, or a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public
 contract is:
 
 - `#p=` is URL-safe base64 of DEFLATE JSON (`builder` payload, not `hash.ts`). `#s=` is a style id,
@@ -139,7 +141,8 @@ contract is:
 - Style ids: classic, draftsman, contrast, toon, de-stijl, unicorn, bartosz. Same seven and order
   everywhere.
 - Bundle: `model-<app-id>.js`. Download base: `<app-id>`.
-- DOM: the `data-*` hooks and class names tests select. Full list: `agent_memory/model-builders.md`.
+- DOM: the `data-*` hooks and class names tests select are public. The suites are the inventory;
+  `agent_memory/chrome-ui.md` holds the shell hooks and their invariants.
 
 `agent_memory/model-builders.md` "Settled, do not reopen" outranks this file.
 

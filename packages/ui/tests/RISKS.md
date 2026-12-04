@@ -31,6 +31,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-21` | medium | editor  | tested |
 | `RISK-pkg-ui-22` | medium | export  | tested |
 | `RISK-pkg-ui-23` | medium | storage | tested |
+| `RISK-pkg-ui-24` | low    | export  | gap    |
 
 ### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
 
@@ -98,7 +99,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                           |
 | Red if       | The preview strip's or the Download button's bounding box changes after the preview image becomes visible.                                                                                                                |
 | Mutation     | Make `reservePreviewHeight` return without setting `strip.style.minHeight`.                                                                                                                                               |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                         |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                                    |
 
 **Tests**
@@ -189,7 +190,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-14`                                                                                                                                                                                |
 | Red if       | A rejected clipboard write reports `Copied!`, or the copied URL does not contain the edit whose write is still pending.                                                                        |
 | Mutation     | In the `catch`, call `flashButton(copyButton, 'Copied!')` instead of `'Copy failed'`.                                                                                                          |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                              |
+| Verified     | read, 2026-12-04                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                         |
 
 **Tests**
@@ -211,7 +212,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-04`                                                                                                                                                        |
 | Red if       | Ctrl+Z or Delete while a width field is focused, or Delete while a dialog is open, changes the model.                                                           |
 | Mutation     | Delete the `isTyping` block (or the `isModalOpen` early return) from `bindShortcuts` in `builder-app.ts`.                                                       |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                               |
+| Verified     | read, 2026-12-04                                                                                                                                                |
 | Status       | tested                                                                                                                                                          |
 
 **Tests**
@@ -237,7 +238,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-09`                                                                                                                                          |
 | Red if       | Escape writes the field, or losing focus does not commit it.                                                                                             |
 | Mutation     | In `inline-text`'s keydown, call `finish(true)` for Escape instead of `finish(false)`.                                                                   |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                        |
+| Verified     | read, 2026-12-04                                                                                                                                         |
 | Status       | tested                                                                                                                                                   |
 
 **Tests**
@@ -260,8 +261,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                           |
 | Requirements | `REQ-pkg-ui-10`                                                                                                                                                                                                                                  |
 | Red if       | A press on an editable target fires `onChange`, or two `onChange`s fire for one outside press.                                                                                                                                                   |
-| Mutation     | In `color-picker/index.ts`'s `dismiss`, call `options.onChange()` immediately instead of in the deferred `setTimeout`.                                                                                                                           |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                                                                |
+| Mutation     | In `color-picker/index.ts`'s `dismiss`, call `options.onChange()` before the `isEditableTarget` early return instead of in the deferred `setTimeout`.                                                                                            |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                                                 |
 | Status       | tested                                                                                                                                                                                                                                           |
 
 **Tests**
@@ -337,7 +338,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-13`                                                                                                                                                     |
 | Red if       | A closed dialog's preview image still has a `src` or a live object URL.                                                                                             |
 | Mutation     | Delete the `element.dialog.addEventListener('close', ...)` block that calls `preview.hidePreview()`.                                                                |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                   |
+| Verified     | read, 2026-12-04                                                                                                                                                    |
 | Status       | tested                                                                                                                                                              |
 
 **Tests**
@@ -425,9 +426,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/ui/tests/unit/download.test.ts` — "RISK-pkg-ui-17 triggerDownload > keeps the
   object URL alive for a full 60 seconds after the click"
-
-- unit — `packages/ui/tests/unit/sheet-export.test.ts` — "RISK-pkg-ui-17
-  createSheetExporter.measureSheet"
 
 ### RISK-pkg-ui-18 — The theme toggle names the mode it left, not the action it performs
 
@@ -563,3 +561,20 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   immediately on flush and cancels the pending write"
 - unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > resolves the
   flush only once an async write has finished"
+
+### RISK-pkg-ui-24 — A superseded preview build replaces the newer image
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                        |
+| Failure      | An earlier preview build resolves after a newer one, so the export dialog shows the image for a width or option the user has already left; the user reads the stale image as the file about to be downloaded. |
+| Impact       | 2 (Minor): the download itself reads the current controls, so only the confirmation image is wrong; changing an option again or reopening the dialog recovers.                                                |
+| Likelihood   | 3 (Possible): changing two options inside the 150 ms preview debounce lets the first async raster finish last.                                                                                                |
+| Tier         | low                                                                                                                                                                                                           |
+| Requirements | `REQ-pkg-ui-13`                                                                                                                                                                                               |
+| Red if       | A preview build that finishes after a newer build replaces the dialog's image with the older build's blob.                                                                                                    |
+| Mutation     | In `createPreviewRefresher.run`, drop the `my !== token` guard before `dialog.setPreviewUrl(...)`.                                                                                                            |
+| Verified     | read, 2026-12-04                                                                                                                                                                                              |
+| Status       | gap                                                                                                                                                                                                           |
+
+**Tests**

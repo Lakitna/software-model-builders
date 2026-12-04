@@ -3,14 +3,14 @@
 The shared builder contract: the `#p=` envelope, the JSON guard vocabulary and the shape-fill wire.
 An app's own model parser, renderer and editor live in that app's ledger.
 
-Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 3 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                  | Tier   | Kind    | Status |
 | --------------------- | ------ | ------- | ------ |
 | `RISK-pkg-builder-01` | medium | storage | tested |
 | `RISK-pkg-builder-02` | medium | model   | tested |
 | `RISK-pkg-builder-03` | medium | storage | tested |
-| `RISK-pkg-builder-04` | medium | storage | tested |
+| `RISK-pkg-builder-04` | high   | storage | gap    |
 | `RISK-pkg-builder-05` | low    | model   | tested |
 
 ### RISK-pkg-builder-01 — A corrupt `#p=` payload is handed back as data instead of rejected
@@ -63,22 +63,23 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isNonEmptyString >
   rejects an empty or whitespace-only string"
 
-- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isRecord"
+- unit — `packages/builder/tests/unit/guards.test.ts` — "RISK-pkg-builder-02 isRecord > rejects
+  arrays, null and primitives"
 
-### RISK-pkg-builder-03 — The fill encoder writes a value the decoder rejects
+### RISK-pkg-builder-03 — A malformed or non-canonical fill field reaches the model
 
-| Field        | Value                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | storage                                                                                                                                                                              |
-| Failure      | `shapeFillOverrides` stores an unclamped density, a default gradient direction or an upper-case colour, so a round-tripped link changes the fill or grows the payload for no reason. |
-| Impact       | 3 (Moderate): the shape reopens with the wrong hatch density or direction; re-picking the fill recovers.                                                                             |
-| Likelihood   | 2 (Unlikely): needs a shape at a bound or the default angle, which the picker elides on write.                                                                                       |
-| Tier         | medium                                                                                                                                                                               |
-| Requirements | `REQ-pkg-builder-04`                                                                                                                                                                 |
-| Red if       | `shapeFillOverrides({ patternScale: 9 })` stores `9`, or a 135° direction is written.                                                                                                |
-| Mutation     | Drop the `clampPatternScale` call from `shapeFillOverrides`.                                                                                                                         |
-| Verified     | read, 2026-12-01                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                                                         |
+| Failure      | `readShapeFillFields` accepts a present field of the wrong type, or `shapeFillOverrides` stores an unclamped density, a default gradient direction or an upper-case colour, so a malformed payload narrows into a model or a round-tripped link changes the fill for no reason. |
+| Impact       | 3 (Moderate): the fill is visibly wrong or a field is ignored; reloading or re-picking the fill recovers.                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): needs a hand-edited or foreign payload, or a shape at a bound; the model writers emit only the accepted forms.                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-builder-04`                                                                                                                                                                                                                                                            |
+| Red if       | `readShapeFillFields({ patternScale: '2' })` returns a fields object instead of `undefined`, or `shapeFillOverrides({ patternScale: 9 })` stores `9`, or a 135° direction is written.                                                                                           |
+| Mutation     | Drop the `clampPatternScale` call from `shapeFillOverrides`.                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -90,7 +91,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
   shapeFillOverrides > lower-cases the colours it stores"
 
 - unit — `packages/builder/tests/unit/shape-fields.test.ts` — "RISK-pkg-builder-03
-  readShapeFillFields"
+  readShapeFillFields > rejects the whole shape when one present field is malformed"
 
 ### RISK-pkg-builder-04 — A note-heavy payload is truncated at the byte-to-string chunk boundary
 
@@ -100,19 +101,14 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Failure      | The byte-to-string conversion spreads too many bytes at once or loses a chunk, so a large note or label is cut off (or the encode throws) before base64 is written. |
 | Impact       | 4 (Major): the share link is the save file; the recipient gets a model with missing text and a fresh link is needed.                                                |
 | Likelihood   | 2 (Unlikely): needs a model large enough to cross the chunk boundary, which note-heavy presets reach.                                                               |
-| Tier         | medium                                                                                                                                                              |
+| Tier         | high                                                                                                                                                                |
 | Requirements | `REQ-pkg-builder-03`                                                                                                                                                |
-| Red if       | A 20,000-character note does not round-trip byte-for-byte, or the encode throws on the spread's argument limit.                                                     |
+| Red if       | A note-heavy payload whose compressed bytes cross one 8 KB chunk does not round-trip byte-for-byte, or the encode throws on the spread's argument limit.            |
 | Mutation     | Replace the chunked loop in `toBinary` with one `String.fromCodePoint(...bytes)`.                                                                                   |
-| Verified     | read, 2026-12-01                                                                                                                                                    |
-| Status       | tested                                                                                                                                                              |
+| Verified     | probe (`pnpm exec vitest run --config tmp/cov-small-pkgs/vitest.probe.config.ts`, green), 2026-12-04                                                                |
+| Status       | gap                                                                                                                                                                 |
 
 **Tests**
-
-- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-04 encodeHashPayload >
-  crosses the 8 KB chunk boundary without truncating"
-- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-04 encodeHashPayload >
-  keeps unicode text intact"
 
 ### RISK-pkg-builder-05 — `defineBuilder` changes the descriptor it is given
 

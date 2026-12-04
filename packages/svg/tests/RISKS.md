@@ -76,7 +76,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-05`                                                                                                                                                  |
 | Red if       | A label text in `plain-halo`, `chip`, `plate` or `bubble` has no `font-family`, or names a family without the style's fallback stack.                             |
 | Mutation     | Delete the `'font-family': family` attribute from both `textElement` calls in `drawLabel`.                                                                        |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                 |
+| Verified     | read, 2026-12-04                                                                                                                                                  |
 | Status       | tested                                                                                                                                                            |
 
 **Tests**
@@ -98,7 +98,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-05`                                                                                                                                                                                   |
 | Red if       | Serialising an `<svg>` created in another document throws `TypeError`, or the output lacks `xmlns` or the viewBox-derived width/height.                                                            |
 | Mutation     | Replace `isSvgRoot`'s structural check with `node instanceof SVGSVGElement`.                                                                                                                       |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                  |
+| Verified     | read, 2026-12-04                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                             |
 
 **Tests**
@@ -118,7 +118,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-05`                                                                                                                                                               |
 | Red if       | A sheet with one hatched, two gradient and one `none` shape emits four defs, or the def ids do not match the prefixes the fills reference.                                     |
 | Mutation     | Remove the `pattern.name !== 'none'` guard in `fillDefsElement`.                                                                                                               |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                              |
+| Verified     | read, 2026-12-04                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                         |
 
 **Tests**
@@ -160,7 +160,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-02`                                                                                                                                                                       |
 | Red if       | A sampled `smoothNoise` value is outside [-1, 1].                                                                                                                                      |
 | Mutation     | Delete the `/ norm` from the value `smoothNoise` returns.                                                                                                                              |
-| Verified     | read, 2026-12-03                                                                                                                                                                       |
+| Verified     | probe (mutated smoothNoise without `/ norm`; pnpm exec vitest run --config tmp/cov-ui-styles-svg/vitest.config.ts, red), 2026-12-04                                                    |
 | Status       | tested                                                                                                                                                                                 |
 
 **Tests**

@@ -9,7 +9,7 @@ Medium+ totals: 5 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | ------------------- | ------ | ------ | ------ |
 | `RISK-pkg-fonts-01` | high   | export | tested |
 | `RISK-pkg-fonts-02` | medium | export | tested |
-| `RISK-pkg-fonts-03` | medium | export | tested |
+| `RISK-pkg-fonts-03` | high   | export | tested |
 | `RISK-pkg-fonts-04` | medium | export | tested |
 | `RISK-pkg-fonts-05` | medium | export | tested |
 
@@ -65,7 +65,7 @@ Medium+ totals: 5 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Failure      | `embeddedFontFaceCss` skips a `[family, weight]` that is not in `FONT_FACES`, or embeds a broken `src`, so the export succeeds with the reader's fallback stack instead of failing loudly. |
 | Impact       | 4 (Major): the downloaded file does not match the editor and the user notices on inspection; a fresh export is needed after a fix.                                                         |
 | Likelihood   | 2 (Unlikely): needs a style to name a face the manifest lacks, which the app-side font test already rejects.                                                                               |
-| Tier         | medium                                                                                                                                                                                     |
+| Tier         | high                                                                                                                                                                                       |
 | Requirements | `REQ-pkg-fonts-03`                                                                                                                                                                         |
 | Red if       | `embeddedFontFaceCss([['Nope', 400]])` resolves with an `@font-face` instead of rejecting, or an empty list does not stay a no-op.                                                         |
 | Mutation     | In `embeddedFontFaceCss`, `continue` past an unknown face instead of throwing.                                                                                                             |

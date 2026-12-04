@@ -1189,8 +1189,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                           |
 | Requirements | `REQ-pkg-ui-15`                                                                                                                                                  |
 | Red if       | After a download and reopen, the stored option record no longer carries the option id or legacy field it was given.                                              |
-| Mutation     | In `src/export-options.ts`, overwrite the stored record with `{ ...settings }` instead of merging the unknown ids and legacy fields.                             |
-| Verified     | read, 2026-12-03                                                                                                                                                 |
+| Mutation     | Make `optionValuesOr` return `undefined` in `packages/ui/src/sheet-export-panels.ts`, so the seeded `optionValues` record is dropped.                            |
+| Verified     | read, 2026-12-04                                                                                                                                                 |
 | Status       | tested                                                                                                                                                           |
 
 **Tests**
@@ -1200,18 +1200,18 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-57 — An edit does not replace the URL or the copied share link
 
-| Field        | Value                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                       |
-| Failure      | An edit repaints the model but not the URL, or a copied share link reproduces the pre-edit model, so the recipient opens a different pyramid. |
-| Impact       | 4 (Major): The share link is the save file; a stale link loses the edit for the recipient and needs a fresh copy.                             |
-| Likelihood   | 3 (Possible): Every edit goes through the URL write.                                                                                          |
-| Tier         | high                                                                                                                                          |
-| Requirements | `REQ-05`                                                                                                                                      |
-| Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                                  |
-| Mutation     | Drop the `replaceState` call from the app host in `src/editor/host.ts`.                                                                       |
-| Verified     | read, 2026-12-03                                                                                                                              |
-| Status       | tested                                                                                                                                        |
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                |
+| Failure      | An edit repaints the model but not the URL, or a copied share link reproduces the pre-edit model, so the recipient opens a different pyramid.                                                                          |
+| Impact       | 4 (Major): The share link is the save file; a stale link loses the edit for the recipient and needs a fresh copy.                                                                                                      |
+| Likelihood   | 3 (Possible): Every edit goes through the URL write.                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                   |
+| Requirements | `REQ-05`                                                                                                                                                                                                               |
+| Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                                                                                                           |
+| Mutation     | In `packages/ui/src/builder-app.ts`, make `replaceModel`/`onCommit` call `editor.render()` instead of `render()`, so a preset edit repaints the canvas but never schedules the URL write (the boot write still lands). |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -1270,13 +1270,15 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                 |
 | Requirements | `REQ-01`                                                                                                               |
 | Red if       | After a toggle, `data-theme` is unchanged or the canvas ground still carries the old theme.                            |
-| Mutation     | Remove the theme `onChange` repaint from `src/builder.ts`.                                                             |
-| Verified     | read, 2026-12-03                                                                                                       |
+| Mutation     | Remove `editor.render()` from the theme toggle's `onChange` in `packages/ui/src/builder-app.ts`.                       |
+| Verified     | read, 2026-12-04                                                                                                       |
 | Status       | tested                                                                                                                 |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme"
+- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style ${style.id} in light and dark (seven
+  generated cases)"
 
 ### RISK-app-pyr-61 — The seven-style menu loses an id, its order or a swatch
 
@@ -1308,8 +1310,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                   |
 | Requirements | `REQ-06`                                                                                                                                                                                 |
 | Red if       | A dialog opens without its preview or settings, leaks its preview blob after close, or forgets a setting across reopen.                                                                  |
-| Mutation     | Return the defaults from the stored-settings reader in `src/export-options.ts`, so the dialog forgets the stored choice.                                                                 |
-| Verified     | read, 2026-12-03                                                                                                                                                                         |
+| Mutation     | Return the `defaults()` fallback from `read()` in `packages/ui/src/settings.ts`, so the dialog forgets the stored choice.                                                                |
+| Verified     | read, 2026-12-04                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                   |
 
 **Tests**

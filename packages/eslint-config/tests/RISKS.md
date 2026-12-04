@@ -2,12 +2,14 @@
 
 The one strict flat-config factory every package and app composes. A broken preset is usually a
 compile error or a red lint run, so this file records the silent failures: a wrapper that weakens a
-rule, a severity that stops the gate failing, and a root tool config that loses its typed rules.
+rule, a severity that stops the gate failing, an inline disable without a reason, a rule option that
+narrows a shared rule, and a root tool config that loses its typed rules.
 `tests/unit/config-contract.test.ts` pins the wrapper and severity failures by reading every
-consumer wrapper and resolving ESLint's config; the root tool config's typed-preset opt-in is still
-unguarded, so `RISK-pkg-eslintcfg-03` remains a gap.
+consumer wrapper and resolving ESLint's config; the root tool config's typed-preset opt-in
+(`RISK-pkg-eslintcfg-03`), the inline-disable reason (`RISK-pkg-eslintcfg-06`) and the option
+exemption (`RISK-pkg-eslintcfg-07`) have no test, so they remain gaps.
 
-Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -16,6 +18,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
 | `RISK-pkg-eslintcfg-04` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-05` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-06` | medium | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-07` | medium | test-integrity | gap    |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
@@ -39,9 +43,6 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "no-console still gates an
   app source file"
 
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
-  wrapper appends no rules block"
-
 ### RISK-pkg-eslintcfg-02 — A rule drops from error to warn and `eslint .` exits 0
 
 | Field        | Value                                                                                                                                                                                              |
@@ -61,11 +62,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "every rule resolved for a
   package source file is off or error"
-
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
-  enabled rule resolves to warn"
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02
-  domain-hostile defaults stay off"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "keeps the documented
+  off-list off in a package source file"
 
 ### RISK-pkg-eslintcfg-03 — A root tool config in a package without `tsconfigNode` loses the typed preset
 
@@ -123,3 +121,37 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-05 tool
   configs are exempt from the side-effect rule > turns the side-effect rule off for a root config"
+
+### RISK-pkg-eslintcfg-06 — An inline disable silences a rule without a reason
+
+| Field        | Value                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                      |
+| Failure      | A source or test file carries an `eslint-disable` or `eslint-disable-next-line` with no reason on the line above it, so a rule stops guarding that code and `eslint .` stays green. |
+| Impact       | 3 (Moderate): a rule the factory enables no longer guards the line; the defect it would have caught reaches review or a shipped build.                                              |
+| Likelihood   | 3 (Possible): disable comments are already used in source and tests, so adding one is an ordinary edit, and no gate reads the reason.                                               |
+| Tier         | medium                                                                                                                                                                              |
+| Requirements | `REQ-pkg-eslintcfg-02`                                                                                                                                                              |
+| Red if       | A source or test file carries an inline ESLint disable with no reason on the line above it, and `eslint .` exits 0.                                                                 |
+| Mutation     | Delete the reason comment above `packages/svg/src/noise.ts:15`; the disable remains and the lint gate stays green.                                                                  |
+| Verified     | read, 2026-12-04                                                                                                                                                                    |
+| Status       | gap                                                                                                                                                                                 |
+
+**Tests**
+
+### RISK-pkg-eslintcfg-07 — The factory hand-tunes a rule and narrows the shared preset
+
+| Field        | Value                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                |
+| Failure      | The factory gives an enabled rule an options object beyond the documented `max-params` limit, so the rule is narrower for every consumer while its severity stays `error` and the config-contract test stays green.           |
+| Impact       | 3 (Moderate): a rule the factory claims to run as published no longer guards the case the option excludes; a defect reaches review or a shipped build.                                                                        |
+| Likelihood   | 2 (Unlikely): the factory is edited deliberately, and `max-params` is the one documented exception.                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                        |
+| Red if       | The factory's own `rules` blocks give an enabled rule an options object, apart from the `@typescript-eslint/max-params` limit.                                                                                                |
+| Mutation     | Add `'@typescript-eslint/no-explicit-any': ['error', { ignoreRestArgs: true }]` to the `@typescript-eslint` rules block in `src/index.ts`; the resolved severity is still `2` and the source carries a second options object. |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                              |
+| Status       | gap                                                                                                                                                                                                                           |
+
+**Tests**

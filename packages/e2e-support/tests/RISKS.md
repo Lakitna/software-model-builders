@@ -6,21 +6,21 @@ config shape plus both file-to-file proofs: the comparator's fixed fixtures (`RE
 the settle wait (`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites too, so a `gui`
 row below names the spec that carries it, in this package or an app's suite.
 
-Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 10 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind           | Status |
-| ----------------- | ------ | -------------- | ------ |
-| `RISK-pkg-e2e-01` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-02` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-03` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-04` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-05` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-06` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-07` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-08` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-09` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-10` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-11` | medium | test-integrity | tested |
+| Risk              | Tier   | Kind           | Status  |
+| ----------------- | ------ | -------------- | ------- |
+| `RISK-pkg-e2e-01` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-02` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-03` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-04` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-05` | medium | test-integrity | partial |
+| `RISK-pkg-e2e-06` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-07` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-08` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-09` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-10` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-11` | medium | test-integrity | tested  |
 
 ### RISK-pkg-e2e-01 — A goto to the displayed URL boots nothing
 
@@ -114,8 +114,8 @@ Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-02`                                                                                                                                                                                                                  |
 | Red if       | A hash read resolves with the value from before an action, or before the app reports `data-url-state` as `current`.                                                                                                               |
 | Mutation     | Drop the `hash === previous` guard in `waitForHashChange` (`packages/e2e-support/src/hash.ts:94`), so it returns the hash already on the page before the action's write lands.                                                    |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                            |
+| Verified     | read, 2026-12-04                                                                                                                                                                                                                  |
+| Status       | partial                                                                                                                                                                                                                           |
 
 **Tests**
 
@@ -181,6 +181,8 @@ Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > a preset swatch
   applies that colour and marks the layer custom"
+- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` — "RISK-app-slr-13 toolbar,
+  presets and history > reapplying a preset after an edit returns the shipped model"
 
 ### RISK-pkg-e2e-09 — Toolbar controls are found by position, not name
 
@@ -239,4 +241,4 @@ Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `packages/e2e-support/tests/e2e/page-only.spec.ts` — "RISK-pkg-e2e-11 page-only component
-  config"
+  config > omits the server and baseURL and opens the page at about:blank"

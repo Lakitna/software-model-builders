@@ -8,7 +8,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Risk                   | Tier   | Kind           | Status     |
 | ---------------------- | ------ | -------------- | ---------- |
 | `RISK-pkg-buildcfg-01` | medium | render         | tested     |
-| `RISK-pkg-buildcfg-02` | medium | export         | tested     |
+| `RISK-pkg-buildcfg-02` | high   | export         | tested     |
 | `RISK-pkg-buildcfg-03` | medium | export         | tested     |
 | `RISK-pkg-buildcfg-04` | medium | test-integrity | tested     |
 | `RISK-pkg-buildcfg-05` | high   | export         | tested     |
@@ -45,7 +45,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Failure      | `renderShell` leaves a `{{TOKEN}}` unreplaced, so the generated page ships with a literal placeholder or an empty title/canvas id instead of failing the build. |
 | Impact       | 4 (Major): the page's title, canvas or toolbar is missing and the app may not boot; a rebuild with the token is needed.                                         |
 | Likelihood   | 2 (Unlikely): a typo in `values` or the template; the types catch the common case.                                                                              |
-| Tier         | medium                                                                                                                                                          |
+| Tier         | high                                                                                                                                                            |
 | Requirements | `REQ-pkg-buildcfg-03`                                                                                                                                           |
 | Red if       | Rendering a template with an unknown `{{NOPE}}` resolves and contains the placeholder.                                                                          |
 | Mutation     | Delete the unreplaced-token check in `renderShell`.                                                                                                             |
