@@ -18,6 +18,8 @@
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "boundaries": "depcruise apps packages --config .dependency-cruiser.mjs",
     "verify:workspace": "vitest run",
+    "verify:encoding": "node scripts/verify-encoding.mjs",
+    "verify:baselines": "node scripts/verify-baseline-drift.mjs",
     "deadcode": "knip",
     "deadcss": "node scripts/audit-css.mjs",
     "verify:risks": "node scripts/verify-risks.mjs",

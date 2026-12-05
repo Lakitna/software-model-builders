@@ -25,6 +25,13 @@ Index and rules: `model-builders.md`. Site-wide.
   recipes, validation — style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
   `builder` (the `Builder<TModel>` contract and the shape-fill wire codec), plus the tooling ones.
+- **`@repo/e2e-support` owns no storage-key literal (2026-12-05).**
+  `packages/e2e-support/src/keys.ts`'s `STORAGE_KEYS` re-exports `DEFAULT_THEME_STORAGE_KEY` from
+  `@repo/theme` and `STYLE_STORAGE_KEY`, `MODEL_STORAGE_KEY`, `PNG_SETTINGS_KEY`, `SVG_SETTINGS_KEY`
+  from `@repo/ui` — which is why the package dev-depends on both — so a typo in an owner constant
+  reaches every suite. `MODEL_STORAGE_KEY` is now an `@repo/ui` entry export
+  (`packages/ui/src/index.ts`). Its consumers still read
+  `STORAGE_KEYS.theme|style|colorModel|pngExport|svgExport`.
 - **`@repo/typescript-config` owns the compiler options; apps only extend it (2026-11-08).** Every
   `apps/*/tsconfig.json` is `extends: "@repo/typescript-config/browser-app.json"` +
   `include: ["src"]`

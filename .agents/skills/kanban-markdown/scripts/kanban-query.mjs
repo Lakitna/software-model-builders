@@ -3,12 +3,16 @@
 Board queries for the kanban-markdown skill.
 
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--include-archive]
+                        [--audit] [--merge-candidates] [--cites <value>] [--include-archive]
 
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
 column `order`. So `--stage todo --limit 1` is the next ticket to implement, and
-`--stage to-analyze` is the analysis queue. Two checks print `warning:` lines to
+`--stage to-analyze` is the analysis queue. The live board is every stage, with
+`done/` as its column; `archived/` is history, so the listing skips it unless
+`--include-archive` is passed. `done` is a folder, not a bare status: `--stage done` reads `done/` alone
+(a root-level file that merely carries `status: "done"` is not in the column) and
+`--include-archive` adds `archived/` to it. Two checks print `warning:` lines to
 stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 `id` that two files on disk share, and one per file whose name is not
 `<id>.md` when it is that id's only file (`<id>-1.md` with no base).
@@ -16,7 +20,7 @@ stderr, leaving stdout (including `--json`) and the exit code unchanged: one per
 `--audit` is the backstop for a close the writer could not block (the
 owner's extension, a hand edit): it names every ticket in `done/` or
 `owner-review` whose body has no review section — a `## Dev lead review`
-heading, or `## Wontfix` for `done` — and every closing ticket whose body
+heading, or `## Wontfix` or `## Superseded` for `done` — and every closing ticket whose body
 cites a `tmp/gate/<id>/<gate>.exit.json` record that names another ticket,
 exited non-zero without the body discussing it, or carries a `treePaths` map
 with a tracked path whose content no longer matches its stored digest — plus,
@@ -27,11 +31,30 @@ record is checked (`tmp/gate/…/…` and probe directories are prose) and a pur
 elided mention prints a `note:` line. The path comparison is the audit's rule
 at `agent_memory/build.md` ("A gate record is per ticket"); this header names it
 rather than restating it.
-Each finding is one `error:` line to stderr and exit 1. It skips `archived/`
-unless `--include-archive` is passed, because the archive is history and would
-drown the live board. This is a preflight check, not part of `pnpm verify`: the
+Each finding is one `error:` line to stderr and exit 1. It shares the listing's
+archive rule: `archived/` is skipped unless `--include-archive` is passed, because
+the archive is history and would drown the live board. This is a preflight check, not part of `pnpm verify`: the
 board is local state. It prints its own report, so it does not combine with
 `--stage`, `--label`, `--limit` or `--json`.
+
+`--merge-candidates` is an advisory report over the live `to-analyze` column: it groups sub-`m`
+tickets that share their non-size area labels and names the union `risk:*`/`test-gap` labels an
+umbrella would carry, so triage does not hand-scan the queue. It reports only the machine-checkable
+subset — a member the analyzer still judges for symbol overlap, package and "is this really one `m`"
+— and never writes. It prints its own report, so it does not combine with `--stage`, `--label`,
+`--limit`, `--audit`, `--include-archive` or `--cites` (it reads archived history for
+`## Preconditions` but never lists an archived candidate), and `--json` emits one
+`{ members, labels, position }` per group.
+
+`--cites <path-or-symbol>` is the Code Reviewer's downstream index (reviewer step 8): for every
+ticket whose body names that file fragment or symbol, it prints the ticket and the needles it
+matched. A needle is a case-insensitive substring over the body, so a symbol still finds a ticket
+whose `file:line` has since shifted. It follows the listing's archive rule — `done/` is included and
+`archived/` is skipped unless `--include-archive` is passed — and, like `--audit` and
+`--merge-candidates`, prints its own report: it refuses `--stage`, `--label`, `--limit`, `--audit` and
+`--merge-candidates`, while `--json` (an array of `{ id, status, title, matches }`) and
+`--include-archive` stay allowed.
+It never writes.
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
@@ -40,7 +63,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { CLOSING_STATUSES, closingRefusal } from './board-rules.mjs';
+import { CLOSING_STATUSES, closingRefusal, preconditionBody } from './board-rules.mjs';
 
 const DEFAULT_FEATURES_DIR = '.devtool/features';
 
@@ -64,20 +87,31 @@ const HEADING = /^#\s+(?<title>.+)$/mu;
 // placeholder: `tmp/gate/…/verify.exit.json`, `tmp/gate/<id>/…` and `tmp/gate/{id}/…` are prose.
 const RECORD_CITATION = /tmp\/gate\/(?<directory>[^\s/]+)\/(?<gate>[^\s/]+\.exit\.json)/gu;
 const NON_CONCRETE = /[…<>{}*$]|\.\.\./u;
+// A merge candidate is sub-`m` and groups by the area labels it keeps; these are the label shapes
+// the report reads or drops.
+const MERGE_SIZES = new Set(['size:xs', 'size:s']);
+const MERGE_AREA_EXCLUDED = new Set(['test-gap', 'superseded']);
 
 const USAGE = `Usage:
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--include-archive]
+                        [--audit] [--merge-candidates] [--cites <value>] [--include-archive]
 
   <dir>          Features directory (default: $KANBAN_FEATURES_DIR or ${DEFAULT_FEATURES_DIR})
-  --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several. Default: every stage
+  --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several.
+                 Default: every stage. \`done\` matches the done/ folder, not a bare status
   --label <l>    Label to match. Repeat for several, any-of. Default: no label filter
   --limit <n>    Print at most n tickets, from the top of the column
   --audit        Fail when a closed ticket has no review section, or cites a
                  gate record that is foreign, undiscussed, missing for an
                  owner-review ticket, or no longer matches the checkout (see
                  agent_memory/build.md, "A gate record is per ticket")
-  --include-archive  With --audit, also read tickets under archived/
+  --merge-candidates  List groups of sub-m to-analyze tickets that
+                 could be merged under the analyzer's policy (analyzer.md step 6).
+                 Advisory: prints, never writes
+  --cites <value>  List tickets whose body names this file fragment or symbol.
+                 Repeat for several, any-of. Case-insensitive; done/ included,
+                 archived/ only with --include-archive
+  --include-archive  Also read archived/ history (listing, --audit and --cites)
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
 
@@ -85,7 +119,9 @@ Examples:
   node kanban-query.mjs --stage to-analyze        # the analysis queue
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
   node kanban-query.mjs --stage review --stage owner-review --json
-  node kanban-query.mjs --audit                   # closed without a review, or a bad cited record`;
+  node kanban-query.mjs --audit                   # closed without a review, or a bad cited record
+  node kanban-query.mjs --merge-candidates        # to-analyze groups one umbrella could merge
+  node kanban-query.mjs --cites loadTicket        # tickets that cite a symbol or file`;
 
 main();
 
@@ -105,8 +141,24 @@ function main() {
         return;
     }
 
-    const matches = tickets
-        .filter((ticket) => isAnyStage || options.stages.includes(ticket.status))
+    if (options.isMergeCandidates) {
+        printMergeCandidates(mergeCandidates(tickets), options.isJson);
+        return;
+    }
+
+    if (options.cites.length > 0) {
+        const considered = options.includeArchive
+            ? tickets
+            : tickets.filter((ticket) => ticket.folder !== 'archived');
+        printCites(citedTickets(considered, options.cites), options.cites, options.isJson);
+        return;
+    }
+
+    const listed = options.includeArchive
+        ? tickets
+        : tickets.filter((ticket) => ticket.folder !== 'archived');
+    const matches = listed
+        .filter((ticket) => matchesStage(ticket, options.stages, isAnyStage))
         .filter((ticket) => matchesLabels(ticket, options.labels))
         .toSorted(compareTickets);
     const shown = matches.slice(0, options.limit);
@@ -116,7 +168,12 @@ function main() {
         return;
     }
 
-    const filter = describeFilter(options.stages, options.labels, isAnyStage);
+    const filter = describeFilter(
+        options.stages,
+        options.labels,
+        isAnyStage,
+        options.includeArchive
+    );
     if (shown.length === 0) {
         console.log(`No ticket matches ${filter}.`);
         return;
@@ -140,6 +197,8 @@ function parseArguments(arguments_) {
         limit: Infinity,
         isJson: false,
         isAudit: false,
+        isMergeCandidates: false,
+        cites: [],
         includeArchive: false,
     };
 
@@ -155,6 +214,14 @@ function parseArguments(arguments_) {
 
     if (options.isAudit) {
         assertAuditOnly(arguments_);
+    }
+
+    if (options.cites.length > 0) {
+        assertCitesOnly(arguments_);
+    }
+
+    if (options.isMergeCandidates) {
+        assertMergeCandidatesOnly(arguments_);
     }
 
     return options;
@@ -174,6 +241,42 @@ function assertAuditOnly(arguments_) {
 }
 
 /**
+`--merge-candidates` prints its own report over the whole `to-analyze` column, so a filter or the
+audit's own report would be silently ignored. `--include-archive` is refused too: the report reads
+archived history for `## Preconditions` references but never lists an archived candidate, so the flag
+cannot change its output. Refuse the combination instead of pretending to honour it; `--json` is an
+output format, not a filter, so it stays allowed.
+*/
+function assertMergeCandidatesOnly(arguments_) {
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--include-archive',
+        '--cites',
+    ].filter((flag) => arguments_.includes(flag));
+    if (conflicts.length > 0) {
+        fail(`--merge-candidates does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
+`--cites` prints its own report over the live board (including `done/`), so a listing filter or the
+audit's own report would be silently ignored. `--include-archive` changes which tickets it can list,
+so it stays allowed; `--json` is an output format, not a filter, so it stays allowed too. Refuse the
+rest instead of pretending to honour them.
+*/
+function assertCitesOnly(arguments_) {
+    const conflicts = ['--stage', '--label', '--limit', '--audit', '--merge-candidates'].filter(
+        (flag) => arguments_.includes(flag)
+    );
+    if (conflicts.length > 0) {
+        fail(`--cites does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
 Reads one argument into `options` and reports the index of the last argument consumed.
 */
 function applyArgument(arguments_, index, options) {
@@ -188,9 +291,17 @@ function applyArgument(arguments_, index, options) {
             options.isAudit = true;
             return index;
         }
+        case '--merge-candidates': {
+            options.isMergeCandidates = true;
+            return index;
+        }
         case '--include-archive': {
             options.includeArchive = true;
             return index;
+        }
+        case '--cites': {
+            options.cites.push(takeValue(arguments_, index + 1, argument));
+            return index + 1;
         }
         case '--stage': {
             return consumeValue(arguments_, index, options.stages);
@@ -265,8 +376,29 @@ function matchesLabels(ticket, wanted) {
     );
 }
 
-function describeFilter(stages, labels, isAnyStage) {
-    const stage = isAnyStage ? 'any stage' : stages.join(' or ');
+/**
+`done` is a folder, not a bare status. `done/` is the column and `archived/` its history, so a
+root-level file that merely carries `status: "done"` is not in the done column; `--include-archive`
+is what admits `archived/`. Every other stage matches its status wherever the file sits.
+*/
+function matchesStage(ticket, stages, isAnyStage) {
+    return (
+        isAnyStage ||
+        stages.some(
+            (stage) =>
+                stage === ticket.status && (stage !== 'done' || isDoneColumnFolder(ticket.folder))
+        )
+    );
+}
+
+function isDoneColumnFolder(folder) {
+    return folder === 'done' || folder === 'archived';
+}
+
+function describeFilter(stages, labels, isAnyStage, includeArchive) {
+    const stage = isAnyStage
+        ? `any stage (${includeArchive ? 'with archive' : 'live board'})`
+        : stages.join(' or ');
     return labels.length === 0 ? stage : `${stage} + ${describeLabels(labels)}`;
 }
 
@@ -500,6 +632,203 @@ function compareStrings(a, b) {
     return a < b ? -1 : 1;
 }
 
+/**
+The merge-candidate report: the live `to-analyze` column, grouped by the sorted set of each member's
+area labels — every label except `size:*`, `risk:*`, `test-gap` and `superseded`, with an empty set
+as its own group. A ticket another ticket's `## Preconditions` names is dropped, because merging it
+would strand the work that waits on it. Only groups of two or more are reported; the union of the
+members' `risk:*`/`test-gap` labels is the set an umbrella would carry. The report is advisory and
+never writes.
+*/
+function mergeCandidates(tickets) {
+    const referenced = preconditionReferencedIds(tickets);
+    const byArea = new Map();
+    for (const ticket of tickets) {
+        if (!isMergeCandidate(ticket) || referenced.has(ticket.id)) {
+            continue;
+        }
+        const key = areaKey(ticket.labels);
+        byArea.set(key, [...(byArea.get(key) ?? []), ticket]);
+    }
+
+    const groups = [];
+    for (const [key, members] of byArea) {
+        if (members.length < 2) {
+            continue;
+        }
+        groups.push({ key, ordered: members.toSorted(compareMergeMembers) });
+    }
+    groups.sort(
+        (a, b) => compareMergeMembers(a.ordered[0], b.ordered[0]) || compareStrings(a.key, b.key)
+    );
+
+    return groups.map(({ ordered }) => ({
+        members: ordered.map((member) => ({
+            id: member.id,
+            title: member.title,
+            size: singleSize(member.labels),
+        })),
+        labels: unionMergeLabels(ordered),
+        // eslint-disable-next-line unicorn/no-null -- the JSON shape keeps `position` even with no order.
+        position: ordered[0].order ?? null,
+    }));
+}
+
+function isMergeCandidate(ticket) {
+    return (
+        typeof ticket.id === 'string' &&
+        ticket.id !== '' &&
+        ticket.status === 'to-analyze' &&
+        ticket.folder !== 'done' &&
+        ticket.folder !== 'archived' &&
+        singleSize(ticket.labels) !== undefined
+    );
+}
+
+/**
+The member's one `size:*` label when it is sub-`m`, or `undefined` — a missing size, `size:m` or
+larger, or a ticket carrying two sizes is not a candidate.
+*/
+function singleSize(labels) {
+    const sizes = labels.filter((label) => label.startsWith('size:'));
+    return sizes.length === 1 && MERGE_SIZES.has(sizes[0]) ? sizes[0] : undefined;
+}
+
+/**
+The sorted set of the member's area labels, joined so two members with the same set share one group.
+An empty set joins to `''` and is a group of its own.
+*/
+function areaKey(labels) {
+    return [...new Set(labels.filter((label) => isAreaLabel(label)))]
+        .toSorted(compareStrings)
+        .join('\n');
+}
+
+function isAreaLabel(label) {
+    return (
+        !label.startsWith('size:') && !label.startsWith('risk:') && !MERGE_AREA_EXCLUDED.has(label)
+    );
+}
+
+/**
+The union `risk:*` and `test-gap` labels the umbrella would carry, deduplicated and sorted.
+*/
+function unionMergeLabels(members) {
+    const union = new Set();
+    for (const member of members) {
+        for (const label of member.labels) {
+            if (label === 'test-gap' || label.startsWith('risk:')) {
+                union.add(label);
+            }
+        }
+    }
+    return [...union].toSorted(compareStrings);
+}
+
+function compareMergeMembers(a, b) {
+    return compareOrder(a.order, b.order) || compareStrings(a.id ?? '', b.id ?? '');
+}
+
+/**
+The ids another ticket's `## Preconditions` section names. Mirrors the writer's merge guard
+(`kanban-write.mjs`'s `assertMembersUnblocked`): only the section counts, fenced lines are examples,
+and the match is a lowercased word token so an id in prose or a `## Result` is history.
+*/
+function preconditionReferencedIds(tickets) {
+    const referenced = new Set();
+    for (const ticket of tickets) {
+        const section = preconditionBody(ticket.body ?? '');
+        if (section === '') {
+            continue;
+        }
+        const words = new Set(section.toLowerCase().split(/[^a-z0-9-]+/u));
+        for (const other of tickets) {
+            if (other === ticket || typeof other.id !== 'string') {
+                continue;
+            }
+            if (words.has(other.id)) {
+                referenced.add(other.id);
+            }
+        }
+    }
+    return referenced;
+}
+
+function printMergeCandidates(groups, isJson) {
+    if (isJson) {
+        printJson(groups);
+        return;
+    }
+    if (groups.length === 0) {
+        console.log(
+            'No merge candidate group: no two compatible to-analyze tickets share an area.'
+        );
+        return;
+    }
+    console.log(`${groups.length} merge candidate group(s):`);
+    for (const [index, group] of groups.entries()) {
+        const labels = group.labels.length === 0 ? '(none)' : group.labels.join(', ');
+        console.log('');
+        console.log(`${index + 1}. position: ${group.position ?? '(none)'}  labels: ${labels}`);
+        for (const member of group.members) {
+            console.log(
+                `   - ${member.id ?? '(none)'}  (${member.size ?? '?'})  ${member.title ?? '(none)'}`
+            );
+        }
+    }
+}
+
+/**
+The tickets whose body names at least one needle, each with the needles it matched. Matching is a
+case-insensitive substring over the body, so a symbol finds a ticket whose `file:line` has shifted and
+a filename fragment finds every `file.ts:line` citation. The caller has already dropped `archived/`
+unless asked for it; the result keeps the board's column order.
+*/
+function citedTickets(tickets, needles) {
+    const lowered = needles.map((needle) => needle.toLowerCase());
+    const results = [];
+    for (const ticket of tickets) {
+        const body = (ticket.body ?? '').toLowerCase();
+        const matches = needles.filter((needle, index) => body.includes(lowered[index]));
+        if (matches.length > 0) {
+            results.push({ ticket, matches });
+        }
+    }
+    return results.toSorted((a, b) => compareTickets(a.ticket, b.ticket));
+}
+
+/**
+The `--cites` report: one line per matching ticket with its id, status, title and the needles it
+matched. A needle that found nothing prints `No ticket cites <needle>.` and does not change the exit
+code; `--json` emits the array of `{ id, status, title, matches }`.
+*/
+function printCites(results, needles, isJson) {
+    if (isJson) {
+        printJson(
+            results.map(({ ticket, matches }) => ({
+                id: ticket.id,
+                status: ticket.status,
+                title: ticket.title,
+                matches,
+            }))
+        );
+        return;
+    }
+
+    const found = new Set(results.flatMap((result) => result.matches));
+    for (const needle of needles) {
+        if (!found.has(needle)) {
+            console.log(`No ticket cites ${needle}.`);
+        }
+    }
+
+    for (const { ticket, matches } of results) {
+        console.log(
+            `${ticket.id ?? ticket.path}  (${ticket.status ?? '(none)'})  ${ticket.title ?? '(none)'}  cites: ${matches.join(', ')}`
+        );
+    }
+}
+
 function printTicket(ticket, index) {
     const priority = ticket.priority === undefined ? '' : `priority: ${ticket.priority}, `;
     const labels = ticket.labels.length === 0 ? '(none)' : ticket.labels.join(', ');
@@ -706,8 +1035,8 @@ function isExitDiscussed(body, exit) {
 }
 
 /**
-`body` and `folder` are read for `--audit` only; neither is part of the JSON shape callers already
-parse.
+`body` is read for `--audit` only; `folder` scopes both the listing and `--audit`; neither is part
+of the JSON shape callers already parse.
 */
 function withoutBody(ticket) {
     const copy = { ...ticket };

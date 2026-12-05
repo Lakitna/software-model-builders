@@ -38,7 +38,10 @@ in that order. `status`: `backlog` | `questions` | `to-analyze` | `todo` | `in-p
 ## Query
 
 `kanban-query.mjs` is the authority on what a column holds and in what order; never derive "next"
-from a file read by hand.
+from a file read by hand. The live board is `done/` and the stage files beside it; `archived/` is
+history, so the listing skips it unless `--include-archive` is passed, and `--audit` shares that
+default. `--stage done` reads `done/` alone, so a root-level file that merely carries
+`status: "done"` is not in the column.
 
 ```sh
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
@@ -54,6 +57,7 @@ node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit            
 node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>]
 node .agents/skills/kanban-markdown/scripts/kanban-write.mjs new --title "<title>" [--status <s>]
 node .agents/skills/kanban-markdown/scripts/kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+node .agents/skills/kanban-markdown/scripts/kanban-write.mjs merge <umbrella-id> <member-id>...
 node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 ```
 
@@ -63,11 +67,15 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
   review section in the body:** `move` (or `new`) into `done` or `owner-review` refuses unless the
   body carries a real `## Dev lead review — <timestamp>` heading (one inside a fenced block does not
   count). The Code Reviewer appends the verdict, then moves. The Analyzer's
-  `## Wontfix — <timestamp>` heading, with its reason, is the one exemption, and only for `done`;
-  `owner-review` is a live column, never a resting place. `new` writes a title-only body, so
-  `new --status done` and `new --status owner-review` are always refused.
+  `## Wontfix — <timestamp>` heading, with its reason, and a merged member's
+  `## Superseded — <timestamp>` heading are the two exemptions, and only for `done`; `owner-review`
+  is a live column, never a resting place. `new` writes a title-only body, so `new --status done`
+  and `new --status owner-review` are always refused.
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
 - `place` is the only way to change queue position; it renumbers that column.
+- `merge <umbrella-id> <member-id>...` places the umbrella at the earliest member's position and
+  retires each member with a `## Superseded — <timestamp>` close and a `superseded` label, keeping
+  its other labels; that heading is the merge-retirement close, `done` only, beside `## Wontfix`.
 - `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.
 
 ## Order is the queue

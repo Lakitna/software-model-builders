@@ -646,6 +646,8 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
   `drops the legend only when the option is unchecked`
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `drops the legend for an export that excludes it`
 
 ### RISK-app-slr-27 — The dark or transparent export option never reaches the file
 

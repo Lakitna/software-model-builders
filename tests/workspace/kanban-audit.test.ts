@@ -429,3 +429,38 @@ describe('kanban-query --audit gate records', () => {
         expect(output).toContain('no review section');
     });
 });
+
+/**
+A merged member is retired with `## Superseded` rather than a review verdict, so the audit must accept
+that close while still refusing a `done` ticket with no close section at all. RISK-22.
+*/
+describe('kanban-query --audit accepts a Superseded close (RISK-22)', () => {
+    it('accepts a done ticket with a Superseded heading', async () => {
+        // RISK-22: `## Superseded` is the merge-retirement close, `done` only.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                undefined,
+                'done',
+                '## Superseded — 2026-12-05T00:00:00.000Z'
+            ),
+        });
+
+        const { exit } = runAudit(root);
+
+        expect(exit).toBe(0);
+    });
+
+    it('still refuses a done ticket with no review section at all', async () => {
+        // RISK-22: accepting Superseded must not weaken the rule for a bare close.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', ''),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
+    });
+});

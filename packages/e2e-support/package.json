@@ -20,7 +20,9 @@
     "@playwright/test": "catalog:",
     "@repo/eslint-config": "workspace:*",
     "@repo/test-config": "workspace:*",
+    "@repo/theme": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@repo/ui": "workspace:*",
     "@types/node": "catalog:"
   }
 }

@@ -170,8 +170,8 @@ Run `git status --short --untracked-files=all` and classify every line:
   running `scripts/gate.mjs`/`verify.mjs`, or a fresh `tmp/gate/<id>/` record. Another orchestrator
   may own it; the lock serialises runs, not board ownership. A `done/` or `owner-review` ticket with
   no review section counts too — the kanban-markdown **Write** rule `--audit` enforces (the verdict,
-  or `## Wontfix` for `done` only): a cut round, crash or hand-drag leaves it looking finished, like
-  nothing in the tree. Find with
+  or `## Wontfix` or `## Superseded` for `done` only): a cut round, crash or hand-drag leaves it
+  looking finished, like nothing in the tree. Find with
   `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero exit is an
   orphaned close — report it and hand the ticket to the Reviewer, never move it yourself. **Finish
   each before any new dispatch:** to the Reviewer when the Result is complete, back to the Developer
@@ -312,8 +312,8 @@ it is where they were broken.
   Ask what _else_ satisfies the assertion.
 - **Encoding damage is invisible to the usual check.** A PowerShell text round-trip turned em dashes
   into a three-character cp1252 sequence twice; `U+FFFD` was zero both times and
-  `format:check`/`lint` cannot see a comment. Scan changed files for that sequence as well as
-  `U+FFFD`, and prefer edit tools to shell string surgery.
+  `format:check`/`lint` cannot see a comment. `verify:encoding` now scans every changed file for
+  that sequence and `U+FFFD`; read its task log, and prefer edit tools to shell string surgery.
 - **A sibling writing a tracked file after a gate makes the record stale.** A coverage pass applying
   a ledger during a ticket's `test` gate moved the tree past the record; fix is a re-run, cheapest
   ordering is the ledger writer finishing _before_ the gate starts. Per-file mtime shows the code is

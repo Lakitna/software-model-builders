@@ -1,10 +1,15 @@
 /**
-The closing-column rule, shared by the writer that enforces it and the query that audits for the
-closes it cannot block.
+Board rules shared by the writer that enforces them and the query that audits or reports on them.
 
-A ticket may only enter `done` or `owner-review` when its body carries the Reviewer's verdict. The
-Analyzer's `## Wontfix` records a close with nothing to review, and only for `done`: `owner-review`
-is a live column waiting on the owner, never a final resting place. Wording lives in `SKILL.md`.
+The closing-column rule: a ticket may only enter `done` or `owner-review` when its body carries the
+Reviewer's verdict. The Analyzer's `## Wontfix` records a close with nothing to review, and only for
+`done`: `owner-review` is a live column waiting on the owner, never a final resting place. A merge
+retirement is the other `done`-only close: the member's body carries a `## Superseded` section naming
+the umbrella it merged into, so it is legitimate history rather than a change to review. Wording
+lives in `SKILL.md`.
+
+The Preconditions reader: the writer's merge guard and the query's merge report both bound the match
+to that section, so they share one definition rather than two that must agree.
 
 No dependencies, so each board script stays runnable on its own.
 */
@@ -37,21 +42,23 @@ export function closingRefusal({ id, status, body }) {
     }
     const hasVerdict = bodyHasHeading(body, '## Dev lead review');
     const hasWontfix = status === 'done' && bodyHasHeading(body, '## Wontfix');
-    if (hasVerdict || hasWontfix) {
+    const hasSuperseded = status === 'done' && bodyHasHeading(body, '## Superseded');
+    if (hasVerdict || hasWontfix || hasSuperseded) {
         return;
     }
     return (
         `refusing to close ${id} into ${status}: no review section.\n` +
         '  The Code Reviewer appends "## Dev lead review — <stamp>" and then moves it.\n' +
         `  A Developer hands over with \`move ${id} review\` (.opencode/agents/developer.md step 9).\n` +
-        '  Closing without a change to review needs "## Wontfix — <stamp>" with its reason, for done only.'
+        '  Closing without a change to review needs "## Wontfix — <stamp>" with its reason, for done only.\n' +
+        '  A merged member is retired with "## Superseded — <stamp>" naming its umbrella, for done only.'
     );
 }
 
 /**
 A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
 */
-function stripFencedBlocks(text) {
+export function stripFencedBlocks(text) {
     const kept = [];
     let fence;
     for (const line of text.split(/\r?\n/u)) {
@@ -66,6 +73,27 @@ function stripFencedBlocks(text) {
         }
     }
     return kept.join('\n');
+}
+
+/**
+The lines under `## Preconditions`, up to the next level-2 heading. A bare body search would refuse a
+member whose id appears in prose or a `## Result`, so the section bounds the match; fenced lines are
+examples, not dependencies, so they are dropped first exactly as `bodyHasHeading` drops them.
+*/
+export function preconditionBody(body) {
+    const lines = stripFencedBlocks(body).split(/\r?\n/u);
+    const start = lines.findIndex((line) => /^## Preconditions\b/u.test(line));
+    if (start === -1) {
+        return '';
+    }
+    const section = [];
+    for (let index = start + 1; index < lines.length; index += 1) {
+        if (lines[index].startsWith('## ')) {
+            break;
+        }
+        section.push(lines[index]);
+    }
+    return section.join('\n');
 }
 
 function escapeRegExp(text) {

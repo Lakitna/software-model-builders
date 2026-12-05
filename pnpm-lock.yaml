@@ -482,9 +482,15 @@ importers:
       '@repo/test-config':
         specifier: workspace:*
         version: link:../test-config
+      '@repo/theme':
+        specifier: workspace:*
+        version: link:../theme
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../ui
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5

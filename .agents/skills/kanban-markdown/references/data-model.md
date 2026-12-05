@@ -26,15 +26,16 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 `owner-review` | `done`
 
 `kanban-write.mjs move` (and `new`) refuses to enter `done` or `owner-review` unless the body
-carries a `## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading is the
-one exemption, and only for `done`: a close with nothing to review. `new` writes a title-only body,
-so `new --status done` / `--status owner-review` is always refused. `kanban-query.mjs --audit` exits
-1 naming a ticket that slipped into either column without one. It also checks a closing ticket's
-cited `tmp/gate/<id>/<gate>.exit.json` record, which must name that ticket and be discussed when it
-exited non-zero; an absent own record is a finding only for an `owner-review` ticket, since a
-`done/` ticket's pruned record is history, while `foreign ticket` still applies to either closing
-column. Only a concrete citation of the ticket's own record is checked, so elided and probe paths
-are prose.
+carries a `## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading (with
+its reason) and a merged member's `## Superseded — <timestamp>` heading are the two exemptions, and
+only for `done`: a close with nothing to review, or a retirement into its umbrella. `new` writes a
+title-only body, so `new --status done` / `--status owner-review` is always refused.
+`kanban-query.mjs --audit` exits 1 naming a ticket that slipped into either column without one. It
+also checks a closing ticket's cited `tmp/gate/<id>/<gate>.exit.json` record, which must name that
+ticket and be discussed when it exited non-zero; an absent own record is a finding only for an
+`owner-review` ticket, since a `done/` ticket's pruned record is history, while `foreign ticket`
+still applies to either closing column. Only a concrete citation of the ticket's own record is
+checked, so elided and probe paths are prose.
 
 **priority**: `critical` | `high` | `medium` | `low`
 

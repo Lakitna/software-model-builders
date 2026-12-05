@@ -5,6 +5,7 @@ Board writes for the kanban-markdown skill: the only writer of ticket frontmatte
   node kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>] [--dir <dir>]
   node kanban-write.mjs new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>]
   node kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+  node kanban-write.mjs merge <umbrella-id> <member-id>... [--dir <dir>]
   node kanban-write.mjs normalize [--apply] [--dir <dir>]
 
 One writer means two hands cannot disagree about quoting, field order or a timestamp. `move` sets the
@@ -12,13 +13,16 @@ status, relocates the file between `{dir}/` and `{dir}/done/`, and stamps `compl
 enters `done` (clearing it as the ticket leaves) without touching it on a relocation inside `done`; `new`
 allocates the id, the column `order` and every timestamp; `place` is the only way to change queue
 position, and it renumbers the column rather than computing a key between two neighbours, so a
-placement can never collide or land between two keys that have no room left; `normalize` finds an id
-that has several files on disk and repairs it only with `--apply`. The ticket body is never touched.
+placement can never collide or land between two keys that have no room left; `merge` places an
+existing umbrella at the earliest member's position and retires every member with a `## Superseded`
+close, all in one lock; `normalize` finds an id that has several files on disk and repairs it only
+with `--apply`. No command touches a ticket body except the section `merge` appends to a member.
 
 The rules these commands implement live in `SKILL.md`. No dependencies, Node 18+.
 */
 import {
     existsSync,
+    linkSync,
     mkdirSync,
     readdirSync,
     readFileSync,
@@ -28,7 +32,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 
-import { closingRefusal } from './board-rules.mjs';
+import { closingRefusal, preconditionBody } from './board-rules.mjs';
 import { hash } from 'node:crypto';
 
 const FEATURES = '.devtool/features';
@@ -62,11 +66,14 @@ const VALUELESS = new Set(['apply', 'top', 'bottom']);
 const ORDER_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---\r?\n?/u;
 const FIELD = /^(?<key>[A-Za-z][\w-]*):\s?(?<value>.*)$/u;
+const BOARD_LOCK_WAIT_MS = 10_000;
+const BOARD_LOCK_POLL_MS = 20;
 
 const USAGE = `Usage:
   node kanban-write.mjs move <id> <status> [--priority <p>] [--labels <a,b>] [--dir <dir>]
   node kanban-write.mjs new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>]
   node kanban-write.mjs place <id> --top | --bottom | --before <id> | --after <id>
+  node kanban-write.mjs merge <umbrella-id> <member-id>... [--dir <dir>]
   node kanban-write.mjs normalize [--apply] [--dir <dir>]
 
   status    ${STAGES.join(' | ')}
@@ -97,12 +104,16 @@ function main() {
             placeTicket(directory, positional, flags);
             break;
         }
+        case 'merge': {
+            mergeTickets(directory, positional);
+            break;
+        }
         case 'normalize': {
             normalize(directory, flags.apply === true);
             break;
         }
         default: {
-            fail(`Unknown command "${command}". Use move, new, place or normalize.`);
+            fail(`Unknown command "${command}". Use move, new, place, merge or normalize.`);
         }
     }
 }
@@ -134,6 +145,145 @@ function parseFlags(arguments_) {
     }
 
     return { flags, positional };
+}
+
+/**
+The per-board write lock: `new` and `place` read the column and then write it, so two processes could
+allocate the same `order` unless that read-then-write is serialised. The lock lives inside the board
+directory, so two boards passed with `--dir` never contend, and it is not a `.md`, so `readAll()`
+ignores it. Unlike the gate lock, a blocked writer waits for its holder (bounded) instead of
+refusing: four reviewers file concurrently, and a refused `new` loses a filing.
+*/
+function boardLockPath(directory) {
+    return path.join(directory, '.write.lock');
+}
+
+/**
+Reads the lock's owner, or `undefined` when the file is absent, empty or not the shape this script
+writes. Publication below writes the whole JSON before the lock name exists, so a readable lock is
+never partial; an unreadable one is debris the caller may recover.
+*/
+function readBoardLock(lockPath) {
+    try {
+        const owner = JSON.parse(readFileSync(lockPath, 'utf8'));
+        const isOwner =
+            typeof owner === 'object' &&
+            owner !== null &&
+            Number.isSafeInteger(owner.pid) &&
+            typeof owner.startedAt === 'string';
+        if (isOwner) {
+            return { pid: owner.pid, startedAt: owner.startedAt };
+        }
+    } catch {
+        // Missing or unreadable: stale, so the caller may replace it.
+    }
+}
+
+function processIsAlive(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+Try once to publish the lock, as the gate lock does: the JSON is written whole to a pid-unique
+staging file, then `link` gives it the lock name in one step, failing `EEXIST` rather than replacing
+another run's lock. A stale lock — dead pid, empty or unparseable — is quarantined with a rename only
+the winner may complete.
+*/
+function acquireBoardLock(lockPath) {
+    mkdirSync(path.dirname(lockPath), { recursive: true });
+    const payload = `${JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() })}\n`;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        const staged = `${lockPath}.new-${String(process.pid)}-${String(attempt)}`;
+        try {
+            writeFileSync(staged, payload);
+            try {
+                linkSync(staged, lockPath);
+                return { acquired: true };
+            } catch (error) {
+                if (error.code !== 'EEXIST') {
+                    throw error;
+                }
+            }
+        } finally {
+            rmSync(staged, { force: true });
+        }
+
+        const owner = readBoardLock(lockPath);
+        if (owner !== undefined && processIsAlive(owner.pid)) {
+            return { acquired: false, owner };
+        }
+        // Stale (dead pid, empty or corrupt): only the process that wins this atomic rename clears it.
+        const quarantine = `${lockPath}.stale-${String(process.pid)}-${String(attempt)}`;
+        try {
+            renameSync(lockPath, quarantine);
+            rmSync(quarantine, { force: true });
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                throw error;
+            }
+        }
+    }
+    return { acquired: false, owner: readBoardLock(lockPath) };
+}
+
+/**
+Drop the lock only when this process owns it: a writer must never delete a lock another process took
+after the stale one it was looking at.
+*/
+function releaseBoardLock(lockPath, pid = process.pid) {
+    const owner = readBoardLock(lockPath);
+    if (owner?.pid === pid) {
+        rmSync(lockPath, { force: true });
+    }
+}
+
+function sleep(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+Serialise an allocate-and-write region through the board lock. A blocked writer polls and names the
+live holder once on stderr, then gives up after `BOARD_LOCK_WAIT_MS` naming it. The release is also
+registered on `exit`, because `fail()` calls `process.exit(1)` and would otherwise skip the `finally`.
+*/
+function withBoardLock(directory, action) {
+    const lockPath = boardLockPath(directory);
+    const deadline = Date.now() + BOARD_LOCK_WAIT_MS;
+    let hasAnnounced = false;
+    for (;;) {
+        const lock = acquireBoardLock(lockPath);
+        if (lock.acquired) {
+            break;
+        }
+        const { owner } = lock;
+        if (owner !== undefined && !hasAnnounced) {
+            console.error(`waiting for the board lock held by pid ${String(owner.pid)}`);
+            hasAnnounced = true;
+        }
+        if (Date.now() >= deadline) {
+            const held = owner ?? readBoardLock(lockPath);
+            fail(
+                held === undefined
+                    ? `Timed out waiting for the board lock at ${relative(lockPath)}.`
+                    : `Timed out waiting for the board lock held by pid ${String(held.pid)} (started ${held.startedAt}).`
+            );
+        }
+        sleep(BOARD_LOCK_POLL_MS);
+    }
+
+    const release = () => releaseBoardLock(lockPath);
+    process.once('exit', release);
+    try {
+        return action();
+    } finally {
+        process.removeListener('exit', release);
+        release();
+    }
 }
 
 function moveTicket(directory, positional, flags) {
@@ -179,47 +329,52 @@ function createTicket(directory, flags) {
     assertOneOf(priority, PRIORITIES, 'priority');
 
     const id = slug(flags.title);
-    // `new` derives the id from the title alone, so a repeated title resolves to the same path and
-    // would overwrite the earlier ticket. Refuse, before any write, wherever the id already lives.
-    const clash = readAll(directory).find((candidate) => candidate.fields.get('id') === id);
-    if (clash !== undefined) {
-        fail(
-            `Refusing: a ticket with id "${id}" already exists at ${relative(clash.filePath)}. ` +
-                'Rename the title, or edit the existing ticket.'
-        );
-    }
-    // A file `readAll` filters out (frontmatter without an id field) still occupies the path; check
-    // both canonical locations, because the existing file may sit in the other folder.
-    const canonical = [
-        path.join(directory, `${id}.md`),
-        path.join(directory, DONE, `${id}.md`),
-    ].find((candidate) => existsSync(candidate));
-    if (canonical !== undefined) {
-        fail(
-            `Refusing: ${relative(canonical)} already exists. Rename the title, or edit the existing ticket.`
-        );
-    }
     const stamp = now();
-    const fields = new Map([
-        ['id', id],
-        ['status', status],
-        ['priority', priority],
-        ['assignee', ''],
-        ['dueDate', ''],
-        ['created', stamp],
-        ['modified', stamp],
-        ['completedAt', status === DONE ? stamp : ''],
-        ['labels', flags.labels ?? ''],
-        ['order', nextOrder(directory, status)],
-    ]);
+    withBoardLock(directory, () => {
+        // `new` derives the id from the title alone, so a repeated title resolves to the same path and
+        // would overwrite the earlier ticket. Refuse, before any write, wherever the id already lives.
+        // The check runs under the lock: a filing that waited must see the one that committed while it
+        // waited, or two concurrent same-title calls both pass an empty-board read and the second
+        // overwrites the first (`commit()`'s guard is a relocation guard, not a create guard).
+        const clash = readAll(directory).find((candidate) => candidate.fields.get('id') === id);
+        if (clash !== undefined) {
+            fail(
+                `Refusing: a ticket with id "${id}" already exists at ${relative(clash.filePath)}. ` +
+                    'Rename the title, or edit the existing ticket.'
+            );
+        }
+        // A file `readAll` filters out (frontmatter without an id field) still occupies the path; check
+        // both canonical locations, because the existing file may sit in the other folder.
+        const canonical = [
+            path.join(directory, `${id}.md`),
+            path.join(directory, DONE, `${id}.md`),
+        ].find((candidate) => existsSync(candidate));
+        if (canonical !== undefined) {
+            fail(
+                `Refusing: ${relative(canonical)} already exists. Rename the title, or edit the existing ticket.`
+            );
+        }
+        const fields = new Map([
+            ['id', id],
+            ['status', status],
+            ['priority', priority],
+            ['assignee', ''],
+            ['dueDate', ''],
+            ['created', stamp],
+            ['modified', stamp],
+            ['completedAt', status === DONE ? stamp : ''],
+            ['labels', flags.labels ?? ''],
+            ['order', nextOrder(directory, status)],
+        ]);
 
-    const ticket = {
-        fields,
-        body: `\n# ${flags.title}\n`,
-        filePath: path.join(directory, status === DONE ? DONE : '', `${id}.md`),
-    };
-    assertReviewable(ticket, status);
-    commit(directory, ticket);
+        const ticket = {
+            fields,
+            body: `\n# ${flags.title}\n`,
+            filePath: path.join(directory, status === DONE ? DONE : '', `${id}.md`),
+        };
+        assertReviewable(ticket, status);
+        commit(directory, ticket);
+    });
 }
 
 /**
@@ -249,19 +404,34 @@ function placeTicket(directory, positional, flags) {
         fail('Usage: place <id> --top | --bottom | --before <id> | --after <id>');
     }
 
-    const ticket = find(directory, id);
-    const column = readAll(directory)
-        .filter((other) => other.fields.get('status') === ticket.fields.get('status'))
-        .toSorted(byOrder);
-    const others = column.filter((other) => other.filePath !== ticket.filePath);
-    const anchor = flags.before ?? flags.after;
-    const index = insertionIndex(others, flags, anchor);
-    const ordered = [...others.slice(0, index), ticket, ...others.slice(index)];
+    withBoardLock(directory, () => {
+        // Read the ticket under the lock: a `place` that waited must not write a pre-wait snapshot
+        // back over a `move` that changed the same ticket's status while it held the lock.
+        const ticket = find(directory, id);
+        const column = readAll(directory)
+            .filter((other) => other.fields.get('status') === ticket.fields.get('status'))
+            .toSorted(byOrder);
+        const others = column.filter((other) => other.filePath !== ticket.filePath);
+        const anchor = flags.before ?? flags.after;
+        const index = insertionIndex(others, flags, anchor);
+        const ordered = [...others.slice(0, index), ticket, ...others.slice(index)];
+        renumberColumn(ordered);
+        console.log(
+            `${ticket.fields.get('id')} placed at ${index + 1} of ${ordered.length} in ${ticket.fields.get(
+                'status'
+            )} (column renumbered)`
+        );
+    });
+}
 
+/**
+Write the column in its new order, giving each ticket the key its position names. A ticket whose key
+actually moved is the only one rewritten: a placement deep in a long column would otherwise bump
+`modified` on every ticket and redraw the board for nothing.
+*/
+function renumberColumn(ordered) {
     for (const [position, each] of ordered.entries()) {
         const key = keyOf(position);
-        // Only a ticket whose key actually moved is rewritten: a placement deep in a long column
-        // would otherwise bump `modified` on every ticket and redraw the board for nothing.
         if (each.fields.get('order') === key) {
             continue;
         }
@@ -269,11 +439,6 @@ function placeTicket(directory, positional, flags) {
         each.fields.set('modified', now());
         writeFileSync(each.filePath, serialize(each), 'utf8');
     }
-    console.log(
-        `${ticket.fields.get('id')} placed at ${index + 1} of ${ordered.length} in ${ticket.fields.get(
-            'status'
-        )} (column renumbered)`
-    );
 }
 
 function insertionIndex(others, flags, anchor) {
@@ -305,6 +470,145 @@ function keyOf(position) {
     const low = position % ORDER_CHARS.length;
     const high = Math.floor(position / ORDER_CHARS.length);
     return `a${ORDER_CHARS[high]}${ORDER_CHARS[low]}`;
+}
+
+/**
+The analyzer's merge, in one board lock: place the existing umbrella where the earliest member sat,
+then retire every member with a `## Superseded` close. Every refusal happens before the first write,
+so a refused merge leaves the board byte-for-byte as it was.
+*/
+function mergeTickets(directory, positional) {
+    const [umbrellaId, ...memberIds] = positional;
+    if (umbrellaId === undefined || memberIds.length < 2) {
+        fail('Usage: merge <umbrella-id> <member-id> <member-id>... [--dir <dir>]');
+    }
+
+    withBoardLock(directory, () => {
+        const umbrella = find(directory, umbrellaId);
+        assertMergeUmbrella(umbrella);
+        if (memberIds.includes(umbrellaId)) {
+            fail(`Refusing: the umbrella "${umbrellaId}" cannot also be a member.`);
+        }
+        if (new Set(memberIds).size !== memberIds.length) {
+            fail('Refusing: a member id is listed more than once.');
+        }
+
+        const members = memberIds.map((id) => find(directory, id));
+        for (const member of members) {
+            assertMergeMember(member);
+        }
+        assertMembersUnblocked(directory, memberIds, members);
+        assertMergeTargetsFree(directory, members);
+
+        const [earliest] = [...members].toSorted(byOrder);
+        const anchor = earliest.fields.get('order') ?? '';
+        const column = readAll(directory)
+            .filter((other) => other.fields.get('status') === umbrella.fields.get('status'))
+            .toSorted(byOrder);
+        const others = column.filter((other) => other.filePath !== umbrella.filePath);
+        const index = others.filter(
+            (other) => (other.fields.get('order') ?? '').localeCompare(anchor) < 0
+        ).length;
+        renumberColumn([...others.slice(0, index), umbrella, ...others.slice(index)]);
+        console.log(
+            `${umbrella.fields.get('id')} placed at ${index + 1} of ${others.length + 1} in ${umbrella.fields.get(
+                'status'
+            )} (column renumbered)`
+        );
+
+        const stamp = now();
+        for (const member of members) {
+            supersedeMember(directory, member, umbrellaId, stamp);
+        }
+    });
+}
+
+function assertMergeUmbrella(umbrella) {
+    const id = umbrella.fields.get('id');
+    if (umbrella.fields.get('status') !== 'todo') {
+        fail(
+            `Refusing: umbrella "${id}" is ${umbrella.fields.get('status')}, not todo; only a todo ticket merges a group.`
+        );
+    }
+    const sizes = splitLabels(umbrella.fields.get('labels') ?? '').filter((label) =>
+        label.startsWith('size:')
+    );
+    if (sizes.length !== 1 || sizes[0] !== 'size:m') {
+        fail(`Refusing: umbrella "${id}" must carry exactly one size:* label equal to size:m.`);
+    }
+}
+
+function assertMergeMember(member) {
+    const id = member.fields.get('id');
+    if (member.fields.get('status') !== 'to-analyze') {
+        fail(`Refusing: member "${id}" is ${member.fields.get('status')}, not to-analyze.`);
+    }
+    const sizes = splitLabels(member.fields.get('labels') ?? '').filter((label) =>
+        label.startsWith('size:')
+    );
+    if (sizes.length !== 1 || !['size:xs', 'size:s'].includes(sizes[0])) {
+        fail(`Refusing: member "${id}" must carry exactly one size:* label, size:xs or size:s.`);
+    }
+}
+
+/**
+A member is relocated to the canonical `done/<id>.md`, so a foreign file already there makes the commit
+fail after the umbrella has been renumbered. `readAll()` hides a stray (no frontmatter) or a duplicate
+the `find()` resolved elsewhere, so check the path itself, before the first write, as `createTicket`
+does for its create target. A member already at its own canonical file (a crash between `commit()`'s
+write and rename) is written in place, exactly as `commit()` treats it — `isSameFile` skips the guard.
+A stray is invisible to `normalize`, so the message names removing or renaming the file rather than a
+command that would report the board clean and change nothing.
+*/
+function assertMergeTargetsFree(directory, members) {
+    for (const member of members) {
+        const target = path.join(directory, DONE, `${member.fields.get('id')}.md`);
+        const isSameFile = path.resolve(target) === path.resolve(member.filePath);
+        if (!isSameFile && existsSync(target)) {
+            fail(
+                `Refusing: ${relative(target)} already exists and is not this member's own file. Remove or rename the stray file, then re-run the merge.`
+            );
+        }
+    }
+}
+
+/**
+A member another ticket's `## Preconditions` names may block that ticket, so merging it would strand
+the blocked work. Only the section is matched: a member named in a `## Result` or prose is history,
+not a dependency.
+*/
+function assertMembersUnblocked(directory, memberIds, members) {
+    const memberFiles = new Set(members.map((member) => member.filePath));
+    for (const other of readAll(directory)) {
+        if (memberFiles.has(other.filePath)) {
+            continue;
+        }
+        const section = preconditionBody(other.body);
+        if (section === '') {
+            continue;
+        }
+        const words = new Set(section.toLowerCase().split(/[^a-z0-9-]+/u));
+        for (const id of memberIds) {
+            if (words.has(id)) {
+                fail(
+                    `Refusing: member "${id}" is named in the Preconditions of "${other.fields.get('id')}".`
+                );
+            }
+        }
+    }
+}
+
+function supersedeMember(directory, member, umbrellaId, stamp) {
+    const labels = splitLabels(member.fields.get('labels') ?? '');
+    if (!labels.includes('superseded')) {
+        labels.push('superseded');
+    }
+    member.fields.set('labels', labels.join(','));
+    member.fields.set('status', DONE);
+    member.fields.set('modified', stamp);
+    member.fields.set('completedAt', stamp);
+    member.body = `${member.body}\n## Superseded — ${stamp}\n\nMerged into \`${umbrellaId}\`.\n`;
+    commit(directory, member);
 }
 
 function normalize(directory, isApply) {

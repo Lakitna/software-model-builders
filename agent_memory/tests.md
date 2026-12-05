@@ -382,11 +382,12 @@ Index and rules: `model-builders.md`.
   the owner reviews the pixels in Git. A reseed is never how an _unintended_ pixel change
   disappears: if a PNG the ticket did not name moves, stop and file that instead.
 - **The baseline-drift check ends in a file segment (2026-11-24).** The one invocation is
-  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; the agent definitions point here
-  rather than pasting it a third time. A **wildcarded** pathspec is not expanded into a directory,
-  so it must end in `/*` or `/**`: `"apps/*/tests/e2e/__screenshots__"` matches no tracked file
-  (measured on this tree, `git ls-files` returns 0 lines for it and 114 for both `…/**` and `…/*`),
-  while a literal directory path does match its files
+  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; `scripts/verify-baseline-drift.mjs`
+  (`pnpm verify:baselines`) runs it as a `checks`-phase task, and the developer and reviewer read
+  its log instead of running it by hand (2026-12-05). A **wildcarded** pathspec is not expanded into
+  a directory, so it must end in `/*` or `/**`: `"apps/*/tests/e2e/__screenshots__"` matches no
+  tracked file (measured on this tree, `git ls-files` returns 0 lines for it and 114 for both `…/**`
+  and `…/*`), while a literal directory path does match its files
   (`git ls-files apps/test-pyramid/tests/e2e/__screenshots__` → 28, `git status` → 24). `git status`
   exits 0 either way and a broken pathspec prints nothing, so only a listed path proves a baseline
   moved; empty output proves nothing on its own unless the pathspec reaches the files. The same
@@ -522,9 +523,20 @@ Index and rules: `model-builders.md`.
   that spawns `kanban-write.mjs`; it and `tests/workspace/kanban-audit.test.ts` pin the rules owned
   by `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
   docstring and `model-builders.md`'s "A closing column needs the body heading that records who
-  checked it". Its cross-boundary case writes `treePaths()`'s own output into the cited record
-  before spawning the audit — the only place the gate's digest and the audit's reader meet — while
-  the remaining record cases use the fixture `digest()`.
+  checked it". `tests/workspace/kanban-listing.test.ts` spawns `kanban-query.mjs` over a `done/` +
+  `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`, the
+  listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a done
+  ticket lives". That suite also pins the advisory `--merge-candidates` report: it groups the live
+  `to-analyze` column by area labels, excludes a `size:m` ticket and any member another ticket's
+  `## Preconditions` names, and lists the union `risk:*`/`test-gap` labels — a proposal for
+  `kanban-write.mjs merge` to action, never a write. It also pins the `--cites` downstream index
+  over root-level `todo`, `done/` and `archived/` tickets: a `foo.ts:12` citation is found by
+  `--cites foo.ts`, a symbol-only citation by its symbol, `done/` is included, `archived/` is hidden
+  unless `--include-archive`, a no-match needle exits 0, `--json` emits
+  `{ id, status, title, matches }` rows, and the own-report flag refuses `--stage`/`--audit`/
+  `--merge-candidates` (RISK-26). The audit suite's cross-boundary case writes `treePaths()`'s own
+  output into the cited record before spawning the audit — the only place the gate's digest and the
+  audit's reader meet — while the remaining record cases use the fixture `digest()`.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through

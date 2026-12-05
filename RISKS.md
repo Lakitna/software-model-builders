@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -31,6 +31,14 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-16` | high   | model          | tested   |
 | `RISK-17` | medium | test-integrity | tested   |
 | `RISK-18` | high   | model          | tested   |
+| `RISK-19` | high   | test-integrity | tested   |
+| `RISK-20` | high   | test-integrity | tested   |
+| `RISK-21` | high   | test-integrity | tested   |
+| `RISK-22` | high   | model          | tested   |
+| `RISK-23` | medium | test-integrity | tested   |
+| `RISK-24` | high   | test-integrity | tested   |
+| `RISK-25` | medium | test-integrity | tested   |
+| `RISK-26` | medium | model          | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -116,18 +124,18 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-05 — The closing-column review rule is unenforced by any test
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                       |
-| Failure      | `closingRefusal` (shared by `kanban-write.mjs move` and `kanban-query.mjs --audit`) accepts a ticket body with no `## Dev lead review` heading, so a ticket reaches `done/` or `owner-review` with nobody recorded as having checked it; the audit that exists to catch the writer's blind spot certifies the close. |
-| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                         |
-| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `board-rules.mjs` or a closing column keyed on the wrong field.                                                                                                                                                                              |
-| Tier         | high                                                                                                                                                                                                                                                                                                                 |
-| Requirements | —                                                                                                                                                                                                                                                                                                                    |
-| Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and no `## Wontfix` for done), or `move`/`new --status done` accepts one.                                                                                                                                       |
-| Mutation     | Make `closingRefusal` return `undefined` (or `bodyHasHeading` return `true`) regardless of the body.                                                                                                                                                                                                                 |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | `closingRefusal` (shared by `kanban-write.mjs move` and `kanban-query.mjs --audit`) accepts a ticket body with no `## Dev lead review` heading (and, for `done`, neither `## Wontfix` nor `## Superseded`), so a ticket reaches `done/` or `owner-review` with nobody recorded as having checked it; the audit that exists to catch the writer's blind spot certifies the close. |
+| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `board-rules.mjs` or a closing column keyed on the wrong field.                                                                                                                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and no `## Wontfix` or `## Superseded` for done), or `move`/`new --status done` accepts one.                                                                                                                                                                                |
+| Mutation     | Make `closingRefusal` return `undefined` (or `bodyHasHeading` return `true`) regardless of the body.                                                                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                           |
 
 **Tests**
 
@@ -456,3 +464,244 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   the board lock > gives two concurrent filings distinct ascending orders"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
   the board lock > refuses a concurrent duplicate title instead of overwriting the first"
+
+### RISK-19 — `--stage done` lists archived history as the live done column
+
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                         |
+| Failure      | `kanban-query.mjs --stage done` filters on `status` alone, so every archived ticket, which also carries `status: done`, appears in the live done column; `--json` drops the `folder` field that would tell them apart. |
+| Impact       | 4 (Major): an agent reads history as the queue and works a closed ticket; the archive is the owner's history, and the row does not look stale.                                                                         |
+| Likelihood   | 3 (Possible): the board held 235 archived closes, and the filter is one line in `main()`.                                                                                                                              |
+| Tier         | high                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                      |
+| Red if       | A fixture holding one `done/` and one `archived/` ticket, both `status: done`, lists both for `--stage done`, or `--stage done --json` returns the archived id.                                                        |
+| Mutation     | Restore `const listed = tickets;` in `main()` so the folder filter is skipped.                                                                                                                                         |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-listing.test.ts` — "--stage done lists only the done/ ticket"
+- unit — `tests/workspace/kanban-listing.test.ts` — "--stage done --include-archive also lists the
+  archived/ ticket"
+- unit — `tests/workspace/kanban-listing.test.ts` — "the unfiltered listing skips archived/ unless
+  --include-archive is passed"
+- unit — `tests/workspace/kanban-listing.test.ts` — "--stage done --json omits the archived/ ticket"
+- unit — `tests/workspace/kanban-listing.test.ts` — "--stage done excludes a root-level status: done
+  file, with or without --include-archive"
+
+### RISK-20 — The `verify:risks` gate stops enforcing the requirement-to-risk chain
+
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                       |
+| Failure      | `scripts/verify-risks.mjs` reports no problems when a declared `REQ` has no risk, a test cites an undeclared `RISK`, a test cites a `REQ`, or a member carries a stray ledger, so the gate stays green while the chain it exists to check is broken. |
+| Impact       | 4 (Major): the gate is the only proof that declared requirements map to risks and cited ids exist; a green gate certifies a ledger nobody can trust.                                                                                                 |
+| Likelihood   | 2 (Unlikely): a regression in the gate's checks; the gate is correct today.                                                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                    |
+| Red if       | A fixture with a declared `REQ` no `Requirements` row names, an undeclared `RISK` citation, a test citing a `REQ`, or a stray `<member>/RISKS.md` passes `checkRequirements`.                                                                        |
+| Mutation     | Return `[]` from `checkRequirements` so every failing fixture passes.                                                                                                                                                                                |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tests/workspace/verify-risks.test.ts` — "a declared REQ no Requirements row names fails"
+- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK citation fails, naming the
+  file and the id"
+- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/site` spec
+  fails, naming the file"
+- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/workspace`
+  spec fails, naming the file"
+- unit — `tests/workspace/verify-risks.test.ts` — "a member with no ledger fails, naming both
+  missing documents"
+- unit — `tests/workspace/verify-risks.test.ts` — "a test citing a declared REQ fails, because tests
+  cite risks"
+- unit — `tests/workspace/verify-risks.test.ts` — "a stray `<member>/REQUIREMENTS.md` fails"
+- unit — `tests/workspace/verify-risks.test.ts` — "a stray `<member>/RISKS.md` fails"
+
+### RISK-21 — The `apps/` classifier misclassifies a workspace member
+
+| Field        | Value                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                    |
+| Failure      | `appNames()` in `tests/workspace/helpers.ts` and its `packages/typescript-config` twin returns a stray directory as an app, or returns a member that lost `src/` instead of naming it, so every workspace and config gate measures the wrong set or crashes with a bare `ENOENT`. |
+| Impact       | 4 (Major): the gates that read `apps/` are the conformance tier; a wrong set is silent, so the file-size, style-menu and suite gates assert the wrong tree.                                                                                                                       |
+| Likelihood   | 2 (Unlikely): the classifier is small and pinned today.                                                                                                                                                                                                                           |
+| Tier         | high                                                                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                                                                 |
+| Red if       | A directory under `apps/` with no `package.json` is returned as an app, or a member with `package.json` and no `src/` is returned instead of throwing the named error.                                                                                                            |
+| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts` and in `packages/typescript-config/tests/unit/apps.ts`, so every directory is an app.                                                                                                    |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/helpers.test.ts` — "keeps the member with package.json and src, and skips
+  a stray directory"
+- unit — `tests/workspace/helpers.test.ts` — "names a member that has lost src instead of leaving it
+  to a source walk"
+- unit — `tests/workspace/helpers.test.ts` — "leaves the empty-set floor to report a root with no
+  app at all"
+- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "keeps the member with package.json
+  and src, and skips a stray directory"
+- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "leaves a root holding only a stray
+  directory with no app at all"
+- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "names a member that has lost src
+  instead of leaving it to a reader"
+
+### RISK-22 — A merge places the umbrella and retires a member in two steps
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Failure      | `mergeTickets()` moves the umbrella or commits a member before every member, label, Preconditions and relocation-target check has passed, or runs the placement outside `withBoardLock`; a refused merge then leaves the umbrella moved or a member already in `done/`, and a half-merge dispatches both the umbrella and the retired copy next round with no rollback because `.devtool/` is untracked. A stray or duplicate `done/<member>.md` that `readAll()` hides makes `commit()` refuse after `renumberColumn()` has written when the target path is not checked first. |
+| Impact       | 4 (Major): the board no longer reflects the merge the analyzer intended, and the duplicated work is hand-repaired; a member retired without the `## Superseded` heading would also fail the closing-column audit and keep the group split.                                                                                                                                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): the validate-before-write order and the single lock are the only guards, and the command is explicit and new.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Red if       | A refused merge exits non-zero but changes a `.md` file (umbrella moved, or a member in `done/`), a successful merge leaves a member outside `done/` without the `## Superseded` heading and `superseded` label, or the umbrella's body or labels change; or `--audit` refuses a `done` ticket whose only close section is `## Superseded`.                                                                                                                                                                                                                                     |
+| Mutation     | Return early from `assertMergeMember` (dropping the member status/size check) so a refused merge proceeds to its writes, or return `false` from the `hasSuperseded` branch in `closingRefusal`; the no-op refusal case or the Superseded audit case reds.                                                                                                                                                                                                                                                                                                                       |
+| Verified     | probe (vitest kanban-write merge refusal and kanban-audit Superseded cases, mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > merges a group into its umbrella, retiring every member"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member that is not to-analyze, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member sized m, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a missing umbrella, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses an umbrella that is not size:m, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member named in another ticket's Preconditions, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a duplicate member, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses the umbrella listed as its own member, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member whose done/ target already exists, writing nothing"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > merges when a member is named only inside a fenced Preconditions example"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > waits for a held lock before merging"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit accepts a Superseded close
+  (RISK-22) > accepts a done ticket with a Superseded heading"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit accepts a Superseded close
+  (RISK-22) > still refuses a done ticket with no review section at all"
+
+### RISK-23 — The `verify:encoding` gate misses a corrupted text write
+
+| Field        | Value                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                   |
+| Failure      | `scanEncoding` in `scripts/verify-encoding.mjs` stops redding a changed file that carries a U+FFFD replacement character or the cp1252 mojibake of an em dash, so a non-UTF-8 write ships and the corrupted text is read as if it were intended. |
+| Impact       | 3 (Moderate): the corrupted line reaches review and later agents read it as ground truth; re-writing the file from a clean source recovers, but only if someone notices.                                                                         |
+| Likelihood   | 2 (Unlikely): the scanner is small and pinned today; the failure is a regression in one of its two patterns.                                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                |
+| Red if       | A changed text file carrying U+FFFD or the cp1252 mojibake of an em dash passes `verify:encoding`.                                                                                                                                               |
+| Mutation     | Drop the `REPLACEMENT` check from `scanEncoding`, so a U+FFFD file no longer reds.                                                                                                                                                               |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/verify-encoding.test.ts` — "reds a file carrying U+FFFD, naming its line"
+- unit — `tests/workspace/verify-encoding.test.ts` — "reds a cp1252 em dash, naming its line"
+- unit — `tests/workspace/verify-encoding.test.ts` — "reports the first corrupted line, not a later
+  one"
+
+### RISK-24 — The `verify:baselines` gate accepts a moved baseline
+
+| Field        | Value                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                    |
+| Failure      | `evaluateBaselineDrift` in `scripts/verify-baseline-drift.mjs` returns exit 0 for a moved baseline, or treats any value other than `GATE_BASELINE_RESEED=1` as a reseed, so an accidental pixel change passes the gate and ships. |
+| Impact       | 4 (Major): a baseline that moved without intent becomes the new approved picture; the regression is hidden by its own baseline, and only re-capturing recovers it.                                                                |
+| Likelihood   | 2 (Unlikely): the decision is small and pinned both ways today.                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                 |
+| Red if       | `git status --short -- "apps/*/tests/e2e/__screenshots__/**"` names a path and `verify:baselines` exits 0 without `GATE_BASELINE_RESEED=1`.                                                                                       |
+| Mutation     | Return `exitCode: 0` unconditionally from `evaluateBaselineDrift`, so a moved baseline passes.                                                                                                                                    |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/verify-baseline-drift.test.ts` — "reds when a baseline moved"
+- unit — `tests/workspace/verify-baseline-drift.test.ts` — "passes a moved baseline under
+  GATE_BASELINE_RESEED=1"
+- unit — `tests/workspace/verify-baseline-drift.test.ts` — "does not treat another value as the
+  reseed signal"
+
+### RISK-25 — The Result scaffold invents a pass or a count it cannot derive
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `renderScaffold` in `scripts/scaffold-result.mjs` reports a red record as `exit 0`, `parseTestTotals` reads the `Test Files` count as tests (or fabricates a zero when no summary line exists), `main` renders a scaffold for a missing gate record instead of printing `MISSING` and exiting 1, `main` drops a present record so the scaffold omits an `exit` it could have quoted, or `renderScaffold` fills a manual-checklist or `Recorded` answer — so the scaffold claims a green gate, a test total or a judgement it never saw. |
+| Impact       | 3 (Moderate): the Developer and the reviewer trust the scaffold's mechanical half, so a fabricated green, count or section reaches review as evidence.                                                                                                                                                                                                                                                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the fields are pinned by one spec today.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | A red record renders as `exit 0`; the parsed test total includes the `Test Files` count or a fabricated `{ passed: 0, failed: 0 }` replaces `undefined`; a ticket with no records renders without two `MISSING` lines and exit 1; a verify-only ticket's present record is dropped so no `verify — exit ...` line renders; or the manual-checklist or `Recorded` section is non-empty.                                                                                                                                                  |
+| Mutation     | Emit `exit 0` for `record.exit` in `renderScaffold`, so the red-record case renders green; alternatively return a zero total from `parseTestTotals` for an empty log, return 0 from `main` on a missing record, drop the present records (`const records = []`) from `main` so a verify-only ticket renders no `verify — exit` line, or pre-fill the checklist or `Recorded`.                                                                                                                                                           |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tests/workspace/scaffold-result.test.ts` — "quotes a green record exit, tree, duration,
+  path and test totals"
+- unit — `tests/workspace/scaffold-result.test.ts` — "quotes a red record non-zero exit instead of
+  turning it green"
+- unit — `tests/workspace/scaffold-result.test.ts` — "leaves the manual checklist and recorded
+  sections empty for the Developer"
+- unit — `tests/workspace/scaffold-result.test.ts` — "sums every suite summary line and ignores the
+  Test Files count"
+- unit — `tests/workspace/scaffold-result.test.ts` — "returns undefined when no summary line can be
+  read"
+- unit — `tests/workspace/scaffold-result.test.ts` — "names each missing gate with its record path"
+- unit — `tests/workspace/scaffold-result.test.ts` — "prints both MISSING lines and exits 1 for a
+  ticket with no records"
+- unit — `tests/workspace/scaffold-result.test.ts` — "renders the present record and names the
+  missing one"
+
+### RISK-26 — The `--cites` report misses a citing ticket or lists archived history
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `citedTickets` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` matches a needle case-sensitively, scans something other than `ticket.body`, or `main` fails to skip `archived/` by default, so the Code Reviewer's downstream sweep (reviewer step 8) omits a ticket that clearly cites the file or symbol, or presents an archived ticket as live. |
+| Impact       | 3 (Moderate): a downstream ticket that must change with the one under review is not seen, so it lands stale and is only caught when someone reads the board by hand.                                                                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): the scan is a small substring test pinned by the listing suite today.                                                                                                                                                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | A ticket whose body names `foo.ts:12` is not listed by `--cites foo.ts`, a symbol-only citation is not found by its symbol, a `done/` ticket is missed, an `archived/` ticket is listed without `--include-archive`, a no-match needle exits non-zero, or `--json` omits the matching rows.                                                                      |
+| Mutation     | Compare the needle case-sensitively (drop `.toLowerCase()` from `citedTickets`), or include `archived/` by default, so a case reds.                                                                                                                                                                                                                              |
+| Verified     | probe (vitest `kanban-listing.test.ts` `--cites` cases, mutation `--cites` unknown-option red then restored green, 2026-12-05)                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > finds a ticket
+  citing foo.ts:12 by the filename fragment --cites foo.ts (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > finds a ticket
+  by a symbol-only citation (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > finds a done/
+  ticket (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > hides an
+  archived/ ticket by default and shows it with --include-archive (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > prints the
+  empty result and exits 0 for a needle with no match (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > emits the
+  matching rows as a JSON array (RISK-26)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > refuses a
+  listing filter or --audit in the same shape as the own-report reports (RISK-26)"

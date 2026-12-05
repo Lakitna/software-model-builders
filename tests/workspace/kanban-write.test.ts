@@ -750,3 +750,445 @@ describe('kanban-write serialises order allocation through the board lock', () =
         }
     });
 });
+
+/**
+A ticket the merge fixtures parameterise: status, order, labels (the `size:*` one included) and an
+optional body section such as a `Preconditions` list. RISK-22.
+*/
+function mergeFixtureTicket(
+    id: string,
+    status: string,
+    order: string,
+    labels: string[],
+    body = ''
+): string {
+    return [
+        '---',
+        `id: "${id}"`,
+        `status: "${status}"`,
+        'priority: "medium"',
+        'assignee: null',
+        'dueDate: null',
+        'created: "2026-11-26T00:00:00.000Z"',
+        'modified: "2026-11-26T00:00:00.000Z"',
+        'completedAt: null',
+        `labels: [${labels.map((label) => JSON.stringify(label)).join(', ')}]`,
+        `order: "${order}"`,
+        '---',
+        '',
+        `# ${id}`,
+        '',
+        ...(body === '' ? [] : [body, '']),
+    ].join('\n');
+}
+
+/**
+Every `.md` byte under `board/`, keyed by its relative path, so a refused merge can be proven to have
+written nothing at all. RISK-22.
+*/
+async function boardSnapshot(root: string): Promise<Record<string, string>> {
+    const directory = path.join(root, 'board');
+    const entries = await readdir(directory, { recursive: true });
+    const snapshot: Record<string, string> = {};
+    for (const entry of entries) {
+        if (typeof entry !== 'string' || !entry.endsWith('.md')) {
+            continue;
+        }
+        snapshot[entry.split(path.sep).join('/')] = await readFile(
+            path.join(directory, entry),
+            'utf8'
+        );
+    }
+    return snapshot;
+}
+
+/**
+The body after the frontmatter, so a case can prove a command left it exactly as written. RISK-22.
+*/
+function bodyOf(text: string): string {
+    return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '');
+}
+
+/**
+The analyzer's merge, which must place the umbrella and retire every member in one lock and refuse
+before the first write when any member or the umbrella fails its check. RISK-22.
+*/
+describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
+    const UMBRELLA = 'merge-umbrella';
+    const MEMBER_ONE = 'merge-member-one';
+    const MEMBER_TWO = 'merge-member-two';
+
+    function mergeBoard(overrides: Record<string, string> = {}): Record<string, string> {
+        return {
+            'board/existing-todo.md': mergeFixtureTicket('existing-todo', 'todo', 'a00', []),
+            'board/merge-umbrella.md': mergeFixtureTicket(UMBRELLA, 'todo', 'a05', [
+                'tooling',
+                'risk:root-22',
+                'test-gap',
+                'size:m',
+            ]),
+            'board/merge-member-one.md': mergeFixtureTicket(MEMBER_ONE, 'to-analyze', 'a01', [
+                'bug',
+                'risk:root-22',
+                'size:s',
+            ]),
+            'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+                'area',
+                'size:xs',
+            ]),
+            ...overrides,
+        };
+    }
+
+    it('merges a group into its umbrella, retiring every member', async () => {
+        // RISK-22: the umbrella takes the earliest member's position and each member closes in done/.
+        const root = await makeFixture(mergeBoard());
+        const originalUmbrella = await readFile(
+            path.join(root, 'board', 'merge-umbrella.md'),
+            'utf8'
+        );
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        expect(output).toContain('placed at 2 of 2');
+        const umbrella = await readFile(path.join(root, 'board', 'merge-umbrella.md'), 'utf8');
+        // The earliest member's order was a01, and the umbrella now sits there.
+        expect(fieldOf(umbrella, 'order')).toBe('"a01"');
+        expect(fieldOf(umbrella, 'status')).toBe('"todo"');
+        // The analyzer's umbrella body and labels are untouched.
+        expect(bodyOf(umbrella)).toBe(bodyOf(originalUmbrella));
+        expect(fieldOf(umbrella, 'labels')).toBe(fieldOf(originalUmbrella, 'labels'));
+        expect(fieldOf(umbrella, 'labels')).toContain('risk:root-22');
+        expect(fieldOf(umbrella, 'labels')).toContain('test-gap');
+
+        for (const member of [MEMBER_ONE, MEMBER_TWO]) {
+            const text = await readFile(path.join(root, 'board', 'done', `${member}.md`), 'utf8');
+            expect(fieldOf(text, 'status')).toBe('"done"');
+            expect(fieldOf(text, 'completedAt')).toMatch(/^"\d{4}-\d{2}-\d{2}T/u);
+            expect(text).toContain('## Superseded — ');
+            expect(text).toContain(`Merged into \`${UMBRELLA}\``);
+            expect(fieldOf(text, 'labels')).toContain('superseded');
+            await expect(access(path.join(root, 'board', `${member}.md`))).rejects.toThrow();
+        }
+        // Every other label survives beside `superseded`.
+        const memberOne = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_ONE}.md`),
+            'utf8'
+        );
+        const memberTwo = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_TWO}.md`),
+            'utf8'
+        );
+        expect(fieldOf(memberOne, 'labels')).toContain('risk:root-22');
+        expect(fieldOf(memberOne, 'labels')).toContain('size:s');
+        expect(fieldOf(memberTwo, 'labels')).toContain('area');
+    });
+
+    it('refuses a member that is not to-analyze, writing nothing', async () => {
+        // RISK-22: a refusal happens before any file is written.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a02', [
+                    'area',
+                    'size:xs',
+                ]),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('not to-analyze');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a member sized m, writing nothing', async () => {
+        // RISK-22: only size:xs or size:s may be retired into the umbrella.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+                    'area',
+                    'size:m',
+                ]),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('size:xs or size:s');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a missing umbrella, writing nothing', async () => {
+        // RISK-22: the umbrella must already exist; merge never creates a body.
+        const root = await makeFixture(mergeBoard());
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            'no-such-umbrella',
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('No ticket with id "no-such-umbrella"');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses an umbrella that is not size:m, writing nothing', async () => {
+        // RISK-22: an umbrella with any other size label is refused.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-umbrella.md': mergeFixtureTicket(UMBRELLA, 'todo', 'a05', [
+                    'tooling',
+                    'size:s',
+                ]),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('equal to size:m');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it("refuses a member named in another ticket's Preconditions, writing nothing", async () => {
+        // RISK-22: merging a member another ticket is blocked on would strand that ticket.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/blocker.md': mergeFixtureTicket(
+                    'blocker',
+                    'todo',
+                    'a10',
+                    [],
+                    `## Preconditions\n\n- \`${MEMBER_TWO}\`\n`
+                ),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('Preconditions of "blocker"');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a duplicate member, writing nothing', async () => {
+        // RISK-22: a repeated member would be retired twice.
+        const root = await makeFixture(mergeBoard());
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_ONE,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('more than once');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses the umbrella listed as its own member, writing nothing', async () => {
+        // RISK-22: the umbrella cannot retire itself.
+        const root = await makeFixture(mergeBoard());
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            UMBRELLA,
+            MEMBER_ONE,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('cannot also be a member');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a member whose done/ target already exists, writing nothing', async () => {
+        // RISK-22: a stray done/<member>.md that readAll() hides must be refused before the
+        // umbrella is renumbered, not by commit() after the first write.
+        const root = await makeFixture(
+            mergeBoard({ 'board/done/merge-member-two.md': STRAY_NOTE })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('already exists');
+        // normalize cannot see a no-frontmatter stray (readAll hides it), so the remedy must not
+        // name a command that reports the board clean and leaves the file in place.
+        expect(output).toContain('Remove or rename');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('merges a member already sitting at its own done/ file, writing it in place', async () => {
+        // RISK-22: a crash between commit()'s write and rename leaves a to-analyze member in done/;
+        // commit() writes that member in place, so the merge must retire it rather than refuse.
+        const board = mergeBoard();
+        delete board['board/merge-member-two.md'];
+        const root = await makeFixture({
+            ...board,
+            'board/done/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+                'area',
+                'size:xs',
+            ]),
+        });
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const umbrella = await readFile(path.join(root, 'board', 'merge-umbrella.md'), 'utf8');
+        expect(fieldOf(umbrella, 'order')).toBe('"a01"');
+        const memberTwo = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_TWO}.md`),
+            'utf8'
+        );
+        expect(memberTwo).toContain('## Superseded');
+        expect(fieldOf(memberTwo, 'status')).toBe('"done"');
+        await expect(
+            access(path.join(root, 'board', 'done', `${MEMBER_ONE}.md`))
+        ).resolves.toBeUndefined();
+    });
+
+    it('merges when a member is named only inside a fenced Preconditions example', async () => {
+        // RISK-22: a fenced example is not a dependency, so it must not refuse the merge.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/blocker.md': mergeFixtureTicket(
+                    'blocker',
+                    'todo',
+                    'a10',
+                    [],
+                    `## Preconditions\n\n\`\`\`\n- \`${MEMBER_TWO}\`\n\`\`\`\n`
+                ),
+            })
+        );
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const umbrella = await readFile(path.join(root, 'board', 'merge-umbrella.md'), 'utf8');
+        expect(fieldOf(umbrella, 'order')).toBe('"a01"');
+        await expect(
+            access(path.join(root, 'board', 'done', `${MEMBER_TWO}.md`))
+        ).resolves.toBeUndefined();
+    });
+
+    it('waits for a held lock before merging', async () => {
+        // RISK-22: the placement and every retirement run inside one withBoardLock.
+        const root = await makeFixture(mergeBoard());
+        const lock = path.join(root, 'board', '.write.lock');
+        await writeFile(lock, heldLock(process.pid));
+
+        const run = spawnWrite(root, 'merge', UMBRELLA, MEMBER_ONE, MEMBER_TWO, '--dir', 'board');
+        try {
+            await waitForStderr(run, 'waiting for the board lock held by pid');
+            // Held: the umbrella has not moved and no member is retired.
+            const heldUmbrella = await readFile(
+                path.join(root, 'board', 'merge-umbrella.md'),
+                'utf8'
+            );
+            expect(fieldOf(heldUmbrella, 'order')).toBe('"a05"');
+            await expect(access(path.join(root, 'board', 'done'))).rejects.toThrow();
+
+            await rm(lock);
+            const result = await run.exited;
+            expect(result.exit).toBe(0);
+            const mergedUmbrella = await readFile(
+                path.join(root, 'board', 'merge-umbrella.md'),
+                'utf8'
+            );
+            expect(fieldOf(mergedUmbrella, 'order')).toBe('"a01"');
+            await expect(
+                access(path.join(root, 'board', 'done', `${MEMBER_ONE}.md`))
+            ).resolves.toBeUndefined();
+        } finally {
+            run.child.kill();
+        }
+    });
+});

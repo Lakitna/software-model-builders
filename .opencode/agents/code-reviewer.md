@@ -97,12 +97,15 @@ correct the tickets the change invalidated, and file a ticket for every defect y
    duplication that should reuse an existing extension, or that warrants a new one.
 6. **Only if needed, run one targeted check** — `pnpm --filter <pkg> typecheck` or a single affected
    spec. Never the gate, never a full suite; the developer agent owns those.
-7. **Run the checks a gate cannot make** (all read-only).
-    - **Baselines:** run the baseline-drift check in `agent_memory/tests.md` ("The baseline-drift
-      check ends in a file segment"); output must be empty unless this ticket seeds them. A
-      behaviour-preserving change that moves pixels has failed, whatever the tests say.
-    - **Encoding:** no `U+FFFD` in a changed file; a non-UTF-8 write has silently corrupted
-      `agent_memory/` before.
+7. **Read the gate's record for the checks a gate cannot make** (all read-only).
+    - **Baselines:** read the `verify:baselines` task result in `tmp/gate/<id>/verify-parallel/` and
+      the run's `tmp/gate/<id>/verify.exit.json`; the task must be green and name the moved paths
+      only when the ticket seeds them (`GATE_BASELINE_RESEED=1`). A behaviour-preserving change that
+      moves pixels has failed, whatever the tests say. Confirm the record's `tree` and `treePaths`
+      cover the diff.
+    - **Encoding:** read the `verify:encoding` task result in the same directory; it must be green,
+      so no changed file carries `U+FFFD` (a non-UTF-8 write has silently corrupted `agent_memory/`
+      before).
     - **New gates are real:** read `package.json` to confirm a gate the ticket adds is in the
       `verify` chain and that its expectations describe the tree as it is, not as it should become.
       An aspirational or unwired gate is Blocking.
@@ -128,13 +131,13 @@ correct the tickets the change invalidated, and file a ticket for every defect y
       line count this change touched, and correct it. A ticket the developer named in its Result is
       in scope whatever its status. An instruction that no longer compiles is worse than none: a
       future agent gets only the ticket.
-    - **`todo` order** — you own the sequence, so re-sequence when this change makes it wrong: a
-      ticket whose `Preconditions` need one that landed below it, one that must ship before its
-      dependency, one this change made urgent (unblocks or re-blocks a gate), or one it made unsafe
-      to run first; only `todo` tickets move. Use `kanban-write.mjs place <id> --before <id>` (or
-      `--top`/`--after`), never a written key: the script renumbers, and a hand-computed key
-      collides silently. Never change a ticket's `status` to move it; never promote out of
-      `to-analyze` — the analyzer owns triage.
+    - **`todo` order** — initial order is set by the Analyzer's Planning phase; you re-sequence only
+      when this change makes the order wrong: a ticket whose `Preconditions` need one that landed
+      below it, one that must ship before its dependency, one this change made urgent (unblocks or
+      re-blocks a gate), or one it made unsafe to run first; only `todo` tickets move. Use
+      `kanban-write.mjs place <id> --before <id>` (or `--top`/`--after`), never a written key: the
+      script renumbers, and a hand-computed key collides silently. Never change a ticket's `status`
+      to move it; never promote out of `to-analyze` — the analyzer owns triage.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.

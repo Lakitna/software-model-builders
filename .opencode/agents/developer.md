@@ -36,8 +36,9 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
   trust this section, so a claim they cannot reproduce is Blocking.
 - **Write files with the edit tools, never shell text I/O.** `Get-Content`/`Set-Content` and `>`
   redirection re-encode non-ASCII: an em dash becomes a three-character cp1252 sequence a `U+FFFD`
-  scan and every lint miss. Use the edit tools, and before hand-over scan each file you wrote for
-  that sequence and `U+FFFD`.
+  scan and every lint miss. Use the edit tools, and before hand-over read the `verify:encoding` task
+  log in `tmp/gate/<id>/verify-parallel/` — it scans every changed file for that sequence and
+  `U+FFFD`.
 - **Fix only the ticket's scope; file the rest.** For an out-of-scope defect, do not fix it inline:
   record a **new** `to-analyze` ticket — symptom, `file:line` with the symbol or anchor beside it
   (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"), the
@@ -91,12 +92,18 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
 7. **Format, then prove the gate.** Run `pnpm format` once after the last hand edit, before `verify`
    (whose first step is `format:check`). It formats the **whole repo** and may touch outside files:
    expected, but list them in the Result. Then run the `verify` gate with this ticket's id and,
-   **only when the change touched code**, the `test` gate, capturing raw evidence: exit codes, test
-   counts (or `skipped — docs-only change`), and the baseline-drift check from
-   `agent_memory/tests.md` ("The baseline-drift check ends in a file segment"). Quote the output — a
-   claim the reviewer cannot reproduce from the diff is Blocking — and state any gap plainly.
-   Mechanics: [Running the gate](#running-the-gate).
-8. **Write the Result section.** Append `## Result — <ISO timestamp>` to the ticket with:
+   **only when the change touched code**, the `test` gate, capturing raw evidence: the record's
+   `exit` and `tree` from `tmp/gate/<id>/verify.exit.json`, test counts (or
+   `skipped — docs-only change`) from the same directory's `<gate>.log`, and the `verify:encoding` /
+   `verify:baselines` task results in `tmp/gate/<id>/verify-parallel/*.log`. An intentional baseline
+   reseed is signalled only by `GATE_BASELINE_RESEED=1` on the gate run; the drift task then lists
+   the moved paths and passes. Quote the output — a claim the reviewer cannot reproduce from the
+   diff is Blocking — and state any gap plainly. Mechanics: [Running the gate](#running-the-gate).
+8. **Write the Result section.** Start from `node scripts/scaffold-result.mjs <ticket-id> <paths…>`:
+   it fills `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and
+   leaves every section for the Developer to answer. A missing gate record prints `MISSING`, exits
+   1, and still renders the records it has, so a docs-only change (no `test` gate) gets the `verify`
+   half with the gap named. Append `## Result — <ISO timestamp>` to the ticket with:
     - **Changed** — what changed per app/file: the files this ticket owns and whether the index
       holds any (`git status --short -- <paths>`); a file staged by another session is not this
       patch's; files added and deleted.

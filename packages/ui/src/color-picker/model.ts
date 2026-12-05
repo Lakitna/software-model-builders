@@ -34,7 +34,7 @@ const DEFAULT_MODEL_TAB: ColorModelTab = 'hsv';
 /**
 Chrome preference, not model data: it never touches the URL. One key for every picker on the page.
 */
-const MODEL_STORAGE_KEY = 'model-builders:color-model';
+export const MODEL_STORAGE_KEY = 'model-builders:color-model';
 
 export const FULL_TURN = 360;
 export const MAX_BYTE = 255;

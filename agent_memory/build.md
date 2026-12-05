@@ -50,7 +50,7 @@ Index and rules: `model-builders.md`. Site-wide.
   file was deleted. `.agents/` is in that same scope, so a skill script is Prettier-managed source:
   let `pnpm format` own its formatting before it is committed.
 - **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.**
-  `format` is `prettier --write .` (`package.json:28`), so it rewrites every matched file,
+  `format` is `prettier --write .` (`package.json:30`), so it rewrites every matched file,
   `agent_memory/*.md` and `.opencode/agents/*.md` included; the Developer's step 7 owns when it
   runs, and a file it touched that you did not edit is not yours to claim. While a sibling session
   is live, format only the paths you own with `pnpm exec prettier --write <paths>`.
@@ -70,19 +70,30 @@ Index and rules: `model-builders.md`. Site-wide.
   result list throws.
 - **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
   alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
-  `verify:risks`, `boundaries` and `verify:workspace` in parallel, then `build` → `verify:dist`
-  serially. A failed phase skips the rest (`--keep-going` runs them anyway, `--only=` probes one).
-  `verify:risks` is the requirement→risk→test chain gate: requirements declare, the coverage
-  reviewer derives a risk, tests cite the risk; it checks that every declared `REQ` is named by a
-  risk's `Requirements` row, every cited `RISK` is declared, and a `REQ` citation in a test is an
-  error. The one real edge is `build` → `verify:dist`; `typecheck` needs no built `dist/` because
-  every package exports `./src/*.ts`, and it may not overlap `build` because both write the same
-  `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency order
-  needed, worth ~5s) and lint sets the gate's minimum runtime: ~5s of ESLint startup per package,
-  and `--workspace-concurrency` 4, 8 and 12 all take about 50s; more workers do not help.
-  `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
-  `verify` is the only gate: a new step belongs in `scripts/verify.mjs` plus `package.json`, and it
-  must be green before a ticket leaves the developer.
+  `verify:risks`, `verify:encoding`, `verify:baselines`, `boundaries` and `verify:workspace` in
+  parallel, then `build` → `verify:dist` serially. A failed phase skips the rest (`--keep-going`
+  runs them anyway, `--only=` probes one). `verify:risks` is the requirement→risk→test chain gate:
+  requirements declare, the coverage reviewer derives a risk, tests cite the risk; it checks that
+  every declared `REQ` is named by a risk's `Requirements` row, every cited `RISK` is declared, and
+  a `REQ` citation in a test is an error. The one real edge is `build` → `verify:dist`; `typecheck`
+  needs no built `dist/` because every package exports `./src/*.ts`, and it may not overlap `build`
+  because both write the same `tsconfig.node.tsbuildinfo`. `lint:packages` is
+  `pnpm -r --parallel lint` (no dependency order needed, worth ~5s) and lint sets the gate's minimum
+  runtime: ~5s of ESLint startup per package, and `--workspace-concurrency` 4, 8 and 12 all take
+  about 50s; more workers do not help. `pnpm test` is separate (unit + e2e + site). **There is no CI
+  workflow** (removed 2026-11-14), so `verify` is the only gate: a new step belongs in
+  `scripts/verify.mjs` plus `package.json`, and it must be green before a ticket leaves the
+  developer.
+- **`verify:encoding` and `verify:baselines` are the gate's encoding and baseline checks
+  (2026-12-05).** Both are read-only `checks`-phase tasks. `scripts/verify-encoding.mjs` scans the
+  changed set (tracked edits against `HEAD` plus untracked non-ignored files — the fingerprint's
+  set) for a U+FFFD replacement character or the cp1252 mojibake of an em dash, naming `path:line`;
+  a file whose bytes contain a NUL is treated as binary and skipped, because a PNG's compressed
+  bytes decode to U+FFFD and would red every intentional reseed. `scripts/verify-baseline-drift.mjs`
+  runs `tests.md`'s one pathspec and exits 1 on a moved baseline, unless `GATE_BASELINE_RESEED=1` —
+  the only reseed signal, passed through `gate.mjs`'s whole-environment spawn — lists the moved
+  paths and passes. The developer and reviewer read these task logs instead of running the checks by
+  hand.
 - **A gate record is per ticket:** `scripts/gate.mjs <verify|test> --ticket <id>` writes
   `tmp/gate/<id>/<gate>.{log,exit.json}`, and `scripts/verify.mjs` puts its per-task logs in
   `tmp/gate/<id>/verify-parallel/` — the id reaches it as `GATE_TICKET`, set by `gate.mjs`. Two
@@ -97,7 +108,7 @@ Index and rules: `model-builders.md`. Site-wide.
   `null` when the path is absent on disk — and includes tracked paths only, so the untracked
   `icons/` churn is absent by construction. The digest is sha256 of the file's working-tree bytes,
   lowercase hex, first 12 characters; `treePaths()` (`scripts/gate.mjs:128`) and `fileDigest()`
-  (`kanban-query.mjs:664`) each implement it because the skill script cannot import
+  (`kanban-query.mjs:698`) each implement it because the skill script cannot import
   `scripts/gate.mjs`, so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the
   gate's own output into a cited record, and `gate-fingerprint.test.ts` pins the literal. The map
   stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then self-contained,
@@ -123,9 +134,20 @@ Index and rules: `model-builders.md`. Site-wide.
   `missing` only for an `owner-review` ticket's own record, where admission happens; a `done/`
   ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A probe
   directory (an id that is not a board ticket) stays until the owner deletes it.
+- **The exit record carries no test counts.** `gate.mjs`'s record is
+  `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`
+  (`scripts/gate.mjs:9`, `:388-403`); the runner's passed/failed totals are only the summary line in
+  `tmp/gate/<id>/<gate>.log`, so a tool that quotes counts parses the log, never the JSON.
+- **The Result scaffold derives the mechanical half and never judges.**
+  `scripts/scaffold-result.mjs` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
+  `duration` and path, fills `Changed` from `git status --short -- <paths…>`, and leaves the manual
+  checklist and `Recorded` empty; the CLI prints `MISSING <gate>: <record path>` and exits 1 when
+  `findMissingRecords` reports any (the present records still render), and `parseTestTotals` sums
+  the runner summary lines while skipping `Test Files`. A red record's non-zero `exit` is quoted,
+  never turned green (`tests/workspace/scaffold-result.test.ts`, RISK-25).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
-  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:23-26`;
+  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:24-27`;
   `gate.mjs` spawns both in the same cwd). The Playwright `webServer` in each suite's Playwright
   config launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the
   server kills it at teardown, and the run that **reused** it fails, reporting dozens of

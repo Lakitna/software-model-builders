@@ -86,8 +86,10 @@ state, a package boundary), or a missing artefact.
 ## Report only what the tooling can prove
 
 **A claim about a file's bytes must come from a tool that reads those bytes correctly.** A
-`Get-Content`/`Select-String` dump in Windows PowerShell 5.1 decodes UTF-8 as ANSI and prints `â€”`
-for the em dash in a perfectly clean file; a mojibake or line-ending report built on that dump is a
+`Get-Content`/`Select-String` dump in Windows PowerShell 5.1 decodes UTF-8 as ANSI and prints the
+three characters `U+00E2 U+20AC U+201D` (the cp1252 mojibake of an em dash; this bullet writes the
+code points rather than the literal sequence, because `verify:encoding` rejects that literal) for
+the em dash in a perfectly clean file; a mojibake or line-ending report built on that dump is a
 false defect, and acting on one corrupts the file it named (orchestrator, 2026-11-22: two rounds
 reporting `FLAKY_TEST.md` as mojibake when it was clean UTF-8). **Both directions are solvable, so
 use the tool rather than avoiding the topic:** `Get-Content -Encoding utf8` reads correctly;
@@ -172,15 +174,16 @@ runs, not board ownership.
 `kanban-markdown` skill defines `done/` as the home of a `done` feature and never mentions
 `archived/`. `kanban-query.mjs` still reads every subfolder, so both `warnDuplicateIds()` and
 `warnMisnamedTickets()` see a ticket anywhere on disk, but the **listing** is the live board:
-`--stage done` reads `done/` alone and the unfiltered list skips `archived/` unless
-`--include-archive` is passed, exactly as `--audit` already did. When the same id exists in both
-places, delete the `archived/` copy and leave `done/` untouched: deleting the `done/` copy instead
-removes the ticket from the extension's done column, and `warnDuplicateIds()` names the pair until
-one copy goes.
+`--stage done` is a folder match that reads `done/` alone — a root-level file that merely carries
+`status: "done"` is not in the column — and `--include-archive` adds `archived/` to it, while the
+unfiltered list skips `archived/` unless that switch is passed, exactly as `--audit` already did.
+When the same id exists in both places, delete the `archived/` copy and leave `done/` untouched:
+deleting the `done/` copy instead removes the ticket from the extension's done column, and
+`warnDuplicateIds()` names the pair until one copy goes.
 
-**`archived/` is history, and one switch scopes both commands (2026-12-05).** The listing and
-`--audit` share `--include-archive`: absent it, both skip `archived/` so the live board is not
-drowned in history; present, both read it. `.agents/skills/kanban-markdown/references/data-model.md`
+**`archived/` is history, and one switch scopes the reports (2026-12-05).** The listing, `--audit`
+and `--cites` share `--include-archive`: absent it, all skip `archived/` so the live board is not
+drowned in history; present, all read it. `.agents/skills/kanban-markdown/references/data-model.md`
 §File Storage ("Completed features (`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/`
 target still say where a done ticket lives. The one exception is a close that cannot carry a
 heading: a `done` ticket closed before the review-heading rule, with neither `## Dev lead review`
@@ -242,18 +245,31 @@ four cases.
 
 **A closing column needs the body heading that records who checked it.** `kanban-write.mjs move`
 (and `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
-heading; `## Wontfix` is the Analyzer's exemption, only for `done`. The owner's extension and a hand
-edit bypass the writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review
-section; it skips `archived/` and is the orchestrator's preflight check, not part of `pnpm verify`.
-`--audit` also checks a cited gate record (`recordCitationRefusals()` in `kanban-query.mjs`), but
-only a concrete citation of the ticket's own record: elided paths (`tmp/gate/…/…`) and probe
-directories are prose. A `done/` ticket's own record may be pruned, so an absent own record is a
-`missing` finding only for an `owner-review` ticket, where admission happens; a citation of another
-board id stays `foreign ticket` for any closing ticket, and an existing record that names another
-ticket or whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26). Wording lives
-in `SKILL.md`. Both halves are pinned: `tests/workspace/kanban-write.test.ts` for the writer's
-`move` and `new --status` and `tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative
-cases fail when `closingRefusal` returns `undefined`.
+heading; `## Wontfix` and a merged member's `## Superseded` are the Analyzer's exemptions, only for
+`done`. The owner's extension and a hand edit bypass the writer, so `kanban-query.mjs --audit` exits
+1 naming a closed ticket with no review section; it skips `archived/` and is the orchestrator's
+preflight check, not part of `pnpm verify`. `--audit` also checks a cited gate record
+(`recordCitationRefusals()` in `kanban-query.mjs`), but only a concrete citation of the ticket's own
+record: elided paths (`tmp/gate/…/…`) and probe directories are prose. A `done/` ticket's own record
+may be pruned, so an absent own record is a `missing` finding only for an `owner-review` ticket,
+where admission happens; a citation of another board id stays `foreign ticket` for any closing
+ticket, and an existing record that names another ticket or whose non-zero exit is undiscussed stays
+a finding too (owner, 2026-11-26). Wording lives in `SKILL.md`. Both halves are pinned:
+`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
+`tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases fail when
+`closingRefusal` returns `undefined`.
+
+**`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
+(2026-12-05).** `kanban-write.mjs merge <umbrella-id> <member-id>...` takes one `withBoardLock`: it
+places the existing `size:m` umbrella at the earliest member's order and commits every `to-analyze`
+`size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the `superseded`
+label, keeping its other labels; it refuses before the first write when the umbrella, a member's
+status/size, a duplicate member, an umbrella-as-member, a `## Preconditions` reference or a member's
+canonical `done/<id>.md` target exists and is not the member's own file. A member already at its own
+canonical `done/<id>.md` (a crash between `commit()`'s write and rename) merges in place, the same
+`isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so the
+refusal names removing or renaming it. A member's appended `## Superseded` section is the only body
+write any board command makes.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,

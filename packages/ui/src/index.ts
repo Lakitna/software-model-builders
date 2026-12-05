@@ -75,6 +75,7 @@ export { createDropdownMenu, dismissMenusOnOutsidePointer, renderMenuEntries } f
 export type { DropdownMenu, MenuEntry, MenuTrigger } from './chrome';
 
 export { createColorPicker } from './color-picker';
+export { MODEL_STORAGE_KEY } from './color-picker/model';
 export type {
     ColorPicker,
     ColorPickerAlpha,

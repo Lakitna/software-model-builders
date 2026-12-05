@@ -38,3 +38,20 @@ Same for a reversed verdict or a spec rewritten after an owner answer.
 (ticket-specific only) · `## Work` (files, symbols, what must stay untouched) · `## Assumptions` ·
 `## Manual checklist` (owner-facing) · `## Evidence` (this ticket's commands, not the whole matrix).
 Never omit a section, even when empty.
+
+### Merged umbrella
+
+A merged umbrella keeps that shape unchanged. The policy and compatibility predicate live in
+`.opencode/agents/analyzer.md` step 6; the retirement mechanics in `agent_memory/model-builders.md`
+("`merge` retires members with `## Superseded`").
+
+- `## Goal` carries `Merged from: <id>, <id>` — the members it retires.
+- Each `## Work` item names its own file/symbol **and** its own proving test or red command, so each
+  item red→greens independently.
+- The label set is the union of the members': every `risk:*` and `test-gap` kept, with one `size:m`.
+- A member that cannot be proven on its own was not compatible and must not be merged.
+
+Create the umbrella in `todo` with `new` (`--status todo`), then run
+`kanban-write.mjs merge <umbrella-id> <member-id>…` to place it at the earliest member's `order` and
+retire the members with `## Superseded` (the `kanban-markdown` skill's **Write** rule); never
+assemble a merge by hand from `new` plus `move`.
