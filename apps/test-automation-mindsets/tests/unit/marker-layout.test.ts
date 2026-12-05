@@ -94,6 +94,28 @@ describe('measureMarker', () => {
         expect(layout.box.y + layout.box.height).toBeLessThanOrEqual(BOUNDS.height - 4);
     });
 
+    it('clamps the plate inside the SVG at the bottom edge, not the plot', () => {
+        // `y: 1` is the plot's bottom (636 px). A three-line plate is 64 px tall, so its unclamped
+        // bottom would be 668 — past a 660-high sheet's 656 limit — and `clampBox` must lift it.
+        const bounds = { width: BOUNDS.width, height: 660 };
+        const layout = measureMarker({
+            marker: marker('Smoke suite '.repeat(20), { x: 20, y: 1 }),
+            model: createDefaultModel(),
+            style: classic,
+            isDark: false,
+            plot: PLOT,
+            bounds,
+            index: 0,
+        });
+
+        expect(layout.lines).toHaveLength(MARKER_MAX_LINES);
+        expect(layout.box.y + layout.box.height).toBeLessThanOrEqual(bounds.height - 4);
+        // It is pinned to the bottom inset, not merely inside a bound the input already met.
+        expect(layout.box.y).toBe(bounds.height - layout.box.height - 4);
+        // And the plate shifted up from its unclamped centre, which is the plot's bottom.
+        expect(layout.box.y + layout.box.height / 2).toBeLessThan(PLOT.y + PLOT.height);
+    });
+
     it('puts a solid marker on its own colour', () => {
         const subject = marker('CI');
         subject.fill = { color: '#1f4e79', colorCustom: true };

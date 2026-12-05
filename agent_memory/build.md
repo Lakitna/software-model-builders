@@ -90,27 +90,39 @@ Index and rules: `model-builders.md`. Site-wide.
   (next bullet). The record's `ticket` field is the identity check: a record naming another id is
   not this ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
   (`treeFingerprint()` in `scripts/gate.mjs`), so a content edit inside an already-dirty file
-  invalidates a record too. Beside it, `treePaths` maps every tracked path (`git ls-files`) to a
-  12-character sha256 of its working-tree bytes — `null` when the path is absent on disk — and
-  includes tracked paths only, so the untracked `icons/` churn is absent by construction. The
-  untracked list is read NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a
-  git call that fails refuses the run — exit 2, no directory, no record, because a degraded value
-  would prove nothing. `tests/workspace/gate-fingerprint.test.ts` pins both fields' sensitivities
-  against a throwaway repository inside `verify:workspace`. `kanban-query.mjs --audit` compares a
-  cited record's `treePaths` against the checkout and reports a drifted path as
-  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
-  (which would red on `icons/`), and a record without `treePaths` — everything written before the
-  field — is not a finding. The comparison is admission-time, not historical: a `done/` ticket's
-  record that was not pruned drifts on the next commit that touches any tracked path it names, and
-  the audit reports it with the `re-run the gate` wording written for an `owner-review` ticket — the
-  board preflight then stays red until the record is pruned. `tmp/gate/owner/` is the non-ticket
-  directory a direct run uses, from a `pnpm verify` (`GATE_TICKET` unset) or
-  `node scripts/gate.mjs verify --ticket owner`; an agent always passes its own id, and any other
-  non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes `tmp/gate/<id>/` for a
-  `done/` ticket once it closes, so `kanban-query.mjs --audit` reports `missing` only for an
-  `owner-review` ticket's own record, where admission happens; a `done/` ticket's pruned record is
-  history. `foreign ticket` still applies to any closing ticket. A probe directory (an id that is
-  not a board ticket) stays until the owner deletes it.
+  invalidates a record too. In `treeFingerprint()`, the untracked list is read NUL-separated (`-z`,
+  untrimmed) so a quoted path is the file on disk, and a git call that fails refuses the run — exit
+  2, no directory, no record, because a degraded value would prove nothing. Beside it, `treePaths`
+  maps every tracked path (`git ls-files`) to a 12-character sha256 of its working-tree bytes —
+  `null` when the path is absent on disk — and includes tracked paths only, so the untracked
+  `icons/` churn is absent by construction. The digest is sha256 of the file's working-tree bytes,
+  lowercase hex, first 12 characters; `treePaths()` (`scripts/gate.mjs:128`) and `fileDigest()`
+  (`kanban-query.mjs:664`) each implement it because the skill script cannot import
+  `scripts/gate.mjs`, so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the
+  gate's own output into a cited record, and `gate-fingerprint.test.ts` pins the literal. The map
+  stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then self-contained,
+  verified by the primitive `fileDigest(path) === stored` with no git state, while a folder digest
+  would make the audit know its members — either storing the per-file list (no size win) or
+  re-deriving, grouping, sorting and joining from `git ls-files` in a second file that cannot share
+  the gate's code. `icons/` immunity comes from building the map from `git ls-files`, not a path
+  exception, so granularity cannot change it. The residual in its general form: the audit compares
+  the paths the record names, so a path tracked only after the gate — including one that already
+  existed untracked at gate time — is not compared. `tests/workspace/gate-fingerprint.test.ts` pins
+  both fields' sensitivities against a throwaway repository inside `verify:workspace`.
+  `kanban-query.mjs --audit` compares a cited record's `treePaths` against the checkout and reports
+  a drifted path as `no longer matches the checkout at <path> … re-run the gate`; it never compares
+  the coarse `tree` (which would red on `icons/`), and a record without `treePaths` — everything
+  written before the field — is not a finding. The comparison is admission-time, not historical: a
+  `done/` ticket's record that was not pruned drifts on the next commit that touches any tracked
+  path it names, and the audit reports it with the `re-run the gate` wording written for an
+  `owner-review` ticket — the board preflight then stays red until the record is pruned.
+  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
+  (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its
+  own id, and any other non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes
+  `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit` reports
+  `missing` only for an `owner-review` ticket's own record, where admission happens; a `done/`
+  ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A probe
+  directory (an id that is not a board ticket) stays until the owner deletes it.
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:23-26`;

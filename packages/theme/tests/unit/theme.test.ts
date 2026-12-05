@@ -85,6 +85,15 @@ describe('RISK-pkg-theme-01 / RISK-pkg-theme-02 booting the theme', () => {
         expect(fixture.dataset.theme).toBe('dark');
     });
 
+    it('follows a light system preference when the stored value is unknown', () => {
+        const fixture = applyGlobals({ stored: 'purple', systemDark: false });
+
+        initTheme();
+
+        // An unknown value must follow the light system, not force the dark palette.
+        expect(fixture.dataset.theme).toBe('light');
+    });
+
     it('falls back to the system preference when storage throws', () => {
         const fixture = applyGlobals({ isStorageDisabled: true, systemDark: true });
 

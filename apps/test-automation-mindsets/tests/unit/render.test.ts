@@ -31,6 +31,8 @@ import { markerOpacity, markerPaint, regionOpacity, regionPaint } from '../../sr
 import { polygonPath } from '../../src/render/regions';
 import { STYLES, getStyle, regionColor } from '../../src/styles';
 
+import { SIXTH_MINDSET } from '../fixtures/six-region';
+
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
 const PLOT = { x: 132, y: 92, width: 1000, height: 560 };
@@ -184,6 +186,16 @@ describe('layoutSheet', () => {
         const simplified = layoutSheet(createPresetModel(1), classic, { isEditing: false });
         expect(full.width).toBe(simplified.width);
         expect(full.plot).toEqual(simplified.plot);
+    });
+
+    it('is a fixed drawing: a six-region model does not widen the sheet', () => {
+        const defaultModel = createPresetModel(0);
+        const wider = createPresetModel(0);
+        wider.regions = [SIXTH_MINDSET, ...wider.regions];
+        const base = layoutSheet(defaultModel, classic, { isEditing: false });
+        const sixRegion = layoutSheet(wider, classic, { isEditing: false });
+        expect(sixRegion.width).toBe(base.width);
+        expect(sixRegion.plot).toEqual(base.plot);
     });
 });
 

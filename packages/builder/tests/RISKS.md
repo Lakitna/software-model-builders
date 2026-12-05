@@ -3,14 +3,14 @@
 The shared builder contract: the `#p=` envelope, the JSON guard vocabulary and the shape-fill wire.
 An app's own model parser, renderer and editor live in that app's ledger.
 
-Medium+ totals: 3 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                  | Tier   | Kind    | Status |
 | --------------------- | ------ | ------- | ------ |
 | `RISK-pkg-builder-01` | medium | storage | tested |
 | `RISK-pkg-builder-02` | medium | model   | tested |
 | `RISK-pkg-builder-03` | medium | storage | tested |
-| `RISK-pkg-builder-04` | high   | storage | gap    |
+| `RISK-pkg-builder-04` | high   | storage | tested |
 | `RISK-pkg-builder-05` | low    | model   | tested |
 
 ### RISK-pkg-builder-01 — A corrupt `#p=` payload is handed back as data instead of rejected
@@ -95,20 +95,23 @@ Medium+ totals: 3 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 
 ### RISK-pkg-builder-04 — A note-heavy payload is truncated at the byte-to-string chunk boundary
 
-| Field        | Value                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                             |
-| Failure      | The byte-to-string conversion spreads too many bytes at once or loses a chunk, so a large note or label is cut off (or the encode throws) before base64 is written. |
-| Impact       | 4 (Major): the share link is the save file; the recipient gets a model with missing text and a fresh link is needed.                                                |
-| Likelihood   | 2 (Unlikely): needs a model large enough to cross the chunk boundary, which note-heavy presets reach.                                                               |
-| Tier         | high                                                                                                                                                                |
-| Requirements | `REQ-pkg-builder-03`                                                                                                                                                |
-| Red if       | A note-heavy payload whose compressed bytes cross one 8 KB chunk does not round-trip byte-for-byte, or the encode throws on the spread's argument limit.            |
-| Mutation     | Replace the chunked loop in `toBinary` with one `String.fromCodePoint(...bytes)`.                                                                                   |
-| Verified     | probe (`pnpm exec vitest run --config tmp/cov-small-pkgs/vitest.probe.config.ts`, green), 2026-12-04                                                                |
-| Status       | gap                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                                                                                                                                |
+| Failure      | The byte-to-string conversion spreads too many bytes at once or loses a chunk, so a large note or label is cut off (or the encode throws) before base64 is written.                                                                                    |
+| Impact       | 4 (Major): the share link is the save file; the recipient gets a model with missing text and a fresh link is needed.                                                                                                                                   |
+| Likelihood   | 2 (Unlikely): needs a model large enough to cross the chunk boundary, which note-heavy presets reach.                                                                                                                                                  |
+| Tier         | high                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-builder-03`                                                                                                                                                                                                                                   |
+| Red if       | A payload whose compressed bytes exceed the engine's stack-bound `String.fromCodePoint` spread limit (a top-level probe threw first at ~124,900 args on Node 24, lower as the stack deepens) fails to round-trip, or the encode throws on that spread. |
+| Mutation     | Replace the chunked loop in `toBinary` with one `String.fromCodePoint(...bytes)`.                                                                                                                                                                      |
+| Verified     | probe (`toBinary` chunk loop replaced by one `String.fromCodePoint(...bytes)`, red `RangeError` in the new case), 2026-12-05                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                 |
 
 **Tests**
+
+- unit — `packages/builder/tests/unit/payload.test.ts` — "RISK-pkg-builder-04 encodeHashPayload >
+  round-trips a payload whose compressed form exceeds the spread limit"
 
 ### RISK-pkg-builder-05 — `defineBuilder` changes the descriptor it is given
 

@@ -1,7 +1,8 @@
 /**
- * RISK-pkg-eslintcfg-01 / RISK-pkg-eslintcfg-02 — the published factory is the whole ruleset.
+ * RISK-pkg-eslintcfg-01 / RISK-pkg-eslintcfg-02 / RISK-pkg-eslintcfg-07 — the published factory is
+ * the whole ruleset.
  *
- * Two silent gate holes, both mutation-only regressions on a correct tree:
+ * Three silent gate holes, all mutation-only regressions on a correct tree:
  *  - RISK-pkg-eslintcfg-01: a consumer wrapper spreads the shared factory and appends its own
  *    `rules` block, so a rule the factory enables is off or downgraded for that member. The wrappers
  *    are read as text — importing an app config from `packages/**` is exactly what
@@ -9,6 +10,10 @@
  *  - RISK-pkg-eslintcfg-02: a preset bump or wrapper edit resolves an enabled rule to `warn`, and
  *    `eslint .` exits 0 on warnings, so the rule stops gating. The assertion asks ESLint for the
  *    resolved config rather than reading the raw preset object.
+ *  - RISK-pkg-eslintcfg-07: the factory itself gives an enabled rule an options object beyond the
+ *    documented `max-params` limit. The resolved severity stays `error`, so the flag-only loop above
+ *    cannot see it; the factory source is read instead, because a preset default carries its own
+ *    options and the resolved config cannot tell a factory override from a preset default.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +24,12 @@ import { describe, expect, it } from 'vitest';
 const ROOT = path.resolve(import.meta.dirname, '../../../..');
 
 const QUOTES = new Set(['"', "'", '`']);
+
+/**
+ * Bracket characters that open and close a nested value in a rule entry.
+ */
+const OPEN_BRACKETS = '{[(';
+const CLOSE_BRACKETS = '}])';
 
 /**
  * The property the factory never takes and a consumer may only append.
@@ -199,6 +210,156 @@ function severityOf(entry: unknown): unknown {
     return Array.isArray(entry) ? entry[0] : entry;
 }
 
+/**
+ * Every `rules:` property in the factory source, matched globally so each block is read.
+ */
+const RULES_PROPERTY_ALL = /(?<![\w$])rules\s*:/gu;
+
+/**
+ * The one rule allowed to carry an options object, and the exact tuple it must carry.
+ */
+const ALLOWED_OPTION_RULE = '@typescript-eslint/max-params';
+const ALLOWED_OPTION_VALUE = "['error',{max:5}]";
+
+/**
+ * A rule key quoted with single quotes, double quotes or backticks.
+ */
+const QUOTED_KEY = /^(?<quote>['"`])(?<key>.+?)\k<quote>$/u;
+
+/**
+ * A plain severity string, which a rule entry may carry instead of an array.
+ */
+const PLAIN_SEVERITIES = new Set(["'off'", '"off"', "'error'", '"error"']);
+
+/**
+ * Index of the first `:` outside any string or bracket pair, or `-1` when the entry has none.
+ */
+function topLevelColon(entry: string): number {
+    let depth = 0;
+    let index = 0;
+
+    while (index < entry.length) {
+        const character = entry[index];
+
+        if (QUOTES.has(character)) {
+            index += 1;
+            while (index < entry.length && entry[index] !== character) {
+                index += entry[index] === '\\' ? 2 : 1;
+            }
+        } else if (OPEN_BRACKETS.includes(character)) {
+            depth += 1;
+        } else if (CLOSE_BRACKETS.includes(character)) {
+            depth -= 1;
+        } else if (character === ':' && depth === 0) {
+            return index;
+        }
+
+        index += 1;
+    }
+
+    return -1;
+}
+
+/**
+ * The top-level comma-separated entries of an object body, trimmed, with empties dropped.
+ */
+function splitTopLevel(body: string): string[] {
+    const entries: string[] = [];
+    let depth = 0;
+    let start = 0;
+    let index = 0;
+
+    while (index < body.length) {
+        const character = body[index];
+
+        if (QUOTES.has(character)) {
+            index += 1;
+            while (index < body.length && body[index] !== character) {
+                index += body[index] === '\\' ? 2 : 1;
+            }
+        } else if (OPEN_BRACKETS.includes(character)) {
+            depth += 1;
+        } else if (CLOSE_BRACKETS.includes(character)) {
+            depth -= 1;
+        } else if (character === ',' && depth === 0) {
+            entries.push(body.slice(start, index).trim());
+            start = index + 1;
+        }
+
+        index += 1;
+    }
+
+    entries.push(body.slice(start).trim());
+
+    return entries.filter((entry) => entry.length > 0);
+}
+
+/**
+ * The rule ids whose factory entry is an array other than the documented `max-params` tuple.
+ *
+ * Fails closed on a shape the simple literal scanner cannot read (a spread, a computed key or an
+ * unexpected value), so a rules block that grows beyond this factory's current shape throws rather
+ * than passing with the array check skipped.
+ */
+function factoryRuleOptionViolations(): string[] {
+    const source = withoutComments(read('packages/eslint-config/src/index.ts'));
+    const violations: string[] = [];
+    let blocks = 0;
+
+    RULES_PROPERTY_ALL.lastIndex = 0;
+    let match = RULES_PROPERTY_ALL.exec(source);
+
+    while (match !== null) {
+        const openIndex = source.indexOf('{', match.index + match[0].length);
+        if (openIndex === -1) {
+            throw new Error(`a rules property has no block: ${match[0]}`);
+        }
+
+        blocks += 1;
+
+        const entries = splitTopLevel(balanced(source, openIndex));
+
+        for (const entry of entries) {
+            if (entry.startsWith('...')) {
+                throw new Error(`unreadable spread in a rules block: ${entry}`);
+            }
+
+            const colon = topLevelColon(entry);
+            if (colon === -1) {
+                throw new Error(`unreadable rule entry: ${entry}`);
+            }
+
+            const key = entry.slice(0, colon).trim();
+            const value = entry.slice(colon + 1).trim();
+            const quoted = QUOTED_KEY.exec(key);
+            const ruleId = quoted?.groups?.key;
+            if (ruleId === undefined) {
+                throw new Error(`unreadable (computed?) rule key: ${entry}`);
+            }
+
+            if (value.startsWith('[')) {
+                const normalized = value.replaceAll(/\s+/gu, '');
+                if (ruleId !== ALLOWED_OPTION_RULE || normalized !== ALLOWED_OPTION_VALUE) {
+                    violations.push(ruleId);
+                }
+                continue;
+            }
+
+            if (!PLAIN_SEVERITIES.has(value)) {
+                throw new Error(`unreadable rule value for ${ruleId}: ${value}`);
+            }
+        }
+
+        match = RULES_PROPERTY_ALL.exec(source);
+    }
+
+    if (blocks === 0) {
+        throw new Error('no rules block found in the factory source');
+    }
+
+    return violations;
+}
+
 describe('RISK-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
     it.each(wrappers().map(({ name, file }) => [name, file] as const))(
         '%s spreads the factory without appending rules',
@@ -295,4 +456,10 @@ describe('RISK-pkg-eslintcfg-05 tool configs are exempt from the side-effect rul
             expect(severityOf(rules['unicorn/no-top-level-side-effects'])).toBe(0);
         }
     );
+});
+
+describe('RISK-pkg-eslintcfg-07 the factory hand-tunes no rule options', () => {
+    it('every array-valued rule is the documented max-params limit', () => {
+        expect(factoryRuleOptionViolations()).toStrictEqual([]);
+    });
 });

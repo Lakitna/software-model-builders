@@ -168,23 +168,24 @@ runs, not board ownership.
 
 ## The board is one file per id, and `done/` is where a done ticket lives
 
-**A `done` ticket belongs in `done/{id}.md`; `archived/` is not a folder the skill defines.** The
+**A `done` ticket belongs in `done/{id}.md`; `archived/` is history, not a storage home.** The
 `kanban-markdown` skill defines `done/` as the home of a `done` feature and never mentions
-`archived/`. The query still reads every subfolder of the features directory, so a ticket left in
-`archived/` is a board ticket in the wrong place, not an invisible one, and `warnDuplicateIds()` in
-`kanban-query.mjs` reports any id it finds twice on disk. When the same id exists in both places,
-delete the `archived/` copy and leave `done/` untouched: deleting the `done/` copy instead removes
-the ticket from the extension's done column (verified 2026-11-16 — the `done/` file's bytes are
-unchanged and the query lists the id once, with no `warning:`).
+`archived/`. `kanban-query.mjs` still reads every subfolder, so both `warnDuplicateIds()` and
+`warnMisnamedTickets()` see a ticket anywhere on disk, but the **listing** is the live board:
+`--stage done` reads `done/` alone and the unfiltered list skips `archived/` unless
+`--include-archive` is passed, exactly as `--audit` already did. When the same id exists in both
+places, delete the `archived/` copy and leave `done/` untouched: deleting the `done/` copy instead
+removes the ticket from the extension's done column, and `warnDuplicateIds()` names the pair until
+one copy goes.
 
-**`archived/` is history by audit scope, not a storage home (2026-11-26).** `kanban-query.mjs` skips
-it only so `--audit` does not report archived tickets, and `--include-archive` is the switch that
-audits it anyway; `.agents/skills/kanban-markdown/references/data-model.md` §File Storage
-("Completed features (`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still
-say where a done ticket lives, so a live done ticket in `archived/` is in the wrong place. The one
-exception is a close that cannot carry a heading: a `done` ticket closed before the review-heading
-rule, with neither `## Dev lead review` nor `## Wontfix`, stays in `archived/`, which the preflight
-skips, because inventing a verdict and claiming "won't fix" are both false.
+**`archived/` is history, and one switch scopes both commands (2026-12-05).** The listing and
+`--audit` share `--include-archive`: absent it, both skip `archived/` so the live board is not
+drowned in history; present, both read it. `.agents/skills/kanban-markdown/references/data-model.md`
+§File Storage ("Completed features (`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/`
+target still say where a done ticket lives. The one exception is a close that cannot carry a
+heading: a `done` ticket closed before the review-heading rule, with neither `## Dev lead review`
+nor `## Wontfix`, stays in `archived/`, which the preflight skips, because inventing a verdict and
+claiming "won't fix" are both false.
 
 **Before filing a defect, search `to-analyze`, `todo` and `done/` for the same symbol or
 `file:line`; if a record exists, amend it instead of minting a second — one defect, one record.**
@@ -211,6 +212,18 @@ not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column 
 `a02`. Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
+
+**`new` and `place` serialise their read-then-write through a per-board `.write.lock`
+(2026-12-05).** Both read the column and then write it, so `kanban-write.mjs`'s `withBoardLock()`
+holds a lock inside the board directory (`<dir>/.write.lock`, so two `--dir` fixtures never share
+one) across `createTicket()`'s same-title clash checks/`nextOrder()`/`commit()` and
+`placeTicket()`'s `find()`/`readAll()`/renumber loop. The clash checks are inside the lock too, so a
+`new` that waited sees the filing that committed while it waited instead of passing an empty-board
+read and overwriting it. `place` takes the lock before `find()`, so a waited placement re-reads the
+ticket instead of writing a pre-wait snapshot over a `move` that landed while it waited. It is
+published like the gate lock and a blocked writer **waits** (polling, ~10 s) rather than refusing,
+announcing `waiting for the board lock held by pid <pid>` on stderr; a dead-holder lock is
+recovered. `move` and `normalize` allocate no `order` key and stay outside the lock.
 
 **`move --labels` replaces the whole label set, so any move that changes labels — a promotion adding
 `size:*`, a `wontfix` close adding `wontfix` — must pass every label the ticket already carries

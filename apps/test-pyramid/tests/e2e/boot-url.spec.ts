@@ -68,6 +68,30 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
         await expect(page.locator('input[data-width-edge="4"]')).toHaveValue('50');
     });
 
+    test('waits for the action write when started before it', async ({ page }) => {
+        await gotoApp(page);
+        await waitForHashContaining(page, '#p=');
+        const before = await currentHash(page);
+
+        // Start the wait while the page is current and still holds `before`, so its first poll reaches
+        // the `hash === previous` guard; only that guard keeps it from returning the old hash before
+        // the action's write lands.
+        const pending = waitForHashChange(page, before);
+        await applyPreset(page, 'Original trophy');
+        const next = await pending;
+
+        expect(next).not.toBe(before);
+
+        await gotoApp(page, { hash: next });
+
+        await expect(page.locator('#warning')).toBeHidden();
+        await expect(layerFills(page)).toHaveCount(4);
+        await expect(layerLabels(page)).toHaveText(['End-to-end', 'Integration', 'Unit', 'Static']);
+        await expect(page.locator('#pyramid-container [data-edit-field="title"]')).toContainText(
+            'The Original Test Trophy'
+        );
+    });
+
     test('shows the banner and the default pyramid for an invalid hash', async ({ page }) => {
         await gotoApp(page, { hash: '#p=this-is-not-a-valid-payload' });
 

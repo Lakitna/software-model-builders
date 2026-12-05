@@ -10,7 +10,7 @@ field) is pinned here too, so the two skips cannot be confused. A later describe
 rule: both `move` and `new --status` refuse a close with no review section, and `## Wontfix` is
 `done`-only.
 */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +69,101 @@ const REAL_TICKET = [
  * A `.md` that is not a ticket: no `---` block, so `readTicket` must return `undefined` for it.
  */
 const STRAY_NOTE = 'no frontmatter here\n';
+
+/**
+ * A backlog ticket with a chosen id and `order`, so a `place` fixture can start in a known order.
+ */
+function ticketWith(id: string, order: string): string {
+    return [
+        '---',
+        `id: "${id}"`,
+        'status: "backlog"',
+        'priority: "medium"',
+        'assignee: null',
+        'dueDate: null',
+        'created: "2026-11-26T00:00:00.000Z"',
+        'modified: "2026-11-26T00:00:00.000Z"',
+        'completedAt: null',
+        'labels: []',
+        `order: "${order}"`,
+        '---',
+        '',
+        `# ${id}`,
+        '',
+    ].join('\n');
+}
+
+/**
+ * The lock the writer publishes: a live pid plus a start stamp, the shape `readBoardLock` accepts.
+ */
+function heldLock(pid: number): string {
+    return `${JSON.stringify({ pid, startedAt: '2026-12-04T10:00:00.000Z' })}\n`;
+}
+
+/**
+ * A pid the test proves dead, so a stale-lock case never depends on a live holder.
+ */
+function deadPid(): number {
+    for (const pid of [2_147_483_647, 2_147_483_646, 999_999]) {
+        try {
+            process.kill(pid, 0);
+        } catch {
+            return pid;
+        }
+    }
+    throw new Error('Could not find a dead pid for the stale-lock case');
+}
+
+/**
+ * Spawn the writer without waiting: the held-lock cases must observe its stderr while it runs.
+ */
+function spawnWrite(root: string, ...arguments_: string[]) {
+    const child = spawn(process.execPath, [SCRIPT, ...arguments_], {
+        cwd: root,
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+        stdout += chunk;
+    });
+    child.stderr.on('data', (chunk: string) => {
+        stderr += chunk;
+    });
+    const exited = new Promise<{ exit: number | null; stdout: string; stderr: string }>(
+        (resolve) => {
+            child.on('close', (code) => {
+                resolve({ exit: code, stdout, stderr });
+            });
+        }
+    );
+    return {
+        child,
+        exited,
+        stdout: () => stdout,
+        stderr: () => stderr,
+    };
+}
+
+/**
+ * Read the running writer's stderr until it says it is waiting; bounded below Vitest's 5000 ms default
+ * test timeout so a missing line fails on the descriptive throw, not the harness timeout.
+ */
+async function waitForStderr(run: { stderr: () => string }, text: string): Promise<void> {
+    const deadline = Date.now() + 3000;
+    while (!run.stderr().includes(text)) {
+        if (Date.now() >= deadline) {
+            throw new Error(
+                `Timed out waiting for ${JSON.stringify(text)}. Stderr so far: ${run.stderr()}`
+            );
+        }
+        await new Promise<void>((resolve) => {
+            setTimeout(resolve, 20);
+        });
+    }
+}
 
 function runWrite(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
     const result = spawnSync(process.execPath, [SCRIPT, ...arguments_], {
@@ -472,5 +567,186 @@ describe('kanban-write normalize keeps the documented duplicate-id keeper', () =
         expect(output).toContain(`remove ${earlier}`);
         expect(await readFile(path.join(root, later), 'utf8')).toContain('# Later body');
         await expect(access(path.join(root, earlier))).rejects.toThrow();
+    });
+});
+
+/**
+ * `new` and `place` read the column and then write it, so the per-board `.write.lock` has to serialise
+ * the whole allocate-and-write region. The held-lock cases observe the "waiting" line rather than
+ * betting on a wall-clock race, and the concurrent cases guard both distinct `order` allocation and
+ * the duplicate-title clash that must see the first filing inside the lock. RISK-18.
+ */
+describe('kanban-write serialises order allocation through the board lock', () => {
+    const WAITING_LINE = 'waiting for the board lock held by pid';
+
+    it('waits for a held lock before writing a new ticket', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+        const lock = path.join(root, 'board', '.write.lock');
+        await writeFile(lock, heldLock(process.pid));
+
+        const run = spawnWrite(root, 'new', '--title', 'Blocked filing', '--dir', 'board');
+        try {
+            await waitForStderr(run, WAITING_LINE);
+            // While the lock is held the writer has not written its ticket.
+            const heldFiles = await readdir(path.join(root, 'board'));
+            expect(heldFiles.filter((file) => file.endsWith('.md'))).toEqual([]);
+
+            await rm(lock);
+            const result = await run.exited;
+            expect(result.exit).toBe(0);
+            const written = await otherTicketFile(root, []);
+            expect(await readFile(path.join(root, 'board', written), 'utf8')).toContain(
+                'order: "a0"'
+            );
+        } finally {
+            run.child.kill();
+        }
+    });
+
+    it('waits for the same lock before renumbering a placed column', async () => {
+        const root = await makeFixture({
+            'board/first-ticket.md': ticketWith('first-ticket', 'a2'),
+            'board/second-ticket.md': ticketWith('second-ticket', 'a1'),
+        });
+        const lock = path.join(root, 'board', '.write.lock');
+        await writeFile(lock, heldLock(process.pid));
+
+        const run = spawnWrite(root, 'place', 'first-ticket', '--bottom', '--dir', 'board');
+        try {
+            await waitForStderr(run, WAITING_LINE);
+            // Held: the column is untouched.
+            const heldFirst = await readFile(path.join(root, 'board', 'first-ticket.md'), 'utf8');
+            expect(fieldOf(heldFirst, 'order')).toBe('"a2"');
+
+            await rm(lock);
+            const result = await run.exited;
+            expect(result.exit).toBe(0);
+            const placedFirst = await readFile(path.join(root, 'board', 'first-ticket.md'), 'utf8');
+            const placedSecond = await readFile(
+                path.join(root, 'board', 'second-ticket.md'),
+                'utf8'
+            );
+            expect(fieldOf(placedFirst, 'order')).toBe('"a01"');
+            expect(fieldOf(placedSecond, 'order')).toBe('"a00"');
+        } finally {
+            run.child.kill();
+        }
+    });
+
+    it('does not undo a move made while a place waits for the lock', async () => {
+        const root = await makeFixture({
+            'board/first-ticket.md': ticketWith('first-ticket', 'a0'),
+            'board/second-ticket.md': ticketWith('second-ticket', 'a1'),
+        });
+        const lock = path.join(root, 'board', '.write.lock');
+        await writeFile(lock, heldLock(process.pid));
+
+        const run = spawnWrite(root, 'place', 'first-ticket', '--bottom', '--dir', 'board');
+        try {
+            await waitForStderr(run, WAITING_LINE);
+            // `move` takes no board lock, so it lands while `place` is waiting.
+            const moved = runWrite(root, 'move', 'first-ticket', 'in-progress', '--dir', 'board');
+            expect(moved.exit).toBe(0);
+
+            await rm(lock);
+            const result = await run.exited;
+            expect(result.exit).toBe(0);
+            // The waited `place` must re-read the ticket; a pre-wait snapshot wrote `backlog` back.
+            const placedFirst = await readFile(path.join(root, 'board', 'first-ticket.md'), 'utf8');
+            expect(fieldOf(placedFirst, 'status')).toBe('"in-progress"');
+        } finally {
+            run.child.kill();
+        }
+    });
+
+    it('releases the lock when a write inside it is refused', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const run = runWrite(
+            root,
+            'new',
+            '--title',
+            'Unreviewed lock probe',
+            '--status',
+            'done',
+            '--dir',
+            'board'
+        );
+
+        // The refusal happens inside the lock (assertReviewable), so only the exit listener releases.
+        expect(run.exit).toBe(1);
+        expect(run.output).toContain('no review section');
+        await expect(access(path.join(root, 'board', '.write.lock'))).rejects.toThrow();
+    });
+
+    it('recovers a lock left by a dead process', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+        await writeFile(path.join(root, 'board', '.write.lock'), heldLock(deadPid()));
+
+        const result = await spawnWrite(root, 'new', '--title', 'After a crash', '--dir', 'board')
+            .exited;
+
+        expect(result.exit).toBe(0);
+        const written = await otherTicketFile(root, []);
+        expect(await readFile(path.join(root, 'board', written), 'utf8')).toContain(
+            'status: "backlog"'
+        );
+    });
+
+    it('gives two concurrent filings distinct ascending orders', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const first = spawnWrite(root, 'new', '--title', 'Concurrent one', '--dir', 'board');
+        const second = spawnWrite(root, 'new', '--title', 'Concurrent two', '--dir', 'board');
+        const [firstResult, secondResult] = await Promise.all([first.exited, second.exited]);
+
+        expect(firstResult.exit).toBe(0);
+        expect(secondResult.exit).toBe(0);
+        const board = await readdir(path.join(root, 'board'));
+        const files = board.filter((file) => file.endsWith('.md'));
+        expect(files).toHaveLength(2);
+        const orders: string[] = [];
+        for (const file of files) {
+            const text = await readFile(path.join(root, 'board', file), 'utf8');
+            orders.push(fieldOf(text, 'order') ?? '');
+        }
+        // Distinct, and exactly the two keys a fresh column allocates in sequence.
+        expect(orders.toSorted((left, right) => left.localeCompare(right))).toEqual([
+            '"a0"',
+            '"a1"',
+        ]);
+    });
+
+    it('refuses a concurrent duplicate title instead of overwriting the first', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+        const lock = path.join(root, 'board', '.write.lock');
+        await writeFile(lock, heldLock(process.pid));
+
+        // Both filings are paused at the same point while the lock is held; only a clash check
+        // inside the lock can see the first one's file before the second one writes.
+        const first = spawnWrite(root, 'new', '--title', 'Same title', '--dir', 'board');
+        const second = spawnWrite(root, 'new', '--title', 'Same title', '--dir', 'board');
+        try {
+            await waitForStderr(first, WAITING_LINE);
+            await waitForStderr(second, WAITING_LINE);
+
+            await rm(lock);
+            const results = await Promise.all([first.exited, second.exited]);
+            const refusals = results.filter((result) => result.exit !== 0);
+
+            expect(results.filter((result) => result.exit === 0)).toHaveLength(1);
+            expect(refusals).toHaveLength(1);
+            expect(refusals[0].exit).toBe(1);
+
+            const board = await readdir(path.join(root, 'board'));
+            const files = board.filter((file) => file.endsWith('.md'));
+            expect(files).toHaveLength(1);
+            const id = path.basename(files[0], '.md');
+            expect(refusals[0].stderr).toContain(`id "${id}"`);
+            expect(refusals[0].stderr).toContain('already exists');
+        } finally {
+            first.child.kill();
+            second.child.kill();
+        }
     });
 });

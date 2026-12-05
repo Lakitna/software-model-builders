@@ -22,6 +22,20 @@ const fromBase64Url = (encoded: string): string => {
     return atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
 };
 
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+// A seeded LCG over the full letter/digit alphabet: deterministic, but high enough entropy that
+// DEFLATE cannot shrink it below the spread limit `toBinary` exists to avoid.
+const incompressibleText = (length: number): string => {
+    let state = 2_654_435_769;
+    let text = '';
+    for (let index = 0; index < length; index += 1) {
+        state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+        text += ALPHABET[state % ALPHABET.length];
+    }
+    return text;
+};
+
 /**
 The pre-compression shape: base64url of the raw JSON text, which `decodeHashPayload` still reads.
 */
@@ -44,12 +58,27 @@ describe('RISK-pkg-builder-04 encodeHashPayload', () => {
         await expect(decodeHashPayload(await encodeHashPayload(payload))).resolves.toEqual(payload);
     });
 
-    it('crosses the 8 KB chunk boundary without truncating', async () => {
-        // The byte→string step converts in 8192-byte chunks; a note-heavy model is exactly where a
-        // mistake there would show up, and nowhere in the app suites.
+    it('round-trips a 20 KB repeated-character note', async () => {
+        // A repeated character DEFLATEs to a few dozen bytes, so this never reaches the 8 KB chunk
+        // loop; it only pins that a large note field survives the envelope at all.
         const payload = { note: 'a'.repeat(20_000), tail: 'end' };
 
         await expect(decodeHashPayload(await encodeHashPayload(payload))).resolves.toEqual(payload);
+    });
+
+    it('round-trips a payload whose compressed form exceeds the spread limit', async () => {
+        const payload = { note: incompressibleText(200_000) };
+
+        const encoded = await encodeHashPayload(payload);
+
+        // `encodeHashPayload` DEFLATEs before `toBinary`, so the compressed size — not the
+        // 200,000-character input — is what a single `String.fromCodePoint(...bytes)` spread must
+        // clear. The engine's spread limit is stack-bound (a top-level probe threw first at ~124,900
+        // args on Node 24, lower as the stack deepens), the reason `toBinary` chunks at all. 180,000
+        // base64 characters is ~135,000 compressed bytes, above that limit with margin, so a payload
+        // shrinking below it would fail here instead of letting the mutation pass.
+        expect(encoded.length).toBeGreaterThan(180_000);
+        await expect(decodeHashPayload(encoded)).resolves.toEqual(payload);
     });
 
     it('never emits the legacy uncompressed form', async () => {

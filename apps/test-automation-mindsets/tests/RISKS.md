@@ -4,69 +4,69 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 57 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status  |
-| ----------------- | ------ | ------- | ------- |
-| `RISK-app-tam-01` | medium | model   | tested  |
-| `RISK-app-tam-02` | medium | model   | tested  |
-| `RISK-app-tam-03` | medium | model   | tested  |
-| `RISK-app-tam-04` | medium | model   | tested  |
-| `RISK-app-tam-05` | high   | storage | tested  |
-| `RISK-app-tam-06` | medium | render  | tested  |
-| `RISK-app-tam-07` | medium | render  | tested  |
-| `RISK-app-tam-08` | medium | render  | tested  |
-| `RISK-app-tam-09` | medium | render  | tested  |
-| `RISK-app-tam-10` | medium | render  | partial |
-| `RISK-app-tam-11` | medium | render  | tested  |
-| `RISK-app-tam-12` | medium | render  | tested  |
-| `RISK-app-tam-13` | medium | editor  | tested  |
-| `RISK-app-tam-14` | medium | editor  | tested  |
-| `RISK-app-tam-15` | medium | render  | partial |
-| `RISK-app-tam-16` | medium | render  | tested  |
-| `RISK-app-tam-17` | medium | render  | tested  |
-| `RISK-app-tam-18` | medium | editor  | tested  |
-| `RISK-app-tam-19` | medium | a11y    | tested  |
-| `RISK-app-tam-20` | medium | a11y    | tested  |
-| `RISK-app-tam-21` | medium | export  | tested  |
-| `RISK-app-tam-22` | high   | export  | tested  |
-| `RISK-app-tam-23` | medium | export  | tested  |
-| `RISK-app-tam-24` | medium | export  | tested  |
-| `RISK-app-tam-25` | high   | export  | tested  |
-| `RISK-app-tam-26` | medium | export  | tested  |
-| `RISK-app-tam-27` | medium | export  | tested  |
-| `RISK-app-tam-28` | medium | editor  | tested  |
-| `RISK-app-tam-29` | medium | editor  | tested  |
-| `RISK-app-tam-30` | medium | editor  | tested  |
-| `RISK-app-tam-31` | medium | editor  | tested  |
-| `RISK-app-tam-32` | medium | editor  | tested  |
-| `RISK-app-tam-33` | medium | render  | tested  |
-| `RISK-app-tam-34` | medium | editor  | tested  |
-| `RISK-app-tam-35` | medium | model   | tested  |
-| `RISK-app-tam-36` | medium | export  | tested  |
-| `RISK-app-tam-37` | medium | render  | tested  |
-| `RISK-app-tam-38` | medium | editor  | tested  |
-| `RISK-app-tam-39` | high   | editor  | tested  |
-| `RISK-app-tam-40` | high   | editor  | tested  |
-| `RISK-app-tam-41` | medium | render  | tested  |
-| `RISK-app-tam-42` | high   | export  | tested  |
-| `RISK-app-tam-43` | medium | model   | tested  |
-| `RISK-app-tam-44` | medium | render  | tested  |
-| `RISK-app-tam-45` | medium | render  | tested  |
-| `RISK-app-tam-46` | medium | model   | tested  |
-| `RISK-app-tam-47` | medium | a11y    | tested  |
-| `RISK-app-tam-48` | medium | render  | tested  |
-| `RISK-app-tam-49` | medium | render  | tested  |
-| `RISK-app-tam-50` | medium | render  | tested  |
-| `RISK-app-tam-51` | medium | render  | tested  |
-| `RISK-app-tam-52` | medium | editor  | tested  |
-| `RISK-app-tam-53` | medium | editor  | tested  |
-| `RISK-app-tam-54` | medium | visual  | tested  |
-| `RISK-app-tam-55` | medium | render  | tested  |
-| `RISK-app-tam-56` | medium | editor  | tested  |
-| `RISK-app-tam-57` | medium | model   | tested  |
-| `RISK-app-tam-58` | medium | render  | tested  |
-| `RISK-app-tam-59` | medium | render  | tested  |
+| Risk              | Tier   | Kind    | Status |
+| ----------------- | ------ | ------- | ------ |
+| `RISK-app-tam-01` | medium | model   | tested |
+| `RISK-app-tam-02` | medium | model   | tested |
+| `RISK-app-tam-03` | medium | model   | tested |
+| `RISK-app-tam-04` | medium | model   | tested |
+| `RISK-app-tam-05` | high   | storage | tested |
+| `RISK-app-tam-06` | medium | render  | tested |
+| `RISK-app-tam-07` | medium | render  | tested |
+| `RISK-app-tam-08` | medium | render  | tested |
+| `RISK-app-tam-09` | medium | render  | tested |
+| `RISK-app-tam-10` | medium | render  | tested |
+| `RISK-app-tam-11` | medium | render  | tested |
+| `RISK-app-tam-12` | medium | render  | tested |
+| `RISK-app-tam-13` | medium | editor  | tested |
+| `RISK-app-tam-14` | medium | editor  | tested |
+| `RISK-app-tam-15` | medium | render  | tested |
+| `RISK-app-tam-16` | medium | render  | tested |
+| `RISK-app-tam-17` | medium | render  | tested |
+| `RISK-app-tam-18` | medium | editor  | tested |
+| `RISK-app-tam-19` | medium | a11y    | tested |
+| `RISK-app-tam-20` | medium | a11y    | tested |
+| `RISK-app-tam-21` | medium | export  | tested |
+| `RISK-app-tam-22` | high   | export  | tested |
+| `RISK-app-tam-23` | medium | export  | tested |
+| `RISK-app-tam-24` | medium | export  | tested |
+| `RISK-app-tam-25` | high   | export  | tested |
+| `RISK-app-tam-26` | medium | export  | tested |
+| `RISK-app-tam-27` | medium | export  | tested |
+| `RISK-app-tam-28` | medium | editor  | tested |
+| `RISK-app-tam-29` | medium | editor  | tested |
+| `RISK-app-tam-30` | medium | editor  | tested |
+| `RISK-app-tam-31` | medium | editor  | tested |
+| `RISK-app-tam-32` | medium | editor  | tested |
+| `RISK-app-tam-33` | medium | render  | tested |
+| `RISK-app-tam-34` | medium | editor  | tested |
+| `RISK-app-tam-35` | medium | model   | tested |
+| `RISK-app-tam-36` | medium | export  | tested |
+| `RISK-app-tam-37` | medium | render  | tested |
+| `RISK-app-tam-38` | medium | editor  | tested |
+| `RISK-app-tam-39` | high   | editor  | tested |
+| `RISK-app-tam-40` | high   | editor  | tested |
+| `RISK-app-tam-41` | medium | render  | tested |
+| `RISK-app-tam-42` | high   | export  | tested |
+| `RISK-app-tam-43` | medium | model   | tested |
+| `RISK-app-tam-44` | medium | render  | tested |
+| `RISK-app-tam-45` | medium | render  | tested |
+| `RISK-app-tam-46` | medium | model   | tested |
+| `RISK-app-tam-47` | medium | a11y    | tested |
+| `RISK-app-tam-48` | medium | render  | tested |
+| `RISK-app-tam-49` | medium | render  | tested |
+| `RISK-app-tam-50` | medium | render  | tested |
+| `RISK-app-tam-51` | medium | render  | tested |
+| `RISK-app-tam-52` | medium | editor  | tested |
+| `RISK-app-tam-53` | medium | editor  | tested |
+| `RISK-app-tam-54` | medium | visual  | tested |
+| `RISK-app-tam-55` | medium | render  | tested |
+| `RISK-app-tam-56` | medium | editor  | tested |
+| `RISK-app-tam-57` | medium | model   | tested |
+| `RISK-app-tam-58` | medium | render  | tested |
+| `RISK-app-tam-59` | medium | render  | tested |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -259,23 +259,25 @@ Medium+ totals: 57 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-10 — The sheet width depends on the model
 
-| Field        | Value                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                            |
-| Failure      | A wider model or a different preset changes the sheet's width or plot, so the export and the canvas stop being one fixed drawing. |
-| Impact       | 3 (Moderate): The drawing and the export drift; every style's layout assumptions break.                                           |
-| Likelihood   | 2 (Unlikely): needs a layout edit; the width is model-independent by construction.                                                |
-| Tier         | medium                                                                                                                            |
-| Requirements | `REQ-app-tam-11`                                                                                                                  |
-| Red if       | Full and Simplified, or a six-region model and the default, produce different widths or plot boxes.                               |
-| Mutation     | Add the first region's second boundary x (`model.regions[0].boundary[1].x`) to `layoutSheet`'s width.                             |
-| Verified     | read, 2026-12-04                                                                                                                  |
-| Status       | partial                                                                                                                           |
+| Field        | Value                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                              |
+| Failure      | A wider model or a different preset changes the sheet's width or plot, so the export and the canvas stop being one fixed drawing.                   |
+| Impact       | 3 (Moderate): The drawing and the export drift; every style's layout assumptions break.                                                             |
+| Likelihood   | 2 (Unlikely): needs a layout edit; the width is model-independent by construction.                                                                  |
+| Tier         | medium                                                                                                                                              |
+| Requirements | `REQ-app-tam-11`                                                                                                                                    |
+| Red if       | Full and Simplified, or a six-region model and the default, produce different widths or plot boxes.                                                 |
+| Mutation     | Add `model.regions.length` or the first region's second boundary x (`model.regions[0].boundary[1].x`) to `layoutSheet`'s width.                     |
+| Verified     | probe (pnpm --filter @repo/app-test-automation-mindsets exec vitest run tests/unit/render.test.ts -t "layoutSheet", red on both halves), 2026-12-04 |
+| Status       | tested                                                                                                                                              |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > is a fixed drawing: the width does not depend on the model`
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > is a fixed drawing: a six-region model does not widen the sheet`
 
 ### RISK-app-tam-11 — A region fills with the style ramp instead of the author's colour
 
@@ -363,21 +365,23 @@ Medium+ totals: 57 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-15 — A marker plate is not clamped to the sheet
 
-| Field        | Value                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                   |
-| Failure      | A marker near the right or bottom edge draws its plate past the SVG, so part of the text is outside the drawing and the export clips it. |
-| Impact       | 3 (Moderate): The marker is partly unreadable; the author can drag it back.                                                              |
-| Likelihood   | 2 (Unlikely): needs a marker at an edge with a long label.                                                                               |
-| Tier         | medium                                                                                                                                   |
-| Requirements | `REQ-app-tam-10`                                                                                                                         |
-| Red if       | A plate's `x + width` or `y + height` is past the SVG's bounds.                                                                          |
-| Mutation     | Remove `clampBox` from `measureMarker`.                                                                                                  |
-| Verified     | read, 2026-12-04                                                                                                                         |
-| Status       | partial                                                                                                                                  |
+| Field        | Value                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                             |
+| Failure      | A marker near the right or bottom edge draws its plate past the SVG, so part of the text is outside the drawing and the export clips it.                                           |
+| Impact       | 3 (Moderate): The marker is partly unreadable; the author can drag it back.                                                                                                        |
+| Likelihood   | 2 (Unlikely): needs a marker at an edge with a long label.                                                                                                                         |
+| Tier         | medium                                                                                                                                                                             |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                   |
+| Red if       | A plate's `x + width` or `y + height` is past the SVG's bounds.                                                                                                                    |
+| Mutation     | Remove `clampBox` from `measureMarker`; the plate then leaves the sheet at both the right and bottom edges.                                                                        |
+| Verified     | probe (pnpm --filter @repo/app-test-automation-mindsets exec vitest run tests/unit/marker-layout.test.ts -t "clamps the plate inside the SVG at the bottom edge", red), 2026-12-04 |
+| Status       | tested                                                                                                                                                                             |
 
 **Tests**
 
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `measureMarker > clamps the plate inside the SVG at the bottom edge, not the plot`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-15 keeps a long plate inside the SVG at the right edge`
 

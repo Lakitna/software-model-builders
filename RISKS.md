@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -30,6 +30,7 @@ Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-15` | low    | test-integrity | low_risk |
 | `RISK-16` | high   | model          | tested   |
 | `RISK-17` | medium | test-integrity | tested   |
+| `RISK-18` | high   | model          | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -423,3 +424,35 @@ Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   through .prettierignore"
 - unit — `tests/workspace/root-ignores.test.ts` — "the root Prettier config ignores only the root
   tmp/, not a nested tmp/ path"
+
+### RISK-18 — Concurrent writers allocate the same `order` or undo a move
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | `new` and `place` read a column and then write it; without one lock held across both halves, two `new` filings allocate the same `order`, a `place` that waits on the lock writes a pre-wait ticket snapshot back over a concurrent `move`'s status change, and two concurrent `new` filings of the same title both pass the pre-lock clash check so the second `writeFileSync` overwrites the first's file. The board's queue then has duplicate keys or a silently reversed status, or one filing is lost. |
+| Impact       | 4 (Major): the queue order decides which ticket is worked next, an undone status change raises no error, and a lost duplicate-title filing is invisible on the board and unrecoverable because `.devtool/` is untracked; recovery is a hand `place` pass, a re-run of the `move`, or re-filing the lost ticket from scratch.                                                                                                                                                                                 |
+| Likelihood   | 3 (Possible): four reviewers filing concurrently on one board is the ordinary workflow, and `move` runs unlocked beside them.                                                                                                                                                                                                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Red if       | Two concurrent `new` filings carry the same `order`, a held `new` writes before its lock is released, a `place` that waited writes `backlog` over a `move` to `in-progress` made while it waited, or two concurrent same-title `new` filings both exit `0` and leave one file where one should exit non-zero naming the existing id.                                                                                                                                                                         |
+| Mutation     | Remove `withBoardLock` from `createTicket`, hoist `createTicket`'s clash checks above `withBoardLock`, or hoist `find()` above `withBoardLock` in `placeTicket`; each reds its held-lock case.                                                                                                                                                                                                                                                                                                               |
+| Verified     | probe (vitest kanban-write held-lock cases, mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > waits for a held lock before writing a new ticket"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > waits for the same lock before renumbering a placed column"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > does not undo a move made while a place waits for the lock"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > releases the lock when a write inside it is refused"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > recovers a lock left by a dead process"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > gives two concurrent filings distinct ascending orders"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write serialises order allocation through
+  the board lock > refuses a concurrent duplicate title instead of overwriting the first"

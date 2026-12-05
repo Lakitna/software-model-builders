@@ -11,7 +11,7 @@ must fail in `done` and `owner-review`, and a heading inside a fenced block is a
 section. Every other fixture carries a real `## Dev lead review` heading, so the citation cases see
 only the citation check.
 */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,6 +19,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
+
+import { treePaths as gateTreePaths } from '../../scripts/gate.mjs';
 
 const SCRIPT = fileURLToPath(
     new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
@@ -84,7 +86,7 @@ const digest = (content: string): string =>
 A gate record in the shape `scripts/gate.mjs` writes, with an optional per-path map. Omitting
 `treePaths` is a record written before the field existed, which must stay history, not a finding.
 */
-function record(ticketId: string, exit = 0, treePaths?: Record<string, string | null>): string {
+function record(ticketId: string, exit = 0, treePaths?: unknown): string {
     return `${JSON.stringify(
         {
             gate: 'verify',
@@ -273,6 +275,54 @@ describe('kanban-query --audit gate records', () => {
             }),
             'source.txt': 'alpha',
         });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
+    // The gate's writer and the audit's reader each implement the 12-character digest on opposite
+    // sides of a process boundary, so only a case that feeds one into the other can notice a width or
+    // algorithm disagreement. The fixture is a real git repository because `treePaths()` reads
+    // `git ls-files`; only `source.txt` is tracked, so the board and record files stay out of the map.
+    it('accepts a record whose treePaths the gate itself produced', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'source.txt': 'alpha',
+        });
+        execFileSync('git', ['init', '--quiet'], { cwd: root });
+        execFileSync('git', ['add', 'source.txt'], { cwd: root });
+        execFileSync(
+            'git',
+            [
+                '-c',
+                'user.name=fixture',
+                '-c',
+                'user.email=fixture@example.com',
+                'commit',
+                '--quiet',
+                '-m',
+                'init',
+            ],
+            { cwd: root }
+        );
+
+        const previous = process.cwd();
+        let paths: unknown;
+        try {
+            process.chdir(root);
+            paths = gateTreePaths();
+        } finally {
+            process.chdir(previous);
+        }
+
+        const recordDirectory = path.join(root, 'tmp/gate/alpha-ticket');
+        await mkdir(recordDirectory, { recursive: true });
+        await writeFile(
+            path.join(recordDirectory, 'verify.exit.json'),
+            record('alpha-ticket', 0, paths)
+        );
 
         expect(runAudit(root).exit).toBe(0);
     });

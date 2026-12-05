@@ -30,6 +30,11 @@ const base = () => ({
     'apps/alpha/tests/unit/alpha.test.ts': `/** RISK-app-alpha-01 ${DASH} an alpha proof */\n`,
 });
 
+const betaLedgers = () => ({
+    'apps/beta/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-beta-01 ${DASH} A beta claim\n`,
+    'apps/beta/tests/RISKS.md': `# Risks\n\n### RISK-app-beta-01 ${DASH} A beta failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-app-beta-01\` |\n`,
+});
+
 const writeTree = async (files: Record<string, string>) => {
     const root = await mkdtemp(path.join(fixture.root, 'case-'));
     for (const [relative, content] of Object.entries(files)) {
@@ -100,6 +105,49 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems[0]).toContain('alpha.test.ts');
     });
 
+    it('an undeclared RISK cited in a `tests/site` spec fails, naming the file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'tests/site/site.test.ts': `/** RISK-99 ${DASH} a site proof */\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain('RISK-99 is not declared');
+        expect(problems[0]).toContain('site.test.ts');
+    });
+
+    it('an undeclared RISK cited in a `tests/workspace` spec fails, naming the file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'tests/workspace/probe.test.ts': `/** RISK-99 ${DASH} a workspace proof */\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain('RISK-99 is not declared');
+        expect(problems[0]).toContain('probe.test.ts');
+    });
+
+    it('a member with no ledger fails, naming both missing documents', async () => {
+        const root = await writeTree({
+            ...base(),
+            'apps/beta/tests/unit/beta.test.ts': `/** a beta proof with no ledger */\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(2);
+        expect(problems).toContainEqual(
+            expect.stringContaining(rootFile(root, 'apps/beta/tests/REQUIREMENTS.md'))
+        );
+        expect(problems).toContainEqual(
+            expect.stringContaining(rootFile(root, 'apps/beta/tests/RISKS.md'))
+        );
+    });
+
     it('a test citing a declared REQ fails, because tests cite risks', async () => {
         const root = await writeTree({
             ...base(),
@@ -143,6 +191,7 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('a stray `<member>/REQUIREMENTS.md` fails', async () => {
         const root = await writeTree({
             ...base(),
+            ...betaLedgers(),
             'apps/beta/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-beta-01 ${DASH} A stray claim\n`,
         });
 
@@ -156,6 +205,7 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('a stray `<member>/RISKS.md` fails', async () => {
         const root = await writeTree({
             ...base(),
+            ...betaLedgers(),
             'apps/beta/RISKS.md': `# Risks\n\n### RISK-app-beta-01 ${DASH} A stray failure\n`,
         });
 

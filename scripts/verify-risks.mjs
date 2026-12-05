@@ -21,6 +21,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GROUPS = ['apps', 'packages'];
 const SKIPPED = new Set(['__screenshots__']);
+// The root `tests/` tiers are citation surfaces too, but this one file deliberately holds `REQ`
+// fixture strings, so it is excluded by resolved path rather than exempting the whole workspace tier.
+const CITATION_FIXTURE = path.join('tests', 'workspace', 'verify-risks.test.ts');
+const ROOT_TEST_TIERS = [path.join('tests', 'site'), path.join('tests', 'workspace')];
 // The tag may itself contain dashes: a scaffolded app is named after its directory
 // (`test-automation-mindsets`), so `REQ-app-test-automation-mindsets-01` must be a valid id. Both
 // schemes share the shape so one scan can collect either, and a `RISK` marker is never mistaken for
@@ -64,7 +68,8 @@ const testFiles = async (directory) => {
 
 /**
 The root document plus every member's `tests/<fileName>`. A member directory is any directory under
-`apps/` or `packages/`, whether or not the document exists; a missing file is skipped, not a problem.
+`apps/` or `packages/`, whether or not the document exists; the root document is skipped when absent,
+a member's missing document is a problem.
 */
 const documentsNamed = async (root, fileName) => {
     const documents = [path.join(root, fileName)];
@@ -81,11 +86,17 @@ const collectDeclarations = async (root, fileName, declaration, label) => {
     const declared = new Map();
     const problems = [];
     const documents = await documentsNamed(root, fileName);
+    const [rootDocument] = documents;
     for (const document of documents) {
         let text;
         try {
             text = await readFile(document, 'utf8');
         } catch {
+            if (document !== rootDocument) {
+                problems.push(
+                    `${document}: missing; every app and package carries a tests/${fileName}`
+                );
+            }
             continue;
         }
         const ids = text
@@ -120,7 +131,6 @@ cell, and any other `### ` heading closes it. A `—` row contributes nothing.
 */
 export const collectRiskedRequirements = async (root) => {
     const risked = new Set();
-    const problems = [];
     const documents = await documentsNamed(root, 'RISKS.md');
     for (const document of documents) {
         let text;
@@ -151,11 +161,10 @@ export const collectRiskedRequirements = async (root) => {
             isOpen = false;
         }
     }
-    return { risked, problems };
+    return { risked };
 };
 
 const scanCitations = async (file, declared) => {
-    const markers = [];
     const problems = [];
     const text = await readFile(file, 'utf8');
     for (const [marker] of text.matchAll(MARKER)) {
@@ -165,16 +174,14 @@ const scanCitations = async (file, declared) => {
             );
             continue;
         }
-        markers.push(marker);
         if (!declared.has(marker)) {
             problems.push(`${file}: ${marker} is not declared in any REQUIREMENTS.md or RISKS.md`);
         }
     }
-    return { markers, problems };
+    return { problems };
 };
 
 export const collectCitations = async (root, declared) => {
-    const cited = new Set();
     const problems = [];
     for (const group of GROUPS) {
         const members = await subdirectories(path.join(root, group));
@@ -182,14 +189,22 @@ export const collectCitations = async (root, declared) => {
             const files = await testFiles(path.join(root, group, member, 'tests'));
             for (const file of files) {
                 const found = await scanCitations(file, declared);
-                for (const marker of found.markers) {
-                    cited.add(marker);
-                }
                 problems.push(...found.problems);
             }
         }
     }
-    return { cited, problems };
+    const excluded = path.resolve(root, CITATION_FIXTURE);
+    for (const tier of ROOT_TEST_TIERS) {
+        const files = await testFiles(path.join(root, tier));
+        for (const file of files) {
+            if (path.resolve(file) === excluded) {
+                continue;
+            }
+            const found = await scanCitations(file, declared);
+            problems.push(...found.problems);
+        }
+    }
+    return { problems };
 };
 
 export const checkEveryRequirementIsRisked = (declared, risked) => {

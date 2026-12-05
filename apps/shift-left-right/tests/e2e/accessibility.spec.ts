@@ -57,6 +57,15 @@ test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {
         expect(reached).toContain('Use preset');
     });
 
+    test('AA: the canvas exposes its accessible name', async ({ page }) => {
+        await gotoApp(page);
+
+        // The shell names the canvas `<section>` from `APP_META.canvasLabel`; the browser exposes
+        // that name on the region, so this is the accessible surface a screen reader reaches. A
+        // blank label leaves the attribute in place but the computed name empty, which this reads.
+        await expect(page.locator('#graph-container')).toHaveAccessibleName('Graph canvas');
+    });
+
     test('AA: the focus indicator is visible', async ({ page }) => {
         await gotoApp(page);
 

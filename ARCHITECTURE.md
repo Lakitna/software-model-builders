@@ -130,10 +130,9 @@ Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, declared once in 
 `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer writes a risk
 whose `Requirements` row names it; the id scheme and the mapping are `agent_memory/tests.md`. A
 member's spec cites the risk, never the requirement. `verify:risks` checks the chain: every declared
-requirement is named by a risk, every `RISK` cited by a member's tests is declared, and a `REQ`
-citation in a member's test is an error (the root `tests/` exemption is in `tests.md`). A claim with
-no requirement, or a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public
-contract is:
+requirement is named by a risk, every `RISK` cited by a test is declared, and a `REQ` citation in a
+test is an error. A claim with no requirement, or a requirement with no risk, is debt. Rules:
+`agent_memory/tests.md`. The public contract is:
 
 - `#p=` is URL-safe base64 of DEFLATE JSON (`builder` payload, not `hash.ts`). `#s=` is a style id,
   omitted for classic. URL beats stored, stored beats default. Invalid hash: message plus default.

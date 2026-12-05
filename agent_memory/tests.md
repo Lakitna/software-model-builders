@@ -32,12 +32,14 @@ Index and rules: `model-builders.md`.
   id is the one the file proves**: a valid id from another tier, or the wrong id in the same member,
   passes the gate. So a test file's header and `describe` naming its own member's risk is a review
   obligation, not a gate, and a citation is not proof: read the named spec. The citation mapping is
-  a `MARKER` match over the whole text of every `.ts` below a member's `tests/`: any contiguous id
-  anywhere in the file is cited — module docblock, `describe`/`it` name or a string alike, which is
-  why a fixture that must name a `REQ` builds the token from parts — while a shorthand
-  (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN` always means the
-  root file's requirement wherever it is written; a member's own ids are spelled out, so a doc
-  writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
+  a `MARKER` match over the whole text of every `.ts` below a member's `tests/` and of the root
+  `tests/site` and `tests/workspace` tiers — excluding exactly
+  `tests/workspace/verify-risks.test.ts`, which deliberately holds `REQ` fixture strings: any
+  contiguous id anywhere in the file is cited — module docblock, `describe`/`it` name or a string
+  alike, which is why a fixture that must name a `REQ` builds the token from parts — while a
+  shorthand (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN` always
+  means the root file's requirement wherever it is written; a member's own ids are spelled out, so a
+  doc writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
 - **A risk id is an independent sequence, never a rename of a requirement id (2026-12-03).** The
   ledger's scheme is owned by `.opencode/agents/test-coverage-reviewer.md` §Risk ledger, and its
   `Requirements` row is the _only_ `REQ` → `RISK` mapping. Do not infer `RISK-pkg-buildcfg-04` from
@@ -83,11 +85,11 @@ Index and rules: `model-builders.md`.
   `Requirements` row across the whole tree, so a requirement proven in another member's suite or by
   a gate needs its risk, not an allow-list entry; the `Requirements` row is the only `REQ` → `RISK`
   mapping and the `**Tests**` bullets are not parsed for coverage. A test cites a `RISK` and never a
-  `REQ`: a `REQ` marker in `apps/*/tests` or `packages/*/tests` is an error (`scanCitations()` in
-  `scripts/verify-risks.mjs`). The root `tests/` tree is not scanned because
-  `tests/workspace/verify-risks.test.ts` deliberately holds `REQ` fixture strings, so the citation
-  half reaches members only, and a member with neither ledger document is skipped rather than
-  failed.
+  `REQ`: a `REQ` marker anywhere the citation scan reaches is an error (`scanCitations()` in
+  `scripts/verify-risks.mjs`). The citation half reads every member's `tests/` and the root
+  `tests/site` and `tests/workspace` tiers, excluding exactly `tests/workspace/verify-risks.test.ts`
+  because it deliberately holds `REQ` fixture strings. A member with no `tests/REQUIREMENTS.md` or
+  no `tests/RISKS.md` is a problem naming that document, not a skip.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -95,6 +97,20 @@ Index and rules: `model-builders.md`.
 - **Boundary rule (owner's, standing):** pure logic is a **unit** test, and an e2e test that can be
   expressed as one is converted and deleted. A browser is only for what a browser uniquely proves:
   painting, pointer input, real storage, real blobs. Hooks in `src/` are `data-*` attributes.
+- **A clamp case must start outside the bound, not merely report inside it (2026-12-04).** A case
+  asserting only `box.x + box.width <= bounds.width - inset` stays green with the clamp removed when
+  its input already fits; `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts`'s
+  `measureMarker > clamps the plate inside the SVG at the bottom edge, not the plot` places a 64 px
+  plate at the plot's bottom (`y: 1` → 636 px) in a 660-high sheet so the unclamped bottom is 668,
+  past the 656 limit, then asserts `box.y` equals `bounds.height - box.height - 4` and the plate's
+  centre moved up from 636. Removing `clampBox` from `measureMarker` reds it at `668 ≤ 656`.
+- **A fixed-value test needs an input that differs in the term it guards (2026-12-04).**
+  `apps/test-automation-mindsets/tests/unit/render.test.ts`'s
+  `layoutSheet > is a fixed drawing: a six-region model does not widen the sheet` prepends
+  `SIXTH_MINDSET`, so a width reading `model.regions.length` is observable; the Full/Simplified case
+  alone stays green under that mutation because both carry five regions. Adding
+  `+ model.regions.length` to `layoutSheet`'s width reds only the new case (`1211 ≠ 1210`), while
+  the first region's boundary x reds both.
 - **A static source gate asserts a module specifier, never the file text (2026-11-16).** To prove a
   file reads a shared table, strip comments and read its `import … from '<spec>'` specifiers —
   AST-free, the `tests/workspace/helpers.ts` way — so a comment naming the table cannot satisfy it.
@@ -292,6 +308,13 @@ Index and rules: `model-builders.md`.
 - **The URL is a debounce plus an async encode, so "the hash changed" is a window, not a fact.** The
   shell mirrors `createUrlSync` onto `<html data-url-state>`; `gotoApp` waits for `current` and the
   hash helpers gate on it. Never reintroduce a bare `location.hash` poll.
+- **A `waitForHashChange` guard case starts the wait before the action (2026-12-05).** Starting it
+  after the action only exercises the `pending` gate, because the action's `render()` schedules the
+  write synchronously. `apps/test-pyramid/tests/e2e/boot-url.spec.ts`'s
+  `waits for the action write when started before it` starts the helper while the page is `current`
+  with the old hash, then applies the preset; it reds at `expect(next).not.toBe(before)` when
+  `hash === previous` is dropped from `waitForHashChange` (`packages/e2e-support/src/hash.ts:94`),
+  while `restores a shared model from #p= exactly` stays green under the same mutation.
 - **A `gotoApp` URL-wait proof delays the encode, not `replaceState` (2026-12-01).**
   `hash-state.ts`'s `write` calls `history.replaceState` without awaiting it, so wrapping
   `replaceState` still lets `write` resolve and `url-sync` report `current` before the hash moves.
@@ -467,10 +490,19 @@ Index and rules: `model-builders.md`.
   fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
   presets — 2.86 s solo and 7.4 s under the `test` gate's load (2026-12-02), where the 5 s default
   reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`) between title
-  and callback; the fourteen text-only cases in the same file keep the default, because
+  and callback; the fifteen text-only cases in the same file keep the default, because
   `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst, matching
   `tests/workspace/root-ignores.test.ts:18`. A red in one of these five is a real config failure
   only after that budget; a file- or tier-level `testTimeout` is never the fix.
+- **A factory option override is proved from the factory source, not the resolved config
+  (2026-12-05).** `packages/eslint-config/tests/unit/config-contract.test.ts`'s
+  `RISK-pkg-eslintcfg-07 the factory hand-tunes no rule options` reads
+  `packages/eslint-config/src/index.ts`, strips comments, and walks every literal `rules: { … }`
+  block: an array entry is allowed only for `@typescript-eslint/max-params` with `{ max: 5 }`, and a
+  spread or computed key throws rather than passing. The resolved config cannot tell a factory
+  option from a preset default, and the severity loop stays green because the array's first element
+  is still `2`; adding `'@typescript-eslint/no-explicit-any': ['error', { ignoreRestArgs: true }]`
+  reds it by rule id.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -490,7 +522,9 @@ Index and rules: `model-builders.md`.
   that spawns `kanban-write.mjs`; it and `tests/workspace/kanban-audit.test.ts` pin the rules owned
   by `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
   docstring and `model-builders.md`'s "A closing column needs the body heading that records who
-  checked it".
+  checked it". Its cross-boundary case writes `treePaths()`'s own output into the cited record
+  before spawning the audit — the only place the gate's digest and the audit's reader meet — while
+  the remaining record cases use the fixture `digest()`.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -653,3 +687,23 @@ Index and rules: `model-builders.md`.
   from parts, because `verify:risks` scans a member's `tests/**` for a contiguous `REQ` citation.
   The manual `zz-probe` still owns typecheck, lint and build of the linked app; the render test is
   what runs in the suite.
+- **A payload chunk-boundary test must clear the engine's spread argument limit, not the 8 KB chunk
+  (2026-12-04).** `toBinary` in `packages/builder/src/payload.ts` chunks the byte→string step at
+  8192 bytes, but the mutation that drops the loop (`String.fromCodePoint(...bytes)`) only throws
+  above the engine's stack-bound argument limit — a top-level probe threw first at ~124,900 args on
+  Node 24.22.1, lower as the call stack deepens, not the ~65,535 often quoted. Because
+  `encodeHashPayload` DEFLATEs before `toBinary`, a repeated-character payload compresses to tens of
+  bytes, so a size test over `'a'.repeat(20_000)` proves nothing about the loop. A load-bearing case
+  uses a high-entropy letter/digit string (about 200,000 characters, DEFLATEs to ~149 KB → 198,771
+  base64 chars) and asserts the encoded length clears the measured limit with margin:
+  `expect(encoded.length).toBeGreaterThan(180_000)` (≈135,000 compressed bytes).
+- **The inline-disable reason scan builds its own directive from parts (2026-12-05).**
+  `packages/eslint-config/tests/unit/disable-reasons.test.ts` reads every `.ts`/`.js`/`.mjs` under
+  `apps/` and `packages/` (skipping `node_modules`, `dist`, `__screenshots__` and `.agents`) and
+  passes a disable that carries a `-- <reason>` suffix on its line or a non-empty comment on the
+  line above. It joins `['eslint', 'disable']` rather than writing the literal, because the scan
+  reads its own file and a bare directive in the pattern would flag itself. The `<reason>` suffix is
+  tested only on the text after the matched directive, so a `-- <text>` earlier on the line is not a
+  reason; and a `*` line counts as a comment only while the scan is inside a block comment (tracked
+  line by line), so a template-literal line starting with `*` and a bare block close do not excuse a
+  disable.

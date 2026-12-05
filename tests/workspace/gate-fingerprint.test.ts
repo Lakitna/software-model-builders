@@ -224,6 +224,25 @@ describe('treePaths', { timeout: 20_000 }, () => {
         expect(treePaths()).toStrictEqual(treePaths());
     });
 
+    // Pins the format, not only movement: the audit reimplements this digest on the other side of a
+    // process boundary, so a width or algorithm change must red here. The fixture's `tracked.txt` is
+    // already dirty from the `treeFingerprint` cases, so the content is written fresh for this case.
+    it('stores sha256 of the working-tree bytes as 12 lowercase hex characters', async () => {
+        await write('tracked.txt', 'digest-pin\n');
+        try {
+            const paths = Object.entries(treePaths());
+
+            expect(paths.find(([file]) => file === 'tracked.txt')?.[1]).toBe('fbedef475f63');
+            for (const [, digest] of paths) {
+                if (digest !== null) {
+                    expect(digest).toMatch(/^[0-9a-f]{12}$/u);
+                }
+            }
+        } finally {
+            await write('tracked.txt', 'one changed\n');
+        }
+    });
+
     it('moves for a content edit in an already-dirty tracked file, and back on revert', async () => {
         const before = treePaths();
 

@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -44,7 +44,7 @@ Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-34` | medium | visual         | tested   |
 | `RISK-app-slr-35` | medium | export         | tested   |
 | `RISK-app-slr-36` | low    | editor         | low_risk |
-| `RISK-app-slr-37` | medium | a11y           | partial  |
+| `RISK-app-slr-37` | medium | a11y           | tested   |
 | `RISK-app-slr-38` | medium | editor         | tested   |
 | `RISK-app-slr-39` | medium | render         | tested   |
 | `RISK-app-slr-40` | medium | render         | tested   |
@@ -890,12 +890,14 @@ Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | The canvas has no image role or accessible name, a control has no focus/name, or a documented contrast/reflow pass turns red.                                                      |
 | Mutation     | Set `canvasLabel: ''` in `APP_META` in `apps/shift-left-right/src/app-meta.ts`, so `#graph-container` renders an empty `aria-label`.                                               |
 | Verified     | read, 2026-12-04                                                                                                                                                                   |
-| Status       | partial                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                             |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` — "RISK-app-slr-37 accessibility:
   WCAG 2.2 Level AA"
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` — "AA: the canvas exposes its
+  accessible name"
 - gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` — "RISK-app-slr-37 accessibility:
   reflow"
 - unit — `apps/shift-left-right/tests/unit/validate.test.ts` — "RISK-app-slr-37 contrast math"
