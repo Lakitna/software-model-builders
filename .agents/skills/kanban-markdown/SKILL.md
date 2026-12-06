@@ -66,11 +66,10 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
   cleared when it **leaves**; a relocation inside `done` keeps it. **Closing a ticket requires a
   review section in the body:** `move` (or `new`) into `done` or `owner-review` refuses unless the
   body carries a real `## Dev lead review — <timestamp>` heading (one inside a fenced block does not
-  count). The Code Reviewer appends the verdict, then moves. The Analyzer's
-  `## Wontfix — <timestamp>` heading, with its reason, and a merged member's
-  `## Superseded — <timestamp>` heading are the two exemptions, and only for `done`; `owner-review`
-  is a live column, never a resting place. `new` writes a title-only body, so `new --status done`
-  and `new --status owner-review` are always refused.
+  count). You append the verdict, then move the ticket. A `## Wontfix — <timestamp>` heading, with
+  its reason, and a merged member's `## Superseded — <timestamp>` heading are the two exemptions,
+  and only for `done`; `owner-review` is a live column, never a resting place. `new` writes a
+  title-only body, so `new --status done` and `new --status owner-review` are always refused.
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
 - `place` is the only way to change queue position; it renumbers that column.
 - `merge <umbrella-id> <member-id>...` places the umbrella at the earliest member's position and
@@ -82,7 +81,7 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
 
 `kanban-query` sorts by `order` and `--limit 1` is "the next ticket", so a ticket is worked when it
 sorts first — **not** when its `priority` is high. `priority` records how urgent the work is, and is
-what a human or the analyzer reads when deciding _whether_ to place a ticket.
+what whoever places tickets reads when deciding _whether_ to place one.
 
 So position changes only by `place`, or by the owner dragging a card (the extension writes the same
 field), and the reason belongs in the report: an unexplained move is indistinguishable from a queue

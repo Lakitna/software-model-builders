@@ -46,9 +46,10 @@ correct the tickets the change invalidated, and file a ticket for every defect y
   `scripts/`, `tests/` or a repo root, and never a tracked-file mutation (copy it into `./tmp`
   first); no `git` write here — a probe may read git (`show`, `log`, `diff`, `ls-files`) but never
   commit, stage or init; delete it before the verdict, except `tmp/gate/<id>/`, whose gate record is
-  evidence and stays; say in the verdict what you ran and what it showed, quoting output. A probe
-  cannot replace the gate: if it contradicts a gate record, say so, treat the record as suspect, and
-  call it Blocking (per the evidence bullet below) — do not re-run the gate.
+  evidence and stays, and `tmp/review/<id>/verified.json`, the re-review snapshot that persists
+  beside it; say in the verdict what you ran and what it showed, quoting output. A probe cannot
+  replace the gate: if it contradicts a gate record, say so, treat the record as suspect, and call
+  it Blocking (per the evidence bullet below) — do not re-run the gate.
 - **Evidence that contradicts the diff is Blocking even when the code looks right:** a "zero
   baselines changed" claim with a baseline diff, a gate reported green that is plainly red, or an
   acceptance criterion with no test behind it. The record this ticket's Result cites is
@@ -64,6 +65,9 @@ correct the tickets the change invalidated, and file a ticket for every defect y
 
 ## Approach
 
+0. **Read the Result's structure first.** Run `node scripts/check-result.mjs <ticket-id>`: its
+   Blocking findings are the agenda — verify each against the diff — a reported sibling drift is
+   expected in a dirty tree, and its labels are never the verdict.
 1. **Pick up the ticket.** If the user names no diff, list `.devtool/features/*.md` and pick every
    feature whose `status` is `review` (kanban-markdown skill for the format). Read its requirements
    and acceptance criteria — the spec you review against. A named ticket id wins.
@@ -99,6 +103,10 @@ correct the tickets the change invalidated, and file a ticket for every defect y
 6. **Only if needed, run one targeted check** — `pnpm --filter <pkg> typecheck` or a single affected
    spec. Never the gate, never a full suite; the developer agent owns those.
 7. **Read the gate's record for the checks a gate cannot make** (all read-only).
+    - **The Result's structure:** step 0's `check-result.mjs` run already compared the Result's
+      claims, the record's `ticket`/`tree`/`treePaths` and the working tree; re-read each Blocking
+      finding against the diff, because a finding is a hypothesis the code confirms or refutes,
+      never the verdict.
     - **Baselines:** read the `verify:baselines` task result in `tmp/gate/<id>/verify-parallel/` and
       the run's `tmp/gate/<id>/verify.exit.json`; the task must be green and name the moved paths
       only when the ticket seeds them (`GATE_BASELINE_RESEED=1`). A behaviour-preserving change that
@@ -132,25 +140,25 @@ correct the tickets the change invalidated, and file a ticket for every defect y
       line count this change touched, and correct it. A ticket the developer named in its Result is
       in scope whatever its status. An instruction that no longer compiles is worse than none: a
       future agent gets only the ticket.
-    - **`todo` order** — initial order is set by the Analyzer's Planning phase; you re-sequence only
-      when this change makes the order wrong: a ticket whose `Preconditions` need one that landed
-      below it, one that must ship before its dependency, one this change made urgent (unblocks or
-      re-blocks a gate), or one it made unsafe to run first; only `todo` tickets move. Use
+    - **`todo` order** — initial order is set by the Planner; you re-sequence only when this change
+      makes the order wrong: a ticket whose `Preconditions` need one that landed below it, one that
+      must ship before its dependency, one this change made urgent (unblocks or re-blocks a gate),
+      or one it made unsafe to run first; only `todo` tickets move. Use
       `kanban-write.mjs place <id> --before <id>` (or `--top`/`--after`), never a written key: the
       script renumbers, and a hand-computed key collides silently. Never change a ticket's `status`
-      to move it; never promote out of `to-analyze` — the analyzer owns triage.
+      to move it; never promote out of `to-analyze` — the Planner owns promotion.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
 9. **File a ticket for every defect you will not fix.** Never fix it here or leave it only in chat.
     - Look for an existing record in `to-analyze`, `todo` and `done/` first — search the same symbol
       or `file:line`. If already logged, **leave it in its column** and name it in the verdict with
-      what it blocks; the analyzer promotes a `to-analyze` one, not you. Never file a second copy:
+      what it blocks; the Planner promotes a `to-analyze` one, not you. Never file a second copy:
       one defect, one record.
     - Otherwise create it with the kanban-markdown skill, shaped by `kanban-write-ticket`:
       **`status: to-analyze`, always and without exception** — outside that column it is invisible
       to the analyzer queue, never triaged, never fixed. Never file straight into `todo`; never
-      promote a ticket — the analyzer is the only role that moves one out of `to-analyze`. Set
+      promote a ticket — the Planner is the only role that moves one out of `to-analyze`. Set
       `priority` from severity; label the area; `new` allocates the `order` key last.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
@@ -177,11 +185,13 @@ correct the tickets the change invalidated, and file a ticket for every defect y
     when it has none; step 10 gates all of it. The column is the skill's **Columns** rule, not a
     judgement call. Before delivering:
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
-      what you verified and how, findings handled, docs and tickets changed, and every `todo` ticket
-      re-sequenced with its new `order` and the reason. **This heading is what unlocks the move** —
-      the writer refuses a closing column without it, so append it first. A ticket the
-      orchestrator's `--audit` names as closed without a review is reviewed in place: an approval
-      leaves it where the **Columns** rule puts it, and a finding moves it back to `review`;
+      each finding cited by its id, what you verified and how, findings handled, docs and tickets
+      changed, and every `todo` ticket re-sequenced with its new `order` and the reason. On a
+      re-review, mark every prior id `resolved` or `unresolved` with the evidence, per §Output
+      Format. **This heading is what unlocks the move** — the writer refuses a closing column
+      without it, so append it first. A ticket the orchestrator's `--audit` names as closed without
+      a review is reviewed in place: an approval leaves it where the **Columns** rule puts it, and a
+      finding moves it back to `review`;
     - the column, from the **Columns** rule applied once: a checklist item tagged `subjective` —
       written `not verified — owner to run in owner review` — sends the ticket to `owner-review`,
       where the owner ticks and moves it to `done`; an untagged item is Blocking in step 10, never a
@@ -195,20 +205,73 @@ correct the tickets the change invalidated, and file a ticket for every defect y
     verdict. Only a genuine collision between sources or an owner-only trade-off is parked in
     `questions` with options, per the constraint above.
 
+## Re-review
+
+**The first review of a ticket is always the full pass.** A later pass over a ticket you already
+bounced scopes to the delta and the prior findings, and falls back to the full pass the moment the
+delta leaves the small-fix lane. The third-return escalation in `.opencode/agents/orchestrator.md`
+is unchanged.
+
+1. **Detect a prior review.** A prior `## Dev lead review — <stamp>` heading in the ticket body (one
+   inside a fenced block does not count) marks this as a re-review. If
+   `tmp/review/<id>/verified.json` is missing — the first pass after this mode landed, or a pruned
+   `./tmp` — run the full Approach and write the snapshot fresh.
+2. **Read what changed, not the whole diff.** Read the prior verdict and every fix `## Result` since
+   it. Load `tmp/review/<id>/verified.json`; diff its `tree`, its `treePaths` map and its
+   `untracked` map against the current tree. A developer fix adds files still untracked (the owner
+   stages and commits), so `treePaths` — built from `git ls-files` — alone misses them: build
+   `untracked` with a `./tmp` probe that lists `git ls-files --others --exclude-standard -z` and
+   hashes each file's bytes (first 12 hex of sha256, the same digest `treePaths()` uses). The
+   differing `treePaths` keys **and** every untracked path whose digest or membership differs are
+   the delta. The coarse `tree` also moves for untracked churn (the root `icons/` a live process
+   writes), so it is a prompt to look, never the delta itself. The fix Result's changed-file list is
+   a hint, never proof.
+3. **Scope the Approach to that delta.** Run steps 3–11 only over the delta paths and the prior
+   findings. A prior verified claim stands unless its file is in the delta; do not re-derive the
+   unchanged claims. In the verdict, name the paths you re-checked and the unchanged claims you did
+   not re-derive.
+4. **Always read the new gate record in full** — `ticket`, `exit`, `tree` and `treePaths` must
+   reflect the final tree (`tree` hashes the untracked paths too; `treePaths` covers the tracked
+   ones) — and re-confirm every `## Manual checklist` item is still answered (step 10). The final
+   close check stays full.
+5. **Fall back to the full Approach** when any of these holds, and say which in the verdict:
+    - the delta touches a shared helper or package, a gate (`scripts/`, the `verify` chain), a
+      public identifier (style id, `#p=`/`#s=`, a `model-builders:*` key, a bundle name, a `data-*`
+      hook, a class a test selects), or the code a `RISK-*` row cites;
+    - the snapshot is missing, or has no `treePaths` or `untracked` map;
+    - the coarse `tree` differs while both maps match — something changed that neither map records
+      (a staged-only change, a mode change), so the delta cannot be trusted to be complete;
+    - you are unsure whether the delta is safe to scope.
+6. **Rewrite the snapshot after the verdict.** Write `tmp/review/<id>/verified.json` with `ticket`,
+   `tree`, `treePaths`, `untracked`, the verified paths and the verdict time. It persists across
+   passes; `scripts/gate.mjs` clears the gate record on the next run, so the snapshot is the only
+   record of what the prior pass verified.
+
 ## Output Format
 
-A one-line verdict, then findings grouped by severity:
+A one-line verdict in prose states the outcome — the ids are a tool beside it, never a replacement —
+then findings grouped by severity, each carrying a stable id:
 
-- **Blocking** — violates a standing rule, breaks behaviour, ships dead or duplicated code, or
-  presents evidence the diff contradicts.
-- **Should fix** — inconsistency with the shared kits or repo conventions.
-- **Nit** — style or readability only.
+- **Blocking** — `B1`, `B2`, … — violates a standing rule, breaks behaviour, ships dead or
+  duplicated code, or presents evidence the diff contradicts.
+- **Should fix** — `S1`, `S2`, … — inconsistency with the shared kits or repo conventions.
+- **Nit** — `N1`, `N2`, … — style or readability only.
 
-For each finding: `file:line` with the symbol or anchor named beside it
+**Ids are ticket-scoped and never renumbered.** The first review assigns the next number in a group;
+a finding keeps its id across every re-review, a new finding takes the next number after the highest
+already used in its group, and a resolved finding is marked resolved by id rather than dropped,
+restated under a new number, or renumbered when the finding above it goes away. A group with no
+finding writes `none`; its first finding is still `B1` / `S1` / `N1` of the ticket's series.
+
+For each finding: the id, then `file:line` with the symbol or anchor named beside it
 (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"), what is
 wrong, and the concrete fix — **described** for Blocking and Should-fix (not applied), or
 **applied** for Nits (say so). Cite the `agent_memory/` rule or `ARCHITECTURE.md` section you
-enforce.
+enforce. The `## Dev lead review` verdict cites each id beside its finding.
+
+**On a re-review the ids are the agenda.** List every prior id as `resolved` — with the change and
+proof that closed it — or `unresolved`, with the evidence that still fails; only an unresolved id is
+carried forward in full. A new finding appends to its group's series.
 
 End with: the ticket(s) moved to `done` or `owner-review` (or left in `review` for Blocking
 findings, or parked in `questions` with options); nits applied; tickets filed; `todo` tickets

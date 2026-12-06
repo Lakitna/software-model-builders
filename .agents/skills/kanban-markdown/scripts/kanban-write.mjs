@@ -473,7 +473,7 @@ function keyOf(position) {
 }
 
 /**
-The analyzer's merge, in one board lock: place the existing umbrella where the earliest member sat,
+The Planner's merge, in one board lock: place the existing umbrella where the earliest member sat,
 then retire every member with a `## Superseded` close. Every refusal happens before the first write,
 so a refused merge leaves the board byte-for-byte as it was.
 */
@@ -497,7 +497,6 @@ function mergeTickets(directory, positional) {
         for (const member of members) {
             assertMergeMember(member);
         }
-        assertMergeMembersNotTodoHead(directory, members);
         assertMembersUnblocked(directory, memberIds, members);
         assertMergeTargetsFree(directory, members);
 
@@ -551,44 +550,6 @@ function assertMergeMember(member) {
     if (sizes.length !== 1 || !['size:xs', 'size:s'].includes(sizes[0])) {
         fail(`Refusing: member "${id}" must carry exactly one size:* label, size:xs or size:s.`);
     }
-}
-
-/**
-The head of `todo` is the Developer's next pick, so retiring it mid-flight would pull work out from
-under the next dispatch. A `to-analyze` member is never the head; a `todo` member whose `order` ties
-the column's lowest is refused before the first write. The head is read the way `--stage todo
---limit 1` reads it: the shared `compareOrder` rule over the live column, so an archived `todo` row
-or a numeric/fixed-width key cannot move it.
-*/
-function assertMergeMembersNotTodoHead(directory, members) {
-    const todoOrders = readAll(directory)
-        .filter((other) => other.fields.get('status') === 'todo' && folderOf(other) !== 'archived')
-        .map((other) => other.fields.get('order'))
-        .toSorted(compareOrder);
-    if (todoOrders.length === 0) {
-        return;
-    }
-    const [headOrder] = todoOrders;
-    for (const member of members) {
-        if (member.fields.get('status') !== 'todo') {
-            continue;
-        }
-        if (compareOrder(member.fields.get('order'), headOrder) === 0) {
-            fail(
-                `Refusing: member "${member.fields.get(
-                    'id'
-                )}" is the head of todo (order ${headOrder ?? '(none)'}); the Developer picks it next.`
-            );
-        }
-    }
-}
-
-/**
-The folder a ticket's file sits in; `readAll()` walks `archived/` too, and the live columns exclude
-it exactly as the query's listing does.
-*/
-function folderOf(ticket) {
-    return path.basename(path.dirname(ticket.filePath));
 }
 
 /**

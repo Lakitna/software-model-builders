@@ -100,26 +100,30 @@ Index and rules: `model-builders.md`. Site-wide.
   runs' **records** on one tree then do not collide; the runs themselves must still be serialised
   (next bullet). The record's `ticket` field is the identity check: a record naming another id is
   not this ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
-  (`treeFingerprint()` in `scripts/gate.mjs`), so a content edit inside an already-dirty file
+  (`treeFingerprint()` in `scripts/tree-state.mjs`), so a content edit inside an already-dirty file
   invalidates a record too. In `treeFingerprint()`, the untracked list is read NUL-separated (`-z`,
   untrimmed) so a quoted path is the file on disk, and a git call that fails refuses the run — exit
-  2, no directory, no record, because a degraded value would prove nothing. Beside it, `treePaths`
-  maps every tracked path (`git ls-files`) to a 12-character sha256 of its working-tree bytes —
-  `null` when the path is absent on disk — and includes tracked paths only, so the untracked
-  `icons/` churn is absent by construction. The digest is sha256 of the file's working-tree bytes,
-  lowercase hex, first 12 characters; `treePaths()` (`scripts/gate.mjs:128`) and `fileDigest()`
-  (`kanban-query.mjs:698`) each implement it because the skill script cannot import
-  `scripts/gate.mjs`, so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the
-  gate's own output into a cited record, and `gate-fingerprint.test.ts` pins the literal. The map
-  stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then self-contained,
-  verified by the primitive `fileDigest(path) === stored` with no git state, while a folder digest
-  would make the audit know its members — either storing the per-file list (no size win) or
-  re-deriving, grouping, sorting and joining from `git ls-files` in a second file that cannot share
-  the gate's code. `icons/` immunity comes from building the map from `git ls-files`, not a path
-  exception, so granularity cannot change it. The residual in its general form: the audit compares
-  the paths the record names, so a path tracked only after the gate — including one that already
-  existed untracked at gate time — is not compared. `tests/workspace/gate-fingerprint.test.ts` pins
-  both fields' sensitivities against a throwaway repository inside `verify:workspace`.
+  2, no directory, no record, because a degraded value would prove nothing. Each untracked content
+  line carries the full 64-character sha256; only the final `tree` value is sliced to 12, so the
+  coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every tracked path
+  (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the path is
+  absent on disk — and includes tracked paths only, so the untracked `icons/` churn is absent by
+  construction. The digest is sha256 of the file's working-tree bytes, lowercase hex, first 12
+  characters; `scripts/tree-state.mjs` is the one owner of the primitives — `treePaths()`,
+  `changedFiles()`, `treePathDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()` live
+  there, and all four consumers import it — `scripts/gate.mjs`, `scripts/verify-encoding.mjs`
+  (`changedFiles`), `kanban-query.mjs` and `scripts/check-result.mjs` (`treePathDrift`,
+  `treeFingerprint`, `changedFiles`, `fileMtime`) — so `tests/workspace/kanban-audit.test.ts` pins
+  the boundary by writing the gate's own output into a cited record, and `tree-state.test.ts` pins
+  the literal. The map stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then
+  self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no git state, while
+  a folder digest would make the audit know its members — either storing the per-file list (no size
+  win) or re-deriving, grouping, sorting and joining from `git ls-files` in a second file that
+  cannot share the gate's code. `icons/` immunity comes from building the map from `git ls-files`,
+  not a path exception, so granularity cannot change it. The residual in its general form: the audit
+  compares the paths the record names, so a path tracked only after the gate — including one that
+  already existed untracked at gate time — is not compared. `tests/workspace/tree-state.test.ts`
+  pins both fields' sensitivities against a throwaway repository inside `verify:workspace`.
   `kanban-query.mjs --audit` compares a cited record's `treePaths` against the checkout and reports
   a drifted path as `no longer matches the checkout at <path> … re-run the gate`; it never compares
   the coarse `tree` (which would red on `icons/`), and a record without `treePaths` — everything
@@ -136,7 +140,7 @@ Index and rules: `model-builders.md`. Site-wide.
   directory (an id that is not a board ticket) stays until the owner deletes it.
 - **The exit record carries no test counts.** `gate.mjs`'s record is
   `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`
-  (`scripts/gate.mjs:9`, `:388-403`); the runner's passed/failed totals are only the summary line in
+  (`scripts/gate.mjs:9`, `:311-326`); the runner's passed/failed totals are only the summary line in
   `tmp/gate/<id>/<gate>.log`, so a tool that quotes counts parses the log, never the JSON.
 - **The Result scaffold derives the mechanical half and never judges.**
   `scripts/scaffold-result.mjs` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
@@ -145,6 +149,18 @@ Index and rules: `model-builders.md`. Site-wide.
   `findMissingRecords` reports any (the present records still render), and `parseTestTotals` sums
   the runner summary lines while skipping `Test Files`. A red record's non-zero `exit` is quoted,
   never turned green (`tests/workspace/scaffold-result.test.ts`, RISK-25).
+- **`scripts/check-result.mjs <ticket-id> [--json]` is the read-only structural check of a Result
+  (2026-12-06).** `collectResult()` reads the ticket, its `tmp/gate/<id>/<gate>.exit.json` records,
+  `git status`'s changed set, the two `verify-parallel` logs and the declared `RISK`/`REQ` ids;
+  `analyseResult()` (pure) compares them. The drift baseline is each record's `treePaths` — never
+  `git diff`/`HEAD` — so a drift in the ticket's write set (`## Work` edit targets ∪ `### Changed`
+  claims ∪ Result `path:line` paths) is Blocking while a path outside it is reported; an added
+  untracked file is judged by its mtime against the record's `startedAt`. It also blocks a missing
+  or foreign record, a claimed-but-unchanged or unclaimed file, an unresolved citation, an
+  undeclared id, an unanswered checklist item, a docs-only mismatch and a failing task log. The
+  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
+  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
+  gate, test or build and writes nothing (`tests/workspace/check-result.test.ts`, RISK-50).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:24-27`;

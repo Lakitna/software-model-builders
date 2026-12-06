@@ -41,7 +41,7 @@ board is local state. It prints its own report, so it does not combine with
 `--merge-candidates` is an advisory report over the live `to-analyze` and `todo` columns: it groups sub-`m`
 tickets that share their non-size area labels and names the union `risk:*`/`test-gap` labels an
 umbrella would carry, so triage does not hand-scan the queue. It reports only the machine-checkable
-subset — a member the analyzer still judges for symbol overlap, package and "is this really one `m`"
+subset — a member the Planner still judges for symbol overlap, package and "is this really one `m`"
 — and never writes. It prints its own report, so it does not combine with `--stage`, `--label`,
 `--limit`, `--audit`, `--include-archive` or `--cites` (it reads archived history for
 `## Preconditions` but never lists an archived candidate), and `--json` emits one
@@ -69,9 +69,10 @@ section is not a finding. It prints its own report, so it refuses `--stage`, `--
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
 */
-import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { treePathDrift } from '../../../../scripts/tree-state.mjs';
 
 import {
     CLOSING_STATUSES,
@@ -129,8 +130,8 @@ const USAGE = `Usage:
                  owner-review ticket, or no longer matches the checkout (see
                  agent_memory/build.md, "A gate record is per ticket")
   --merge-candidates  List groups of sub-m to-analyze or todo tickets that
-                 could be merged under the analyzer's policy (analyzer.md
-                 § Planning › Merge compatible sub-m tickets to m).
+                 could be merged under the Planner's policy
+                 (.opencode/agents/planner.md § Merge compatible sub-m tickets to m).
                  Advisory: prints, never writes
   --cites <value>  List tickets whose body names this file fragment or symbol.
                  Repeat for several, any-of. Case-insensitive; done/ included,
@@ -1078,7 +1079,7 @@ function citationRefusals(ticket, citation, boardIds) {
             `${ticket.id}: cited gate record ${citation} exited ${record.exit} (exit ${record.exit} not discussed).`,
         ];
     }
-    const [firstDrifted, ...otherDrifted] = treeDrift(record);
+    const [firstDrifted, ...otherDrifted] = treePathDrift(record.treePaths);
     return firstDrifted === undefined
         ? []
         : [
@@ -1086,44 +1087,6 @@ function citationRefusals(ticket, citation, boardIds) {
                   otherDrifted.length === 0 ? '' : ` (and ${String(otherDrifted.length)} more)`
               } — re-run the gate.`,
           ];
-}
-
-/**
-The paths a cited record no longer matches, or `[]`.
-
-Only `record.treePaths` is read, never the coarse `tree`: that hash includes the untracked list, so
-the root `icons/` directory a live outside process writes would redden every record for a reason
-unrelated to the code. `treePaths` is a map of tracked path to content digest (or `null` for a
-tracked path absent at gate time); a record without the map (everything written before it) is
-treated as having no paths and is not a finding. Any other shape is likewise absent. Each path is
-re-hashed from `process.cwd()`, and a path whose digest differs from the stored value — including a
-file now missing or unreadable where a digest was stored — is reported.
-*/
-function treeDrift(record) {
-    const stored = record.treePaths;
-    if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) {
-        return [];
-    }
-    const entries = Object.entries(stored);
-    const hasInvalidDigest = entries.some(
-        ([, digest]) => typeof digest !== 'string' && digest !== null
-    );
-    return hasInvalidDigest
-        ? []
-        : entries.filter(([file, digest]) => fileDigest(file) !== digest).map(([file]) => file);
-}
-
-function fileDigest(file) {
-    try {
-        return createHash('sha256')
-            .update(readFileSync(path.resolve(file)))
-            .digest('hex')
-            .slice(0, 12);
-    } catch {
-        // Absent or unreadable reads as `null`, the state a record stores for the same absence.
-        // eslint-disable-next-line unicorn/no-null -- compared against the record's JSON null.
-        return null;
-    }
 }
 
 /**

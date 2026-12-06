@@ -42,8 +42,8 @@ Never omit a section, even when empty.
 ### Merged umbrella
 
 A merged umbrella keeps that shape unchanged. The policy and compatibility predicate live in
-`.opencode/agents/analyzer.md` § Planning › Merge compatible sub-`m` tickets to `m`; the retirement
-mechanics in `agent_memory/model-builders.md` ("`merge` retires members with `## Superseded`").
+`.opencode/agents/planner.md` § Merge compatible sub-`m` tickets to `m`; the retirement mechanics in
+`agent_memory/model-builders.md` ("`merge` retires members with `## Superseded`").
 
 - `## Goal` carries `Merged from: <id>, <id>` — the members it retires.
 - Each `## Work` item names its own file/symbol **and** its own proving test or red command, so each

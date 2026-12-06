@@ -31,6 +31,8 @@ load it only if the ticket's `## Read first` names it.
   the owner's constraints.
 - `licensing.md` — load when a change touches `LICENSE`, the footer or font redistribution.
 - `test-automation-mindsets.md` — load when a change touches the Test Automation Mindsets builder.
+- `skills.md` — load when a change touches `.agents/skills/`, a `SKILL.md`, skill frontmatter or how
+  a skill is written.
 
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
 time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
@@ -46,8 +48,15 @@ closed plan left on disk is mistaken for live work.
 
 **`agent_memory/` is a shared record, not the Architect's private notes.** Developer, Analyzer,
 Reviewer and Architect all append verified durable facts to the matching topic file, in the change
-that makes them true. What is Architect-only is `ARCHITECTURE.md` and `TARGET_ARCHITECTURE.md`, and
-any deliberate redefinition of the map (owner, 2026-11-25).
+that makes them true; the board-only Planner writes none. What is Architect-only is
+`ARCHITECTURE.md` and `TARGET_ARCHITECTURE.md`, and any deliberate redefinition of the map (owner,
+2026-11-25).
+
+**Planning runs once at the round boundary, before the first Developer dispatch (2026-12-06).** The
+Planner (`.opencode/agents/planner.md`) merges compatible tickets, promotes sized `to-analyze`
+tickets and sets initial `todo` order; it reads the board, not the code, and runs no gate. The
+Analyzer is Analysis-only and leaves sized tickets in `to-analyze`; it never merges, promotes or
+orders.
 
 ## Commits belong to the owner
 
@@ -70,13 +79,14 @@ narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is d
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
 the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14): the queue is the status
-the query script filters on, not a tag. That is the analyzer's queue, the analyzer triages it into
-`todo`, and the fix closes it. **Every role that files a ticket uses that status, the reviewer
-included** — a ticket filed in any other column is invisible to the analyzer, so it is never triaged
-and never fixed. No role files straight into `todo` except the analyzer. What a resolved issue
-taught us belongs in the matching `agent_memory/` file — the board is the log, the memory is the
-record, so code comments point here, never at a ticket. A test that pins an expected-red defect
-states the observed value and the `RISK` id it cites.
+the query script filters on, not a tag. That is the analyzer's queue: the analyzer analyses it, the
+Planner promotes it into `todo`, and the fix closes it. **Every role that files a ticket uses that
+status, the reviewer included** — a ticket filed in any other column is invisible to the analyzer,
+so it is never analysed and never fixed. No role files straight into `todo` except the Planner, and
+only its merge umbrella. What a resolved issue taught us belongs in the matching `agent_memory/`
+file — the board is the log, the memory is the record, so code comments point here, never at a
+ticket. A test that pins an expected-red defect states the observed value and the `RISK` id it
+cites.
 
 ## A ticket that needs the owner is parked, not left in the queue
 
@@ -271,43 +281,43 @@ four cases.
 
 **A closing column needs the body heading that records who checked it.** `kanban-write.mjs move`
 (and `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
-heading; `## Wontfix` and a merged member's `## Superseded` are the Analyzer's exemptions, only for
-`done`. The owner's extension and a hand edit bypass the writer, so `kanban-query.mjs --audit` exits
-1 naming a closed ticket with no review section; it skips `archived/` and is the orchestrator's
-preflight check, not part of `pnpm verify`. `--audit` also checks a cited gate record
-(`recordCitationRefusals()` in `kanban-query.mjs`), but only a concrete citation of the ticket's own
-record: elided paths (`tmp/gate/…/…`) and probe directories are prose. A `done/` ticket's own record
-may be pruned, so an absent own record is a `missing` finding only for an `owner-review` ticket,
-where admission happens; a citation of another board id stays `foreign ticket` for any closing
-ticket, and an existing record that names another ticket or whose non-zero exit is undiscussed stays
-a finding too (owner, 2026-11-26). Wording lives in `SKILL.md`. Both halves are pinned:
-`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
-`tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases fail when
-`closingRefusal` returns `undefined`.
+heading; a `## Wontfix` heading is the Analyzer's exemption and a merged member's `## Superseded`
+the Planner's (`merge` writes it), only for `done`. The owner's extension and a hand edit bypass the
+writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review section; it
+skips `archived/` and is the orchestrator's preflight check, not part of `pnpm verify`. `--audit`
+also checks a cited gate record (`recordCitationRefusals()` in `kanban-query.mjs`), but only a
+concrete citation of the ticket's own record: elided paths (`tmp/gate/…/…`) and probe directories
+are prose. A `done/` ticket's own record may be pruned, so an absent own record is a `missing`
+finding only for an `owner-review` ticket, where admission happens; a citation of another board id
+stays `foreign ticket` for any closing ticket, and an existing record that names another ticket or
+whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26). Wording lives in
+`SKILL.md`. Both halves are pinned: `tests/workspace/kanban-write.test.ts` for the writer's `move`
+and `new --status` and `tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases
+fail when `closingRefusal` returns `undefined`.
 
 **`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
 (2026-12-05).** `kanban-write.mjs merge <umbrella-id> <member-id>...` takes one `withBoardLock`: it
 places the existing `size:m` umbrella at the earliest member's order and commits every `to-analyze`
 or `todo` `size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the
 `superseded` label, keeping its other labels; it refuses before the first write when the umbrella, a
-member's status/size (including a `todo` member that ties the lowest `order` in the live `todo`
-column — the Developer's next pick, read with the shared `compareOrder` and skipping `archived/` —
-or any `in-progress` member), a duplicate member, an umbrella-as-member, a `## Preconditions`
-reference or a member's canonical `done/<id>.md` target exists and is not the member's own file. A
-member already at its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename)
-merges in place, the same `isSameFile` exception `commit()` uses; a stray file there is invisible to
-`normalize`, so the refusal names removing or renaming it. A member's appended `## Superseded`
-section is the only body write any board command makes.
+member's status/size (any `in-progress` or `review` member, or a size other than
+`size:xs`/`size:s`), a duplicate member, an umbrella-as-member, a `## Preconditions` reference or a
+member's canonical `done/<id>.md` target exists and is not the member's own file. A `todo` member
+that is the head of the column may merge: the Planner runs before the Developer is dispatched, so
+the head is unclaimed, and the `in-progress`/`review` refusal is the race guard. A member already at
+its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename) merges in place,
+the same `isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so
+the refusal names removing or renaming it. A member's appended `## Superseded` section is the only
+body write any board command makes.
 
 **The writer and the query compare `order` with one rule (2026-12-06).** `compareOrder` in
-`board-rules.mjs` is the only comparator: `byOrder`, the `mergeTickets` anchor filter,
-`assertMergeMembersNotTodoHead` and `nextOrder` in `kanban-write.mjs`, and
-`compareTickets`/`compareMergeMembers` in `kanban-query.mjs`, all call it, so all-digit keys compare
-numerically, a missing key sorts last, and `a0A` precedes `a0a`. A `place`/`merge` renumber, a `new`
-allocation and `--stage <column> --limit 1` therefore name the same ticket. A present-but-empty
-`order:` (bare `:`, `null` or `~`) is dropped by both `readTicket()` and the query's
-`parseFrontmatter()`, so both feed `compareOrder` `undefined`; a quoted `order: ""` stays the empty
-string.
+`board-rules.mjs` is the only comparator: `byOrder`, the `mergeTickets` anchor filter and
+`nextOrder` in `kanban-write.mjs`, and `compareTickets`/`compareMergeMembers` in `kanban-query.mjs`,
+all call it, so all-digit keys compare numerically, a missing key sorts last, and `a0A` precedes
+`a0a`. A `place`/`merge` renumber, a `new` allocation and `--stage <column> --limit 1` therefore
+name the same ticket. A present-but-empty `order:` (bare `:`, `null` or `~`) is dropped by both
+`readTicket()` and the query's `parseFrontmatter()`, so both feed `compareOrder` `undefined`; a
+quoted `order: ""` stays the empty string.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
@@ -365,6 +375,28 @@ memory sentence matches the code — is never an owner item** (owner, 2026-11-26
 the agents' shared record. Its subject settles it, so the Code Reviewer's read makes it `verified`,
 never `subjective`, and the ticket closes to `done`; a memory-only change must never produce an
 `owner-review` card.
+
+## A re-review is incremental, not a second first review (2026-12-06)
+
+**A review writes `tmp/review/<id>/verified.json` — `ticket`, `tree`, `treePaths`, `untracked`, the
+verified paths and the verdict time — because `scripts/gate.mjs` clears the gate record on its next
+run.** The next pass diffs that snapshot against the new tree: the differing `treePaths` keys
+**and** the untracked non-ignored paths whose membership or digest differs are the delta, the
+Approach runs only over the delta and the prior findings. `treePaths` alone cannot be the authority
+because the developer's fix adds files still untracked (`treePaths` is built from `git ls-files`),
+so `untracked` — `git ls-files --others --exclude-standard`, hashed like `treePaths` — is stored and
+diffed beside it; the coarse `tree` moves for the untracked `icons/` churn too, so it prompts a look
+but is never the delta. The first review is always full, and the full pass also returns when the
+delta touches a shared helper, a gate, a public identifier or the code a `RISK-*` row cites, when
+the snapshot is missing or lacks either map, or when `tree` differs while both maps match. The mode
+is in `code-reviewer.md` § Re-review.
+
+**Review findings carry ticket-scoped stable ids — `B1`, `S1`, `N1` — written in `code-reviewer.md`
+§ Output Format.** A finding keeps its id across every re-review and is never renumbered; a new
+finding appends to its group's series and a resolved one is marked resolved by id. A fix Result
+answers each prior id with a `| id | change | proof |` row (`developer.md` step 8), and a re-review
+uses the unresolved ids as its agenda. A fix hand-over missing an id's row stops rather than returns
+to review (`developer.md` § Stop conditions).
 
 ## A comment carries only what the code cannot (owner, 2026-11-27)
 

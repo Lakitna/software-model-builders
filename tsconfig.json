@@ -1,6 +1,6 @@
 {
-  // `allowJs` so `tests/workspace` can import the root `scripts/*.mjs` tooling (the gate
-  // fingerprint test); the scripts stay linted by ESLint and are not type-checked (`checkJs` off).
+  // `allowJs` so `tests/workspace` can import the root `scripts/*.mjs` tooling (the tree-state
+  // test suite); the scripts stay linted by ESLint and are not type-checked (`checkJs` off).
   "extends": "@repo/typescript-config/node-tooling.json",
   "compilerOptions": {
     "allowJs": true

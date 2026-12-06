@@ -21,8 +21,8 @@ export const CLOSING_STATUSES = ['done', 'owner-review'];
 
 /**
 Orders two `order` keys the way the queue reads them: all-digit keys compare numerically, a missing
-key sorts last, and everything else compares by code unit. The writer's head guard and the query's
-listing share this rule, so `--stage <column> --limit 1` and a merge's "head" name the same ticket.
+key sorts last, and everything else compares by code unit. The writer's renumber and the query's
+listing share this rule, so a placement and `--stage <column> --limit 1` name the same ticket.
 */
 export function compareOrder(a, b) {
     if (a === b) {

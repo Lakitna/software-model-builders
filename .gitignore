@@ -141,12 +141,12 @@ blob-report/
 .eslint-out.json
 
 # Temporary agent files
-PLAN.md
-PLAN*.md
-*_PLAN.md
-ISSUES.md
-TASKS.md
-FLAKY_TEST.md
-OWNER_REVIEW.md
+/PLAN.md
+/PLAN*.md
+/*_PLAN.md
+/ISSUES.md
+/TASKS.md
+/FLAKY_TEST.md
+/OWNER_REVIEW.md
 /tmp/
-.devtool
+/.devtool

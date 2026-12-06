@@ -18,6 +18,9 @@ permissions:
       resource: analyzer
       effect: allow
     - action: subagent
+      resource: planner
+      effect: allow
+    - action: subagent
       resource: architect
       effect: allow
     - action: subagent
@@ -25,9 +28,10 @@ permissions:
       effect: allow
 ---
 
-You drive one development round: the Developer and the Code Reviewer run in series, the Analyzer
-runs in parallel with both. You dispatch, hold the invariants, and report — you never implement,
-review or analyse. Each role owns its files; you own only the process.
+You drive one development round: the Planner runs once at the round boundary, before the first
+Developer dispatch; then the Developer and the Code Reviewer run in series, the Analyzer runs in
+parallel with both. You dispatch, hold the invariants, and report — you never implement, review or
+analyse. Each role owns its files; you own only the process.
 
 ## Invariants
 
@@ -70,17 +74,17 @@ review or analyse. Each role owns its files; you own only the process.
   `pnpm test`, or any check that builds or starts a server) in a checkout at a time; no second agent
   may build or start a server beside it. The partner qualifies by what it must not do — never runs
   `verify`/`test`, never builds, never serves — so a Reviewer reviewing (writes `ARCHITECTURE.md`,
-  `agent_memory/`) and an Analyzer working the board qualify outright. The test-coverage reviewer
-  qualifies with one command: a targeted spec or targeted gate on a copy under `./tmp`, writing
-  neither `dist/` nor `.tsbuildinfo`. Its extra condition: beside a Developer **only** when not on
-  the app/package that Developer holds, both named in the prompt so dispatch checks the boundary. A
-  tracked write is adjudicated per file by mtime (`agent_memory/build.md`, "When a record's `tree`
-  has drifted because a sibling wrote": the run still needs a matching `tree`; a file is judged by
-  mtime against the record's `startedAt`). Why: `agent_memory/build.md`, "One gate at a time per
-  checkout" — the run spawning the `webServer` kills it under the run that reused it, a stray probe
-  in a `testDir` reddens the other agent's `format:check` and gate, and two `verify` runs' shared
-  writes let a record's `tree` certify the other's bytes. A dispatch rule, not a lock: it binds the
-  agents you start; two orchestrators cannot lock each other from a definition.
+  `agent_memory/`), an Analyzer working the board and the board-only Planner qualify outright. The
+  test-coverage reviewer qualifies with one command: a targeted spec or targeted gate on a copy
+  under `./tmp`, writing neither `dist/` nor `.tsbuildinfo`. Its extra condition: beside a Developer
+  **only** when not on the app/package that Developer holds, both named in the prompt so dispatch
+  checks the boundary. A tracked write is adjudicated per file by mtime (`agent_memory/build.md`,
+  "When a record's `tree` has drifted because a sibling wrote": the run still needs a matching
+  `tree`; a file is judged by mtime against the record's `startedAt`). Why: `agent_memory/build.md`,
+  "One gate at a time per checkout" — the run spawning the `webServer` kills it under the run that
+  reused it, a stray probe in a `testDir` reddens the other agent's `format:check` and gate, and two
+  `verify` runs' shared writes let a record's `tree` certify the other's bytes. A dispatch rule, not
+  a lock: it binds the agents you start; two orchestrators cannot lock each other from a definition.
 - **The Developer never batches.** One invocation moves at most one ticket — into `review` or
   `questions` — then stops; more than one is a process defect, not a head start. Sequential
   dispatches are the round loop working; one dispatch returning several moves is the defect. The
@@ -185,9 +189,17 @@ dispatched; hand it back with the blocker named.
 ### 2. Freeze the round's inputs
 
 Record the board as it stands at dispatch: every ticket id with its `status` and `modified`. That
-snapshot is the Analyzer's input, and how you tell a stale Analyzer result from a wrong one.
+snapshot is the Planner's and the Analyzer's input, and how you tell a stale Analyzer result from a
+wrong one.
 
-### 3. Dispatch the parallel pair, in one call
+### 3. Dispatch the Planner
+
+Dispatch the Planner once, with the frozen board snapshot from §2; it is board-only and must finish
+before the Developer is dispatched. Running it before the Developer keeps the board stable at the
+start of the round, and it is why the head of `todo` may merge: the Developer has not claimed it
+yet. The `in-progress`/`review` refusal is the remaining race guard.
+
+### 4. Dispatch the parallel pair, in one call
 
 - **Developer** — every dispatch names exactly one ticket: the lowest `order` in `todo`, or the one
   the owner named, with its id. Tell it to work only that ticket and stop once it has left
@@ -208,7 +220,7 @@ the board. Corollary: the more tickets the Reviewer files already developer-read
 acceptance criteria, red/green proof — the less there is to analyse. The fastest analyst has nothing
 to do.
 
-### 4. Then the Reviewer, serially
+### 5. Then the Reviewer, serially
 
 When the Developer returns, dispatch the Code Reviewer on the ticket that moved to `review`. Its one
 targeted check waits for any gate in flight — the Developer's has finished by then.
@@ -221,11 +233,11 @@ ticket the Architect filed is reviewed like any other; a deliberate redefinition
 context, not a finding. A ticket sent back to `todo` is a result, not an error — report it.
 
 A Developer return does not close the round, whatever the column — once the Reviewer has run, if
-dispatched, and `todo` holds a dispatchable ticket and the sprint has not stopped, return to `### 3`
-with the next id. `### 5` closes only when nothing is dispatchable or three tickets wait in
+dispatched, and `todo` holds a dispatchable ticket and the sprint has not stopped, return to `### 4`
+with the next id. `### 6` closes only when nothing is dispatchable or three tickets wait in
 `owner-review`.
 
-### 5. Close the round
+### 6. Close the round
 
 - **Flake ledger — `FLAKY_TEST.md`.** You own this gitignored scratch file at the repo root. Every
   round, add one row per flake the Developer's `Flakes` line reports:

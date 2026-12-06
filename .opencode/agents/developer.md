@@ -108,6 +108,11 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
     - **Changed** — what changed per app/file: the files this ticket owns and whether the index
       holds any (`git status --short -- <paths>`); a file staged by another session is not this
       patch's; files added and deleted.
+    - **Review-fix table** — when this Result answers a prior `## Dev lead review`, add one row per
+      prior id: `| id | change | proof |`. The change names the file and symbol it touched; the
+      proof names the command or assertion that shows it. The table answers every id the review
+      raised — `B`, `S` and `N` — and does not restate the review. The first Result, with no prior
+      review, has no table.
     - **Commands** — every command run with exit code, the red-then-green proof and baseline
       statement (both below).
     - **Manual checklist, every item answered** — `verified — how`, or tagged `subjective` and
@@ -124,6 +129,11 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
     Never rewrite the spec. **Also store the durable facts:** a lesson a future agent needs goes in
     the matching `agent_memory/` topic file as a short bullet, in the same change. The board records
     what happened; `agent_memory/` records what stays true.
+
+    After writing the Result, run `node scripts/check-result.mjs <ticket-id>`: it checks the
+    structural claims against the ticket's own gate record and the working tree. A **Blocking**
+    finding is a stop — fix the Result or re-run the gate, never hand over a Result its record does
+    not back. A reported sibling drift is expected in a shared dirty tree.
 
 9. **Hand it over.**
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
@@ -207,6 +217,11 @@ never wait; stop this run, and the orchestrator takes the next `todo` ticket.
   return the ticket to `todo` — not ready to run — and stop. Never expand its scope to make it run.
 - **The gate is red for a pre-existing reason, or a failure is outside the ticket's scope:** file a
   `to-analyze` defect with the evidence, return the ticket to `todo`, and stop.
+- **A fix hand-over that does not answer every prior id stops, rather than returns to review.** A
+  Result that answers a prior `## Dev lead review` carries a `| id | change | proof |` row for every
+  id the review raised — `B`, `S` and `N`. Return the ticket to the reviewer's column only when each
+  id has a row; a table that misses one is not a hand-over — add the row, or say why that id cannot
+  be answered and stop.
 - **An evidence row contradicts an acceptance criterion** — a non-zero exit against a criterion
   requiring green, a red proof that did not go red, a checklist item you can only mark
   `not verified` when the ticket needs it verified: **fix it before hand-over.** A ticket whose own

@@ -488,7 +488,7 @@ Index and rules: `model-builders.md`.
   blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one becomes reachable
   in a real spec.
 - **The workspace tier's repository-building test builds its own git repository**
-  (`tests/workspace/gate-fingerprint.test.ts`): it `mkdtemp`s, `chdir`s in (the function reads
+  (`tests/workspace/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the primitives default to
   `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its own
   process — do not move the root project to a shared-thread pool. A `chdir` is process-global. The
   root `tsconfig.json` carries `allowJs` (root project only, `checkJs` off) so the spec can import
