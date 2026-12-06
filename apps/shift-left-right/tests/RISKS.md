@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -54,6 +54,13 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-44` | medium | model          | tested   |
 | `RISK-app-slr-45` | medium | test-integrity | tested   |
 | `RISK-app-slr-46` | medium | model          | tested   |
+| `RISK-app-slr-47` | medium | render         | tested   |
+| `RISK-app-slr-48` | medium | render         | tested   |
+| `RISK-app-slr-49` | medium | render         | tested   |
+| `RISK-app-slr-50` | medium | render         | tested   |
+| `RISK-app-slr-51` | medium | render         | tested   |
+| `RISK-app-slr-52` | medium | render         | tested   |
+| `RISK-app-slr-53` | medium | render         | tested   |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
 
@@ -1102,3 +1109,145 @@ Medium+ totals: 45 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   cloneModel"
 - unit — `apps/shift-left-right/tests/unit/model.test.ts` — "RISK-app-slr-46 model contract:
   parseModel is strict"
+
+### RISK-app-slr-47 — The sheet's plot rect or width ignores the style
+
+| Field        | Value                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                         |
+| Failure      | The plot rect or the sheet width is taken from a literal instead of the style's own layout constants, so a style switch or a width edit misplaces the plot or makes the sheet the wrong width. |
+| Impact       | 3 (Moderate): the curve, ticks and labels are drawn against a plot the style did not define; a reload cannot recover it until the layout is fixed.                                             |
+| Likelihood   | 2 (Unlikely): only a layout edit reaches it; the style's layout is the one source.                                                                                                             |
+| Tier         | medium                                                                                                                                                                                         |
+| Requirements | `REQ-08`                                                                                                                                                                                       |
+| Red if       | The plot's width or height is not the style's own, or the sheet width is not the style's margins plus its plot width.                                                                          |
+| Mutation     | Replace `const { plotWidth } = L;` in `computeLayout` (`src/render/layout.ts`) with `const plotWidth = 800;`.                                                                                  |
+| Verified     | read, 2026-12-05                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `places the plot rect from the style and keeps the sheet width consistent`
+
+### RISK-app-slr-48 — The model-to-pixel map is wrong
+
+| Field        | Value                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                    |
+| Failure      | A model point maps to the wrong pixel or back, so a curve is painted away from its coordinates and a drag edits a different value than the pointer shows. |
+| Impact       | 3 (Moderate): the drawing and the edit disagree with the model; the user can reload but the map stays wrong.                                              |
+| Likelihood   | 2 (Unlikely): only a map edit reaches it; `toPx`/`fromPx` are one pair.                                                                                   |
+| Tier         | medium                                                                                                                                                    |
+| Requirements | `REQ-app-slr-03`                                                                                                                                          |
+| Red if       | A model point's pixel does not map back to the same model point, or the plot's corners do not map to `(0,0)`/`(100,100)`.                                 |
+| Mutation     | Drop `plotX0 +` from `toPx`'s x in `computeLayout` (`src/render/layout.ts`), so `(0,0)` maps to x `0` instead of the plot's left edge.                    |
+| Verified     | read, 2026-12-05                                                                                                                                          |
+| Status       | tested                                                                                                                                                    |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `maps model coordinates to pixels and back again`
+
+### RISK-app-slr-49 — An empty title keeps a band in the export or loses it on the canvas
+
+| Field        | Value                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                         |
+| Failure      | With an empty title, the export still reserves the title band (a dead gap) or the editing canvas drops it, so the layout jumps when the title is typed.        |
+| Impact       | 3 (Moderate): the exported sheet carries a blank band, or the canvas jumps while the author types; re-exporting does not shrink it until the code is fixed.    |
+| Likelihood   | 2 (Unlikely): only a `hasTitle` edit reaches it.                                                                                                               |
+| Tier         | medium                                                                                                                                                         |
+| Requirements | `REQ-app-slr-09`                                                                                                                                               |
+| Red if       | An untitled export's plot starts below a reserved band, or an untitled editing canvas's plot starts at the margin with no band.                                |
+| Mutation     | Make `hasTitle` in `computeLayout` (`src/render/layout.ts`) treat an empty title as titled: `(model.title ?? '').trim() !== ''` → `model.title !== undefined`. |
+| Verified     | read, 2026-12-05                                                                                                                                               |
+| Status       | tested                                                                                                                                                         |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `reserves the title band while editing and collapses it for an untitled export`
+
+### RISK-app-slr-50 — The title ink top drifts from its band share on a size change
+
+| Field        | Value                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                          |
+| Failure      | The title's baseline is placed from a fixed value instead of the band's ink-top share plus the role's size, so a larger title overlaps the band or reopens a dead gap above it. |
+| Impact       | 3 (Moderate): the frame no longer hugs the title for every style; a size change moves the wrong thing.                                                                          |
+| Likelihood   | 2 (Unlikely): only a title-role or baseline edit reaches it.                                                                                                                    |
+| Tier         | medium                                                                                                                                                                          |
+| Requirements | `REQ-app-slr-08`                                                                                                                                                                |
+| Red if       | The title baseline is not the band's ink-top share plus the role's size, or a larger title leaves the plot and sheet unmoved when only the type should move.                    |
+| Mutation     | Set `INK_ASCENT` (`src/render/layout.ts:23`) to `0`, so the size term drops out of `titleBaseline`.                                                                             |
+| Verified     | read, 2026-12-05                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `keeps the title ink top at a fixed share of its band when the title size changes`
+
+### RISK-app-slr-51 — The event band is reserved with no events or missing with one
+
+| Field        | Value                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                               |
+| Failure      | The callout band above the plot is reserved even when the model has no events (a dead gap) or skipped when it has one (the callout overlaps the plot).               |
+| Impact       | 3 (Moderate): the plot is pushed down for nothing, or an event's words cover the curve.                                                                              |
+| Likelihood   | 2 (Unlikely): only an event-band edit reaches it.                                                                                                                    |
+| Tier         | medium                                                                                                                                                               |
+| Requirements | `REQ-app-slr-05`                                                                                                                                                     |
+| Red if       | A model with no events still pushes the plot down for a callout band, or a model with an event does not.                                                             |
+| Mutation     | In `computeLayout` (`src/render/layout.ts`), set `eventBand` to `L.eventLabelGap + eventLabelLineH + L.eventBandPad` for every model, independent of `model.events`. |
+| Verified     | read, 2026-12-05                                                                                                                                                     |
+| Status       | tested                                                                                                                                                               |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `reserves the event band only for events that exist`
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `reserves the title band while editing and collapses it for an untitled export`
+
+### RISK-app-slr-52 — A long event note is not wrapped, so the callout overflows
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                             |
+| Failure      | A long event note is never wrapped, so it stays one line and the callout runs past its band and over the sheet.                    |
+| Impact       | 3 (Moderate): the note is unreadable and covers neighbouring words; a re-render does not wrap it.                                  |
+| Likelihood   | 2 (Unlikely): only a wrap or width edit reaches it.                                                                                |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-app-slr-05`                                                                                                                   |
+| Red if       | A note longer than the callout width stays one line instead of wrapping into several.                                              |
+| Mutation     | In `computeLayout` (`src/render/layout.ts`), wrap the note against `Number.POSITIVE_INFINITY` instead of `L.eventCalloutMaxWidth`. |
+| Verified     | read, 2026-12-05                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `keeps the note lines of a wrapped callout inside the style limit`
+
+### RISK-app-slr-53 — A point inserted into a smooth curve lands on the chord
+
+| Field        | Value                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                          |
+| Failure      | The insert affordance for a smooth segment is placed at the chord midpoint instead of on the drawn bezier, so it floats off the line and the point it adds is not on the curve. |
+| Impact       | 3 (Moderate): the insert handle is visibly detached and the new point is off the drawn curve.                                                                                   |
+| Likelihood   | 2 (Unlikely): only a midpoint edit reaches it.                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                          |
+| Requirements | `REQ-app-slr-03`                                                                                                                                                                |
+| Red if       | A smooth segment's midpoint equals its chord midpoint instead of the bezier's value at `t=0.5`.                                                                                 |
+| Mutation     | Add an early return of the chord midpoint `{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }` at the top of `segmentMidpoint` (`src/render/curves.ts`), before the smooth branch.      |
+| Verified     | read, 2026-12-05                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `sits on the drawn bezier, not on the chord, for a smooth curve`

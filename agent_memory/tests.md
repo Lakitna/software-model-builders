@@ -52,8 +52,8 @@ Index and rules: `model-builders.md`.
   suite generators — `describeStyleBaselines` (`packages/e2e-support/src/visual-suites.ts`),
   `visual.spec.ts`'s preset loop and `describeShellFrame`
   (`packages/e2e-support/src/shell-suites.ts`) — the data-table object keys
-  (`apps/test-pyramid/tests/unit/model.test.ts:281-282`) and `describe.each` `%s` rows
-  (`apps/test-pyramid/tests/unit/styles.test.ts:106-108`), or treat a `${…}`/`%s` as a substituted
+  (`apps/test-pyramid/tests/unit/model.test.ts:199-200`) and `describe.each` `%s` rows
+  (`apps/test-pyramid/tests/unit/styles.test.ts:43-45`), or treat a `${…}`/`%s` as a substituted
   value. Compare codepoints literally: folding U+2019 to U+0027 reports a stale title as a match. A
   rename leaves the quoted title stale, so refreshing the ledger after a `REQ`→`RISK` migration is
   its own pass, and a citing test maps through the risk whose `**Tests**` bullet names it — not
@@ -64,6 +64,12 @@ Index and rules: `model-builders.md`.
   Prettier preserves it while `format:check` stays green. Break before an ordinary word, or keep the
   title on one line; a break followed by a blank line makes the bullet titleless to a parser that
   ends a bullet at a blank line.
+- **A file-level `RISK` citation does not ledger-name its individual cases (2026-12-05).** The
+  MARKER scan counts a spec as citing a risk once its text carries the id — a module docblock or a
+  `describe` title suffices — but the ledger's `**Tests**` bullets are the per-case record. A
+  reverse-pass ticket may therefore list green cases in a spec that already cites risk ids; the gap
+  is the missing bullet, not a missing id, and a ticket that says "the spec carries no `RISK` id" is
+  wrong about the file even when it is right about the cases.
 - **A literal `|` in a ledger table cell must be escaped `\|` (2026-12-04).** Prettier neither
   escapes nor rejects it, so `format:check` stays green while the cell splits and every later column
   shifts; in `packages/ui/tests/RISKS.md` the `Failure`, `Red if` and `Mutation` rows of
@@ -71,7 +77,12 @@ Index and rules: `model-builders.md`.
   parsing, so the span still renders one `|`. A split row also hides how many pipes its cell held —
   `a || b` lands in the raw row as `a |     | b` — so reconstruct the content from the raw
   separators and escape every one: `\|\|` is a logical OR, and escaping one of two silently changes
-  the value.
+  the value. As of 2026-12-06 `verify:risks` enforces it: `collectRiskedRequirements()` compares
+  each field row's unescaped-`|` count with its table header's and fails a mismatch naming the
+  document, the risk id and the line, so a split `Mutation`/`Red if` row no longer passes the gate.
+  The same boundary-aware split (`splitCells()`, on which `unescapedPipes()` is built) reads the
+  `Requirements` value, so an escaped `\|` stays content and every `REQ` marker after it is still
+  counted into the risk's row.
 - **A `tests/REQUIREMENTS.md` sentence is a claim the tree must satisfy, so a false one is debt
   equal to an untested requirement (2026-12-01).** `verify:risks` proves an id is declared and (for
   a `REQ`) named by a risk, never that the sentence is true: a requirement whose cited spec proves a
@@ -527,12 +538,12 @@ Index and rules: `model-builders.md`.
   `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`, the
   listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a done
   ticket lives". That suite also pins the advisory `--merge-candidates` report: it groups the live
-  `to-analyze` column by area labels, excludes a `size:m` ticket and any member another ticket's
-  `## Preconditions` names, and lists the union `risk:*`/`test-gap` labels — a proposal for
-  `kanban-write.mjs merge` to action, never a write. It also pins the `--cites` downstream index
-  over root-level `todo`, `done/` and `archived/` tickets: a `foo.ts:12` citation is found by
-  `--cites foo.ts`, a symbol-only citation by its symbol, `done/` is included, `archived/` is hidden
-  unless `--include-archive`, a no-match needle exits 0, `--json` emits
+  `to-analyze` and `todo` columns by area labels, excludes a `size:m` ticket, an `in-progress` pair
+  and any member another ticket's `## Preconditions` names, and lists the union `risk:*`/`test-gap`
+  labels — a proposal for `kanban-write.mjs merge` to action, never a write. It also pins the
+  `--cites` downstream index over root-level `todo`, `done/` and `archived/` tickets: a `foo.ts:12`
+  citation is found by `--cites foo.ts`, a symbol-only citation by its symbol, `done/` is included,
+  `archived/` is hidden unless `--include-archive`, a no-match needle exits 0, `--json` emits
   `{ id, status, title, matches }` rows, and the own-report flag refuses `--stage`/`--audit`/
   `--merge-candidates` (RISK-26). The audit suite's cross-boundary case writes `treePaths()`'s own
   output into the cited record before spawning the audit — the only place the gate's digest and the
@@ -595,7 +606,12 @@ Index and rules: `model-builders.md`.
   unchanged or throws `the workspace tier found no <what>`, naming the collection so
   `verify:workspace` reports a red file with the cause in the message. Without it a gate whose
   discovery came back empty passed green — demonstrated on 2026-11-16 by `ENTRY_APPS` and by a
-  registry that parsed to nothing — and the count of apps is what will grow.
+  registry that parsed to nothing — and the count of apps is what will grow. **A non-empty floor is
+  not a truncation guard:** `PACKAGE_NAMES.length >= 3` stayed green with eight of eleven
+  `packages/*/package.json` files deleted, so the config-contract tier now compares `PACKAGE_NAMES`
+  to a committed `EXPECTED_PACKAGE_NAMES` and pins that list to `packageDirectories()`
+  (`packages/typescript-config/tests/unit/app-tsconfig.test.ts`), which reds both a deleted
+  `package.json` and a moved directory.
 - **No repository command deletes a tracked source file (2026-11-16).** Every destructive call site
   is scoped to an output directory: `scripts/assemble-site.mjs:34` removes `dist`, `build-font.mjs`
   removes the package's `out`, and tsdown's default `clean` empties `dist/web` (`defineWebBuild()`
@@ -606,8 +622,19 @@ Index and rules: `model-builders.md`.
   that removed one: no repository command deletes a tracked source file.
 - **A manual checklist item is either a test or a `subjective` judgement.** The definition is
   `model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; the authoring
-  steps are `.opencode/agents/analyzer.md` step 7 and `.opencode/agents/code-reviewer.md` step 10.
-  An item that is neither is Blocking and keeps the ticket in `review`.
+  steps are `.opencode/agents/analyzer.md` § Analysis › Write the spec and
+  `.opencode/agents/code-reviewer.md` step 10. An item that is neither is Blocking and keeps the
+  ticket in `review`.
+- **`kanban-query.mjs --lint-checklist` is that item rule's mechanical half (RISK-27, 2026-12-05).**
+  It reads `manualChecklistItems` (`board-rules.mjs`) over the `todo`, `review` and `owner-review`
+  statuses and skips the `done/`/`archived/` folders: an item passes with a backticked span or the
+  word `subjective`, and a `subjective` item also needs a backticked artifact and a `wrong`/`fails`
+  falsifier; the tag and falsifier are read with backticked spans removed, so a marker inside an
+  artifact does not count. A blank checklist, a bare `none` or a lone `none — <reason>` item is the
+  explicit empty checklist and passes. It is an own report like `--audit`/`--cites` (refuses their
+  filters plus `--include-archive`, accepts `--json`) and both report forms exit 1 on a finding and
+  0 when clean; the reviewer still judges whether the named test proves the claim. Cases are in
+  `tests/workspace/kanban-audit.test.ts`.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph
@@ -670,15 +697,6 @@ Index and rules: `model-builders.md`.
   (a card with no entry fails naming the path, and a stale entry fails too). The looped
   landing/deep-link/preference cases call `builders()`, so a fourth app needs only its
   `CANVAS_SELECTOR` entry, never an edit to the cases.
-- **The landing page's description and lede are pinned at the workspace tier (2026-12-03).**
-  `tests/workspace/site-landing.test.ts` reads `site/index.html` (no browser, no assembled build),
-  derives the builder names from the cards' `<h2>` text, and asserts the one
-  `<meta name="description">` contains every name and drops the stale "Two WYSIWYG model builders"
-  sentence. It also pins both count words — the description's "N WYSIWYG model builders" and the
-  `.lede`'s "N small builders" — to `builderNames().length` via `countWord`/`countedWord`, so a
-  fourth card that only adds its name reds both sentences until their numerals follow.
-  `scripts/assemble-site.mjs:52` copies the page verbatim (`cp(... 'site/index.html' ...)`), so the
-  source assertion is the assembled sentence too.
 - **A write proof reads the stored record, not a state the markup default also produces
   (2026-12-02).** In `packages/ui/tests/e2e/export.spec.ts`, the case
   `restores a stored choice for an option id it does not know by name` seeds

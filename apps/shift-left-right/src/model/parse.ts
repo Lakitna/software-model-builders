@@ -1,9 +1,11 @@
 /**
 Validation: untrusted JSON in, a graph model out — or `undefined`.
 
-Every field is checked against the bounds in `./types`; a payload from another version, or one with a
-field out of range, is rejected whole rather than repaired. Used for the URL payload and for history
-snapshots.
+The bounds in `./types` are enforced field by field; a payload from another version, or one whose
+fields are the wrong type or shape, is rejected whole rather than repaired. A numeric coordinate or
+opacity that is out of range or fractional is sanitised instead: `clampCoord`/`clampOpacity` round it
+and clamp it into range, as a hand-edited link can carry an out-of-range value. Used for the URL
+payload and for history snapshots.
 */
 
 import { isHexColor, isRecord, readShapeFillFields, shapeFillOverrides } from '@repo/builder';

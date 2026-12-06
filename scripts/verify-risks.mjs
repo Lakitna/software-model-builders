@@ -124,13 +124,47 @@ export const collectRequirements = (root) =>
 export const collectRisks = (root) =>
     collectDeclarations(root, 'RISKS.md', RISK_DECLARATION, 'RISK');
 
+// A table boundary is an unescaped `|`. An escaped `\|` is content (agent_memory/tests.md, "A
+// literal `|` in a ledger table cell must be escaped `\|`"), so a `|` preceded by an odd number of
+// backslashes does not close a cell. The escaped pipe stays in its cell's text.
+const splitCells = (line) => {
+    const cells = [];
+    let cell = '';
+    let backslashes = 0;
+    for (const character of line) {
+        if (character === '\\') {
+            backslashes += 1;
+            cell += character;
+            continue;
+        }
+        if (character === '|' && backslashes % 2 === 0) {
+            cells.push(cell);
+            cell = '';
+            backslashes = 0;
+            continue;
+        }
+        backslashes = 0;
+        cell += character;
+    }
+    cells.push(cell);
+    return cells;
+};
+
+const unescapedPipes = (line) => splitCells(line).length - 1;
+
 /**
 Walk every ledger entry and read its `Requirements` row. A `### RISK-… — ` heading opens an entry,
 the first table row whose first cell is `Requirements` contributes every `REQ` marker in its value
 cell, and any other `### ` heading closes it. A `—` row contributes nothing.
+
+Every field-table row is also checked against the table header's boundary count: an unescaped `|` in
+any value splits the row into more cells than the two-column header, so a row whose count differs
+from the first table line's is a problem naming the document, the risk id and the line. The scan no
+longer stops at the `Requirements` row, or a split `Mutation`/`Red if` row after it would go unseen.
 */
 export const collectRiskedRequirements = async (root) => {
     const risked = new Set();
+    const problems = [];
     const documents = await documentsNamed(root, 'RISKS.md');
     for (const document of documents) {
         let text;
@@ -140,28 +174,46 @@ export const collectRiskedRequirements = async (root) => {
             continue;
         }
         let isOpen = false;
-        for (const line of text.split('\n')) {
+        let riskId = 'RISK-…';
+        let headerPipes;
+        let hasRequirementsRow;
+        const lines = text.split('\n');
+        for (const [index, line] of lines.entries()) {
             if (line.startsWith('### ')) {
                 isOpen = RISK_HEADING.test(line);
+                const heading = /^### (?<id>RISK-[a-z0-9-]+) — /u.exec(line);
+                riskId = heading?.groups?.id ?? 'RISK-…';
+                headerPipes = undefined;
+                hasRequirementsRow = false;
                 continue;
             }
-            if (!isOpen) {
+            if (!isOpen || !line.trimStart().startsWith('|')) {
                 continue;
             }
-            const cells = line.split('|');
-            if (cells.length < 3 || cells[1].trim() !== 'Requirements') {
+            const pipes = unescapedPipes(line);
+            if (headerPipes === undefined) {
+                headerPipes = pipes;
                 continue;
             }
+            if (pipes !== headerPipes) {
+                problems.push(
+                    String.raw`${document}:${String(index + 1)}: ${riskId}: a field row has ${String(pipes)} cell boundaries where the header has ${String(headerPipes)}; an unescaped '|' in a value splits the table, so escape it as \|`
+                );
+            }
+            const cells = splitCells(line);
+            if (hasRequirementsRow || cells.length < 3 || cells[1].trim() !== 'Requirements') {
+                continue;
+            }
+            hasRequirementsRow = true;
             const markers = cells[2].matchAll(MARKER).toArray();
             for (const [marker] of markers) {
                 if (marker.startsWith('REQ-')) {
                     risked.add(marker);
                 }
             }
-            isOpen = false;
         }
     }
-    return { risked };
+    return { risked, problems };
 };
 
 const scanCitations = async (file, declared) => {
@@ -263,9 +315,12 @@ const inspect = async (root) => {
     problems.push(...requirements.problems, ...risks.problems);
     const declared = new Map([...requirements.declared, ...risks.declared]);
     const citations = await collectCitations(root, declared);
-    problems.push(...citations.problems);
-    const { risked } = await collectRiskedRequirements(root);
-    problems.push(...checkEveryRequirementIsRisked(requirements.declared, risked));
+    const { risked, problems: ledgerProblems } = await collectRiskedRequirements(root);
+    problems.push(
+        ...citations.problems,
+        ...ledgerProblems,
+        ...checkEveryRequirementIsRisked(requirements.declared, risked)
+    );
     return {
         problems,
         requirementCount: requirements.declared.size,

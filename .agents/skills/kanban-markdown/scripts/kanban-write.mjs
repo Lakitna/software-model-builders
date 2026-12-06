@@ -32,7 +32,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 
-import { closingRefusal, preconditionBody } from './board-rules.mjs';
+import { closingRefusal, compareOrder, preconditionBody } from './board-rules.mjs';
 import { hash } from 'node:crypto';
 
 const FEATURES = '.devtool/features';
@@ -460,7 +460,7 @@ function insertionIndex(others, flags, anchor) {
 }
 
 function byOrder(left, right) {
-    return (left.fields.get('order') ?? '').localeCompare(right.fields.get('order') ?? '');
+    return compareOrder(left.fields.get('order'), right.fields.get('order'));
 }
 
 /**
@@ -497,17 +497,18 @@ function mergeTickets(directory, positional) {
         for (const member of members) {
             assertMergeMember(member);
         }
+        assertMergeMembersNotTodoHead(directory, members);
         assertMembersUnblocked(directory, memberIds, members);
         assertMergeTargetsFree(directory, members);
 
         const [earliest] = [...members].toSorted(byOrder);
-        const anchor = earliest.fields.get('order') ?? '';
+        const anchor = earliest.fields.get('order');
         const column = readAll(directory)
             .filter((other) => other.fields.get('status') === umbrella.fields.get('status'))
             .toSorted(byOrder);
         const others = column.filter((other) => other.filePath !== umbrella.filePath);
         const index = others.filter(
-            (other) => (other.fields.get('order') ?? '').localeCompare(anchor) < 0
+            (other) => compareOrder(other.fields.get('order'), anchor) < 0
         ).length;
         renumberColumn([...others.slice(0, index), umbrella, ...others.slice(index)]);
         console.log(
@@ -540,8 +541,9 @@ function assertMergeUmbrella(umbrella) {
 
 function assertMergeMember(member) {
     const id = member.fields.get('id');
-    if (member.fields.get('status') !== 'to-analyze') {
-        fail(`Refusing: member "${id}" is ${member.fields.get('status')}, not to-analyze.`);
+    const status = member.fields.get('status');
+    if (status !== 'to-analyze' && status !== 'todo') {
+        fail(`Refusing: member "${id}" is ${status}, not to-analyze or todo.`);
     }
     const sizes = splitLabels(member.fields.get('labels') ?? '').filter((label) =>
         label.startsWith('size:')
@@ -549,6 +551,44 @@ function assertMergeMember(member) {
     if (sizes.length !== 1 || !['size:xs', 'size:s'].includes(sizes[0])) {
         fail(`Refusing: member "${id}" must carry exactly one size:* label, size:xs or size:s.`);
     }
+}
+
+/**
+The head of `todo` is the Developer's next pick, so retiring it mid-flight would pull work out from
+under the next dispatch. A `to-analyze` member is never the head; a `todo` member whose `order` ties
+the column's lowest is refused before the first write. The head is read the way `--stage todo
+--limit 1` reads it: the shared `compareOrder` rule over the live column, so an archived `todo` row
+or a numeric/fixed-width key cannot move it.
+*/
+function assertMergeMembersNotTodoHead(directory, members) {
+    const todoOrders = readAll(directory)
+        .filter((other) => other.fields.get('status') === 'todo' && folderOf(other) !== 'archived')
+        .map((other) => other.fields.get('order'))
+        .toSorted(compareOrder);
+    if (todoOrders.length === 0) {
+        return;
+    }
+    const [headOrder] = todoOrders;
+    for (const member of members) {
+        if (member.fields.get('status') !== 'todo') {
+            continue;
+        }
+        if (compareOrder(member.fields.get('order'), headOrder) === 0) {
+            fail(
+                `Refusing: member "${member.fields.get(
+                    'id'
+                )}" is the head of todo (order ${headOrder ?? '(none)'}); the Developer picks it next.`
+            );
+        }
+    }
+}
+
+/**
+The folder a ticket's file sits in; `readAll()` walks `archived/` too, and the live columns exclude
+it exactly as the query's listing does.
+*/
+function folderOf(ticket) {
+    return path.basename(path.dirname(ticket.filePath));
 }
 
 /**
@@ -737,7 +777,13 @@ function readTicket(filePath) {
             continue;
         }
         const { key } = field.groups;
-        const value = unquote(field.groups.value.trim());
+        const raw = field.groups.value.trim();
+        // A present-but-empty `order` (bare `:`, `null` or `~`) is no key at all, exactly as the
+        // query reads it: `compareOrder` sorts a missing key last. A quoted `order: ""` stays a string.
+        if (key === 'order' && ['', 'null', '~'].includes(raw)) {
+            continue;
+        }
+        const value = unquote(raw);
         // Bare `null` and "null" both mean unset, so a re-read ticket serialises back to bare `null`.
         fields.set(key, value === 'null' && UNSET.has(key) ? '' : value);
     }
@@ -791,7 +837,7 @@ function nextOrder(directory, status) {
         .filter((ticket) => ticket.fields.get('status') === status)
         .map((ticket) => ticket.fields.get('order') ?? '')
         .filter((key) => key.length > 0)
-        .toSorted((left, right) => left.localeCompare(right));
+        .toSorted(compareOrder);
     const last = keys.at(-1);
     if (last === undefined) {
         return 'a0';

@@ -6,7 +6,7 @@ Usage: node scripts/gate.mjs <verify|test> --ticket <board-ticket-id>
 A gate runs long enough that an agent's turn can end while it is still going, and an interrupted
 terminal loses the exit code — so the record on disk, not the scrollback, is the evidence.
 `tmp/gate/<ticket>/<gate>.log` holds the full output; `tmp/gate/<ticket>/<gate>.exit.json` holds
-`{ gate, ticket, exit, startedAt, finishedAt, head, tree, treePaths }`.
+`{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong

@@ -69,10 +69,11 @@ correct the tickets the change invalidated, and file a ticket for every defect y
    and acceptance criteria — the spec you review against. A named ticket id wins.
 2. **Establish the diff.** Run `git status`, `git diff`, and `git diff --staged` (or the named
    branch / commit range). Read enough surrounding code to judge each hunk, not just changed lines.
-3. **Load the rules before judging.** Read `ARCHITECTURE.md`, `agent_memory/model-builders.md`, then
-   the matching topic files: `tests.md`, `build.md`, `monorepo.md`, `styles.md`, `chrome-ui.md`,
-   `model-and-shapes.md`, `rendering.md`, `layout-and-export.md`, `design-constraints.md`, and the
-   per-app file if relevant.
+3. **Load the rules before judging.** Read `ARCHITECTURE.md` and `agent_memory/model-builders.md`
+   unconditionally — the map and the standing rules. Then read the `## Topic index` in
+   `model-builders.md` and load only the topic files the ticket's `## Read first` names, plus the
+   `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not name
+   is not loaded; if a fact you need is missing, file a ticket rather than guess.
 4. **Check the change against the standing rules:** it respects `ARCHITECTURE.md`; no
    commit-producing commands; `PLAN*.md` / `TASKS.md` never load-bearing; no defect fixed inline; no
    new dependency without cause; `REQ-*` ids stable in `tests/REQUIREMENTS.md`; every test cites a

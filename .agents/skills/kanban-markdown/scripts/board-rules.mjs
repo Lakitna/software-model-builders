@@ -19,6 +19,28 @@ Ordered as the board lists them; exported so a caller never restates the pair.
 */
 export const CLOSING_STATUSES = ['done', 'owner-review'];
 
+/**
+Orders two `order` keys the way the queue reads them: all-digit keys compare numerically, a missing
+key sorts last, and everything else compares by code unit. The writer's head guard and the query's
+listing share this rule, so `--stage <column> --limit 1` and a merge's "head" name the same ticket.
+*/
+export function compareOrder(a, b) {
+    if (a === b) {
+        return 0;
+    }
+    if (a === undefined || b === undefined) {
+        return a === undefined ? 1 : -1;
+    }
+    return /^\d+$/u.test(a) && /^\d+$/u.test(b) ? Number(a) - Number(b) : compareStrings(a, b);
+}
+
+function compareStrings(a, b) {
+    if (a === b) {
+        return 0;
+    }
+    return a < b ? -1 : 1;
+}
+
 const FENCE = /^\s{0,3}(?<marker>`{3,}|~{3,})/u;
 const FENCE_END = /^\s{0,3}(?<marker>`{3,}|~{3,})\s*$/u;
 
@@ -94,6 +116,44 @@ export function preconditionBody(body) {
         section.push(lines[index]);
     }
     return section.join('\n');
+}
+
+const CHECKLIST_ITEM = /^\s*[-*+]\s+(?<text>.*)$/u;
+
+/**
+The item texts under `## Manual checklist`, up to the next level-2 heading, or `[]` when there is no
+section. Fenced lines are examples, not items, so they are dropped first exactly as in
+`preconditionBody`; a soft-wrapped continuation line joins the item it directly follows, but a blank
+line ends it, so a wrapped falsifier still counts while a later paragraph does not. A blank section,
+the bare word `none`, or a lone `none — <reason>` item carries no item and is the explicit empty
+checklist.
+*/
+export function manualChecklistItems(body) {
+    const lines = stripFencedBlocks(body).split(/\r?\n/u);
+    const start = lines.findIndex((line) => /^## Manual checklist\b/u.test(line));
+    if (start === -1) {
+        return [];
+    }
+
+    const items = [];
+    let isContinuing = false;
+    for (let index = start + 1; index < lines.length; index += 1) {
+        const line = lines[index];
+        if (line.startsWith('## ')) {
+            break;
+        }
+        const match = CHECKLIST_ITEM.exec(line);
+        if (match !== null) {
+            items.push(match.groups.text.trim());
+            isContinuing = true;
+        } else if (line.trim() === '') {
+            isContinuing = false;
+        } else if (isContinuing) {
+            items[items.length - 1] = `${items.at(-1)} ${line.trim()}`;
+        }
+    }
+    const retained = items.filter((item) => item !== '');
+    return retained.length === 1 && /^none\b/iu.test(retained[0]) ? [] : retained;
 }
 
 function escapeRegExp(text) {

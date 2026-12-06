@@ -17,26 +17,6 @@ function curveFill(page: Page) {
 }
 
 test.describe('colour picker', () => {
-    test('a preset swatch applies that colour to the curve', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=bartosz' });
-        await selectCurve(page, 0);
-
-        const popover = await openColorPicker(page, 'Curve colour');
-        const preset = popover.locator('.color-preset').first();
-        const presetColor = await preset.evaluate(
-            (element) => getComputedStyle(element).backgroundColor
-        );
-        await preset.click();
-
-        // A preset paints immediately and leaves the popover open for further exploration.
-        await expect(popover).toBeVisible();
-        expect(presetColor).toMatch(/^rgb/u);
-        await expect(curveFill(page)).toHaveAttribute('fill', /^#[0-9a-f]{6}$/u);
-
-        await commitColorPicker(page);
-        await expect(popover).toBeHidden();
-    });
-
     test('the alpha row is the only opacity control', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page, 0);

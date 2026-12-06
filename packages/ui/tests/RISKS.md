@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind    | Status |
 | ---------------- | ------ | ------- | ------ |
@@ -32,6 +32,7 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-22` | medium | export  | tested |
 | `RISK-pkg-ui-23` | medium | storage | tested |
 | `RISK-pkg-ui-24` | low    | export  | gap    |
+| `RISK-pkg-ui-25` | medium | editor  | tested |
 
 ### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
 
@@ -578,3 +579,23 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | gap                                                                                                                                                                                                           |
 
 **Tests**
+
+### RISK-pkg-ui-25 — A preset click applies no colour or commits the pick
+
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                  |
+| Failure      | A preset swatch click does not apply its colour to the curve, or commits an edit, so the shape keeps its old colour or the picker closes before the user is done.       |
+| Impact       | 3 (Moderate): a visible pick does not take, or the picker closes and the edit lands early; picking again or undoing recovers.                                           |
+| Likelihood   | 2 (Unlikely): needs a one-line wiring change in the preset row; every preset click takes the path.                                                                      |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                                         |
+| Red if       | A preset click does not apply the preset colour as one live edit (or fires a commit).                                                                                   |
+| Mutation     | Make `swatchButton`'s click `void onPick;`.                                                                                                                             |
+| Verified     | probe (`void onPick;` in `swatchButton`, `pnpm --filter @repo/ui exec playwright test tests/e2e/color-picker.spec.ts --grep "a preset click applies"`, red), 2026-12-06 |
+| Status       | tested                                                                                                                                                                  |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-25 preset apply > a preset click
+  applies its colour as one live edit and does not commit"

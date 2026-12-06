@@ -257,6 +257,28 @@ test.describe('RISK-pkg-ui-10 the popover', () => {
     });
 });
 
+test.describe('RISK-pkg-ui-25 preset apply', () => {
+    test('a preset click applies its colour as one live edit and does not commit', async () => {
+        const page = harness();
+        const popover = await openPicker();
+        const preset = popover.locator('.color-preset').first();
+        const presetColour = await preset.evaluate(
+            (element) => getComputedStyle(element).backgroundColor
+        );
+
+        await preset.click();
+
+        // A preset is a starting point, not a decision: it paints the shape live (one `onInput`)
+        // and stays open with no commit, so the close that follows is the single history entry.
+        await expect(page.locator('#events')).toHaveText('input:1 change:0');
+        await expect(popover).toBeVisible();
+        const applied = await page
+            .locator(`${TRIGGER} .color-trigger-swatch`)
+            .evaluate((element) => getComputedStyle(element, '::after').backgroundColor);
+        expect(applied).toBe(presetColour);
+    });
+});
+
 test.describe('RISK-pkg-ui-10 commits and dismissal', () => {
     test('a slider drag repaints live and never commits or closes', async () => {
         const page = harness();

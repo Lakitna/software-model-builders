@@ -1,9 +1,11 @@
 /**
 Validation: untrusted JSON in, a pyramid model out — or `undefined`.
 
-The bounds in `./types` are enforced field by field; a payload from another version, or one with a
-width out of range, is rejected whole rather than repaired. Used for the URL payload and for history
-snapshots.
+The bounds in `./types` are enforced field by field; a payload from another version, or one whose
+layers or widths are not the expected shape, is rejected whole rather than repaired. A width that is
+a number but out of range or fractional is sanitised instead: `clampWidth` rounds it and clamps it
+into `MIN_WIDTH`..`MAX_WIDTH`, as a hand-edited link can carry a width of 200 or a fraction. Used for
+the URL payload and for history snapshots.
 */
 
 import {

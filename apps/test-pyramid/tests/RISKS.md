@@ -4,70 +4,82 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 63 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status   |
-| ----------------- | ------ | ------- | -------- |
-| `RISK-app-pyr-01` | medium | model   | tested   |
-| `RISK-app-pyr-02` | medium | model   | tested   |
-| `RISK-app-pyr-03` | medium | model   | tested   |
-| `RISK-app-pyr-04` | medium | render  | tested   |
-| `RISK-app-pyr-05` | medium | model   | tested   |
-| `RISK-app-pyr-06` | medium | model   | tested   |
-| `RISK-app-pyr-07` | medium | editor  | tested   |
-| `RISK-app-pyr-08` | medium | editor  | tested   |
-| `RISK-app-pyr-09` | medium | editor  | tested   |
-| `RISK-app-pyr-10` | medium | editor  | tested   |
-| `RISK-app-pyr-12` | medium | render  | tested   |
-| `RISK-app-pyr-13` | low    | editor  | low_risk |
-| `RISK-app-pyr-14` | high   | export  | tested   |
-| `RISK-app-pyr-15` | low    | export  | low_risk |
-| `RISK-app-pyr-16` | high   | export  | tested   |
-| `RISK-app-pyr-17` | low    | render  | low_risk |
-| `RISK-app-pyr-18` | high   | export  | tested   |
-| `RISK-app-pyr-19` | medium | export  | tested   |
-| `RISK-app-pyr-20` | high   | storage | tested   |
-| `RISK-app-pyr-21` | medium | editor  | tested   |
-| `RISK-app-pyr-22` | low    | editor  | low_risk |
-| `RISK-app-pyr-23` | medium | editor  | tested   |
-| `RISK-app-pyr-24` | medium | editor  | tested   |
-| `RISK-app-pyr-25` | medium | editor  | tested   |
-| `RISK-app-pyr-26` | medium | editor  | tested   |
-| `RISK-app-pyr-27` | medium | export  | tested   |
-| `RISK-app-pyr-28` | low    | editor  | low_risk |
-| `RISK-app-pyr-29` | medium | render  | tested   |
-| `RISK-app-pyr-30` | medium | render  | tested   |
-| `RISK-app-pyr-31` | medium | editor  | tested   |
-| `RISK-app-pyr-32` | medium | editor  | tested   |
-| `RISK-app-pyr-33` | medium | editor  | tested   |
-| `RISK-app-pyr-34` | medium | editor  | tested   |
-| `RISK-app-pyr-35` | medium | visual  | tested   |
-| `RISK-app-pyr-36` | medium | editor  | tested   |
-| `RISK-app-pyr-37` | medium | editor  | tested   |
-| `RISK-app-pyr-38` | medium | editor  | tested   |
-| `RISK-app-pyr-39` | low    | a11y    | low_risk |
-| `RISK-app-pyr-40` | medium | editor  | tested   |
-| `RISK-app-pyr-41` | low    | storage | low_risk |
-| `RISK-app-pyr-42` | medium | render  | tested   |
-| `RISK-app-pyr-43` | medium | editor  | tested   |
-| `RISK-app-pyr-44` | medium | render  | tested   |
-| `RISK-app-pyr-45` | low    | render  | low_risk |
-| `RISK-app-pyr-47` | medium | model   | tested   |
-| `RISK-app-pyr-48` | high   | storage | tested   |
-| `RISK-app-pyr-49` | medium | editor  | tested   |
-| `RISK-app-pyr-50` | medium | editor  | tested   |
-| `RISK-app-pyr-51` | medium | render  | tested   |
-| `RISK-app-pyr-52` | medium | export  | tested   |
-| `RISK-app-pyr-53` | medium | export  | tested   |
-| `RISK-app-pyr-54` | medium | a11y    | tested   |
-| `RISK-app-pyr-55` | medium | render  | tested   |
-| `RISK-app-pyr-56` | medium | storage | tested   |
-| `RISK-app-pyr-57` | high   | storage | tested   |
-| `RISK-app-pyr-58` | medium | editor  | tested   |
-| `RISK-app-pyr-59` | medium | editor  | tested   |
-| `RISK-app-pyr-60` | medium | render  | tested   |
-| `RISK-app-pyr-61` | medium | model   | tested   |
-| `RISK-app-pyr-62` | medium | export  | tested   |
+| Risk              | Tier   | Kind           | Status   |
+| ----------------- | ------ | -------------- | -------- |
+| `RISK-app-pyr-01` | medium | model          | tested   |
+| `RISK-app-pyr-02` | medium | model          | tested   |
+| `RISK-app-pyr-03` | medium | model          | tested   |
+| `RISK-app-pyr-04` | medium | render         | tested   |
+| `RISK-app-pyr-05` | medium | model          | tested   |
+| `RISK-app-pyr-06` | medium | model          | tested   |
+| `RISK-app-pyr-07` | medium | editor         | tested   |
+| `RISK-app-pyr-08` | medium | editor         | tested   |
+| `RISK-app-pyr-09` | medium | editor         | tested   |
+| `RISK-app-pyr-10` | medium | editor         | tested   |
+| `RISK-app-pyr-12` | medium | render         | tested   |
+| `RISK-app-pyr-13` | low    | editor         | low_risk |
+| `RISK-app-pyr-14` | high   | export         | tested   |
+| `RISK-app-pyr-15` | low    | export         | low_risk |
+| `RISK-app-pyr-16` | high   | export         | tested   |
+| `RISK-app-pyr-17` | low    | render         | low_risk |
+| `RISK-app-pyr-18` | high   | export         | tested   |
+| `RISK-app-pyr-19` | medium | export         | tested   |
+| `RISK-app-pyr-20` | high   | storage        | tested   |
+| `RISK-app-pyr-21` | medium | editor         | tested   |
+| `RISK-app-pyr-22` | low    | editor         | low_risk |
+| `RISK-app-pyr-23` | medium | editor         | tested   |
+| `RISK-app-pyr-24` | medium | editor         | tested   |
+| `RISK-app-pyr-25` | medium | editor         | tested   |
+| `RISK-app-pyr-26` | medium | editor         | tested   |
+| `RISK-app-pyr-27` | medium | export         | tested   |
+| `RISK-app-pyr-28` | low    | editor         | low_risk |
+| `RISK-app-pyr-29` | medium | render         | tested   |
+| `RISK-app-pyr-30` | medium | render         | tested   |
+| `RISK-app-pyr-31` | medium | editor         | tested   |
+| `RISK-app-pyr-32` | medium | editor         | tested   |
+| `RISK-app-pyr-33` | medium | editor         | tested   |
+| `RISK-app-pyr-34` | medium | editor         | tested   |
+| `RISK-app-pyr-35` | medium | visual         | tested   |
+| `RISK-app-pyr-36` | medium | editor         | tested   |
+| `RISK-app-pyr-37` | medium | editor         | tested   |
+| `RISK-app-pyr-38` | medium | editor         | tested   |
+| `RISK-app-pyr-39` | low    | a11y           | low_risk |
+| `RISK-app-pyr-40` | medium | editor         | tested   |
+| `RISK-app-pyr-41` | low    | storage        | low_risk |
+| `RISK-app-pyr-42` | medium | render         | tested   |
+| `RISK-app-pyr-43` | medium | editor         | tested   |
+| `RISK-app-pyr-44` | medium | render         | tested   |
+| `RISK-app-pyr-45` | low    | render         | low_risk |
+| `RISK-app-pyr-47` | medium | model          | tested   |
+| `RISK-app-pyr-48` | high   | storage        | tested   |
+| `RISK-app-pyr-49` | medium | editor         | tested   |
+| `RISK-app-pyr-50` | medium | editor         | tested   |
+| `RISK-app-pyr-51` | medium | render         | tested   |
+| `RISK-app-pyr-52` | medium | export         | tested   |
+| `RISK-app-pyr-53` | medium | export         | tested   |
+| `RISK-app-pyr-54` | medium | a11y           | tested   |
+| `RISK-app-pyr-55` | medium | render         | tested   |
+| `RISK-app-pyr-56` | medium | storage        | tested   |
+| `RISK-app-pyr-57` | high   | storage        | tested   |
+| `RISK-app-pyr-58` | medium | editor         | tested   |
+| `RISK-app-pyr-59` | medium | editor         | tested   |
+| `RISK-app-pyr-60` | medium | render         | tested   |
+| `RISK-app-pyr-61` | medium | model          | tested   |
+| `RISK-app-pyr-62` | medium | export         | tested   |
+| `RISK-app-pyr-64` | medium | model          | tested   |
+| `RISK-app-pyr-65` | medium | model          | tested   |
+| `RISK-app-pyr-66` | medium | model          | tested   |
+| `RISK-app-pyr-67` | medium | render         | tested   |
+| `RISK-app-pyr-68` | medium | render         | tested   |
+| `RISK-app-pyr-69` | medium | render         | tested   |
+| `RISK-app-pyr-70` | medium | render         | tested   |
+| `RISK-app-pyr-73` | medium | editor         | tested   |
+| `RISK-app-pyr-74` | medium | storage        | tested   |
+| `RISK-app-pyr-75` | high   | storage        | tested   |
+| `RISK-app-pyr-76` | medium | render         | tested   |
+| `RISK-app-pyr-77` | low    | test-integrity | low_risk |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -130,6 +142,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > rejects > a future version"
 - unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "payloads that parse but are not this model >
   rejects them in both encodings"
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "legacy (uncompressed) links > validates the
+  same way as the compressed path"
 
 ### RISK-app-pyr-04 — The first paint is not the documented "Better pyramid"
 
@@ -176,6 +190,10 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   invariant > inserts a layer and a border averaged from its neighbours"
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
   invariant > removes the layer and the border below it"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > inserts at the end by reusing the bottom width"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > clamps an out-of-range insertion index"
 
 ### RISK-app-pyr-06 — Applying a shape leaves an edge at its old width
 
@@ -284,6 +302,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   click on a layer label opens a usable editor"
 - gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > one
   click on a layer notes opens a usable editor"
+- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > dismissing it by
+  pressing an editable label opens that editor"
 
 ### RISK-app-pyr-12 — A fill override is lost when the style changes
 
@@ -562,6 +582,7 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > reapplying a
   preset after an edit returns the shipped model"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "cloneModel > deep-copies layers and widths"
 
 ### RISK-app-pyr-26 — The bottom `+` inserts above the layer or selects another one
 
@@ -1022,6 +1043,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > RISK-app-pyr-48
   round-trips every field, including the optional layer fields"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > lowercases colours and keeps
+  the optional fill overrides"
 - gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > restores a shared model from #p= exactly"
 
@@ -1298,6 +1321,8 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles"
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style registry > exposes the seven styles
+  in their documented order"
 
 ### RISK-app-pyr-62 — An export dialog loses its preview, settings or blob release
 
@@ -1318,3 +1343,355 @@ Medium+ totals: 52 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog"
 - gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog"
+
+### RISK-app-pyr-64 — A parsed link keeps an out-of-range or fractional width
+
+| Field        | Value                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                |
+| Failure      | The parser stores a width outside 0–100 or a fractional width instead of clamping and rounding it, so a hand-edited or legacy link paints the pyramid off its sheet. |
+| Impact       | 3 (Moderate): The silhouette is off the sheet and the editor keeps the invalid value; clearing the hash or reloading the default recovers.                           |
+| Likelihood   | 2 (Unlikely): needs a hand-edited or legacy link outside the UI range.                                                                                               |
+| Tier         | medium                                                                                                                                                               |
+| Requirements | `REQ-app-pyr-01`                                                                                                                                                     |
+| Red if       | A link carrying a width of 200 or a fractional width comes back unchanged instead of the bound or a whole number.                                                    |
+| Mutation     | In `parseWidths` (`src/model/parse.ts`), push `rawWidth` instead of `clampWidth(rawWidth)`.                                                                          |
+| Verified     | read, 2026-12-06                                                                                                                                                     |
+| Status       | tested                                                                                                                                                               |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > defaults absent text and
+  clamps widths"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > rounds fractional widths"
+
+### RISK-app-pyr-65 — A layer insert grows the model past its maximum
+
+| Field        | Value                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                             |
+| Failure      | The insert operation adds a layer even at the twenty-layer maximum, so the model grows past its bound and no longer satisfies its own validation. |
+| Impact       | 3 (Moderate): The model cannot round-trip through the URL and every later edit works on an invalid pyramid; reloading recovers.                   |
+| Likelihood   | 2 (Unlikely): needs the insert affordance at the cap, which the editor hides.                                                                     |
+| Tier         | medium                                                                                                                                            |
+| Requirements | `REQ-app-pyr-03`                                                                                                                                  |
+| Red if       | Inserting at twenty layers leaves twenty-one layers instead of no change.                                                                         |
+| Mutation     | Remove the `model.layers.length >= MAX_LAYERS` early return from `insertLayer` (`src/model/layers.ts`).                                           |
+| Verified     | read, 2026-12-06                                                                                                                                  |
+| Status       | tested                                                                                                                                            |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > refuses to grow past the maximum layer count"
+
+### RISK-app-pyr-66 — A layer move moves the silhouette with it
+
+| Field        | Value                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                   |
+| Failure      | Moving a layer moves the edge widths alongside the layer contents, so the pyramid's outline changes when only the contents should move. |
+| Impact       | 3 (Moderate): The drawing's outline shifts with the moved layer; undo or another move recovers it.                                      |
+| Likelihood   | 3 (Possible): every move-up and move-down takes this path.                                                                              |
+| Tier         | medium                                                                                                                                  |
+| Requirements | `REQ-app-pyr-03`                                                                                                                        |
+| Red if       | Moving a layer changes an edge width instead of only swapping the layer contents.                                                       |
+| Mutation     | In `moveLayer` (`src/model/layers.ts`), also swap `model.widths[index]` and `model.widths[target]` alongside the layers.                |
+| Verified     | read, 2026-12-06                                                                                                                        |
+| Status       | tested                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > swaps layer contents and leaves the silhouette untouched"
+
+### RISK-app-pyr-67 — The content-aware export offset does not move the drawing
+
+| Field        | Value                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                            |
+| Failure      | The renderer ignores the content-aware top offset an export passes, so the layer paths and the sheet layout disagree and the drawing sits at the editing offset.                  |
+| Impact       | 3 (Moderate): The exported sheet has the drawing offset from its frame; a fresh export does not fix it.                                                                           |
+| Likelihood   | 2 (Unlikely): only an export-path or geometry edit reaches it.                                                                                                                    |
+| Tier         | medium                                                                                                                                                                            |
+| Requirements | `REQ-app-pyr-08`                                                                                                                                                                  |
+| Red if       | Passing an explicit top offset does not move an edge or a layer path.                                                                                                             |
+| Mutation     | In `edgeGeometry` (`src/render/geometry.ts`), reassign `bandsTop` to `style.layout.padding + style.layout.titleSpace` at the top, so the explicit offset no longer moves an edge. |
+| Verified     | read, 2026-12-06                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > honours an explicit bandsTop
+  (the content-aware export offset)"
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "layer paths > moves when bandsTop moves"
+
+### RISK-app-pyr-68 — The title baseline drifts from its band share on a size change
+
+| Field        | Value                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                        |
+| Failure      | The title's baseline is placed from a fixed value instead of the band's ink-top share plus the role size, so a larger title overlaps its band or reopens a dead gap above it. |
+| Impact       | 3 (Moderate): The title no longer sits consistently in its band across styles; a size change moves the wrong thing.                                                           |
+| Likelihood   | 2 (Unlikely): only a title-role or baseline edit reaches it.                                                                                                                  |
+| Tier         | medium                                                                                                                                                                        |
+| Requirements | `REQ-app-pyr-06`                                                                                                                                                              |
+| Red if       | The title baseline is not the band's ink-top share plus the role's size, or a larger title leaves the baseline unmoved (the ink top drifts off its band share).               |
+| Mutation     | Set `INK_ASCENT` (`src/render/layout.ts:19`) to `0`, so the size term drops out of `titleBaseline`.                                                                           |
+| Verified     | read, 2026-12-06                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > keeps the title ink top at a
+  fixed share of its band when the title size changes"
+
+### RISK-app-pyr-69 — A palette style reads the wrong palette for its theme
+
+| Field        | Value                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                 |
+| Failure      | The positional palette is read from the light palette instead of the requested theme, so a palette-driven style paints the wrong colours in dark mode. |
+| Impact       | 3 (Moderate): Every layer is visibly the wrong shade; reloading does not repair it until the palette lookup is fixed.                                  |
+| Likelihood   | 2 (Unlikely): only a theme or palette edit reaches it.                                                                                                 |
+| Tier         | medium                                                                                                                                                 |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                       |
+| Red if       | A dark-mode palette style paints a layer in its light-mode colour.                                                                                     |
+| Mutation     | In `paletteFor` (`src/render/fills.ts`), pass `false` for `isDark` so the light palette is always used.                                                |
+| Verified     | read, 2026-12-06                                                                                                                                       |
+| Status       | tested                                                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > uses the positional
+  palette for palette styles"
+
+### RISK-app-pyr-70 — A layer's own hatch is replaced by the style's hatch
+
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                  |
+| Failure      | The renderer ignores a layer's own hatch and tint and paints the style's cycling hatch instead, so an explicit hatch choice disappears from the canvas. |
+| Impact       | 3 (Moderate): The layer is visibly wrong; the user can re-pick the hatch.                                                                               |
+| Likelihood   | 3 (Possible): an explicit hatch on a pattern style is an ordinary edit.                                                                                 |
+| Tier         | medium                                                                                                                                                  |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                        |
+| Red if       | A layer with its own hatch paints the style's hatch instead.                                                                                            |
+| Mutation     | In `effectiveLayerPattern` (`src/render/fills.ts`), pass `{ ...layer, fillPattern: undefined, patternColor: undefined }` to `patternForShape`.          |
+| Verified     | read, 2026-12-06                                                                                                                                        |
+| Status       | tested                                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > keeps a per-layer
+  pattern choice and its tint"
+
+### RISK-app-pyr-73 — The live alpha drag does not repaint until the commit
+
+| Field        | Value                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                           |
+| Failure      | Dragging the alpha row on a solid-coloured layer updates the picker and the model through `onInput`, but the painted layer is not repainted until the drag commits, so the canvas shows the previous opacity for the whole drag. |
+| Impact       | 2 (Minor): The canvas lags the picker during the drag and catches up when the drag releases; the committed model is correct.                                                                                                     |
+| Likelihood   | 3 (Possible): the alpha row is the only opacity control and every solid layer reaches it.                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                           |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                 |
+| Red if       | An alpha drag on a solid layer leaves the painted layer at its old opacity until the commit.                                                                                                                                     |
+| Mutation     | In `patch.opacity` (`src/editor/toolbar.ts`), skip the `fill?.setAttribute('fill-opacity', String(value))` write, keeping `value` referenced so the mutation is not a type error.                                                |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > the alpha slider
+  writes the layer opacity"
+
+### RISK-app-pyr-74 — An unreadable share payload throws instead of decoding to nothing
+
+| Field        | Value                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                               |
+| Failure      | A malformed `#p=` payload makes the decoder throw instead of yielding "no model", so the boot path can crash instead of opening the default pyramid with its warning. |
+| Impact       | 3 (Moderate): A truncated or hand-edited link can break the page; clearing the hash recovers.                                                                         |
+| Likelihood   | 2 (Unlikely): needs a malformed payload.                                                                                                                              |
+| Tier         | medium                                                                                                                                                                |
+| Requirements | `REQ-app-pyr-01`                                                                                                                                                      |
+| Red if       | Decoding an unreadable payload throws instead of returning no model.                                                                                                  |
+| Mutation     | Remove the `try`/`catch` from `decodeModel` (`src/model/wire.ts`), so a malformed payload throws out of the decoder.                                                  |
+| Verified     | read, 2026-12-06                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > returns
+  undefined for anything it cannot decode"
+
+### RISK-app-pyr-75 — An old uncompressed share link no longer opens
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                       |
+| Failure      | The decoder drops the pre-compression fallback, so a share link written before the payload was compressed opens no model.                                                                                     |
+| Impact       | 4 (Major): Every link shared before the format change stops opening; the recipient needs a fresh link.                                                                                                        |
+| Likelihood   | 2 (Unlikely): only links written before the compression change reach it.                                                                                                                                      |
+| Tier         | high                                                                                                                                                                                                          |
+| Requirements | `REQ-app-pyr-01`                                                                                                                                                                                              |
+| Red if       | A payload written in the older uncompressed encoding decodes to no model.                                                                                                                                     |
+| Mutation     | In `decodeHashPayload` (`packages/builder/src/payload.ts`), remove the final `return JSON.parse(new TextDecoder().decode(decoded))` (`:94`) and keep the `catch`, so a legacy payload decodes to `undefined`. |
+| Verified     | read, 2026-12-06                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "legacy (uncompressed) links > still decodes
+  a link written before the payload was compressed"
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > reads a legacy model from the
+  hash"
+
+### RISK-app-pyr-76 — An edge is off-centre or spaced off the layer height
+
+| Field        | Value                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                       |
+| Failure      | `edgeGeometry` centres an edge on its own width or spaces consecutive edges by anything but the layer height, so the pyramid's outline steps sideways or bunches instead of tapering evenly. |
+| Impact       | 3 (Moderate): The drawing is visibly skewed or stepped; no edit recovers it, and a reload does not help.                                                                                     |
+| Likelihood   | 2 (Unlikely): only a geometry edit reaches it.                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                       |
+| Requirements | `REQ-app-pyr-03`, `REQ-app-pyr-06`                                                                                                                                                           |
+| Red if       | An edge's centre differs from the top edge's, or consecutive edges are not one layer height apart.                                                                                           |
+| Mutation     | In `edgeGeometry` (`src/render/geometry.ts`), add `half` to `centerX`, so every edge centres on its own width instead of the model's.                                                        |
+| Verified     | read, 2026-12-06                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > centres every edge and spaces
+  them by the layer height"
+
+### RISK-app-pyr-77 — A triaged case guards only a low mode or duplicates a medium+ entry
+
+| Field        | Value                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                |
+| Failure      | A case listed here pins a low, cosmetic or defensive behaviour, or repeats an observable a medium+ entry already proves, so the suite pays for a test that cannot catch a medium+ regression. |
+| Impact       | 1 (Cosmetic): The only cost is suite time; deleting the case changes no user-visible outcome.                                                                                                 |
+| Likelihood   | 3 (Possible): the list is the coverage reviewer's triage of the unlinked pyramid cases.                                                                                                       |
+| Tier         | low                                                                                                                                                                                           |
+| Requirements | `REQ-app-pyr-01`, `REQ-app-pyr-02`, `REQ-app-pyr-03`, `REQ-app-pyr-05`, `REQ-app-pyr-06`                                                                                                      |
+| Red if       | A listed case changes its pinned value or its duplicate entry's observable.                                                                                                                   |
+| Mutation     | Change one value a listed case pins.                                                                                                                                                          |
+| Verified     | read, 2026-12-06                                                                                                                                                                              |
+| Status       | low_risk                                                                                                                                                                                      |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > switching the model
+  tabs keeps the colour" → remove
+- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > selecting another
+  layer closes it" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > adds one option per
+  hatch pattern in a pattern style" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > offers exactly one
+  custom gradient, whatever the layer already carries" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > does not repeat a
+  pattern the style already offers" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillSelectionFor > shows the style
+  default when the layer has no override" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillChipsFor > offers a gradient in
+  a style that ships none, seeded from the layer colour" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillChipsFor > reports the kind the
+  style paints, so the picker can open on the right tab" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillChipsFor > reports the hatch the
+  style paints for the shape's position" → remove
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillChipsFor > hands the stops the
+  gradient tab edits back as chips, with their own names" → remove
+- unit — `apps/test-pyramid/tests/unit/fonts.test.ts` — "style fonts vs the bundled manifest > keeps
+  Classic on the system font stack" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "cloneModel > normalises a missing title and
+  descriptor to empty strings" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > accepts a complete model
+  unchanged" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > clamps a hatch scale into its
+  bounds, and never stores the default" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > stores a gradient direction,
+  eliding the default and dropping it without stops" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "parseModel > drops fields it does not know
+  about" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > ignores an out-of-range removal" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > ignores moves past either end" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > reorders a layer to the target index without touching widths" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > clamps the reorder target and ignores no-ops" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
+  invariant > reports the layer limits" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "applyShape > never changes the number of
+  layers or edges" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "applyShape > labels every shape" → remove
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "presets > offers the six presets in their
+  documented order" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > collapses the top edge of a
+  pyramid to a point" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > builds the four-point polygon
+  for a layer from its two edges" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "layer paths > returns one closed path per
+  layer and shares the single-path helper" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "layer paths > is deterministic, including
+  the jittered styles" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > uses the stored colour
+  for data-coloured styles" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > resolves patterns to a
+  per-layer paint server" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > resolves gradients to a
+  per-layer paint server" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > has no gradient or
+  pattern in styles that do not use them" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > describes a pattern with
+  its effective colour" → remove
+- unit — `apps/test-pyramid/tests/unit/render.test.ts` — "fill resolution > drops the pattern when
+  the layer has a custom solid colour" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style registry > keeps ids and names
+  unique" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style registry > defaults to classic and
+  falls back to it for unknown ids" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style registry > validates ids" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > has every
+  typography role with a positive size and weight" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > declares
+  only typefaces it also bundles" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > defines both
+  canvas palettes with valid colours" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > has a
+  coherent layout" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > hatches at
+  every position of its cycle" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > ships the
+  fills its mode requires" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > provides the
+  full chrome token set for both themes" → remove
+- unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > keeps
+  primary-button text readable on the accent (${theme})" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > round-trips a
+  model with unicode and newlines" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > produces a
+  URL-safe payload" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "encodeModel / decodeModel > writes the
+  compressed form, not plain base64url JSON" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > reports an absent model when
+  there is no hash" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > treats an empty p parameter as
+  absent" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > reads a model and a style
+  together" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > reads a style without a model" →
+  remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > ignores an unknown style id" →
+  remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > flags an unreadable payload as
+  present" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "writeStateToHash > omits the style for
+  classic and replaces the history entry" → remove
+- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "writeStateToHash > carries a non-default
+  style in the s parameter" → remove

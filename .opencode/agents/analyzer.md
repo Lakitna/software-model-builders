@@ -60,11 +60,12 @@ promotes the analysed batch into an ordered `todo` queue.
   is still `to-analyze`, so Planning reads a sized queue. Replace any existing `size:*` label — a
   ticket never carries two. **`m` is also the merge target:** a run of compatible sub-`m` tickets is
   merged into one `m` ticket, never past it (Planning › Merge compatible sub-`m` tickets to `m`).
-- **Merging is a triage act.** Only `to-analyze` tickets are merged, before promotion. However many
-  tickets a merge retires, the group counts as **one analysed unit** against Analysis's
-  two-analysed-units cap. Merges go through `kanban-write.mjs merge` (Planning › Merge compatible
-  sub-`m` tickets to `m`) so the umbrella placement and the member retirements commit in one lock;
-  never assemble one by hand from `new` + `move` — a half-merge dispatches both copies next round.
+- **Merging is a triage act.** Only `to-analyze` and `todo` tickets are merged — never the head of
+  `todo` or an `in-progress` ticket. However many tickets a merge retires, the group counts as **one
+  analysed unit** against Analysis's two-analysed-units cap. Merges go through
+  `kanban-write.mjs merge` (Planning › Merge compatible sub-`m` tickets to `m`) so the umbrella
+  placement and the member retirements commit in one lock; never assemble one by hand from `new` +
+  `move` — a half-merge dispatches both copies next round.
 
 ## Analysis
 
@@ -162,9 +163,9 @@ defect.
 ## Planning
 
 Planning runs after each analysis batch — the tickets this run analysed — not after the whole
-`to-analyze` queue drains; waiting for empty starves `todo`. It reads the analysed `to-analyze`
-column, decides merges and promotion, and never re-analyzes or rewrites a spec: a wrong spec is a
-bounce back to Analysis. It opens no ticket except the merge umbrella it assembles from
+`to-analyze` queue drains; waiting for empty starves `todo`. It reads the `to-analyze` and live
+`todo` columns, decides merges and promotion, and never re-analyzes or rewrites a spec: a wrong spec
+is a bounce back to Analysis. It opens no ticket except the merge umbrella it assembles from
 already-analysed specs.
 
 ### Check the size.
@@ -174,24 +175,31 @@ Change a size only when merging, and only to the umbrella's `size:m`.
 
 ### Find merge candidates.
 
-Run `kanban-query.mjs --merge-candidates` over the live `to-analyze` column. The report is advisory:
-it lists machine-checkable groups, and deciding whether the union is one `size:m` change stays
-yours.
+Run `kanban-query.mjs --merge-candidates` over the live `to-analyze` and `todo` columns. The report
+is advisory: it lists machine-checkable groups, and deciding whether the union is one `size:m`
+change stays yours.
 
 ### Merge compatible sub-`m` tickets to `m`.
 
-Merge when the `to-analyze` queue holds compatible sub-`m` tickets — one change should be one
-ticket, not several runs. Merge them until the union is `size:m`, never past it. Merging cuts the
-number of gates, never their depth: the umbrella still pays one full `verify` + `test`. Every member
-must hold:
+Merge when the `to-analyze` or `todo` queue holds compatible sub-`m` tickets — one change should be
+one ticket, not several runs. Merge them until the union is `size:m`, never past it. Merging cuts
+the number of gates, never their depth: the umbrella still pays one full `verify` + `test`. Every
+member must hold:
 
 - `size:xs` or `size:s`, with the union rating `size:m`;
+- `to-analyze` or `todo` — never `in-progress`, `review`, `owner-review` or `done`;
 - the same app or package (the split rule's boundary is the merge boundary);
-- disjoint files, or adjacent lines of one file — never the same symbol;
+- no shared symbol; a shared file is allowed when the hunks are disjoint and separable — never two
+  edits to the same symbol/function;
 - no unlanded `Preconditions`, and no member named in another ticket's `Preconditions`;
 - no public-identifier change, no visual-baseline reseed, and not in `questions`;
 - `test-gap` tickets may merge; the umbrella keeps `test-gap` and **every `risk:*` id** from its
   members.
+
+**Guard:** never merge the head of `todo` (the ticket with the lowest `order`) or any `in-progress`
+ticket. The head is the Developer's next pick, so excluding it avoids retiring a ticket mid-flight
+without serialising the round; `merge` refuses a `todo` member that ties the column's lowest
+`order`.
 
 Create the umbrella in `todo` with `new --status todo` (a genuinely new title, one `size:m` label,
 and the union of the members' labels — every `risk:*` and `test-gap` kept) and write its full spec

@@ -75,16 +75,24 @@ const libNames = (options: ts.CompilerOptions): readonly string[] =>
 const APP_NAMES = appNames();
 
 /**
+ * Every directory directly under `packages/`, sorted: the members `pnpm-workspace.yaml`'s
+ * `packages/*` glob expands, whether or not the directory still carries `package.json`.
+ */
+const packageDirectories = (): string[] =>
+    readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .toSorted((left, right) => left.localeCompare(right));
+
+/**
  * Every package under `packages/`, sorted. A package is a directory carrying `package.json`; unlike
  * an app it may be config-only (`packages/typescript-config` ships no `src/`), so membership does
  * not require one.
  */
 const packageNames = (): string[] =>
-    readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .filter((name) => existsSync(path.join(ROOT, 'packages', name, 'package.json')))
-        .toSorted((left, right) => left.localeCompare(right));
+    packageDirectories().filter((name) =>
+        existsSync(path.join(ROOT, 'packages', name, 'package.json'))
+    );
 
 /**
  * A file inside a package, named in the throw when it does not exist.
@@ -102,6 +110,25 @@ const PACKAGE_NAMES = packageNames();
 const PACKAGE_TESTS_NAMES = PACKAGE_NAMES.filter((pkg) =>
     existsSync(path.join(ROOT, 'packages', pkg, 'tests', 'tsconfig.json'))
 );
+
+/**
+ * The packages this tier must measure, committed so a truncation that removes whole directories —
+ * which shrinks both tree readings — still reds. The `pins…` case below keeps it equal to
+ * `packageDirectories()`, so a new or renamed package fails until this list is updated.
+ */
+const EXPECTED_PACKAGE_NAMES = [
+    'build-config',
+    'builder',
+    'e2e-support',
+    'eslint-config',
+    'fonts',
+    'styles',
+    'svg',
+    'test-config',
+    'theme',
+    'typescript-config',
+    'ui',
+];
 
 /**
  * The only package root that deliberately opts back into Node types.
@@ -137,7 +164,11 @@ describe('app tsconfigs', () => {
 
 describe('package tsconfigs', () => {
     it('finds every workspace package', () => {
-        expect(PACKAGE_NAMES.length).toBeGreaterThanOrEqual(3);
+        expect(PACKAGE_NAMES).toEqual(EXPECTED_PACKAGE_NAMES);
+    });
+
+    it('pins the expected package list to the packages/ tree', () => {
+        expect(packageDirectories()).toEqual(EXPECTED_PACKAGE_NAMES);
     });
 
     it.each(PACKAGE_NAMES)(

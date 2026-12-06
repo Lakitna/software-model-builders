@@ -37,8 +37,10 @@ Index and rules: `model-builders.md`.
 
 - `applyShape` samples `shapeProfile(shape, edge/layers)` into `widths[]` — pure data, sides stay
   straight segments. New shape = a `SHAPES` entry + `SHAPE_LABELS` + a `shapeProfile` case, plus a
-  sample in `tests/unit/model.test.ts` (`shaped('hourglass')`) and the label in
-  `tests/e2e/toolbar.spec.ts`'s shape list; the unit test pins `SHAPES.length`.
+  sample in `tests/unit/model.test.ts` (`shaped('hourglass')`), the label in
+  `tests/e2e/toolbar.spec.ts`'s shape list, whose option assertion pins all eight labels in order,
+  and the name in `REQ-app-pyr-02`'s `Apply shape…` list (`tests/REQUIREMENTS.md`) — leave one and
+  it drifts.
 
 ## Naming rules
 

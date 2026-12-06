@@ -74,10 +74,11 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> in-progress` — the script
    owns every frontmatter write, so never edit the block by hand. If a precondition has not landed,
    return the ticket to `todo` (see Stop conditions) and stop.
-4. **Load the rules before writing code.** `ARCHITECTURE.md`, `agent_memory/model-builders.md`, the
-   topic files the ticket touches (`build.md`, `monorepo.md`, `tests.md`, `styles.md`,
-   `chrome-ui.md`, `model-and-shapes.md`, `rendering.md`, `layout-and-export.md`,
-   `design-constraints.md`), and the `tests/REQUIREMENTS.md` of every app or package in scope.
+4. **Load the rules before writing code.** `ARCHITECTURE.md` and `agent_memory/model-builders.md`
+   are unconditional — the map and the standing rules. Then read the `## Topic index` in
+   `model-builders.md` and load only the topic files the ticket's `## Read first` names, plus the
+   `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not name
+   is not loaded; if a fact you need is missing, file a ticket rather than guess.
 5. **Implement as the ticket says.** Use its signatures, file names and order; if an instruction
    will not compile or contradicts the code, park in `questions` with options — never substitute
    your own design. Standing rules: JIT packages export `.ts`; a `@repo/*` package imported by an

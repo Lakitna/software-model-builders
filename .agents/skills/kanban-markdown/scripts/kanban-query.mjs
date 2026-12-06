@@ -3,7 +3,8 @@
 Board queries for the kanban-markdown skill.
 
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--merge-candidates] [--cites <value>] [--include-archive]
+                        [--audit] [--merge-candidates] [--cites <value>] [--lint-checklist]
+                        [--include-archive]
 
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
@@ -37,7 +38,7 @@ the archive is history and would drown the live board. This is a preflight check
 board is local state. It prints its own report, so it does not combine with
 `--stage`, `--label`, `--limit` or `--json`.
 
-`--merge-candidates` is an advisory report over the live `to-analyze` column: it groups sub-`m`
+`--merge-candidates` is an advisory report over the live `to-analyze` and `todo` columns: it groups sub-`m`
 tickets that share their non-size area labels and names the union `risk:*`/`test-gap` labels an
 umbrella would carry, so triage does not hand-scan the queue. It reports only the machine-checkable
 subset — a member the analyzer still judges for symbol overlap, package and "is this really one `m`"
@@ -56,6 +57,15 @@ whose `file:line` has since shifted. It follows the listing's archive rule — `
 `--include-archive` stay allowed.
 It never writes.
 
+`--lint-checklist` is the Code Reviewer's mechanical pre-check (step 10): it reads the
+`## Manual checklist` section of every ticket in `todo`, `review` and `owner-review` and names each
+item that neither carries a backticked span (a test path, command or artifact) nor the `subjective`
+tag. A `subjective` item must also carry a backticked artifact and a falsifier sentence containing
+`wrong` or `fails`. An explicit empty checklist (`none` or no items) passes, and a ticket with no
+section is not a finding. It prints its own report, so it refuses `--stage`, `--label`, `--limit`,
+`--audit`, `--merge-candidates`, `--cites` and `--include-archive`; `--json` emits one
+`{ id, item, reason }` per failing item. Exit 1 when any item fails, 0 otherwise. It never writes.
+
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
 */
@@ -63,7 +73,13 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { CLOSING_STATUSES, closingRefusal, preconditionBody } from './board-rules.mjs';
+import {
+    CLOSING_STATUSES,
+    closingRefusal,
+    compareOrder,
+    manualChecklistItems,
+    preconditionBody,
+} from './board-rules.mjs';
 
 const DEFAULT_FEATURES_DIR = '.devtool/features';
 
@@ -91,10 +107,17 @@ const NON_CONCRETE = /[…<>{}*$]|\.\.\./u;
 // the report reads or drops.
 const MERGE_SIZES = new Set(['size:xs', 'size:s']);
 const MERGE_AREA_EXCLUDED = new Set(['test-gap', 'superseded']);
+// The authored columns: pre-analysis has no checklist, and `done/`/`archived/` are history.
+const CHECKLIST_STATUSES = new Set(['todo', 'review', 'owner-review']);
+const BACKTICKED_SPAN = /`[^`\n]+`/u;
+const BACKTICKED_SPANS = /`[^`\n]+`/gu;
+const SUBJECTIVE_TAG = /\bsubjective\b/iu;
+const FALSIFIER = /\b(?:wrong|fails)\b/iu;
 
 const USAGE = `Usage:
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--merge-candidates] [--cites <value>] [--include-archive]
+                        [--audit] [--merge-candidates] [--cites <value>] [--lint-checklist]
+                        [--include-archive]
 
   <dir>          Features directory (default: $KANBAN_FEATURES_DIR or ${DEFAULT_FEATURES_DIR})
   --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several.
@@ -105,12 +128,17 @@ const USAGE = `Usage:
                  gate record that is foreign, undiscussed, missing for an
                  owner-review ticket, or no longer matches the checkout (see
                  agent_memory/build.md, "A gate record is per ticket")
-  --merge-candidates  List groups of sub-m to-analyze tickets that
-                 could be merged under the analyzer's policy (analyzer.md step 6).
+  --merge-candidates  List groups of sub-m to-analyze or todo tickets that
+                 could be merged under the analyzer's policy (analyzer.md
+                 § Planning › Merge compatible sub-m tickets to m).
                  Advisory: prints, never writes
   --cites <value>  List tickets whose body names this file fragment or symbol.
                  Repeat for several, any-of. Case-insensitive; done/ included,
                  archived/ only with --include-archive
+  --lint-checklist  Fail when a todo/review/owner-review Manual checklist item
+                 names no backticked artifact and is not \`subjective\`; a
+                 subjective item must carry an artifact and a wrong/fails
+                 falsifier. Advisory report; prints, never writes
   --include-archive  Also read archived/ history (listing, --audit and --cites)
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
@@ -120,8 +148,9 @@ Examples:
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
   node kanban-query.mjs --stage review --stage owner-review --json
   node kanban-query.mjs --audit                   # closed without a review, or a bad cited record
-  node kanban-query.mjs --merge-candidates        # to-analyze groups one umbrella could merge
-  node kanban-query.mjs --cites loadTicket        # tickets that cite a symbol or file`;
+  node kanban-query.mjs --merge-candidates        # to-analyze/todo groups one umbrella could merge
+  node kanban-query.mjs --cites loadTicket        # tickets that cite a symbol or file
+  node kanban-query.mjs --lint-checklist          # checklist items with nothing proving them`;
 
 main();
 
@@ -138,6 +167,12 @@ function main() {
 
     if (options.isAudit) {
         auditClosedTickets(tickets, options);
+        return;
+    }
+
+    if (options.isLintChecklist) {
+        const findings = lintChecklists(tickets);
+        printChecklistLint(findings, options.isJson);
         return;
     }
 
@@ -198,6 +233,7 @@ function parseArguments(arguments_) {
         isJson: false,
         isAudit: false,
         isMergeCandidates: false,
+        isLintChecklist: false,
         cites: [],
         includeArchive: false,
     };
@@ -224,6 +260,10 @@ function parseArguments(arguments_) {
         assertMergeCandidatesOnly(arguments_);
     }
 
+    if (options.isLintChecklist) {
+        assertLintChecklistOnly(arguments_);
+    }
+
     return options;
 }
 
@@ -241,11 +281,11 @@ function assertAuditOnly(arguments_) {
 }
 
 /**
-`--merge-candidates` prints its own report over the whole `to-analyze` column, so a filter or the
-audit's own report would be silently ignored. `--include-archive` is refused too: the report reads
-archived history for `## Preconditions` references but never lists an archived candidate, so the flag
-cannot change its output. Refuse the combination instead of pretending to honour it; `--json` is an
-output format, not a filter, so it stays allowed.
+`--merge-candidates` prints its own report over the whole `to-analyze` and `todo` columns, so a filter
+or the audit's own report would be silently ignored. `--include-archive` is refused too: the report
+reads archived history for `## Preconditions` references but never lists an archived candidate, so the
+flag cannot change its output. Refuse the combination instead of pretending to honour it; `--json` is
+an output format, not a filter, so it stays allowed.
 */
 function assertMergeCandidatesOnly(arguments_) {
     const conflicts = [
@@ -277,6 +317,27 @@ function assertCitesOnly(arguments_) {
 }
 
 /**
+`--lint-checklist` prints its own report over the three authored columns, so a listing filter or
+another own-report would be silently ignored. `--include-archive` is refused too: the report never
+reads history, so the flag cannot change its output. `--json` is an output format, not a filter, so
+it stays allowed.
+*/
+function assertLintChecklistOnly(arguments_) {
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--cites',
+        '--include-archive',
+    ].filter((flag) => arguments_.includes(flag));
+    if (conflicts.length > 0) {
+        fail(`--lint-checklist does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
 Reads one argument into `options` and reports the index of the last argument consumed.
 */
 function applyArgument(arguments_, index, options) {
@@ -293,6 +354,10 @@ function applyArgument(arguments_, index, options) {
         }
         case '--merge-candidates': {
             options.isMergeCandidates = true;
+            return index;
+        }
+        case '--lint-checklist': {
+            options.isLintChecklist = true;
             return index;
         }
         case '--include-archive': {
@@ -614,17 +679,6 @@ function stageRank(status) {
     return index === -1 ? STAGES.length : index;
 }
 
-function compareOrder(a, b) {
-    if (a === b) {
-        return 0;
-    }
-    if (a === undefined || b === undefined) {
-        // A ticket without an `order` sorts last in its column.
-        return a === undefined ? 1 : -1;
-    }
-    return /^\d+$/u.test(a) && /^\d+$/u.test(b) ? Number(a) - Number(b) : compareStrings(a, b);
-}
-
 function compareStrings(a, b) {
     if (a === b) {
         return 0;
@@ -633,12 +687,12 @@ function compareStrings(a, b) {
 }
 
 /**
-The merge-candidate report: the live `to-analyze` column, grouped by the sorted set of each member's
-area labels — every label except `size:*`, `risk:*`, `test-gap` and `superseded`, with an empty set
-as its own group. A ticket another ticket's `## Preconditions` names is dropped, because merging it
-would strand the work that waits on it. Only groups of two or more are reported; the union of the
-members' `risk:*`/`test-gap` labels is the set an umbrella would carry. The report is advisory and
-never writes.
+The merge-candidate report: the live `to-analyze` and `todo` columns, grouped by the sorted set of each
+member's area labels — every label except `size:*`, `risk:*`, `test-gap` and `superseded`, with an
+empty set as its own group. A ticket another ticket's `## Preconditions` names is dropped, because
+merging it would strand the work that waits on it. Only groups of two or more are reported; the union
+of the members' `risk:*`/`test-gap` labels is the set an umbrella would carry. The report is advisory
+and never writes.
 */
 function mergeCandidates(tickets) {
     const referenced = preconditionReferencedIds(tickets);
@@ -678,7 +732,7 @@ function isMergeCandidate(ticket) {
     return (
         typeof ticket.id === 'string' &&
         ticket.id !== '' &&
-        ticket.status === 'to-analyze' &&
+        (ticket.status === 'to-analyze' || ticket.status === 'todo') &&
         ticket.folder !== 'done' &&
         ticket.folder !== 'archived' &&
         singleSize(ticket.labels) !== undefined
@@ -761,7 +815,7 @@ function printMergeCandidates(groups, isJson) {
     }
     if (groups.length === 0) {
         console.log(
-            'No merge candidate group: no two compatible to-analyze tickets share an area.'
+            'No merge candidate group: no two compatible to-analyze or todo tickets share an area.'
         );
         return;
     }
@@ -827,6 +881,75 @@ function printCites(results, needles, isJson) {
             `${ticket.id ?? ticket.path}  (${ticket.status ?? '(none)'})  ${ticket.title ?? '(none)'}  cites: ${matches.join(', ')}`
         );
     }
+}
+
+/**
+The mechanical half of the reviewer's step 10 over the authored columns: one finding per item that
+proves nothing. An item passes by naming a backticked artifact (a test path, command or other
+reviewable object) or by carrying the `subjective` tag; a tagged item then also needs a backticked
+artifact and a falsifier sentence (`wrong` or `fails`). The tag and falsifier are read from the item
+with backticked spans removed, so a marker inside an artifact does not count; an artifact only
+satisfies the artifact rule. An explicit empty checklist, a history ticket (`done/`/`archived/`, even
+with a stale open status) and a ticket with no section are not findings. The reviewer still judges
+whether the named test proves the claim.
+*/
+function lintChecklists(tickets) {
+    const findings = [];
+    for (const ticket of tickets) {
+        if (
+            !CHECKLIST_STATUSES.has(ticket.status) ||
+            ticket.folder === 'done' ||
+            ticket.folder === 'archived'
+        ) {
+            continue;
+        }
+        const items = manualChecklistItems(ticket.body ?? '');
+        for (const item of items) {
+            const reason = checklistItemReason(item);
+            if (reason !== undefined) {
+                findings.push({ id: ticket.id, item, reason });
+            }
+        }
+    }
+    return findings;
+}
+
+/**
+`undefined` means the item passes; otherwise the literal rule it breaks.
+*/
+function checklistItemReason(item) {
+    const hasArtifact = BACKTICKED_SPAN.test(item);
+    const prose = item.replaceAll(BACKTICKED_SPANS, '');
+    if (!SUBJECTIVE_TAG.test(prose)) {
+        return hasArtifact ? undefined : 'no backticked artifact and not subjective';
+    }
+    if (!hasArtifact) {
+        return 'subjective item has no backticked artifact';
+    }
+    return FALSIFIER.test(prose) ? undefined : 'subjective item has no wrong/fails falsifier';
+}
+
+/**
+The `--lint-checklist` report: one `error:` line per failing item with its ticket and text; `--json`
+emits the `{ id, item, reason }` rows. Exit 1 when any item fails, 0 otherwise, in either form.
+*/
+function printChecklistLint(findings, isJson) {
+    if (isJson) {
+        printJson(findings);
+        if (findings.length > 0) {
+            process.exitCode = 1;
+        }
+        return;
+    }
+    for (const finding of findings) {
+        console.error(`error: ${finding.id}: ${finding.item} (${finding.reason})`);
+    }
+    if (findings.length > 0) {
+        process.exit(1);
+    }
+    console.log(
+        'Clean: every manual checklist item names a backticked artifact or is a falsifiable subjective claim.'
+    );
 }
 
 function printTicket(ticket, index) {

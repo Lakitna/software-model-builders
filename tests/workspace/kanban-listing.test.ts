@@ -270,11 +270,64 @@ describe('kanban-query listing archive scope', () => {
 });
 
 /**
-`--merge-candidates` groups the live `to-analyze` column by area labels and lists the union
-`risk:*`/`test-gap` labels an umbrella would carry. It is advisory and never writes; the cases pin
-the machine-checkable subset only.
+`--merge-candidates` groups the live `to-analyze` and `todo` columns by area labels and lists the
+union `risk:*`/`test-gap` labels an umbrella would carry. It is advisory and never writes; the cases
+pin the machine-checkable subset only.
 */
-describe('kanban-query --merge-candidates', () => {
+describe('kanban-query --merge-candidates (RISK-28)', () => {
+    it('groups two sub-m todo tickets that share an area (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], {
+                order: 'a01',
+                status: 'todo',
+            }),
+            'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], {
+                order: 'a02',
+                status: 'todo',
+            }),
+        });
+
+        const { exit, groups } = runCandidates(root);
+
+        expect(exit).toBe(0);
+        expect(groups).toHaveLength(1);
+        expect(groups[0].members.map((member) => member.id)).toEqual(['alpha', 'beta']);
+    });
+
+    it('groups a to-analyze ticket with a todo ticket that share an area (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], { order: 'a01' }),
+            'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], {
+                order: 'a02',
+                status: 'todo',
+            }),
+        });
+
+        const { exit, groups } = runCandidates(root);
+
+        expect(exit).toBe(0);
+        expect(groups).toHaveLength(1);
+        expect(groups[0].members.map((member) => member.id)).toEqual(['alpha', 'beta']);
+    });
+
+    it('does not report an in-progress pair (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], {
+                order: 'a01',
+                status: 'in-progress',
+            }),
+            'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], {
+                order: 'a02',
+                status: 'in-progress',
+            }),
+        });
+
+        const { exit, groups } = runCandidates(root);
+
+        expect(exit).toBe(0);
+        expect(groups).toEqual([]);
+    });
+
     it('groups two sub-m tickets that share an area and lists the union risk and test-gap labels', async () => {
         const root = await makeFixture({
             'board/alpha-one.md': candidate(
@@ -498,5 +551,38 @@ describe('kanban-query --cites (RISK-26)', () => {
         expect(audit.output).toContain('--cites does not combine with --audit');
         expect(merge.exit).toBe(1);
         expect(merge.output).toContain('--cites does not combine with --merge-candidates');
+    });
+});
+
+/**
+`--stage todo --limit 1` is the queue head, read with the shared `compareOrder`, so a numeric key the
+extension can write and a fixed-width key with both cases are read the way the writer renumbers them.
+RISK-49.
+*/
+describe('kanban-query --stage todo --limit 1 orders keys like the queue (RISK-49)', () => {
+    it('names order "2" before order "10" as the head (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-ten.md': candidate('order-ten', [], { status: 'todo', order: '10' }),
+            'board/order-two.md': candidate('order-two', [], { status: 'todo', order: '2' }),
+        });
+
+        const { exit, output } = runQuery(root, '--stage', 'todo', '--limit', '1');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('order-two');
+        expect(output).not.toContain('order-ten');
+    });
+
+    it('names order "a0A" before order "a0a" as the head (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-lower.md': candidate('order-lower', [], { status: 'todo', order: 'a0a' }),
+            'board/order-upper.md': candidate('order-upper', [], { status: 'todo', order: 'a0A' }),
+        });
+
+        const { exit, output } = runQuery(root, '--stage', 'todo', '--limit', '1');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('order-upper');
+        expect(output).not.toContain('order-lower');
     });
 });

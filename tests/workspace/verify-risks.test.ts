@@ -215,4 +215,52 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems[0]).toContain('apps/beta/RISKS.md');
         expect(problems[0]).toContain('live in tests/RISKS.md');
     });
+
+    it('an unescaped pipe in a field row fails, the escaped form passes', async () => {
+        const split = await writeTree({
+            ...base(),
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a || b here |\n`,
+        });
+        const escaped = await writeTree({
+            ...base(),
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\|\\| b here |\n`,
+        });
+
+        const problems = await checkRequirements(split);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(`${rootFile(split, 'RISKS.md')}:8: RISK-01:`);
+        expect(problems[0]).toContain('unescaped');
+
+        await expect(checkRequirements(escaped)).resolves.toStrictEqual([]);
+    });
+
+    it('a Requirements value with an escaped pipe keeps every REQ after it', async () => {
+        const root = await writeTree({
+            ...base(),
+            'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} An escaped-pipe claim\n`,
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` \\| \`REQ-02\` |\n`,
+        });
+
+        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
+    });
+
+    it('an escaped backslash leaves the pipe a boundary, an escaped pipe does not', async () => {
+        const evenBackslashes = await writeTree({
+            ...base(),
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\\\| b here |\n`,
+        });
+        const oddBackslashes = await writeTree({
+            ...base(),
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\\\\\| b here |\n`,
+        });
+
+        const problems = await checkRequirements(evenBackslashes);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(`${rootFile(evenBackslashes, 'RISKS.md')}:8: RISK-01:`);
+        expect(problems[0]).toContain('unescaped');
+
+        await expect(checkRequirements(oddBackslashes)).resolves.toStrictEqual([]);
+    });
 });

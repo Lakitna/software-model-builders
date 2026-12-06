@@ -4,9 +4,33 @@ Standing rules, deliberate exceptions and durable facts for this repo: a family 
 builders (test pyramid, shift-left-right graph, test automation mindsets, more added as data)
 shipped as one static site from one pnpm workspace. Each builder is its own `apps/` package (model,
 render, editor, styles) built from the shared packages; shared code is bundled at build time.
-Topics: `build.md`, `monorepo.md`, `chrome-ui.md`, `styles.md`, `fonts.md`, `rendering.md`,
-`layout-and-export.md`, `model-and-shapes.md`, `tests.md`, `shift-left-right.md`,
-`design-constraints.md`, `licensing.md`, plus `test-automation-mindsets.md`.
+
+## Topic index
+
+Each topic file beside this one opens with its own scope. The cue tells you which file is relevant;
+load it only if the ticket's `## Read first` names it.
+
+- `build.md` — load when a change touches `pnpm build`, `tsdown`, the site assembly or the build
+  pipeline.
+- `monorepo.md` — load when a change touches workspace layout, the catalog, dependency choices or
+  ports.
+- `chrome-ui.md` — load when a change touches header chrome, shell behaviour, the inline text editor
+  or the colour picker.
+- `styles.md` — load when a change touches `src/styles/`, the canvas vocabulary, the style validator
+  or style tokens.
+- `fonts.md` — load when a change touches `src/fonts.ts`, `fonts.generated.ts` or font loading and
+  injection.
+- `rendering.md` — load when a change touches the fill rule, gradients, hatches or opacity.
+- `layout-and-export.md` — load when a change touches legend wrap, sheet layout or export
+  dimensions.
+- `model-and-shapes.md` — load when a change touches the model, `#p=`/`#s=` state, presets or
+  shapes.
+- `tests.md` — load when a change touches test tiers, suites or `tests/REQUIREMENTS.md`.
+- `shift-left-right.md` — load when a change touches the shift-left/right graph builder.
+- `design-constraints.md` — load when a change touches visual design, the all-caps/accent rules or
+  the owner's constraints.
+- `licensing.md` — load when a change touches `LICENSE`, the footer or font redistribution.
+- `test-automation-mindsets.md` — load when a change touches the Test Automation Mindsets builder.
 
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
 time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
@@ -141,7 +165,9 @@ it.
 **`pnpm --filter <pkg> <script> -- <args>` drops the args** (observed 2026-11-20): the separator is
 consumed before the script sees it, so Playwright runs the whole suite and a filtered run looks
 green for the wrong reason. Use `pnpm --filter <pkg> exec <bin> <args>` — verified in this repo —
-and treat any other form as unproven.
+and treat any other form as unproven. The selector must be the workspace package's `name`
+(`@repo/app-test-pyramid`), not its directory basename: a selector that matches nothing prints
+`No projects matched the filters` and exits 0 — a no-op, not a red.
 
 ## A batched request that partly cannot be done leaves an ID
 
@@ -262,14 +288,26 @@ a finding too (owner, 2026-11-26). Wording lives in `SKILL.md`. Both halves are 
 **`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
 (2026-12-05).** `kanban-write.mjs merge <umbrella-id> <member-id>...` takes one `withBoardLock`: it
 places the existing `size:m` umbrella at the earliest member's order and commits every `to-analyze`
-`size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the `superseded`
-label, keeping its other labels; it refuses before the first write when the umbrella, a member's
-status/size, a duplicate member, an umbrella-as-member, a `## Preconditions` reference or a member's
-canonical `done/<id>.md` target exists and is not the member's own file. A member already at its own
-canonical `done/<id>.md` (a crash between `commit()`'s write and rename) merges in place, the same
-`isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so the
-refusal names removing or renaming it. A member's appended `## Superseded` section is the only body
-write any board command makes.
+or `todo` `size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the
+`superseded` label, keeping its other labels; it refuses before the first write when the umbrella, a
+member's status/size (including a `todo` member that ties the lowest `order` in the live `todo`
+column — the Developer's next pick, read with the shared `compareOrder` and skipping `archived/` —
+or any `in-progress` member), a duplicate member, an umbrella-as-member, a `## Preconditions`
+reference or a member's canonical `done/<id>.md` target exists and is not the member's own file. A
+member already at its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename)
+merges in place, the same `isSameFile` exception `commit()` uses; a stray file there is invisible to
+`normalize`, so the refusal names removing or renaming it. A member's appended `## Superseded`
+section is the only body write any board command makes.
+
+**The writer and the query compare `order` with one rule (2026-12-06).** `compareOrder` in
+`board-rules.mjs` is the only comparator: `byOrder`, the `mergeTickets` anchor filter,
+`assertMergeMembersNotTodoHead` and `nextOrder` in `kanban-write.mjs`, and
+`compareTickets`/`compareMergeMembers` in `kanban-query.mjs`, all call it, so all-digit keys compare
+numerically, a missing key sorts last, and `a0A` precedes `a0a`. A `place`/`merge` renumber, a `new`
+allocation and `--stage <column> --limit 1` therefore name the same ticket. A present-but-empty
+`order:` (bare `:`, `null` or `~`) is dropped by both `readTicket()` and the query's
+`parseFrontmatter()`, so both feed `compareOrder` `undefined`; a quoted `order: ""` stays the empty
+string.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
 (`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
@@ -312,9 +350,9 @@ item is one the owner will be asked to tick — and each carries three things:
 3. **One falsifier** — "what wrong looks like", in a sentence.
 
 **The tag is the only key** (2026-11-25): an untagged `not verified — owner to run in owner review`
-is Blocking and keeps the card in `review`. The Analyzer (`analyzer.md` step 7) and the Developer
-(`developer.md` step 8) author checklist items; the Code Reviewer admits the card against this
-definition (2026-11-25).
+is Blocking and keeps the card in `review`. The Analyzer (`analyzer.md` § Analysis › Write the spec)
+and the Developer (`developer.md` step 8) author checklist items; the Code Reviewer admits the card
+against this definition (2026-11-25).
 
 **A third-party carrier is not a judgement surface** (owner, 2026-11-30). An item that asks the
 owner to paste the link into a chat or mail client is not `subjective`: the in-repo claim is the

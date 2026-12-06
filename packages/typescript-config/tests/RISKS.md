@@ -6,7 +6,7 @@ undoes the base, a member that re-declares an option, and an identity field no g
 config-contract tier is the package's own test tier; every medium row below is proven by it, and the
 low app-meta field row is the exception.
 
-Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status |
 | ------------------- | ------ | -------------- | ------ |
@@ -19,6 +19,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-tscfg-07` | medium | test-integrity | tested |
 | `RISK-pkg-tscfg-08` | medium | model          | tested |
 | `RISK-pkg-tscfg-09` | medium | test-integrity | tested |
+| `RISK-pkg-tscfg-10` | medium | test-integrity | tested |
 
 ### RISK-pkg-tscfg-01 — The browser preset stops excluding Node types
 
@@ -228,3 +229,27 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
   scaffold templates render cleanly > uses only the placeholders create-builder substitutes"
 - unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
   scaffold templates render cleanly > renders every template with no placeholder left"
+
+### RISK-pkg-tscfg-10 — The config-contract tier discovers fewer apps or packages than its floor
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                              |
+| Failure      | The config-contract tier discovers fewer packages than the workspace holds — a deleted `packages/*/package.json`, a moved directory or an emptied set — so every package `it.each` loop covers fewer members than `packages/`, and `APP_NAMES` shrinking below three is the app half. Only a three-member floor stood between the tier and a vacuous green. |
+| Impact       | 3 (Moderate): members outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.                                                                                                                                                                                                                              |
+| Likelihood   | 2 (Unlikely): the classifier is small and pinned today, but a deleted `package.json` or a moved directory silently shrinks the set.                                                                                                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                           |
+| Red if       | `APP_NAMES` holds fewer than three members, or `PACKAGE_NAMES` does not equal the committed `EXPECTED_PACKAGE_NAMES`, or `packageDirectories()` differs from it, so a truncation that leaves three packages reds `finds every workspace package` or its pin case.                                                                                           |
+| Mutation     | Delete eight `packages/*/package.json` files so `packageNames()` discovers three (reds `finds every workspace package`), move eight `packages/*` directories out (reds both package cases), or return `[]` from `appNames` in `packages/typescript-config/tests/unit/apps.ts` (reds `finds every builder app`).                                             |
+| Verified     | probe (`node ../../node_modules/vitest/vitest.mjs run tests/unit/app-tsconfig.test.ts` from `packages/typescript-config`; red with eight `packages/*/package.json` files removed at the equality assertion, and with eight package directories moved out at both package cases; restored green), 2026-12-06                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "package tsconfigs > finds
+  every workspace package"
+- unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "package tsconfigs > pins
+  the expected package list to the packages/ tree"
+- unit — `packages/typescript-config/tests/unit/app-tsconfig.test.ts` — "app tsconfigs > finds every
+  builder app"

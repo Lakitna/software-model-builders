@@ -22,6 +22,13 @@ const SCRIPT = fileURLToPath(
 );
 
 /**
+ * The queue reader, spawned beside the writer so a case can prove both name the same head.
+ */
+const QUERY_SCRIPT = fileURLToPath(
+    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
+);
+
+/**
  * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
  * repository's gitignored `./tmp`, never the real `.devtool/features`.
  */
@@ -71,13 +78,15 @@ const REAL_TICKET = [
 const STRAY_NOTE = 'no frontmatter here\n';
 
 /**
- * A backlog ticket with a chosen id and `order`, so a `place` fixture can start in a known order.
+ * A backlog ticket with a chosen id and `order`, so a `place` fixture can start in a known order. With
+ * `isRawOrder`, the value is written without quotes, so a case can hold a bare empty `order:` /
+ * `order: null` / `order: ~` that both readers must treat as absent.
  */
-function ticketWith(id: string, order: string): string {
+function ticketWith(id: string, order: string, status = 'backlog', isRawOrder = false): string {
     return [
         '---',
         `id: "${id}"`,
-        'status: "backlog"',
+        `status: "${status}"`,
         'priority: "medium"',
         'assignee: null',
         'dueDate: null',
@@ -85,7 +94,7 @@ function ticketWith(id: string, order: string): string {
         'modified: "2026-11-26T00:00:00.000Z"',
         'completedAt: null',
         'labels: []',
-        `order: "${order}"`,
+        isRawOrder ? `order: ${order}` : `order: "${order}"`,
         '---',
         '',
         `# ${id}`,
@@ -167,6 +176,20 @@ async function waitForStderr(run: { stderr: () => string }, text: string): Promi
 
 function runWrite(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
     const result = spawnSync(process.execPath, [SCRIPT, ...arguments_], {
+        cwd: root,
+        encoding: 'utf8',
+    });
+    return {
+        exit: result.status,
+        output: result.stdout + result.stderr,
+    };
+}
+
+/**
+ * Run the queue reader against the same fixture, so a case can compare its head with the writer's.
+ */
+function runQuery(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
+    const result = spawnSync(process.execPath, [QUERY_SCRIPT, 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -893,11 +916,11 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         expect(fieldOf(memberTwo, 'labels')).toContain('area');
     });
 
-    it('refuses a member that is not to-analyze, writing nothing', async () => {
+    it('refuses a member that is in-progress, writing nothing (RISK-28)', async () => {
         // RISK-22: a refusal happens before any file is written.
         const root = await makeFixture(
             mergeBoard({
-                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a02', [
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'in-progress', 'a02', [
                     'area',
                     'size:xs',
                 ]),
@@ -916,7 +939,92 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         );
 
         expect(exit).toBe(1);
-        expect(output).toContain('not to-analyze');
+        expect(output).toContain('not to-analyze or todo');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a member that is in review, writing nothing (RISK-28)', async () => {
+        // RISK-22: only to-analyze and todo may be retired into the umbrella.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'review', 'a02', [
+                    'area',
+                    'size:xs',
+                ]),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('not to-analyze or todo');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('merges a todo member that is not the head, retiring it (RISK-28)', async () => {
+        // RISK-22: a todo ticket may merge when it is not the head of todo.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a02', [
+                    'area',
+                    'size:xs',
+                ]),
+            })
+        );
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const memberTwo = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_TWO}.md`),
+            'utf8'
+        );
+        expect(memberTwo).toContain('## Superseded');
+        expect(fieldOf(memberTwo, 'status')).toBe('"done"');
+    });
+
+    it('refuses a todo member that is the head of todo, writing nothing (RISK-28)', async () => {
+        // RISK-22: the head is the Developer's next pick, so it must not be retired mid-flight.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a00', [
+                    'area',
+                    'size:xs',
+                ]),
+                'board/existing-todo.md': mergeFixtureTicket('existing-todo', 'todo', 'a10', []),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('head of todo');
         expect(await boardSnapshot(root)).toEqual(before);
     });
 
@@ -1190,5 +1298,193 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         } finally {
             run.child.kill();
         }
+    });
+});
+
+/**
+The writer sorts a column with the same `compareOrder` the query reads with, so a numeric key the
+extension can write and the fixed-width `keyOf` output with both cases land where `--stage todo
+--limit 1` says they are. A present-but-empty `order` (`''`, `null`, `~`) is dropped by both readers,
+so it sorts last; `~` needs a move read-back because it sorts last either way. RISK-49.
+*/
+describe('kanban-write orders keys like the queue (RISK-49)', () => {
+    const ORDER_FIELDS = 'order';
+
+    it('renumbers a placed column with order "2" before order "10" (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-six.md': ticketWith('order-six', '6'),
+            'board/order-ten.md': ticketWith('order-ten', '10'),
+            'board/order-two.md': ticketWith('order-two', '2'),
+        });
+
+        const { exit } = runWrite(root, 'place', 'order-six', '--bottom', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        // Numeric order is 2, 6, 10, so the bottom placement leaves order-two at the head.
+        const two = await readFile(path.join(root, 'board', 'order-two.md'), 'utf8');
+        const ten = await readFile(path.join(root, 'board', 'order-ten.md'), 'utf8');
+        expect(fieldOf(two, ORDER_FIELDS)).toBe('"a00"');
+        expect(fieldOf(ten, ORDER_FIELDS)).toBe('"a01"');
+    });
+
+    it('renumbers a placed column with order "a0A" before order "a0a" (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-upper.md': ticketWith('order-upper', 'a0A'),
+            'board/order-middle.md': ticketWith('order-middle', 'a0B'),
+            'board/order-lower.md': ticketWith('order-lower', 'a0a'),
+        });
+
+        const { exit } = runWrite(root, 'place', 'order-upper', '--bottom', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        // Code-unit order is a0A, a0B, a0a, so the middle ticket takes the head.
+        const middle = await readFile(path.join(root, 'board', 'order-middle.md'), 'utf8');
+        const lower = await readFile(path.join(root, 'board', 'order-lower.md'), 'utf8');
+        expect(fieldOf(middle, ORDER_FIELDS)).toBe('"a00"');
+        expect(fieldOf(lower, ORDER_FIELDS)).toBe('"a01"');
+    });
+
+    it('allocates the key after the numeric maximum (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-two.md': ticketWith('order-two', '2'),
+            'board/order-ten.md': ticketWith('order-ten', '10'),
+        });
+
+        const { exit } = runWrite(root, 'new', '--title', 'After numeric max', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const written = await otherTicketFile(root, ['order-two.md', 'order-ten.md']);
+        const text = await readFile(path.join(root, 'board', written), 'utf8');
+        expect(fieldOf(text, ORDER_FIELDS)).toBe('"11"');
+    });
+
+    it('allocates the key after the fixed-width maximum (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/order-upper.md': ticketWith('order-upper', 'a0A'),
+            'board/order-lower.md': ticketWith('order-lower', 'a0a'),
+        });
+
+        const { exit } = runWrite(root, 'new', '--title', 'After fixed max', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const written = await otherTicketFile(root, ['order-upper.md', 'order-lower.md']);
+        const text = await readFile(path.join(root, 'board', written), 'utf8');
+        expect(fieldOf(text, ORDER_FIELDS)).toBe('"a0b"');
+    });
+
+    it('places a merged umbrella with order "2" before order "10" (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
+            'board/member-one.md': mergeFixtureTicket('member-one', 'to-analyze', 'a0C', [
+                'size:s',
+            ]),
+            'board/member-two.md': mergeFixtureTicket('member-two', 'to-analyze', 'a0D', [
+                'size:s',
+            ]),
+            'board/order-ten.md': mergeFixtureTicket('order-ten', 'todo', '10', []),
+            'board/order-two.md': mergeFixtureTicket('order-two', 'todo', '2', []),
+        });
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            'umbrella',
+            'member-one',
+            'member-two',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        // Numeric order is 2, 10, a05, so the merge leaves order-two at the head.
+        const two = await readFile(path.join(root, 'board', 'order-two.md'), 'utf8');
+        const ten = await readFile(path.join(root, 'board', 'order-ten.md'), 'utf8');
+        expect(fieldOf(two, ORDER_FIELDS)).toBe('"a00"');
+        expect(fieldOf(ten, ORDER_FIELDS)).toBe('"a01"');
+    });
+
+    it('places a merged umbrella with order "a0A" before order "a0a" (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
+            'board/member-one.md': mergeFixtureTicket('member-one', 'to-analyze', 'a0C', [
+                'size:s',
+            ]),
+            'board/member-two.md': mergeFixtureTicket('member-two', 'to-analyze', 'a0D', [
+                'size:s',
+            ]),
+            'board/order-upper.md': mergeFixtureTicket('order-upper', 'todo', 'a0A', []),
+            'board/order-lower.md': mergeFixtureTicket('order-lower', 'todo', 'a0a', []),
+        });
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            'umbrella',
+            'member-one',
+            'member-two',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        // Code-unit order is a05, a0A, a0a, so the merge leaves order-upper at the head.
+        const upper = await readFile(path.join(root, 'board', 'order-upper.md'), 'utf8');
+        const lower = await readFile(path.join(root, 'board', 'order-lower.md'), 'utf8');
+        expect(fieldOf(upper, ORDER_FIELDS)).toBe('"a00"');
+        expect(fieldOf(lower, ORDER_FIELDS)).toBe('"a02"');
+    });
+
+    it.each(['', 'null'])(
+        'renumbers a present-but-empty order %j last, where --stage --limit 1 names the head (RISK-49)',
+        async (orderLine) => {
+            const root = await makeFixture({
+                'board/empty-order.md': ticketWith('empty-order', orderLine, 'todo', true),
+                'board/normal-order.md': ticketWith('normal-order', 'z00', 'todo'),
+                'board/third-order.md': ticketWith('third-order', 'z01', 'todo'),
+            });
+
+            const before = runQuery(root, '--stage', 'todo', '--limit', '1');
+            expect(before.exit).toBe(0);
+            expect(before.output).toContain('normal-order');
+
+            const { exit } = runWrite(root, 'place', 'third-order', '--bottom', '--dir', 'board');
+            expect(exit).toBe(0);
+
+            // Both readers drop the present-but-empty key, so `compareOrder` sorts it last: the
+            // renumber keeps normal-order at the head and the query still names it.
+            const empty = await readFile(path.join(root, 'board', 'empty-order.md'), 'utf8');
+            const normal = await readFile(path.join(root, 'board', 'normal-order.md'), 'utf8');
+            expect(fieldOf(normal, ORDER_FIELDS)).toBe('"a00"');
+            expect(fieldOf(empty, ORDER_FIELDS)).toBe('"a01"');
+
+            const after = runQuery(root, '--stage', 'todo', '--limit', '1');
+            expect(after.exit).toBe(0);
+            expect(after.output).toContain('normal-order');
+            expect(after.output).not.toContain('empty-order');
+        }
+    );
+
+    it('drops a present-but-empty order "~" on a move, where --stage --limit 1 names the head (RISK-49)', async () => {
+        const root = await makeFixture({
+            'board/empty-order.md': ticketWith('empty-order', '~', 'todo', true),
+            'board/normal-order.md': ticketWith('normal-order', 'z00', 'todo'),
+        });
+
+        const before = runQuery(root, '--stage', 'todo', '--limit', '1');
+        expect(before.exit).toBe(0);
+        expect(before.output).toContain('normal-order');
+
+        const { exit } = runWrite(root, 'move', 'empty-order', 'todo', '--dir', 'board');
+        expect(exit).toBe(0);
+
+        // Guarded, the bare `~` is dropped, so the re-serialised ticket carries no `order:` line at
+        // all; guardless it would round-trip as `order: "~"` and sort last all the same.
+        const empty = await readFile(path.join(root, 'board', 'empty-order.md'), 'utf8');
+        expect(fieldOf(empty, ORDER_FIELDS)).toBeUndefined();
+
+        const after = runQuery(root, '--stage', 'todo', '--limit', '1');
+        expect(after.exit).toBe(0);
+        expect(after.output).toContain('normal-order');
+        expect(after.output).not.toContain('empty-order');
     });
 });

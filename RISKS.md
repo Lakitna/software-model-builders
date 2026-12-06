@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -39,6 +39,29 @@ Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-24` | high   | test-integrity | tested   |
 | `RISK-25` | medium | test-integrity | tested   |
 | `RISK-26` | medium | model          | tested   |
+| `RISK-27` | medium | test-integrity | tested   |
+| `RISK-28` | high   | model          | tested   |
+| `RISK-29` | medium | test-integrity | tested   |
+| `RISK-30` | medium | test-integrity | tested   |
+| `RISK-31` | high   | test-integrity | tested   |
+| `RISK-32` | high   | test-integrity | tested   |
+| `RISK-33` | high   | test-integrity | tested   |
+| `RISK-34` | high   | test-integrity | tested   |
+| `RISK-35` | medium | test-integrity | tested   |
+| `RISK-36` | medium | test-integrity | tested   |
+| `RISK-37` | medium | test-integrity | tested   |
+| `RISK-38` | medium | test-integrity | tested   |
+| `RISK-39` | high   | test-integrity | tested   |
+| `RISK-40` | medium | render         | tested   |
+| `RISK-41` | medium | render         | tested   |
+| `RISK-42` | medium | render         | tested   |
+| `RISK-43` | medium | storage        | tested   |
+| `RISK-44` | medium | storage        | tested   |
+| `RISK-45` | medium | render         | tested   |
+| `RISK-46` | medium | render         | tested   |
+| `RISK-47` | medium | render         | tested   |
+| `RISK-48` | low    | test-integrity | low_risk |
+| `RISK-49` | high   | model          | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -225,6 +248,8 @@ Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   call, not a comment > rejects a call that appears only inside a string literal"
 - unit — `tests/workspace/helpers.test.ts` — "the shell registration reader reads an import and a
   call, not a comment > rejects a call with no import from the shared package"
+- unit — `tests/workspace/helpers.test.ts` — "the shell registration reader reads an import and a
+  call, not a comment > rejects a docblock mention of the call"
 
 ### RISK-09 — The baseline-drift pathspec reaches no baseline
 
@@ -572,8 +597,6 @@ Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
   (RISK-22) > merges a group into its umbrella, retiring every member"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
-  (RISK-22) > refuses a member that is not to-analyze, writing nothing"
-- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
   (RISK-22) > refuses a member sized m, writing nothing"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
   (RISK-22) > refuses a missing umbrella, writing nothing"
@@ -705,3 +728,566 @@ Medium+ totals: 24 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   matching rows as a JSON array (RISK-26)"
 - unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --cites (RISK-26) > refuses a
   listing filter or --audit in the same shape as the own-report reports (RISK-26)"
+
+### RISK-27 — The checklist lint certifies an item that proves nothing
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Failure      | `lintChecklists` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` accepts a bare `## Manual checklist` item with no backticked artifact and no `subjective` tag, or accepts a `subjective` item without its backticked artifact or a `wrong`/`fails` falsifier, so `--lint-checklist` certifies the exact item the reviewer's step 10 must reject. It may also red an explicit empty checklist or a history ticket. |
+| Impact       | 3 (Moderate): the Code Reviewer trusts the report as the mechanical half of admission, so a checklist with nothing proving it reaches review as green; the reviewer re-derives the three questions by hand and may miss the bare item.                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): the three literal rules are small, and the report is a regression target rather than a hand-run habit today.                                                                                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Red if       | A `todo`, `review` or `owner-review` ticket with a bare checklist item, or a `subjective` item without a backticked artifact or a `wrong`/`fails` falsifier, makes `--lint-checklist` exit 0; or the report flags an explicit empty checklist or a `done/`/`to-analyze` ticket.                                                                                                                                                 |
+| Mutation     | Return `[]` from `lintChecklists`, so every checklist passes; the bare-item, subjective and backtick-marker cases red. The empty and history cases stay green by design.                                                                                                                                                                                                                                                        |
+| Verified     | probe (vitest kanban-audit `--lint-checklist` 12 cases, `return []` mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > passes
+  an item that names a proving test with a backticked artifact (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > fails a
+  bare item with no artifact or subjective tag, naming the ticket and item (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > fails a
+  subjective item with no backticked artifact (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > passes
+  a subjective item with an artifact and a falsifier (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > fails a
+  subjective item with an artifact but no falsifier (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > passes
+  an explicit empty checklist, blank or `none` (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > ignores
+  a done/ or to-analyze ticket (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > ignores
+  a done/ ticket whose stale status is review (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > fails
+  an item whose falsifier marker sits inside a backticked artifact (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > passes
+  an item whose subjective tag sits inside a backticked artifact (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > does
+  not join a paragraph after a blank line into the last item (RISK-27)"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > exits 1
+  on a --json finding and 0 with [] when clean (RISK-27)"
+
+### RISK-28 — A merge retires the head of `todo` or accepts a non-mergeable member
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `isMergeCandidate` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` reports a ticket outside the live `to-analyze`/`todo` columns (an `in-progress`, `review` or `done` member), so Planning is handed a group it must not merge; or `assertMergeMember` in `kanban-write.mjs` accepts a member whose status is not `to-analyze`/`todo` and retires it; or `assertMergeMembersNotTodoHead` in `kanban-write.mjs` does not refuse a `todo` member whose `order` is the live head, so the Developer's next pick is retired mid-flight. |
+| Impact       | 4 (Major): retiring the head pulls the Developer's next pick out mid-flight; a reported non-mergeable member sends a live ticket into a merge it cannot survive.                                                                                                                                                                                                                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check and the head guard only refuses the live `todo` head, so this needs a status outside the two columns or a member that ties the head's `order`.                                                                                                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-analyze` + `todo` pair, or lists an `in-progress` pair; or `merge` retires a member whose status is `in-progress` or `review`; or a `todo` member whose `order` is the live head merges; or a non-head `todo` member is refused.                                                                                                                                                                                                                                                       |
+| Mutation     | Narrow `isMergeCandidate` to `to-analyze` so the `todo` and `to-analyze` + `todo` pairs are no longer reported, or widen it to every status so the `in-progress` pair is reported; narrow `assertMergeMember` to `to-analyze` so the non-head `todo` merge is refused, or return early from it so an `in-progress`/`review` member is retired; delete the `assertMergeMembersNotTodoHead(directory, members)` call so the `todo` head merges.                                                                                                    |
+| Verified     | probe (vitest kanban-write status/head cases and kanban-listing merge-candidate cases, mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member that is in-progress, writing nothing (RISK-28)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a member that is in review, writing nothing (RISK-28)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > merges a todo member that is not the head, retiring it (RISK-28)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
+  (RISK-22) > refuses a todo member that is the head of todo, writing nothing (RISK-28)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --merge-candidates (RISK-28) >
+  groups two sub-m todo tickets that share an area (RISK-28)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --merge-candidates (RISK-28) >
+  groups a to-analyze ticket with a todo ticket that share an area (RISK-28)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --merge-candidates (RISK-28) >
+  does not report an in-progress pair (RISK-28)"
+
+### RISK-29 — The visual-baseline matrix drifts from the apps and pictures it governs
+
+| Field        | Value                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                  |
+| Failure      | `EXPECTED` omits an app that owns `tests/e2e/visual.spec.ts`, so the gate requires no baselines for its looks, or an app's `__screenshots__` holds a `style-*.png` the matrix does not name, so the gate neither covers that app nor governs the stray picture. |
+| Impact       | 3 (Moderate): an app's whole matrix or an orphan baseline escapes the only always-run baseline check; the owner finds it when a look ships unpinned, and adding the app (or deleting the picture) recovers.                                                     |
+| Likelihood   | 2 (Unlikely): the matrix is named app by app on purpose, and a stray PNG takes a manual rename or a deleted style; both are edge edits.                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                               |
+| Red if       | An app under `apps/` that owns `tests/e2e/visual.spec.ts` is absent from `EXPECTED`, or a `style-*.png` under an app's `__screenshots__` is not one the matrix requires, and the suite is green.                                                                |
+| Mutation     | Drop an app from `EXPECTED` (the coverage case reds), or add `style-orphan-light.png` beside a real baseline (the outside-matrix case reds).                                                                                                                    |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/baselines.test.ts` — "covers every app that ships a visual spec"
+- unit — `tests/workspace/baselines.test.ts` — "${app} has no style baseline outside the matrix"
+
+### RISK-30 — The 120-line entry budget stops weighing or enforcing the shipped entries
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                |
+| Failure      | `ENTRY_APPS` stops equalling the shipped builders or `ENTRY_BUDGET` stops being applied, so the 120-line `editor.ts` budget weighs no shipped entry (or an unshipped one) and an over-budget entry passes.    |
+| Impact       | 3 (Moderate): the editor split's tighter budget silently covers nothing; an entry grows past 120 lines and the gate stays green until a reader notices, at which point splitting it is rework.                |
+| Likelihood   | 2 (Unlikely): the entry set is derived from a manifest import and the comparison is one line; both are pinned today.                                                                                          |
+| Tier         | medium                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                             |
+| Red if       | `ENTRY_APPS` names no shipped builder or differs from `SHIPPED_APPS`, or an `apps/<app>/src/editor.ts` over 120 lines passes the budget.                                                                      |
+| Mutation     | Remove `from './editor'` from one app's `src/builder.ts` (an app stops importing its entry, drops out of `ENTRY_APPS`, and reds `toEqual(SHIPPED_APPS)`), or set `ENTRY_BUDGET` to 1 (the per-app case reds). |
+| Verified     | read, 2026-12-06                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `tests/workspace/file-size.test.ts` — "the entry budget measures every shipped builder, and
+  nothing else"
+- unit — `tests/workspace/file-size.test.ts` — "%s/src/editor.ts is within the 120-line entry
+  budget"
+
+### RISK-31 — The tree fingerprints stop witnessing the working tree
+
+| Field        | Value                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                           |
+| Failure      | `treeFingerprint()` or `treePaths()` stops moving for a tracked content edit, an untracked create/edit/delete, a non-ASCII path or a stage change, or returns a different value on two reads of an untouched tree, so a record's tree cannot witness the tree it proved (or every record reads drifted). |
+| Impact       | 4 (Major): the record is the review's only evidence; a hash that does not move certifies a tree it never read, and a hash that moves between two reads makes every record unusable until the gate is fixed.                                                                                              |
+| Likelihood   | 2 (Unlikely): the reads are small and pinned today; a regression takes a reader or path swap.                                                                                                                                                                                                            |
+| Tier         | high                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                        |
+| Red if       | `treeFingerprint()` does not move for a tracked content edit, an untracked create/edit/delete, a quoted-path edit or a stage change, or either fingerprint returns a different value on two reads of an untouched tree.                                                                                  |
+| Mutation     | Build `treeFingerprint` from `git diff --cached` alone (drop the working-tree status and the untracked `ls-files` read), so the content-edit, untracked and quoted-path cases red; or mix a per-call value into either digest, so a self-comparison reds.                                                |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "matches itself while the tree is untouched"
+  (`treeFingerprint`)
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for a content edit in an already-dirty
+  tracked file, and back on revert" (`treeFingerprint`)
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for an untracked file, its content edit
+  and its deletion"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "reads a path git would quote"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves when the staged/unstaged split changes"
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "matches itself while the tree is untouched"
+  (`treePaths`)
+
+### RISK-32 — The per-path digest the audit reads drifts from the gate's writer
+
+| Field        | Value                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                            |
+| Failure      | `treePaths()` changes its digest's algorithm or width, or the audit parses it differently, so the record the gate produced no longer matches the audit's recomputation and every record reads as drifted. |
+| Impact       | 4 (Major): a ticket cannot close on its own gate's record and a clean re-run does not help while the two halves disagree; the reviewer has to reconcile them by hand.                                     |
+| Likelihood   | 2 (Unlikely): the width and algorithm are pinned on one side and reimplemented on the other; a change is a deliberate edit.                                                                               |
+| Tier         | high                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                         |
+| Red if       | `treePaths()` no longer yields a 12-character lowercase-hex sha256 of the working-tree bytes, or `--audit` refuses a record whose `treePaths` the gate itself produced.                                   |
+| Mutation     | Change `treePaths`'s digest to `sha256(...).slice(0, 10)` (or md5), so the format case reds and `--audit` refuses the gate's own record.                                                                  |
+| Verified     | read, 2026-12-06                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `tests/workspace/gate-fingerprint.test.ts` — "stores sha256 of the working-tree bytes as 12
+  lowercase hex characters"
+- unit — `tests/workspace/kanban-audit.test.ts` — "accepts a record whose treePaths the gate itself
+  produced"
+
+### RISK-33 — The gate lock steals a fresh empty lock or wedges on an unreadable one
+
+| Field        | Value                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                               |
+| Failure      | `acquireGateLock` steals a freshly created, still-empty lock as stale (letting a second gate run on the same checkout), or treats an unreadable lock as a live owner so no gate can start until the file is removed by hand. |
+| Impact       | 4 (Major): a stolen lock lets two gates share one `dist/` and write records over each other's build; a wedged lock blocks every gate until someone removes the file.                                                         |
+| Likelihood   | 2 (Unlikely): the empty and unreadable shapes are edge states of the publication path, not the ordinary acquire.                                                                                                             |
+| Tier         | high                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                            |
+| Red if       | `acquireGateLock` on a freshly created empty lock returns `{ acquired: true }`, or on a non-lock file returns not-acquired so no gate can start.                                                                             |
+| Mutation     | In `acquireGateLock`, treat an empty file as absent (`undefined` → the stale branch), so the empty-lock case reds, or return `{ acquired: false }` on a parse failure, so the unreadable-lock case reds.                     |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/gate-lock.test.ts` — "refuses to steal a freshly created, still-empty
+  lock"
+- unit — `tests/workspace/gate-lock.test.ts` — "treats an unreadable lock as stale rather than
+  wedging the next gate"
+
+### RISK-34 — The audit admits a foreign, missing or undiscussed gate record
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                           |
+| Failure      | `--audit`'s gate-record citation check accepts a record whose `ticket` field names another board id (or a citation of another ticket), accepts an owner-review ticket with no own record or a non-record, or accepts an undiscussed non-zero exit; it may also wrongly refuse a done ticket's pruned record or flag an elided/probe citation as missing. |
+| Impact       | 4 (Major): an unreviewed or unproven close is admitted on evidence that belonged to another run, or a legitimate close is blocked; the record is the review's only evidence.                                                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): the checks are small and pinned today; a regression takes an edit to the citation walk.                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                        |
+| Red if       | `--audit` exits 0 for a citation of another board ticket, an own-directory record naming another ticket, an owner-review ticket with no own record or a non-record, or an undiscussed non-zero own record; or it refuses a done ticket's pruned record or an elided/probe citation.                                                                      |
+| Mutation     | Return `[]` from the citation check in `citationRefusals` so every negative case passes, or fail an absent own record for a `done/` ticket so the pruned case reds.                                                                                                                                                                                      |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-audit.test.ts` — "passes when the Result cites its own existing
+  record"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when the Result cites another board ticket,
+  naming both ids"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when an own-directory record's ticket field
+  names another board id"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails with `missing` when an owner-review
+  ticket's own record does not exist"
+- unit — `tests/workspace/kanban-audit.test.ts` — "passes when a done ticket's own record has been
+  pruned"
+- unit — `tests/workspace/kanban-audit.test.ts` — "ignores an elided citation and a probe directory"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails with `missing` when an owner-review own
+  record parses but is not a record"
+- unit — `tests/workspace/kanban-audit.test.ts` — "fails when a non-zero own record is not
+  discussed, and passes when it is"
+
+### RISK-35 — The board reader treats a stray note as a ticket or overwrites one
+
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                         |
+| Failure      | `readAll` reads a `.md` with no frontmatter (a stray note) or with frontmatter but no `id` as a ticket, so a board command throws or counts it, or `new` writes over a frontmatter-less file already occupying the canonical path instead of refusing. |
+| Impact       | 3 (Moderate): a note left beside the board breaks every command, or a file is silently overwritten; `.devtool/` is untracked, so a lost note has no git recovery.                                                                                      |
+| Likelihood   | 2 (Unlikely): a stray note or a poisoned canonical path takes a hand edit in the features tree.                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                      |
+| Red if       | A `.md` with no frontmatter or no `id` field is read as a ticket (a command throws or the count is wrong), or `new` overwrites a frontmatter-less file at its canonical path instead of refusing with `already exists`.                                |
+| Mutation     | Drop the frontmatter/`id` guard from `readAll` so the stray-note cases throw, or drop the canonical-path existence check from `createTicket` so it overwrites the note.                                                                                |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "writes a new ticket while a stray note sits in
+  the features tree"
+- unit — `tests/workspace/kanban-write.test.ts` — "moves an existing ticket while a stray note sits
+  in the features tree"
+- unit — `tests/workspace/kanban-write.test.ts` — "still skips a file with frontmatter but no id
+  field"
+- unit — `tests/workspace/kanban-write.test.ts` — "still refuses a new ticket whose canonical path a
+  frontmatter-less file occupies"
+
+### RISK-36 — A move stamps or clears `completedAt` by the wrong previous status
+
+| Field        | Value                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                             |
+| Failure      | `moveTicket` reads the folder (`folderOf(ticket) === DONE`) instead of the previous `status` for `wasDone`, so a done ticket relocated inside `done` (e.g. from `archived/`) loses its stamp, a move into `done` from another status is not stamped, or a move out of `done` keeps the old stamp. |
+| Impact       | 3 (Moderate): the board's completion record is wrong and `done` history misleads; a hand edit recovers, but the wrong value is silent and `.devtool/` is untracked.                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the `status` read is a small branch and the four cases pin it; a regression takes a folder check.                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                                                                 |
+| Red if       | A `move` clears a done ticket's `completedAt` on a relocation inside `done`, does not stamp on entry to `done` from another status, or keeps the stamp on a move out of `done`.                                                                                                                   |
+| Mutation     | Read `folderOf(ticket) === DONE` instead of the previous `status` for `wasDone` in `moveTicket` (the archived-relocation and archived-leaves cases red), or drop the `completedAt` stamp on entry to `done` (the review-stamp case reds).                                                         |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "keeps the stamp on a done ticket relocated inside
+  done from archived/"
+- unit — `tests/workspace/kanban-write.test.ts` — "stamps a review ticket that moves into done"
+- unit — `tests/workspace/kanban-write.test.ts` — "clears the stamp when a done ticket leaves done"
+- unit — `tests/workspace/kanban-write.test.ts` — "clears the stamp when a done ticket in archived/
+  leaves done"
+
+### RISK-37 — The style-registry gates stop reading an app's real registry
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Failure      | The style-menu gate's registry reader or the suite-registration gate stops reading an app's real registry, so an app ships a missing style file, a reordered or extra menu id, or a visual-spec registration covering fewer (or more) ids than its registry and the workspace suite stays green.                                                                                                                                               |
+| Impact       | 3 (Moderate): a builder's menu or its visual matrix ships divergent from the shared `STYLE_MENU`; the look is wrong or unproven and the gate that should catch it measures a stale or subset shape.                                                                                                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the readers are small scanners pinned on both sides; a regression takes a slice or argument edit.                                                                                                                                                                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | A shipped app is missing `src/styles/<id>.ts` for a `STYLE_MENU` id, its `BY_ID` order differs from `STYLE_MENU`, an app declares a non-menu or out-of-order id, an app with a `visual.spec.ts` does not call `describeStyleBaselines(`, or a registration's `styles:` covers fewer/more ids than the app's registry — and the suite is green; or `visualStyleIds` resolves an unreadable `styles:` argument instead of returning `undefined`. |
+| Mutation     | Delete `apps/test-pyramid/src/styles/classic.ts` (the style-file case reds), drop an id from `apps/test-pyramid/src/styles/index.ts`'s `BY_ID` (the order case reds), replace the visual spec's `styles: STYLES` with a literal subset (the registration case reds), or return `[]` from `visualStyleIds` for an unreadable argument (the fixture case reds).                                                                                  |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tests/workspace/style-menu.test.ts` — "%s ships a style file for every id"
+- unit — `tests/workspace/style-menu.test.ts` — "%s registers every id in the house order, with no
+  extras"
+- unit — `tests/workspace/style-menu.test.ts` — "%s declares only menu styles, in house order"
+- unit — `tests/workspace/suites.test.ts` — "%s feeds its visual spec from the shared style loop"
+- unit — `tests/workspace/suites.test.ts` — "%s proves every style its own registry ships"
+- unit — `tests/workspace/helpers.test.ts` — "%s resolves as its shape allows"
+
+### RISK-38 — The gate wait never settles on a written record or outlives its deadline
+
+| Field        | Value                                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                 |
+| Failure      | `waitForRecord` does not resolve when the record lands, rejects a valid record already on disk, or never settles at its deadline; or `DEFAULT_TIMEOUT_SECONDS` is not under the shell tool's foreground limit, so the wait hangs, times out spuriously, or is killed before the gate finishes. |
+| Impact       | 3 (Moderate): the agent's wait returns not-ready for a finished gate (a re-issue recovers) or hangs until the tool kills it; the record is still on disk, so no work is lost.                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the wait is small and pinned today; a regression takes a poll or return edit.                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                              |
+| Red if       | A wait started before the record lands does not resolve with it, a valid record already on disk is not accepted, a wait with no record does not settle `{ ready: false }` at its deadline, or `DEFAULT_TIMEOUT_SECONDS` is 120 or more.                                                        |
+| Mutation     | Make `waitForRecord` return `{ ready: false }` without polling (the written-record and on-disk cases red), or set `DEFAULT_TIMEOUT_SECONDS` to 300 (the limit case reds).                                                                                                                      |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tests/workspace/wait-for-gate.test.ts` — "resolves with the record when it is written
+  after the wait starts"
+- unit — `tests/workspace/wait-for-gate.test.ts` — "accepts a valid record already on disk, as the
+  re-issued wait sees it"
+- unit — `tests/workspace/wait-for-gate.test.ts` — "settles not ready at the deadline when no record
+  is written"
+- unit — `tests/workspace/wait-for-gate.test.ts` — "the default deadline stays under the shell tool
+  foreground limit"
+
+### RISK-39 — `nonEmpty` lets a gate pass with zero cases
+
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                         |
+| Failure      | `nonEmpty` returns its input unchanged instead of throwing on an empty collection (or throws without naming the collection), so a gate built with `it.each(nonEmpty(...))` registers zero cases and passes vacuously, or the failure names no subject. |
+| Impact       | 4 (Major): a whole workspace gate silently measures nothing; the emptiness that should red the gate is invisible, and the gap is only found by reading the spec.                                                                                       |
+| Likelihood   | 2 (Unlikely): the helper is three lines and pinned on both paths today.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                      |
+| Red if       | `nonEmpty` returns `[]` for an empty input instead of throwing, drops or reorders a non-empty input, or throws without naming the collection it was given.                                                                                             |
+| Mutation     | Return `items` unchanged without the emptiness check (the empty-set case reds), or reorder/trim the items (the order case reds).                                                                                                                       |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/helpers.test.ts` — "returns the items unchanged, in order"
+- unit — `tests/workspace/helpers.test.ts` — "throws an error naming the collection it was given"
+
+### RISK-40 — A landing card points at a builder path the site does not serve
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                                                               |
+| Failure      | A builder ships a landing card but its directory is absent from the assembled site, so the card opens the 404 page and the visitor cannot reach that builder; each app's own suite serves its own dev server and `verify:dist` discovers only the directories that were copied, so neither sees the missing builder. |
+| Impact       | 3 (Moderate): one builder is unreachable from the landing page; the other builders and a typed path still work, and a rebuild recovers.                                                                                                                                                                              |
+| Likelihood   | 2 (Unlikely): the cards and the app set are static today; a card added ahead of its build or an app skipped in assembly reaches it.                                                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                                    |
+| Red if       | A landing card navigates to a path that does not render that builder's canvas.                                                                                                                                                                                                                                       |
+| Mutation     | Drop one builder from the copy loop in `scripts/assemble-site.mjs`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                                    |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "links to every builder and the links resolve"
+
+### RISK-41 — A builder loses its only in-page way back to the landing page
+
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                               |
+| Failure      | The shared app shell ships a builder page with no "Back to all builders" link (or with a link the page no longer exposes), so the visitor's only return path is the browser's back button; the per-app suites never read the assembled shell's link. |
+| Impact       | 3 (Moderate): one builder strands a visitor who followed a card; the browser's back button or a typed URL recovers.                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the link is a static shell template; a shell edit that drops or renames it reaches this.                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                    |
+| Red if       | A builder page has no "Back to all builders" link.                                                                                                                                                                                                   |
+| Mutation     | Remove the `app-back` anchor from `packages/ui/src/app-shell.html`, so the site case's link lookup reds.                                                                                                                                             |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "each builder has one way back to the landing page"
+
+### RISK-42 — A URL style is ignored on a cold load
+
+| Field        | Value                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                     |
+| Failure      | A valid `#s=<style>` in a shared link is ignored on a cold load, so the page paints the default style instead of the look the sender shared when no preference is stored; every builder's own suite serves its own server and does not exercise the assembled site's link. |
+| Impact       | 3 (Moderate): the shared page opens in the wrong look; picking the style again recovers.                                                                                                                                                                                   |
+| Likelihood   | 2 (Unlikely): the URL style precedence is pinned today; a boot edit that drops the link's style reaches it.                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                          |
+| Red if       | A `#s=<style>` cold load with no stored preference paints the default style instead of the linked one.                                                                                                                                                                     |
+| Mutation     | Pass `undefined` instead of `hash.styleId` to `resolveStyle` in `packages/ui/src/builder-app.ts`, so the URL style is ignored and `data-style` stays `classic`.                                                                                                            |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                     |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "a style in the URL wins on a cold load in every builder"
+
+### RISK-43 — A theme chosen in one builder does not carry to the next
+
+| Field        | Value                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                            |
+| Failure      | A theme toggled in one builder is not read by the next builder's boot, so the visitor's light/dark choice resets at every cross-builder navigation; the package test proves the toggle writes the key, but not that the other app's boot reads it. |
+| Impact       | 3 (Moderate): every builder after the first opens in the wrong palette; re-toggling per builder recovers.                                                                                                                                          |
+| Likelihood   | 3 (Possible): every cross-builder navigation reads the same key, and a boot edit that stops reading it reaches all of them.                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                  |
+| Red if       | A theme chosen in one builder is not the theme on another builder's page.                                                                                                                                                                          |
+| Mutation     | Add `stored = undefined;` after the `catch` in `initTheme` (`packages/theme/src/theme.ts:31`), so each builder boots from the system preference and the second page reds `data-theme` at `tests/site/site.spec.ts:169`.                            |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "the theme choice carries across every builder"
+
+### RISK-44 — A style chosen in one builder does not carry to the next
+
+| Field        | Value                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                                                                              |
+| Failure      | A style picked through the menu in one builder is not read by the next builder's boot, so the viewer's chosen look resets to `classic` on every cross-builder navigation; the package tests prove the stored value is written and read in one app, not that a sibling app reads the same shared key. |
+| Impact       | 3 (Moderate): the next builder opens in the wrong look; picking the style again recovers.                                                                                                                                                                                                            |
+| Likelihood   | 3 (Possible): every cross-builder navigation reads the shared key, and a read edit reaches all of them.                                                                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                    |
+| Red if       | A style chosen in one builder is not the style on another builder's page.                                                                                                                                                                                                                            |
+| Mutation     | Return `undefined` from `readStoredStyleId` in `packages/ui/src/style-state.ts`, so each builder boots on the default style and the second page reds `data-style`.                                                                                                                                   |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "the style choice carries across every builder"
+
+### RISK-45 — An unknown path answers 200 instead of 404
+
+| Field        | Value                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                   |
+| Failure      | The site's static server returns the 404 page with a 200 status (or another page) for an unknown path, so a visitor and a crawler treat a missing page as present; `verify:dist` proves `dist/404.html` exists, not that it is served with a 404 status. |
+| Impact       | 3 (Moderate): a broken URL reads as a live page and search engines may index it; a server fix recovers.                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the fallback is one branch in `scripts/serve.mjs`; a status edit reaches it.                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                        |
+| Red if       | An unknown path responds 200 instead of the 404 page's 404 status.                                                                                                                                                                                       |
+| Mutation     | Change the fallback's `writeHead(404, …)` to `writeHead(200, …)` in `scripts/serve.mjs`, so the response status assertion reds.                                                                                                                          |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "unknown paths serve the site 404 page with a 404 status"
+
+### RISK-46 — A builder fetches its faces from a per-builder path
+
+| Field        | Value                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                                                                                                                                                       |
+| Failure      | A builder's bundle asks for the bundled faces under its own directory instead of the one shared `/fonts/` folder, so the assembled page refetches a face under a second path or 404s and paints the fallback; `verify:dist` reads the bundle text, while the browser's requests are what this case observes. |
+| Impact       | 3 (Moderate): the page paints a fallback or fetches the faces twice; a rebuild with the shared prefix recovers.                                                                                                                                                                                              |
+| Likelihood   | 2 (Unlikely): the generated URL prefix is static; a regenerated manifest or a font edit reaches it.                                                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                                                       |
+| Requirements | —                                                                                                                                                                                                                                                                                                            |
+| Red if       | A builder page requests none of its bundled faces from the shared `/fonts/` folder.                                                                                                                                                                                                                          |
+| Mutation     | Change the `url` prefix in the generator at `packages/fonts/scripts/build-font.mjs:55` from `../fonts/` to `./fonts/`, regenerate with `pnpm --filter @repo/fonts build:fonts`, so the draftsman page requests `/test-pyramid/fonts/…` and the `some('/fonts/')` assertion reds.                             |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "a builder loads its own assets and the one shared font folder
+  (subpath-safe)"
+
+### RISK-47 — A shared model's deep link paints no canvas on a cold load
+
+| Field        | Value                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                                                           |
+| Failure      | A valid `#p=<model>` share link to the assembled site boots without painting the builder's canvas, so the recipient of the link sees an empty page instead of the shared model; the app's own suite restores the model on its own root server, while only this case exercises the assembled site's subpath boot. |
+| Impact       | 3 (Moderate): the shared page opens blank; the recipient can still reach the builder from the landing page and rebuild.                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): the boot paints from the decoded model; a boot edit that skips or throws before the first paint reaches it.                                                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                |
+| Red if       | A `#p=<model>` cold load of the assembled site paints no canvas.                                                                                                                                                                                                                                                 |
+| Mutation     | Add `return;` after `state.model = hash.model;` in the model branch of `loadFromHash` (`packages/ui/src/builder-app.ts:199`), so a `#p=` cold load skips the first paint and the canvas assertion at `tests/site/site.spec.ts:143` reds.                                                                         |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- gui — `tests/site/site.spec.ts` — "a pyramid share link renders its model on a cold load"
+
+### RISK-48 — The landing page ships stale builder copy
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                |
+| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `scripts/assemble-site.mjs` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
+| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                |
+| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                              |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                             |
+| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                       |
+| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                              |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tests/workspace/site-landing.test.ts` — "names every builder the page lists" → remove
+- unit — `tests/workspace/site-landing.test.ts` — "does not carry the stale two-builder count" →
+  remove
+- unit — `tests/workspace/site-landing.test.ts` — "the landing page description > counts the
+  builders it names" → remove
+- unit — `tests/workspace/site-landing.test.ts` — "the landing page lede > counts the builders it
+  names" → remove
+
+### RISK-49 — A writer renumber and the queue read order keys by different rules
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Failure      | `kanban-write.mjs` sorts `order` with `localeCompare` in `byOrder`, the `mergeTickets` anchor filter and `nextOrder`, while `kanban-query.mjs` reads with the shared `compareOrder` rule (all-digit keys numerically, a missing key last, everything else by code unit). A numeric key the extension can write or the fixed-width `keyOf` output with both cases is then renumbered one way and read another, so `place`/`merge` put a ticket at a position `--stage <column> --limit 1` does not call next, and `new` allocates after the wrong maximum. A present-but-empty `order:` / `order: null` / `order: ~` is read as `''`, the string `"null"` or the string `"~"` by `kanban-write.mjs`'s `readTicket()` while `kanban-query.mjs`'s `loadTicket()` drops the key, so the same key-vs-missing divergence moves the `place`/`merge` head and the `--stage <column> --limit 1` head apart. |
+| Impact       | 4 (Major): the queue order decides which ticket is worked next, and the disagreement is silent because both halves succeed; recovery is a hand `place` pass.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): a live column rarely holds a lowercase or numeric key, but `keyOf` emits `a0A`/`a0a` at 37 tickets and the extension can write a numeric key; one comparator edit reaches every site.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | A numeric pair (`2`, `10`) or a fixed-width pair (`a0A`, `a0a`) lands at a different position through a `place`/`merge` renumber or a `new` allocation than `compareOrder` says, or `--stage todo --limit 1` names the other ticket of the pair; or a present-but-empty `order:` / `order: null` / `order: ~` renumbers or moves to a different head than `--stage <column> --limit 1` names, or a `move` of such a ticket serialises `order: "~"` where the guarded read drops the line.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Mutation     | Restore `localeCompare` in `byOrder` (the numeric and fixed-width renumber cases red) or in `nextOrder`'s sort (the allocation cases red), or remove the `readTicket()` drop guard for a present-but-empty `order` (the present-but-empty cases red).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Verified     | probe (vitest kanban-write/listing comparator and present-but-empty cases, `readTicket()` guard and comparator mutations red then restored green, 2026-12-06)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > renumbers a placed column with order "2" before order "10" (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > renumbers a placed column with order "a0A" before order "a0a" (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > allocates the key after the numeric maximum (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > allocates the key after the fixed-width maximum (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > places a merged umbrella with order "2" before order "10" (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > places a merged umbrella with order "a0A" before order "a0a" (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > renumbers a present-but-empty order "" last, where --stage --limit 1 names the head
+  (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > renumbers a present-but-empty order "null" last, where --stage --limit 1 names the
+  head (RISK-49)"
+- unit — `tests/workspace/kanban-write.test.ts` — "kanban-write orders keys like the queue
+  (RISK-49) > drops a present-but-empty order "~" on a move, where --stage --limit 1 names the head
+  (RISK-49)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --stage todo --limit 1 orders keys
+  like the queue (RISK-49) > names order "2" before order "10" as the head (RISK-49)"
+- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --stage todo --limit 1 orders keys
+  like the queue (RISK-49) > names order "a0A" before order "a0a" as the head (RISK-49)"

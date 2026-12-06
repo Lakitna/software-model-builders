@@ -24,9 +24,9 @@ not restated: `packages/*/tests/REQUIREMENTS.md`.
 - The toolbar frame, history and disclosure behaviour are `REQ-03`. This app adds:
 - `Use preset…` lists six presets in order (`Original pyramid`, `Average pyramid`, `Better pyramid`,
   `Original trophy`, `Original honeycomb`, `Empty`).
-- `Apply shape…` lists seven shapes (`Pyramid`, `Inverted pyramid`, `Honeycomb`, `Rectangle`,
-  `Trophy`, `Eiffel tower`, `Inverted Eiffel tower`). Applying one rewrites every edge width, resets
-  the select and is undoable.
+- `Apply shape…` lists eight shapes (`Pyramid`, `Inverted pyramid`, `Honeycomb`, `Rectangle`,
+  `Trophy`, `Eiffel tower`, `Inverted Eiffel tower`, `Hourglass`). Applying one rewrites every edge
+  width, resets the select and is undoable.
 - With a layer selected the toolbar adds move up / move down (disabled at the top / bottom), Delete
   (disabled at one layer), the fill select, its colour or gradient controls, and Top / Bottom width
   inputs. With nothing selected only history and the two selects are present.

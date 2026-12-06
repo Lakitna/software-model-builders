@@ -4,7 +4,7 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 78 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status |
 | ----------------- | ------ | ------- | ------ |
@@ -67,6 +67,25 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-tam-57` | medium | model   | tested |
 | `RISK-app-tam-58` | medium | render  | tested |
 | `RISK-app-tam-59` | medium | render  | tested |
+| `RISK-app-tam-60` | medium | render  | tested |
+| `RISK-app-tam-61` | medium | render  | tested |
+| `RISK-app-tam-62` | medium | render  | tested |
+| `RISK-app-tam-63` | medium | render  | tested |
+| `RISK-app-tam-64` | medium | render  | tested |
+| `RISK-app-tam-65` | medium | render  | tested |
+| `RISK-app-tam-66` | medium | render  | tested |
+| `RISK-app-tam-67` | medium | render  | tested |
+| `RISK-app-tam-68` | medium | render  | tested |
+| `RISK-app-tam-69` | medium | render  | tested |
+| `RISK-app-tam-70` | medium | a11y    | tested |
+| `RISK-app-tam-71` | medium | a11y    | tested |
+| `RISK-app-tam-72` | medium | editor  | tested |
+| `RISK-app-tam-73` | medium | editor  | tested |
+| `RISK-app-tam-74` | medium | editor  | tested |
+| `RISK-app-tam-75` | medium | model   | tested |
+| `RISK-app-tam-76` | medium | model   | tested |
+| `RISK-app-tam-77` | medium | a11y    | tested |
+| `RISK-app-tam-78` | medium | storage | tested |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -254,6 +273,8 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > puts the top blank at the sheet’s padding for every role size`
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > keeps the title’s ink top at the band’s ink-top share, whatever the role size`
 - gui — `apps/test-automation-mindsets/tests/e2e/layout.spec.ts` —
   `RISK-app-tam-09 the frame keeps its padding > the frame keeps its padding above the title and left of the y name`
 
@@ -404,6 +425,8 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `measureMarker > wraps to three lines and ellipsises the overflow`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `hard-breaks one overlong word without overflowing the plate`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-16 a long suite name stays one bounded plate and is announced`
 
@@ -426,6 +449,8 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `markerColors > paints a marker with no fill on its region's colour`
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `paint > gives a marker the colour of the region it sits in, and its own when it has one`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-17 a marker with no fill paints its region's colour`
 
@@ -477,6 +502,10 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `markerColors > gives every style's default plate a ≥ 4.5:1 pair in both themes`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `picks black or white for an author's colour`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `flips the ink for a dark picked fill`
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-19 a dark picked fill flips the text to a legible colour`
 
@@ -1405,3 +1434,385 @@ Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   a region takes a custom hatch (${styleId})" (four generated cases)
 - gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` — "RISK-app-tam-59 a region keeps
   its hatch when reselected and the picker is dismissed"
+
+### RISK-app-tam-60 — A y tick is labelled with the wrong unit, plural or organization name
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                      |
+| Failure      | A y tick is labelled with the wrong unit or plural — `10` reads as people or `1000` as a bare number — so the logarithmic scale is read in the wrong units. |
+| Impact       | 3 (Moderate): The axis's units are wrong whenever the sheet is read; a reload cannot recover it.                                                            |
+| Likelihood   | 2 (Unlikely): Needs an edit to `yTickLabel`; the label table ships correct today.                                                                           |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | `REQ-app-tam-07`                                                                                                                                            |
+| Red if       | A documented tick's label is not `person`/`people`, `team`/`teams`, `department`/`departments` or `Organization` — `1000` reads `1000`.                     |
+| Mutation     | Change the `value >= 1000` guard in `yTickLabel` (src/model/geometry.ts) to `value > 1000`, so `1000` falls through to `String(value)`.                     |
+| Verified     | read, 2026-12-05                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/geometry.test.ts` —
+  `axes > names its y ticks in people, teams, departments and the organization`
+
+### RISK-app-tam-61 — A region's label anchor falls outside its own polygon
+
+| Field        | Value                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                       |
+| Failure      | A preset's label anchor sits in another region or an avoid zone, so the mindset's name and icon are drawn in a region they do not belong to. |
+| Impact       | 3 (Moderate): The label is misplaced or the region appears unnamed; a reload does not move it, only a code fix does.                         |
+| Likelihood   | 2 (Unlikely): Needs a preset anchor or boundary edit; every anchor sits inside its polygon today.                                            |
+| Tier         | medium                                                                                                                                       |
+| Requirements | `REQ-app-tam-08`                                                                                                                             |
+| Red if       | A region's label anchor does not hit-test to that same region, for any region in either preset.                                              |
+| Mutation     | Move `cherry-pick`'s anchor to `point(30, 5)` (inside `everything`, clear of every avoid zone) in `FULL_REGIONS` (src/model/geometry.ts).    |
+| Verified     | read, 2026-12-05                                                                                                                             |
+| Status       | tested                                                                                                                                       |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/geometry.test.ts` —
+  `mindsetAt > finds every region at its own label anchor`
+
+### RISK-app-tam-62 — An empty title keeps a dead band in the export
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                                     |
+| Failure      | The layout reserves the title band even when the title is empty, so an export carries a dead strip above the plot and a shorter title is not reserved at all.                              |
+| Impact       | 3 (Moderate): The exported sheet is taller than its content and the plot sits low; a fresh export after a fix is needed.                                                                   |
+| Likelihood   | 2 (Unlikely): Needs a `hasTitle` edit in `layoutSheet`; the text check ships today.                                                                                                        |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-11`, `REQ-app-tam-18`                                                                                                                                                         |
+| Red if       | An empty title still reserves a band on an export, or a written title's band is dropped, so the sheet's height no longer follows the text.                                                 |
+| Mutation     | In `layoutSheet` (src/render/layout.ts), replace `&& title !== ''` with `&& title !== undefined` in `hasTitle` (always true for the trimmed string), so an empty export reserves the band. |
+| Verified     | read, 2026-12-05                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > reserves the title band for a written title and drops it for an empty one`
+
+### RISK-app-tam-63 — An empty title's band collapses while it is being edited
+
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                               |
+| Failure      | The layout reserves the title band only when text exists, so clicking into an empty title drops its band and the sheet jumps while it is typed into. |
+| Impact       | 3 (Moderate): The page moves under the pointer while typing; a reload or a re-render may recover the geometry but disrupts the edit.                 |
+| Likelihood   | 2 (Unlikely): Needs the editing flag to be ignored in `layoutSheet`; it keeps the band today.                                                        |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-app-tam-11`, `REQ-app-tam-18`                                                                                                                   |
+| Red if       | An empty title has no band while it is being edited.                                                                                                 |
+| Mutation     | In `layoutSheet` (src/render/layout.ts), drop `options.isEditing \|\|` from `hasTitle`, so an empty title has no band while editing.                 |
+| Verified     | read, 2026-12-05                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > keeps an empty title’s band while editing`
+
+### RISK-app-tam-64 — A style overrides the shared margin or title band
+
+| Field        | Value                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                           |
+| Failure      | A style carries its own margin or title band, so switching style moves the plot or reopens the dead band while the sheet keeps its fixed width.  |
+| Impact       | 3 (Moderate): The plot jumps and the frame stops hugging the sheet on that style; the other styles stay correct, so the drift is easy to miss.   |
+| Likelihood   | 2 (Unlikely): Needs a style seed to add a layout override; every style inherits the one base today.                                              |
+| Tier         | medium                                                                                                                                           |
+| Requirements | `REQ-app-tam-11`                                                                                                                                 |
+| Red if       | Any shipped style's margin, title band, or plot box differs from classic's.                                                                      |
+| Mutation     | Give `draftsmanStyle`'s seed its own `layout.titleSpace` (e.g. `titleSpace: 40`) in src/styles/draftsman.ts, so its band differs from classic's. |
+| Verified     | read, 2026-12-05                                                                                                                                 |
+| Status       | tested                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > no style overrides the margin or the band`
+
+### RISK-app-tam-65 — A region's path omits a corner or its closing segment
+
+| Field        | Value                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                  |
+| Failure      | A region's outline drops a point or its closing segment, so it is not the closed polygon the model describes and one edge is unstroked. |
+| Impact       | 3 (Moderate): The region is drawn with a missing edge or a misordered corner; a fresh export shows the same wrong shape.                |
+| Likelihood   | 2 (Unlikely): Needs an edit to `polygonPath`; every preset closes its ring today.                                                       |
+| Tier         | medium                                                                                                                                  |
+| Requirements | `REQ-app-tam-08`, `REQ-app-tam-11`                                                                                                      |
+| Red if       | A region's outline is not a closed path with one command per corner, ended by a final close command.                                    |
+| Mutation     | In `polygonPath` (src/render/regions.ts), return `${commands.join(' ')}` without the trailing `' Z'`.                                   |
+| Verified     | read, 2026-12-05                                                                                                                        |
+| Status       | tested                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `polygonPath > maps a rectangle to its four corners and closes the ring`
+
+### RISK-app-tam-66 — A polygon coordinate is NaN or Infinity
+
+| Field        | Value                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                              |
+| Failure      | A preset boundary carries a non-finite coordinate, so `polygonPath` emits an invalid path and the region disappears from the canvas and the export. |
+| Impact       | 3 (Moderate): The region is missing or malformed in a visible output; a code fix is needed.                                                         |
+| Likelihood   | 2 (Unlikely): Needs a preset boundary edit; every shipped coordinate is finite today.                                                               |
+| Tier         | medium                                                                                                                                              |
+| Requirements | `REQ-app-tam-11`                                                                                                                                    |
+| Red if       | A region's or avoid zone's outline contains `NaN` or `Infinity` for either preset.                                                                  |
+| Mutation     | Set a `FULL_REGIONS` boundary coordinate to `Number.NaN` (e.g. `point(2, 1)` → `point(Number.NaN, 1)` in `cherry-pick`) in src/model/geometry.ts.   |
+| Verified     | read, 2026-12-05                                                                                                                                    |
+| Status       | tested                                                                                                                                              |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `polygonPath > never emits a NaN or Infinity coordinate for any preset`
+
+### RISK-app-tam-67 — A region with no fill override does not paint the style's ramp
+
+| Field        | Value                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                   |
+| Failure      | A region with no stored fill paints something other than the style's ramp at its index — an undefined colour or another slot — so an untouched region is visibly wrong.  |
+| Impact       | 3 (Moderate): The region is painted the wrong colour; re-picking a fill recovers but the default sheet is wrong.                                                         |
+| Likelihood   | 2 (Unlikely): Needs a `regionShape`/`regionPaint` edit; every unoverridden region uses the ramp today.                                                                   |
+| Tier         | medium                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                         |
+| Red if       | A region with no stored fill is not painted the style's ramp colour at its index.                                                                                        |
+| Mutation     | In `regionShape`'s fallback (src/render/paint.ts), call `regionColor(style, Math.min(index, 0), isDark)` instead of `regionColor(style, index, isDark)` (always slot 0). |
+| Verified     | read, 2026-12-05                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `paint > paints a region with the style’s ramp at its index`
+
+### RISK-app-tam-68 — A marker plate ignores its measured text width
+
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                           |
+| Failure      | A marker's plate keeps its minimum width whatever its label, so a longer one-line label spills past the plate's edge instead of widening it.                                     |
+| Impact       | 3 (Moderate): the words overflow the plate and overlap their neighbours; the author can shorten the label.                                                                       |
+| Likelihood   | 2 (Unlikely): needs a measurement edit; the plate is sized from the text today.                                                                                                  |
+| Tier         | medium                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                 |
+| Red if       | A plate is not its measured text width plus its padding — a 20-character label still gets the 48 px minimum — so its words overflow the plate.                                   |
+| Mutation     | In `measureMarker` (`src/render/marker-layout.ts`), set `const contentWidth = 0;` instead of the widest line's `textWidth`, so every plate's width comes from the minimum clamp. |
+| Verified     | read, 2026-12-05                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `keeps a single long line under the maximum text width`
+
+### RISK-app-tam-69 — A marker inside an avoid zone paints the paper, not the ink
+
+| Field        | Value                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                    |
+| Failure      | A marker whose centre falls in an avoid zone paints the sheet's paper as its body instead of the marker ink, so it vanishes into the background.          |
+| Impact       | 3 (Moderate): the marker's body is invisible on the sheet; the author can drag it into a region or re-pick a fill.                                        |
+| Likelihood   | 2 (Unlikely): every marker placed in an avoid zone reaches it; needs the fallback edit.                                                                   |
+| Tier         | medium                                                                                                                                                    |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                        |
+| Red if       | A marker whose centre is in an avoid zone paints the paper (or any colour other than the marker ink) as its ground.                                       |
+| Mutation     | In `markerGroundColor` (`src/render/paint.ts`), return `paletteOf(style, isDark).markerGround` instead of `markerInk` when no region contains the marker. |
+| Verified     | read, 2026-12-05                                                                                                                                          |
+| Status       | tested                                                                                                                                                    |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `paints the ink for a marker inside an avoid zone`
+
+### RISK-app-tam-70 — A two-stop gradient marker is painted as a solid plate
+
+| Field        | Value                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                            |
+| Failure      | A marker whose fill carries a two-stop gradient is not treated as a gradient, so it is painted as a solid colour with no inset paper pad and its words are chosen as if the surface were solid. |
+| Impact       | 3 (Moderate): the words can fall below 4.5:1 on part of the ramp; the author can pick a solid fill or another gradient.                                                                         |
+| Likelihood   | 2 (Unlikely): needs the gradient test to change; every two-stop gradient reaches it.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                          |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                |
+| Red if       | A marker with two or more gradient stops is not a gradient and has no paper text pad, so its text ground is the solid paint instead of the paper.                                               |
+| Mutation     | In `isGradientMarker` (`src/render/paint.ts`), change `marker.fill.gradientColors.length >= 2` to `> 2`, so a two-stop gradient is treated as solid.                                            |
+| Verified     | read, 2026-12-05                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `gives a gradient marker a paper text pad`
+
+### RISK-app-tam-71 — A marker's border vanishes into its own plate
+
+| Field        | Value                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                |
+| Failure      | The plate's border is painted in the region's colour even when that colour is below 3:1 against the body it frames, so the marker has no boundary.                  |
+| Impact       | 3 (Moderate): the boundary is lost for a low-vision reader; a style or fill re-pick may recover, but the plate is wrong until then.                                 |
+| Likelihood   | 2 (Unlikely): needs the contrast guard to be dropped; an author's light fill reaches it.                                                                            |
+| Tier         | medium                                                                                                                                                              |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                                  |
+| Red if       | A marker's ring is its region colour when that colour is under 3:1 against the plate, instead of falling back to the ink.                                           |
+| Mutation     | In `markerColors` (`src/render/paint.ts`), return `region` unconditionally as `accent` instead of the `contrastRatio(...) >= 3 ? region : palette.markerInk` guard. |
+| Verified     | read, 2026-12-05                                                                                                                                                    |
+| Status       | tested                                                                                                                                                              |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `falls back to ink when the region colour would disappear on the plate`
+
+### RISK-app-tam-72 — An unselected marker answers the arrow control's disc
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                     |
+| Failure      | The selected-only arrow disc is hit-tested even while the marker is unselected, so a press where the invisible control would be arms an arrow instead of selecting or dragging the marker. |
+| Impact       | 3 (Moderate): a press on the sheet is swallowed or arms a leader on a marker the author did not select; they can press again to recover.                                                   |
+| Likelihood   | 2 (Unlikely): the control is drawn only when selected, so its exact invisible spot must be pressed; needs the selection gate to be dropped.                                                |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                           |
+| Red if       | An unselected marker still reports the arrow control's disc from its hit test.                                                                                                             |
+| Mutation     | In `markerHit` (`src/render/marker-layout.ts`), replace the arrow branch's `isSelected &&` with `!isSelected \|\|` so an unselected marker reports the disc too.                           |
+| Verified     | read, 2026-12-05                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `reports the arrow control only on a selected marker`
+
+### RISK-app-tam-73 — The arrow control overlaps the plate it belongs to
+
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                           |
+| Failure      | The selected marker's arrow control is drawn over the plate instead of beside it, so a press on the plate's right side arms an arrow rather than moving or typing on the marker. |
+| Impact       | 3 (Moderate): the marker's own body stops dragging near its right edge; the author can press elsewhere or reselect.                                                              |
+| Likelihood   | 2 (Unlikely): needs the placement formula to change; the gap keeps it clear today.                                                                                               |
+| Tier         | medium                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                 |
+| Red if       | The arrow control's centre is not one gap and one radius to the right of the plate's edge, so its disc overlaps the plate.                                                       |
+| Mutation     | In `arrowButtonOf` (`src/render/marker-layout.ts`), set `const right = box.x + box.width - radius;` so the disc sits over the plate's right edge.                                |
+| Verified     | read, 2026-12-05                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `sits just right of the plate and inside the sheet`
+
+### RISK-app-tam-74 — The arrow control is drawn off the sheet's edge
+
+| Field        | Value                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                              |
+| Failure      | A selected marker near the sheet's right edge draws its arrow control off the sheet instead of mirroring it left or clamping it inside, so the control is clipped and cannot be pressed.            |
+| Impact       | 3 (Moderate): the leader gesture is out of reach for a marker at the edge; the author can drag the marker inward.                                                                                   |
+| Likelihood   | 2 (Unlikely): needs the mirror or clamp to be dropped; a plate near the edge reaches it.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                              |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                    |
+| Red if       | The control's box leaves the sheet at the right edge (no mirror) or when the plate spans both edges (no clamp).                                                                                     |
+| Mutation     | In `arrowButtonOf` (`src/render/marker-layout.ts`), force `isRoomRight` true and `isRoomLeft` false so the control always takes the right-hand spot, with neither the mirror nor the clamp applied. |
+| Verified     | read, 2026-12-05                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `mirrors to the left of a plate clamped at the right edge`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `clamps inside the sheet when the plate spans both edges`
+
+### RISK-app-tam-75 — The default sheet is not the Full preset
+
+| Field        | Value                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                     |
+| Failure      | `createDefaultModel` returns a model that is not the Full preset's shape — a different region or avoid-zone id set, or a stray marker — so a fresh page and every invalid link open on a sheet the author did not choose. |
+| Impact       | 3 (Moderate): every new visitor sees the wrong default; choosing Full or reloading a good link recovers.                                                                                                                  |
+| Likelihood   | 2 (Unlikely): only an edit to the preset selection or the default's marker list reaches it; the default ships the Full preset today.                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-06`                                                                                                                                                                                                          |
+| Red if       | `createDefaultModel()` carries a marker, fewer than five regions, or an avoid-zone id set other than the Full preset's three bands.                                                                                       |
+| Mutation     | In `createDefaultModel` (src/model/index.ts), return `createPresetModel(1)` so the default is the Simplified preset (`grid` as its only avoid zone) instead of Full.                                                      |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `is the Full preset: five mindsets, three avoid zones, no markers`
+
+### RISK-app-tam-76 — A placed marker reuses an existing marker id
+
+| Field        | Value                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                    |
+| Failure      | `nextMarkerId` returns an id already in the model (an off-by-one, or a malformed id counted as the highest), so two markers share an id and selection, drag, edit and the share round-trip target the wrong one — or `parseModel` rejects the whole link as a duplicate. |
+| Impact       | 3 (Moderate): the wrong marker is edited or the shared link fails to open; deleting the duplicate or re-placing recovers, but the authored model is ambiguous until then.                                                                                                |
+| Likelihood   | 2 (Unlikely): only an edit to the helper reaches it; every placement asks it for the next id.                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                                         |
+| Red if       | `nextMarkerId` returns `m0` for an empty list, or an id already present for a non-empty one, instead of the next free id.                                                                                                                                                |
+| Mutation     | In `nextMarkerId` (src/model/index.ts), return `m${String(highest)}` instead of `m${String(highest + 1)}`, so the next placement duplicates the highest id (or yields `m0` for an empty list).                                                                           |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `continues the highest numeric id and ignores anything else`
+
+### RISK-app-tam-77 — A mindsets style falls below the shared contrast claim
+
+| Field        | Value                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                                        |
+| Failure      | A mindsets style seed drops a fill below 3:1 against the sheet ground on a flat, unoutlined style, or the `contrast` style's text below 7:1, so the shipped look paints an unreadable pairing even though the shared audit would report it. |
+| Impact       | 3 (Moderate): a low-vision reader cannot read the pair or see the boundary; switching style or theme recovers, but the shipped look is wrong.                                                                                               |
+| Likelihood   | 2 (Unlikely): only a palette edit introduces it; every shipped style passes today.                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-12`                                                                                                                                                                                                                            |
+| Red if       | `validateAllStyles()` returns an issue for a shipped style in either theme — a flat fill below 3:1 against its ground, or the `contrast` style's text below 7:1.                                                                            |
+| Mutation     | In `contrastStyle` (src/styles/contrast.ts), set the light `ink` to `canvas.light.background`, so the `contrast` style's title-on-ground ratio falls to 1:1 and the audit reports it.                                                       |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `passes the shared contrast check in both themes`
+
+### RISK-app-tam-78 — A corrupt share link rejects instead of opening the default
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                       |
+| Failure      | `decodeModel` lets `decodeHashPayload`'s throw escape instead of returning `undefined`, so a truncated or hand-edited `#p=` payload rejects the hash load and the page never falls back to the default model. |
+| Impact       | 3 (Moderate): the sheet does not render from a bad link; the user must clear the hash or reload to recover.                                                                                                   |
+| Likelihood   | 2 (Unlikely): needs a corrupt link; every writer emits a well-formed payload.                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                                                              |
+| Red if       | `decodeModel('')` or `decodeModel('not-base64!!')` rejects instead of resolving `undefined`.                                                                                                                  |
+| Mutation     | Remove the `try`/`catch` from `decodeModel` in src/model/wire.ts, returning `parseModel(await decodeHashPayload(encoded))` directly, so a decode throw escapes.                                               |
+| Verified     | read, 2026-12-05                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `returns undefined for junk instead of throwing`

@@ -45,6 +45,35 @@ async function makeFixture(files: Record<string, string>): Promise<string> {
 const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
 
 /**
+A ticket carrying a `## Manual checklist` section for the `--lint-checklist` report. `checklist` is
+the section body; `status` moves the ticket out of the authored columns when a case proves the
+report's scope.
+*/
+function checklistTicket(id: string, checklist: string, status = 'todo'): string {
+    return [
+        '---',
+        `id: "${id}"`,
+        `status: "${status}"`,
+        'priority: "medium"',
+        'assignee: null',
+        'dueDate: null',
+        'created: "2026-12-05T00:00:00.000Z"',
+        'modified: "2026-12-05T00:00:00.000Z"',
+        'completedAt: null',
+        'labels: []',
+        'order: "a00"',
+        '---',
+        '',
+        `# ${id}`,
+        '',
+        '## Manual checklist',
+        '',
+        checklist,
+        '',
+    ].join('\n');
+}
+
+/**
 A ticket whose frontmatter parses and whose body carries the Reviewer's heading. `result` is appended
 as a `## Result` section when a case needs a citation; `status` chooses the closing column; `review`
 replaces the heading, and an empty string omits it, so a case can prove a close is refused.
@@ -108,6 +137,21 @@ function runAudit(root: string): { exit: number | null; output: string } {
         cwd: root,
         encoding: 'utf8',
     });
+    return {
+        exit: result.status,
+        output: result.stdout + result.stderr,
+    };
+}
+
+function runLint(root: string, arguments_: string[] = []): { exit: number | null; output: string } {
+    const result = spawnSync(
+        process.execPath,
+        [SCRIPT, 'board', '--lint-checklist', ...arguments_],
+        {
+            cwd: root,
+            encoding: 'utf8',
+        }
+    );
     return {
         exit: result.status,
         output: result.stdout + result.stderr,
@@ -462,5 +506,191 @@ describe('kanban-query --audit accepts a Superseded close (RISK-22)', () => {
         expect(exit).toBe(1);
         expect(output).toContain('alpha-ticket');
         expect(output).toContain('no review section');
+    });
+});
+
+/**
+`--lint-checklist` is the mechanical half of the reviewer's step 10: an item must name a proving
+test (a backticked artifact) or be a `subjective` claim carrying its artifact and a falsifier. The
+`subjective` tag and falsifier are read with backticked spans removed, so a marker inside an artifact
+does not count. It lints only the authored columns, never fails an explicit empty checklist, and
+refuses the same combining flags as the other own-report reports. The cases cite RISK-27.
+*/
+describe('kanban-query --lint-checklist (RISK-27)', () => {
+    it('passes an item that names a proving test with a backticked artifact (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- A bare item fails the lint (`tests/workspace/kanban-audit.test.ts`).'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('fails a bare item with no artifact or subjective tag, naming the ticket and item (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket('alpha-ticket', '- It works.'),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('It works.');
+    });
+
+    it('fails a subjective item with no backticked artifact (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- Looks right — subjective; what wrong looks like is a muddy fill.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('artifact');
+    });
+
+    it('passes a subjective item with an artifact and a falsifier (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `style-classic-dark.png` looks right — subjective; wrong looks like a shifted canvas.'
+            ),
+        });
+
+        const { exit } = runLint(root);
+
+        expect(exit).toBe(0);
+    });
+
+    it('fails a subjective item with an artifact but no falsifier (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `style-classic-dark.png` looks right — subjective.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('falsifier');
+    });
+
+    it('passes an explicit empty checklist, blank or `none` (RISK-27)', async () => {
+        for (const checklist of [
+            '',
+            'none',
+            '- none — documentation only; the reviewer reads it.',
+        ]) {
+            const root = await makeFixture({
+                'board/alpha-ticket.md': checklistTicket('alpha-ticket', checklist),
+            });
+
+            expect(runLint(root).exit).toBe(0);
+        }
+    });
+
+    it('ignores a done/ or to-analyze ticket (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/done/closed-ticket.md': checklistTicket('closed-ticket', '- It works.', 'done'),
+            'board/analyze-ticket.md': checklistTicket(
+                'analyze-ticket',
+                '- It works.',
+                'to-analyze'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('ignores a done/ ticket whose stale status is review (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/done/closed-ticket.md': checklistTicket(
+                'closed-ticket',
+                '- It works.',
+                'review'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('fails an item whose falsifier marker sits inside a backticked artifact (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `wrong-style.png` looks right — subjective.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('falsifier');
+    });
+
+    it('passes an item whose subjective tag sits inside a backticked artifact (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `subjective-panel.png` renders correctly.'
+            ),
+        });
+
+        const { exit } = runLint(root);
+
+        expect(exit).toBe(0);
+    });
+
+    it('does not join a paragraph after a blank line into the last item (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- It works.\n\nSee `tests/foo.test.ts` for coverage.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('It works.');
+    });
+
+    it('exits 1 on a --json finding and 0 with [] when clean (RISK-27)', async () => {
+        const failing = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket('alpha-ticket', '- It works.'),
+        });
+        const failingRun = runLint(failing, ['--json']);
+
+        expect(failingRun.exit).toBe(1);
+        expect(JSON.parse(failingRun.output)).toEqual([
+            expect.objectContaining({ id: 'alpha-ticket', item: 'It works.' }),
+        ]);
+
+        const clean = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- A bare item fails the lint (`tests/workspace/kanban-audit.test.ts`).'
+            ),
+        });
+        const cleanRun = runLint(clean, ['--json']);
+
+        expect(cleanRun.exit).toBe(0);
+        expect(JSON.parse(cleanRun.output)).toEqual([]);
     });
 });

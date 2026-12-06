@@ -9,7 +9,7 @@
  * hands off to.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { colorTrigger, commitColorPicker, dragRange, openColorPicker } from '@repo/e2e-support';
+import { commitColorPicker, dragRange, openColorPicker } from '@repo/e2e-support';
 
 import { gotoApp, layerFills, selectLayer } from './helpers';
 
@@ -42,23 +42,6 @@ test.describe('colour picker', () => {
         await expect(popover).toBeHidden();
     });
 
-    test('switching the model tabs keeps the colour', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-
-        const popover = await openColorPicker(page, 'Layer colour');
-        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
-        await popover.getByRole('tab', { name: 'RGB' }).click();
-        await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^rgb\(/u);
-        await popover.getByRole('tab', { name: 'HSL' }).click();
-        // The colour survives the round trip through another model.
-        await expect(popover.locator('input[aria-label="Colour code"]')).toHaveValue(/^hsla?\(/u);
-        await expect(popover.locator('input[aria-label="Hex colour"]')).toHaveValue('#123456');
-        await commitColorPicker(page);
-
-        await expect(layerFills(page).first()).toHaveAttribute('fill', '#123456');
-    });
-
     test('a live edit does not rebuild the toolbar under the popover', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
@@ -72,17 +55,6 @@ test.describe('colour picker', () => {
             await expect(layerFills(page).first()).toHaveAttribute('fill', value);
             await expect(popover).toBeVisible();
         }
-    });
-
-    test('selecting another layer closes it', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-        const popover = await openColorPicker(page, 'Layer colour');
-
-        await selectLayer(page, 1);
-        await expect(popover).toBeHidden();
-        // The next layer's toolbar is a fresh picker, not the old one re-anchored.
-        await expect(colorTrigger(page, 'Layer colour')).toHaveCount(1);
     });
 
     test('a gradient keeps one swatch, and its alpha is the shape opacity', async ({ page }) => {

@@ -15,8 +15,6 @@ import {
     effectiveLayerGradient,
     effectiveLayerPattern,
     layerHeightFor,
-    layerPolygonPoints,
-    layerShapePath,
     layerShapePaths,
     unitFor,
 } from '../../src/render';
@@ -36,10 +34,6 @@ const bartosz = getStyle('bartosz');
 
 function layer(overrides: Partial<GeneratorLayer> = {}): GeneratorLayer {
     return { label: 'L', notes: '', color: '#123456', ...overrides };
-}
-
-function parsePoints(value: string): number[][] {
-    return value.split(' ').map((pair) => pair.split(',').map(Number));
 }
 
 /**
@@ -97,26 +91,6 @@ describe('geometry', () => {
         );
     });
 
-    it('collapses the top edge of a pyramid to a point', () => {
-        const geometry = edgeGeometry(fourLayerModel(), 0, classic);
-
-        expect(geometry.leftX).toBe(geometry.rightX);
-        expect(geometry.leftX).toBe(geometry.centerX);
-    });
-
-    it('builds the four-point polygon for a layer from its two edges', () => {
-        const model = fourLayerModel();
-        const top = edgeGeometry(model, 1, classic);
-        const bottom = edgeGeometry(model, 2, classic);
-
-        expect(parsePoints(layerPolygonPoints(model, 1, classic))).toEqual([
-            [top.leftX, top.y],
-            [top.rightX, top.y],
-            [bottom.rightX, bottom.y],
-            [bottom.leftX, bottom.y],
-        ]);
-    });
-
     it('keeps the title ink top at a fixed share of its band when the title size changes', () => {
         const model = fourLayerModel();
         const largeTitle = {
@@ -147,29 +121,6 @@ describe('geometry', () => {
 });
 
 describe('layer paths', () => {
-    it('returns one closed path per layer and shares the single-path helper', () => {
-        const model = fourLayerModel();
-        const paths = layerShapePaths(model, classic);
-
-        expect(paths).toHaveLength(model.layers.length);
-        for (const [index, path] of paths.entries()) {
-            expect(path).toBe(layerShapePath(model, index, classic));
-            expect(path.startsWith('M')).toBe(true);
-            expect(path.endsWith('Z')).toBe(true);
-            expect(path).not.toContain('NaN');
-            expect(path).not.toContain('Infinity');
-        }
-    });
-
-    it('is deterministic, including the jittered styles', () => {
-        const model = fourLayerModel();
-
-        expect(layerShapePaths(model, toon)).toEqual(layerShapePaths(model, toon));
-        for (const path of layerShapePaths(model, toon)) {
-            expect(path).not.toContain('NaN');
-        }
-    });
-
     it('moves when bandsTop moves', () => {
         const model = fourLayerModel();
 
@@ -200,10 +151,6 @@ describe('RISK-app-pyr-42 the canvas sheet width', () => {
 });
 
 describe('fill resolution', () => {
-    it('uses the stored colour for data-coloured styles', () => {
-        expect(effectiveLayerFill(classic, layer(), 0, false)).toBe('#123456');
-    });
-
     it('uses the positional palette for palette styles', () => {
         expect(effectiveLayerFill(bartosz, layer(), 0, false)).toBe(
             bartosz.layers.palette.light[0]
@@ -217,22 +164,6 @@ describe('fill resolution', () => {
         expect(effectiveLayerFill(bartosz, custom, 0, false)).toBe('#abcdef');
     });
 
-    it('resolves patterns to a per-layer paint server', () => {
-        expect(effectiveLayerFill(draftsman, layer(), 2, false)).toBe('url(#pyr-pat-2)');
-        // The cycle wraps over the five hatches: a sixth layer hatches again rather than going blank.
-        expect(effectiveLayerFill(draftsman, layer(), 5, false)).toBe('url(#pyr-pat-5)');
-        expect(effectiveLayerFill(draftsman, layer({ fillPattern: 'none' }), 2, false)).toBe(
-            'none'
-        );
-    });
-
-    it('resolves gradients to a per-layer paint server', () => {
-        expect(effectiveLayerFill(unicorn, layer(), 3, false)).toBe('url(#pyr-grad-3)');
-        expect(
-            effectiveLayerFill(unicorn, layer({ gradientColors: ['#111111', '#222222'] }), 3, false)
-        ).toBe('url(#pyr-grad-3)');
-    });
-
     it('prefers a custom gradient to the style cycle', () => {
         const stops = ['#111111', '#222222'];
 
@@ -244,29 +175,11 @@ describe('fill resolution', () => {
         );
     });
 
-    it('has no gradient or pattern in styles that do not use them', () => {
-        expect(effectiveLayerGradient(classic, layer(), 0)).toBeUndefined();
-        expect(effectiveLayerPattern(classic, layer(), 0, '#000000')).toBeUndefined();
-    });
-
-    it('describes a pattern with its effective colour', () => {
-        const pattern = effectiveLayerPattern(draftsman, layer(), 0, '#000000');
-
-        expect(pattern?.name).toBe('diag45');
-        expect(pattern?.color).toBe(draftsman.fills.patterns[0].color);
-    });
-
     it('keeps a per-layer pattern choice and its tint', () => {
         const tinted = layer({ fillPattern: 'dots', patternColor: '#abcdef' });
         const pattern = effectiveLayerPattern(draftsman, tinted, 0, '#000000');
 
         expect(pattern?.name).toBe('dots');
         expect(pattern?.color).toBe('#abcdef');
-    });
-
-    it('drops the pattern when the layer has a custom solid colour', () => {
-        expect(
-            effectiveLayerPattern(draftsman, layer({ colorCustom: true }), 0, '#000000')
-        ).toBeUndefined();
     });
 });

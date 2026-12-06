@@ -89,9 +89,8 @@ Judge against this repo's axes, not generic principles; name the axis a finding 
 ## Approach
 
 1. **Load the map and the record.** `ARCHITECTURE.md`, `REQUIREMENTS.md`,
-   `agent_memory/model-builders.md`, then the topic files it touches (`build.md`, `monorepo.md`,
-   `tests.md`, `styles.md`, `chrome-ui.md`, `model-and-shapes.md`, `rendering.md`,
-   `layout-and-export.md`, `design-constraints.md`, `licensing.md`), each in-scope
+   `agent_memory/model-builders.md`, then the topic files the `## Topic index` names for this claim
+   — a ticket's `## Read first` narrows that set when present — each in-scope
    `tests/REQUIREMENTS.md` and `RISKS.md` ledger. The "settled - do not reopen" list outranks your
    taste.
 2. **Establish what exists before judging it.** Read the code the claim is about; verify the map:

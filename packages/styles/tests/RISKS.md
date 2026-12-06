@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -23,6 +23,8 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-14` | medium | test-integrity | tested |
 | `RISK-pkg-styles-15` | medium | render         | tested |
 | `RISK-pkg-styles-16` | medium | render         | tested |
+| `RISK-pkg-styles-17` | medium | editor         | tested |
+| `RISK-pkg-styles-18` | medium | editor         | tested |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -408,3 +410,45 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   drawing width"
 - gui — `apps/shift-left-right/tests/e2e/shell.spec.ts` — "RISK-app-slr-40 the canvas column matches
   the drawing width"
+
+### RISK-pkg-styles-17 — The fill menu omits the custom-gradient choice
+
+| Field        | Value                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                             |
+| Failure      | `fillOptionsFor` stops offering the custom-gradient entry, so a style that ships no gradients locks the user out of authoring one.                                 |
+| Impact       | 3 (Moderate): The gradient tab cannot be reached in a gradient-free style; no reload fixes it.                                                                     |
+| Likelihood   | 2 (Unlikely): only a menu edit reaches it.                                                                                                                         |
+| Tier         | medium                                                                                                                                                             |
+| Requirements | `REQ-pkg-styles-05`                                                                                                                                                |
+| Red if       | A style with no gradients offers no custom-gradient option.                                                                                                        |
+| Mutation     | Delete the `options.push({ value: FILL_VALUE.customGradient, label: 'Custom gradient' })` line from `fillOptionsFor` (`packages/styles/src/core/fill-options.ts`). |
+| Verified     | read, 2026-12-06                                                                                                                                                   |
+| Status       | tested                                                                                                                                                             |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > always offers the
+  style default, a custom colour and a custom gradient, in that order"
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > offers a custom
+  gradient even in a style that ships none"
+
+### RISK-pkg-styles-18 — An inherited hatch is dropped from the fill menu after a style switch
+
+| Field        | Value                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                |
+| Failure      | `fillOptionsFor` stops appending a layer's inherited hatch after switching to a style that does not offer it, so the override can no longer be seen or reset.         |
+| Impact       | 3 (Moderate): The layer is stuck on a hatch the menu cannot show; the user cannot return to the style default from the menu.                                          |
+| Likelihood   | 3 (Possible): a hatched layer switched to a style with no hatches.                                                                                                    |
+| Tier         | medium                                                                                                                                                                |
+| Requirements | `REQ-pkg-styles-05`                                                                                                                                                   |
+| Red if       | A hatched layer switched to a style with no hatches offers no hatch option to reset it.                                                                               |
+| Mutation     | Remove the `existingPattern` append block from `fillOptionsFor` (`packages/styles/src/core/fill-options.ts`), so an override the style does not offer is never added. |
+| Verified     | read, 2026-12-06                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > keeps an inherited
+  pattern selectable after a style switch"
