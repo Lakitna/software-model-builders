@@ -4,7 +4,8 @@
  * a rule here of equal specificity still wins. Change shared chrome there, canvas/editor rules here.
  */
 
-/* The base design tokens live in `chrome/base.css`; only the accent pair is this builder's. */
+/* The base design tokens live in `@repo/theme`'s `tokens.css`, concatenated first; only the accent
+   pair is this builder's. */
 
 /* The card hugs the drawing: 1060 px sheet + 12 px padding and 1 px border each side. */
 :root {

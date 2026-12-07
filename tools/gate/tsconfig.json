@@ -1,0 +1,14 @@
+{
+  "extends": "@repo/typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // `tree-state.mjs` stays node-native so the board skill can import it with plain Node; allowJs
+    // lets `tsc --noEmit` read it while every other module stays TypeScript.
+    "allowJs": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

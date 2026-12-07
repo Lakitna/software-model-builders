@@ -13,7 +13,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
-const TEMPLATE = path.join(ROOT, 'scripts', 'template-builder');
+const TEMPLATE = path.join(ROOT, 'tools', 'scaffold', 'template-builder');
 const PRESET = '@repo/typescript-config/browser-app.json';
 
 const read = (relative: string): string => readFileSync(path.join(TEMPLATE, relative), 'utf8');
@@ -85,7 +85,7 @@ describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () =>
 const FIXTURE_NAME = 'alpha';
 
 /**
-The substitutions `scripts/create-builder.mjs` applies, carried here because the script parses
+The substitutions `tools/scaffold/src/create-builder.ts` applies, carried here because the script parses
 `process.argv` and scaffolds on import, so a package unit test may not import it.
 */
 const SUBSTITUTIONS: Record<string, string> = {

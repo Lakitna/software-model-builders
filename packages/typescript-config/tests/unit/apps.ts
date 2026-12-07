@@ -1,5 +1,5 @@
 /**
-The config-contract tier's own app classifier.
+The config-contract tier's own app and tool classifier.
 
 An app is a workspace member, so its `apps/<name>` directory carries a `package.json`; a stray
 directory (an empty leftover from a deleted scaffold, invisible to `git status`) is not an app. A
@@ -50,6 +50,31 @@ export function appFile(app: string, ...segments: string[]): string {
     const file = path.join(ROOT, 'apps', app, ...segments);
     if (!existsSync(file)) {
         throw new Error(`${app} has no ${segments.join('/')}`);
+    }
+
+    return file;
+}
+
+/**
+Every tool under `tools/`, sorted. A tool is a direct `tools/<name>` directory carrying
+`package.json`; `tools/scaffold/template-builder/` is a runtime asset, not a member.
+*/
+export function toolNames(root: string = ROOT): string[] {
+    const tools = path.join(root, 'tools');
+    return readdirSync(tools, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(tools, name, 'package.json')))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+A file inside a tool, named in the throw when it does not exist.
+*/
+export function toolFile(tool: string, ...segments: string[]): string {
+    const file = path.join(ROOT, 'tools', tool, ...segments);
+    if (!existsSync(file)) {
+        throw new Error(`${tool} has no ${segments.join('/')}`);
     }
 
     return file;

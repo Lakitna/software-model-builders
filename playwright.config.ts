@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { createServeCommand } from '@repo/test-config';
 
 /**
  * Site-level e2e: the assembled `dist/` served on one origin. Small on purpose — the per-app
@@ -33,7 +34,7 @@ export default defineConfig({
         reuseContext: true,
     },
     webServer: {
-        command: `pnpm build && node scripts/serve.mjs ${PORT}`,
+        command: createServeCommand('pnpm build', 'dist', PORT),
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         // The assembly builds the whole monorepo, not one app.

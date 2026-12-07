@@ -1,0 +1,30 @@
+{
+  "name": "@repo/tool-build",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Root build tooling CLI: site assembly, serve, build verification and dead-CSS audit.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "purgecss": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/build-config": "workspace:*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/test-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

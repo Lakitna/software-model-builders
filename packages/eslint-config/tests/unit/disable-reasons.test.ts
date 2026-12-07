@@ -3,7 +3,7 @@
  *
  * The repo allows a per-file disable only with a one-line reason beside it, but no gate read that
  * reason: adding a bare disable directive kept `eslint .` green while the rule silently stopped
- * guarding the line. This case reads every app and package source and test
+ * guarding the line. This case reads every app, package and tool source and test
  * file as text — it never runs ESLint — and accepts both forms the tree uses: a `-- <reason>` suffix
  * on the disable line, or a non-empty comment on the line immediately above it.
  */
@@ -143,7 +143,7 @@ function ruleOf(line: string, afterIndex: number): string {
 function unexcusedDisables(): string[] {
     const found: string[] = [];
 
-    for (const group of ['apps', 'packages']) {
+    for (const group of ['apps', 'packages', 'tools']) {
         const files = scannedFiles(path.join(ROOT, group));
 
         for (const file of files) {

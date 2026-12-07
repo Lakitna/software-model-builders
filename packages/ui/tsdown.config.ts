@@ -9,9 +9,10 @@ import { defineConfig } from 'tsdown';
  * and a package suite exists to test one component.
  *
  * The harness also needs the page and the shared chrome sheets beside the bundle, because the
- * popover's sizes, borders and track gradients come from them. Those are `copy` entries here — the
- * same idiom `@repo/build-config` uses for an app's own sheet and fonts — so the npm script stays one
- * word.
+ * popover's sizes, borders and track gradients come from them. They arrive as `copy` entries here:
+ * a package harness has no `build:done` hook, so `copy` is their only writer and the npm script
+ * stays one word. The app build is different — `defineWebBuild`'s hook owns its `styles.css` and
+ * fonts.
  */
 export default defineConfig({
     entry: [

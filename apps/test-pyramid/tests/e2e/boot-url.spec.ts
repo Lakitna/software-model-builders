@@ -8,6 +8,7 @@ import {
     applyPreset,
     currentHash,
     gotoApp,
+    holdNextEncode,
     layerFills,
     layerLabels,
     selectLayer,
@@ -17,6 +18,13 @@ import {
 
 const INVALID_HASH_MESSAGE =
     'The pyramid data in the URL is invalid or from an incompatible version. The default pyramid was loaded instead.';
+
+/**
+ * How long the next URL write's encode is held open, so `data-url-state=pending` is observable long
+ * enough to start a wait inside it. The debounce alone (~250 ms) is a race; `holdNextEncode` holds
+ * the async encode open, the same lever the boot-url proof in `shift-left-right` uses.
+ */
+const PENDING_WRITE_DELAY_MS = 2000;
 
 const DEFAULT_LAYERS = [
     'Multi-application',
@@ -90,6 +98,40 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
         await expect(page.locator('#pyramid-container [data-edit-field="title"]')).toContainText(
             'The Original Test Trophy'
         );
+    });
+
+    test('waits for a pending write before returning an already-changed hash', async ({ page }) => {
+        await gotoApp(page);
+        await waitForHashContaining(page, '#p=');
+        const boot = await currentHash(page);
+
+        // Land one write first, so the hash already differs from `boot` while the next write is
+        // pending: only the `isUrlCurrent` half of `waitForHashChange` keeps it from returning that
+        // landed hash. The covered-half case starts while `current` with `hash === previous`, so it
+        // exercises the other guard only.
+        await applyPreset(page, 'Original trophy');
+        const landed = await waitForHashChange(page, boot);
+        expect(landed).not.toBe(boot);
+
+        // Hold the next write's async encode open so the pending window is long enough to observe:
+        // `holdNextEncode` (RISK-pkg-e2e-12) delays the first `Response.arrayBuffer` after this point
+        // — the `CompressionStream` encode inside `encodeHashPayload`. `write` does not await
+        // `replaceState`, so delaying that proves nothing (agent_memory/tests.md, "A gotoApp URL-wait
+        // proof delays the encode, not replaceState").
+        await holdNextEncode(page, { delayMs: PENDING_WRITE_DELAY_MS });
+
+        await applyPreset(page, 'Original honeycomb');
+        await expect(page.locator('html')).toHaveAttribute('data-url-state', 'pending');
+        // The hash on the page while pending is the previously landed one, not the pending write's.
+        expect(await currentHash(page)).toBe(landed);
+
+        // `boot` is deliberately older than the hash on the page, so `hash !== previous` is already
+        // satisfied during `pending`; the helper must still wait for the app to report `current`.
+        const next = await waitForHashChange(page, boot);
+
+        expect(next).not.toBe(landed);
+        await expect(page.locator('html')).toHaveAttribute('data-url-state', 'current');
+        expect(next).toBe(await currentHash(page));
     });
 
     test('shows the banner and the default pyramid for an invalid hash', async ({ page }) => {

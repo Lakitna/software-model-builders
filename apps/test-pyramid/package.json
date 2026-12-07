@@ -7,7 +7,7 @@
   "scripts": {
     "build": "npm run typecheck:config && npm run typecheck:src && tsdown",
     "dev": "npm run typecheck:config && npm run typecheck:src && tsdown -w",
-    "serve:web": "node ../../scripts/serve.mjs dist/web 8080",
+    "serve:web": "pnpm -w run build:tools && node ../../tools/build/dist/serve.js dist/web 8080",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run typecheck:config && npm run typecheck:src && npm run typecheck:tests",

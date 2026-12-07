@@ -80,6 +80,19 @@ export function packageNames(): string[] {
 }
 
 /**
+Every tool under `tools/`, sorted. A tool is a CLI workspace member, so its directory carries a
+`package.json`; the manifest guard keeps a stray non-member directory under `tools/` from counting
+as a tool. The mirror of `packageNames()`.
+*/
+export function toolNames(): string[] {
+    return readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(ROOT, 'tools', name, 'package.json')))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
 A gate's subject list, asserted non-empty at the point it is iterated. The list is discovered from
 the tree, so an empty one means the gate would iterate nothing and pass vacuously; the throw names
 the collection, which is what a reviewer needs to act on.

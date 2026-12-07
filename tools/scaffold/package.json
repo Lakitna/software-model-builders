@@ -1,0 +1,26 @@
+{
+  "name": "@repo/tool-scaffold",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Root scaffolder CLI: create-builder and the builder app template.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "prettier": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/build-config": "workspace:*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

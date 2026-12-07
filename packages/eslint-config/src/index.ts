@@ -12,10 +12,11 @@ import tseslint from 'typescript-eslint';
  *  - `eslint-plugin-unicorn` recommended, for the consistency rules it is good at;
  *  - `typescript-eslint`'s **all** preset, the strictest of its type-checked configs.
  *
- * Type-check coverage must include `src/`, `tests/`, **and** root `*.config.ts`. `projectService`
- * finds the right tsconfig per file for the first two (the nearest `tsconfig.json` /
- * `tests/tsconfig.json`), but it does *not* discover sibling `tsconfig.*.json` files, so the
- * `tsconfigNode` block names `./tsconfig.node.json` explicitly.
+ * Type-check coverage must include `src/`, `tests/`, **and** the Node programs — the root
+ * `*.config.ts` and a package's TypeScript files under `scripts/` (the font generator's home). `projectService` finds the right
+ * tsconfig per file for the first two (the nearest `tsconfig.json` / `tests/tsconfig.json`), but it
+ * does *not* discover sibling `tsconfig.*.json` files, so the `tsconfigNode` block names
+ * `./tsconfig.node.json` explicitly.
  */
 export interface StrictConfigOptions {
     /**
@@ -29,8 +30,9 @@ export interface StrictConfigOptions {
      */
     readonly ignores?: readonly string[];
     /**
-     * Type-check the root `*.config.ts` against `./tsconfig.node.json`. Requires that file to exist
-     * and include `*.config.ts` — every app has one.
+     * Type-check the root `*.config.ts` and a package's TypeScript files under `scripts/` (the font
+     * generator's home) against `./tsconfig.node.json`. Requires that file to exist and include them
+     * — every package owning either has one.
      */
     readonly tsconfigNode?: boolean;
 }
@@ -89,13 +91,14 @@ export function strictConfig(options: StrictConfigOptions) {
             },
         },
 
-        // The root tool configs are one small Node project of their own. `projectService` does not
-        // discover sibling `tsconfig.*.json` files, so this block names the project explicitly.
-        // Included only when `tsconfigNode` is on — ESLint rejects an empty `files` array.
+        // The root tool config and a package's font generator under `scripts/` are one small Node
+        // project of their own. `projectService` does not discover sibling `tsconfig.*.json` files,
+        // so this block names the project explicitly. Included only when `tsconfigNode` is on —
+        // ESLint rejects an empty `files` array.
         ...(options.tsconfigNode === true
             ? [
                   {
-                      files: ['*.config.ts'],
+                      files: ['*.config.ts', 'scripts/**/*.ts'],
                       extends: [tseslint.configs.all],
                       languageOptions: {
                           parserOptions: {
@@ -107,12 +110,13 @@ export function strictConfig(options: StrictConfigOptions) {
               ]
             : []),
 
-        // The Node build scripts. ESLint deliberately assumes nothing about runtime globals, and between
-        // them these scripts use exactly three — so they are listed explicitly rather than pulling in
-        // a dependency (or a whole environment) that would enable hundreds of globals we never touch. If
-        // a script reaches for another one, `no-undef` will say so and it gets added here.
+        // The font generator and its tsdown config. ESLint deliberately assumes nothing about runtime
+        // globals, and between them these files use exactly three — so they are listed explicitly
+        // rather than pulling in a dependency (or a whole environment) that would enable hundreds of
+        // globals we never touch. If a script reaches for another one, `no-undef` will say so and it
+        // gets added here.
         {
-            files: ['scripts/**/*.{js,mjs}'],
+            files: ['scripts/**/*.ts'],
             languageOptions: {
                 globals: {
                     console: 'readonly',
@@ -124,9 +128,10 @@ export function strictConfig(options: StrictConfigOptions) {
 
         // Tool configs are exported as a call into the tool's own factory — `defineConfig(...)` from
         // Playwright, tsdown or Vitest — because that is how those tools receive their config. The
-        // rule cannot know that, so it is off for config modules only, not for `src/`.
+        // rule cannot know that, so it is off for config modules only, not for `src/`. A package's
+        // config may sit under `scripts/` beside the Node program it builds.
         {
-            files: ['*.config.js', '*.config.ts'],
+            files: ['*.config.js', '*.config.ts', 'scripts/**/*.config.ts'],
             rules: {
                 'unicorn/no-top-level-side-effects': 'off',
             },
@@ -151,6 +156,7 @@ export function strictConfig(options: StrictConfigOptions) {
                     KeyboardEvent: 'readonly',
                     localStorage: 'readonly',
                     navigator: 'readonly',
+                    Response: 'readonly',
                     SVGElement: 'readonly',
                     SVGSVGElement: 'readonly',
                     window: 'readonly',
@@ -222,8 +228,8 @@ export function strictConfig(options: StrictConfigOptions) {
             },
         },
         {
-            // The build scripts exist to print their report; `console` is their output channel.
-            files: ['scripts/**/*.{js,mjs}'],
+            // The font generator exists to print its report; `console` is its output channel.
+            files: ['scripts/**/*.ts'],
             rules: { 'no-console': 'off' },
         },
         {

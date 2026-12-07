@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { treePaths as gateTreePaths } from '../../scripts/gate.mjs';
+import { treePaths as gateTreePaths } from '../../tools/gate/src/tree-state.mjs';
 
 const SCRIPT = fileURLToPath(
     new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
@@ -112,7 +112,7 @@ const digest = (content: string): string =>
     createHash('sha256').update(content).digest('hex').slice(0, 12);
 
 /**
-A gate record in the shape `scripts/gate.mjs` writes, with an optional per-path map. Omitting
+A gate record in the shape `tools/gate/src/gate.ts` writes, with an optional per-path map. Omitting
 `treePaths` is a record written before the field existed, which must stay history, not a finding.
 */
 function record(ticketId: string, exit = 0, treePaths?: unknown): string {
@@ -132,8 +132,11 @@ function record(ticketId: string, exit = 0, treePaths?: unknown): string {
     )}\n`;
 }
 
-function runAudit(root: string): { exit: number | null; output: string } {
-    const result = spawnSync(process.execPath, [SCRIPT, 'board', '--audit'], {
+function runAudit(
+    root: string,
+    arguments_: string[] = []
+): { exit: number | null; output: string } {
+    const result = spawnSync(process.execPath, [SCRIPT, 'board', '--audit', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -323,10 +326,11 @@ describe('kanban-query --audit gate records', () => {
         expect(runAudit(root).exit).toBe(0);
     });
 
-    // The gate's writer and the audit's reader each implement the 12-character digest on opposite
-    // sides of a process boundary, so only a case that feeds one into the other can notice a width or
-    // algorithm disagreement. The fixture is a real git repository because `treePaths()` reads
-    // `git ls-files`; only `source.txt` is tracked, so the board and record files stay out of the map.
+    // The gate's writer and the audit's reader both import the 12-character digest from
+    // `tools/gate/src/tree-state.mjs`, on opposite sides of a process boundary, so only a case that feeds
+    // one into the other can notice a width or algorithm disagreement. The fixture is a real git
+    // repository because `treePaths()` reads `git ls-files`; only `source.txt` is tracked, so the
+    // board and record files stay out of the map.
     it('accepts a record whose treePaths the gate itself produced', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
@@ -471,6 +475,83 @@ describe('kanban-query --audit gate records', () => {
         expect(exit).toBe(1);
         expect(output).toContain('alpha-ticket');
         expect(output).toContain('no review section');
+    });
+});
+
+/**
+`done/` is where a done ticket lives; `archived/` is history. With `--include-archive` the audit
+names a `done` ticket carrying a recognized close — `## Dev lead review`, `## Wontfix` or
+`## Superseded` — stranded in `archived/`, but a close from before the review-heading rule with none
+of them is the documented exception and stays silent. The default audit keeps `archived/` out,
+exactly as the listing does.
+*/
+describe('kanban-query --audit archived done tickets (RISK-53)', () => {
+    it('flags a reviewed done ticket in archived/ with its expected done/ path', async () => {
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket('alpha-ticket'),
+        });
+
+        const { exit, output } = runAudit(root, ['--include-archive']);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('done/alpha-ticket.md');
+    });
+
+    it('flags an archived done ticket carrying a Wontfix close', async () => {
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                undefined,
+                'done',
+                '## Wontfix — 2026-12-06T00:00:00.000Z'
+            ),
+        });
+
+        const { exit, output } = runAudit(root, ['--include-archive']);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('done/alpha-ticket.md');
+    });
+
+    it('flags an archived done ticket carrying a Superseded close', async () => {
+        // RISK-53: a merge retirement is a recognized close, so the ticket is stranded, not exempt.
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                undefined,
+                'done',
+                '## Superseded — 2026-12-06T00:00:00.000Z'
+            ),
+        });
+
+        const { exit, output } = runAudit(root, ['--include-archive']);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('done/alpha-ticket.md');
+    });
+
+    it('does not flag the pre-rule archived exception', async () => {
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', ''),
+        });
+
+        const { exit, output } = runAudit(root, ['--include-archive']);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('done/alpha-ticket.md');
+    });
+
+    it('keeps archived/ out of the default audit', async () => {
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket('alpha-ticket'),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('done/alpha-ticket.md');
     });
 });
 

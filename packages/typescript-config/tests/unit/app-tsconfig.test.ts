@@ -14,6 +14,11 @@
  * `e2e-support`'s deliberate `types: ["node"]`, and every `packages/<name>/tests/tsconfig.json`
  * extends the package root and declares only that Node opt-in.
  *
+ * `tool tsconfigs` covers the private `tools/` tier: every `tools/<name>/tsconfig.json` extends
+ * `node-tooling.json` and re-declares nothing except `gate`'s deliberate `allowJs` for
+ * `tree-state.mjs`, and every tool `tests/tsconfig.json` extends the tool root and declares only
+ * `types: ["node"]`.
+ *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -22,7 +27,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { ROOT, appFile, appNames } from './apps';
+import { ROOT, appFile, appNames, toolFile, toolNames } from './apps';
 
 const PACKAGE = path.join(ROOT, 'packages', 'typescript-config');
 const BROWSER_PRESET = '@repo/typescript-config/browser-app.json';
@@ -138,6 +143,32 @@ const EXPECTED_PACKAGE_NAMES = [
  */
 const PACKAGE_NODE_OPT_IN = new Set(['e2e-support']);
 
+const TOOL_NAMES = toolNames();
+const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
+    existsSync(path.join(ROOT, 'tools', tool, 'tests', 'tsconfig.json'))
+);
+
+/**
+ * The tools this tier must measure, committed so a deleted `tools/<name>/package.json` reds. The pin
+ * case below keeps it equal to `toolDirectories()`, so a new or renamed tool fails until this list is
+ * updated.
+ */
+const EXPECTED_TOOL_NAMES = ['build', 'gate', 'scaffold'];
+
+/**
+ * The only tool root that deliberately opts into JavaScript sources.
+ *
+ * `gate` type-checks `tree-state.mjs` with `tsc --noEmit` because the board skill imports it with
+ * plain Node; any other tool root that re-declares `compilerOptions` is drift.
+ */
+const TOOL_ALLOW_JS_OPT_IN = new Set(['gate']);
+
+const toolDirectories = (): string[] =>
+    readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .toSorted((left, right) => left.localeCompare(right));
+
 describe('app tsconfigs', () => {
     it('finds every builder app', () => {
         expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
@@ -187,6 +218,38 @@ describe('package tsconfigs', () => {
         '%s test config extends the package root with Node globals only: RISK-pkg-tscfg-03',
         (pkg) => {
             const config = readConfig(packageFile(pkg, 'tests', 'tsconfig.json'));
+
+            expect(config.extends).toBe(PACKAGE_TESTS_EXTENDS);
+            expect(config.compilerOptions).toEqual({ types: ['node'] });
+        }
+    );
+});
+
+describe('tool tsconfigs', () => {
+    it('finds every tool: RISK-pkg-tscfg-03', () => {
+        expect(TOOL_NAMES).toEqual(EXPECTED_TOOL_NAMES);
+    });
+
+    it('pins the expected tool list to the tools/ tree: RISK-pkg-tscfg-03', () => {
+        expect(toolDirectories()).toEqual(EXPECTED_TOOL_NAMES);
+    });
+
+    it.each(TOOL_NAMES)(
+        '%s extends the node preset without re-declaring compilerOptions: RISK-pkg-tscfg-03',
+        (tool) => {
+            const config = readConfig(toolFile(tool, 'tsconfig.json'));
+
+            expect(config.extends).toBe(NODE_PRESET);
+            expect(config.compilerOptions).toEqual(
+                TOOL_ALLOW_JS_OPT_IN.has(tool) ? { allowJs: true } : undefined
+            );
+        }
+    );
+
+    it.each(TOOL_TESTS_NAMES)(
+        '%s test config extends the tool root with Node globals only: RISK-pkg-tscfg-03',
+        (tool) => {
+            const config = readConfig(toolFile(tool, 'tests', 'tsconfig.json'));
 
             expect(config.extends).toBe(PACKAGE_TESTS_EXTENDS);
             expect(config.compilerOptions).toEqual({ types: ['node'] });

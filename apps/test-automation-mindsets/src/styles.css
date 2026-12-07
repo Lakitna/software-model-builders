@@ -7,7 +7,8 @@
  * only the canvas rules and the toolbar's own vocabulary are this app's.
  */
 
-/* The base design tokens live in `chrome/base.css`; only the accent pair is this builder's. */
+/* The base design tokens live in `@repo/theme`'s `tokens.css`, concatenated first; only the accent
+   pair is this builder's. */
 
 /* The card hugs the drawing: 1205 px sheet + 12 px padding and 1 px border each side. */
 :root {

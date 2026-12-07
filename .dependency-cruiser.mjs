@@ -19,6 +19,35 @@ export default {
             to: { path: '^apps/' },
         },
         {
+            name: 'no-tool-to-app',
+            severity: 'error',
+            comment: 'A workspace tool is machinery; it must never depend on a builder app.',
+            from: { path: '^tools/' },
+            to: { path: '^apps/' },
+        },
+        {
+            name: 'no-package-to-tool',
+            severity: 'error',
+            comment: 'Tools are CLI packages, not libraries: no package may import one.',
+            from: { path: '^packages/' },
+            to: { path: '^tools/' },
+        },
+        {
+            name: 'no-app-to-tool',
+            severity: 'error',
+            comment: 'Tools are CLI packages, not libraries: no builder app may import one.',
+            from: { path: '^apps/' },
+            to: { path: '^tools/' },
+        },
+        {
+            name: 'no-tool-to-tool',
+            severity: 'error',
+            comment:
+                'Tools are independent CLIs: none may import another. Shared process code belongs in a package.',
+            from: { path: '^tools/([^/]+)/' },
+            to: { path: '^tools/(?!$1/)' },
+        },
+        {
             name: 'no-src-into-e2e-support',
             severity: 'error',
             comment:
@@ -35,16 +64,29 @@ export default {
             severity: 'error',
             comment:
                 'Packages expose exactly one entry point — the target of their exports["."]: import `@repo/<name>`, never a file inside a package. Imports within the same package stay allowed.',
-            from: { path: '^(apps|packages)/([^/]+)/' },
+            from: { path: '^packages/([^/]+)/' },
             to: {
                 path: '^packages/([^/]+)/',
                 // Same-package imports are fine; cross-package imports may only land on the single
                 // exports["."] target. Every package uses src/index.ts except theme/fonts/
                 // build-config, whose entries keep the names their native-ESM config loading needs.
+                // `$1` is the importer's own package: `from` is scoped to `packages/`, so the
+                // exemption cannot leak to an app or tool named like a package (rule below).
                 pathNot: [
-                    '^packages/$2/',
+                    '^packages/$1/',
                     String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown)\.ts$`,
                 ],
+            },
+        },
+        {
+            name: 'no-deep-imports-from-app-or-tool',
+            severity: 'error',
+            comment:
+                'An app or tool may import a package only through its exports["."] entry, never a file inside it. This rule has no importer-name exemption: a tier name that happens to equal a package name (`tools/build-config`, `apps/build-config`) must not become an exemption from `packages/build-config` internals.',
+            from: { path: '^(apps|tools)/' },
+            to: {
+                path: '^packages/([^/]+)/',
+                pathNot: [String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown)\.ts$`],
             },
         },
         {
@@ -58,7 +100,7 @@ export default {
             name: 'no-path-into-node-modules',
             severity: 'error',
             comment: 'Never reach into node_modules by path; import the package specifier.',
-            from: { path: '^(apps|packages)/' },
+            from: { path: '^(apps|packages|tools)/' },
             to: { path: 'node_modules', pathNot: String.raw`node_modules/\.pnpm/` },
         },
     ],
@@ -69,7 +111,7 @@ export default {
             conditionNames: ['import', 'require', 'node', 'default'],
         },
         exclude: {
-            path: String.raw`^(dist|node_modules|\.baseline)/`,
+            path: String.raw`(^|/)(dist|node_modules|\.baseline)/`,
         },
         reporterOptions: {
             text: { highlightFocused: true },

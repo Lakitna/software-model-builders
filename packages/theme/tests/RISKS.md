@@ -3,12 +3,12 @@
 Theme boot, persistence and the DOM read every consumer trusts. The toggle control is in `@repo/ui`;
 the storage key and the applied theme live here.
 
-Medium+ totals: 2 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind    | Status |
 | ------------------- | ------ | ------- | ------ |
 | `RISK-pkg-theme-01` | high   | storage | tested |
-| `RISK-pkg-theme-02` | medium | storage | gap    |
+| `RISK-pkg-theme-02` | medium | storage | tested |
 | `RISK-pkg-theme-03` | medium | storage | tested |
 
 ### RISK-pkg-theme-01 — Storage that throws breaks boot
@@ -45,10 +45,13 @@ Medium+ totals: 2 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-theme-01`                                                                                                                                                          |
 | Red if       | A stored `'purple'` with a light system preference opens dark instead of following the system.                                                                              |
 | Mutation     | Change the condition to `stored === 'dark' \|\| (stored !== 'light' && (stored !== undefined \|\| isSystemDark))`, so an unrecognised stored value forces dark.             |
-| Verified     | read, 2026-12-04                                                                                                                                                            |
-| Status       | gap                                                                                                                                                                         |
+| Verified     | read, 2026-12-07                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
 
 **Tests**
+
+- unit — `packages/theme/tests/unit/theme.test.ts` — "RISK-pkg-theme-01 / RISK-pkg-theme-02 booting
+  the theme > follows a light system preference when the stored value is unknown"
 
 ### RISK-pkg-theme-03 — Toggling fails when storage throws, or persists the wrong value
 

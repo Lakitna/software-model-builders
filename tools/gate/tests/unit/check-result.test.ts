@@ -1,0 +1,816 @@
+/**
+`tools/gate/src/check-result.ts`: the read-only structural check of a ticket's `## Result` against its
+own gate record and the working tree. The Developer runs it after writing the Result; the Reviewer
+runs it first and treats its findings as the agenda, never the verdict.
+
+A valid Result passes; a missing or foreign record, ticket-path drift, a claimed-but-unchanged or
+unclaimed file, an unresolved `path:line`, an undeclared `RISK-*`/`REQ-*`, an unanswered checklist
+item, a docs-only claim beside a non-doc change, and a failing encoding/baseline log each block.
+Sibling drift in a shared tree is reported, not failed. RISK-50.
+*/
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { analyseResult, parseResult } from '../../src/check-result';
+import { LOG_TASKS } from '../../src/check-result/collect';
+import { gateLogName, parallelLogDirectory, taskLogName } from '../../src/gate-record';
+import { treeFingerprint, treePaths } from '../../src/tree-state.mjs';
+import { formatSummaryRow, taskExitOf } from '../../src/verify-summary';
+
+interface Finding {
+    severity: 'blocking' | 'reported';
+    code: string;
+    message: string;
+}
+
+interface Report {
+    findings: Finding[];
+    blocking: number;
+    reported: number;
+}
+
+const SCRIPT = fileURLToPath(new URL('../../dist/check-result.js', import.meta.url));
+const TICKET = 'check-result-ticket';
+const STAMP = '2026-12-06T18:00:00.000Z';
+const SOURCE = 'tools/gate/src/check-result.ts';
+const SPEC = 'tools/gate/tests/unit/check-result.test.ts';
+
+const DEFAULT_CHANGED = [SOURCE, SPEC];
+const DEFAULT_CHECKLIST = [
+    `- The script names a blocking finding (\`${SPEC}\`) — verified: \`analyseResult\` returns it.`,
+];
+const DEFAULT_TICKET_CHECKLIST = [`- The script names a blocking finding (\`${SPEC}\`).`];
+
+/**
+The ticket body as the Developer writes it: the Work edit targets, the ticket's own checklist, and
+the Result under test.
+*/
+const ticketBody = (
+    options: {
+        changed?: string[];
+        checklist?: string[];
+        ticketChecklist?: string[];
+        work?: string[];
+        extra?: string;
+        result?: boolean;
+    } = {}
+): string => {
+    const {
+        changed = DEFAULT_CHANGED,
+        checklist = DEFAULT_CHECKLIST,
+        ticketChecklist = DEFAULT_TICKET_CHECKLIST,
+        work = [`1. Add \`${SOURCE}\` and \`${SPEC}\`.`],
+        extra = '',
+        result = true,
+    } = options;
+    const lines = [
+        '# Check result',
+        '',
+        '## Work',
+        '',
+        ...work,
+        '',
+        '## Manual checklist',
+        '',
+        ...ticketChecklist,
+        '',
+    ];
+    if (!result) {
+        return lines.join('\n');
+    }
+    lines.push(
+        `## Result — ${STAMP}`,
+        '',
+        '### Changed',
+        '',
+        '```text',
+        ...changed.map((file) => ` M ${file}`),
+        '```',
+        '',
+        '### Manual checklist',
+        '',
+        ...checklist,
+        ''
+    );
+    if (extra !== '') {
+        lines.push(extra, '');
+    }
+    return lines.join('\n');
+};
+
+const verifyRecord = (overrides: Record<string, unknown> = {}) => ({
+    gate: 'verify',
+    path: `tmp/gate/${TICKET}/verify.exit.json`,
+    record: {
+        gate: 'verify',
+        ticket: TICKET,
+        exit: 0,
+        tree: 'aaaa1111bbbb',
+        startedAt: STAMP,
+        treePaths: {
+            [SOURCE]: 'aaa',
+            [SPEC]: 'bbb',
+        },
+        ...overrides,
+    },
+});
+
+const context = (overrides: Record<string, unknown> = {}) => ({
+    ticketId: TICKET,
+    ticketBody: ticketBody(),
+    records: [verifyRecord()],
+    drift: [],
+    changed: [...DEFAULT_CHANGED],
+    actualTree: 'aaaa1111bbbb',
+    fileMtimes: {},
+    declarations: { risks: new Set(['RISK-50']), requirements: new Set<string>() },
+    logs: [
+        { name: 'verify:encoding', found: true, problem: undefined },
+        { name: 'verify:baselines', found: true, problem: undefined },
+    ],
+    citationResolutions: [],
+    ...overrides,
+});
+
+const blocking = (report: Report) =>
+    report.findings.filter((finding) => finding.severity === 'blocking');
+
+describe('check-result analysis (RISK-50)', () => {
+    it('passes a Result its own record and working tree back', () => {
+        expect(analyseResult(context())).toMatchObject({ blocking: 0 });
+    });
+
+    it('blocks a missing gate record', () => {
+        const report = analyseResult(context({ records: [] }));
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ severity: 'blocking', code: 'missing-record' })
+        );
+    });
+
+    it('blocks a record that names another ticket', () => {
+        const report = analyseResult(
+            context({ records: [verifyRecord({ ticket: 'someone-else' })] })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'foreign-record' })
+        );
+    });
+
+    it('blocks ticket-path drift and reports sibling drift', () => {
+        const report = analyseResult(context({ drift: [SOURCE, 'icons/pixel.png'] }));
+
+        expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'ticket-drift' }));
+        expect(
+            blocking(report)
+                .map((finding) => finding.message)
+                .join(' ')
+        ).toContain(SOURCE);
+        expect(report.findings).toContainEqual(
+            expect.objectContaining({ severity: 'reported', code: 'sibling-drift' })
+        );
+    });
+
+    it('blocks drift on a root RISKS.md beside nested RISKS.md files', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ changed: ['RISKS.md', SOURCE, SPEC] }),
+                changed: ['RISKS.md', SOURCE, SPEC],
+                records: [
+                    verifyRecord({
+                        treePaths: {
+                            'RISKS.md': 'root',
+                            'apps/x/tests/RISKS.md': 'nested-apps',
+                            'tools/gate/tests/RISKS.md': 'nested-gate',
+                            [SOURCE]: 'aaa',
+                            [SPEC]: 'bbb',
+                        },
+                    }),
+                ],
+                drift: ['RISKS.md'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'ticket-drift' }));
+        expect(
+            blocking(report)
+                .map((finding) => finding.message)
+                .join(' ')
+        ).toContain('RISKS.md');
+    });
+
+    it('blocks an omitted root package.json claim beside a nested package.json', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ work: ['1. Touch `package.json`.'] }),
+                changed: [...DEFAULT_CHANGED, 'package.json'],
+                records: [
+                    verifyRecord({
+                        treePaths: {
+                            [SOURCE]: 'aaa',
+                            [SPEC]: 'bbb',
+                            'apps/x/package.json': 'nested',
+                        },
+                    }),
+                ],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'unclaimed-change' })
+        );
+        expect(
+            blocking(report)
+                .map((finding) => finding.message)
+                .join(' ')
+        ).toContain('package.json');
+    });
+
+    it('blocks an added file written after the record started', () => {
+        const report = analyseResult(
+            context({
+                records: [verifyRecord({ treePaths: {} })],
+                fileMtimes: { [SOURCE]: '2026-12-06T18:01:00.000Z' },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'added-drift' }));
+    });
+
+    it('blocks a claimed file git status does not list and an unclaimed changed file', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: [SOURCE, 'tools/gate/src/ghost.ts'],
+                }),
+                changed: [...DEFAULT_CHANGED],
+            })
+        );
+        const messages = blocking(report)
+            .map((finding) => finding.message)
+            .join('\n');
+
+        expect(messages).toContain('tools/gate/src/ghost.ts');
+        expect(messages).toContain(SPEC);
+    });
+
+    it('blocks an unresolved path:line citation', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ extra: `See \`${SOURCE}:999\`.` }),
+                citationResolutions: [{ path: SOURCE, line: 999, resolved: false }],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'unresolved-citation' })
+        );
+    });
+
+    it('blocks a RISK id no ledger declares', () => {
+        // Built from parts so the real requirement gate does not read the fixture as a citation.
+        const unknownRisk = ['RISK', '99'].join('-');
+        const report = analyseResult(
+            context({ ticketBody: ticketBody({ extra: `This cites \`${unknownRisk}\`.` }) })
+        );
+
+        expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'unknown-risk' }));
+    });
+
+    it('blocks an unanswered checklist item', () => {
+        const report = analyseResult(
+            context({ ticketBody: ticketBody({ checklist: ['- An item nobody answered.'] }) })
+        );
+        const messages = blocking(report)
+            .map((finding) => finding.message)
+            .join('\n');
+
+        expect(messages).toContain('An item nobody answered.');
+    });
+
+    it('blocks a docs-only claim beside a changed non-doc file', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    extra: 'The test gate is skipped — docs-only change.',
+                }),
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'docs-only-mismatch' })
+        );
+    });
+
+    it('blocks a missing Result section', () => {
+        const report = analyseResult(context({ ticketBody: ticketBody({ result: false }) }));
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'missing-result' })
+        );
+    });
+
+    it('passes an explicit none checklist answer on a docs-only Result', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: ['ARCHITECTURE.md'],
+                    checklist: ['- none — nothing to answer.'],
+                    ticketChecklist: [],
+                    extra: 'The test gate is skipped — docs-only change.',
+                }),
+                changed: ['ARCHITECTURE.md'],
+                records: [verifyRecord({ treePaths: { 'ARCHITECTURE.md': 'aaa' } })],
+            })
+        );
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    it('blocks an explicit none answer when the ticket lists a real item', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    checklist: ['- none — nothing to answer.'],
+                    ticketChecklist: ['- Show the screenshot to the owner.'],
+                }),
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'unanswered-checklist' })
+        );
+    });
+
+    it('blocks a Result shorter than a two-item ticket checklist', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    checklist: ['- The first item — verified.'],
+                    ticketChecklist: ['- The first item.', '- The second item.'],
+                }),
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'checklist-short' })
+        );
+    });
+
+    it('does not block a docs-only claim beside a cited changed non-doc sibling', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: ['ARCHITECTURE.md'],
+                    extra: 'The test gate is skipped — docs-only change. See `tools/gate/src/tree-state.mjs:98`.',
+                }),
+                changed: ['ARCHITECTURE.md', 'tools/gate/src/tree-state.mjs'],
+                records: [
+                    verifyRecord({
+                        treePaths: {
+                            'ARCHITECTURE.md': 'aaa',
+                            'tools/gate/src/tree-state.mjs': 'bbb',
+                        },
+                    }),
+                ],
+                citationResolutions: [
+                    { path: 'tools/gate/src/tree-state.mjs', line: 98, resolved: true },
+                ],
+            })
+        );
+
+        expect(blocking(report).map((finding) => finding.code)).not.toContain('docs-only-mismatch');
+    });
+
+    it('does not block a cited changed sibling outside ### Changed', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ extra: 'See `tools/gate/src/tree-state.mjs:98`.' }),
+                changed: [...DEFAULT_CHANGED, 'tools/gate/src/tree-state.mjs'],
+                citationResolutions: [
+                    { path: 'tools/gate/src/tree-state.mjs', line: 98, resolved: true },
+                ],
+            })
+        );
+
+        expect(blocking(report).map((finding) => finding.code)).not.toContain('unclaimed-change');
+    });
+
+    it('does not block a negated docs-only claim beside a non-doc change', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ extra: 'This is not a docs-only change.' }),
+            })
+        );
+
+        expect(blocking(report).map((finding) => finding.code)).not.toContain('docs-only-mismatch');
+    });
+
+    it('blocks a failing encoding or baseline task log', () => {
+        const report = analyseResult(
+            context({
+                logs: [
+                    { name: 'verify:encoding', found: true, problem: 'U+FFFD found' },
+                    { name: 'verify:baselines', found: true, problem: undefined },
+                ],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ severity: 'blocking', code: 'log-finding' })
+        );
+    });
+
+    it('blocks a record whose exit is not zero', () => {
+        const report = analyseResult(context({ records: [verifyRecord({ exit: 1 })] }));
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ severity: 'blocking', code: 'record-exit' })
+        );
+    });
+});
+
+describe('parseResult (RISK-50)', () => {
+    it('reads the latest Result section and its subsections', () => {
+        const result = parseResult(
+            ['## Result — one', '### Changed', 'old', '## Result — two', '### Changed', 'new'].join(
+                '\n'
+            )
+        );
+
+        expect(result.stamp).toBe('two');
+        expect(result.sections?.get('Changed')).toContain('new');
+        expect(result.sections?.get('Changed')).not.toContain('old');
+    });
+
+    it('slices the Result body at the next ## heading', () => {
+        const result = parseResult(
+            [
+                '## Result — one',
+                '',
+                '### Changed',
+                '',
+                'a file changed',
+                '',
+                '## Notes',
+                '',
+                `See \`${SOURCE}:99999\`.`,
+            ].join('\n')
+        );
+
+        expect(result.body).toContain('a file changed');
+        expect(result.body).not.toContain('## Notes');
+        expect(result.body).not.toContain('99999');
+        expect(result.sections?.has('Notes')).toBe(false);
+    });
+});
+
+/**
+The `verify summary` producer and parser share one module; a row the producer formats must parse back
+to the exit it was given, so a change to the status token reds here rather than silently starving
+`taskExitOf` and reporting the log's first line as the task's problem.
+*/
+const summaryLog = (rows: [string, number][]): string =>
+    [
+        'verify summary',
+        ...rows.map(([name, exit]) => formatSummaryRow(name, 20, '1s'.padStart(6), exit)),
+        '',
+        '',
+    ].join('\n');
+
+describe('verify summary round-trip (RISK-50)', () => {
+    it('parses an ok row and a FAILED row back to their exits', () => {
+        const log = summaryLog([
+            ['verify:encoding', 0],
+            ['verify:baselines', 2],
+        ]);
+
+        expect(taskExitOf(log, 'verify:encoding')).toBe(0);
+        expect(taskExitOf(log, 'verify:baselines')).toBe(2);
+    });
+
+    it('returns undefined for a task no row names', () => {
+        expect(
+            taskExitOf(summaryLog([['verify:encoding', 0]]), 'verify:baselines')
+        ).toBeUndefined();
+    });
+});
+
+/**
+RISK-58: `check-result` reads each parallel task log by a name derived from the task, and `verify.ts`
+writes each log by the same derivation. The two lists are edited together; a task renamed in
+`PHASES` that misses `LOG_TASKS` (or vice versa) reds here rather than leaving a failed encoding or
+baseline task unread.
+*/
+describe('parallel task log names (RISK-58)', () => {
+    it('derives every collected log from a PHASES task name', () => {
+        const source = readFileSync(new URL('../../src/verify.ts', import.meta.url), 'utf8');
+        const phaseNames = Array.from(
+            source.matchAll(/\{\s*name:\s*'(?<name>[^']+)',\s*command:/gu),
+            (match) => match.groups?.name ?? ''
+        );
+
+        expect(phaseNames).toContain('verify:encoding');
+        for (const name of LOG_TASKS) {
+            expect(phaseNames).toContain(name);
+        }
+    });
+
+    it('derives every collected log path through taskLogName, with no task filename literal', () => {
+        const source = readFileSync(
+            new URL('../../src/check-result/collect.ts', import.meta.url),
+            'utf8'
+        );
+
+        expect(source).toContain('taskLogName(');
+        expect(source).toContain('parallelLogDirectory(');
+        // A re-introduced `verify-encoding.log` / `verify-baselines.log` or `verify-parallel` literal
+        // is the exact copy the shared helpers replace, so no task filename may be spelled here.
+        expect(source).not.toMatch(/verify-(?:encoding|baselines)\.log/u);
+        expect(source).not.toMatch(/['"]verify-parallel['"]/u);
+    });
+});
+
+/**
+The CLI half: the exit code and the named finding are what the Developer and Reviewer act on, so one
+throwaway git repository proves them against the real `treePaths`/`treeFingerprint` pair.
+*/
+const fixture = { root: '' };
+
+const git = (arguments_: string[]): string =>
+    execFileSync('git', arguments_, { cwd: fixture.root, encoding: 'utf8' });
+
+const scriptPath = () => path.join(fixture.root, 'tools', 'gate', 'src', 'check-result.ts');
+
+const cliTicketBody = (
+    options: {
+        changed?: string[];
+        checklist?: string[];
+        extra?: string;
+    } = {}
+): string => {
+    const { changed = [SOURCE], checklist = DEFAULT_CHECKLIST, extra = '' } = options;
+    const lines = [
+        '# Check result',
+        '',
+        '## Work',
+        '',
+        `1. Add \`${SOURCE}\`.`,
+        '',
+        '## Manual checklist',
+        '',
+        `- The script names a blocking finding (\`${SOURCE}\`).`,
+        '',
+        `## Result — ${STAMP}`,
+        '',
+        '### Changed',
+        '',
+        '```text',
+        ...changed.map((file) => ` M ${file}`),
+        '```',
+        '',
+        '### Manual checklist',
+        '',
+        ...checklist,
+        '',
+    ];
+    if (extra !== '') {
+        lines.push(extra, '');
+    }
+    return lines.join('\n');
+};
+
+const writeTicket = async (id: string, body: string): Promise<void> => {
+    await writeFile(path.join(fixture.root, '.devtool', 'features', `${id}.md`), body);
+};
+
+const writeRecord = async (id: string): Promise<void> => {
+    const directory = path.join(fixture.root, 'tmp', 'gate', id);
+    await mkdir(directory, { recursive: true });
+    const record = {
+        gate: 'verify',
+        ticket: id,
+        exit: 0,
+        startedAt: new Date().toISOString(),
+        tree: treeFingerprint(fixture.root),
+        treePaths: treePaths(fixture.root),
+    };
+    await writeFile(path.join(directory, 'verify.exit.json'), JSON.stringify(record));
+};
+
+/**
+The runner's `verify summary` block, which `check-result` reads to learn each task's exit. The rows
+come from the producer's formatter, so the fixture cannot drift from a real `verify.log`.
+*/
+const writeVerifyLog = async (
+    id: string,
+    rows: { name: string; exit: number }[]
+): Promise<void> => {
+    const directory = path.join(fixture.root, 'tmp', 'gate', id);
+    await mkdir(directory, { recursive: true });
+    const summary = rows.map(({ name, exit }) =>
+        formatSummaryRow(name, 20, '1s'.padStart(6), exit)
+    );
+    await writeFile(
+        path.join(directory, gateLogName('verify')),
+        ['verify summary', ...summary, '', ''].join('\n')
+    );
+};
+
+const writeEncodingLog = async (id: string, text: string): Promise<void> => {
+    const directory = path.join(
+        fixture.root,
+        'tmp',
+        'gate',
+        id,
+        path.basename(parallelLogDirectory(id))
+    );
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, taskLogName('verify:encoding')), text);
+};
+
+const run = (id: string, arguments_: string[] = []) =>
+    spawnSync(process.execPath, [SCRIPT, id, ...arguments_], {
+        cwd: fixture.root,
+        encoding: 'utf8',
+    });
+
+const isReport = (value: unknown): value is Report =>
+    typeof value === 'object' &&
+    value !== null &&
+    'blocking' in value &&
+    'findings' in value &&
+    typeof value.blocking === 'number' &&
+    Array.isArray(value.findings);
+
+beforeAll(async () => {
+    fixture.root = await mkdtemp(path.join(tmpdir(), 'check-result-'));
+    git(['init', '--quiet']);
+    git(['config', 'core.autocrlf', 'false']);
+    await mkdir(path.join(fixture.root, 'tools', 'gate', 'src'), { recursive: true });
+    await mkdir(path.join(fixture.root, '.devtool', 'features'), { recursive: true });
+    await writeFile(path.join(fixture.root, '.gitignore'), 'tmp/\n.devtool/\n');
+    await writeFile(scriptPath(), 'first\n');
+    git(['add', '.']);
+    git([
+        '-c',
+        'user.name=fixture',
+        '-c',
+        'user.email=fixture@example.com',
+        'commit',
+        '--quiet',
+        '-m',
+        'init',
+    ]);
+});
+
+afterAll(async () => {
+    await rm(fixture.root, { recursive: true, force: true });
+});
+
+describe('check-result CLI (RISK-50)', () => {
+    it('exits 0 for a Result its record and working tree back', async () => {
+        const id = 'valid-ticket';
+        await writeFile(scriptPath(), 'valid\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('0 blocking');
+    });
+
+    it('does not block a passing task that prints', async () => {
+        const id = 'passing-print-ticket';
+        await writeFile(scriptPath(), 'passing\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+        await writeVerifyLog(id, [
+            { name: 'verify:encoding', exit: 0 },
+            { name: 'verify:baselines', exit: 0 },
+        ]);
+        await writeEncodingLog(id, 'a moved path\n');
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).not.toContain('log-finding');
+    });
+
+    it("blocks a failing task's output", async () => {
+        const id = 'failing-print-ticket';
+        await writeFile(scriptPath(), 'failing\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+        await writeVerifyLog(id, [
+            { name: 'verify:encoding', exit: 1 },
+            { name: 'verify:baselines', exit: 0 },
+        ]);
+        await writeEncodingLog(id, 'U+FFFD found\n');
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('log-finding');
+        expect(result.stdout).toContain('verify:encoding');
+    });
+
+    it('blocks a task log when no summary row names its exit', async () => {
+        const id = 'no-exit-ticket';
+        await writeFile(scriptPath(), 'no-exit\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+        await writeEncodingLog(id, 'U+FFFD found\n');
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('log-finding');
+        expect(result.stdout).toContain('verify:encoding');
+    });
+
+    it('exits 1 naming an unanswered checklist item', async () => {
+        const id = 'unanswered-ticket';
+        await writeFile(scriptPath(), 'unanswered\n');
+        await writeTicket(id, cliTicketBody({ checklist: ['- An unanswered item.'] }));
+        await writeRecord(id);
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('An unanswered item.');
+    });
+
+    it('exits 1 naming a ticket path that moved after the record', async () => {
+        const id = 'drifted-ticket';
+        await writeFile(scriptPath(), 'drift-before\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+        await writeFile(scriptPath(), 'drift-after\n');
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain(SOURCE);
+    });
+
+    it('emits the findings as JSON', async () => {
+        const id = 'json-ticket';
+        await writeFile(scriptPath(), 'json\n');
+        await writeTicket(id, cliTicketBody({ checklist: ['- An unanswered item.'] }));
+        await writeRecord(id);
+
+        const result = run(id, ['--json']);
+        const parsed: unknown = JSON.parse(result.stdout);
+        if (!isReport(parsed)) {
+            throw new Error('the CLI did not emit a report');
+        }
+
+        expect(result.status).toBe(1);
+        expect(parsed.blocking).toBeGreaterThan(0);
+        expect(parsed.findings).toContainEqual(
+            expect.objectContaining({ code: 'unanswered-checklist' })
+        );
+    });
+
+    it('does not read a URL authority and port as a citation', async () => {
+        const id = 'url-ticket';
+        await writeFile(scriptPath(), 'url\n');
+        await writeTicket(
+            id,
+            cliTicketBody({ extra: 'See https://example.com:8080/docs for details.' })
+        );
+        await writeRecord(id);
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).not.toContain('example.com:8080');
+    });
+
+    it('exits 1 naming an unresolved root-file citation', async () => {
+        const id = 'root-citation-ticket';
+        await writeFile(scriptPath(), 'root\n');
+        await writeFile(path.join(fixture.root, 'package.json'), '{}\n');
+        await writeTicket(
+            id,
+            cliTicketBody({
+                extra: 'See `package.json:999`.',
+            })
+        );
+        await writeRecord(id);
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('package.json:999');
+    });
+});

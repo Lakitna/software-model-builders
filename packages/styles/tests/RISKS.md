@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -25,6 +25,7 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-16` | medium | render         | tested |
 | `RISK-pkg-styles-17` | medium | editor         | tested |
 | `RISK-pkg-styles-18` | medium | editor         | tested |
+| `RISK-pkg-styles-19` | medium | visual         | tested |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -452,3 +453,23 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > keeps an inherited
   pattern selectable after a style switch"
+
+### RISK-pkg-styles-19 — The classic palette's two copies drift apart
+
+| Field        | Value                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | visual                                                                                                                                                                                                                                                                   |
+| Failure      | The default chrome palette is declared twice, once as the stylesheet's pre-JS fallback and once as the booted classic frame, and nothing ties the two, so a palette edit in one copy leaves the other stale and the first paint and booted frame show different colours. |
+| Impact       | 3 (Moderate): the default style shows two palettes, a wrong first paint or a stale booted frame; the app still works, and a one-line edit in the stale copy recovers.                                                                                                    |
+| Likelihood   | 2 (Unlikely): only a palette edit that touches one of the two copies reaches it; the shared values agree today, and no ordinary user path writes either copy.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                                        |
+| Red if       | A shared default-chrome token differs between the pre-JS stylesheet fallback and the booted classic frame for the same theme while the suite is green.                                                                                                                   |
+| Mutation     | Change `tokens.css`'s `:root` `--background` from `#f5f6f8` to `#f5f6f9`, so the first paint and the classic chrome disagree.                                                                                                                                            |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `packages/styles/tests/unit/chrome-tokens.test.ts` — "RISK-pkg-styles-19 tokens.css and
+  CHROME_BASE.classic agree > matches every shared token in both themes"

@@ -29,6 +29,12 @@
   `types: ["node"]`, and every `packages/*/tests/tsconfig.json` extends `../tsconfig.json` and
   declares only that opt-in. Proven by the same file's `package tsconfigs` cases, so a member cannot
   add `"strict": false` and keep the gate green.
+- The private `tools/` tier is covered too: every `tools/<name>/tsconfig.json` extends
+  `@repo/typescript-config/node-tooling.json` and declares no `compilerOptions` of its own, except
+  `tools/gate`'s deliberate `allowJs` for `tree-state.mjs`, and every tool `tests/tsconfig.json`
+  extends `../tsconfig.json` and declares only `types: ["node"]`. Proven by the same file's
+  `tool tsconfigs` cases, so a new tool cannot extend the browser preset or re-declare an option and
+  keep the gate green.
 
 ### REQ-pkg-tscfg-05 — every builder registers the shared shell suite
 
@@ -47,7 +53,7 @@
 
 ### REQ-pkg-tscfg-07 — the scaffold follows the current app pattern
 
-- `scripts/template-builder` emits the shared tsconfig chain, the `describeShellFrame` suite,
+- `tools/scaffold/template-builder` emits the shared tsconfig chain, the `describeShellFrame` suite,
   `src/app-meta.ts`, a `createBuilderEntry` boot, the shared canvas vocabulary and
   `assembleStyle`/`defineStyleRegistry` — and no per-app export-panels wrapper.
 - `tests/unit/app-template.test.ts` reads the templates directly, so the next standardisation pass

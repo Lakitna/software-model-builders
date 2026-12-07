@@ -1,0 +1,163 @@
+/**
+The I/O half of `check-result`: read the ticket, its gate records, the working-tree signals and the
+two task logs, and assemble the context `analyseResult()` checks. Read-only: no gate, test, build or
+write.
+*/
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { GATES } from '../gate-constants';
+import {
+    gateDirectory,
+    gateLogName,
+    gateRecordPath,
+    parallelLogDirectory,
+    taskLogName,
+} from '../gate-record';
+import { changedFiles, fileMtime, treeFingerprint, treePathDrift } from '../tree-state.mjs';
+import { collectRequirements, collectRisks } from '../verify-risks';
+import { taskExitOf } from '../verify-summary';
+import type { CitationResolution, CheckContext, TaskLog } from './analyse';
+import type { GateRecordEntry } from './parse';
+import { extractCitations, linesOf, parseResult, trackedPathsOf } from './parse';
+
+export const BOARD = ['.devtool/features', '.devtool/features/done', '.devtool/features/archived'];
+
+/**
+The tasks whose logs the Result quotes for the checks a gate cannot make. A task that printed is a
+finding only when its `verify summary` row in `verify.log` exited non-zero; a passing task may print
+(for example `verify:baselines` under `GATE_BASELINE_RESEED=1` listing the moved paths). Each file is
+derived from the task name through `taskLogName`, the same mapping `verify.ts` writes with.
+*/
+export const LOG_TASKS: readonly string[] = ['verify:encoding', 'verify:baselines'];
+
+const findTicketFile = (root: string, ticketId: string): string | undefined => {
+    for (const directory of BOARD) {
+        const relative = `${directory}/${ticketId}.md`;
+        try {
+            readFileSync(path.resolve(root, relative), 'utf8');
+            return relative;
+        } catch {
+            // Try the next board location.
+        }
+    }
+};
+
+const readOptional = (root: string, relative: string): string | undefined => {
+    try {
+        return readFileSync(path.resolve(root, relative), 'utf8');
+    } catch {
+        // Absence is no evidence; the caller treats the undefined return as a missing artefact.
+    }
+};
+
+const logEntry = (
+    root: string,
+    ticketId: string,
+    name: string,
+    verifyLogText: string | undefined
+): TaskLog => {
+    const relative = path.join(parallelLogDirectory(ticketId, root), taskLogName(name));
+    const text = readOptional(root, relative);
+    if (text === undefined) {
+        return { name, found: false, problem: undefined };
+    }
+    const exit = taskExitOf(verifyLogText, name);
+    if (exit === 0) {
+        return { name, found: true, problem: undefined };
+    }
+    const first = linesOf(text)
+        .map((line) => line.trim())
+        .find((line) => line !== '' && !line.startsWith('$ '));
+    const problem = exit === undefined ? first : (first ?? `task exited ${String(exit)}`);
+    return { name, found: true, problem };
+};
+
+const citationResolution = (
+    root: string,
+    citation: { path: string; line: number }
+): CitationResolution => {
+    const text = readOptional(root, citation.path);
+    if (text === undefined) {
+        return { ...citation, resolved: false };
+    }
+    return {
+        ...citation,
+        resolved: citation.line >= 1 && citation.line <= linesOf(text).length,
+    };
+};
+
+const isRecordShape = (value: unknown): value is GateRecordEntry['record'] =>
+    typeof value === 'object' && value !== null;
+
+/**
+Read the ticket, its gate records, the working-tree signals and the two task logs. Read-only: no
+gate, test, build or write.
+*/
+export const collectResult = async ({
+    root = process.cwd(),
+    ticketId,
+}: {
+    readonly root?: string;
+    readonly ticketId: string;
+}): Promise<CheckContext & { readonly ticketFile?: string }> => {
+    const ticketFile = findTicketFile(root, ticketId);
+    const ticketBody =
+        ticketFile === undefined ? '' : readFileSync(path.resolve(root, ticketFile), 'utf8');
+    const records: GateRecordEntry[] = [];
+    for (const gate of GATES) {
+        const relative = gateRecordPath(ticketId, gate);
+        const text = readOptional(root, relative);
+        if (text !== undefined) {
+            try {
+                const record: unknown = JSON.parse(text);
+                if (isRecordShape(record)) {
+                    records.push({ gate, path: relative, record });
+                }
+            } catch {
+                // A malformed record is absent evidence; the missing-record finding names it.
+            }
+        }
+    }
+    const tracked = trackedPathsOf(records);
+    const drift = [
+        ...new Set(records.flatMap(({ record }) => treePathDrift(record.treePaths, root))),
+    ];
+    const changed = changedFiles(root);
+    const fileMtimes: Record<string, string | undefined> = {};
+    const mtimeCandidates = new Set([...changed, ...tracked]);
+    for (const file of mtimeCandidates) {
+        fileMtimes[file] = fileMtime(file, root) ?? undefined;
+    }
+    const result = parseResult(ticketBody);
+    const resultText = result.found ? (result.body ?? '') : '';
+    const riskLedger = await collectRisks(root);
+    const requirementLedger = await collectRequirements(root);
+    const citations = new Map<string, { path: string; line: number }>();
+    for (const citation of extractCitations(resultText)) {
+        citations.set(`${citation.path}:${String(citation.line)}`, citation);
+    }
+    const verifyLog = readOptional(
+        root,
+        path.join(gateDirectory(ticketId, root), gateLogName('verify'))
+    );
+    return {
+        ticketId,
+        ticketFile,
+        ticketBody,
+        records,
+        drift,
+        changed,
+        actualTree: treeFingerprint(root),
+        fileMtimes,
+        declarations: {
+            risks: new Set(riskLedger.declared.keys()),
+            requirements: new Set(requirementLedger.declared.keys()),
+        },
+        citationResolutions: citations
+            .values()
+            .map((citation) => citationResolution(root, citation))
+            .toArray(),
+        logs: LOG_TASKS.map((name) => logEntry(root, ticketId, name, verifyLog)),
+    };
+};

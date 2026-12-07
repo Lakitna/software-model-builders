@@ -49,7 +49,7 @@ const manifests = (): { name: string; file: string }[] => {
         ...apps,
         {
             name: 'scaffold template',
-            file: path.join(ROOT, 'scripts', 'template-builder', 'package.json.tmpl'),
+            file: path.join(ROOT, 'tools', 'scaffold', 'template-builder', 'package.json.tmpl'),
         },
     ];
 };

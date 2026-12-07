@@ -10,15 +10,18 @@ Index and rules: `model-builders.md`.
   catches each `document.fonts.load` rejection so the page paints the fallback stack (offline
   included), while an export rejects the same face in `embeddedFontFaceCss`; do not turn the catch
   into a throw.
-- **Regenerate with `pnpm --filter @repo/fonts build:fonts`:** copies the latin faces from
-  `@fontsource` into `src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` —
-  commit both (19 faces, ~310 KB).
+- **Regenerate with `pnpm --filter @repo/fonts build:fonts`:** `build:fonts` first bundles
+  `scripts/build-font.ts` with `defineNodeToolBuild()` to `scripts/dist/` (the script is TypeScript,
+  not a tool package), then runs the bundle; it copies the latin faces from `@fontsource` into
+  `src/fonts/` under content-hashed names and rewrites `src/fonts.generated.ts` — commit both (19
+  faces, ~310 KB).
 - **ONE shared folder, one URL prefix:** the manifest's `url` is `../fonts/<name>.woff2`, because
-  `scripts/assemble-site.mjs` drops each app's copy and ships `packages/fonts/src/fonts` once as
-  `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`; from a lone `dist/web` at an
-  origin root the `..` is clamped away and lands on `/fonts/` too, which is why `serve:web` and the
-  app e2e suites keep working. `verify:dist` fails on a second copy (SHA-256) or a bundle without
-  `../fonts/`. Never ship a font folder per builder. `classic` has `fonts: []`, so it fetches none.
+  `tools/build/dist/assemble-site.js` drops each app's copy and ships `packages/fonts/src/fonts`
+  once as `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`; from a lone `dist/web` at
+  an origin root the `..` is clamped away and lands on `/fonts/` too, which is why `serve:web` and
+  the app e2e suites keep working. `verify:dist` fails on a second copy (SHA-256) or a bundle
+  without `../fonts/`. Never ship a font folder per builder. `classic` has `fonts: []`, so it
+  fetches none.
 - `embeddedFontFaceCss()` fetches the same URLs on demand as base64 data URIs for exports (in-memory
   cache, offline-faithful SVG/PNG). It **rejects** when a key is absent from `FONT_FACES` (naming
   the family, the weight and `src/fonts.generated.ts`), so `REQ-pkg-fonts-03` makes the export

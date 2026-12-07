@@ -1,8 +1,8 @@
 # Architecture: model-builders
 
 **Status.** This is the architecture map. Code and gates settle what exists. This file settles the
-shape. Rules, traps, design, licensing, and process live in `agent_memory/`. Claims live in
-`tests/REQUIREMENTS.md`.
+shape. Rules, traps, design, licensing, and process live in `agent_memory/`. Claims live in the root
+`REQUIREMENTS.md` and each member's `tests/REQUIREMENTS.md`.
 
 ## 1. Product and deployable
 
@@ -15,7 +15,7 @@ is one origin. Each builder is a subpath, and a share link is the save file.
 
 ## 2. Packages and boundaries
 
-`apps/*` and `packages/*`. No Turborepo, changesets, or publishing. Versions in
+`apps/*`, `packages/*`, and `tools/*`. No Turborepo, changesets, or publishing. Versions in
 `pnpm-workspace.yaml` as `catalog:`.
 
 Runtime, TS source, no build: `theme` (theme, preference, `tokens.css`), `fonts` (woff2, manifest,
@@ -30,11 +30,35 @@ only), `styles`, `svg`, `theme`, and `fonts`. The graph is acyclic.
 Tooling: `build-config` (build, shell, minify; it does not host test config), `test-config`,
 `eslint-config`, `typescript-config`, and `e2e-support` (tests only).
 
+The tool surface is three private CLI packages under `tools/` - `@repo/tool-build`,
+`@repo/tool-gate` and `@repo/tool-scaffold` - workspace-tier machinery, not product members. Each
+entry is TypeScript built by `defineNodeToolBuild()`: the build family (`assemble-site`, `serve`,
+`verify-build`, `audit-css`) into `tools/build/dist/`; `gate`, `wait-for-gate`, `verify`,
+`verify-encoding`, `verify-baseline-drift`, `verify-risks`, `check-result` and `scaffold-result`
+into `tools/gate/dist/`; and `create-builder` into `tools/scaffold/dist/`. `pnpm build:tools` is the
+pre-step of every root script that runs a tool, so a caller's entry point is the `pnpm` script,
+never a `node tools/*/dist/*.js` path; the gate's own tasks, the app `serve:web` scripts and
+`createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
+`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and `dist/`,
+never copied into `dist/`. `tree-state.mjs` is the one node-native `.mjs` in `tools/gate/src/`,
+because the board skill imports it by relative path with plain Node, and `tools/gate/tests/unit`
+imports the modules by path. Each tool is transpiled by `defineNodeToolBuild()` and typechecked
+separately by its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project
+over its `*.config.ts`, and the `tests` project where it has one - then linted and format-checked;
+the package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/build` and `tools/gate`
+each carry a `tests/unit` tier that `pnpm -r test` runs, while the scaffolder's render test stays in
+`packages/typescript-config`. A tool is not a member, so it has no per-tool `tests/REQUIREMENTS.md`
+and no `RISKS.md`; the root `RISKS.md` owns its gates.
+
 Boundaries:
 
-- No app imports an app. No package imports an app.
-- One entry point per package. Import `@repo/<name>`, never a file inside it.
-- No `src/` imports `e2e-support`.
+- No app imports another app or a tool (`no-app-to-app`, `no-app-to-tool`). No package imports an
+  app or a tool (`no-package-to-app`, `no-package-to-tool`).
+- No tool imports an app or another tool (`no-tool-to-app`, `no-tool-to-tool`).
+- One entry point per package. Import `@repo/<name>`, never a file inside it (the
+  `@repo/typescript-config` JSON presets are `package.json` subpath exports read by `extends`, not
+  source entries).
+- No app or package outside `e2e-support` imports it from `src/`.
 - No cycles. Dependency-cruiser is not type-aware.
 - A `@repo/*` in app `src/` is a devDependency. A dependency ships a bare specifier the browser
   cannot resolve.
@@ -61,8 +85,11 @@ fork of the shell.
 `createBuilderApp` owns the shell: theme, style, share, and export controls, plus shortcuts.
 `ui/src/app-shell.html` is the one markup every app renders.
 
-URL state: `createHashState` owns `#p=` and `#s=` precedence. `createUrlSync` writes with
-`replaceState` and publishes `data-url-state` on `<html>`. No code polls `location.hash`.
+URL state: `createHashState` owns the `#p=`/`#s=` envelope (parameter names, style validation, the
+`replaceState` write); `pickStyleId`, behind the shell's `resolveStyle`, owns
+link-beats-stored-beats-default. `createUrlSync` debounces that write and reports pending through
+`onPendingChange`; the shell mirrors it to `data-url-state` on `<html>`. No code polls
+`location.hash`.
 
 New builder: an `apps/<name>` package with both descriptors and its own model, renderer, and editor.
 `pnpm run create builder <name>` emits it.
@@ -97,18 +124,23 @@ custom properties, never in the payload.
 
 ## 5. Build and CSS
 
-- `pnpm build` runs `typecheck` and `tsdown` per app, then `assemble-site.mjs`. `defineWebBuild`
-  owns the ESM build, minify, and `build:done` (compose `styles.css`, copy fonts, render shell,
-  minify). `createShellOptions` owns template and bundle name.
+- `pnpm build` runs `typecheck` and `tsdown` per app, then the built
+  `tools/build/dist/assemble-site.js`. `defineWebBuild` owns the ESM build, minify, and `build:done`
+  (compose `styles.css`, copy fonts, render shell, minify). `createShellOptions` owns template and
+  bundle name.
 - `styles.css` and `fonts/` have one owner: the hook. Never use tsdown `copy`.
-- Only the `ui` and `svg` `dist/e2e` builds and fonts produce output.
+- The only shared-package outputs are the gitignored `ui` and `svg` `dist/e2e` harness bundles, the
+  generated font files and manifest, and the built font generator under
+  `packages/fonts/scripts/dist/`; each `tools/*` CLI emits its own `dist/`.
 - `app-meta.ts` and `export-options.ts` have no imports, so `tsdown.config.ts` loads them in Node
   with `.ts`. `app-meta.id`, `fileBase`, and the directory are equal.
+- `build:fonts` builds `packages/fonts/scripts/build-font.ts` with `defineNodeToolBuild()` to
+  `packages/fonts/scripts/dist/`, then runs the built script. `@repo/fonts` is not a tool.
 - `test-config` cannot live in `build-config`. `typescript-config` has no lint wrapper. Both prevent
   cycles.
-- `assemble-site.mjs` discovers `apps/*`, copies each `dist/web`, and ships `site/index.html`,
-  `site/404.html`, and one `fonts/`. Bundles request `../fonts/`. `verify-build` enforces the file
-  set and the single font folder.
+- `tools/build/src/assemble-site.ts` discovers `apps/*`, copies each `dist/web`, and ships
+  `site/index.html`, `site/404.html`, and one `fonts/`. Bundles request `../fonts/`. `verify-build`
+  enforces the file set and the single font folder.
 - `pnpm verify` is the gate. No CI. `pnpm test` is the test suite (unit, GUI, and site);
   `verify:workspace` runs inside `verify`. Details: `agent_memory/build.md`.
 
@@ -118,21 +150,23 @@ order: tokens, chrome, app. A shared frame selector rule is drift (`shell-drift.
 
 ## 6. Tests and public contract
 
-Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`), GUI
+Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`, `tools/*/tests/unit`), GUI
 (`packages/{ui,svg,e2e-support}/tests/e2e`, `apps/*/tests/e2e`), site (`tests/site`), and workspace
-conformance (`tests/workspace`). `e2e-support` owns the shared suite: `createGotoApp`,
-`describeShellFrame`, `describeStyleBaselines`, and `expectSettledScreenshot`; its own page-only
-suite (`webServer: false`, one Chromium page at `about:blank`) proves the page-only config shape,
-the comparator's fixed-fixture proof and the settle proof (`engines.spec.ts`, `settle.spec.ts`).
-Only `tests/` may import it.
+conformance (`tests/workspace`). Tool unit tests run through `pnpm -r test` like any package.
+`e2e-support` owns the shared suite: `createGotoApp`, `describeShellFrame`,
+`describeStyleBaselines`, `expectSettledScreenshot`, and `holdNextEncode`; its own page-only suite
+(`webServer: false`, one Chromium page at `about:blank`) proves the page-only config shape
+(`page-only.spec.ts`), the comparator's fixed-fixture proof (`engines.spec.ts`), the settle proof
+(`settle.spec.ts`), and the encode-hold proof (`encode-hold.spec.ts`). Only `tests/` may import it.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, declared once in the root
 `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer writes a risk
 whose `Requirements` row names it; the id scheme and the mapping are `agent_memory/tests.md`. A
 member's spec cites the risk, never the requirement. `verify:risks` checks the chain: every declared
 requirement is named by a risk, every `RISK` cited by a test is declared, and a `REQ` citation in a
-test is an error. A claim with no requirement, or a requirement with no risk, is debt. Rules:
-`agent_memory/tests.md`. The public contract is:
+test is an error. Its citation surface includes `tools/*/tests` specs; the root ledger is the only
+ledger, so a tool adds no per-tool `REQUIREMENTS.md` or `RISKS.md`. A claim with no requirement, or
+a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public contract is:
 
 - `#p=` is URL-safe base64 of DEFLATE JSON (`builder` payload, not `hash.ts`). `#s=` is a style id,
   omitted for classic. URL beats stored, stored beats default. Invalid hash: message plus default.

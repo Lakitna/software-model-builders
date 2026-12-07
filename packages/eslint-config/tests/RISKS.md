@@ -1,15 +1,17 @@
 # Risks — eslint-config (`eslint-config`)
 
-The one strict flat-config factory every package and app composes. A broken preset is usually a
-compile error or a red lint run, so this file records the silent failures: a wrapper that weakens a
-rule, a severity that stops the gate failing, an inline disable without a reason, a rule option that
-narrows a shared rule, and a root tool config that loses its typed rules.
+The one strict flat-config factory every package, app and tool composes. A broken preset is usually
+a compile error or a red lint run, so this file records the silent failures: a wrapper that weakens
+a rule, a severity that stops the gate failing, an inline disable without a reason, a rule option
+that narrows a shared rule, and a root tool config that loses its typed rules.
 `tests/unit/config-contract.test.ts` pins the wrapper and severity failures by reading every
-consumer wrapper and resolving ESLint's config; the root tool config's typed-preset opt-in
-(`RISK-pkg-eslintcfg-03`), the inline-disable reason (`RISK-pkg-eslintcfg-06`) and the option
-exemption (`RISK-pkg-eslintcfg-07`) have no test, so they remain gaps.
+consumer wrapper, including `tools/`, and resolving ESLint's config for a package and a tool source
+file; the root tool config's typed-preset opt-in (`RISK-pkg-eslintcfg-03`) still has no test. The
+inline-disable reason (`RISK-pkg-eslintcfg-06`) is read under `apps/`, `packages/` and `tools/`, and
+the contract tier reads every tool wrapper, fails on a tool directory with no wrapper, and resolves
+a tool source file's config (`RISK-pkg-eslintcfg-08`).
 
-Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -18,23 +20,24 @@ Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
 | `RISK-pkg-eslintcfg-04` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-05` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-06` | medium | test-integrity | gap    |
-| `RISK-pkg-eslintcfg-07` | medium | test-integrity | gap    |
+| `RISK-pkg-eslintcfg-06` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-07` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-08` | medium | test-integrity | tested |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
-| Field        | Value                                                                                                                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                   |
-| Failure      | A package or app wrapper spreads the shared factory and appends a rule override, so a rule the factory enables is off or downgraded for that member; the factory cannot see the wrapper and the member lints with a weaker ruleset until the defect the rule guards ships.       |
-| Impact       | 3 (Moderate): the member's lint gate passes while a rule no longer guards it; the defect needs a code fix after review or a shipped regression.                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): every wrapper is a one-line call today; only the root config and `e2e-support` append a block, `e2e-support` adds globals only, and the root's `no-console` exception is `.agents`-scoped and sanctioned. A developer adding a rule override is a deliberate edit. |
-| Tier         | medium                                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                   |
-| Red if       | A consumer's ESLint wrapper declares a `rules` block that does not come from the shared factory, apart from the root's documented `.agents/**/*.mjs` console exception.                                                                                                          |
-| Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                      |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                         |
+| Failure      | A package or app wrapper spreads the shared factory and appends a rule override, so a rule the factory enables is off or downgraded for that member; the factory cannot see the wrapper and the member lints with a weaker ruleset until the defect the rule guards ships.                                             |
+| Impact       | 3 (Moderate): the member's lint gate passes while a rule no longer guards it; the defect needs a code fix after review or a shipped regression.                                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): every app and package wrapper is a one-line call today; the three `tools/` wrappers add a documented console block the scan allows by name (`RISK-pkg-eslintcfg-08`), and the root's `no-console` exception is `.agents`-scoped and sanctioned. A developer adding a rule override is a deliberate edit. |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                         |
+| Red if       | A consumer's ESLint wrapper declares a `rules` block that does not come from the shared factory, apart from the root's documented `.agents/**/*.mjs` console exception and the three tool wrappers' documented `src/**/*.ts` console exception.                                                                        |
+| Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                                                            |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -112,7 +115,7 @@ Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 | Likelihood   | 2 (Unlikely): only a preset or factory edit reaches it; the exemption ships today.                                                                                                                                           |
 | Tier         | medium                                                                                                                                                                                                                       |
 | Requirements | `REQ-pkg-eslintcfg-05`                                                                                                                                                                                                       |
-| Red if       | `unicorn/no-top-level-side-effects` resolves to anything but off for a root config file.                                                                                                                                     |
+| Red if       | `unicorn/no-top-level-side-effects` resolves to anything but off for a root or `scripts/` tool config file.                                                                                                                  |
 | Mutation     | Delete the config-files block that sets `'unicorn/no-top-level-side-effects': 'off'`.                                                                                                                                        |
 | Verified     | read, 2026-12-03                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                       |
@@ -121,23 +124,30 @@ Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-05 tool
   configs are exempt from the side-effect rule > turns the side-effect rule off for a root config"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-05 tool
+  configs are exempt from the side-effect rule > turns the side-effect rule off for a nested script
+  config and keeps the typed preset"
 
 ### RISK-pkg-eslintcfg-06 — An inline disable silences a rule without a reason
 
-| Field        | Value                                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                      |
-| Failure      | A source or test file carries an `eslint-disable` or `eslint-disable-next-line` with no reason on the line above it, so a rule stops guarding that code and `eslint .` stays green. |
-| Impact       | 3 (Moderate): a rule the factory enables no longer guards the line; the defect it would have caught reaches review or a shipped build.                                              |
-| Likelihood   | 3 (Possible): disable comments are already used in source and tests, so adding one is an ordinary edit, and no gate reads the reason.                                               |
-| Tier         | medium                                                                                                                                                                              |
-| Requirements | `REQ-pkg-eslintcfg-02`                                                                                                                                                              |
-| Red if       | A source or test file carries an inline ESLint disable with no reason on the line above it, and `eslint .` exits 0.                                                                 |
-| Mutation     | Delete the reason comment above `packages/svg/src/noise.ts:15`; the disable remains and the lint gate stays green.                                                                  |
-| Verified     | read, 2026-12-04                                                                                                                                                                    |
-| Status       | gap                                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                              |
+| Failure      | A source or test file under `apps/`, `packages/` or `tools/` carries an `eslint-disable` or `eslint-disable-next-line` with no reason on the same line or the line above it, so a rule stops guarding that code and `eslint .` stays green. |
+| Impact       | 3 (Moderate): a rule the factory enables no longer guards the line; the defect it would have caught reaches review or a shipped build.                                                                                                      |
+| Likelihood   | 3 (Possible): disable comments are already used in source and tests, so adding one is an ordinary edit; a test reads the reason under `apps/`, `packages/` and `tools/`.                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                      |
+| Requirements | `REQ-pkg-eslintcfg-02`                                                                                                                                                                                                                      |
+| Red if       | A source or test file under `apps/`, `packages/` or `tools/` carries an inline ESLint disable with no reason on the same line or the line above it, and `eslint .` exits 0.                                                                 |
+| Mutation     | Remove the `-- a record stores JSON null for an absent path.` suffix from `tools/gate/src/tree-state.mjs:52`; the disable remains and `unexcusedDisables()` reports it.                                                                     |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                      |
 
 **Tests**
+
+- unit — `packages/eslint-config/tests/unit/disable-reasons.test.ts` — "RISK-pkg-eslintcfg-06 an
+  inline disable carries a reason > every inline disable has a reason on the same line or the line
+  above"
 
 ### RISK-pkg-eslintcfg-07 — The factory hand-tunes a rule and narrows the shared preset
 
@@ -151,7 +161,35 @@ Medium+ totals: 4 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                        |
 | Red if       | The factory's own `rules` blocks give an enabled rule an options object, apart from the `@typescript-eslint/max-params` limit.                                                                                                |
 | Mutation     | Add `'@typescript-eslint/no-explicit-any': ['error', { ignoreRestArgs: true }]` to the `@typescript-eslint` rules block in `src/index.ts`; the resolved severity is still `2` and the source carries a second options object. |
-| Verified     | read, 2026-12-04                                                                                                                                                                                                              |
-| Status       | gap                                                                                                                                                                                                                           |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                        |
 
 **Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-07 the
+  factory hand-tunes no rule options > every array-valued rule is the documented max-params limit"
+
+### RISK-pkg-eslintcfg-08 — The contract tier misses a tool wrapper or a downgraded rule
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                           |
+| Failure      | A `tools/` wrapper appends a `rules` block the shared factory never declared, a tool's resolved config downgrades an enabled rule to `warn`, or a tool directory carries no wrapper; nothing catches it, so the tool lints under a weaker ruleset while `eslint .` stays green.                                                                                          |
+| Impact       | 3 (Moderate): a rule the factory enables stops guarding a tool's source; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                                                                                                |
+| Likelihood   | 2 (Unlikely): every tool wrapper is a one-line factory call plus a documented console block today; a new override or a preset bump is a deliberate edit.                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                           |
+| Red if       | A `tools/<name>` directory carries no `eslint.config.js`, a `tools/<name>/eslint.config.js` declares a `rules` block that is not the documented `src/**/*.ts` console exception, or a rule resolved for a `tools/<name>/src/**/*.ts` file is `warn`, and the contract suite is green.                                                                                    |
+| Mutation     | Add `{ rules: { 'max-lines': 'off' } }` to `tools/build/eslint.config.js` (the wrapper scan's `remaining` still matches `RULES_PROPERTY`), change the sanctioned console block to `rules: { 'no-console': ['warn'] }` in `tools/gate/eslint.config.js` (the severity loop resolves `1`), or add `tools/foo/` with no `eslint.config.js` (the fail-closed case lists it). |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "%s spreads the factory
+  without appending rules" (generated for each tool wrapper)
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
+  tools tier is read by the contract tier > every tool directory carries a wrapper"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
+  tools tier is read by the contract tier > every rule resolved for a tool source file is off or
+  error"

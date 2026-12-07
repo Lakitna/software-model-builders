@@ -1,0 +1,22 @@
+import { defineNodeToolBuild } from '@repo/build-config';
+import { defineConfig } from 'tsdown';
+
+/**
+ * The gate's CLI entries, one ESM bundle per sibling at a stable `dist/<name>.js`: a built `gate`
+ * spawns `pnpm verify` / `pnpm test` by script name, and the docs invoke each entry through its
+ * `pnpm` script. The table-driven `entries` keeps the real CLI list in one place.
+ */
+export default defineConfig(
+    defineNodeToolBuild({
+        entries: {
+            gate: 'src/gate.ts',
+            'wait-for-gate': 'src/wait-for-gate.ts',
+            verify: 'src/verify.ts',
+            'verify-encoding': 'src/verify-encoding.ts',
+            'verify-baseline-drift': 'src/verify-baseline-drift.ts',
+            'verify-risks': 'src/verify-risks.ts',
+            'check-result': 'src/check-result.ts',
+            'scaffold-result': 'src/scaffold-result.ts',
+        },
+    })
+);

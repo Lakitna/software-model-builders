@@ -9,6 +9,7 @@
  * One concern per module, re-exported here as the package's single entry point:
  *  - `boot.ts`    — `createGotoApp`, the storage seeding and the clipboard spy
  *  - `hash.ts`    — reading the URL once the app says it is current
+ *  - `encode-hold.ts` — holding the next URL encode open so `pending` is observable
  *  - `picker.ts`  — driving `@repo/ui`'s colour picker
  *  - `pointer.ts` — raw mouse input, hit points and viewport safety
  *  - `engines.ts` — the cross-engine baseline comparison
@@ -38,6 +39,9 @@ export {
     waitForHashChange,
     waitForHashContaining,
 } from './hash';
+
+export { holdNextEncode } from './encode-hold';
+export type { HoldNextEncodeOptions } from './encode-hold';
 
 export {
     choosePickerFill,

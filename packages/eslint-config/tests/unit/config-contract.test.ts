@@ -1,8 +1,8 @@
 /**
- * RISK-pkg-eslintcfg-01 / RISK-pkg-eslintcfg-02 / RISK-pkg-eslintcfg-07 — the published factory is
- * the whole ruleset.
+ * RISK-pkg-eslintcfg-01 / RISK-pkg-eslintcfg-02 / RISK-pkg-eslintcfg-07 / RISK-pkg-eslintcfg-08 —
+ * the published factory is the whole ruleset.
  *
- * Three silent gate holes, all mutation-only regressions on a correct tree:
+ * Four silent gate holes, all mutation-only regressions on a correct tree:
  *  - RISK-pkg-eslintcfg-01: a consumer wrapper spreads the shared factory and appends its own
  *    `rules` block, so a rule the factory enables is off or downgraded for that member. The wrappers
  *    are read as text — importing an app config from `packages/**` is exactly what
@@ -14,6 +14,11 @@
  *    documented `max-params` limit. The resolved severity stays `error`, so the flag-only loop above
  *    cannot see it; the factory source is read instead, because a preset default carries its own
  *    options and the resolved config cannot tell a factory override from a preset default.
+ *  - RISK-pkg-eslintcfg-08: the third workspace tier, `tools/`, was never read, so a tool wrapper
+ *    could append an unsanctioned `rules` block or resolve an enabled rule to `warn` unseen. The
+ *    wrapper scan and the severity loop below now read `tools/` too; only the three wrappers'
+ *    console block scoped to their own `src/` TypeScript is sanctioned, and a tool directory with
+ *    no wrapper is a finding.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -40,6 +45,13 @@ const RULES_PROPERTY = /(?<![\w$])rules\s*:/u;
  * The one sanctioned appended `rules` block, scoped to the agent's own scripts.
  */
 const AGENT_GLOB = '.agents/**/*.mjs';
+
+/**
+ * The one sanctioned appended `rules` block a tool wrapper may carry: `console` is a tool's output
+ * channel, scoped to its own `src/` TypeScript. Named exactly, as the root `.agents` exception is.
+ */
+const TOOL_CONSOLE_FILES = "['src/**/*.ts']";
+const TOOL_CONSOLE_RULES = "{ 'no-console': 'off' }";
 
 /**
  * A resolving case builds a fresh `ESLint` and lets it load the factory graph and its typed
@@ -131,12 +143,12 @@ function balanced(text: string, openIndex: number): string {
 }
 
 /**
- * Every app and package that carries a wrapper, as `<group>/<name>` plus its repo-relative file.
+ * Every app, package and tool that carries a wrapper, as `<group>/<name>` plus its file.
  */
 function wrappers(): { readonly name: string; readonly file: string }[] {
     const found: { readonly name: string; readonly file: string }[] = [];
 
-    for (const group of ['apps', 'packages']) {
+    for (const group of ['apps', 'packages', 'tools']) {
         const entries = readdirSync(path.join(ROOT, group), { withFileTypes: true });
 
         for (const entry of entries) {
@@ -152,6 +164,66 @@ function wrappers(): { readonly name: string; readonly file: string }[] {
     }
 
     return found;
+}
+
+/**
+ * Every `tools/<name>` directory, whether or not it carries a wrapper: a missing wrapper is a
+ * finding, never a skip.
+ */
+function toolMembers(): string[] {
+    return readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => `tools/${entry.name}`);
+}
+
+/**
+ * The top-level properties of an object body, as trimmed `key` / `value` pairs.
+ */
+function propertiesOf(body: string): { readonly key: string; readonly value: string }[] {
+    return splitTopLevel(body).map((entry) => {
+        const colon = topLevelColon(entry);
+
+        return {
+            key: entry.slice(0, colon).trim(),
+            value: entry.slice(colon + 1).trim(),
+        };
+    });
+}
+
+/**
+ * Whether `block` is exactly the tool console allowance the three wrappers carry, and nothing else.
+ */
+function isToolConsoleBlock(block: string): boolean {
+    const properties = propertiesOf(block);
+
+    return (
+        properties.length === 2 &&
+        properties.some(({ key, value }) => key === 'files' && value === TOOL_CONSOLE_FILES) &&
+        properties.some(({ key, value }) => key === 'rules' && value === TOOL_CONSOLE_RULES)
+    );
+}
+
+/**
+ * `source` with every sanctioned tool console block removed. Any other `rules` block is left in
+ * place, so the caller's `RULES_PROPERTY` assertion still sees it.
+ */
+function withoutToolConsoleBlocks(source: string): string {
+    let remaining = source;
+    let match = RULES_PROPERTY.exec(remaining);
+
+    while (match !== null) {
+        const openIndex = remaining.lastIndexOf('{', match.index);
+        const block = balanced(remaining, openIndex);
+
+        if (!isToolConsoleBlock(block)) {
+            return remaining;
+        }
+
+        remaining = remaining.slice(0, openIndex) + remaining.slice(openIndex + block.length + 2);
+        match = RULES_PROPERTY.exec(remaining);
+    }
+
+    return remaining;
 }
 
 /**
@@ -364,7 +436,13 @@ describe('RISK-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
     it.each(wrappers().map(({ name, file }) => [name, file] as const))(
         '%s spreads the factory without appending rules',
         (_name, file) => {
-            expect(withoutComments(read(file))).not.toMatch(RULES_PROPERTY);
+            const stripped = withoutComments(read(file));
+            // A tool carries one sanctioned console block; nothing else may declare rules.
+            const remaining = file.startsWith('tools/')
+                ? withoutToolConsoleBlocks(stripped)
+                : stripped;
+
+            expect(remaining).not.toMatch(RULES_PROPERTY);
         }
     );
 
@@ -407,6 +485,35 @@ describe('RISK-pkg-eslintcfg-02 no enabled rule resolves to warn', () => {
             // `src/index.ts` is the factory's documented console sink; a sibling source file is not.
             const rules = await resolvedRules('apps/test-pyramid', 'src/builder.ts');
             expect(severityOf(rules['no-console'])).toBe(2);
+        }
+    );
+});
+
+describe('RISK-pkg-eslintcfg-08 the tools tier is read by the contract tier', () => {
+    it('every tool directory carries a wrapper', () => {
+        const missing = toolMembers().filter(
+            (member) => !existsSync(path.join(ROOT, member, 'eslint.config.js'))
+        );
+
+        expect(missing).toStrictEqual([]);
+    });
+
+    it(
+        'every rule resolved for a tool source file is off or error',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            for (const member of toolMembers()) {
+                const rules = await resolvedRules(member, 'src/index.ts');
+                expect(Object.keys(rules).length, `${member} resolved no rules`).toBeGreaterThan(0);
+
+                for (const [ruleId, entry] of Object.entries(rules)) {
+                    const severity = severityOf(entry);
+                    expect(
+                        [0, 2],
+                        `${member}: ${ruleId} resolved to ${String(severity)}`
+                    ).toContain(severity);
+                }
+            }
         }
     );
 });
@@ -454,6 +561,18 @@ describe('RISK-pkg-eslintcfg-05 tool configs are exempt from the side-effect rul
             const rules = await resolvedRules('packages/ui', 'vitest.config.ts');
 
             expect(severityOf(rules['unicorn/no-top-level-side-effects'])).toBe(0);
+        }
+    );
+
+    it(
+        'turns the side-effect rule off for a nested script config and keeps the typed preset',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            const rules = await resolvedRules('packages/fonts', 'scripts/tsdown.config.ts');
+
+            expect(severityOf(rules['unicorn/no-top-level-side-effects'])).toBe(0);
+            // A rule from `typescript-eslint`'s typed preset only resolves with a project attached.
+            expect(severityOf(rules['@typescript-eslint/no-floating-promises'])).toBe(2);
         }
     );
 });

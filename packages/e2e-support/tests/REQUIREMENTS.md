@@ -53,9 +53,10 @@
   (`Use preset`), never by a positional `<select>` index. Both builders applied a preset with their
   own copy of the call; a new builder re-exports this one.
 - The helper runs inside the apps' suites, so this id is proven there rather than by a test in this
-  package's `tests/` (the package's own page-only suite proves the page-only config shape and both
-  file-to-file proofs — the comparator's fixed fixtures and the settle wait — not the toolbar
-  helpers); `app-e2e-shell.test.ts` in `@repo/typescript-config` proves the registration side.
+  package's `tests/` (the package's own page-only suite proves the page-only config shape and its
+  file-to-file proofs — the comparator's fixed fixtures, the settle wait and the encode hold — not
+  the toolbar helpers); `app-e2e-shell.test.ts` in `@repo/typescript-config` proves the registration
+  side.
 
 ### REQ-pkg-e2e-09 — A baseline is only taken from a settled canvas
 
@@ -88,3 +89,15 @@
   names neither the cause nor the app.
 - `describeStyleBaselines` captures through it, and each app's own preset/marker shots call it
   directly — never `waitForSettled` followed by `toHaveScreenshot`.
+
+### REQ-pkg-e2e-11 — The next encode is held open, once
+
+- `holdNextEncode(page, { delayMs, when })` patches `Response.prototype.arrayBuffer` so the first
+  async encode after installation is held for `delayMs` and every later one passes straight through.
+  That widens the app's `data-url-state=pending` window without touching `history.replaceState`,
+  which the URL write does not await.
+- `when: 'before-boot'` installs the hold as an init script, so it covers the app's boot write
+  before the document exists; the default `'live'` patches the current document, so the next write
+  after the call is the held one.
+- Proven in this package's page-only suite (`encode-hold.spec.ts`), which reads two `Response`s and
+  asserts the held first read resolves after the untouched second one.

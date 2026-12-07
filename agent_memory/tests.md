@@ -2,8 +2,8 @@
 
 Index and rules: `model-builders.md`.
 
-- **Four tiers.** `packages/*/tests/unit` + `apps/*/tests/unit` are the component tier (vitest,
-  `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
+- **Four tiers.** `packages/*/tests/unit`, `apps/*/tests/unit` and `tools/*/tests/unit` are the
+  component tier (vitest, `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
   `packages/{ui,svg,e2e-support}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the
   assembled-site tier; `tests/workspace` is the workspace conformance tier. Every package and app
   carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
@@ -17,9 +17,9 @@ Index and rules: `model-builders.md`.
   package spec must be order-independent for a stated reason, not "by construction".
 - **One requirements file per app/package: `tests/REQUIREMENTS.md`.** No second copy at the app root
   — the gate reads only the `tests/` file, so a root copy silently drifts;
-  `scripts/verify-risks.mjs` **fails on a stray `<member>/REQUIREMENTS.md`** rather than ignoring
-  it, and on a stray `<member>/RISKS.md` for the same reason. Do not add a test tier to a package
-  whose ids are only proven by the apps.
+  `tools/gate/src/verify-risks.ts` **fails on a stray `<member>/REQUIREMENTS.md`** rather than
+  ignoring it, and on a stray `<member>/RISKS.md` for the same reason. Do not add a test tier to a
+  package whose ids are only proven by the apps.
 - **A requirement lives once, and ids are stable.** A package-owned behaviour is _cited_ by the
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. Requirements
   are declared once: the coverage reviewer derives a `RISK-…` from each, and the tests that prove it
@@ -32,14 +32,14 @@ Index and rules: `model-builders.md`.
   id is the one the file proves**: a valid id from another tier, or the wrong id in the same member,
   passes the gate. So a test file's header and `describe` naming its own member's risk is a review
   obligation, not a gate, and a citation is not proof: read the named spec. The citation mapping is
-  a `MARKER` match over the whole text of every `.ts` below a member's `tests/` and of the root
-  `tests/site` and `tests/workspace` tiers — excluding exactly
-  `tests/workspace/verify-risks.test.ts`, which deliberately holds `REQ` fixture strings: any
-  contiguous id anywhere in the file is cited — module docblock, `describe`/`it` name or a string
-  alike, which is why a fixture that must name a `REQ` builds the token from parts — while a
-  shorthand (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN` always
-  means the root file's requirement wherever it is written; a member's own ids are spelled out, so a
-  doc writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
+  a `MARKER` match over the whole text of every `.ts` below a member's `tests/`, of every
+  `tools/<tool>/tests` spec, and of the root `tests/site` and `tests/workspace` tiers — excluding
+  exactly `tools/gate/tests/unit/verify-risks.test.ts`, which deliberately holds `REQ` fixture
+  strings: any contiguous id anywhere in the file is cited — module docblock, `describe`/`it` name
+  or a string alike, which is why a fixture that must name a `REQ` builds the token from parts —
+  while a shorthand (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN`
+  always means the root file's requirement wherever it is written; a member's own ids are spelled
+  out, so a doc writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
 - **A risk id is an independent sequence, never a rename of a requirement id (2026-12-03).** The
   ledger's scheme is owned by `.opencode/agents/test-coverage-reviewer.md` §Risk ledger, and its
   `Requirements` row is the _only_ `REQ` → `RISK` mapping. Do not infer `RISK-pkg-buildcfg-04` from
@@ -97,10 +97,12 @@ Index and rules: `model-builders.md`.
   a gate needs its risk, not an allow-list entry; the `Requirements` row is the only `REQ` → `RISK`
   mapping and the `**Tests**` bullets are not parsed for coverage. A test cites a `RISK` and never a
   `REQ`: a `REQ` marker anywhere the citation scan reaches is an error (`scanCitations()` in
-  `scripts/verify-risks.mjs`). The citation half reads every member's `tests/` and the root
-  `tests/site` and `tests/workspace` tiers, excluding exactly `tests/workspace/verify-risks.test.ts`
-  because it deliberately holds `REQ` fixture strings. A member with no `tests/REQUIREMENTS.md` or
-  no `tests/RISKS.md` is a problem naming that document, not a skip.
+  `tools/gate/src/verify-risks.ts`). The citation half reads every member's `tests/`, every
+  `tools/<tool>/tests` spec, and the root `tests/site` and `tests/workspace` tiers, excluding
+  exactly `tools/gate/tests/unit/verify-risks.test.ts` because it deliberately holds `REQ` fixture
+  strings. A member with no `tests/REQUIREMENTS.md` or no `tests/RISKS.md` is a problem naming that
+  document, not a skip. A tool is not a member: its `tools/<tool>/tests` spec is a citation surface
+  only, and it carries no per-tool ledger — the root `RISKS.md` owns the tool gates.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -278,11 +280,12 @@ Index and rules: `model-builders.md`.
   stub to take its `length * 8` branch, keeping geometry assertions exact; the stub throws for any
   other element, so a module needing real DOM belongs in the GUI tier. `packages/ui` and
   `packages/theme` stub their own globals per test (`theme` is the template).
-- **Playwright plumbing:** each app is served by
-  `npm run build && node ../../scripts/serve.mjs dist/web <port>`; `gotoApp` gates the first paint
-  on `document.fonts.status === 'loaded'` plus painted paths; DPI is pinned to 1, so it stays in
-  step with the 1x baselines; both suites `reuseContext` (per-test Firefox teardown is what reds a
-  run on Windows), which is why seeding happens after boot + reload and page spies install once.
+- **Playwright plumbing:** each app is served by the build-then-serve command `createServeCommand()`
+  builds (an app's `npm run build && node "<abs>/tools/build/dist/serve.js" dist/web <port>`);
+  `gotoApp` gates the first paint on `document.fonts.status === 'loaded'` plus painted paths; DPI is
+  pinned to 1, so it stays in step with the 1x baselines; both suites `reuseContext` (per-test
+  Firefox teardown is what reds a run on Windows), which is why seeding happens after boot + reload
+  and page spies install once.
 - **`--shuffle` is a command-line flag, not a config key.** Playwright's `TestConfig` has no
   `shuffle` property, so shuffled order lives in each `test:e2e` script; `@repo/test-config`'s
   factories can pin `testMatch` but cannot switch shuffling on.
@@ -326,12 +329,23 @@ Index and rules: `model-builders.md`.
   with the old hash, then applies the preset; it reds at `expect(next).not.toBe(before)` when
   `hash === previous` is dropped from `waitForHashChange` (`packages/e2e-support/src/hash.ts:94`),
   while `restores a shared model from #p= exactly` stays green under the same mutation.
+- **The `isUrlCurrent` half starts its wait while `pending` with the page hash already changed
+  (2026-12-07).** `waits for a pending write before returning an already-changed hash` in the same
+  spec lands one write, holds the next write's encode open with `holdNextEncode`
+  (`@repo/e2e-support`; the same lever as the `gotoApp` proof below), asserts
+  `data-url-state=pending`, then calls `waitForHashChange(page, boot)` where `boot` predates the
+  landed hash. Forcing `isUrlCurrent` to return `true` reds it at `expect(next).not.toBe(landed)`
+  with the landed hash, while the covered-half case stays green; together the two cases exercise
+  both guards.
 - **A `gotoApp` URL-wait proof delays the encode, not `replaceState` (2026-12-01).**
   `hash-state.ts`'s `write` calls `history.replaceState` without awaiting it, so wrapping
   `replaceState` still lets `write` resolve and `url-sync` report `current` before the hash moves.
   Hold `options.write()` open instead: the first `Response.prototype.arrayBuffer` call in
   `encodeHashPayload`'s `CompressionStream` is the honest lever, and the assertion reads
-  `data-url-state` right after `gotoApp`. Proven by
+  `data-url-state` right after `gotoApp`. Both proofs install the hold through the shared
+  `holdNextEncode(page, { delayMs, when })` (`@repo/e2e-support`), never their own copy of the
+  `Response.arrayBuffer` override; the helper itself is proven page-only by
+  `packages/e2e-support/tests/e2e/encode-hold.spec.ts` (`RISK-pkg-e2e-12`). Proven by
   `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s
   `RISK-app-slr-45 returns only once the URL is current`.
 - **A flush-awaiting unit case holds its write open past a microtask turn (2026-12-04).** A
@@ -393,22 +407,22 @@ Index and rules: `model-builders.md`.
   the owner reviews the pixels in Git. A reseed is never how an _unintended_ pixel change
   disappears: if a PNG the ticket did not name moves, stop and file that instead.
 - **The baseline-drift check ends in a file segment (2026-11-24).** The one invocation is
-  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; `scripts/verify-baseline-drift.mjs`
-  (`pnpm verify:baselines`) runs it as a `checks`-phase task, and the developer and reviewer read
-  its log instead of running it by hand (2026-12-05). A **wildcarded** pathspec is not expanded into
-  a directory, so it must end in `/*` or `/**`: `"apps/*/tests/e2e/__screenshots__"` matches no
-  tracked file (measured on this tree, `git ls-files` returns 0 lines for it and 114 for both `…/**`
-  and `…/*`), while a literal directory path does match its files
-  (`git ls-files apps/test-pyramid/tests/e2e/__screenshots__` → 28, `git status` → 24). `git status`
-  exits 0 either way and a broken pathspec prints nothing, so only a listed path proves a baseline
-  moved; empty output proves nothing on its own unless the pathspec reaches the files. The same
-  applies to a reproduction clause that asks for a clean `git status` after a file is moved back: on
-  a tree carrying another ticket's uncommitted edits the output is never empty, so the falsifier is
-  the delta against the pre-reproduction list (the moved path absent), not an empty output
-  (2026-11-25). `tests/workspace/baselines.test.ts` (REQ-09) now reads this bullet, requires the
-  extracted pathspec to end in `/*` or `/**`, and runs `git ls-files` with it against the real
-  index, requiring every baseline the matrix reports — so the prose is executable and this bullet
-  stays the pathspec's one home.
+  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`;
+  `tools/gate/src/verify-baseline-drift.ts` (`pnpm verify:baselines`) runs it as a `checks`-phase
+  task, and the developer and reviewer read its log instead of running it by hand (2026-12-05). A
+  **wildcarded** pathspec is not expanded into a directory, so it must end in `/*` or `/**`:
+  `"apps/*/tests/e2e/__screenshots__"` matches no tracked file (measured on this tree,
+  `git ls-files` returns 0 lines for it and 114 for both `…/**` and `…/*`), while a literal
+  directory path does match its files (`git ls-files apps/test-pyramid/tests/e2e/__screenshots__` →
+  28, `git status` → 24). `git status` exits 0 either way and a broken pathspec prints nothing, so
+  only a listed path proves a baseline moved; empty output proves nothing on its own unless the
+  pathspec reaches the files. The same applies to a reproduction clause that asks for a clean
+  `git status` after a file is moved back: on a tree carrying another ticket's uncommitted edits the
+  output is never empty, so the falsifier is the delta against the pre-reproduction list (the moved
+  path absent), not an empty output (2026-11-25). `tests/workspace/baselines.test.ts` (REQ-09) now
+  reads this bullet, requires the extracted pathspec to end in `/*` or `/**`, and runs
+  `git ls-files` with it against the real index, requiring every baseline the matrix reports — so
+  the prose is executable and this bullet stays the pathspec's one home.
 - **A low-contrast recolour is invisible to the snapshot matcher (2026-11-16).** `toMatchSnapshot`
   compares through `maxDiffPixels` (150, `@repo/test-config`) **and** a per-pixel colour `threshold`
   (Playwright's default 0.2), so a small shift in hue can change thousands of pixels and still score
@@ -487,24 +501,23 @@ Index and rules: `model-builders.md`.
   (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot read the styles argument…"), while only a
   blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one becomes reachable
   in a real spec.
-- **The workspace tier's repository-building test builds its own git repository**
-  (`tests/workspace/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the primitives default to
-  `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its own
-  process — do not move the root project to a shared-thread pool. A `chdir` is process-global. The
-  root `tsconfig.json` carries `allowJs` (root project only, `checkJs` off) so the spec can import
-  the `.mjs`; the script stays ESLint's. The describe carries its own `{ timeout: 20_000 }`, sized
-  past the heaviest case's git spawns because `verify:workspace` runs beside the other checks; a red
-  in this file is a real fingerprint failure only after that budget. The budget is per-file, never
-  the tier default.
+- **The gate tier's repository-building test builds its own git repository**
+  (`tools/gate/tests/unit/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the primitives default
+  to `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its
+  own process — do not move the project to a shared-thread pool. A `chdir` is process-global. The
+  tool's `tsconfig.json` carries `allowJs` (`checkJs` off) so the spec can import the `.mjs`; the
+  script stays ESLint's. The describe carries its own `{ timeout: 20_000 }`, sized past the heaviest
+  case's git spawns because `pnpm -r test` runs the tool suites serially; a red in this file is a
+  real fingerprint failure only after that budget. The budget is per-file, never the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
-  (2026-12-03).** The five `async` cases in
+  (2026-12-03).** The seven `async` cases in
   `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
   fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
   presets — 2.86 s solo and 7.4 s under the `test` gate's load (2026-12-02), where the 5 s default
   reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`) between title
-  and callback; the fifteen text-only cases in the same file keep the default, because
+  and callback; the nineteen text-only cases in the same file keep the default, because
   `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst, matching
-  `tests/workspace/root-ignores.test.ts:18`. A red in one of these five is a real config failure
+  `tests/workspace/root-ignores.test.ts:18`. A red in one of these seven is a real config failure
   only after that budget; a file- or tier-level `testTimeout` is never the fix.
 - **A factory option override is proved from the factory source, not the resolved config
   (2026-12-05).** `packages/eslint-config/tests/unit/config-contract.test.ts`'s
@@ -515,6 +528,12 @@ Index and rules: `model-builders.md`.
   option from a preset default, and the severity loop stays green because the array's first element
   is still `2`; adding `'@typescript-eslint/no-explicit-any': ['error', { ignoreRestArgs: true }]`
   reds it by rule id.
+- **The ESLint contract tier reads the `tools/` wrappers and severities (2026-12-07).** `wrappers()`
+  and the severity loop in `packages/eslint-config/tests/unit/config-contract.test.ts` walk `apps`,
+  `packages` and `tools`; the only sanctioned tool override is the exact `files: ['src/**/*.ts']` /
+  `rules: { 'no-console': 'off' }` block, and a `tools/<name>` directory with no wrapper is a
+  finding (`toolMembers()`), never a skip. The inline-disable half is the "inline-disable reason
+  scan" bullet.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -522,14 +541,15 @@ Index and rules: `model-builders.md`.
   to its ids — and `nonEmpty`'s naming throw. The fixture is the scanner's own contract, not a
   gate's input: the gates still read the real tree.
 - **The checkout gate lock has its own behavioural test (2026-11-26; covers both gates
-  2026-12-03).** `tests/workspace/gate-lock.test.ts` pins `acquireGateLock`, `readGateLock` and
-  `releaseGateLock` from `scripts/gate.mjs` against a throwaway lock path under the OS temp
-  directory: acquire and release, refuse a live holder without stealing it, refuse an empty lock,
-  replace a dead-pid lock and report the recovery, replace a non-empty unreadable lock, and never
-  delete another pid's lock. Liveness is injected, so no gate is spawned and the real
-  `tmp/gate/gate.lock` is never touched. A source-shape case also reads `scripts/gate.mjs` and pins
-  that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`. The
-  behaviour it pins is `build.md`, "One gate at a time per checkout".
+  2026-12-03).** `tools/gate/tests/unit/gate-lock.test.ts` pins `acquireGateLock`, `readGateLock`
+  and `releaseGateLock` from `tools/gate/src/gate-lock.ts` against a throwaway lock path under the
+  OS temp directory: acquire and release, refuse a live holder without stealing it, refuse an empty
+  lock, replace a dead-pid lock and report the recovery, replace a non-empty unreadable lock, and
+  never delete another pid's lock. Liveness is injected, so no gate is spawned and the real
+  `tmp/gate/gate.lock` is never touched. A source-shape case also reads `tools/gate/src/gate.ts` and
+  pins that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`.
+  The lock machinery moved to its own module when the 400-line budget reached `tools/*/src`
+  (2026-12-07). The behaviour it pins is `build.md`, "One gate at a time per checkout".
 - **The board tooling's workspace tests:** `tests/workspace/kanban-write.test.ts` is the only suite
   that spawns `kanban-write.mjs`; it and `tests/workspace/kanban-audit.test.ts` pin the rules owned
   by `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
@@ -580,19 +600,27 @@ Index and rules: `model-builders.md`.
   `mkdtemp` fixture test (`apps.test.ts`) pins the membership filter, a stray-only root's `[]` and
   the named throw. The three gates read every app file through `appFile()`, which names the app and
   the missing path instead of letting a reader `ENOENT`.
-- **The config-contract tier pins both halves of the workspace (2026-12-02).** `package tsconfigs`
-  in `packages/typescript-config/tests/unit/app-tsconfig.test.ts` derives every member from
+- **The config-contract tier pins the app, package and tool tiers of the workspace (2026-12-02;
+  tools 2026-12-07).** `package tsconfigs` in
+  `packages/typescript-config/tests/unit/app-tsconfig.test.ts` derives every member from
   `packages/*/package.json` through a local `packageNames()`/`packageFile()` pair, then asserts each
   root extends one of the two presets and declares no `compilerOptions` except `e2e-support`'s
   `types: ["node"]` (`PACKAGE_NODE_OPT_IN`), and each `packages/<name>/tests/tsconfig.json` extends
   `../tsconfig.json` with only `types: ["node"]`. The app-tests case asserts the same exact
   `compilerOptions`, so a member cannot add `"strict": false` and stay green. `RISK-pkg-tscfg-03`'s
   mutation, `"strict": false` in `packages/theme/tests/tsconfig.json`, fails the theme case.
-- **The 400-line rule covers package sources too.** `tests/workspace/file-size.test.ts` walks every
-  `.ts` under `apps/*/src` and `packages/*/src`; `packageNames()` is guarded by
-  `hasPath('packages/<name>/src')`, a tree guard rather than an allow-list. The case also asserts
-  `SOURCE_FILES` holds an `apps/` path and a `packages/` path, so dropping either spread reds
-  instead of passing on the other.
+  `tool tsconfigs` does the same for the private tier: `toolNames()`/`toolFile()` (in the same
+  package's `tests/unit/apps.ts`) classify a direct `tools/<name>` directory carrying
+  `package.json`, each root must extend `node-tooling.json` and declare no `compilerOptions` except
+  `gate`'s `allowJs` (`TOOL_ALLOW_JS_OPT_IN`), and each tool `tests/tsconfig.json` must extend
+  `../tsconfig.json` with only `types: ["node"]`. `EXPECTED_TOOL_NAMES` is pinned to the `tools/`
+  directory list, and `"strict": false` in `tools/build/tsconfig.json` reds the build case.
+- **The 400-line rule covers package and tool sources too.** `tests/workspace/file-size.test.ts`
+  walks every `.ts` under `apps/*/src`, `packages/*/src` and `tools/*/src` — plus
+  `tools/gate/src/tree-state.mjs`, the one node-native tool source; `packageNames()` and
+  `toolNames()` are guarded by `hasPath('<tier>/<name>/src')`, a tree guard rather than an
+  allow-list, and each tier's list is `nonEmpty`. The case asserts `SOURCE_FILES` holds an `apps/`,
+  a `packages/` and a `tools/` path, so dropping any spread reds instead of passing on the others.
 - **The entry budget's app set is derived from the manifest, and equated to the registry apps.**
   `file-size.test.ts` picks `ENTRY_APPS` by `hasEntryImport` (a manifest whose text includes the
   `ENTRY_IMPORT` constant `"from './editor'"`), not by `hasPath('…/src/editor.ts')`, and asserts it
@@ -613,9 +641,10 @@ Index and rules: `model-builders.md`.
   (`packages/typescript-config/tests/unit/app-tsconfig.test.ts`), which reds both a deleted
   `package.json` and a moved directory.
 - **No repository command deletes a tracked source file (2026-11-16).** Every destructive call site
-  is scoped to an output directory: `scripts/assemble-site.mjs:34` removes `dist`, `build-font.mjs`
-  removes the package's `out`, and tsdown's default `clean` empties `dist/web` (`defineWebBuild()`
-  in `packages/build-config/src/tsdown.ts:290`). Nothing in the workspace runs `git checkout`,
+  is scoped to an output directory: `tools/build/src/assemble-site.ts` removes `dist` in
+  `assemble-site`'s `rm(outputDirectory, …)`, `build-font.ts` removes the package's `out`, and
+  tsdown's default `clean` empties `dist/web` (`defineWebBuild()` in
+  `packages/build-config/src/tsdown.ts:290`). Nothing in the workspace runs `git checkout`,
   `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
   only test that deletes anything does so inside an `mkdtemp` directory
   (`packages/build-config/tests/unit/shell-contract.test.ts:117-124`). So do not hunt for a script
@@ -635,6 +664,19 @@ Index and rules: `model-builders.md`.
   filters plus `--include-archive`, accepts `--json`) and both report forms exit 1 on a finding and
   0 when clean; the reviewer still judges whether the named test proves the claim. Cases are in
   `tests/workspace/kanban-audit.test.ts`.
+- **`kanban-query.mjs --lint-commands` and `--lint-read-first` are the spec's command and Read-first
+  halves (2026-12-06).** `--lint-commands` scans `## Work`, `## Read first` and `## Evidence` of
+  live tickets for the one `COMMAND_TRAPS` table (`rg`, the arg-dropping `pnpm --filter … -- ` form,
+  `Get-Date -Format '…Z'`, a `*>`/`>` capture and `Get-Content`/`Set-Content`) and reports
+  `{ id, section, line, pattern, suggestion }`. `--lint-read-first` compares the backticked Work
+  paths and symbols with `## Read first`, passes a symbol in a step that names a file Read first
+  gives, and exempts a test path only when the same step names a non-test file Read first gives; it
+  ignores `RISK-*`/`REQ-*` ids, glob characters and prose words, reporting `{ id, work, missing }`.
+  Both are own reports (the same filter and `--include-archive` refusals as `--lint-checklist`,
+  `--json` allowed), exit 1 on a finding and never write; the reviewer still judges the spec. A
+  fenced `## ` inside a section is an example, not the section end, so the lint reads the lines
+  after it. Cases are in `tests/workspace/kanban-lint.test.ts`; the archived-done half is in
+  `kanban-audit.test.ts`.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph
@@ -709,14 +751,14 @@ Index and rules: `model-builders.md`.
   shape: the pair is what pins the markup default rather than a literal fallback.
 - **The scaffold templates carry a render-level unit test (2026-12-04, `RISK-pkg-tscfg-09`).**
   `packages/typescript-config/tests/unit/app-template.test.ts` reads every `.tmpl` under
-  `scripts/template-builder` and applies the `create-builder.mjs` substitution map it carries itself
-  (the script scaffolds on import, so it is never imported): no `__TOKEN__` survives the render,
-  every raw token is in the known set, the rendered `tests/RISKS.md` declares six risks whose
-  `-01..-05` rows name `REQ-app-<fixture>-01..05` and whose `-06` row names `REQ-07`, and every
-  rendered `*.test.ts.tmpl`/`*.spec.ts.tmpl` carries no `REQ` marker. The source builds the marker
-  from parts, because `verify:risks` scans a member's `tests/**` for a contiguous `REQ` citation.
-  The manual `zz-probe` still owns typecheck, lint and build of the linked app; the render test is
-  what runs in the suite.
+  `tools/scaffold/template-builder` and applies the `create-builder.ts` substitution map it carries
+  itself (the script scaffolds on import, so it is never imported): no `__TOKEN__` survives the
+  render, every raw token is in the known set, the rendered `tests/RISKS.md` declares six risks
+  whose `-01..-05` rows name `REQ-app-<fixture>-01..05` and whose `-06` row names `REQ-07`, and
+  every rendered `*.test.ts.tmpl`/`*.spec.ts.tmpl` carries no `REQ` marker. The source builds the
+  marker from parts, because `verify:risks` scans a member's `tests/**` for a contiguous `REQ`
+  citation. The manual `zz-probe` still owns typecheck, lint and build of the linked app; the render
+  test is what runs in the suite.
 - **A payload chunk-boundary test must clear the engine's spread argument limit, not the 8 KB chunk
   (2026-12-04).** `toBinary` in `packages/builder/src/payload.ts` chunks the byte→string step at
   8192 bytes, but the mutation that drops the loop (`String.fromCodePoint(...bytes)`) only throws
@@ -729,11 +771,11 @@ Index and rules: `model-builders.md`.
   `expect(encoded.length).toBeGreaterThan(180_000)` (≈135,000 compressed bytes).
 - **The inline-disable reason scan builds its own directive from parts (2026-12-05).**
   `packages/eslint-config/tests/unit/disable-reasons.test.ts` reads every `.ts`/`.js`/`.mjs` under
-  `apps/` and `packages/` (skipping `node_modules`, `dist`, `__screenshots__` and `.agents`) and
-  passes a disable that carries a `-- <reason>` suffix on its line or a non-empty comment on the
-  line above. It joins `['eslint', 'disable']` rather than writing the literal, because the scan
-  reads its own file and a bare directive in the pattern would flag itself. The `<reason>` suffix is
-  tested only on the text after the matched directive, so a `-- <text>` earlier on the line is not a
-  reason; and a `*` line counts as a comment only while the scan is inside a block comment (tracked
-  line by line), so a template-literal line starting with `*` and a bare block close do not excuse a
-  disable.
+  `apps/`, `packages/` and `tools/` (skipping `node_modules`, `dist`, `__screenshots__` and
+  `.agents`) and passes a disable that carries a `-- <reason>` suffix on its line or a non-empty
+  comment on the line above. It joins `['eslint', 'disable']` rather than writing the literal,
+  because the scan reads its own file and a bare directive in the pattern would flag itself. The
+  `<reason>` suffix is tested only on the text after the matched directive, so a `-- <text>` earlier
+  on the line is not a reason; and a `*` line counts as a comment only while the scan is inside a
+  block comment (tracked line by line), so a template-literal line starting with `*` and a bare
+  block close do not excuse a disable.

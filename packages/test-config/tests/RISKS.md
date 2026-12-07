@@ -71,17 +71,17 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Likelihood   | 2 (Unlikely): a factory edit; the command is one string, and a missing build is silent only while a stale `dist` exists.                                                                           |
 | Tier         | high                                                                                                                                                                                               |
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                               |
-| Red if       | The `webServer.command` of `defineBrowserTestConfig` or `defineComponentTestConfig` does not run the app's build before `serve.mjs`.                                                               |
-| Mutation     | Change the app factory's command to `node ../../scripts/serve.mjs dist/web ${portText}`.                                                                                                           |
+| Red if       | The `webServer.command` of `defineBrowserTestConfig` or `defineComponentTestConfig` does not run the app's build before `tools/build/dist/serve.js`.                                               |
+| Mutation     | Change the app factory's command to `node ../../../tools/build/dist/serve.js dist/web ${portText}`, dropping the build step.                                                                       |
 | Verified     | read, 2026-12-02                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                             |
 
 **Tests**
 
 - unit — `packages/test-config/tests/unit/web-server.test.ts` — "RISK-pkg-testcfg-03 the web server
-  builds before it serves > defineBrowserTestConfig runs the app build before serve.mjs"
+  builds before it serves > defineBrowserTestConfig runs the app build before the serve helper"
 - unit — `packages/test-config/tests/unit/web-server.test.ts` — "RISK-pkg-testcfg-03 the web server
-  builds before it serves > defineComponentTestConfig runs build:e2e before serve.mjs"
+  builds before it serves > defineComponentTestConfig runs build:e2e before the serve helper"
 
 ### RISK-pkg-testcfg-04 — The 1× raster pin is dropped and baselines are reseeded at the monitor's scale
 

@@ -2,8 +2,27 @@
 
 Index and rules: `model-builders.md`. Site-wide.
 
-- **`pnpm build`** = `typecheck:config` + `typecheck:src` (`tsc --noEmit`) + `tsdown` per app, then
-  `scripts/assemble-site.mjs`. tsdown does not typecheck, hence the explicit `tsc`.
+- **`pnpm build`** = `build:tools` + `typecheck:config` + `typecheck:src` (`tsc --noEmit`) +
+  `tsdown` per app, then the built `tools/build/dist/assemble-site.js`. tsdown does not typecheck,
+  hence the explicit `tsc`.
+- **`defineNodeToolBuild({ entries, outDir = 'dist' })` builds a `tools/*` CLI (2026-12-06).** It
+  returns a plain tsdown config: one ESM bundle per `entries` key at `<outDir>/<key>.js`,
+  `platform: 'node'`, `target: 'node22'`, `minify: false`, `dts: false`, `clean: true`, and
+  `outExtensions: () => ({ js: '.js' })` so the entry name is **stable and unhashed** even in a
+  `"type": "module"` package — that is what lets a built `gate` spawn `verify` from the same `dist/`
+  by name. It does not typecheck; the `typecheck` chain stays the typecheck, the same split the apps
+  use. `pnpm build:tools` = `pnpm -r --filter "./tools/*" build`; every root tool script runs
+  `pnpm run build:tools && node tools/<tool>/dist/<entry>.js`. `pnpm -r build` also builds the
+  tools. The tools are workspace-tier machinery, not product members: no `tests/REQUIREMENTS.md`, no
+  per-tool `RISKS.md`.
+- **A tool entry's main guard names the entry file (2026-12-06).** `tools/gate/src/gate.ts` guards
+  on the entry file name alone (`gate.js`/`gate.ts`, from `path.basename(process.argv[1])`), never
+  on `import.meta.url === pathToFileURL(process.argv[1])`: tsdown may move a module shared by two
+  entries into a hashed chunk, where that identity check is never true. The gate's `GATES`/`TICKET`
+  pair lives in `tools/gate/src/gate-constants.ts` as a shared chunk, so no other entry pulls
+  `gate.ts` and the guard ships only in the `gate` bundle; the entry file's name is what says which
+  bundle is the gate. Do not add another CLI whose entry is named `gate.*`; do the same entry-name
+  guard for any CLI entry another entry imports.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css`
   (ordered shared sheets: `@repo/theme` `tokens.css` then `@repo/styles` chrome, then the app
@@ -16,8 +35,8 @@ Index and rules: `model-builders.md`. Site-wide.
   carries only `src/index.html` when there is no shared shell.
 - **tsconfig:** `moduleResolution: bundler`, `lib: [ESNext, DOM, DOM.Iterable]`, `types: []`,
   strict + `verbatimModuleSyntax` + `erasableSyntaxOnly` + `noUnusedLocals/Parameters` +
-  `skipLibCheck`, `include: ["src"]`. Root `*.config.ts` are their own Node project
-  (`tsconfig.node.json`: `types: ["node"]`, `composite`, output under
+  `skipLibCheck`, `include: ["src"]`. Root `*.config.ts` and a package's `scripts/` TypeScript are
+  their own Node project (`tsconfig.node.json`: `types: ["node"]`, `composite`, output under
   `node_modules/.cache/tsconfig-node`).
 - **TS 6.0.3 is deliberate** — the compiler the editor bundles; TS 7 is blocked while
   `typescript-eslint` advertises `<6.1.0`. TS 6 widened `HTMLElement.hidden`, hence
@@ -55,142 +74,192 @@ Index and rules: `model-builders.md`. Site-wide.
   runs, and a file it touched that you did not edit is not yours to claim. While a sibling session
   is live, format only the paths you own with `pnpm exec prettier --write <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
-  (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.mjs`;
+  (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.ts`;
   root-only catalog entries are invisible because the root package is not a workspace glob). **knip
-  never sees CSS.** `pnpm deadcss` = `scripts/audit-css.mjs`, in `verify`: one PurgeCSS call over
-  every shared and app sheet against the **union** of every app's and package's sources, with
-  `audit-css-declarations.json` holding **one** `declared` list — never a safelist plus an accepted
-  list — keyed by exact `file` + `selector` with a `reason`; an entry that stops being unused
-  **fails**. It matches selector **text** only, so a rule naming an attribute that appears in a
-  `querySelector` survives even when no element can hit-test it — a `cursor` rule on a
-  `pointer-events: none` node is dead CSS the gate cannot see, so that decision is written in the
-  app's memory instead. Traps that once went silently green: PurgeCSS treats `\` as a glob escape
-  (absolute Windows paths matched nothing → "clean"), and an absolute **content** glob hung the run
-  — so content comes from `fs.globSync` as an explicit list, paths are forward-slashed, and a short
-  result list throws.
-- **`pnpm verify`** is the whole gate, run by `scripts/verify.mjs` as three phases: `format:check`
-  alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
-  `verify:risks`, `verify:encoding`, `verify:baselines`, `boundaries` and `verify:workspace` in
-  parallel, then `build` → `verify:dist` serially. A failed phase skips the rest (`--keep-going`
-  runs them anyway, `--only=` probes one). `verify:risks` is the requirement→risk→test chain gate:
-  requirements declare, the coverage reviewer derives a risk, tests cite the risk; it checks that
-  every declared `REQ` is named by a risk's `Requirements` row, every cited `RISK` is declared, and
-  a `REQ` citation in a test is an error. The one real edge is `build` → `verify:dist`; `typecheck`
-  needs no built `dist/` because every package exports `./src/*.ts`, and it may not overlap `build`
-  because both write the same `tsconfig.node.tsbuildinfo`. `lint:packages` is
-  `pnpm -r --parallel lint` (no dependency order needed, worth ~5s) and lint sets the gate's minimum
-  runtime: ~5s of ESLint startup per package, and `--workspace-concurrency` 4, 8 and 12 all take
-  about 50s; more workers do not help. `pnpm test` is separate (unit + e2e + site). **There is no CI
-  workflow** (removed 2026-11-14), so `verify` is the only gate: a new step belongs in
-  `scripts/verify.mjs` plus `package.json`, and it must be green before a ticket leaves the
-  developer.
+  never sees CSS.** `pnpm deadcss` = the built `tools/build/dist/audit-css.js`, in `verify`: one
+  PurgeCSS call over every shared and app sheet against the **union** of every app's and package's
+  sources, with `tools/build/audit-css-declarations.json` holding **one** `declared` list — never a
+  safelist plus an accepted list — keyed by exact `file` + `selector` with a `reason`; an entry that
+  stops being unused **fails**. It matches selector **text** only, so a rule naming an attribute
+  that appears in a `querySelector` survives even when no element can hit-test it — a `cursor` rule
+  on a `pointer-events: none` node is dead CSS the gate cannot see, so that decision is written in
+  the app's memory instead. Traps that once went silently green: PurgeCSS treats `\` as a glob
+  escape (absolute Windows paths matched nothing → "clean"), and an absolute **content** glob hung
+  the run — so content comes from `fs.globSync` as an explicit list, paths are forward-slashed, and
+  a short result list throws.
+- **`pnpm verify`** is the whole gate, run by the built `verify` tool as three phases:
+  `format:check` alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`,
+  `deadcode`, `deadcss`, `verify:risks`, `verify:encoding`, `verify:baselines`, `boundaries` and
+  `verify:workspace` in parallel, then `build` → `verify:dist` serially. A failed phase skips the
+  rest (`--keep-going` runs them anyway, `--only=` probes one). `verify:risks` is the
+  requirement→risk→test chain gate: requirements declare, the coverage reviewer derives a risk,
+  tests cite the risk; it checks that every declared `REQ` is named by a risk's `Requirements` row,
+  every cited `RISK` is declared, and a `REQ` citation in a test is an error. The one real edge is
+  `build` → `verify:dist`; `typecheck` needs no built `dist/` because every package exports
+  `./src/*.ts`, and it may not overlap `build` because both write the same
+  `tsconfig.node.tsbuildinfo`. `lint:packages` is `pnpm -r --parallel lint` (no dependency order
+  needed, worth ~5s) and lint sets the gate's minimum runtime: ~5s of ESLint startup per package,
+  and `--workspace-concurrency` 4, 8 and 12 all take about 50s; more workers do not help.
+  `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
+  `verify` is the only gate: a new step belongs in `tools/gate/src/verify.ts` plus `package.json`,
+  and it must be green before a ticket leaves the developer.
+- **A tool entry another entry imports is emitted as a shared chunk, so its entry guard names the
+  file, not `import.meta.url` (2026-12-06).** `check-result` imports `verify-risks`, so `tsdown`
+  emits `dist/verify-risks.js` plus a `verify-risks-*.js` chunk and the runner's `main()` lands in
+  that chunk, where `pathToFileURL(process.argv[1]).href === import.meta.url` is false.
+  `tools/gate/src/verify-risks.ts` therefore runs its main only when
+  `path.basename(process.argv[1])` is in `ENTRY_NAMES` — the same entry-name check `gate.ts` keeps
+  as its stable identity. `verify-risks` is the remaining shared entry whose `main()` lands in a
+  chunk (`check-result` imports it), so its guard names the file rather than `import.meta.url`.
 - **`verify:encoding` and `verify:baselines` are the gate's encoding and baseline checks
-  (2026-12-05).** Both are read-only `checks`-phase tasks. `scripts/verify-encoding.mjs` scans the
-  changed set (tracked edits against `HEAD` plus untracked non-ignored files — the fingerprint's
+  (2026-12-05).** Both are read-only `checks`-phase tasks. `tools/gate/src/verify-encoding.ts` scans
+  the changed set (tracked edits against `HEAD` plus untracked non-ignored files — the fingerprint's
   set) for a U+FFFD replacement character or the cp1252 mojibake of an em dash, naming `path:line`;
   a file whose bytes contain a NUL is treated as binary and skipped, because a PNG's compressed
-  bytes decode to U+FFFD and would red every intentional reseed. `scripts/verify-baseline-drift.mjs`
-  runs `tests.md`'s one pathspec and exits 1 on a moved baseline, unless `GATE_BASELINE_RESEED=1` —
-  the only reseed signal, passed through `gate.mjs`'s whole-environment spawn — lists the moved
-  paths and passes. The developer and reviewer read these task logs instead of running the checks by
-  hand.
-- **A gate record is per ticket:** `scripts/gate.mjs <verify|test> --ticket <id>` writes
-  `tmp/gate/<id>/<gate>.{log,exit.json}`, and `scripts/verify.mjs` puts its per-task logs in
-  `tmp/gate/<id>/verify-parallel/` — the id reaches it as `GATE_TICKET`, set by `gate.mjs`. Two
-  runs' **records** on one tree then do not collide; the runs themselves must still be serialised
-  (next bullet). The record's `ticket` field is the identity check: a record naming another id is
-  not this ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
-  (`treeFingerprint()` in `scripts/tree-state.mjs`), so a content edit inside an already-dirty file
-  invalidates a record too. In `treeFingerprint()`, the untracked list is read NUL-separated (`-z`,
-  untrimmed) so a quoted path is the file on disk, and a git call that fails refuses the run — exit
-  2, no directory, no record, because a degraded value would prove nothing. Each untracked content
-  line carries the full 64-character sha256; only the final `tree` value is sliced to 12, so the
-  coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every tracked path
-  (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the path is
-  absent on disk — and includes tracked paths only, so the untracked `icons/` churn is absent by
-  construction. The digest is sha256 of the file's working-tree bytes, lowercase hex, first 12
-  characters; `scripts/tree-state.mjs` is the one owner of the primitives — `treePaths()`,
-  `changedFiles()`, `treePathDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()` live
-  there, and all four consumers import it — `scripts/gate.mjs`, `scripts/verify-encoding.mjs`
-  (`changedFiles`), `kanban-query.mjs` and `scripts/check-result.mjs` (`treePathDrift`,
-  `treeFingerprint`, `changedFiles`, `fileMtime`) — so `tests/workspace/kanban-audit.test.ts` pins
-  the boundary by writing the gate's own output into a cited record, and `tree-state.test.ts` pins
-  the literal. The map stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then
-  self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no git state, while
-  a folder digest would make the audit know its members — either storing the per-file list (no size
-  win) or re-deriving, grouping, sorting and joining from `git ls-files` in a second file that
-  cannot share the gate's code. `icons/` immunity comes from building the map from `git ls-files`,
-  not a path exception, so granularity cannot change it. The residual in its general form: the audit
-  compares the paths the record names, so a path tracked only after the gate — including one that
-  already existed untracked at gate time — is not compared. `tests/workspace/tree-state.test.ts`
-  pins both fields' sensitivities against a throwaway repository inside `verify:workspace`.
-  `kanban-query.mjs --audit` compares a cited record's `treePaths` against the checkout and reports
-  a drifted path as `no longer matches the checkout at <path> … re-run the gate`; it never compares
-  the coarse `tree` (which would red on `icons/`), and a record without `treePaths` — everything
-  written before the field — is not a finding. The comparison is admission-time, not historical: a
-  `done/` ticket's record that was not pruned drifts on the next commit that touches any tracked
-  path it names, and the audit reports it with the `re-run the gate` wording written for an
-  `owner-review` ticket — the board preflight then stays red until the record is pruned.
-  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
-  (`GATE_TICKET` unset) or `node scripts/gate.mjs verify --ticket owner`; an agent always passes its
-  own id, and any other non-ticket id handed to `gate.mjs` is a probe directory. The owner prunes
-  `tmp/gate/<id>/` for a `done/` ticket once it closes, so `kanban-query.mjs --audit` reports
-  `missing` only for an `owner-review` ticket's own record, where admission happens; a `done/`
-  ticket's pruned record is history. `foreign ticket` still applies to any closing ticket. A probe
-  directory (an id that is not a board ticket) stays until the owner deletes it.
-- **The exit record carries no test counts.** `gate.mjs`'s record is
-  `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`
-  (`scripts/gate.mjs:9`, `:311-326`); the runner's passed/failed totals are only the summary line in
-  `tmp/gate/<id>/<gate>.log`, so a tool that quotes counts parses the log, never the JSON.
+  bytes decode to U+FFFD and would red every intentional reseed.
+  `tools/gate/src/verify-baseline-drift.ts` runs `tests.md`'s one pathspec and exits 1 on a moved
+  baseline, unless `GATE_BASELINE_RESEED=1` — the only reseed signal, passed through `gate`'s
+  whole-environment spawn — lists the moved paths and passes. The developer and reviewer read these
+  task logs instead of running the checks by hand.
+- **`verify.ts` spawns the built risks/encoding/baseline entries, not their `pnpm` scripts
+  (2026-12-06).** Every root tool script starts with `pnpm run build:tools`, and
+  `defineNodeToolBuild()` sets `clean: true`, so two `checks`-phase tasks calling those scripts
+  would each delete the other's `tools/gate/dist` chunk. `pnpm verify` and `pnpm gate` build once at
+  the top; the tasks run `node tools/gate/dist/verify-risks.js`,
+  `node tools/gate/dist/verify-encoding.js` and `node tools/gate/dist/verify-baseline-drift.js`
+  directly.
+- **A gate record is per ticket:** `pnpm gate <verify|test> --ticket <id>` writes
+  `tmp/gate/<id>/<gate>.{log,exit.json}`, and `pnpm verify` puts its per-task logs in
+  `tmp/gate/<id>/verify-parallel/` — the id reaches it as `GATE_TICKET`, set by `gate`. Two runs'
+  **records** on one tree then do not collide; the runs themselves must still be serialised (next
+  bullet). The record's `ticket` field is the identity check: a record naming another id is not this
+  ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
+  (`treeFingerprint()` in `tools/gate/src/tree-state.mjs`), so a content edit inside an
+  already-dirty file invalidates a record too. In `treeFingerprint()`, the untracked list is read
+  NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a git call that fails
+  refuses the run — exit 2, no directory, no record, because a degraded value would prove nothing.
+  Each untracked content line carries the full 64-character sha256; only the final `tree` value is
+  sliced to 12, so the coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every
+  tracked path (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the
+  path is absent on disk — and includes tracked paths only, so the untracked `icons/` churn is
+  absent by construction. The digest is sha256 of the file's working-tree bytes, lowercase hex,
+  first 12 characters; `tools/gate/src/tree-state.mjs` is the one owner of the primitives —
+  `treePaths()`, `changedFiles()`, `treePathDrift()`, `fileMtime()`, `treeFingerprint()` and
+  `readGitExact()` live there, and every consumer imports it — `tools/gate/src/gate.ts`,
+  `tools/gate/src/verify-encoding.ts` (`changedFiles`), `tools/gate/src/verify-baseline-drift.ts`
+  and `tools/gate/src/scaffold-result.ts` (`readGitExact`), `kanban-query.mjs` and
+  `tools/gate/src/check-result/collect.ts` (`treePathDrift`, `treeFingerprint`, `changedFiles`,
+  `fileMtime`) — so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the gate's
+  own output into a cited record, and `tree-state.test.ts` pins the literal. The map stays per-file,
+  not folder-aggregated (owner, 2026-12-03): the record is then self-contained, verified by the
+  primitive `treePathDrift()`/`treePaths()` with no git state, while a folder digest would make the
+  audit know its members — either storing the per-file list (no size win) or re-deriving, grouping,
+  sorting and joining from `git ls-files` in a second file that cannot share the gate's code.
+  `icons/` immunity comes from building the map from `git ls-files`, not a path exception, so
+  granularity cannot change it. The residual in its general form: the audit compares the paths the
+  record names, so a path tracked only after the gate — including one that already existed untracked
+  at gate time — is not compared. `tools/gate/tests/unit/tree-state.test.ts` pins both fields'
+  sensitivities against a throwaway repository in the gate tool's own unit tier (`pnpm -r test`, not
+  `verify:workspace`). `kanban-query.mjs --audit` compares a cited record's `treePaths` against the
+  checkout and reports a drifted path as
+  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
+  (which would red on `icons/`), and a record without `treePaths` — everything written before the
+  field — is not a finding. The comparison is admission-time, not historical: a `done/` ticket's
+  record that was not pruned drifts on the next commit that touches any tracked path it names, and
+  the audit reports it with the `re-run the gate` wording written for an `owner-review` ticket — the
+  board preflight then stays red until the record is pruned. `tmp/gate/owner/` is the non-ticket
+  directory a direct run uses, from a `pnpm verify` (`GATE_TICKET` unset) or
+  `pnpm gate verify --ticket owner`; an agent always passes its own id, and any other non-ticket id
+  handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/` for a `done/` ticket once
+  it closes, so `kanban-query.mjs --audit` reports `missing` only for an `owner-review` ticket's own
+  record, where admission happens; a `done/` ticket's pruned record is history. `foreign ticket`
+  still applies to any closing ticket. A probe directory (an id that is not a board ticket) stays
+  until the owner deletes it.
+- **The exit record carries no test counts.** `GateRecord` is
+  `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`,
+  owned with `gateDirectory`/`gateRecordPath`/`gateRecordFile` and the strict
+  `readGateRecord`/`isGateRecord` by `tools/gate/src/gate-record.ts`; `gate.ts`'s `startGate` writes
+  through those helpers, `wait-for-gate.ts` keeps its own gate + ticket + exit narrowing,
+  `scaffold-result.ts` reads through the strict reader, and `check-result` keeps a permissive object
+  check (a malformed record is absent evidence there, not a throw). The runner's passed/failed
+  totals are only the summary line in `tmp/gate/<id>/<gate>.log`, so a tool that quotes counts
+  parses the log, never the JSON.
+- **The gate's log names, parallel-log directory, duration format and RISK/REQ id grammar each have
+  one owner (2026-12-07).** `tools/gate/src/gate-record.ts` owns `gateLogName(gate)` (`<gate>.log`),
+  `taskLogName(taskName)` (the `:`→`-` mapping for `verify-parallel/<task>.log`),
+  `parallelLogDirectory(ticket)` and `formatDuration(milliseconds)`, so the writers (`gate.ts`,
+  `verify.ts`) and readers (`check-result`, `scaffold-result`) cannot desync when a `PHASES` task is
+  renamed; `check-result/collect.ts`'s `LOG_TASKS` is a task-name list whose file names are derived,
+  and a unit case ties each name to `PHASES` (RISK-58). `tools/gate/src/ids.ts` owns the
+  `RISK`/`REQ` marker (`MARKER`) and the `isRequirementId`/`isRiskId` prefix tests, imported by
+  `verify-risks.ts` and `check-result`'s parser/analyser, so a future id shape is one edit
+  (`agent_memory/tests.md`).
+- **The `verify summary` row has one producer and one parser.** `tools/gate/src/verify-summary.ts`'s
+  `formatSummaryRow` is what `verify.ts` prints and `taskExitOf` parses; `check-result/collect.ts`
+  imports the parser, and `tools/gate/tests/unit/check-result.test.ts` builds its `verify.log`
+  fixture with the formatter plus a round-trip case (RISK-50), so a status-token or `FAILED` change
+  reds rather than silently starving `taskExitOf`.
 - **The Result scaffold derives the mechanical half and never judges.**
-  `scripts/scaffold-result.mjs` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
+  `tools/gate/src/scaffold-result.ts` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
   `duration` and path, fills `Changed` from `git status --short -- <paths…>`, and leaves the manual
   checklist and `Recorded` empty; the CLI prints `MISSING <gate>: <record path>` and exits 1 when
   `findMissingRecords` reports any (the present records still render), and `parseTestTotals` sums
   the runner summary lines while skipping `Test Files`. A red record's non-zero `exit` is quoted,
-  never turned green (`tests/workspace/scaffold-result.test.ts`, RISK-25).
-- **`scripts/check-result.mjs <ticket-id> [--json]` is the read-only structural check of a Result
-  (2026-12-06).** `collectResult()` reads the ticket, its `tmp/gate/<id>/<gate>.exit.json` records,
-  `git status`'s changed set, the two `verify-parallel` logs and the declared `RISK`/`REQ` ids;
-  `analyseResult()` (pure) compares them. The drift baseline is each record's `treePaths` — never
-  `git diff`/`HEAD` — so a drift in the ticket's write set (`## Work` edit targets ∪ `### Changed`
-  claims ∪ Result `path:line` paths) is Blocking while a path outside it is reported; an added
-  untracked file is judged by its mtime against the record's `startedAt`. It also blocks a missing
-  or foreign record, a claimed-but-unchanged or unclaimed file, an unresolved citation, an
-  undeclared id, an unanswered checklist item, a docs-only mismatch and a failing task log. The
-  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
-  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
-  gate, test or build and writes nothing (`tests/workspace/check-result.test.ts`, RISK-50).
+  never turned green (`tools/gate/tests/unit/scaffold-result.test.ts`, RISK-25).
+- **`pnpm check-result <ticket-id> [--json]` is the read-only structural check of a Result
+  (2026-12-06).** The entry at `tools/gate/src/check-result.ts` parses the arguments and calls
+  `collectResult()` (`check-result/collect.ts`, which reads the ticket, its
+  `tmp/gate/<id>/<gate>.exit.json` records, `git status`'s changed set, the two `verify-parallel`
+  logs and the declared `RISK`/`REQ` ids), `parseResult()` (pure, `check-result/parse.ts`) and
+  `analyseResult()` (pure, `check-result/analyse.ts`) which compares them. The drift baseline is
+  each record's `treePaths` — never `git diff`/`HEAD` — so a drift in the ticket's write set
+  (`## Work` edit targets ∪ `### Changed` claims ∪ Result `path:line` paths) is Blocking while a
+  path outside it is reported; an added untracked file is judged by its mtime against the record's
+  `startedAt`. A Result `path:line` is a reference, not a write: only `## Work` ∪ `### Changed` is
+  the claim set an `unclaimed-change` or a docs-only mismatch is judged against. A bare file-name
+  token that exactly names a changed/tracked candidate resolves to that root path first (so a root
+  `RISKS.md`/`package.json` is not dropped among nested namesakes); only then does the
+  unique-basename rule apply. An explicit `none` answers only a ticket with no checklist items (or
+  an item that is itself `none`); a real item needs `verified`/`subjective`, and a URL's `host:port`
+  is not read as a `path:line`. It also blocks a missing or foreign record, a claimed-but-unchanged
+  or unclaimed file, an unresolved citation, an undeclared id, an unanswered checklist item, a
+  docs-only mismatch and a task log whose `verify summary` row in `verify.log` exited non-zero (a
+  passing task may print). The Developer runs it after writing the Result (`developer.md` step 8),
+  the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on
+  Blocking. It runs no gate, test or build and writes nothing
+  (`tools/gate/tests/unit/check-result.test.ts`, RISK-50).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
-  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`scripts/verify.mjs:24-27`;
-  `gate.mjs` spawns both in the same cwd). The Playwright `webServer` in each suite's Playwright
-  config launches `scripts/serve.mjs` with `reuseExistingServer`: the run that **spawned** the
-  server kills it at teardown, and the run that **reused** it fails, reporting dozens of
-  `ERR_CONNECTION_REFUSED` as if every test broke. The lock holds (ticket, pid, startedAt),
-  published whole — written to a pid-unique staging file and linked into place — so no reader can
-  see a half-written lock. A second live gate **exits 2 and writes no record**, naming the holder,
-  instead of racing it. A lock whose pid is dead (killed run) or whose file is non-empty but
-  unparseable is replaced rather than blocking the next gate; an empty lock is refused, never stolen
-  (`tests/workspace/gate-lock.test.ts` pins acquire/refuse/stale-recovery/empty-refusal/release, and
-  a source-shape case pins that `runGate` takes the lock for both gate kinds). A hand-run
-  `playwright test` takes no lock, so it must still not overlap a gate. A per-ticket record can
-  certify a raced build unless the runs themselves are serialised. Parallelism is safe only when the
-  partner never builds and never starts a server — it only reads, or runs a unit spec (an Analyzer,
-  or a Reviewer reading a diff).
-- **A `scripts/serve.mjs` listen failure is one stderr line, not a stack.** The handler names the
-  requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
-  taken port is the realistic case. Both `webServer` blocks pipe stderr and set `stdout: 'ignore'`
-  (`packages/test-config/src/index.ts:202-203`, `:275-276`), so a refusal printed with `console.log`
-  would be invisible in `tmp/gate/<id>/test.log`.
+  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`tools/gate/src/verify.ts`,
+  `PHASES`; `gate` spawns both in the same cwd). The Playwright `webServer` in each suite's
+  Playwright config launches the built `tools/build/dist/serve.js` (through `createServeCommand()`
+  in `@repo/test-config`) with `reuseExistingServer`: the run that **spawned** the server kills it
+  at teardown, and the run that **reused** it fails, reporting dozens of `ERR_CONNECTION_REFUSED` as
+  if every test broke. The lock holds (ticket, pid, startedAt), published whole — written to a
+  pid-unique staging file and linked into place — so no reader can see a half-written lock. A second
+  live gate **exits 2 and writes no record**, naming the holder, instead of racing it. A lock whose
+  pid is dead (killed run) or whose file is non-empty but unparseable is replaced rather than
+  blocking the next gate; an empty lock is refused, never stolen
+  (`tools/gate/tests/unit/gate-lock.test.ts` pins
+  acquire/refuse/stale-recovery/empty-refusal/release, and a source-shape case pins that `runGate`
+  takes the lock for both gate kinds). A hand-run `playwright test` takes no lock, so it must still
+  not overlap a gate. A per-ticket record can certify a raced build unless the runs themselves are
+  serialised. Parallelism is safe only when the partner never builds and never starts a server — it
+  only reads, or runs a unit spec (an Analyzer, or a Reviewer reading a diff).
+- **A `tools/build/dist/serve.js` listen failure is one stderr line, not a stack.** The handler
+  names the requested port, the root and the error's code/message, sets exit code 1, and does not
+  re-throw; a taken port is the realistic case. Both `webServer` blocks built by
+  `createServeCommand()` pipe stderr and set `stdout: 'ignore'`
+  (`packages/test-config/src/index.ts`), so a refusal printed with `console.log` would be invisible
+  in `tmp/gate/<id>/test.log`.
 - **Read the record after the process exits.** Two rounds quoted a previous run's `tree` because
   they sampled `tmp/gate/<id>/verify.exit.json` mid-run.
 - **A gate's record is waited on, never slept through.** Start the gate in the background, then run
-  `node scripts/wait-for-gate.mjs <gate> --ticket <id>`, which watches `tmp/gate/<id>/` and exits
-  the moment `<gate>.exit.json` lands — no sleep and no polling interval. It stops itself at 100 s
-  and exits 3, below the shell's 120 s foreground default, so the same command is re-issued at once;
-  `--timeout 0` removes the deadline. `clearGateRecord` in `scripts/gate.mjs` removes the gate's
-  previous record when a run starts, so a stale record is never accepted. The instruction is
+  `pnpm gate:wait <gate> --ticket <id>`, which watches `tmp/gate/<id>/` and exits the moment
+  `<gate>.exit.json` lands — no sleep and no polling interval. It stops itself at 100 s and exits 3,
+  below the shell's 120 s foreground default, so the same command is re-issued at once;
+  `--timeout 0` removes the deadline. `clearGateRecord` in `tools/gate/src/gate.ts` removes the
+  gate's previous record when a run starts, so a stale record is never accepted. The instruction is
   `.opencode/agents/developer.md` step 7; "Read the record after the process exits" still says what
   the record must show.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
@@ -200,11 +269,14 @@ Index and rules: `model-builders.md`. Site-wide.
   and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be ONE
   self-contained file — vitest and Playwright load it with plain Node ESM, which cannot resolve an
   extensionless relative import, and subpath exports are unavailable under the one-entry-point rule.
-  It exports three factories and **every project uses one**: `defineUnitTestConfig({ setupFiles })`
-  (six packages; pass `setupFiles: []` where there is no `tests/unit/setup.ts`),
+  It exports three factories; **every project with a test tier that can depend on
+  `@repo/test-config` uses one**: `defineUnitTestConfig({ setupFiles })` (pass `setupFiles: []`
+  where there is no `tests/unit/setup.ts`),
   `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an app, and
   `defineComponentTestConfig({ port })` for a package's GUI tier (one engine, no baselines,
-  `build:e2e` → `dist/e2e`). A hand-written `defineConfig` in a package is now a bug.
+  `build:e2e` → `dist/e2e`). The three config packages that cannot (`eslint-config`, `test-config`
+  itself and `typescript-config`) hand-write the same knobs to break the devDependency cycle
+  (`monorepo.md`); a hand-written `defineConfig` anywhere else is a bug.
 - **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it with the
   repo's own Prettier (`resolveConfig` first — `format()` does not read `.prettierrc`), then refuses
   unresolved placeholders or unparsable `package.json` before writing anything. Never run Prettier
@@ -226,7 +298,7 @@ Index and rules: `model-builders.md`. Site-wide.
   "scaffolded builder" / "describe it here"), so `verify:dist` stays red until a human writes the
   card. Shipping a placeholder sentence to the published landing page is the worse failure, and the
   scaffolder prints this reminder as the last line of its output. **How to prove it:** scaffold a
-  throwaway app (`node scripts/create-builder.mjs zz-probe`), run those gates on it, then delete
+  throwaway app (`pnpm run create builder zz-probe`), run those gates on it, then delete
   `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and
   `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
   option: the typed rules need the app linked into the workspace (`pnpm install`), which the render

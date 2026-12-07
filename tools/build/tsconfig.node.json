@@ -1,0 +1,15 @@
+{
+  // The root `*.config.ts` are a Node program, not part of the tool's `src/`: `composite` lets
+  // `tsconfig.json` reference this project, and the throwaway declaration output keeps it from
+  // shipping build artifacts.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/tsconfig-node"
+  },
+  "include": ["*.config.ts"]
+}

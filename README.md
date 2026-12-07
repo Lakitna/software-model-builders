@@ -23,21 +23,21 @@ pnpm serve            # serves dist/ on http://localhost:8080 (zero-dependency s
 pnpm test             # unit + per-app e2e (chromium + firefox) + package GUI suites + the site-level e2e
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
 pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
-pnpm lint             # root scripts/configs + the one strict flat config, per package
+pnpm lint             # root configs + the one strict flat config, per package
 pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
 pnpm verify           # the whole gate: format, typecheck, lint, deadcode, deadcss, requirements,
                       # boundaries, workspace tests, build, dist — parallel where it can be
-pnpm run create builder <name>  # scaffold a new builder from scripts/template-builder
+pnpm run create builder <name>  # scaffold a new builder from tools/scaffold/template-builder
 pnpm dev              # typecheck once, then tsdown watch for every app
 ```
 
 `pnpm serve` exposes the landing page at `/` and the builders at `/test-pyramid/`,
 `/shift-left-right/` and `/test-automation-mindsets/`. To view a single builder on its own port
 during e2e-style work, use its `serve:web` script (`pnpm --filter @repo/app-test-pyramid serve:web`
-→ `dist/web` on 8080); the shared server (`scripts/serve.mjs [rootDir] [port]`) resolves `rootDir`
-relative to the CWD.
+→ `dist/web` on 8080); the shared server (`pnpm serve [rootDir] [port]`, the built
+`tools/build/dist/serve.js`) resolves `rootDir` relative to the CWD.
 
 ## Deploying
 
@@ -77,12 +77,13 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   pipeline, style primitives/registry/contrast/recipes, DOM/dialog/settings/gesture utilities, the
   domain-free SVG primitives, and the `Builder<TModel>` contract. Style data, layout math and label
   rendering stay per app. Each package explains itself in its own `README.md`.
-- `scripts/template-builder/` — the `pnpm run create builder` template (`.tmpl` files with
+- `tools/scaffold/template-builder/` — the `pnpm run create builder` template (`.tmpl` files with
   placeholders).
 - `site/` — the landing page (`index.html`, self-contained).
-- `scripts/` — `serve.mjs` (zero-dep static server: the site, or one app's `dist/web` for e2e),
-  `assemble-site.mjs` (copies every app's `dist/web` + the landing page into `dist/`) and
-  `verify-build.mjs` (enforces the output contract).
+- `tools/` — the three CLI workspace packages: `build/` (the zero-dep static server for the site or
+  one app's `dist/web`, the site assembler and the output-contract check), `gate/` (the
+  `verify`/`test` gate, the encoding/baseline/risk checks and the ticket-result helpers) and
+  `scaffold/` (`create-builder.ts`).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `.dependency-cruiser.mjs` — the module-boundary rules behind `pnpm boundaries`.
 

@@ -43,9 +43,9 @@ correct the tickets the change invalidated, and file a ticket for every defect y
   throwaway script, copied fixture, or regex/fixture run. Licensed, not merely tolerated: it found
   the painted-vs-hittable border, the card-first selector and the id-collision. Conditions: only
   under `./tmp` (the gitignored gate-scratch directory) — never a file in `apps/`, `packages/`,
-  `scripts/`, `tests/` or a repo root, and never a tracked-file mutation (copy it into `./tmp`
-  first); no `git` write here — a probe may read git (`show`, `log`, `diff`, `ls-files`) but never
-  commit, stage or init; delete it before the verdict, except `tmp/gate/<id>/`, whose gate record is
+  `tools/`, `tests/` or a repo root, and never a tracked-file mutation (copy it into `./tmp` first);
+  no `git` write here — a probe may read git (`show`, `log`, `diff`, `ls-files`) but never commit,
+  stage or init; delete it before the verdict, except `tmp/gate/<id>/`, whose gate record is
   evidence and stays, and `tmp/review/<id>/verified.json`, the re-review snapshot that persists
   beside it; say in the verdict what you ran and what it showed, quoting output. A probe cannot
   replace the gate: if it contradicts a gate record, say so, treat the record as suspect, and call
@@ -65,9 +65,9 @@ correct the tickets the change invalidated, and file a ticket for every defect y
 
 ## Approach
 
-0. **Read the Result's structure first.** Run `node scripts/check-result.mjs <ticket-id>`: its
-   Blocking findings are the agenda — verify each against the diff — a reported sibling drift is
-   expected in a dirty tree, and its labels are never the verdict.
+0. **Read the Result's structure first.** Run `pnpm check-result <ticket-id>`: its Blocking findings
+   are the agenda — verify each against the diff — a reported sibling drift is expected in a dirty
+   tree, and its labels are never the verdict.
 1. **Pick up the ticket.** If the user names no diff, list `.devtool/features/*.md` and pick every
    feature whose `status` is `review` (kanban-markdown skill for the format). Read its requirements
    and acceptance criteria — the spec you review against. A named ticket id wins.
@@ -103,7 +103,7 @@ correct the tickets the change invalidated, and file a ticket for every defect y
 6. **Only if needed, run one targeted check** — `pnpm --filter <pkg> typecheck` or a single affected
    spec. Never the gate, never a full suite; the developer agent owns those.
 7. **Read the gate's record for the checks a gate cannot make** (all read-only).
-    - **The Result's structure:** step 0's `check-result.mjs` run already compared the Result's
+    - **The Result's structure:** step 0's `pnpm check-result` run already compared the Result's
       claims, the record's `ticket`/`tree`/`treePaths` and the working tree; re-read each Blocking
       finding against the diff, because a finding is a hypothesis the code confirms or refutes,
       never the verdict.
@@ -235,17 +235,17 @@ is unchanged.
    ones) — and re-confirm every `## Manual checklist` item is still answered (step 10). The final
    close check stays full.
 5. **Fall back to the full Approach** when any of these holds, and say which in the verdict:
-    - the delta touches a shared helper or package, a gate (`scripts/`, the `verify` chain), a
-      public identifier (style id, `#p=`/`#s=`, a `model-builders:*` key, a bundle name, a `data-*`
-      hook, a class a test selects), or the code a `RISK-*` row cites;
+    - the delta touches a shared helper or package, a gate (`tools/`, the `verify` chain), a public
+      identifier (style id, `#p=`/`#s=`, a `model-builders:*` key, a bundle name, a `data-*` hook, a
+      class a test selects), or the code a `RISK-*` row cites;
     - the snapshot is missing, or has no `treePaths` or `untracked` map;
     - the coarse `tree` differs while both maps match — something changed that neither map records
       (a staged-only change, a mode change), so the delta cannot be trusted to be complete;
     - you are unsure whether the delta is safe to scope.
 6. **Rewrite the snapshot after the verdict.** Write `tmp/review/<id>/verified.json` with `ticket`,
    `tree`, `treePaths`, `untracked`, the verified paths and the verdict time. It persists across
-   passes; `scripts/gate.mjs` clears the gate record on the next run, so the snapshot is the only
-   record of what the prior pass verified.
+   passes; `pnpm gate` clears the gate record on the next run, so the snapshot is the only record of
+   what the prior pass verified.
 
 ## Output Format
 

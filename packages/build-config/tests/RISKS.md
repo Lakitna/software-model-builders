@@ -3,7 +3,7 @@
 The tsdown factory that produces each app's shipped page: the bundle, the shared-then-app stylesheet
 order, the generated shell and the copy/minify hook. A wrong value here is a page a user opens.
 
-Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
+Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
 
 | Risk                   | Tier   | Kind           | Status     |
 | ---------------------- | ------ | -------------- | ---------- |
@@ -16,6 +16,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | `RISK-pkg-buildcfg-07` | medium | test-integrity | untestable |
 | `RISK-pkg-buildcfg-08` | high   | export         | tested     |
 | `RISK-pkg-buildcfg-09` | high   | export         | tested     |
+| `RISK-pkg-buildcfg-10` | high   | export         | tested     |
 
 ### RISK-pkg-buildcfg-01 — The shared chrome sheet loads after the app sheet
 
@@ -114,7 +115,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-03`, `REQ-06`                                                                                                                                                                          |
 | Red if       | A rendered export option has no `data-export-option`, and unchecking it does not change the produced file.                                                                                               |
 | Mutation     | Remove `data-export-option="${option.id}"` from the `<input>` in `renderExportOptions`.                                                                                                                  |
-| Verified     | read, 2026-12-01 (gui probe owed)                                                                                                                                                                        |
+| Verified     | read, 2026-12-07                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                   |
 
 **Tests**
@@ -136,7 +137,7 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-04`                                                                                                                                                                                                       |
 | Red if       | A copied page carries `</body>` or `</html>`, or a copied stylesheet carries a `/*` comment or a line break.                                                                                                                |
 | Mutation     | Skip `minifyStaticAssets` in the `build:done` hook (`packages/build-config/src/tsdown.ts:302`); `verifyMinifiedAssets()` then reads the untouched copies.                                                                   |
-| Verified     | probe (node scripts/verify-build.mjs on a ./tmp copy, red), 2026-12-03                                                                                                                                                      |
+| Verified     | probe (node tools/build/dist/verify-build.js on a ./tmp copy, red), 2026-12-03                                                                                                                                              |
 | Status       | tested                                                                                                                                                                                                                      |
 
 **Tests**
@@ -203,3 +204,24 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
   options are built, not typed > derives BUNDLE from outName and defaults to the shared template"
 - unit — `packages/build-config/tests/unit/shell-contract.test.ts` — "RISK-pkg-buildcfg-09 shell
   options are built, not typed > maps every camelCase word onto its shell token"
+
+### RISK-pkg-buildcfg-10 — A tool build ships the wrong module format or a hashed entry name
+
+| Field        | Value                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                |
+| Failure      | `defineNodeToolBuild` returns a config that emits CommonJS or a content-hashed entry name, so a built tool (`gate`) cannot spawn its sibling `verify` bundle by name from the same `dist/`, and the tool bootstrap fails.             |
+| Impact       | 4 (Major): the root command surface cannot run a tool that spawns another; every tool script is blocked until the factory is fixed and rebuilt.                                                                                       |
+| Likelihood   | 2 (Unlikely): only an edit to the shared build factory reaches it; every tool shares it.                                                                                                                                              |
+| Tier         | high                                                                                                                                                                                                                                  |
+| Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                                                 |
+| Red if       | `defineNodeToolBuild({ entries: { gate: 'src/gate.ts' } })` returns a format other than `esm`, a platform other than `node`, a target other than `node22`, minify or dts true, clean false, or `outExtensions()` not `{ js: '.js' }`. |
+| Mutation     | Change `format: 'esm'` to `'cjs'` in `defineNodeToolBuild`.                                                                                                                                                                           |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `packages/build-config/tests/unit/node-tool-build.test.ts` — "RISK-pkg-buildcfg-10 a tool
+  build emits stable Node ESM bundles > returns a plain ESM node22 config with no minify, dts or
+  content hash"

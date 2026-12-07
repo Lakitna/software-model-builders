@@ -833,7 +833,7 @@ function bodyOf(text: string): string {
 }
 
 /**
-The analyzer's merge, which must place the umbrella and retire every member in one lock and refuse
+The Planner's merge, which must place the umbrella and retire every member in one lock and refuse
 before the first write when any member or the umbrella fails its check. RISK-22.
 */
 describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
@@ -887,7 +887,7 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         // The earliest member's order was a01, and the umbrella now sits there.
         expect(fieldOf(umbrella, 'order')).toBe('"a01"');
         expect(fieldOf(umbrella, 'status')).toBe('"todo"');
-        // The analyzer's umbrella body and labels are untouched.
+        // The Planner's umbrella body and labels are untouched.
         expect(bodyOf(umbrella)).toBe(bodyOf(originalUmbrella));
         expect(fieldOf(umbrella, 'labels')).toBe(fieldOf(originalUmbrella, 'labels'));
         expect(fieldOf(umbrella, 'labels')).toContain('risk:root-22');
@@ -971,7 +971,7 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
     });
 
     it('merges a todo member that is not the head, retiring it (RISK-28)', async () => {
-        // RISK-22: a todo ticket may merge when it is not the head of todo.
+        // RISK-22: a non-head todo ticket merges; the head case is covered separately below.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a02', [
@@ -1000,8 +1000,8 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         expect(fieldOf(memberTwo, 'status')).toBe('"done"');
     });
 
-    it('refuses a todo member that is the head of todo, writing nothing (RISK-28)', async () => {
-        // RISK-22: the head is the Developer's next pick, so it must not be retired mid-flight.
+    it('merges a todo member that is the head of todo, retiring it (RISK-28)', async () => {
+        // RISK-28: the Planner runs before the Developer, so the head is unclaimed and may merge.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a00', [
@@ -1011,9 +1011,8 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
                 'board/existing-todo.md': mergeFixtureTicket('existing-todo', 'todo', 'a10', []),
             })
         );
-        const before = await boardSnapshot(root);
 
-        const { exit, output } = runWrite(
+        const { exit } = runWrite(
             root,
             'merge',
             UMBRELLA,
@@ -1023,9 +1022,13 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
             'board'
         );
 
-        expect(exit).toBe(1);
-        expect(output).toContain('head of todo');
-        expect(await boardSnapshot(root)).toEqual(before);
+        expect(exit).toBe(0);
+        const memberTwo = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_TWO}.md`),
+            'utf8'
+        );
+        expect(memberTwo).toContain('## Superseded');
+        expect(fieldOf(memberTwo, 'status')).toBe('"done"');
     });
 
     it('refuses a member sized m, writing nothing', async () => {

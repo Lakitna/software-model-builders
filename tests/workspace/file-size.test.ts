@@ -1,7 +1,7 @@
 /**
 The editor-skeleton size budget, made a gate.
 
-Every source file, app or package, stays at or under 400 lines, and each app's `editor.ts` entry —
+Every source file, app, package or tool, stays at or under 400 lines, and each app's `editor.ts` entry —
 the module the shell and the tests import — stays at or under 120. The split that keeps the entry
 thin is `ARCHITECTURE.md` §4; without this gate the 834-line monolith could quietly return. A
 scaffold's first editor is the inline paint-only view inside `builder.ts`, so it has no entry to
@@ -9,7 +9,7 @@ weigh until it grows one — while every file it does ship is still held to 400 
 */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, nonEmpty, packageNames, read } from './helpers';
+import { appNames, hasPath, listFiles, nonEmpty, packageNames, read, toolNames } from './helpers';
 
 /**
 The budget for any app or package source file, in lines.
@@ -42,12 +42,29 @@ const APP_SOURCE_FILES = nonEmpty(
 );
 
 /**
-Every `.ts` file under an app's or a package's `src/`. The rule is the same one for both, with no
-per-file exception; each half is guarded so neither can vanish silently.
+Every tool's source: the `.ts` files under a tool's `src/` plus the one node-native `tree-state.mjs`
+the board skill imports with plain Node. A tool may be config-only, so it is walked only when it has
+a `src/` tree; the list is guarded on its own so an empty tool walk cannot pass on the rest.
+*/
+const TOOL_SOURCE_FILES = nonEmpty(
+    toolNames()
+        .filter((name) => hasPath(`tools/${name}/src`))
+        .flatMap((name) =>
+            listFiles(`tools/${name}/src`).filter(
+                (file) => file.endsWith('.ts') || file.endsWith('/tree-state.mjs')
+            )
+        ),
+    'tool source files'
+);
+
+/**
+Every `.ts` file under an app's, a package's or a tool's `src/`. The rule is the same one for all,
+with no per-file exception; each half is guarded so none can vanish silently.
 */
 const SOURCE_FILES = [
     ...APP_SOURCE_FILES,
     ...nonEmpty(PACKAGE_SOURCE_FILES, 'package source files'),
+    ...TOOL_SOURCE_FILES,
 ];
 
 /**
@@ -77,7 +94,7 @@ function lineCount(relativePath: string): number {
 }
 
 describe('the source size budget', () => {
-    it('the 400-line budget covers app sources and package sources', () => {
+    it('the 400-line budget covers app, package and tool sources', () => {
         expect(
             SOURCE_FILES.some((file) => file.startsWith('apps/')),
             'the 400-line budget covers no app source file'
@@ -85,6 +102,10 @@ describe('the source size budget', () => {
         expect(
             SOURCE_FILES.some((file) => file.startsWith('packages/')),
             'the 400-line budget covers no package source file'
+        ).toBe(true);
+        expect(
+            SOURCE_FILES.some((file) => file.startsWith('tools/')),
+            'the 400-line budget covers no tool source file'
         ).toBe(true);
     });
 

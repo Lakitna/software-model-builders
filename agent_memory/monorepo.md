@@ -2,9 +2,9 @@
 
 Index and rules: `model-builders.md`. Site-wide.
 
-- **Layout:** pnpm workspace (`apps/*`, `packages/*`), no Turborepo. Root scripts delegate to
-  `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two browser suites at once
-  CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
+- **Layout:** pnpm workspace (`apps/*`, `packages/*`, `tools/*`), no Turborepo. Root scripts
+  delegate to `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two browser suites at
+  once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
   `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
 - **No versioning/publishing tooling:** every package is `private` at `0.0.0`. Changesets were
@@ -12,15 +12,20 @@ Index and rules: `model-builders.md`. Site-wide.
   `version-packages` or the catalog entry.
 - **JIT packages:** `packages/*` export `./src/*.ts` — bundlers and linters compile them at build
   time; no package compiles its exports and none publishes a `dist` — the only package outputs are
-  the gitignored `dist/e2e` harness bundles in `ui` and `svg`, plus the generated font files in
-  `@repo/fonts`. Node strips the types natively, which is how ESLint loads `@repo/eslint-config`
-  from a `.js` config.
+  the gitignored `dist/e2e` harness bundles in `ui` and `svg`, the generated font files in
+  `@repo/fonts`, and the built font generator under `packages/fonts/scripts/dist/`. Node strips the
+  types natively, which is how ESLint loads `@repo/eslint-config` from a `.js` config. A package
+  entry a Node config loader imports must be one self-contained module: Node's ESM resolver cannot
+  follow the extensionless relative imports in a JIT barrel, which is why `@repo/build-config`,
+  `@repo/test-config` and `@repo/eslint-config` are single-file entries; a package whose
+  `src/index.ts` re-exports siblings is not loadable by plain Node ESM.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve — the app dies at boot.
 - **`strictConfig` takes `rootDir`** explicitly; `tsconfigNode: true` type-checks root `*.config.ts`
-  through `./tsconfig.node.json`. `@repo/typescript-config`'s `base.json` is self-contained — an
-  `extends` escaping the package breaks under symlink resolution — and carries no `include`.
+  and a package's `scripts/**/*.ts` through `./tsconfig.node.json`. `@repo/typescript-config`'s
+  `base.json` is self-contained — an `extends` escaping the package breaks under symlink resolution
+  — and carries no `include`.
 - **Packages:** `theme`, `fonts` (owns the woff2 files), `styles` (primitives, registry, contrast,
   recipes, validation — style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
@@ -51,14 +56,49 @@ Index and rules: `model-builders.md`. Site-wide.
   `types: []` from `base.json` reds the base and browser cases; adding `"strict": false` or
   `"noUnusedLocals": false` to `browser-app.json` reds the browser case; adding `"noEmit": false` to
   `node-tooling.json` reds the node case.
-- **Boundaries (`pnpm boundaries`):** no app imports another app, no package imports an app, no deep
-  imports into packages (one entry = each `exports["."]`), no cycles. Rules only see _resolvable_
-  imports, and capture groups resolve per rule — a sibling-app exemption needs a negative lookahead.
-  **A rule whose `from` pattern matches a package's own `src/` also forbids that package's internal
-  imports.** `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves
-  `tsPreCompilationDeps` off, so an `import type` edge is not followed. Two modules may therefore
-  reference each other through types only while the value edge runs one way — the shape that lets a
-  split keep its shared types in the original module (measured on `color.ts`, 2026-11-25).
+- **`tools/` is a third workspace tier for root machinery (2026-12-06).** `pnpm-workspace.yaml`
+  lists `tools/*`; `tools/build` (`@repo/tool-build`), `tools/gate` (`@repo/tool-gate`) and
+  `tools/scaffold` (`@repo/tool-scaffold`) are private `0.0.0` CLI packages with **no `exports` and
+  no `main`** — a tool is not an importable library and no app or package may import one. Each has
+  the repo's guards (`tsconfig.json` extending `node-tooling.json`, `tsconfig.node.json` and an
+  `eslint.config.js` with `tsconfigNode: true`); a tool with a test tier also carries a
+  `vitest.config.ts` using `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds all
+  three, and `pnpm -r build` also builds them; the CLI entry is a `pnpm` script
+  (`pnpm run build:tools && node tools/<tool>/dist/<entry>.js`). A built entry is named as
+  documentation in `ARCHITECTURE.md` §2/§5 (the inventory) and README (the manual commands), and
+  build.md is where the exceptions live - the gate's in-run tasks and `createServeCommand()`'s
+  `webServer`; a caller still uses the `pnpm` script. `tools/build` carries the site build family's
+  CLI entries (`assemble-site`, `serve`, `verify-build`, `audit-css`), `tools/gate` the gate
+  family's, and `tools/scaffold` the scaffolder (`create-builder`) beside its `template-builder/`
+  runtime asset.
+- **Boundaries (`pnpm boundaries`):** the cruise scope is `apps packages tools`; no app imports
+  another app or a tool, no package imports an app or a tool, no tool imports an app or another
+  tool, no deep imports into packages (one entry = each `exports["."]`; both rules spell that entry
+  as the literal `src/(index|theme|fonts|tsdown).ts` filename set, so a new entry name is a
+  `.dependency-cruiser.mjs` edit in both rules), no cycles. Rules only see _resolvable_ imports, and
+  capture groups resolve per rule — a sibling-app exemption needs a negative lookahead. The
+  deep-import boundary is two rules on purpose: `no-deep-imports-into-packages` is scoped to
+  `packages/` importers and keys its same-package exemption on `$1` (the importer's own package
+  name), while `no-deep-imports-from-app-or-tool` covers `apps/` and `tools/` with no importer-name
+  exemption. A single `from` capture cannot carry both: `$2` is the bare second path segment, so a
+  `tools/build-config` or `apps/build-config` would be exempt from `packages/build-config`
+  internals. The `exclude` is nested-anchored (`(^|/)(dist|node_modules|\.baseline)/`), so a derived
+  bundle under `tools/*/dist` or `packages/fonts/scripts/dist` is not cruised. **A rule whose `from`
+  pattern matches a package's own `src/` also forbids that package's internal imports.**
+  `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves `tsPreCompilationDeps` off, so
+  an `import type` edge is not followed. Two modules may therefore reference each other through
+  types only while the value edge runs one way — the shape that lets a split keep its shared types
+  in the original module (measured on `color.ts`, 2026-11-25).
+- **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command
+  (2026-12-06).** Both GUI factories (`defineBrowserTestConfig()` / `defineComponentTestConfig()`)
+  and the root `playwright.config.ts` call it, and it builds
+  `"<build> && node \"<abs>/tools/build/dist/serve.js\" <root> <port>"` with the built entry
+  resolved once from `import.meta.url` and forward-slashed so Windows and POSIX get one string.
+  `dependency-cruiser` reads imports, not command strings: the helper is a string, not an import
+  edge, and renaming `tools/build/dist/serve.js` breaks six suites at runtime while
+  `pnpm boundaries` stays green, so change the one helper. The three app `serve:web` scripts and
+  `tools/scaffold/template-builder/package.json.tmpl` spell the same built path for the manual dev
+  command, so a rename moves them too.
 - **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
   generic over it (`builder-manifest.ts` uses `import type`), and nothing in the shell imports the
   payload or guard runtime — so the edge is erased at build time and `no-circular` (not type-aware)

@@ -100,11 +100,11 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    reseed is signalled only by `GATE_BASELINE_RESEED=1` on the gate run; the drift task then lists
    the moved paths and passes. Quote the output — a claim the reviewer cannot reproduce from the
    diff is Blocking — and state any gap plainly. Mechanics: [Running the gate](#running-the-gate).
-8. **Write the Result section.** Start from `node scripts/scaffold-result.mjs <ticket-id> <paths…>`:
-   it fills `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and
-   leaves every section for the Developer to answer. A missing gate record prints `MISSING`, exits
-   1, and still renders the records it has, so a docs-only change (no `test` gate) gets the `verify`
-   half with the gap named. Append `## Result — <ISO timestamp>` to the ticket with:
+8. **Write the Result section.** Start from `pnpm scaffold-result <ticket-id> <paths…>`: it fills
+   `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and leaves
+   every section for the Developer to answer. A missing gate record prints `MISSING`, exits 1, and
+   still renders the records it has, so a docs-only change (no `test` gate) gets the `verify` half
+   with the gap named. Append `## Result — <ISO timestamp>` to the ticket with:
     - **Changed** — what changed per app/file: the files this ticket owns and whether the index
       holds any (`git status --short -- <paths>`); a file staged by another session is not this
       patch's; files added and deleted.
@@ -130,10 +130,10 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
     the matching `agent_memory/` topic file as a short bullet, in the same change. The board records
     what happened; `agent_memory/` records what stays true.
 
-    After writing the Result, run `node scripts/check-result.mjs <ticket-id>`: it checks the
-    structural claims against the ticket's own gate record and the working tree. A **Blocking**
-    finding is a stop — fix the Result or re-run the gate, never hand over a Result its record does
-    not back. A reported sibling drift is expected in a shared dirty tree.
+    After writing the Result, run `pnpm check-result <ticket-id>`: it checks the structural claims
+    against the ticket's own gate record and the working tree. A **Blocking** finding is a stop —
+    fix the Result or re-run the gate, never hand over a Result its record does not back. A reported
+    sibling drift is expected in a shared dirty tree.
 
 9. **Hand it over.**
    `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
@@ -143,22 +143,22 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
 
 ### Running the gate
 
-Run each gate through `scripts/gate.mjs` with this ticket's id:
+Run each gate through `pnpm gate` with this ticket's id:
 
 ```powershell
-node scripts/gate.mjs verify --ticket <this-ticket-id>
+pnpm gate verify --ticket <this-ticket-id>
 # -> tmp/gate/<id>/verify.log + verify.exit.json
-node scripts/gate.mjs test --ticket <this-ticket-id>
+pnpm gate test --ticket <this-ticket-id>
 # -> tmp/gate/<id>/test.log   + test.exit.json
 ```
 
 - **Wait for the record, never sleep.** Start the gate **in the background** — the record outlives
-  the terminal — then run `node scripts/wait-for-gate.mjs <gate> --ticket <this-ticket-id>`. The
-  script watches `tmp/gate/<id>/` and exits the moment `<gate>.exit.json` is written, with no sleep
-  or polling. It stops at 100 s and exits 3 — **re-issue immediately**, as needed; the run ends when
-  the record lands, not on a timer. `--timeout 0` removes the deadline. `scripts/gate.mjs` clears
-  the previous record on start (`clearGateRecord`), so a wait cannot read a stale one; the record's
-  shape is `agent_memory/build.md`, "A gate's record is waited on, never slept through".
+  the terminal — then run `pnpm gate:wait <gate> --ticket <this-ticket-id>`. The script watches
+  `tmp/gate/<id>/` and exits the moment `<gate>.exit.json` is written, with no sleep or polling. It
+  stops at 100 s and exits 3 — **re-issue immediately**, as needed; the run ends when the record
+  lands, not on a timer. `--timeout 0` removes the deadline. `pnpm gate` clears the previous record
+  on start (`clearGateRecord`), so a wait cannot read a stale one; the record's shape is
+  `agent_memory/build.md`, "A gate's record is waited on, never slept through".
 - **Read the record before you trust a pass.** `tmp/gate/<id>/<gate>.exit.json` carries `exit`
   (code), `ticket` and `tree` (a fingerprint of the working tree the run proved). A missing record
   means the gate never ran; a record whose `tree` no longer matches the disk proves nothing and must
@@ -202,7 +202,7 @@ Evidence per ticket type:
   checklist (verbatim move, no baseline drift, no requirement edit), so it closes to `done`.
 - **Intentional visual change** — the reseeded files listed (added only) and one line on what moved.
 - **New gate** — green on arrival and wired into the `verify` chain, the only gate.
-- **Docs-only change** — `node scripts/gate.mjs verify --ticket <this-ticket-id>` green, record at
+- **Docs-only change** — `pnpm gate verify --ticket <this-ticket-id>` green, record at
   `tmp/gate/<id>/verify.exit.json`; `pnpm test` skipped as not applicable.
 - **Deleted files** — `pnpm deadcode` clean, no orphaned imports.
 

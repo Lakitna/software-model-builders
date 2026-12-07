@@ -13,3 +13,15 @@ A skill describes the task and addresses "you" or "the caller"; it never names a
 it, so a role name ties the instruction to one dispatch. Name the step or the actor's job instead. A
 path to a role's definition file (e.g. `.opencode/agents/planner.md`) stays, because the path is the
 fact.
+
+## A stale pointer is a lint, not a hand fix
+
+`lint-references.mjs` beside the board scripts scans `.opencode/agents/<name>.md` and
+`.agents/skills/<name>/SKILL.md` for a `path:line`, a `§` anchor and a `step N`. It is read-only and
+exits 1 on a finding; an empty scan is a finding too, so a wrong root cannot report clean. A step is
+checked only against a target that still numbers its steps, so a file that changed to bullets is
+left alone; an anchor resolves a heading path (`§ Analysis › Write the spec`) or a bold lead-in
+paragraph (`**Name.**`), which is how `agent_memory/` marks a section it does not give a `##`. An
+unquoted anchor may drop trailing prose words from its final segment only, never an earlier `›`
+segment. The script lives at `.agents/skills/kanban-markdown/scripts/lint-references.mjs`; run it
+before trusting a pointer in an agent or skill definition.

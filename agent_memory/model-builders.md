@@ -31,8 +31,8 @@ load it only if the ticket's `## Read first` names it.
   the owner's constraints.
 - `licensing.md` — load when a change touches `LICENSE`, the footer or font redistribution.
 - `test-automation-mindsets.md` — load when a change touches the Test Automation Mindsets builder.
-- `skills.md` — load when a change touches `.agents/skills/`, a `SKILL.md`, skill frontmatter or how
-  a skill is written.
+- `skills.md` — load when a change touches `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`,
+  skill frontmatter, or how a skill or agent definition is written.
 
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: deletable or replaced at any
 time, so nothing load-bearing (no test, script, build step, doc or code comment) may read them;
@@ -161,11 +161,10 @@ against `[DateTime]::UtcNow` `11:29`, so a verdict was mis-stamped by an hour. U
 interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
 `Terminate batch job (Y/N)?` — the shell then waits at that prompt and every later command is
 swallowed (orchestrator, 2026-11-22). Answer `N` (or kill the terminal) rather than debugging the
-"hang". Run a gate through `scripts/gate.mjs` with the ticket's id — it makes its own directory and
-writes the record, so no redirection is needed: `node scripts/gate.mjs verify --ticket <id>`. When
-you must redirect a direct `pnpm verify` instead (the owner's `owner` runs only — an agent's
-evidence is its ticket's record), create the directory first, because `*>` creates none, and echo
-the run's own code:
+"hang". Run a gate through `pnpm gate` with the ticket's id — it makes its own directory and writes
+the record, so no redirection is needed: `pnpm gate verify --ticket <id>`. When you must redirect a
+direct `pnpm verify` instead (the owner's `owner` runs only — an agent's evidence is its ticket's
+record), create the directory first, because `*>` creates none, and echo the run's own code:
 `New-Item -ItemType Directory -Force ./tmp/gate/owner | Out-Null; pnpm verify *> ./tmp/gate/owner/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"`.
 `./tmp/` is gitignored, and **the log stays until hand-over** — read it back as often as needed,
 then clear it once with `Remove-Item ./tmp/gate/<id>/*.log` and prove
@@ -200,9 +199,9 @@ described as fixed.
 
 **A ticket at `in-progress` with no round of yours running may be owned by another orchestrator or
 session; that is not proof of an orphan.** Before adopting or re-dispatching it, look for a live
-sibling — the `tmp/gate/gate.lock`, a running `scripts/gate.mjs`/`verify.mjs`, or a fresh
-`tmp/gate/<id>/` record — because two agents on one ticket corrupt its evidence; the lock serialises
-runs, not board ownership.
+sibling — the `tmp/gate/gate.lock`, a running `pnpm gate`/`pnpm verify`, or a fresh `tmp/gate/<id>/`
+record — because two agents on one ticket corrupt its evidence; the lock serialises runs, not board
+ownership.
 
 ## The board is one file per id, and `done/` is where a done ticket lives
 
@@ -284,7 +283,10 @@ four cases.
 heading; a `## Wontfix` heading is the Analyzer's exemption and a merged member's `## Superseded`
 the Planner's (`merge` writes it), only for `done`. The owner's extension and a hand edit bypass the
 writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review section; it
-skips `archived/` and is the orchestrator's preflight check, not part of `pnpm verify`. `--audit`
+skips `archived/` unless `--include-archive` is passed, which also names a `done` ticket carrying a
+recognized close — `## Dev lead review`, `## Wontfix` or `## Superseded` — stranded in `archived/`
+as misplaced at `done/<id>.md`; a close with none of them is the documented archived exception and
+stays silent. `--audit` is the orchestrator's preflight check, not part of `pnpm verify`. `--audit`
 also checks a cited gate record (`recordCitationRefusals()` in `kanban-query.mjs`), but only a
 concrete citation of the ticket's own record: elided paths (`tmp/gate/…/…`) and probe directories
 are prose. A `done/` ticket's own record may be pruned, so an absent own record is a `missing`
@@ -309,6 +311,12 @@ its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename)
 the same `isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so
 the refusal names removing or renaming it. A member's appended `## Superseded` section is the only
 body write any board command makes.
+
+**The process stats read the board and the records, never a second ledger (2026-12-07).**
+`kanban-query.mjs --stats` counts delivered `done/` tickets by their one `size:*` label, sums each
+ticket's `tmp/gate/<id>/*.exit.json` `durationMs` (a missing record is a gap, not a zero), counts
+its `## Dev lead review` headings, groups `superseded` members under the umbrella their
+`Merged into` line names, and counts `FLAKY_TEST.md` data rows; it writes nothing.
 
 **The writer and the query compare `order` with one rule (2026-12-06).** `compareOrder` in
 `board-rules.mjs` is the only comparator: `byOrder`, the `mergeTickets` anchor filter and
@@ -379,12 +387,12 @@ never `subjective`, and the ticket closes to `done`; a memory-only change must n
 ## A re-review is incremental, not a second first review (2026-12-06)
 
 **A review writes `tmp/review/<id>/verified.json` — `ticket`, `tree`, `treePaths`, `untracked`, the
-verified paths and the verdict time — because `scripts/gate.mjs` clears the gate record on its next
-run.** The next pass diffs that snapshot against the new tree: the differing `treePaths` keys
-**and** the untracked non-ignored paths whose membership or digest differs are the delta, the
-Approach runs only over the delta and the prior findings. `treePaths` alone cannot be the authority
-because the developer's fix adds files still untracked (`treePaths` is built from `git ls-files`),
-so `untracked` — `git ls-files --others --exclude-standard`, hashed like `treePaths` — is stored and
+verified paths and the verdict time — because `pnpm gate` clears the gate record on its next run.**
+The next pass diffs that snapshot against the new tree: the differing `treePaths` keys **and** the
+untracked non-ignored paths whose membership or digest differs are the delta, the Approach runs only
+over the delta and the prior findings. `treePaths` alone cannot be the authority because the
+developer's fix adds files still untracked (`treePaths` is built from `git ls-files`), so
+`untracked` — `git ls-files --others --exclude-standard`, hashed like `treePaths` — is stored and
 diffed beside it; the coarse `tree` moves for the untracked `icons/` churn too, so it prompts a look
 but is never the delta. The first review is always full, and the full pass also returns when the
 delta touches a shared helper, a gate, a public identifier or the code a `RISK-*` row cites, when
@@ -441,7 +449,8 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
   composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
   `STYLE_MENU` as the only style-id list. The size budget — **400** lines per source file, app
-  (`apps/*/src/**/*.ts`) or package (`packages/*/src/**/*.ts`), with no exceptions, and **120** for
-  the `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a gate
+  (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts` plus
+  `tools/gate/src/tree-state.mjs`), with no exceptions, and **120** for the `editor.ts` entry where
+  an app ships one (a scaffold weighs only its 400s) — is a gate
   (`tests/workspace/file-size.test.ts`), not a guideline.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

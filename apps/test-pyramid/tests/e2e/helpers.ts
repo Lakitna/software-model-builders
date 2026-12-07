@@ -29,6 +29,7 @@ export {
     captureDownloads,
     currentHash,
     downloadTriggered,
+    holdNextEncode,
     parseSizeHint,
     pngSize,
     settledHash,

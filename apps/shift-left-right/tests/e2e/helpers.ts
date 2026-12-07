@@ -33,6 +33,7 @@ export {
     currentHash,
     dragElement,
     elementCentre,
+    holdNextEncode,
     mouseClick,
     parseSizeHint,
     pngSize,

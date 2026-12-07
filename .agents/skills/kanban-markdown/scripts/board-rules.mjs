@@ -54,18 +54,27 @@ export function bodyHasHeading(body, heading) {
 }
 
 /**
+Whether a ticket carries a section that legitimately records its close: the Reviewer's verdict for
+either closing column, or a `done`-only `## Wontfix`/`## Superseded`. The writer's refusal and the
+query's archived-done report share this one definition, so a recognized close cannot drift between
+them.
+*/
+export function hasClosingSection(status, body) {
+    return (
+        CLOSING_STATUSES.includes(status) &&
+        (bodyHasHeading(body, '## Dev lead review') ||
+            (status === 'done' &&
+                (bodyHasHeading(body, '## Wontfix') || bodyHasHeading(body, '## Superseded'))))
+    );
+}
+
+/**
 The refusal message when a status move would close a ticket without a section recording why, or
 `undefined` when the move is allowed. The message teaches the fix: append the verdict, or record a
 wontfix.
 */
 export function closingRefusal({ id, status, body }) {
-    if (!CLOSING_STATUSES.includes(status)) {
-        return;
-    }
-    const hasVerdict = bodyHasHeading(body, '## Dev lead review');
-    const hasWontfix = status === 'done' && bodyHasHeading(body, '## Wontfix');
-    const hasSuperseded = status === 'done' && bodyHasHeading(body, '## Superseded');
-    if (hasVerdict || hasWontfix || hasSuperseded) {
+    if (!CLOSING_STATUSES.includes(status) || hasClosingSection(status, body)) {
         return;
     }
     return (
@@ -78,23 +87,38 @@ export function closingRefusal({ id, status, body }) {
 }
 
 /**
-A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
+Whether each line of `text` sits inside a fenced block, index-aligned with `text.split(/\r?\n/u)`.
+The fence markers and the lines between them are inside; the surrounding prose is not. A caller that
+must keep the fenced lines (a command lint) still gets body-relative line numbers.
 */
-export function stripFencedBlocks(text) {
-    const kept = [];
+export function fencedLineMask(text) {
+    const mask = [];
     let fence;
     for (const line of text.split(/\r?\n/u)) {
         const marker = FENCE.exec(line)?.groups?.marker;
         const end = FENCE_END.exec(line)?.groups?.marker;
         if (fence === undefined && marker === undefined) {
-            kept.push(line);
+            mask.push(false);
         } else if (fence === undefined) {
             fence = marker;
-        } else if (end?.startsWith(fence[0]) && end.length >= fence.length) {
-            fence = undefined;
+            mask.push(true);
+        } else {
+            mask.push(true);
+            if (end?.startsWith(fence[0]) && end.length >= fence.length) {
+                fence = undefined;
+            }
         }
     }
-    return kept.join('\n');
+    return mask;
+}
+
+/**
+A heading inside a fenced block is an example, not a section, so drop fenced lines before matching.
+*/
+export function stripFencedBlocks(text) {
+    const lines = text.split(/\r?\n/u);
+    const mask = fencedLineMask(text);
+    return lines.filter((_, index) => mask.at(index) !== true).join('\n');
 }
 
 /**

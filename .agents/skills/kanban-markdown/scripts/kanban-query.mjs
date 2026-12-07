@@ -3,8 +3,8 @@
 Board queries for the kanban-markdown skill.
 
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--merge-candidates] [--cites <value>] [--lint-checklist]
-                        [--include-archive]
+                        [--audit] [--merge-candidates] [--stats] [--cites <value>]
+                        [--lint-checklist] [--lint-commands] [--lint-read-first] [--include-archive]
 
 Prints the tickets matching `--stage` (default every stage; repeat the flag for
 several) and `--label` (repeat for several, any-of; default no filter), sorted by
@@ -32,11 +32,14 @@ record is checked (`tmp/gate/…/…` and probe directories are prose) and a pur
 elided mention prints a `note:` line. The path comparison is the audit's rule
 at `agent_memory/build.md` ("A gate record is per ticket"); this header names it
 rather than restating it.
-Each finding is one `error:` line to stderr and exit 1. It shares the listing's
-archive rule: `archived/` is skipped unless `--include-archive` is passed, because
-the archive is history and would drown the live board. This is a preflight check, not part of `pnpm verify`: the
-board is local state. It prints its own report, so it does not combine with
-`--stage`, `--label`, `--limit` or `--json`.
+With `--include-archive` it also names a `done` ticket carrying a recognized close — a
+review heading, `## Wontfix` or `## Superseded` — whose home is `done/<id>.md`; a
+`done` ticket with none of them is the documented archived exception and stays
+silent. The archive stays out unless `--include-archive` is passed, because it is
+history and would drown the live board.
+Each finding is one `error:` line to stderr and exit 1. This is a
+preflight check, not part of `pnpm verify`: the board is local state. It prints its
+own report, so it does not combine with `--stage`, `--label`, `--limit` or `--json`.
 
 `--merge-candidates` is an advisory report over the live `to-analyze` and `todo` columns: it groups sub-`m`
 tickets that share their non-size area labels and names the union `risk:*`/`test-gap` labels an
@@ -46,6 +49,15 @@ subset — a member the Planner still judges for symbol overlap, package and "is
 `--limit`, `--audit`, `--include-archive` or `--cites` (it reads archived history for
 `## Preconditions` but never lists an archived candidate), and `--json` emits one
 `{ members, labels, position }` per group.
+
+`--stats` is the read-only process report over `done/` and `tmp/gate/`: tickets per `size:*` label with
+the mean gate wall-clock of the records that exist, the `## Dev lead review` heading count as a
+histogram, the merge count and the retired members it produced, and the `FLAKY_TEST.md` rows. A
+`superseded` member is a retired merge member, not a delivered ticket, so it is excluded from the size
+and review counts and reported in the merge totals instead. A missing gate record is a gap, counted
+beside the mean rather than sampled as a zero. The stats are descriptive and never write; they print
+their own report, so they do not combine with `--stage`, `--label`, `--limit`, `--audit`,
+`--merge-candidates`, `--cites`, the lints or `--include-archive`, while `--json` stays allowed.
 
 `--cites <path-or-symbol>` is the Code Reviewer's downstream index (reviewer step 8): for every
 ticket whose body names that file fragment or symbol, it prints the ticket and the needles it
@@ -66,23 +78,51 @@ section is not a finding. It prints its own report, so it refuses `--stage`, `--
 `--audit`, `--merge-candidates`, `--cites` and `--include-archive`; `--json` emits one
 `{ id, item, reason }` per failing item. Exit 1 when any item fails, 0 otherwise. It never writes.
 
+`--lint-commands` is the board's command-trap lint: it reads `## Work`, `## Read first` and
+`## Evidence` of every live ticket and names each known shell trap -- `rg `, the arg-dropping
+`pnpm --filter … -- ` form, `Get-Date -Format '…Z'`, a `*>`/`>` capture and
+`Get-Content`/`Set-Content`. The trap table is one list; it reports the pattern, the section and the
+line, never judges an arbitrary command. It prints its own report, so it refuses `--stage`,
+`--label`, `--limit`, `--audit`, `--merge-candidates`, `--cites`, `--lint-checklist`,
+`--lint-read-first` and `--include-archive`; `--json` emits one
+`{ id, section, line, pattern, suggestion }` per finding. Exit 1 on a finding, 0 otherwise. It
+never writes.
+
+`--lint-read-first` is the spec-completeness lint: it reads the backticked paths and symbols in
+`## Work` and names each one `## Read first` does not mention. A symbol in a `## Work` step that
+names a file `## Read first` gives passes; a test path is a proving test only when the same step
+already names a non-test file Read first gives. It prints its own report, so it refuses the same
+flags as `--lint-commands`; `--json` emits one `{ id, work, missing }` per missing item. Exit 1 on a
+finding, 0 otherwise. It never writes.
+
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
 heading. No dependencies, so it runs anywhere Node runs.
 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { treePathDrift } from '../../../../scripts/tree-state.mjs';
+import { treePathDrift } from '../../../../tools/gate/src/tree-state.mjs';
 
 import {
     CLOSING_STATUSES,
+    bodyHasHeading,
     closingRefusal,
     compareOrder,
+    fencedLineMask,
+    hasClosingSection,
     manualChecklistItems,
     preconditionBody,
+    stripFencedBlocks,
 } from './board-rules.mjs';
 
 const DEFAULT_FEATURES_DIR = '.devtool/features';
+// The stats read the gate records and the flake ledger beside the board at the working directory.
+const GATE_DIRECTORY = path.join('tmp', 'gate');
+const FLAKY_TEST_FILE = 'FLAKY_TEST.md';
+const REVIEW_HEADING = /^## Dev lead review\b/gmu;
+const MERGED_INTO = /Merged into `(?<umbrella>[^`]+)`/u;
+const SIZE_PREFIX = 'size:';
+const UNKNOWN_SIZE = '(no size)';
 
 const STAGES = [
     'backlog',
@@ -114,11 +154,59 @@ const BACKTICKED_SPAN = /`[^`\n]+`/u;
 const BACKTICKED_SPANS = /`[^`\n]+`/gu;
 const SUBJECTIVE_TAG = /\bsubjective\b/iu;
 const FALSIFIER = /\b(?:wrong|fails)\b/iu;
+// A lint reads the authored sections only; `done/` and `archived/` are history, not a spec to run.
+const LINT_SKIPPED_FOLDERS = new Set(['done', 'archived']);
+const WORK_HEADING = /^## Work\b/u;
+const READ_FIRST_HEADING = /^## Read first\b/u;
+const COMMAND_SECTIONS = [
+    { title: 'Work', heading: WORK_HEADING },
+    { title: 'Read first', heading: READ_FIRST_HEADING },
+    { title: 'Evidence', heading: /^## Evidence\b/u },
+];
+// One table, so a trap and its suggestion cannot drift apart. Each pattern is a known shape from
+// `agent_memory/model-builders.md`, not a guess at an arbitrary command.
+const COMMAND_TRAPS = [
+    {
+        label: 'rg ',
+        pattern: /\brg\s+\S/u,
+        suggestion: '`rg` is absent on the shell PATH; use `Select-String` or the `grep` tool.',
+    },
+    {
+        label: 'pnpm --filter … -- ',
+        pattern: /pnpm\s+--filter\b[^\n]*\s--(?:\s|$)/u,
+        suggestion:
+            'Use `pnpm --filter <pkg> exec <bin> <args>`; the `<script> -- <args>` separator drops the args.',
+    },
+    {
+        label: "Get-Date -Format '…Z'",
+        pattern: /Get-Date\s+-Format\s+['"][^'"]*Z['"]/u,
+        suggestion:
+            "Use `[DateTime]::UtcNow`; `Get-Date -Format '…Z'` appends a literal Z to local time.",
+    },
+    {
+        label: '*>/ >',
+        // Only a `>` that leads a redirect target: a blockquote and a prose comparison
+        // (`count > 5`) are not captures.
+        pattern: /(?:^|\s)\*?>\s*(?:\$null|[^\s]*[/\\][^\s]*|[^\s]+\.\w+)(?:\s|$)/u,
+        suggestion:
+            'Avoid `*>`/`>` capture; write the gate record with `pnpm gate`, or redirect with `Out-File -Width 5000`.',
+    },
+    {
+        label: 'Get-Content/Set-Content',
+        // The encoding flag is the correction this trap recommends, so only the unqualified
+        // form is a finding.
+        pattern: /\b(?:Get|Set)-Content\b(?!\s+-Encoding\s+utf8\b)/iu,
+        suggestion:
+            'Use `Get-Content -Encoding utf8` or the edit tools; the default encoding corrupts non-ASCII.',
+    },
+];
+// Only an unindented list item starts a Work step; an indented bullet continues its parent.
+const WORK_ITEM = /^(?:\d+\.|[-*+])\s+/u;
 
 const USAGE = `Usage:
   node kanban-query.mjs [<dir>] [--stage <stage>] [--label <label>] [--json] [--limit <n>]
-                        [--audit] [--merge-candidates] [--cites <value>] [--lint-checklist]
-                        [--include-archive]
+                        [--audit] [--merge-candidates] [--stats] [--cites <value>]
+                        [--lint-checklist] [--lint-commands] [--lint-read-first] [--include-archive]
 
   <dir>          Features directory (default: $KANBAN_FEATURES_DIR or ${DEFAULT_FEATURES_DIR})
   --stage <s>    Status to match: ${STAGES.join(' | ')}. Repeat for several.
@@ -133,6 +221,9 @@ const USAGE = `Usage:
                  could be merged under the Planner's policy
                  (.opencode/agents/planner.md § Merge compatible sub-m tickets to m).
                  Advisory: prints, never writes
+  --stats        Report process stats over done/ and tmp/gate/: tickets per
+                 size with mean gate duration, review-round histogram, merge
+                 count and yield, and flake rows. Advisory; prints, never writes
   --cites <value>  List tickets whose body names this file fragment or symbol.
                  Repeat for several, any-of. Case-insensitive; done/ included,
                  archived/ only with --include-archive
@@ -140,6 +231,13 @@ const USAGE = `Usage:
                  names no backticked artifact and is not \`subjective\`; a
                  subjective item must carry an artifact and a wrong/fails
                  falsifier. Advisory report; prints, never writes
+  --lint-commands  Fail when Work, Read first or Evidence names a known shell
+                 trap (rg, pnpm --filter ... --, Get-Date -Format '...Z',
+                 *>/>, Get-Content/Set-Content). Advisory; prints, never writes
+  --lint-read-first  Fail when a Work path or symbol is missing from Read first;
+                 a symbol in a named file passes, and a test path is a proving
+                 test only when the step names a non-test file Read first gives.
+                 Advisory; prints, never writes
   --include-archive  Also read archived/ history (listing, --audit and --cites)
   --json         Print machine-readable JSON instead of the default text
   -h, --help     Show this message
@@ -150,8 +248,11 @@ Examples:
   node kanban-query.mjs --stage review --stage owner-review --json
   node kanban-query.mjs --audit                   # closed without a review, or a bad cited record
   node kanban-query.mjs --merge-candidates        # to-analyze/todo groups one umbrella could merge
+  node kanban-query.mjs --stats                   # size, review, merge and flake process stats
   node kanban-query.mjs --cites loadTicket        # tickets that cite a symbol or file
-  node kanban-query.mjs --lint-checklist          # checklist items with nothing proving them`;
+  node kanban-query.mjs --lint-checklist          # checklist items with nothing proving them
+  node kanban-query.mjs --lint-commands           # Work/Read first/Evidence with a shell trap
+  node kanban-query.mjs --lint-read-first         # Work inputs missing from Read first`;
 
 main();
 
@@ -177,8 +278,25 @@ function main() {
         return;
     }
 
+    if (options.isLintCommands) {
+        const findings = lintCommands(tickets);
+        printCommandLint(findings, options.isJson);
+        return;
+    }
+
+    if (options.isLintReadFirst) {
+        const findings = lintReadFirst(tickets);
+        printReadFirstLint(findings, options.isJson);
+        return;
+    }
+
     if (options.isMergeCandidates) {
         printMergeCandidates(mergeCandidates(tickets), options.isJson);
+        return;
+    }
+
+    if (options.isStats) {
+        printStats(buildStats(tickets), options.isJson);
         return;
     }
 
@@ -234,7 +352,10 @@ function parseArguments(arguments_) {
         isJson: false,
         isAudit: false,
         isMergeCandidates: false,
+        isStats: false,
         isLintChecklist: false,
+        isLintCommands: false,
+        isLintReadFirst: false,
         cites: [],
         includeArchive: false,
     };
@@ -261,8 +382,20 @@ function parseArguments(arguments_) {
         assertMergeCandidatesOnly(arguments_);
     }
 
+    if (options.isStats) {
+        assertStatsOnly(arguments_);
+    }
+
     if (options.isLintChecklist) {
         assertLintChecklistOnly(arguments_);
+    }
+
+    if (options.isLintCommands) {
+        assertLintCommandsOnly(arguments_);
+    }
+
+    if (options.isLintReadFirst) {
+        assertLintReadFirstOnly(arguments_);
     }
 
     return options;
@@ -273,9 +406,15 @@ function parseArguments(arguments_) {
 silently ignored. Refuse the combination instead of pretending to honour it.
 */
 function assertAuditOnly(arguments_) {
-    const conflicts = ['--stage', '--label', '--limit', '--json'].filter((flag) =>
-        arguments_.includes(flag)
-    );
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--json',
+        '--stats',
+        '--lint-commands',
+        '--lint-read-first',
+    ].filter((flag) => arguments_.includes(flag));
     if (conflicts.length > 0) {
         fail(`--audit does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
     }
@@ -295,10 +434,36 @@ function assertMergeCandidatesOnly(arguments_) {
         '--limit',
         '--audit',
         '--include-archive',
+        '--stats',
         '--cites',
+        '--lint-commands',
+        '--lint-read-first',
     ].filter((flag) => arguments_.includes(flag));
     if (conflicts.length > 0) {
         fail(`--merge-candidates does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
+`--stats` prints its own report over the done column and the gate records, so a filter, another
+own-report or `--include-archive` would be silently ignored. `--json` is an output format, not a
+filter, so it stays allowed.
+*/
+function assertStatsOnly(arguments_) {
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--cites',
+        '--lint-checklist',
+        '--lint-commands',
+        '--lint-read-first',
+        '--include-archive',
+    ].filter((flag) => arguments_.includes(flag));
+    if (conflicts.length > 0) {
+        fail(`--stats does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
     }
 }
 
@@ -309,9 +474,16 @@ so it stays allowed; `--json` is an output format, not a filter, so it stays all
 rest instead of pretending to honour them.
 */
 function assertCitesOnly(arguments_) {
-    const conflicts = ['--stage', '--label', '--limit', '--audit', '--merge-candidates'].filter(
-        (flag) => arguments_.includes(flag)
-    );
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--stats',
+        '--lint-commands',
+        '--lint-read-first',
+    ].filter((flag) => arguments_.includes(flag));
     if (conflicts.length > 0) {
         fail(`--cites does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
     }
@@ -330,11 +502,59 @@ function assertLintChecklistOnly(arguments_) {
         '--limit',
         '--audit',
         '--merge-candidates',
+        '--stats',
         '--cites',
         '--include-archive',
+        '--lint-commands',
+        '--lint-read-first',
     ].filter((flag) => arguments_.includes(flag));
     if (conflicts.length > 0) {
         fail(`--lint-checklist does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
+`--lint-commands` prints its own report over the authored sections, so a listing filter or another
+own-report would be silently ignored. `--include-archive` is refused too: the report never reads
+history. `--json` is an output format, not a filter, so it stays allowed.
+*/
+function assertLintCommandsOnly(arguments_) {
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--stats',
+        '--cites',
+        '--lint-checklist',
+        '--lint-read-first',
+        '--include-archive',
+    ].filter((flag) => arguments_.includes(flag));
+    if (conflicts.length > 0) {
+        fail(`--lint-commands does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
+    }
+}
+
+/**
+`--lint-read-first` prints its own report over the authored sections, so it refuses the same flags as
+`--lint-commands`. `--json` is an output format, not a filter, so it stays allowed.
+*/
+function assertLintReadFirstOnly(arguments_) {
+    const conflicts = [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--stats',
+        '--cites',
+        '--lint-checklist',
+        '--lint-commands',
+        '--include-archive',
+    ].filter((flag) => arguments_.includes(flag));
+    if (conflicts.length > 0) {
+        fail(`--lint-read-first does not combine with ${conflicts.join(', ')}.\n\n${USAGE}`);
     }
 }
 
@@ -357,8 +577,20 @@ function applyArgument(arguments_, index, options) {
             options.isMergeCandidates = true;
             return index;
         }
+        case '--stats': {
+            options.isStats = true;
+            return index;
+        }
         case '--lint-checklist': {
             options.isLintChecklist = true;
+            return index;
+        }
+        case '--lint-commands': {
+            options.isLintCommands = true;
+            return index;
+        }
+        case '--lint-read-first': {
+            options.isLintReadFirst = true;
             return index;
         }
         case '--include-archive': {
@@ -953,6 +1185,456 @@ function printChecklistLint(findings, isJson) {
     );
 }
 
+/**
+The authored sections a lint reads, with the body-relative line numbers they start on. A heading
+inside a fenced block is not a section, and neither is a lower-level heading: only an unfenced next
+`## ` ends the section, exactly as `manualChecklistItems` and `preconditionBody` treat fences. The
+fenced lines themselves stay in the section, so a command after a fenced example is still read.
+*/
+function sectionLines(body, heading) {
+    const text = body ?? '';
+    const lines = text.split(/\r?\n/u);
+    const fenced = fencedLineMask(text);
+    const isFenced = (index) => fenced.at(index) === true;
+    const start = lines.findIndex((line, index) => !isFenced(index) && heading.test(line));
+    if (start === -1) {
+        return [];
+    }
+    const section = [];
+    for (let index = start + 1; index < lines.length; index += 1) {
+        if (!isFenced(index) && lines[index].startsWith('## ')) {
+            break;
+        }
+        section.push({ line: index + 1, text: lines[index] });
+    }
+    return section;
+}
+
+function isHistoryTicket(ticket) {
+    return LINT_SKIPPED_FOLDERS.has(ticket.folder);
+}
+
+/**
+The command-trap report: one finding per known pattern per line in `## Work`, `## Read first` and
+`## Evidence`. Only the table in `COMMAND_TRAPS` is matched, so an arbitrary command is never judged;
+the reviewer still decides. The line is body-relative. It never writes.
+*/
+function lintCommands(tickets) {
+    const findings = [];
+    for (const ticket of tickets) {
+        if (isHistoryTicket(ticket)) {
+            continue;
+        }
+        for (const section of COMMAND_SECTIONS) {
+            const lines = sectionLines(ticket.body ?? '', section.heading);
+            findings.push(...commandFindings(ticket, section, lines));
+        }
+    }
+    return findings;
+}
+
+function commandFindings(ticket, section, lines) {
+    const findings = [];
+    for (const line of lines) {
+        for (const trap of COMMAND_TRAPS) {
+            if (trap.pattern.test(line.text)) {
+                findings.push({
+                    id: ticket.id,
+                    section: section.title,
+                    line: line.line,
+                    pattern: trap.label,
+                    suggestion: trap.suggestion,
+                });
+            }
+        }
+    }
+    return findings;
+}
+
+function printCommandLint(findings, isJson) {
+    if (isJson) {
+        printJson(findings);
+        if (findings.length > 0) {
+            process.exitCode = 1;
+        }
+        return;
+    }
+    for (const finding of findings) {
+        console.error(
+            `error: ${finding.id}: ${finding.section} line ${finding.line}: ${finding.pattern} — ${finding.suggestion}`
+        );
+    }
+    if (findings.length > 0) {
+        process.exit(1);
+    }
+    console.log('Clean: no known command trap in Work, Read first or Evidence.');
+}
+
+/**
+The spec-completeness report: a backticked Work path belongs in Read first, and a Work symbol passes
+when it is named there or its Step names a file Read first gives. A test path is a proving test only
+when the same step already names a non-test file Read first gives; a lone test path is still reading.
+Only paths with a known file extension (or a `tests/` path) and symbol-shaped spans are compared; a
+`## Work` step is an unindented list item and its continuation lines, so a symbol on the line after
+its file still sees that file. The match is an advisory substring, never a judgement of the spec. It
+never writes.
+*/
+function lintReadFirst(tickets) {
+    const findings = [];
+    const seen = new Set();
+    for (const ticket of tickets) {
+        if (isHistoryTicket(ticket)) {
+            continue;
+        }
+        const body = ticket.body ?? '';
+        const work = sectionLines(body, WORK_HEADING);
+        if (work.length === 0) {
+            continue;
+        }
+        const readFirst = sectionLines(body, READ_FIRST_HEADING)
+            .map((line) => line.text)
+            .join('\n');
+        for (const step of workSteps(work)) {
+            const spans = backtickedSpans(step.lines);
+            const paths = spans.filter((span) => isWorkPath(span.token));
+            const hasNamedFile = paths.some(
+                (span) => !isTestPath(span.token) && readFirstMentions(readFirst, span.token)
+            );
+            for (const span of paths) {
+                if (readFirstMentions(readFirst, span.token)) {
+                    continue;
+                }
+                if (hasNamedFile && isTestPath(span.token)) {
+                    continue;
+                }
+                addReadFirstFinding(findings, seen, ticket, step, span.token);
+            }
+            for (const span of spans) {
+                if (
+                    hasNamedFile ||
+                    isWorkPath(span.token) ||
+                    !isSymbolToken(span.raw) ||
+                    readFirstMentions(readFirst, span.token)
+                ) {
+                    continue;
+                }
+                addReadFirstFinding(findings, seen, ticket, step, span.token);
+            }
+        }
+    }
+    return findings.toSorted(
+        (a, b) => compareStrings(a.id, b.id) || compareStrings(a.missing, b.missing)
+    );
+}
+
+function workSteps(lines) {
+    const steps = [];
+    for (const line of lines) {
+        if (steps.length === 0 || WORK_ITEM.test(line.text)) {
+            steps.push({ lines: [] });
+        }
+        steps.at(-1).lines.push(line);
+    }
+    return steps;
+}
+
+function backtickedSpans(lines) {
+    const spans = [];
+    for (const line of lines) {
+        for (const match of line.text.matchAll(BACKTICKED_SPANS)) {
+            const raw = match[0].slice(1, -1);
+            spans.push({ raw, token: raw.trim() });
+        }
+    }
+    return spans;
+}
+
+function isWorkPath(token) {
+    const isEligible = token !== '' && !/\s/u.test(token) && !/[<>{}*?]/u.test(token);
+    return (
+        isEligible &&
+        (/(?:^|\/)tests?\//u.test(token) ||
+            /\.(?:[cm]?[jt]sx?|mjs|md|json|ya?ml|css|html|txt|png|svg)(?::\d+)?$/u.test(token))
+    );
+}
+
+function isTestPath(token) {
+    return /(?:^|\/)tests?\//u.test(token) || /\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(token);
+}
+
+/**
+A Work symbol is a code identifier, not a CLI flag, a ledger id, a glob, a stage word or prose: a
+span that starts with `-`, is `RISK-*`/`REQ-*`, contains a glob character, is a stage name or is an
+ordinary lowercase word is prose the lint must not judge. Of the remaining spans, only a
+`CONSTANT_CASE` name or an identifier with a lower-to-upper transition, an underscore or a `$` is a
+symbol, so a capitalized prose word (`Mutation`) stays silent.
+*/
+function isSymbolToken(raw) {
+    const isProse =
+        raw === '' ||
+        /\s/u.test(raw) ||
+        /^--?/u.test(raw) ||
+        /^(?:RISK|REQ)-/u.test(raw) ||
+        /[*/?]/u.test(raw) ||
+        STAGES.includes(raw) ||
+        /^[a-z][a-z0-9]*$/u.test(raw);
+    return (
+        !isProse &&
+        (/^[A-Z][A-Z0-9_]+$/u.test(raw) ||
+            /^[a-z][\w$]*[A-Z][\w$]*$/u.test(raw) ||
+            /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u.test(raw) ||
+            /^_[\w$]+$/u.test(raw))
+    );
+}
+
+function readFirstMentions(text, token) {
+    const bare = token.replace(/:\d+.*$/u, '');
+    if (text.includes(bare)) {
+        return true;
+    }
+    if (!bare.includes('/')) {
+        return false;
+    }
+    const base = bare.slice(bare.lastIndexOf('/') + 1);
+    return base !== '' && text.includes(base);
+}
+
+function addReadFirstFinding(findings, seen, ticket, step, missing) {
+    const key = `${ticket.id}\n${missing}`;
+    if (seen.has(key)) {
+        return;
+    }
+    seen.add(key);
+    findings.push({
+        id: ticket.id,
+        work: step.lines
+            .map((line) => line.text.trim())
+            .filter((text) => text !== '')
+            .join(' '),
+        missing,
+    });
+}
+
+function printReadFirstLint(findings, isJson) {
+    if (isJson) {
+        printJson(findings);
+        if (findings.length > 0) {
+            process.exitCode = 1;
+        }
+        return;
+    }
+    for (const finding of findings) {
+        console.error(
+            `error: ${finding.id}: Read first is missing ${finding.missing} (named in Work: ${finding.work})`
+        );
+    }
+    if (findings.length > 0) {
+        process.exit(1);
+    }
+    console.log(
+        "Clean: every Work path and symbol is in Read first, with a step's proving test exempt when the step names a file Read first gives."
+    );
+}
+
+/**
+The read-only process report over `done/` and `tmp/gate/`. A `done/` ticket is delivered unless it is a
+superseded merge member; the member is counted in the merge totals instead. Size is the one `size:*`
+label, duration is the sum of every `*.exit.json` in the ticket's gate directory, reviews are the
+`## Dev lead review` headings in the body, and flakes are the ledger's data rows. No file is written.
+*/
+function buildStats(tickets) {
+    const closing = tickets.filter((ticket) => ticket.folder === 'done');
+    const superseded = closing.filter((ticket) => isSuperseded(ticket));
+    const delivered = closing.filter((ticket) => !isSuperseded(ticket));
+    return {
+        delivered: delivered.length,
+        sizes: sizeStats(delivered),
+        reviewRounds: reviewRoundStats(delivered),
+        merges: mergeStats(superseded),
+        flakes: flakeStats(),
+    };
+}
+
+function isSuperseded(ticket) {
+    return (
+        ticket.labels.includes('superseded') || bodyHasHeading(ticket.body ?? '', '## Superseded')
+    );
+}
+
+function sizeStats(delivered) {
+    const buckets = new Map();
+    for (const ticket of delivered) {
+        const size = ticketSize(ticket.labels);
+        const bucket = buckets.get(size) ?? {
+            size,
+            tickets: 0,
+            samples: 0,
+            totalDurationMs: 0,
+            missingRecords: 0,
+        };
+        bucket.tickets += 1;
+        const durationMs = gateDurationMs(ticket.id);
+        if (durationMs === undefined) {
+            bucket.missingRecords += 1;
+        } else {
+            bucket.samples += 1;
+            bucket.totalDurationMs += durationMs;
+        }
+        buckets.set(size, bucket);
+    }
+    return buckets
+        .values()
+        .map((bucket) => ({
+            size: bucket.size,
+            tickets: bucket.tickets,
+            samples: bucket.samples,
+            meanDurationMs:
+                bucket.samples === 0
+                    ? null // eslint-disable-line unicorn/no-null -- the JSON shape keeps the key; a gap has no mean.
+                    : Math.round(bucket.totalDurationMs / bucket.samples),
+            missingRecords: bucket.missingRecords,
+        }))
+        .toArray()
+        .toSorted((a, b) => compareStrings(a.size, b.size));
+}
+
+function ticketSize(labels) {
+    return labels.find((label) => label.startsWith(SIZE_PREFIX)) ?? UNKNOWN_SIZE;
+}
+
+/**
+The wall-clock of every gate record a ticket has: the gate directory is pruned over time, so a
+missing or unreadable record is a gap (`undefined`), never a zero-duration sample.
+*/
+function gateDurationMs(id) {
+    if (typeof id !== 'string' || id === '') {
+        return;
+    }
+    const directory = path.join(GATE_DIRECTORY, id);
+    let entries;
+    try {
+        entries = readdirSync(directory, { withFileTypes: true });
+    } catch {
+        return;
+    }
+    let total = 0;
+    let hasRecord = false;
+    for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.endsWith('.exit.json')) {
+            continue;
+        }
+        try {
+            const record = JSON.parse(readFileSync(path.join(directory, entry.name), 'utf8'));
+            if (Number.isFinite(record?.durationMs)) {
+                total += record.durationMs;
+                hasRecord = true;
+            }
+        } catch {
+            // A malformed record is a record the report cannot read, not a zero sample.
+        }
+    }
+    return hasRecord ? total : undefined;
+}
+
+function reviewRoundStats(delivered) {
+    const counts = new Map();
+    for (const ticket of delivered) {
+        const body = stripFencedBlocks(ticket.body ?? '');
+        const rounds = body.match(REVIEW_HEADING)?.length ?? 0;
+        counts.set(rounds, (counts.get(rounds) ?? 0) + 1);
+    }
+    return [...counts]
+        .map(([rounds, tickets]) => ({ rounds, tickets }))
+        .toSorted((a, b) => a.rounds - b.rounds);
+}
+
+/**
+A merge is one umbrella plus the members it retired; the umbrella is named in each member's
+`Merged into \`<id>\`` line. A `Merged into` line inside a fenced block is an example, not the real
+close, so the fenced lines are dropped before matching. A member with no such line still counts as
+retired, under one unnamed umbrella, rather than vanishing from the totals.
+*/
+function mergeStats(superseded) {
+    const umbrellas = new Set();
+    for (const member of superseded) {
+        const body = stripFencedBlocks(member.body ?? '');
+        const umbrella = MERGED_INTO.exec(body)?.groups?.umbrella ?? '(unnamed)';
+        umbrellas.add(umbrella);
+    }
+    return { count: umbrellas.size, retiredMembers: superseded.length };
+}
+
+function flakeStats() {
+    let text;
+    try {
+        text = readFileSync(FLAKY_TEST_FILE, 'utf8');
+    } catch {
+        return { found: false, rows: 0, distinct: 0 };
+    }
+    const rows = [];
+    for (const line of text.split(/\r?\n/u)) {
+        const cells = tableCells(line);
+        if (cells !== undefined) {
+            rows.push(cells);
+        }
+    }
+    const distinct = new Set(rows.map(([test, engine]) => `${test}\n${engine}`)).size;
+    return { found: true, rows: rows.length, distinct };
+}
+
+/**
+The data cells of one markdown table row; a header, a separator or non-table prose is not a row.
+*/
+function tableCells(line) {
+    if (!line.trimStart().startsWith('|')) {
+        return;
+    }
+    const cells = line
+        .trim()
+        .slice(1, -1)
+        .split('|')
+        .map((cell) => cell.trim());
+    const [first, second] = cells;
+    const isHeaderOrSeparator =
+        first === undefined || first === '' || first === 'Test' || /^-+$/u.test(first);
+    return isHeaderOrSeparator || second === undefined ? undefined : cells;
+}
+
+function printStats(stats, isJson) {
+    if (isJson) {
+        printJson(stats);
+        return;
+    }
+    console.log(`Process stats over done/ and tmp/gate/: ${stats.delivered} delivered ticket(s).`);
+    if (stats.sizes.length === 0) {
+        console.log('  sizes: no delivered ticket.');
+    } else {
+        console.log('  sizes:');
+        for (const size of stats.sizes) {
+            const mean = size.meanDurationMs === null ? '-' : `${size.meanDurationMs} ms`;
+            console.log(
+                `    ${size.size}: ${size.tickets} ticket(s), mean gate ${mean} (${size.samples} ticket(s) with a record, ${size.missingRecords} missing)`
+            );
+        }
+    }
+    if (stats.reviewRounds.length === 0) {
+        console.log('  review rounds: no delivered ticket.');
+    } else {
+        console.log('  review rounds:');
+        for (const round of stats.reviewRounds) {
+            console.log(`    ${round.rounds}: ${round.tickets} ticket(s)`);
+        }
+    }
+    console.log(
+        `  merges: ${stats.merges.count} umbrella(s), ${stats.merges.retiredMembers} retired member(s)`
+    );
+    console.log(
+        stats.flakes.found
+            ? `  flakes: ${stats.flakes.rows} ledger row(s), ${stats.flakes.distinct} distinct test(s)`
+            : '  flakes: FLAKY_TEST.md not found.'
+    );
+}
+
 function printTicket(ticket, index) {
     const priority = ticket.priority === undefined ? '' : `priority: ${ticket.priority}, `;
     const labels = ticket.labels.length === 0 ? '(none)' : ticket.labels.join(', ');
@@ -968,7 +1650,11 @@ The backstop for a close the writer never saw: the owner's extension writes the 
 and a hand edit can do anything. Every ticket in a closing column is checked, whether or not it
 carries work — an empty close is exactly the miss the writer would have refused. A ticket with no
 section naming who checked it is reported on stderr and fails the command; the orchestrator runs this
-at preflight. `archived/` is history, not a live column, so it is skipped unless asked for.
+at preflight. `archived/` is history, not a live column, so every check skips it unless asked for.
+With `--include-archive`, a done ticket carrying a recognized close — a review heading,
+`## Wontfix` or `## Superseded` — is also named as misplaced: it has a legitimate home at
+`done/<id>.md`, while a done ticket with none of them is the documented pre-rule exception and
+stays silent.
 */
 function auditClosedTickets(tickets, options) {
     const considered = tickets.filter(
@@ -979,7 +1665,18 @@ function auditClosedTickets(tickets, options) {
     const notes = [];
 
     for (const ticket of considered) {
+        const misplaced = misplacedArchivedDoneRefusal(ticket);
+        if (misplaced !== undefined) {
+            refusals.push(misplaced);
+        }
         if (!CLOSING_STATUSES.includes(ticket.status)) {
+            continue;
+        }
+        if (
+            ticket.folder === 'archived' &&
+            ticket.status === 'done' &&
+            !hasClosingSection(ticket.status, ticket.body ?? '')
+        ) {
             continue;
         }
         pushClosingRefusal(refusals, ticket);
@@ -1002,6 +1699,22 @@ function auditClosedTickets(tickets, options) {
     console.log(
         'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit and still matches the checkout.'
     );
+}
+
+/**
+A `done` ticket lives at `done/<id>.md`; `archived/` is history. One carrying a recognized close
+(a review heading, or `## Wontfix`/`## Superseded`) could have been moved, so it is reported with
+its expected home. A close from before the review-heading rule has none of them and is the
+documented archived exception, not a finding.
+*/
+function misplacedArchivedDoneRefusal(ticket) {
+    const isMisplaced =
+        ticket.folder === 'archived' &&
+        ticket.status === 'done' &&
+        hasClosingSection(ticket.status, ticket.body ?? '');
+    return isMisplaced
+        ? `${ticket.id}: done ticket sits in archived/; expected done/${ticket.id}.md.`
+        : undefined;
 }
 
 function pushClosingRefusal(refusals, ticket) {

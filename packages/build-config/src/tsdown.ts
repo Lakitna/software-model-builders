@@ -160,9 +160,12 @@ export function createShellOptions(input: ShellOptionsInput): ShellOptions {
 }
 
 /**
- * Minify the static assets that `copy` drops next to the web bundle (HTML + CSS).
+ * Minify the app's static assets in `dist/web` (HTML + CSS).
  * Registered on tsdown's `build:done` hook, which fires after the bundle is
- * written and the copied files are on disk — in build and watch mode alike.
+ * written — in build and watch mode alike.
+ *
+ * The hook writes `styles.css` itself and renders the shell HTML when there is a shell; tsdown's
+ * `copy` only supplies `src/index.html` as the no-shell fallback. The fonts come from `copyFonts`.
  *
  * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
  * `removeOptionalTags` for HTML; clean-css `level: 1`.
@@ -270,8 +273,9 @@ export async function renderShell(shell: ShellOptions): Promise<string> {
 
 /**
  * Web app bundle: `src/index.ts` -> `dist/web/<outName>.js` (ES module, minified).
- * Static assets are copied to `dist/web` (and watched in watch mode); the copied
- * HTML/CSS are minified afterwards via the `build:done` hook.
+ * `copy` supplies only the no-shell `src/index.html` fallback; the `build:done`
+ * hook writes `styles.css`, renders the shell HTML when there is one, copies the
+ * fonts, and minifies the HTML/CSS afterwards.
  *
  * Returns a plain tsdown config object; each app wraps it in tsdown's own `defineConfig` so the
  * tool's documented entry shape stays visible at the call site.
@@ -302,5 +306,47 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
                 await minifyStaticAssets(outDirectory, options.chromeStyles, options.shell);
             },
         },
+    };
+}
+
+/**
+ * Options for {@link defineNodeToolBuild}.
+ */
+export interface NodeToolBuildOptions {
+    /**
+     * Map of entry name to tool-relative source file, e.g. `{ gate: 'src/gate.ts' }`. Each key is the
+     * emitted bundle's file name without extension.
+     */
+    readonly entries: Readonly<Record<string, string>>;
+    /**
+     * Tool-relative output directory. Defaults to `dist`.
+     */
+    readonly outDir?: string;
+}
+
+/**
+ * Node CLI tool bundle: one ESM bundle per `entries` key at `<outDir>/<key>.js`, with no content
+ * hash in the entry name.
+ *
+ * The stable name is what lets a built tool spawn a sibling by name — `gate` runs the `verify`
+ * bundle from the same `dist/` rather than guessing a hashed file. `tsdown` does not typecheck;
+ * `tsc --noEmit` stays the typecheck, the same split the apps use.
+ *
+ * Returns a plain tsdown config object; each tool wraps it in tsdown's own `defineConfig` so the
+ * tool's documented entry shape stays visible at the call site.
+ */
+export function defineNodeToolBuild(options: NodeToolBuildOptions): UserConfig {
+    return {
+        entry: { ...options.entries },
+        format: 'esm',
+        outDir: options.outDir ?? 'dist',
+        platform: 'node',
+        target: 'node22',
+        minify: false,
+        dts: false,
+        clean: true,
+        // Stable `.js` entry files even in a `"type": "module"` package: a sibling spawns
+        // `dist/<entry>.js` by name, so the extension cannot depend on the package type.
+        outExtensions: () => ({ js: '.js' }),
     };
 }

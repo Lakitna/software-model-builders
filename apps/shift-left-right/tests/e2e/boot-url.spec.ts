@@ -5,6 +5,7 @@ import {
     applyPreset,
     currentHash,
     gotoApp,
+    holdNextEncode,
     openHeaderMenu,
     spyOnClipboardWrites,
     waitForHashChange,
@@ -17,36 +18,11 @@ const INVALID_HASH_MESSAGE =
 test.describe('RISK-app-slr-01 boot, default model and URL restore', () => {
     test('RISK-app-slr-45 returns only once the URL is current', async ({ page }) => {
         // Hold the boot's async encode open so the app paints while `data-url-state` is still
-        // `pending`: the first `Response.arrayBuffer` is the `CompressionStream` encode inside
-        // `encodeHashPayload`. Delaying `history.replaceState` cannot work — `write` does not await
-        // it — so this is the honest lever (agent_memory/tests.md: "A gotoApp URL-wait proof delays
-        // the encode, not replaceState").
-        await page.addInitScript(() => {
-            function isArrayBufferMethod(
-                value: unknown
-            ): value is (this: Response) => Promise<ArrayBuffer> {
-                return typeof value === 'function';
-            }
-
-            // Read through `Reflect` so the prototype method is not captured as an unbound member.
-            const original = Reflect.get(Response.prototype, 'arrayBuffer') as unknown;
-            if (!isArrayBufferMethod(original)) {
-                return;
-            }
-            let isFirst = true;
-            Response.prototype.arrayBuffer = async function arrayBuffer(this: Response) {
-                const shouldDelay = isFirst;
-                isFirst = false;
-                const buffer = await original.call(this);
-                if (!shouldDelay) {
-                    return buffer;
-                }
-                await new Promise<void>((resolve) => {
-                    setTimeout(resolve, 1500);
-                });
-                return buffer;
-            };
-        });
+        // `pending`: `holdNextEncode` (RISK-pkg-e2e-12) delays the first `Response.arrayBuffer` —
+        // the `CompressionStream` encode inside `encodeHashPayload`. Delaying `history.replaceState`
+        // cannot work — `write` does not await it — so this is the honest lever
+        // (agent_memory/tests.md: "A gotoApp URL-wait proof delays the encode, not replaceState").
+        await holdNextEncode(page, { delayMs: 1500, when: 'before-boot' });
 
         await gotoApp(page);
 

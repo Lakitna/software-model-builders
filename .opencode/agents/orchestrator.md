@@ -70,7 +70,7 @@ analyse. Each role owns its files; you own only the process.
   `questions` a second after the round ended destroyed the owner's moves (2026-11-22).
 - **One gate runner and one non-building partner at a time.** The Developer owns the head of `todo`
   for the round. The Analyzer never touches a ticket the Developer holds, one in `questions`, or one
-  created or moved this round. At most one agent may run a gate (`scripts/gate.mjs`, `pnpm verify`,
+  created or moved this round. At most one agent may run a gate (`pnpm gate`, `pnpm verify`,
   `pnpm test`, or any check that builds or starts a server) in a checkout at a time; no second agent
   may build or start a server beside it. The partner qualifies by what it must not do — never runs
   `verify`/`test`, never builds, never serves — so a Reviewer reviewing (writes `ARCHITECTURE.md`,
@@ -171,10 +171,10 @@ Run `git status --short --untracked-files=all` and classify every line:
   uncommitted baselines, and reads like a product failure. Check every round and name it.
 - **Orphaned** — a ticket still `in-progress`, or one carrying a `## Result` anywhere but `review`,
   with no round of yours running — but first check for a live sibling: `tmp/gate/gate.lock`, a
-  running `scripts/gate.mjs`/`verify.mjs`, or a fresh `tmp/gate/<id>/` record. Another orchestrator
-  may own it; the lock serialises runs, not board ownership. A `done/` or `owner-review` ticket with
-  no review section counts too — the kanban-markdown **Write** rule `--audit` enforces (the verdict,
-  or `## Wontfix` or `## Superseded` for `done` only): a cut round, crash or hand-drag leaves it
+  running `pnpm gate`/`pnpm verify`, or a fresh `tmp/gate/<id>/` record. Another orchestrator may
+  own it; the lock serialises runs, not board ownership. A `done/` or `owner-review` ticket with no
+  review section counts too — the kanban-markdown **Write** rule `--audit` enforces (the verdict, or
+  `## Wontfix` or `## Superseded` for `done` only): a cut round, crash or hand-drag leaves it
   looking finished, like nothing in the tree. Find with
   `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero exit is an
   orphaned close — report it and hand the ticket to the Reviewer, never move it yourself. **Finish

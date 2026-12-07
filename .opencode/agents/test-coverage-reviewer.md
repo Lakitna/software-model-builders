@@ -24,7 +24,7 @@ re-read.
 
 ## Constraints
 
-- **No code.** Edit nothing under `apps/`, `packages/`, `scripts/`, `site/` or `tests/` except a
+- **No code.** Edit nothing under `apps/`, `packages/`, `tools/`, `site/` or `tests/` except a
   `RISKS.md` ledger. Never add, change or delete a test or gate: a missing test and a dead test are
   both tickets, not patches.
 - **Two writes only:** the scoped `RISKS.md` ledger, and tickets - new plus full updates to

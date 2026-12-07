@@ -9,9 +9,33 @@
  * pulling `vitest/config` into that graph breaks the loader.
  */
 
+import { fileURLToPath } from 'node:url';
+
 import type { PlaywrightTestConfig } from '@playwright/test';
 import { devices } from '@playwright/test';
 import { defineConfig } from 'vitest/config';
+
+// ---------------------------------------------------------------- the serve path
+
+/**
+ * The built `serve` entry, resolved once from this module. Both `src/` (loaded by the config
+ * loaders) and `dist/` would sit two directories under the package root, so the tool bundle is
+ * three levels up. Forward slashes make the string identical on Windows and POSIX; `JSON.stringify`
+ * quotes it for the shell because a checkout path may contain spaces. No package imports `tools/`:
+ * this is a command string, not an import edge.
+ */
+const SERVE_ENTRY = fileURLToPath(
+    new URL('../../../tools/build/dist/serve.js', import.meta.url)
+).replaceAll('\\', '/');
+
+/**
+ * The one owner of the serve command: build the app, then run the shared static server from the
+ * built tool bundle. `root` stays relative to `process.cwd()` (Playwright runs the command from the
+ * config's directory), so an app's `dist/web` and the site's `dist` both work.
+ */
+export function createServeCommand(build: string, root: string, port: number): string {
+    return `${build} && node ${JSON.stringify(SERVE_ENTRY)} ${root} ${String(port)}`;
+}
 
 // ---------------------------------------------------------------- component tier
 
@@ -195,7 +219,7 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
             },
         ],
         webServer: {
-            command: `npm run build && node ../../scripts/serve.mjs dist/web ${portText}`,
+            command: createServeCommand('npm run build', 'dist/web', port),
             url: baseUrl,
             reuseExistingServer: process.env.CI === undefined,
             timeout: 120_000,
@@ -268,7 +292,7 @@ export function defineComponentTestConfig(
         ],
         ...(webServer && {
             webServer: {
-                command: `npm run build:e2e && node ../../scripts/serve.mjs dist/e2e ${portText}`,
+                command: createServeCommand('npm run build:e2e', 'dist/e2e', port),
                 url: baseUrl,
                 reuseExistingServer: process.env.CI === undefined,
                 timeout: 120_000,

@@ -50,6 +50,13 @@ colour picker.
 - **The shell follows the style, not only the sheet:** each style takes its chrome tokens from
   `CHROME_BASE` in `@repo/styles` (per style, per theme) plus `withFontUi`. Hard-coding one neutral
   block for every style is what made the mindsets page look identical in all seven.
+- **The default palette has two encodings by design (Architect, 2026-12-07):** `@repo/theme`'s
+  `tokens.css` is the pre-JS first paint and `CHROME_BASE.classic` repeats it for the booted default
+  style. They are one palette — an edit to either is an edit to both; `--font-ui` (added by
+  `withFontUi`) and the optional `--accent-ink` are the only exceptions. The two copies are tied by
+  `packages/styles/tests/unit/chrome-tokens.test.ts` (`RISK-pkg-styles-19`), which parses the
+  stylesheet's `:root` and `:root[data-theme='dark']` blocks and compares the eight shared names to
+  `CHROME_BASE.classic`, so a one-sided palette edit reds there.
 - **The graph editor:** `pointer.ts` keeps all hit-testing (its stated contract) and hands a
   resolved curve to `legend-drag.ts`; the toolbar reaches the editor through
   `createGraphToolbar({ context, host, model, shapeFill, anchor })`.
@@ -65,16 +72,17 @@ colour picker.
   `Redo (Ctrl+Y or Ctrl+Shift+Z)`, disabled from `canUndo()`/`canRedo()` and re-synced on every
   repaint. All three builders carry the same two buttons in the same place, so keep the strings in
   step (two specs locate them by title).
-- **Shell frame is fully shared.** The chrome sheets (`packages/styles/src/chrome/`: `base`,
-  `color-picker`, `inline-editor`) own the whole page frame: base design tokens (light + dark,
-  default accent), `body`, `.app-header`/`.app-title`, `.controls`/`.actions`, the toolbar skin
-  (`.toolbar` container, `.divider`/`.tool-divider`, `.toolbar button` + `.active`,
-  `.toolbar select`), `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`,
-  the `.canvas-column` base (`min`/`max-width: var(--canvas-column-width, 1240px)`; `.layout`
-  scrolls a narrower window instead of shrinking the sheet — see Canvas sizing for the per-app
-  value), the export-dialog skin (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus
-  ring and the contrast 2px-border rule. Each app's `styles.css` keeps only its
-  `--accent`/`--accent-ink` overrides plus canvas/editor rules and its own toolbar vocabulary
+- **Shell frame is fully shared.** The base design tokens (light + dark, default accent) are
+  `@repo/theme`'s `tokens.css`, which the build concatenates first; the chrome sheets
+  (`packages/styles/src/chrome/`: `base`, `color-picker`, `inline-editor`) own the page frame:
+  `body`, `.app-header`/`.app-title`, `.controls`/`.actions`, the toolbar skin (`.toolbar`
+  container, `.divider`/`.tool-divider`, `.toolbar button` + `.active`, `.toolbar select`),
+  `button`/`:disabled`/`.primary`, `.share-menu`, `.warning` (+dark), `.layout`, the
+  `.canvas-column` base (`min`/`max-width: var(--canvas-column-width, 1240px)`; `.layout` scrolls a
+  narrower window instead of shrinking the sheet — see Canvas sizing for the per-app value), the
+  export-dialog skin (`.modal*`/`.field*`/`.segmented`/`.segment`), the global focus ring and the
+  contrast 2px-border rule. Each app's `styles.css` keeps only its `--accent`/`--accent-ink`
+  overrides plus canvas/editor rules and its own toolbar vocabulary
   (`.tool-segment`/`.tool-group`/`.tool-check` for the graph, `.width-field` for the pyramid). The
   canvas is a **two-card** layout everywhere (toolbar card + sheet card, `gap:12px`). A per-app rule
   opening on a shared selector fails `packages/styles/tests/unit/shell-drift.test.ts` — a scoped

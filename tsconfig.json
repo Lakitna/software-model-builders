@@ -1,6 +1,7 @@
 {
-  // `allowJs` so `tests/workspace` can import the root `scripts/*.mjs` tooling (the tree-state
-  // test suite); the scripts stay linted by ESLint and are not type-checked (`checkJs` off).
+  // `allowJs` so `tests/workspace/kanban-audit.test.ts` can import the plain-Node
+  // `tools/gate/src/tree-state.mjs`; the `.mjs` stays linted by ESLint and is not type-checked
+  // (`checkJs` off).
   "extends": "@repo/typescript-config/node-tooling.json",
   "compilerOptions": {
     "allowJs": true

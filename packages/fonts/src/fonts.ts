@@ -11,7 +11,7 @@ import { FONT_FACES } from './fonts.generated';
  * Deliberately decoupled from any style type: callers pass the face key list, which keeps this
  * independent of both domains. The `../fonts/` URL prefix resolves to the site's ONE shared font
  * folder: from a builder page (`/test-pyramid/`) it is `/fonts/`, and from a lone app served at an
- * origin root it clamps to `/fonts/` as well. `scripts/assemble-site.mjs` empties the per-app copy
+ * origin root it clamps to `/fonts/` as well. `tools/build/dist/assemble-site.js` empties the per-app copy
  * out of the shipped site and emits the folder once — never ship a copy per builder.
  */
 

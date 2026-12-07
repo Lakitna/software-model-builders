@@ -3,7 +3,7 @@
  * is a fill-in-the-blanks exercise and the shell/tooling can rely on the shape. The scaffolded app
  * (`pnpm run create builder <name>`) implements it from day one; the shipped builders export a
  * descriptor built from the modules they already have — see
- * `scripts/template-builder/src/builder.ts.tmpl`.
+ * `tools/scaffold/template-builder/src/builder.ts.tmpl`.
  *
  * Deliberately absent: editor internals, presets and export dialogs. They differ sharply per
  * builder and would force the contract to model every shape. They attach *around* a Builder, not
@@ -61,8 +61,9 @@ export interface Builder<TModel> {
     */
     encodeModel(model: TModel): Promise<string>;
     /**
-    Decode the `#p=` payload; `undefined` for anything that does not parse and validate. A builder
-    may additionally accept payloads from an older encoding — see `decodeLegacyHashPayload`.
+    Decode the `#p=` payload; `undefined` for anything that does not parse and validate.
+    `decodeHashPayload` reads both the compressed form and the older pre-compression form, so a
+    builder never reimplements the fallback.
     */
     decodeModel(encoded: string): Promise<TModel | undefined>;
 }

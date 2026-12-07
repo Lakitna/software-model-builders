@@ -23,7 +23,7 @@ Index and rules: `model-builders.md`.
   shared `STYLE_MENU` ids in house order (see below). **Ids are public API** — add a style with a
   new id; never rename one (decision: `model-builders.md`, "Public identifiers never change").
 - New style = one file + an import and array entry in `styles/index.ts` + (if a new typeface) an
-  `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.mjs` + the
+  `@fontsource` devDep + a `MANIFEST` entry in `packages/fonts/scripts/build-font.ts` + the
   regeneration step in `fonts.md`. Verify via `#s=<id>` (screenshots in both themes) and the
   `?validate-styles` console check.
 - Per style: classic is `colorSource: 'data'` (honours stored colours, so old links are unchanged);
@@ -68,9 +68,9 @@ Index and rules: `model-builders.md`.
 - **The shared chrome is three sheets, in this order:** `packages/styles/src/chrome/base.css`,
   `color-picker.css` and `inline-editor.css`; what each one owns is `chrome-ui.md`'s "Shell frame is
   fully shared". `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first, then
-  those three, then the app's own sheet. `scripts/audit-css.mjs` lists every shared and app sheet,
-  `audit-css-declarations.json` keys entries by sheet + selector, and the `@repo/ui` harness copies
-  the three so its pages can link them.
+  those three, then the app's own sheet. `tools/build/dist/audit-css.js` lists every shared and app
+  sheet, `tools/build/audit-css-declarations.json` keys entries by sheet + selector, and the
+  `@repo/ui` harness copies the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
   `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts`

@@ -8,7 +8,7 @@
     ".": "./src/fonts.ts"
   },
   "scripts": {
-    "build:fonts": "node ./scripts/build-font.mjs",
+    "build:fonts": "tsdown --config scripts/tsdown.config.ts && node scripts/dist/build-font.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
@@ -28,11 +28,13 @@
     "@fontsource/montserrat": "^5.3.0",
     "@fontsource/patrick-hand": "^5.3.0",
     "@fontsource/quicksand": "^5.3.0",
+    "@repo/build-config": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/test-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

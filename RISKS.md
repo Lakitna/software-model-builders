@@ -9,7 +9,7 @@ The workspace gates, the board scripts and the site suite have no declared `REQ`
 `REQUIREMENTS.md`; those entries carry `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement,
 or a requirement with no test, debt.
 
-Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 51 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -62,6 +62,16 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-47` | medium | render         | tested   |
 | `RISK-48` | low    | test-integrity | low_risk |
 | `RISK-49` | high   | model          | tested   |
+| `RISK-50` | medium | test-integrity | tested   |
+| `RISK-51` | medium | test-integrity | tested   |
+| `RISK-52` | medium | test-integrity | tested   |
+| `RISK-53` | medium | model          | tested   |
+| `RISK-54` | low    | model          | tested   |
+| `RISK-55` | low    | model          | tested   |
+| `RISK-56` | low    | model          | tested   |
+| `RISK-57` | low    | model          | tested   |
+| `RISK-58` | high   | test-integrity | tested   |
+| `RISK-59` | low    | model          | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -85,24 +95,25 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-02 — Two `test` gates race one checkout's server
 
-| Field        | Value                                                                                                                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                  |
-| Failure      | The `test` gate's lock is not taken, or a live owner is treated as stale, so a second `test` gate reuses the first run's `serve.mjs`; the run that spawned it kills it at teardown and the second reports a burst of `net::ERR_CONNECTION_REFUSED` as test failures while both rebuild `dist/`. |
-| Impact       | 4 (Major): a whole suite reads red for infrastructure and neither record is evidence; re-running alone after the first finishes recovers.                                                                                                                                                       |
-| Likelihood   | 3 (Possible): two agents on one checkout is the ordinary parallel workflow this repo documents, and the lock is the only guard.                                                                                                                                                                 |
-| Tier         | high                                                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                                               |
-| Red if       | `acquireGateLock` on a path held by a live pid returns `{ acquired: true }`, or a release/stale path deletes a lock another pid still holds.                                                                                                                                                    |
-| Mutation     | Make `acquireGateLock` ignore `isAlive(owner.pid)` and take the stale branch every time.                                                                                                                                                                                                        |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | The `test` gate's lock is not taken, or a live owner is treated as stale, so a second `test` gate reuses the shared serve server the first run's build spawned (`tools/build/dist/serve.js`); the run that spawned it kills it at teardown and the second reports a burst of `net::ERR_CONNECTION_REFUSED` as test failures while both rebuild `dist/`. |
+| Impact       | 4 (Major): a whole suite reads red for infrastructure and neither record is evidence; re-running alone after the first finishes recovers.                                                                                                                                                                                                               |
+| Likelihood   | 3 (Possible): two agents on one checkout is the ordinary parallel workflow this repo documents, and the lock is the only guard.                                                                                                                                                                                                                         |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | `acquireGateLock` on a path held by a live pid returns `{ acquired: true }`, or a release/stale path deletes a lock another pid still holds.                                                                                                                                                                                                            |
+| Mutation     | Make `acquireGateLock` ignore `isAlive(owner.pid)` and take the stale branch every time.                                                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 
-- unit — `tests/workspace/gate-lock.test.ts` — "refuses while this process holds the lock, naming
-  the owner"
-- unit — `tests/workspace/gate-lock.test.ts` — "never deletes a lock that belongs to another run"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "refuses while this process holds the lock,
+  naming the owner"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "never deletes a lock that belongs to another
+  run"
 
 ### RISK-03 — A wait accepts a record from another run
 
@@ -115,16 +126,16 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                                                       |
 | Requirements | —                                                                                                                                                                                                                                                          |
 | Red if       | A wait started for `alpha-ticket` resolves on a record whose `ticket` is `beta-ticket`, or a run's `clearGateRecord` leaves the previous `<gate>.exit.json`.                                                                                               |
-| Mutation     | Drop the `record.ticket !== ticket` guard from `readRecord` in `scripts/wait-for-gate.mjs`.                                                                                                                                                                |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                           |
+| Mutation     | Delete the `value.ticket === ticket` clause from `isRecordFor` in `tools/gate/src/wait-for-gate.ts`, so `readRecord` accepts a record addressed to another ticket.                                                                                         |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                                                                                                     |
 
 **Tests**
 
-- unit — `tests/workspace/wait-for-gate.test.ts` — "does not accept a record that belongs to another
-  ticket"
-- unit — `tests/workspace/wait-for-gate.test.ts` — "clearGateRecord removes a record left by an
-  earlier run"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "does not accept a record that belongs to
+  another ticket"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "clearGateRecord removes a record left by
+  an earlier run"
 
 ### RISK-04 — A source file over the 400-line budget ships
 
@@ -193,13 +204,13 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/gate-lock.test.ts` — "locks every gate, not only test"
-- unit — `tests/workspace/gate-lock.test.ts` — "acquires an absent lock and leaves nothing behind on
-  release"
-- unit — `tests/workspace/gate-lock.test.ts` — "refuses while this process holds the lock, naming
-  the owner"
-- unit — `tests/workspace/gate-lock.test.ts` — "replaces a stale lock from a killed run and reports
-  it"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "locks every gate, not only test"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "acquires an absent lock and leaves nothing
+  behind on release"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "refuses while this process holds the lock,
+  naming the owner"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "replaces a stale lock from a killed run and
+  reports it"
 
 ### RISK-07 — The size gate stops weighing app sources
 
@@ -213,12 +224,12 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                              |
 | Red if       | `SOURCE_FILES` contains no `apps/` path and the suite is green, or `nonEmpty` is not applied to the app half.                                                                                                  |
 | Mutation     | Change the app half's filter from `.endsWith('.ts')` to a suffix no app file has (e.g. `.endsWith('.tsx')`).                                                                                                   |
-| Verified     | read, 2026-12-02                                                                                                                                                                                               |
+| Verified     | read, 2026-12-07                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                         |
 
 **Tests**
 
-- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app sources and package
+- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app, package and tool
   sources"
 
 ### RISK-08 — A commented-out shell suite satisfies the registration gate
@@ -283,19 +294,19 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Red if       | A closing ticket cites its own record whose `treePaths` map names a path whose content differs from the checkout and `--audit` exits 0 (or no reviewer-facing check reports the difference).                                                                                                                                                                                                                         |
-| Mutation     | `treeDrift()` in `kanban-query.mjs` returns `[]`, so `citationRefusals` ignores `record.treePaths`.                                                                                                                                                                                                                                                                                                                  |
-| Verified     | probe (vitest gate-fingerprint + kanban-audit, `treeDrift` returns `[]`, red), 2026-12-03                                                                                                                                                                                                                                                                                                                            |
+| Mutation     | `treePathDrift()` in `tools/gate/src/tree-state.mjs` returns `[]`, so `citationRefusals` ignores `record.treePaths`.                                                                                                                                                                                                                                                                                                 |
+| Verified     | probe (vitest tree-state + kanban-audit, `treePathDrift` returns `[]`, red), 2026-12-03                                                                                                                                                                                                                                                                                                                              |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for a content edit in an already-dirty
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "moves for a content edit in an already-dirty
   tracked file, and back on revert" (`treePaths`)
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "does not move when an untracked file is
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "does not move when an untracked file is
   created, edited or deleted" (`treePaths`)
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "does not move for a file matched by
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "does not move for a file matched by
   .gitignore" (`treePaths`)
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "records null for a tracked file deleted on
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "records null for a tracked file deleted on
   disk"
 - unit — `tests/workspace/kanban-audit.test.ts` — "passes when the cited record treePaths map
   matches the checkout"
@@ -310,27 +321,27 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-11 — A failed git call is recorded as a fingerprint
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `treeFingerprint()` uses `readGitExact`, which throws, and `main` turns that into exit 2 with no record. If the fingerprint were built with the swallowing `readGit` reader (an empty string for a failed call), a checkout where git is missing or a `diff` fails would record a `tree` that never saw the content, and the gate would run and write a record over it. |
-| Impact       | 4 (Major): the record certifies bytes it never read; a degraded environment is indistinguishable from a clean one, and the whole gate evidence is void.                                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): needs a missing/failing git call; the code exists precisely for that case.                                                                                                                                                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                    |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                       |
-| Red if       | `treeFingerprint()` in a directory that is not a git repository (or with a failing git call) returns a hash instead of throwing.                                                                                                                                                                                                                                        |
-| Mutation     | Replace the four `readGitExact` reads in `treeFingerprint` with the swallowing `readGit`.                                                                                                                                                                                                                                                                               |
-| Verified     | probe (vitest gate-fingerprint, four readers → readGit, red), 2026-12-02                                                                                                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                              |
+| Failure      | `treeFingerprint()` uses `readGitExact`, which throws, and `main` turns that into exit 2 with no record. If the fingerprint were built with a swallowing reader (an empty string for a failed call), a checkout where git is missing or a `diff` fails would record a `tree` that never saw the content, and the gate would run and write a record over it. |
+| Impact       | 4 (Major): the record certifies bytes it never read; a degraded environment is indistinguishable from a clean one, and the whole gate evidence is void.                                                                                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): needs a missing/failing git call; the code exists precisely for that case.                                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                           |
+| Red if       | `treeFingerprint()` in a directory that is not a git repository (or with a failing git call) returns a hash instead of throwing.                                                                                                                                                                                                                            |
+| Mutation     | Replace the four `readGitExact` reads in `treeFingerprint` with a swallowing reader.                                                                                                                                                                                                                                                                        |
+| Verified     | probe (vitest tree-state, four readers → readGit, red), 2026-12-02                                                                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                      |
 
 **Tests**
 
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses a directory that is not a git
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "refuses a directory that is not a git
   repository instead of returning a hash"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses when the unstaged diff fails"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "refuses when the staged diff fails"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "keeps the ls-files read on the throwing
-  reader, not the swallowing one"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "refuses when the unstaged diff fails"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "refuses when the staged diff fails"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "keeps the ls-files read on the throwing
+  reader"
 
 ### RISK-12 — Ignored files are not pinned out of the fingerprint
 
@@ -344,12 +355,12 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                 |
 | Red if       | Writing a file matched by `.gitignore` changes `treeFingerprint()`.                                                                                                                                                                                                                                                                                               |
 | Mutation     | Remove `--exclude-standard` from the `ls-files --others` call.                                                                                                                                                                                                                                                                                                    |
-| Verified     | probe (vitest gate-fingerprint, --exclude-standard dropped, red), 2026-12-02                                                                                                                                                                                                                                                                                      |
+| Verified     | probe (vitest tree-state, --exclude-standard dropped, red), 2026-12-02                                                                                                                                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                            |
 
 **Tests**
 
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "does not move for a file matched by
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "does not move for a file matched by
   .gitignore, before or after a content edit"
 
 ### RISK-13 — The site suite's builder list is hand-written
@@ -382,7 +393,7 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): a one-line return edit in `main`.                                                                                                                                                                     |
 | Tier         | low                                                                                                                                                                                                                 |
 | Requirements | —                                                                                                                                                                                                                   |
-| Red if       | `node scripts/wait-for-gate.mjs verify --ticket <id> --timeout 1` in a directory with no record exits 0.                                                                                                            |
+| Red if       | `pnpm gate:wait verify --ticket <id> --timeout 1` in a directory with no record exits 0.                                                                                                                            |
 | Mutation     | Return `0` from `main()` in the `result.ready === false` branch.                                                                                                                                                    |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                    |
 | Status       | low_risk                                                                                                                                                                                                            |
@@ -518,34 +529,39 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-20 — The `verify:risks` gate stops enforcing the requirement-to-risk chain
 
-| Field        | Value                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                       |
-| Failure      | `scripts/verify-risks.mjs` reports no problems when a declared `REQ` has no risk, a test cites an undeclared `RISK`, a test cites a `REQ`, or a member carries a stray ledger, so the gate stays green while the chain it exists to check is broken. |
-| Impact       | 4 (Major): the gate is the only proof that declared requirements map to risks and cited ids exist; a green gate certifies a ledger nobody can trust.                                                                                                 |
-| Likelihood   | 2 (Unlikely): a regression in the gate's checks; the gate is correct today.                                                                                                                                                                          |
-| Tier         | high                                                                                                                                                                                                                                                 |
-| Requirements | —                                                                                                                                                                                                                                                    |
-| Red if       | A fixture with a declared `REQ` no `Requirements` row names, an undeclared `RISK` citation, a test citing a `REQ`, or a stray `<member>/RISKS.md` passes `checkRequirements`.                                                                        |
-| Mutation     | Return `[]` from `checkRequirements` so every failing fixture passes.                                                                                                                                                                                |
-| Verified     | read, 2026-12-05                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                             |
+| Failure      | `tools/gate/src/verify-risks.ts` reports no problems when a declared `REQ` has no risk, a test cites an undeclared `RISK`, a test cites a `REQ`, or a member carries a stray ledger, so the gate stays green while the chain it exists to check is broken. |
+| Impact       | 4 (Major): the gate is the only proof that declared requirements map to risks and cited ids exist; a green gate certifies a ledger nobody can trust.                                                                                                       |
+| Likelihood   | 2 (Unlikely): a regression in the gate's checks; the gate is correct today.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                       |
+| Requirements | —                                                                                                                                                                                                                                                          |
+| Red if       | A fixture with a declared `REQ` no `Requirements` row names, an undeclared `RISK` citation, a test citing a `REQ`, or a stray `<member>/RISKS.md` passes `checkRequirements`.                                                                              |
+| Mutation     | Return `[]` from `checkRequirements` so every failing fixture passes.                                                                                                                                                                                      |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                     |
 
 **Tests**
 
-- unit — `tests/workspace/verify-risks.test.ts` — "a declared REQ no Requirements row names fails"
-- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK citation fails, naming the
-  file and the id"
-- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/site` spec
-  fails, naming the file"
-- unit — `tests/workspace/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/workspace`
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a declared REQ no Requirements row names
+  fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK citation fails, naming
+  the file and the id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/site`
   spec fails, naming the file"
-- unit — `tests/workspace/verify-risks.test.ts` — "a member with no ledger fails, naming both
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
+  `tests/workspace` spec fails, naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
+  `tools/<tool>/tests` spec fails, naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a tools citation of a declared RISK passes
+  and needs no tool ledger"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a member with no ledger fails, naming both
   missing documents"
-- unit — `tests/workspace/verify-risks.test.ts` — "a test citing a declared REQ fails, because tests
-  cite risks"
-- unit — `tests/workspace/verify-risks.test.ts` — "a stray `<member>/REQUIREMENTS.md` fails"
-- unit — `tests/workspace/verify-risks.test.ts` — "a stray `<member>/RISKS.md` fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a test citing a declared REQ fails, because
+  tests cite risks"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/REQUIREMENTS.md` fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/RISKS.md` fails"
 
 ### RISK-21 — The `apps/` classifier misclassifies a workspace member
 
@@ -621,80 +637,82 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-23 — The `verify:encoding` gate misses a corrupted text write
 
-| Field        | Value                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                   |
-| Failure      | `scanEncoding` in `scripts/verify-encoding.mjs` stops redding a changed file that carries a U+FFFD replacement character or the cp1252 mojibake of an em dash, so a non-UTF-8 write ships and the corrupted text is read as if it were intended. |
-| Impact       | 3 (Moderate): the corrupted line reaches review and later agents read it as ground truth; re-writing the file from a clean source recovers, but only if someone notices.                                                                         |
-| Likelihood   | 2 (Unlikely): the scanner is small and pinned today; the failure is a regression in one of its two patterns.                                                                                                                                     |
-| Tier         | medium                                                                                                                                                                                                                                           |
-| Requirements | —                                                                                                                                                                                                                                                |
-| Red if       | A changed text file carrying U+FFFD or the cp1252 mojibake of an em dash passes `verify:encoding`.                                                                                                                                               |
-| Mutation     | Drop the `REPLACEMENT` check from `scanEncoding`, so a U+FFFD file no longer reds.                                                                                                                                                               |
-| Verified     | read, 2026-12-05                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                         |
+| Failure      | `scanEncoding` in `tools/gate/src/verify-encoding.ts` stops redding a changed file that carries a U+FFFD replacement character or the cp1252 mojibake of an em dash, so a non-UTF-8 write ships and the corrupted text is read as if it were intended. |
+| Impact       | 3 (Moderate): the corrupted line reaches review and later agents read it as ground truth; re-writing the file from a clean source recovers, but only if someone notices.                                                                               |
+| Likelihood   | 2 (Unlikely): the scanner is small and pinned today; the failure is a regression in one of its two patterns.                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                      |
+| Red if       | A changed text file carrying U+FFFD or the cp1252 mojibake of an em dash passes `verify:encoding`.                                                                                                                                                     |
+| Mutation     | Drop the `REPLACEMENT` check from `scanEncoding`, so a U+FFFD file no longer reds.                                                                                                                                                                     |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                 |
 
 **Tests**
 
-- unit — `tests/workspace/verify-encoding.test.ts` — "reds a file carrying U+FFFD, naming its line"
-- unit — `tests/workspace/verify-encoding.test.ts` — "reds a cp1252 em dash, naming its line"
-- unit — `tests/workspace/verify-encoding.test.ts` — "reports the first corrupted line, not a later
-  one"
+- unit — `tools/gate/tests/unit/verify-encoding.test.ts` — "reds a file carrying U+FFFD, naming its
+  line"
+- unit — `tools/gate/tests/unit/verify-encoding.test.ts` — "reds a cp1252 em dash, naming its line"
+- unit — `tools/gate/tests/unit/verify-encoding.test.ts` — "reports the first corrupted line, not a
+  later one"
 
 ### RISK-24 — The `verify:baselines` gate accepts a moved baseline
 
-| Field        | Value                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                    |
-| Failure      | `evaluateBaselineDrift` in `scripts/verify-baseline-drift.mjs` returns exit 0 for a moved baseline, or treats any value other than `GATE_BASELINE_RESEED=1` as a reseed, so an accidental pixel change passes the gate and ships. |
-| Impact       | 4 (Major): a baseline that moved without intent becomes the new approved picture; the regression is hidden by its own baseline, and only re-capturing recovers it.                                                                |
-| Likelihood   | 2 (Unlikely): the decision is small and pinned both ways today.                                                                                                                                                                   |
-| Tier         | high                                                                                                                                                                                                                              |
-| Requirements | —                                                                                                                                                                                                                                 |
-| Red if       | `git status --short -- "apps/*/tests/e2e/__screenshots__/**"` names a path and `verify:baselines` exits 0 without `GATE_BASELINE_RESEED=1`.                                                                                       |
-| Mutation     | Return `exitCode: 0` unconditionally from `evaluateBaselineDrift`, so a moved baseline passes.                                                                                                                                    |
-| Verified     | read, 2026-12-05                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                          |
+| Failure      | `evaluateBaselineDrift` in `tools/gate/src/verify-baseline-drift.ts` returns exit 0 for a moved baseline, or treats any value other than `GATE_BASELINE_RESEED=1` as a reseed, so an accidental pixel change passes the gate and ships. |
+| Impact       | 4 (Major): a baseline that moved without intent becomes the new approved picture; the regression is hidden by its own baseline, and only re-capturing recovers it.                                                                      |
+| Likelihood   | 2 (Unlikely): the decision is small and pinned both ways today.                                                                                                                                                                         |
+| Tier         | high                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                       |
+| Red if       | `git status --short -- "apps/*/tests/e2e/__screenshots__/**"` names a path and `verify:baselines` exits 0 without `GATE_BASELINE_RESEED=1`.                                                                                             |
+| Mutation     | Return `exitCode: 0` unconditionally from `evaluateBaselineDrift`, so a moved baseline passes.                                                                                                                                          |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                  |
 
 **Tests**
 
-- unit — `tests/workspace/verify-baseline-drift.test.ts` — "reds when a baseline moved"
-- unit — `tests/workspace/verify-baseline-drift.test.ts` — "passes a moved baseline under
+- unit — `tools/gate/tests/unit/verify-baseline-drift.test.ts` — "reds when a baseline moved"
+- unit — `tools/gate/tests/unit/verify-baseline-drift.test.ts` — "passes a moved baseline under
   GATE_BASELINE_RESEED=1"
-- unit — `tests/workspace/verify-baseline-drift.test.ts` — "does not treat another value as the
-  reseed signal"
+- unit — `tools/gate/tests/unit/verify-baseline-drift.test.ts` — "does not treat another value as
+  the reseed signal"
 
 ### RISK-25 — The Result scaffold invents a pass or a count it cannot derive
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `renderScaffold` in `scripts/scaffold-result.mjs` reports a red record as `exit 0`, `parseTestTotals` reads the `Test Files` count as tests (or fabricates a zero when no summary line exists), `main` renders a scaffold for a missing gate record instead of printing `MISSING` and exiting 1, `main` drops a present record so the scaffold omits an `exit` it could have quoted, or `renderScaffold` fills a manual-checklist or `Recorded` answer — so the scaffold claims a green gate, a test total or a judgement it never saw. |
-| Impact       | 3 (Moderate): the Developer and the reviewer trust the scaffold's mechanical half, so a fabricated green, count or section reaches review as evidence.                                                                                                                                                                                                                                                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the fields are pinned by one spec today.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Red if       | A red record renders as `exit 0`; the parsed test total includes the `Test Files` count or a fabricated `{ passed: 0, failed: 0 }` replaces `undefined`; a ticket with no records renders without two `MISSING` lines and exit 1; a verify-only ticket's present record is dropped so no `verify — exit ...` line renders; or the manual-checklist or `Recorded` section is non-empty.                                                                                                                                                  |
-| Mutation     | Emit `exit 0` for `record.exit` in `renderScaffold`, so the red-record case renders green; alternatively return a zero total from `parseTestTotals` for an empty log, return 0 from `main` on a missing record, drop the present records (`const records = []`) from `main` so a verify-only ticket renders no `verify — exit` line, or pre-fill the checklist or `Recorded`.                                                                                                                                                           |
-| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Failure      | `renderScaffold` in `tools/gate/src/scaffold-result.ts` reports a red record as `exit 0`, `parseTestTotals` reads the `Test Files` count as tests (or fabricates a zero when no summary line exists), `main` renders a scaffold for a missing gate record instead of printing `MISSING` and exiting 1, `main` drops a present record so the scaffold omits an `exit` it could have quoted, or `renderScaffold` fills a manual-checklist or `Recorded` answer - so the scaffold claims a green gate, a test total or a judgement it never saw. |
+| Impact       | 3 (Moderate): the Developer and the reviewer trust the scaffold's mechanical half, so a fabricated green, count or section reaches review as evidence.                                                                                                                                                                                                                                                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): the fields are pinned by one spec today.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Red if       | A red record renders as `exit 0`; the parsed test total includes the `Test Files` count or a fabricated `{ passed: 0, failed: 0 }` replaces `undefined`; a ticket with no records renders without two `MISSING` lines and exit 1; a verify-only ticket's present record is dropped so no `verify — exit ...` line renders; or the manual-checklist or `Recorded` section is non-empty.                                                                                                                                                        |
+| Mutation     | Emit `exit 0` for `record.exit` in `renderScaffold`, so the red-record case renders green; alternatively return a zero total from `parseTestTotals` for an empty log, return 0 from `main` on a missing record, drop the present records (`const records = []`) from `main` so a verify-only ticket renders no `verify — exit` line, or pre-fill the checklist or `Recorded`.                                                                                                                                                                 |
+| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
-- unit — `tests/workspace/scaffold-result.test.ts` — "quotes a green record exit, tree, duration,
-  path and test totals"
-- unit — `tests/workspace/scaffold-result.test.ts` — "quotes a red record non-zero exit instead of
-  turning it green"
-- unit — `tests/workspace/scaffold-result.test.ts` — "leaves the manual checklist and recorded
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a green record exit, tree,
+  duration, path and test totals"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a red record non-zero exit
+  instead of turning it green"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "leaves the manual checklist and recorded
   sections empty for the Developer"
-- unit — `tests/workspace/scaffold-result.test.ts` — "sums every suite summary line and ignores the
-  Test Files count"
-- unit — `tests/workspace/scaffold-result.test.ts` — "returns undefined when no summary line can be
-  read"
-- unit — `tests/workspace/scaffold-result.test.ts` — "names each missing gate with its record path"
-- unit — `tests/workspace/scaffold-result.test.ts` — "prints both MISSING lines and exits 1 for a
-  ticket with no records"
-- unit — `tests/workspace/scaffold-result.test.ts` — "renders the present record and names the
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "sums every suite summary line and
+  ignores the Test Files count"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "returns undefined when no summary line
+  can be read"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "names each missing gate with its record
+  path"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "prints both MISSING lines and exits 1
+  for a ticket with no records"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "renders the present record and names the
   missing one"
 
 ### RISK-26 — The `--cites` report misses a citing ticket or lists archived history
@@ -771,20 +789,20 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --lint-checklist (RISK-27) > exits 1
   on a --json finding and 0 with [] when clean (RISK-27)"
 
-### RISK-28 — A merge retires the head of `todo` or accepts a non-mergeable member
+### RISK-28 — A merge accepts a non-mergeable member or races the Developer's pick
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Failure      | `isMergeCandidate` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` reports a ticket outside the live `to-analyze`/`todo` columns (an `in-progress`, `review` or `done` member), so Planning is handed a group it must not merge; or `assertMergeMember` in `kanban-write.mjs` accepts a member whose status is not `to-analyze`/`todo` and retires it; or `assertMergeMembersNotTodoHead` in `kanban-write.mjs` does not refuse a `todo` member whose `order` is the live head, so the Developer's next pick is retired mid-flight. |
-| Impact       | 4 (Major): retiring the head pulls the Developer's next pick out mid-flight; a reported non-mergeable member sends a live ticket into a merge it cannot survive.                                                                                                                                                                                                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check and the head guard only refuses the live `todo` head, so this needs a status outside the two columns or a member that ties the head's `order`.                                                                                                                                                                                                                                                                                                                                    |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-analyze` + `todo` pair, or lists an `in-progress` pair; or `merge` retires a member whose status is `in-progress` or `review`; or a `todo` member whose `order` is the live head merges; or a non-head `todo` member is refused.                                                                                                                                                                                                                                                       |
-| Mutation     | Narrow `isMergeCandidate` to `to-analyze` so the `todo` and `to-analyze` + `todo` pairs are no longer reported, or widen it to every status so the `in-progress` pair is reported; narrow `assertMergeMember` to `to-analyze` so the non-head `todo` merge is refused, or return early from it so an `in-progress`/`review` member is retired; delete the `assertMergeMembersNotTodoHead(directory, members)` call so the `todo` head merges.                                                                                                    |
-| Verified     | probe (vitest kanban-write status/head cases and kanban-listing merge-candidate cases, mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | `isMergeCandidate` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` reports a ticket outside the live `to-analyze`/`todo` columns (an `in-progress`, `review` or `done` member), so Planning is handed a group it must not merge; or `assertMergeMember` in `kanban-write.mjs` accepts a member whose status is not `to-analyze`/`todo` and retires it. A `todo` member that is the head of the column is safe to merge because the Planner runs before the Developer is dispatched, so the head is unclaimed; the `in-progress`/`review` exclusion is the remaining race guard, and a member the Developer already holds must still be refused. |
+| Impact       | 4 (Major): retiring a member the Developer already holds pulls work out mid-flight; a reported non-mergeable member sends a live ticket into a merge it cannot survive.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check and the `in-progress`/`review` refusal only catches a claimed member, so this needs a status outside the two columns or a member the Developer already picked.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-analyze` + `todo` pair, or lists an `in-progress` pair; or `merge` retires a member whose status is `in-progress` or `review`; or a `todo` member, head or not, is refused.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Mutation     | Narrow `isMergeCandidate` to `to-analyze` so the `todo` and `to-analyze` + `todo` pairs are no longer reported, or widen it to every status so the `in-progress` pair is reported; narrow `assertMergeMember` to `to-analyze` so the `todo` merge is refused, or return early from it so an `in-progress`/`review` member is retired.                                                                                                                                                                                                                                                                                                                        |
+| Verified     | probe (vitest kanban-write status and head-merge cases and kanban-listing merge-candidate cases, mutation red then restored green, 2026-12-06)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Tests**
 
@@ -795,7 +813,7 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
   (RISK-22) > merges a todo member that is not the head, retiring it (RISK-28)"
 - unit — `tests/workspace/kanban-write.test.ts` — "kanban-write merges a group into its umbrella
-  (RISK-22) > refuses a todo member that is the head of todo, writing nothing (RISK-28)"
+  (RISK-22) > merges a todo member that is the head of todo, retiring it (RISK-28)"
 - unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --merge-candidates (RISK-28) >
   groups two sub-m todo tickets that share an area (RISK-28)"
 - unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --merge-candidates (RISK-28) >
@@ -862,15 +880,15 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "matches itself while the tree is untouched"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "matches itself while the tree is untouched"
   (`treeFingerprint`)
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for a content edit in an already-dirty
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "moves for a content edit in an already-dirty
   tracked file, and back on revert" (`treeFingerprint`)
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves for an untracked file, its content edit
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "moves for an untracked file, its content edit
   and its deletion"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "reads a path git would quote"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "moves when the staged/unstaged split changes"
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "matches itself while the tree is untouched"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "reads a path git would quote"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "moves when the staged/unstaged split changes"
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "matches itself while the tree is untouched"
   (`treePaths`)
 
 ### RISK-32 — The per-path digest the audit reads drifts from the gate's writer
@@ -890,7 +908,7 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/gate-fingerprint.test.ts` — "stores sha256 of the working-tree bytes as 12
+- unit — `tools/gate/tests/unit/tree-state.test.ts` — "stores sha256 of the working-tree bytes as 12
   lowercase hex characters"
 - unit — `tests/workspace/kanban-audit.test.ts` — "accepts a record whose treePaths the gate itself
   produced"
@@ -912,9 +930,9 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/gate-lock.test.ts` — "refuses to steal a freshly created, still-empty
-  lock"
-- unit — `tests/workspace/gate-lock.test.ts` — "treats an unreadable lock as stale rather than
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "refuses to steal a freshly created,
+  still-empty lock"
+- unit — `tools/gate/tests/unit/gate-lock.test.ts` — "treats an unreadable lock as stale rather than
   wedging the next gate"
 
 ### RISK-34 — The audit admits a foreign, missing or undiscussed gate record
@@ -978,18 +996,18 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-36 — A move stamps or clears `completedAt` by the wrong previous status
 
-| Field        | Value                                                                                                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                             |
-| Failure      | `moveTicket` reads the folder (`folderOf(ticket) === DONE`) instead of the previous `status` for `wasDone`, so a done ticket relocated inside `done` (e.g. from `archived/`) loses its stamp, a move into `done` from another status is not stamped, or a move out of `done` keeps the old stamp. |
-| Impact       | 3 (Moderate): the board's completion record is wrong and `done` history misleads; a hand edit recovers, but the wrong value is silent and `.devtool/` is untracked.                                                                                                                               |
-| Likelihood   | 2 (Unlikely): the `status` read is a small branch and the four cases pin it; a regression takes a folder check.                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                                                 |
-| Red if       | A `move` clears a done ticket's `completedAt` on a relocation inside `done`, does not stamp on entry to `done` from another status, or keeps the stamp on a move out of `done`.                                                                                                                   |
-| Mutation     | Read `folderOf(ticket) === DONE` instead of the previous `status` for `wasDone` in `moveTicket` (the archived-relocation and archived-leaves cases red), or drop the `completedAt` stamp on entry to `done` (the review-stamp case reds).                                                         |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                         |
+| Failure      | `moveTicket` reads the folder (`path.basename(path.dirname(ticket.filePath)) === DONE`) instead of the previous `status` for `wasDone`, so a done ticket relocated inside `done` (e.g. from `archived/`) loses its stamp, a move into `done` from another status is not stamped, or a move out of `done` keeps the old stamp. |
+| Impact       | 3 (Moderate): the board's completion record is wrong and `done` history misleads; a hand edit recovers, but the wrong value is silent and `.devtool/` is untracked.                                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): the `status` read is a small branch and the four cases pin it; a regression takes a folder check.                                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                                                                                                                                             |
+| Red if       | A `move` clears a done ticket's `completedAt` on a relocation inside `done`, does not stamp on entry to `done` from another status, or keeps the stamp on a move out of `done`.                                                                                                                                               |
+| Mutation     | Read `path.basename(path.dirname(ticket.filePath)) === DONE` instead of the previous `status` for `wasDone` in `moveTicket` (the archived-relocation and archived-leaves cases red), or drop the `completedAt` stamp on entry to `done` (the review-stamp case reds).                                                         |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -1042,14 +1060,14 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/wait-for-gate.test.ts` — "resolves with the record when it is written
-  after the wait starts"
-- unit — `tests/workspace/wait-for-gate.test.ts` — "accepts a valid record already on disk, as the
-  re-issued wait sees it"
-- unit — `tests/workspace/wait-for-gate.test.ts` — "settles not ready at the deadline when no record
-  is written"
-- unit — `tests/workspace/wait-for-gate.test.ts` — "the default deadline stays under the shell tool
-  foreground limit"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "resolves with the record when it is
+  written after the wait starts"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "accepts a valid record already on disk, as
+  the re-issued wait sees it"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "settles not ready at the deadline when no
+  record is written"
+- unit — `tools/gate/tests/unit/wait-for-gate.test.ts` — "the default deadline stays under the shell
+  tool foreground limit"
 
 ### RISK-39 — `nonEmpty` lets a gate pass with zero cases
 
@@ -1082,7 +1100,7 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                                                               |
 | Requirements | —                                                                                                                                                                                                                                                                                                                    |
 | Red if       | A landing card navigates to a path that does not render that builder's canvas.                                                                                                                                                                                                                                       |
-| Mutation     | Drop one builder from the copy loop in `scripts/assemble-site.mjs`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                                    |
+| Mutation     | Drop one builder from the copy loop in `tools/build/src/assemble-site.ts`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                             |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                     |
 | Status       | tested                                                                                                                                                                                                                                                                                                               |
 
@@ -1173,11 +1191,11 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | render                                                                                                                                                                                                                                                   |
 | Failure      | The site's static server returns the 404 page with a 200 status (or another page) for an unknown path, so a visitor and a crawler treat a missing page as present; `verify:dist` proves `dist/404.html` exists, not that it is served with a 404 status. |
 | Impact       | 3 (Moderate): a broken URL reads as a live page and search engines may index it; a server fix recovers.                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the fallback is one branch in `scripts/serve.mjs`; a status edit reaches it.                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the fallback is one branch in `tools/build/src/serve.ts`; a status edit reaches it.                                                                                                                                                        |
 | Tier         | medium                                                                                                                                                                                                                                                   |
 | Requirements | —                                                                                                                                                                                                                                                        |
 | Red if       | An unknown path responds 200 instead of the 404 page's 404 status.                                                                                                                                                                                       |
-| Mutation     | Change the fallback's `writeHead(404, …)` to `writeHead(200, …)` in `scripts/serve.mjs`, so the response status assertion reds.                                                                                                                          |
+| Mutation     | Change the fallback's `writeHead(404, …)` to `writeHead(200, …)` in `tools/build/src/serve.ts`, so the response status assertion reds.                                                                                                                   |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                                                                   |
 
@@ -1196,7 +1214,7 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                                                       |
 | Requirements | —                                                                                                                                                                                                                                                                                                            |
 | Red if       | A builder page requests none of its bundled faces from the shared `/fonts/` folder.                                                                                                                                                                                                                          |
-| Mutation     | Change the `url` prefix in the generator at `packages/fonts/scripts/build-font.mjs:55` from `../fonts/` to `./fonts/`, regenerate with `pnpm --filter @repo/fonts build:fonts`, so the draftsman page requests `/test-pyramid/fonts/…` and the `some('/fonts/')` assertion reds.                             |
+| Mutation     | Change the `url` prefix in the generator at `packages/fonts/scripts/build-font.ts:54` from `../fonts/` to `./fonts/`, regenerate with `pnpm --filter @repo/fonts build:fonts`, so the draftsman page requests `/test-pyramid/fonts/…` and the `some('/fonts/')` assertion reds.                              |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                                                                                                       |
 
@@ -1226,28 +1244,20 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-48 — The landing page ships stale builder copy
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                |
-| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `scripts/assemble-site.mjs` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
-| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                |
-| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                              |
-| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                           |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                             |
-| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                       |
-| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                       |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                              |
-| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `tools/build/src/assemble-site.ts` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
+| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                                     |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                              |
+| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                     |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
-
-- unit — `tests/workspace/site-landing.test.ts` — "names every builder the page lists" → remove
-- unit — `tests/workspace/site-landing.test.ts` — "does not carry the stale two-builder count" →
-  remove
-- unit — `tests/workspace/site-landing.test.ts` — "the landing page description > counts the
-  builders it names" → remove
-- unit — `tests/workspace/site-landing.test.ts` — "the landing page lede > counts the builders it
-  names" → remove
 
 ### RISK-49 — A writer renumber and the queue read order keys by different rules
 
@@ -1289,5 +1299,365 @@ Medium+ totals: 46 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   (RISK-49)"
 - unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --stage todo --limit 1 orders keys
   like the queue (RISK-49) > names order "2" before order "10" as the head (RISK-49)"
-- unit — `tests/workspace/kanban-listing.test.ts` — "kanban-query --stage todo --limit 1 orders keys
+- unit — `tests/workspace/kanban-listing.test.ts` - "kanban-query --stage todo --limit 1 orders keys
   like the queue (RISK-49) > names order "a0A" before order "a0a" as the head (RISK-49)"
+
+### RISK-50 — The Result check passes a Result its own record and tree contradict
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `analyseResult` in `tools/gate/src/check-result/analyse.ts` misses a structural contradiction in a ticket's `## Result`: a missing `## Result` section, a missing or foreign gate record, ticket-path drift against the record's `treePaths`, an added ticket file whose mtime is after the record's `startedAt`, a `### Changed` claim `git status` does not list or a changed ticket path it omits, an unresolved `path:line`, a cited `RISK-*`/`REQ-*` no ledger declares, an unanswered checklist item, a docs-only claim beside a non-doc change, a failing encoding/baseline log the collector reads, or reds a passing encoding/baseline task log the collector reads - so the script certifies a Result the record and working tree do not back. The shared `verify-summary` producer and parser can also drift, so a green row is read as no exit and a passing task log is reported as blocking. It also fails if it reds sibling-only drift. |
+| Impact       | 3 (Moderate): the Developer's hand-over and the Reviewer's agenda both rest on this structural read, so a missed contradiction reaches review as a claimed-green change, and a false blocking finding sends a correct Result back.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): each classification is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | A valid fixture does not return `{ blocking: 0 }`; a missing or foreign record, ticket-path drift, added-file drift, a claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared `RISK-*`/`REQ-*`, an unanswered checklist item, a docs-only mismatch, or a failing log the collector reads is not Blocking; sibling drift or the coarse `tree` mismatch it causes is Blocking; or the CLI exits 0, or omits the finding from `--json`, for a blocking fixture; or a row the producer formats does not parse back to its exit (`ok` to `0`, `FAILED (exit N)` to `N`).                                                                                                                                                                                                                                                                                                                                                             |
+| Mutation     | Return `[]` from `analyseResult` (every blocking case reds), classify ticket drift as `reported` (the ticket-drift case reds), or set the CLI exit to 0 regardless of `report.blocking` (the unanswered and drift CLI cases red), or remove the `exit === 0` short-circuit in `logEntry` (the passing-print CLI case reds), or change the producer's `ok` token to `okay` in `tools/gate/src/verify-summary.ts` (the round-trip case reds).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "passes a Result its own record and working
+  tree back"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a missing gate record"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a record that names another ticket"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks ticket-path drift and reports
+  sibling drift"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an added file written after the
+  record started"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a claimed file git status does not
+  list and an unclaimed changed file"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an unresolved path:line citation"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a RISK id no ledger declares"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an unanswered checklist item"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a docs-only claim beside a changed
+  non-doc file"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a missing Result section"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "reads the latest Result section and its
+  subsections"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 0 for a Result its record and working
+  tree back"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming an unanswered checklist
+  item"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming a ticket path that moved
+  after the record"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "emits the findings as JSON"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "passes an explicit none checklist answer on
+  a docs-only Result"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a cited changed sibling
+  outside
+    ### Changed"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a negated docs-only claim
+  beside a non-doc change"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a failing encoding or baseline task
+  log"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a record whose exit is not zero"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "slices the Result body at the next ##
+  heading"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming an unresolved root-file
+  citation"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an explicit none answer when the
+  ticket lists a real item"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a Result shorter than a two-item
+  ticket checklist"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a docs-only claim beside a
+  cited changed non-doc sibling"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not read a URL authority and port as a
+  citation"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks drift on a root RISKS.md beside
+  nested RISKS.md files"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an omitted root package.json claim
+  beside a nested package.json"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a passing task that prints"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a failing task's output"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a task log when no summary row names
+  its exit"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "parses an ok row and a FAILED row back to
+  their exits"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "returns undefined for a task no row names"
+
+### RISK-51 — The command-trap lint misses a trap or flags the correction it recommends
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                     |
+| Failure      | `lintCommands`/`commandFindings`/`sectionLines`/`COMMAND_TRAPS` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` misses a known trap, flags the `Get-Content -Encoding utf8` form it recommends, or treats a blockquote, a prose comparison or a fenced `## ` as a capture or a section end, so `--lint-commands` certifies a spec whose commands cannot run here or reds a clean one. |
+| Impact       | 3 (Moderate): the Developer trusts the report as the mechanical half of the command-trap rule, so a missed trap reaches the gate as a command that cannot run, and a false positive costs a re-read of a clean ticket.                                                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): each pattern is one table entry and the section read is shared.                                                                                                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | A Work, Read first or Evidence line with `rg`, the arg-dropping `pnpm --filter … -- ` form, `Get-Date -Format '…Z'`, a `*>`/`>` redirect target or an unqualified `Get-Content`/`Set-Content` is not reported; the `-Encoding utf8` correction, a blockquote, `count > 5`, a fenced `## ` before a trap line, or a clean ticket is reported; or `--json` omits the row.                            |
+| Mutation     | Make `sectionLines` break on the first `## ` regardless of fences (the fenced-trap case reds), or return the content pattern to `/\b(?:Get\|Set)-Content\b/u` (the corrected-form case reds).                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > flags the
+  %s trap and names its section and line"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > passes a
+  Select-String or grep proof and a clean ticket"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > passes
+  the corrected Get-Content/Set-Content encoding form it recommends"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > still
+  reads Work after a fenced heading"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > does not
+  flag a blockquote or a prose comparison as a redirect"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > emits one
+  row per finding as JSON and exits 1"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-commands (RISK-51) > ignores a
+  done/ or archived/ ticket"
+
+### RISK-52 — The Read-first lint misses a Work input or judges prose
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                         |
+| Failure      | `lintReadFirst`/`workSteps`/`isWorkPath`/`isSymbolToken` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` misses a Work path or symbol, treats a nested bullet as a new step, ends a section at a fenced `## `, exempts a lone test path, or flags a `RISK-*`/`REQ-*` id, a prose word or a glob, so `--lint-read-first` passes an incomplete spec or reds the live board with non-inputs. |
+| Impact       | 3 (Moderate): the report is the mechanical half of the spec-completeness rule, so a missed input reaches review as a missing Read first, and a false positive drowns the real findings.                                                                                                                                                                                                                |
+| Likelihood   | 2 (Unlikely): each predicate is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Red if       | A Work file absent from Read first is not reported; a symbol in a file Read first gives is reported; a test path is exempt without a same-step non-test file; a fenced `## ` truncates the section; an indented bullet starts a step; a `RISK-*`/`REQ-*` id, a capitalized prose word or a glob is reported; or `--json` omits the row.                                                                |
+| Mutation     | Restore `WORK_ITEM` to `/^\s*(?:\d+\.\|[-*+])\s+/u` (the nested-bullet case reds), or restore the unconditional `isTestPath` skip (the lone-test case reds).                                                                                                                                                                                                                                           |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > flags a
+  Work file absent from Read first, naming both"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > passes
+  a symbol in a file Read first already names"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > exempts
+  a test path only when the step names a file Read first gives"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > reads
+  Read first after a fenced heading"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > keeps
+  an indented bullet in its parent step"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > stays
+  silent for the %s span"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > flags a
+  symbol with no file named in Read first"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > emits {
+  id, work, missing } as JSON and exits 1"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > passes
+  a clean ticket"
+- unit — `tests/workspace/kanban-lint.test.ts` — "kanban-query --lint-read-first (RISK-52) > refuses
+  a combining flag in the same shape as the other reports"
+
+### RISK-53 — The archived-done audit mistakes a valid close for the pre-rule exception
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | `misplacedArchivedDoneRefusal` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` and the shared `hasClosingSection` in `board-rules.mjs` miss a recognized close (`## Dev lead review`, `## Wontfix`, `## Superseded`), so `--audit --include-archive` stays silent on a stranded `done` ticket or flags the pre-rule exception. |
+| Impact       | 3 (Moderate): a reviewed `done` ticket stays in `archived/` where the live board cannot see it, and the documented exception is reported as a defect.                                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): one shared predicate and one archived branch.                                                                                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                           |
+| Red if       | An archived `done` ticket with a review heading, `## Wontfix` or `## Superseded` does not name its expected `done/<id>.md`; the pre-rule exception is flagged; or the default audit reads `archived/`.                                                                                                                                      |
+| Mutation     | Drop `## Superseded` from `hasClosingSection` (the superseded archived case reds).                                                                                                                                                                                                                                                          |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit archived done tickets
+  (RISK-53) > flags a reviewed done ticket in archived/ with its expected done/ path"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit archived done tickets
+  (RISK-53) > flags an archived done ticket carrying a Wontfix close"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit archived done tickets
+  (RISK-53) > flags an archived done ticket carrying a Superseded close"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit archived done tickets
+  (RISK-53) > does not flag the pre-rule archived exception"
+- unit — `tests/workspace/kanban-audit.test.ts` — "kanban-query --audit archived done tickets
+  (RISK-53) > keeps archived/ out of the default audit"
+
+### RISK-54 — The serve CLI reads its arguments as the wrong root or port
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | `parseServeArguments` in `tools/build/src/serve.ts` reads a lone numeric argument as a directory instead of the port, or the two-argument form as the wrong root/port, so `pnpm serve` and an app's `serve:web` start the wrong folder on the wrong port; every gate passes both arguments or none, so no browser suite reaches the lone-number branch. |
+| Impact       | 2 (Minor): a script serves a different folder or port; a manual run or a script fix recovers.                                                                                                                                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): one predicate decides the shape, pinned by three cases.                                                                                                                                                                                                                                                                                   |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | A lone numeric argument resolves as a directory, the empty argument list does not resolve to `dist` on 8080, or the two-argument form reads the root and port from the wrong positions.                                                                                                                                                                 |
+| Mutation     | Read a lone numeric argument as the root instead of the port in `parseServeArguments` (the lone-number case reds).                                                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/build/tests/unit/serve-arguments.test.ts` — "RISK-54 serve CLI arguments > reads a
+  lone numeric argument as the port, not a directory"
+- unit — `tools/build/tests/unit/serve-arguments.test.ts` — "RISK-54 serve CLI arguments > reads the
+  first of two arguments as the root and the last as the port"
+- unit — `tools/build/tests/unit/serve-arguments.test.ts` — "RISK-54 serve CLI arguments > defaults
+  to dist on 8080"
+- unit — `tools/build/tests/unit/serve-scripts.test.ts` — "RISK-54 the serve scripts pass the
+  documented arguments > runs the built server with no arguments from the repo root"
+- unit — `tools/build/tests/unit/serve-scripts.test.ts` — "RISK-54 the serve scripts pass the
+  documented arguments > serves shift-left-right dist/web on 8080"
+- unit — `tools/build/tests/unit/serve-scripts.test.ts` — "RISK-54 the serve scripts pass the
+  documented arguments > serves test-automation-mindsets dist/web on 8080"
+- unit — `tools/build/tests/unit/serve-scripts.test.ts` - "RISK-54 the serve scripts pass the
+  documented arguments > serves test-pyramid dist/web on 8080"
+
+### RISK-55 — The process-stats report misreads size, reviews, merges or duration
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Failure      | `buildStats`/`sizeStats`/`gateDurationMs`/`reviewRoundStats`/`mergeStats`/`flakeStats` in `.agents/skills/kanban-markdown/scripts/kanban-query.mjs` counts a superseded merge member as a delivered ticket, reads the size from the wrong label, misses a `## Dev lead review` heading, counts a `## Dev lead review` or `## Superseded` heading quoted in a fenced example as a real section, reads a `Merged into` example quoted in a fence as the umbrella of the real trailing close, treats a pruned gate record as a zero-duration sample, or counts a table cell instead of a ledger row, so `--stats` reports a number the board and records do not back.  |
+| Impact       | 2 (Minor): the stats are descriptive, so a wrong number misleads the process review rather than shipping a defect; re-reading the raw records recovers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): each figure is one pure reader pinned by a fixture case.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Red if       | A superseded member is counted as delivered or in the review histogram, or a fenced `## Superseded`/`## Dev lead review` example retires a ticket or adds a round, or a fenced `Merged into` example is counted as the umbrella instead of the real trailing close (two members into one umbrella report two); the `size:s` mean is 1500 (record-average) instead of 2250 (mean of per-ticket totals); a missing record is a zero sample instead of a gap; a review heading is not counted; a merge member not named as retired; the three-row ledger reports its cells (fifteen rows) or a distinct count the ledger does not back; or `--json` omits the figures. |
+| Mutation     | Flatten the ledger rows back into their cells (the three-row ledger reports fifteen rows), count a heading inside a fence as a section (the fenced cases red), read the merge umbrella from the raw body (the fenced-fake merge case reds), or count a missing record as a zero-duration sample (the gap case reds).                                                                                                                                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > counts a known
+  fixture ticket size and its records, excluding superseded members (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > counts the
+  review headings of delivered tickets as a histogram (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > ignores a review
+  heading quoted in a fenced example (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > keeps a
+  delivered ticket that quotes the merge close in a fence (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > reads the
+  umbrella from the real merge close, not a fenced example (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > counts the flake
+  ledger rows and the distinct test x engine pairs (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > reports a
+  missing record as a gap, not a zero-duration sample (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` — "kanban-query --stats (RISK-55) > prints the known
+  size, review and duration numbers for a human (RISK-55)"
+- unit — `tests/workspace/kanban-stats.test.ts` - "kanban-query --stats (RISK-55) > refuses a
+  combining flag in the same shape as the other own reports (RISK-55)"
+
+### RISK-56 — The reference lint misreads a step, anchor or path pointer
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | `resolveStepReference`/`resolveAnchorReference`/`resolvePathReference` in `.agents/skills/kanban-markdown/scripts/lint-references.mjs` reports a valid pointer, misses a stale one, resolves a bare qualifier in the wrong file, or treats a fenced example as a pointer.                                                                                                                               |
+| Impact       | 2 (Minor): the lint is read-only and advisory, so a wrong finding misleads the reviewer rather than shipping a defect; re-reading the target recovers.                                                                                                                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): each pointer kind is one resolver over a small parsed document, pinned by a fixture case.                                                                                                                                                                                                                                                                                                 |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | A stale `analyzer.md step 6` passes, a stale `§` child segment resolves by falling back to its parent, an out-of-range `path:line` or a missing target passes, a valid `§ Analysis › Write the spec` or an in-range `path:line` flags, a bare `§`/`step` resolves outside its own file, an empty scan reports clean, a `path:line` to a `.jsonc` file is skipped, or a pointer quoted in a fence flags. |
+| Mutation     | Drop the `document.steps.has` check so a stale step passes, trim a nested anchor across its `›` so a stale child falls back to its parent, compare an anchor heading by full equality so a heading with a suffix fails, or skip the line-bound check so an out-of-range reference passes.                                                                                                               |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references step pointers (RISK-56) >
+  flags a stale analyzer.md step 6"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references step pointers (RISK-56) >
+  passes a step the target still numbers"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > passes a
+  valid § Analysis › Write the spec"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > flags an
+  anchor the target no longer carries"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > flags a
+  stale child segment instead of falling back to its parent"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > flags a
+  sibling segment that is not nested under the first"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > flags a
+  stale quoted anchor"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references § anchors (RISK-56) > flags a
+  stale bare anchor in its own file"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references path:line pointers (RISK-56) >
+  flags a missing file:line target"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references path:line pointers (RISK-56) >
+  passes a line inside the target and flags one past its end"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references path:line pointers (RISK-56) >
+  flags an out-of-range line in a .jsonc target"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references path:line pointers (RISK-56) >
+  ignores a pointer quoted in a fenced example"
+- unit — `tests/workspace/lint-references.test.ts` — "lint-references output (RISK-56) > fails an
+  empty scan instead of reporting clean"
+
+### RISK-57 — A deep-import rule exempts a tool or app named like a package
+
+| Field        | Value                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                  |
+| Failure      | `no-deep-imports-into-packages` / `no-deep-imports-from-app-or-tool` in `.dependency-cruiser.mjs` exempts a tool or app named exactly like a package from that package's internals, or loses the packages' own same-package exemption.                                                                 |
+| Impact       | 2 (Minor): `pnpm boundaries` stays green over a real deep import, so the boundary is a silent false negative rather than a broken build; re-reading the config and a fixture recovers.                                                                                                                 |
+| Likelihood   | 2 (Unlikely): no tool or app shares a package name today, so the collision is latent until a `tools/<name>` or `apps/<name>` matches a `packages/<name>`.                                                                                                                                              |
+| Tier         | low                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                      |
+| Red if       | A `tools/build-config` (or `apps/build-config`) importing `packages/build-config/src/deep-import-probe.ts` passes, a `packages/other` sibling import flags, a cross-package deep import passes, or a package entry-point import flags.                                                                 |
+| Mutation     | Collapse the two rules back into one `from` over all three tiers keyed on `$2` so the named-tool and named-app cases pass, key the package exemption off the target name so a sibling import flags, or drop the entry `pathNot` from `no-deep-imports-from-app-or-tool` so the entry-point case flags. |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches a tool
+  named like a package importing that package internals (RISK-57)"
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches an app
+  named like a package importing that package internals (RISK-57)"
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches a
+  cross-named tool importing package internals (RISK-57)"
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps a
+  package importing its own sibling allowed (RISK-57)"
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps a
+  cross-package deep import a violation (RISK-57)"
+- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps an app
+  or tool importing a package entry point allowed (RISK-57)"
+
+### RISK-58 — The gate's parallel task log names drift from the tasks that write them
+
+| Field        | Value                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                        |
+| Failure      | An encoding or baseline task's log is read under a filename that no longer matches the task that wrote it, so the Result check sees the task as absent, stale or clean; a failed encoding or baseline check then leaves the hand-over unblocked.                                      |
+| Impact       | 4 (Major): the gate's only automated encoding/baseline check reads green while the task failed, so mojibake or a moved baseline reaches review; recovery needs a re-run and a manual repair.                                                                                          |
+| Likelihood   | 2 (Unlikely): the writer's `PHASES` names and the reader's `LOG_TASKS` names agree today; the trigger is a rename or an added log-reading task, a code edit rather than an ordinary path.                                                                                             |
+| Tier         | high                                                                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                                                                     |
+| Red if       | A task whose log `check-result` reads is renamed in the gate's phase list while the reader still names the old task, or the reader spells a task's log filename itself, so a failed encoding or baseline task's log is read under a name no task wrote and the hand-over stays green. |
+| Mutation     | Rename `verify:encoding` to `verify:encoding-check` in `verify.ts`'s `PHASES` while `collect.ts`'s `LOG_TASKS` still names `verify:encoding`, so the tie case fails on a phase name that no longer exists and `check-result` would read `verify-encoding.log` that no task writes.    |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "parallel task log names (RISK-58) > derives
+  every collected log from a PHASES task name"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "parallel task log names (RISK-58) > derives
+  every collected log path through taskLogName, with no task filename literal"
+
+### RISK-59 — The `RISK`/`REQ` id grammar can be spelled in two modules again
+
+| Field        | Value                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                |
+| Failure      | The `RISK`/`REQ` id grammar has one declaration today; a new or edited reader can reintroduce its own regex, so one reader accepts an id the other rejects and a citation or identifier check silently diverges.     |
+| Impact       | 2 (Minor): the one declaration is the tie today, so a reintroduced second spelling is latent until the next id-shape edit; a test that pins the single declaration and both readers catches it before a gate splits. |
+| Likelihood   | 2 (Unlikely): a new id shape is an `agent_memory/tests.md` edit, not an everyday change; a reader edit that spells its own regex is the trigger.                                                                     |
+| Tier         | low                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                    |
+| Red if       | A second `(?:REQ\|RISK)` marker literal is declared under `tools/gate/src`, or `MARKER` and `extractIdentifiers` accept different id sets.                                                                           |
+| Mutation     | Re-introduce `const DUPLICATE = /(?:REQ\|RISK)-duplicate-probe/u;` into `tools/gate/src/verify-risks.ts`, so `ids.test.ts`'s single-declaration case names two declarers instead of `ids.ts` alone.                  |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/ids.test.ts` — "RISK/REQ id grammar (RISK-59) > accepts a namespaced
+  and a flat id in both readers"
+- unit — `tools/gate/tests/unit/ids.test.ts` — "RISK/REQ id grammar (RISK-59) > declares the marker
+  literal once under tools/gate/src"

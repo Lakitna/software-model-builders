@@ -36,13 +36,13 @@ function stepIndex(command: string, step: string): number {
 }
 
 describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
-    it('defineBrowserTestConfig runs the app build before serve.mjs', () => {
+    it('defineBrowserTestConfig runs the app build before the serve helper', () => {
         const command = webServerCommand(defineBrowserTestConfig({ port: 4321 }));
 
         // The ` && ` is the boundary: `npm run build` is a prefix of `npm run build:e2e`, so a
         // plain substring would accept the component factory's command in the app slot.
         expect(stepIndex(command, 'npm run build && ')).toBeLessThan(
-            stepIndex(command, 'serve.mjs')
+            stepIndex(command, 'tools/build/dist/serve.js')
         );
         // The tail pins the literal port this factory interpolated here. It does not prove the
         // `port` option is read: a hardcoded `4321`, or `port || 4321` with a truthy port, would
@@ -51,11 +51,11 @@ describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
         expect(command).toContain('dist/web 4321');
     });
 
-    it('defineComponentTestConfig runs build:e2e before serve.mjs', () => {
+    it('defineComponentTestConfig runs build:e2e before the serve helper', () => {
         const command = webServerCommand(defineComponentTestConfig({ port: 4321 }));
 
         expect(stepIndex(command, 'npm run build:e2e && ')).toBeLessThan(
-            stepIndex(command, 'serve.mjs')
+            stepIndex(command, 'tools/build/dist/serve.js')
         );
         expect(command).toContain('dist/e2e 4321');
     });

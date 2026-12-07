@@ -26,7 +26,7 @@ honest:
   commit.
 - **DO NOT implement architecture.** An architectural change is a ticket plus a decision, never a
   diff — not a "small" refactor, not "just the contract first". Editing under `apps/`, `packages/`,
-  `scripts/`, `tests/` or `site/` is the wrong job.
+  `tools/`, `tests/` or `site/` is the wrong job.
 - **Except a throwaway spike.** When only trying it can answer, write it where `.gitignore` covers —
   `.devtool/` or `*_PLAN.md`-style — so nothing reaches a tracked path; delete it once answered,
   report that you ran one, and never let a spike become the change.

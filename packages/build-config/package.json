@@ -2,7 +2,7 @@
   "name": "@repo/build-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared tsdown config factory for the builder apps: the copy+minify pipeline.",
+  "description": "Shared tsdown config factories: the builder apps' copy+minify pipeline and the Node CLI tool bundles.",
   "type": "module",
   "exports": {
     ".": "./src/tsdown.ts"

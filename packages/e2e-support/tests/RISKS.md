@@ -2,25 +2,27 @@
 
 The Playwright helpers every builder's GUI suite boots, waits, captures and compares through. The
 package owns a page-only suite for proofs that need a page but no app, and it carries the page-only
-config shape plus both file-to-file proofs: the comparator's fixed fixtures (`REQ-pkg-e2e-07`) and
-the settle wait (`REQ-pkg-e2e-09`). The other helpers run inside the apps' suites too, so a `gui`
-row below names the spec that carries it, in this package or an app's suite.
+config shape plus its file-to-file proofs: the comparator's fixed fixtures (`REQ-pkg-e2e-07`), the
+settle wait (`REQ-pkg-e2e-09`), and the encode hold (`REQ-pkg-e2e-11`). The other helpers run inside
+the apps' suites too, so a `gui` row below names the spec that carries it, in this package or an
+app's suite.
 
-Medium+ totals: 10 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind           | Status  |
-| ----------------- | ------ | -------------- | ------- |
-| `RISK-pkg-e2e-01` | high   | test-integrity | tested  |
-| `RISK-pkg-e2e-02` | medium | test-integrity | tested  |
-| `RISK-pkg-e2e-03` | high   | test-integrity | tested  |
-| `RISK-pkg-e2e-04` | high   | test-integrity | tested  |
-| `RISK-pkg-e2e-05` | medium | test-integrity | partial |
-| `RISK-pkg-e2e-06` | medium | test-integrity | tested  |
-| `RISK-pkg-e2e-07` | medium | test-integrity | tested  |
-| `RISK-pkg-e2e-08` | medium | test-integrity | tested  |
-| `RISK-pkg-e2e-09` | medium | test-integrity | tested  |
-| `RISK-pkg-e2e-10` | high   | test-integrity | tested  |
-| `RISK-pkg-e2e-11` | medium | test-integrity | tested  |
+| Risk              | Tier   | Kind           | Status |
+| ----------------- | ------ | -------------- | ------ |
+| `RISK-pkg-e2e-01` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-02` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-03` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-04` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-05` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-06` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-07` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-08` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-09` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-10` | high   | test-integrity | tested |
+| `RISK-pkg-e2e-11` | medium | test-integrity | tested |
+| `RISK-pkg-e2e-12` | medium | test-integrity | tested |
 
 ### RISK-pkg-e2e-01 — A goto to the displayed URL boots nothing
 
@@ -54,7 +56,7 @@ Medium+ totals: 10 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-01`                                                                                                                                                                                                                    |
 | Red if       | `gotoApp` resolves while `data-url-state` is `pending`, or a spec can read a hash the boot write later replaces.                                                                                                                    |
 | Mutation     | Remove `await waitForUrlCurrent(page)` from `createGotoApp`.                                                                                                                                                                        |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                                              |
 
 **Tests**
@@ -113,14 +115,16 @@ Medium+ totals: 10 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                            |
 | Requirements | `REQ-pkg-e2e-02`                                                                                                                                                                                                                  |
 | Red if       | A hash read resolves with the value from before an action, or before the app reports `data-url-state` as `current`.                                                                                                               |
-| Mutation     | Drop the `hash === previous` guard in `waitForHashChange` (`packages/e2e-support/src/hash.ts:94`), so it returns the hash already on the page before the action's write lands.                                                    |
-| Verified     | read, 2026-12-04                                                                                                                                                                                                                  |
-| Status       | partial                                                                                                                                                                                                                           |
+| Mutation     | Make `isUrlCurrent` return `true` (`packages/e2e-support/src/hash.ts:22-24`), so `waitForHashChange` returns the landed hash while the next write is still pending.                                                               |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
-  URL restore > restores a shared model from #p= exactly"
+  URL restore > waits for the action write when started before it"
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
+  URL restore > waits for a pending write before returning an already-changed hash"
 
 ### RISK-pkg-e2e-06 — Clipboard capture misses or invents what the app copied
 
@@ -242,3 +246,23 @@ Medium+ totals: 10 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `packages/e2e-support/tests/e2e/page-only.spec.ts` — "RISK-pkg-e2e-11 page-only component
   config > omits the server and baseURL and opens the page at about:blank"
+
+### RISK-pkg-e2e-12 — The encode hold stops widening the pending window
+
+| Field        | Value                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                           |
+| Failure      | `holdNextEncode` installs the `Response.arrayBuffer` override but does not hold the first encode, or holds every encode, so the app's `data-url-state=pending` window is not widened and a spec's pending assertion is a race or the whole suite stalls. |
+| Impact       | 3 (Moderate): the pending probe passes or fails against a state the helper never created, so the URL handshake's `isUrlCurrent` gate is not exercised.                                                                                                   |
+| Likelihood   | 2 (Unlikely): only an edit to the shared helper reaches it; both specs that need a pending window install it through this call.                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-e2e-11`                                                                                                                                                                                                                                         |
+| Red if       | With the hold installed, a second `arrayBuffer` read does not resolve before the first, or the first encode is not held at all.                                                                                                                          |
+| Mutation     | Call `original` straight through without the `setTimeout` hold in `packages/e2e-support/src/encode-hold.ts`, so the first encode is never held.                                                                                                          |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `packages/e2e-support/tests/e2e/encode-hold.spec.ts` — "RISK-pkg-e2e-12 the encode hold
+  widens the pending window once > holds the first async encode and lets the next one through"
