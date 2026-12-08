@@ -59,7 +59,7 @@ function ticket(id: string): string {
 }
 
 /**
-A `to-analyze` ticket for the merge-candidate report: its labels drive the grouping, `order` fixes
+A `to-plan` ticket for the merge-candidate report: its labels drive the grouping, `order` fixes
 the group order, and `preconditions` writes a real `## Preconditions` section another member can be
 named in.
 */
@@ -71,7 +71,7 @@ function candidate(
     const lines = [
         '---',
         `id: "${id}"`,
-        `status: "${options.status ?? 'to-analyze'}"`,
+        `status: "${options.status ?? 'to-plan'}"`,
         'priority: "medium"',
         'assignee: null',
         'dueDate: null',
@@ -270,7 +270,27 @@ describe('kanban-query listing archive scope', () => {
 });
 
 /**
-`--merge-candidates` groups the live `to-analyze` and `todo` columns by area labels and lists the
+`to-plan` is a real column between analysis and todo: `--stage to-plan` lists a ticket carrying it,
+and the merge-candidate report treats it exactly like a `todo` one. RISK-28.
+*/
+describe('kanban-query lists the to-plan column (RISK-28)', () => {
+    it('lists a to-plan ticket', async () => {
+        const root = await makeFixture({
+            'board/planned.md': candidate('planned', ['area:canvas', 'size:s'], {
+                status: 'to-plan',
+            }),
+        });
+
+        const { exit, output } = runQuery(root, '--stage', 'to-plan');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('planned');
+        expect(output).toContain('to-plan');
+    });
+});
+
+/**
+`--merge-candidates` groups the live `to-plan` and `todo` columns by area labels and lists the
 union `risk:*`/`test-gap` labels an umbrella would carry. It is advisory and never writes; the cases
 pin the machine-checkable subset only.
 */
@@ -294,7 +314,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(groups[0].members.map((member) => member.id)).toEqual(['alpha', 'beta']);
     });
 
-    it('groups a to-analyze ticket with a todo ticket that share an area (RISK-28)', async () => {
+    it('groups a to-plan ticket with a todo ticket that share an area (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], { order: 'a01' }),
             'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], {
@@ -328,7 +348,25 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(groups).toEqual([]);
     });
 
-    it('groups two sub-m tickets that share an area and lists the union risk and test-gap labels', async () => {
+    it('does not report a to-analyze pair (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], {
+                order: 'a01',
+                status: 'to-analyze',
+            }),
+            'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], {
+                order: 'a02',
+                status: 'to-analyze',
+            }),
+        });
+
+        const { exit, groups } = runCandidates(root);
+
+        expect(exit).toBe(0);
+        expect(groups).toEqual([]);
+    });
+
+    it('groups two sub-m tickets that share an area and lists the union risk and test-gap labels (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha-one.md': candidate(
                 'alpha-one',
@@ -352,7 +390,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(groups[0].position).toBe('a01');
     });
 
-    it('excludes a member sized m from the group', async () => {
+    it('excludes a member sized m from the group (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], { order: 'a01' }),
             'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], { order: 'a02' }),
@@ -366,7 +404,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(groups[0].members.map((member) => member.id)).toEqual(['alpha', 'beta']);
     });
 
-    it('excludes a member named in another ticket\u{2019}s Preconditions', async () => {
+    it('excludes a member named in another ticket\u{2019}s Preconditions (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], { order: 'a01' }),
             'board/beta.md': candidate('beta', ['area:canvas', 'size:xs'], { order: 'a02' }),
@@ -384,7 +422,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(groups[0].members.map((member) => member.id)).toEqual(['alpha', 'gamma']);
     });
 
-    it('does not report a lone sub-m ticket', async () => {
+    it('does not report a lone sub-m ticket (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs']),
             'board/beta.md': candidate('beta', ['area:plot', 'size:s']),
@@ -398,7 +436,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(text.output).toContain('No merge candidate group');
     });
 
-    it('lists the pair in the text report and omits the barred member', async () => {
+    it('lists the pair in the text report and omits the barred member (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], { order: 'a01' }),
             'board/beta.md': candidate('beta', ['area:canvas', 'size:s'], { order: 'a02' }),
@@ -418,12 +456,12 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         expect(output).toContain('1 merge candidate group(s)');
     });
 
-    it('refuses a combining filter or --include-archive in the same shape as --audit', async () => {
+    it('refuses a combining filter or --include-archive in the same shape as --audit (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs']),
         });
 
-        const filter = runQuery(root, '--merge-candidates', '--stage', 'to-analyze');
+        const filter = runQuery(root, '--merge-candidates', '--stage', 'to-plan');
         const archive = runQuery(root, '--merge-candidates', '--include-archive');
 
         expect(filter.exit).toBe(1);

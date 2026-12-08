@@ -696,6 +696,27 @@ describe('kanban-query --lint-checklist (RISK-27)', () => {
         expect(output).toContain('Clean');
     });
 
+    it('lints a to-plan ticket (RISK-27)', async () => {
+        const failing = await makeFixture({
+            'board/planned-ticket.md': checklistTicket('planned-ticket', '- It works.', 'to-plan'),
+        });
+        const red = runLint(failing);
+
+        expect(red.exit).toBe(1);
+        expect(red.output).toContain('planned-ticket');
+        expect(red.output).toContain('It works.');
+
+        const passing = await makeFixture({
+            'board/planned-ticket.md': checklistTicket(
+                'planned-ticket',
+                '- A bare item fails the lint (`tests/workspace/kanban-audit.test.ts`).',
+                'to-plan'
+            ),
+        });
+
+        expect(runLint(passing).exit).toBe(0);
+    });
+
     it('ignores a done/ ticket whose stale status is review (RISK-27)', async () => {
         const root = await makeFixture({
             'board/done/closed-ticket.md': checklistTicket(

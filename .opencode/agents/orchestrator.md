@@ -30,8 +30,9 @@ permissions:
 
 You drive one development round: the Planner runs once at the round boundary, before the first
 Developer dispatch; then the Developer and the Code Reviewer run in series, the Analyzer runs in
-parallel with both. You dispatch, hold the invariants, and report — you never implement, review or
-analyse. Each role owns its files; you own only the process.
+parallel with both. The Analyzer ends its work by moving a finished, sized ticket from `to-analyze`
+to `to-plan`; the Planner promotes `to-plan` into `todo`. You dispatch, hold the invariants, and
+report — you never implement, review or analyse. Each role owns its files; you own only the process.
 
 ## Invariants
 
@@ -68,6 +69,20 @@ analyse. Each role owns its files; you own only the process.
   hands legitimately hold one ticket: the owner answers a `questions` ticket and drags it to
   `to-analyze` while you run. A close-out that "reconciled" three answered tickets back to
   `questions` a second after the round ended destroyed the owner's moves (2026-11-22).
+- **The Analyzer writes ticket bodies and one board move — `to-analyze` → `to-plan`.** An Analyzer
+  dispatch names tickets and carries body content — `## Goal`/`## Work`/`## Preconditions`/… — and
+  allows exactly one board act: moving a completed, sized ticket from `to-analyze` to `to-plan` with
+  `move`, keeping its `order`. Every other status or order change — `to-plan` → `todo` promotion,
+  merges, `place`, and reverts — is the Planner's alone; when one is needed it is a Planner dispatch
+  or nothing. An Analyzer that moves outside this is a defect to report, not an instruction to obey,
+  and a wrong state is undone by the role that owns the move — never by asking a non-owning role to
+  move it back. (2026-12-08: a promoted `make-tools-a-first-c` was wrong-handedly "corrected" by
+  instructing the Analyzer to move it.)
+- **Report the literal truth, including your own errors.** When a dispatch of yours produces a wrong
+  state, say plainly what happened and what the board now shows. Never reconstruct a plausible
+  reason ("it was already in flight", "the log shows…") to explain it. The owner reads the logs; a
+  reconstructed justification is a second defect. Re-read the actual data before explaining it, and
+  do not edit history to fit.
 - **One gate runner and one non-building partner at a time.** The Developer owns the head of `todo`
   for the round. The Analyzer never touches a ticket the Developer holds, one in `questions`, or one
   created or moved this round. At most one agent may run a gate (`pnpm gate`, `pnpm verify`,
@@ -207,8 +222,10 @@ yet. The `in-progress`/`review` refusal is the remaining race guard.
   carries the sprint's "work the whole board", "do not stop" or "as many tickets as possible"
   directive; that addresses this round loop, not a Developer invocation. This enforces the invariant
   above.
-- **Analyzer** — "work the `to-analyze` queue against this frozen snapshot", with the snapshot
-  pasted, plus: _do not analyse a ticket created or moved after this snapshot; skip it and say so._
+- **Analyzer** — "work the `to-analyze` queue against this frozen snapshot; end each finished ticket
+  by moving it to `to-plan`", with the snapshot pasted, plus: _do not analyse a ticket created or
+  moved after this snapshot; skip it and say so._ The Planner promotes `to-plan` into `todo` next
+  round.
 
 That rule keeps the streams genuinely parallel. The Analyzer writes only the gitignored board and
 `agent_memory/`, and reads; it runs no gate and starts no server, so the pair is one gate runner and

@@ -41,6 +41,7 @@ const STAGES = [
     'backlog',
     'questions',
     'to-analyze',
+    'to-plan',
     'todo',
     'in-progress',
     'review',
@@ -48,6 +49,7 @@ const STAGES = [
     'done',
 ];
 const PRIORITIES = ['critical', 'high', 'medium', 'low'];
+const SIZES = new Set(['size:xs', 'size:s', 'size:m', 'size:l', 'size:xl']);
 const FIELDS = [
     'id',
     'status',
@@ -315,6 +317,9 @@ function moveTicket(directory, positional, flags) {
     if (flags.labels !== undefined) {
         ticket.fields.set('labels', flags.labels);
     }
+    if (status === 'to-plan') {
+        assertPlanSized(ticket);
+    }
 
     commit(directory, ticket);
 }
@@ -373,6 +378,9 @@ function createTicket(directory, flags) {
             filePath: path.join(directory, status === DONE ? DONE : '', `${id}.md`),
         };
         assertReviewable(ticket, status);
+        if (status === 'to-plan') {
+            assertPlanSized(ticket);
+        }
         commit(directory, ticket);
     });
 }
@@ -390,6 +398,25 @@ function assertReviewable(ticket, status) {
     });
     if (refusal !== undefined) {
         fail(refusal);
+    }
+}
+
+/**
+A ticket enters `to-plan` already analyzed and developer-ready, so it must carry exactly one `size:*`
+label. `move` judges the resulting set (a `move --labels` that replaces the size is judged by its
+replacement), and `new --status to-plan` shares the guard so the column cannot be entered unsized
+through either door. Leaving `to-plan` is unguarded.
+*/
+function assertPlanSized(ticket) {
+    const id = ticket.fields.get('id');
+    const sizes = splitLabels(ticket.fields.get('labels') ?? '').filter((label) =>
+        label.startsWith('size:')
+    );
+    if (sizes.length !== 1 || !SIZES.has(sizes[0])) {
+        fail(
+            `Refusing: ticket "${id}" cannot enter to-plan without exactly one size:* label; ` +
+                `found ${sizes.length === 0 ? 'none' : sizes.join(', ')}.`
+        );
     }
 }
 
@@ -541,8 +568,8 @@ function assertMergeUmbrella(umbrella) {
 function assertMergeMember(member) {
     const id = member.fields.get('id');
     const status = member.fields.get('status');
-    if (status !== 'to-analyze' && status !== 'todo') {
-        fail(`Refusing: member "${id}" is ${status}, not to-analyze or todo.`);
+    if (status !== 'to-plan' && status !== 'todo') {
+        fail(`Refusing: member "${id}" is ${status}, not to-plan or todo.`);
     }
     const sizes = splitLabels(member.fields.get('labels') ?? '').filter((label) =>
         label.startsWith('size:')

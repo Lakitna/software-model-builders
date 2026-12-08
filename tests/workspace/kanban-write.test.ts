@@ -850,12 +850,12 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
                 'test-gap',
                 'size:m',
             ]),
-            'board/merge-member-one.md': mergeFixtureTicket(MEMBER_ONE, 'to-analyze', 'a01', [
+            'board/merge-member-one.md': mergeFixtureTicket(MEMBER_ONE, 'to-plan', 'a01', [
                 'bug',
                 'risk:root-22',
                 'size:s',
             ]),
-            'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+            'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
                 'area',
                 'size:xs',
             ]),
@@ -939,12 +939,12 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         );
 
         expect(exit).toBe(1);
-        expect(output).toContain('not to-analyze or todo');
+        expect(output).toContain('not to-plan or todo');
         expect(await boardSnapshot(root)).toEqual(before);
     });
 
     it('refuses a member that is in review, writing nothing (RISK-28)', async () => {
-        // RISK-22: only to-analyze and todo may be retired into the umbrella.
+        // RISK-22: only to-plan and todo may be retired into the umbrella.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'review', 'a02', [
@@ -966,7 +966,34 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         );
 
         expect(exit).toBe(1);
-        expect(output).toContain('not to-analyze or todo');
+        expect(output).toContain('not to-plan or todo');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a to-analyze merge member (RISK-28)', async () => {
+        // RISK-28: to-analyze is intake only, so it is not a merge member until it reaches to-plan.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+                    'area',
+                    'size:xs',
+                ]),
+            })
+        );
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('not to-plan or todo');
         expect(await boardSnapshot(root)).toEqual(before);
     });
 
@@ -1035,7 +1062,7 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
         // RISK-22: only size:xs or size:s may be retired into the umbrella.
         const root = await makeFixture(
             mergeBoard({
-                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+                'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
                     'area',
                     'size:m',
                 ]),
@@ -1202,13 +1229,13 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
     });
 
     it('merges a member already sitting at its own done/ file, writing it in place', async () => {
-        // RISK-22: a crash between commit()'s write and rename leaves a to-analyze member in done/;
+        // RISK-22: a crash between commit()'s write and rename leaves a to-plan member in done/;
         // commit() writes that member in place, so the merge must retire it rather than refuse.
         const board = mergeBoard();
         delete board['board/merge-member-two.md'];
         const root = await makeFixture({
             ...board,
-            'board/done/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-analyze', 'a02', [
+            'board/done/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
                 'area',
                 'size:xs',
             ]),
@@ -1305,6 +1332,121 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
 });
 
 /**
+`to-plan` is the analyzed queue: a `move` or `new` into it refuses unless the ticket carries exactly
+one `size:*` label. The guard judges the resulting label set (so a `move --labels` is judged by its
+replacement), and leaving `to-plan` is unguarded. RISK-28.
+*/
+describe('kanban-write guards the to-plan size (RISK-28)', () => {
+    it('refuses a move to to-plan without one size label (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/unsized.md': mergeFixtureTicket('unsized', 'to-analyze', 'a01', ['area:canvas']),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'unsized', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('exactly one size:*');
+        const text = await readFile(path.join(root, 'board', 'unsized.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-analyze"');
+    });
+
+    it('moves to to-plan with one size label and keeps its order (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/sized.md': mergeFixtureTicket('sized', 'to-analyze', 'a07', [
+                'area:canvas',
+                'size:m',
+            ]),
+        });
+
+        const { exit } = runWrite(root, 'move', 'sized', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'sized.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+        expect(fieldOf(text, 'order')).toBe('"a07"');
+    });
+
+    it('refuses a move to to-plan with two size labels (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/two-sizes.md': mergeFixtureTicket('two-sizes', 'to-analyze', 'a01', [
+                'size:s',
+                'size:l',
+            ]),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'two-sizes', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('exactly one size:*');
+    });
+
+    it('refuses a new ticket in to-plan without one size label (RISK-28)', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const { exit, output } = runWrite(
+            root,
+            'new',
+            '--title',
+            'Unsized plan',
+            '--status',
+            'to-plan',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('exactly one size:*');
+        const files = await readdir(path.join(root, 'board'), { recursive: true });
+        expect(files.filter((file) => file.endsWith('.md'))).toEqual([]);
+    });
+
+    it('creates a new ticket in to-plan with a size label (RISK-28)', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const { exit } = runWrite(
+            root,
+            'new',
+            '--title',
+            'Sized plan',
+            '--status',
+            'to-plan',
+            '--labels',
+            'size:s',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const written = await otherTicketFile(root, []);
+        const text = await readFile(path.join(root, 'board', written), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+        expect(fieldOf(text, 'labels')).toContain('size:s');
+    });
+
+    it('moves out of to-plan without rechecking the size (RISK-28)', async () => {
+        const root = await makeFixture({
+            'board/leaving.md': mergeFixtureTicket('leaving', 'to-plan', 'a01', ['size:s']),
+        });
+
+        const { exit } = runWrite(
+            root,
+            'move',
+            'leaving',
+            'todo',
+            '--labels',
+            'area:canvas',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'leaving.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"todo"');
+        expect(fieldOf(text, 'labels')).not.toContain('size:');
+    });
+});
+
+/**
 The writer sorts a column with the same `compareOrder` the query reads with, so a numeric key the
 extension can write and the fixed-width `keyOf` output with both cases land where `--stage todo
 --limit 1` says they are. A present-but-empty `order` (`''`, `null`, `~`) is dropped by both readers,
@@ -1378,12 +1520,8 @@ describe('kanban-write orders keys like the queue (RISK-49)', () => {
     it('places a merged umbrella with order "2" before order "10" (RISK-49)', async () => {
         const root = await makeFixture({
             'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
-            'board/member-one.md': mergeFixtureTicket('member-one', 'to-analyze', 'a0C', [
-                'size:s',
-            ]),
-            'board/member-two.md': mergeFixtureTicket('member-two', 'to-analyze', 'a0D', [
-                'size:s',
-            ]),
+            'board/member-one.md': mergeFixtureTicket('member-one', 'to-plan', 'a0C', ['size:s']),
+            'board/member-two.md': mergeFixtureTicket('member-two', 'to-plan', 'a0D', ['size:s']),
             'board/order-ten.md': mergeFixtureTicket('order-ten', 'todo', '10', []),
             'board/order-two.md': mergeFixtureTicket('order-two', 'todo', '2', []),
         });
@@ -1409,12 +1547,8 @@ describe('kanban-write orders keys like the queue (RISK-49)', () => {
     it('places a merged umbrella with order "a0A" before order "a0a" (RISK-49)', async () => {
         const root = await makeFixture({
             'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
-            'board/member-one.md': mergeFixtureTicket('member-one', 'to-analyze', 'a0C', [
-                'size:s',
-            ]),
-            'board/member-two.md': mergeFixtureTicket('member-two', 'to-analyze', 'a0D', [
-                'size:s',
-            ]),
+            'board/member-one.md': mergeFixtureTicket('member-one', 'to-plan', 'a0C', ['size:s']),
+            'board/member-two.md': mergeFixtureTicket('member-two', 'to-plan', 'a0D', ['size:s']),
             'board/order-upper.md': mergeFixtureTicket('order-upper', 'todo', 'a0A', []),
             'board/order-lower.md': mergeFixtureTicket('order-lower', 'todo', 'a0a', []),
         });

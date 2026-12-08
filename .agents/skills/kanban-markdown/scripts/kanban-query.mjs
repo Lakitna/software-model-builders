@@ -41,7 +41,7 @@ Each finding is one `error:` line to stderr and exit 1. This is a
 preflight check, not part of `pnpm verify`: the board is local state. It prints its
 own report, so it does not combine with `--stage`, `--label`, `--limit` or `--json`.
 
-`--merge-candidates` is an advisory report over the live `to-analyze` and `todo` columns: it groups sub-`m`
+`--merge-candidates` is an advisory report over the live `to-plan` and `todo` columns: it groups sub-`m`
 tickets that share their non-size area labels and names the union `risk:*`/`test-gap` labels an
 umbrella would carry, so triage does not hand-scan the queue. It reports only the machine-checkable
 subset — a member the Planner still judges for symbol overlap, package and "is this really one `m`"
@@ -129,6 +129,7 @@ const STAGES = [
     'backlog',
     'questions',
     'to-analyze',
+    'to-plan',
     'todo',
     'in-progress',
     'review',
@@ -149,8 +150,9 @@ const NON_CONCRETE = /[…<>{}*$]|\.\.\./u;
 // the report reads or drops.
 const MERGE_SIZES = new Set(['size:xs', 'size:s']);
 const MERGE_AREA_EXCLUDED = new Set(['test-gap', 'superseded']);
-// The authored columns: pre-analysis has no checklist, and `done/`/`archived/` are history.
-const CHECKLIST_STATUSES = new Set(['todo', 'review', 'owner-review']);
+// The authored columns: `to-analyze` is intake with no checklist yet, `to-plan` is analyzed and
+// authored, and `done/`/`archived/` are history.
+const CHECKLIST_STATUSES = new Set(['to-plan', 'todo', 'review', 'owner-review']);
 const BACKTICKED_SPAN = /`[^`\n]+`/u;
 const BACKTICKED_SPANS = /`[^`\n]+`/gu;
 const SUBJECTIVE_TAG = /\bsubjective\b/iu;
@@ -218,7 +220,7 @@ const USAGE = `Usage:
                  gate record that is foreign, undiscussed, missing for an
                  owner-review ticket, or no longer matches the checkout (see
                  agent_memory/build.md, "A gate record is per ticket")
-  --merge-candidates  List groups of sub-m to-analyze or todo tickets that
+  --merge-candidates  List groups of sub-m to-plan or todo tickets that
                  could be merged under the Planner's policy
                  (.opencode/agents/planner.md § Merge compatible sub-m tickets to m).
                  Advisory: prints, never writes
@@ -248,7 +250,7 @@ Examples:
   node kanban-query.mjs --stage todo --limit 1    # the next ticket to implement
   node kanban-query.mjs --stage review --stage owner-review --json
   node kanban-query.mjs --audit                   # closed without a review, or a bad cited record
-  node kanban-query.mjs --merge-candidates        # to-analyze/todo groups one umbrella could merge
+  node kanban-query.mjs --merge-candidates        # to-plan/todo groups one umbrella could merge
   node kanban-query.mjs --stats                   # size, review, merge and flake process stats
   node kanban-query.mjs --cites loadTicket        # tickets that cite a symbol or file
   node kanban-query.mjs --lint-checklist          # checklist items with nothing proving them
@@ -422,7 +424,7 @@ function assertAuditOnly(arguments_) {
 }
 
 /**
-`--merge-candidates` prints its own report over the whole `to-analyze` and `todo` columns, so a filter
+`--merge-candidates` prints its own report over the whole `to-plan` and `todo` columns, so a filter
 or the audit's own report would be silently ignored. `--include-archive` is refused too: the report
 reads archived history for `## Preconditions` references but never lists an archived candidate, so the
 flag cannot change its output. Refuse the combination instead of pretending to honour it; `--json` is
@@ -921,7 +923,7 @@ function compareStrings(a, b) {
 }
 
 /**
-The merge-candidate report: the live `to-analyze` and `todo` columns, grouped by the sorted set of each
+The merge-candidate report: the live `to-plan` and `todo` columns, grouped by the sorted set of each
 member's area labels — every label except `size:*`, `risk:*`, `test-gap` and `superseded`, with an
 empty set as its own group. A ticket another ticket's `## Preconditions` names is dropped, because
 merging it would strand the work that waits on it. Only groups of two or more are reported; the union
@@ -966,7 +968,7 @@ function isMergeCandidate(ticket) {
     return (
         typeof ticket.id === 'string' &&
         ticket.id !== '' &&
-        (ticket.status === 'to-analyze' || ticket.status === 'todo') &&
+        (ticket.status === 'to-plan' || ticket.status === 'todo') &&
         ticket.folder !== 'done' &&
         ticket.folder !== 'archived' &&
         singleSize(ticket.labels) !== undefined
@@ -1049,7 +1051,7 @@ function printMergeCandidates(groups, isJson) {
     }
     if (groups.length === 0) {
         console.log(
-            'No merge candidate group: no two compatible to-analyze or todo tickets share an area.'
+            'No merge candidate group: no two compatible to-plan or todo tickets share an area.'
         );
         return;
     }

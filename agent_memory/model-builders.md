@@ -57,12 +57,12 @@ that makes them true; the board-only Planner writes none. What is Architect-only
 2026-11-25).
 
 **Planning runs once at the round boundary, before the first Developer dispatch (2026-12-06).** The
-Planner (`.opencode/agents/planner.md`) merges compatible tickets, promotes sized `to-analyze`
-tickets and sets initial `todo` order; it reads the board, not the code, and runs no gate. The
-Analyzer is Analysis-only and leaves sized tickets in `to-analyze`; it never merges, promotes or
-orders. **`backlog` is the owner's intent column: the Planner never moves a ticket out of it, and a
-ticket enters `to-analyze` only when the owner moves it.** `tests/workspace/planner-policy.test.ts`
-reads `.opencode/agents/planner.md` and pins that rule.
+Planner (`.opencode/agents/planner.md`) merges compatible tickets in `to-plan` and `todo`, promotes
+sized `to-plan` tickets and sets initial `todo` order; it reads the board, not the code, and runs no
+gate. The Analyzer moves a finished, sized ticket from `to-analyze` to `to-plan`; it never merges,
+promotes or orders. **`backlog` is the owner's intent column: the Planner never moves a ticket out
+of it, and a ticket enters `to-analyze` only when the owner moves it.**
+`tests/workspace/planner-policy.test.ts` reads `.opencode/agents/planner.md` and pins that rule.
 
 ## Commits belong to the owner
 
@@ -85,14 +85,14 @@ narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is d
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
 the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14): the queue is the status
-the query script filters on, not a tag. That is the analyzer's queue: the analyzer analyses it, the
-Planner promotes it into `todo`, and the fix closes it. **Every role that files a ticket uses that
-status, the reviewer included** — a ticket filed in any other column is invisible to the analyzer,
-so it is never analysed and never fixed. No role files straight into `todo` except the Planner, and
-only its merge umbrella. What a resolved issue taught us belongs in the matching `agent_memory/`
-file — the board is the log, the memory is the record, so code comments point here, never at a
-ticket. A test that pins an expected-red defect states the observed value and the `RISK` id it
-cites.
+the query script filters on, not a tag. That is the analyzer's queue: the analyzer analyses it and
+moves it to `to-plan`, the Planner promotes it into `todo`, and the fix closes it. **Every role that
+files a ticket uses that status, the reviewer included** — a ticket filed in any other column is
+invisible to the analyzer, so it is never analysed and never fixed. No role files straight into
+`todo` except the Planner, and only its merge umbrella. What a resolved issue taught us belongs in
+the matching `agent_memory/` file — the board is the log, the memory is the record, so code comments
+point here, never at a ticket. A test that pins an expected-red defect states the observed value and
+the `RISK` id it cites.
 
 ## A ticket that needs the owner is parked, not left in the queue
 
@@ -106,12 +106,12 @@ skips anything in `questions`. The parked shape is in the next section.
 **An agent that cannot decide never asks the owner in chat and never waits for permission.** It
 appends `## Options for owner` to the ticket: two or three concrete ways forward, each with its
 one-line cost, then a recommendation, then the hand-back line
-`answer inline, then move the ticket to to-analyze or todo`. It moves the ticket to `questions` with
-`kanban-write.mjs` and stops work on that ticket only. **A Developer invocation moves at most one
-ticket:** a park or a hand-over ends the Developer's run; the orchestrator dispatches the next
-ticket — the round loop is the orchestrator's, so a blocked ticket is not worked around by batching.
-Developer, Analyzer and Reviewer use this one shape. The Architect is exempt: it is owner-invoked
-and never holds a round, so its findings go in its report.
+`answer inline, then move the ticket to to-analyze, to-plan or todo`. It moves the ticket to
+`questions` with `kanban-write.mjs` and stops work on that ticket only. **A Developer invocation
+moves at most one ticket:** a park or a hand-over ends the Developer's run; the orchestrator
+dispatches the next ticket — the round loop is the orchestrator's, so a blocked ticket is not worked
+around by batching. Developer, Analyzer and Reviewer use this one shape. The Architect is exempt: it
+is owner-invoked and never holds a round, so its findings go in its report.
 
 **`questions` is the owner's column:** no role dispatches it, moves it, re-opens, re-options or
 re-raises a ticket already there — nor one in `backlog` labelled `open_questions` — and no agent
@@ -122,6 +122,17 @@ options; after that it is silent (owner, 2026-11-22).
 question:** decide it and record the choice in the Result. Parking is for a genuine collision
 between sources, an owner-only trade-off (a public identifier, a visual intent the ticket does not
 state, a package boundary), or a missing artefact.
+
+## A board snapshot is not a ticket premise (2026-12-08)
+
+**A count, a column, or "N tickets in `to-analyze`" is transient board state, never evidence in a
+ticket's spec sections** (`## Goal` through `## Assumptions`). The ticket outlives the board it was
+written against, so the claim goes stale the moment anything moves; the Code Reviewer cannot
+re-derive it from the code, only notice it disagrees with the live board. Name the specific ticket
+id or the policy instead, and put the snapshot in the run report (`Skipped: …`), which is where a
+run's board state belongs. An Assumption is a decision with a one-line reason; "the seven
+`to-analyze` refactors" is neither. `kanban-write-ticket` §Point, don't paste extends to the board:
+point at it, never paste it.
 
 ## Report only what the tooling can prove
 
@@ -231,7 +242,7 @@ heading: a `done` ticket closed before the review-heading rule, with neither `##
 nor `## Wontfix`, stays in `archived/`, which the preflight skips, because inventing a verdict and
 claiming "won't fix" are both false.
 
-**Before filing a defect, search `to-analyze`, `todo` and `done/` for the same symbol or
+**Before filing a defect, search `to-analyze`, `to-plan`, `todo` and `done/` for the same symbol or
 `file:line`; if a record exists, amend it instead of minting a second — one defect, one record.**
 
 **`commit()`'s `existsSync` guard is a relocation guard, not a create guard (2026-11-26).** It fires
@@ -256,6 +267,9 @@ not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column 
 `a02`. Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
+
+**A finished ticket moved to `to-plan` keeps its old `order` by design (owner, 2026-12-08):**
+Analysis does not `place`, and only the Planner orders `todo`.
 
 **`new` and `place` serialise their read-then-write through a per-board `.write.lock`
 (2026-12-05).** Both read the column and then write it, so `kanban-write.mjs`'s `withBoardLock()`
@@ -305,8 +319,8 @@ fail when `closingRefusal` returns `undefined`.
 
 **`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
 (2026-12-05).** `kanban-write.mjs merge <umbrella-id> <member-id>...` takes one `withBoardLock`: it
-places the existing `size:m` umbrella at the earliest member's order and commits every `to-analyze`
-or `todo` `size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the
+places the existing `size:m` umbrella at the earliest member's order and commits every `to-plan` or
+`todo` `size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the
 `superseded` label, keeping its other labels; it refuses before the first write when the umbrella, a
 member's status/size (any `in-progress` or `review` member, or a size other than
 `size:xs`/`size:s`), a duplicate member, an umbrella-as-member, a `## Preconditions` reference or a
@@ -317,6 +331,11 @@ its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename)
 the same `isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so
 the refusal names removing or renaming it. A member's appended `## Superseded` section is the only
 body write any board command makes.
+
+**`to-plan` is the analyzed queue (owner, 2026-12-08).** `to-analyze` is intake; Analysis moves a
+finished, sized ticket to `to-plan`, and the writer refuses `to-plan` without exactly one `size:*`.
+The query lints `to-plan` checklists and includes `to-plan` + `todo` in merge candidates. The
+Planner alone moves `to-plan` → `todo`.
 
 **The process stats read the board and the records, never a second ledger (2026-12-07).**
 `kanban-query.mjs --stats` counts delivered `done/` tickets by their one `size:*` label, sums each

@@ -22,7 +22,7 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 
 ### Enum Values
 
-**status**: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review` |
+**status**: `backlog` | `questions` | `to-analyze` | `to-plan` | `todo` | `in-progress` | `review` |
 `owner-review` | `done`
 
 `kanban-write.mjs move` (and `new`) refuses to enter `done` or `owner-review` unless the body
@@ -41,16 +41,17 @@ checked, so elided and probe paths are prose.
 
 ### Columns (display order)
 
-| ID             | Display Name   | Color     |
-| -------------- | -------------- | --------- |
-| `backlog`      | Backlog        | `#6b7280` |
-| `questions`    | Open questions | `#6b7280` |
-| `to-analyze`   | To analyze     | `#6b7280` |
-| `todo`         | To Do          | `#3b82f6` |
-| `in-progress`  | In Progress    | `#f59e0b` |
-| `review`       | Agent Review   | `#8b5cf6` |
-| `owner-review` | Owner review   | `#8b5cf6` |
-| `done`         | Done           | `#22c55e` |
+| ID             | Display Name   |
+| -------------- | -------------- |
+| `backlog`      | Backlog        |
+| `questions`    | Open questions |
+| `to-analyze`   | To analyze     |
+| `to-plan`      | To plan        |
+| `todo`         | To Do          |
+| `in-progress`  | In Progress    |
+| `review`       | Agent Review   |
+| `owner-review` | Owner review   |
+| `done`         | Done           |
 
 ## ID Generation
 
@@ -151,6 +152,9 @@ When moving within non-done columns:
 - Update `status`, `modified`, and `order`
 - Only the moved feature's `order` is updated (fractional key between new neighbors); other features
   are not reindexed
+
+A move **into `to-plan`** keeps the ticket's `order` (no `place`) and requires exactly one `size:*`
+label; no file relocation happens.
 
 ## Content Format
 

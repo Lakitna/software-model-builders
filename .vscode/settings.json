@@ -11,17 +11,22 @@
     {
       "id": "backlog",
       "name": "Backlog",
-      "color": "#6b7280"
+      "color": "#64748b"
     },
     {
       "id": "questions",
       "name": "Open questions",
-      "color": "#6b7280"
+      "color": "#ec4899"
     },
     {
       "id": "to-analyze",
       "name": "To analyze",
-      "color": "#6b7280"
+      "color": "#14b8a6"
+    },
+    {
+      "id": "to-plan",
+      "name": "To plan",
+      "color": "#0ea5e9"
     },
     {
       "id": "todo",
@@ -41,7 +46,7 @@
     {
       "id": "owner-review",
       "name": "Owner review",
-      "color": "#8b5cf6"
+      "color": "#d946ef"
     },
     {
       "id": "done",

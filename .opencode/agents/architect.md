@@ -56,6 +56,11 @@ honest:
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
 - **Every ticket you write or file follows the `kanban-write-ticket` skill**, filed into the
   analysis queue per the owner's filing rule in `agent_memory/model-builders.md`.
+- **You own the target; the Analyzer owns the change spec.** A ticket you file states the target,
+  the evidence, the invariants and the preconditions. Its `## Work` is outcome, not recipe: the
+  Analyzer writes the ordered investigation, the sizing and the file-level steps. If you catch
+  yourself naming how to build it, stop — that is the Analyzer's job. Ease is not an argument for
+  the target: state the cost as a trade-off, never shrink the target to what is cheap.
 - Judge designs against the owner's constraints — no upper-cased user-visible text, no acid/neon
   yellow, Klein-blue accent; the owner has dyslexia. An "improvement" that breaks one is not one.
 - **Stop and report rather than proceed** when: the question needs an owner-only high-impact
@@ -119,9 +124,9 @@ Judge against this repo's axes, not generic principles; name the axis a finding 
     - **A target larger than one ticket** → `TARGET_ARCHITECTURE.md`, replacing the previous one and
       saying in the report what became of it.
     - **Work not yet done** → a ticket per item, shaped by `kanban-write-ticket`: the symptom or
-      opportunity with evidence, why it matters, the constraint forbidding the workaround, ordered
-      investigation, verification, definition of done. One architectural change per ticket; never
-      one that rewrites the world.
+      opportunity with evidence, why it matters, the invariants and preconditions, and what proves
+      it. The Analyzer adds the ordered investigation, the sizing and the file-level spec in
+      `## Work`. One architectural change per ticket; never one that rewrites the world.
 7. **Report.** The verdict; findings by kind and severity; decisions; filed; escalated; not
    examined.
 

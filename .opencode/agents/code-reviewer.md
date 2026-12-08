@@ -136,30 +136,32 @@ correct the tickets the change invalidated, and file a ticket for every defect y
     - **`ARCHITECTURE.md`** — update every statement the change made false: tier lists, file
       inventories, module responsibilities, line counts, package ownership. It describes what
       exists, never what is planned.
-    - **Downstream tickets** — re-read every `todo` ticket that cites a file, symbol, command or
-      line count this change touched, and correct it. A ticket the developer named in its Result is
-      in scope whatever its status. An instruction that no longer compiles is worse than none: a
-      future agent gets only the ticket.
+    - **Downstream tickets** — re-read every `to-plan` and `todo` ticket that cites a file, symbol,
+      command or line count this change touched, and correct it. A ticket the developer named in its
+      Result is in scope whatever its status. An instruction that no longer compiles is worse than
+      none: a future agent gets only the ticket.
     - **`todo` order** — initial order is set by the Planner; you re-sequence only when this change
       makes the order wrong: a ticket whose `Preconditions` need one that landed below it, one that
       must ship before its dependency, one this change made urgent (unblocks or re-blocks a gate),
       or one it made unsafe to run first; only `todo` tickets move. Use
       `kanban-write.mjs place <id> --before <id>` (or `--top`/`--after`), never a written key: the
       script renumbers, and a hand-computed key collides silently. Never change a ticket's `status`
-      to move it; never promote out of `to-analyze` — the Planner owns promotion.
+      to move it; never promote out of `to-plan` — the Planner owns promotion, and the Analyzer owns
+      the `to-analyze` → `to-plan` move. Only `todo` tickets are re-sequenced.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
 9. **File a ticket for every defect you will not fix.** Never fix it here or leave it only in chat.
-    - Look for an existing record in `to-analyze`, `todo` and `done/` first — search the same symbol
-      or `file:line`. If already logged, **leave it in its column** and name it in the verdict with
-      what it blocks; the Planner promotes a `to-analyze` one, not you. Never file a second copy:
-      one defect, one record.
+    - Look for an existing record in `to-analyze`, `to-plan`, `todo` and `done/` first — search the
+      same symbol or `file:line`. If already logged, **leave it in its column** and name it in the
+      verdict with what it blocks; the Planner promotes a `to-plan` one, not you. Never file a
+      second copy: one defect, one record.
     - Otherwise create it with the kanban-markdown skill, shaped by `kanban-write-ticket`:
       **`status: to-analyze`, always and without exception** — outside that column it is invisible
       to the analyzer queue, never triaged, never fixed. Never file straight into `todo`; never
-      promote a ticket — the Planner is the only role that moves one out of `to-analyze`. Set
-      `priority` from severity; label the area; `new` allocates the `order` key last.
+      promote a ticket — the Analyzer moves an analyzed ticket into `to-plan`, and the Planner is
+      the only role that moves one out of `to-plan`. Set `priority` from severity; label the area;
+      `new` allocates the `order` key last.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
 10. **Adjudicate every manual-check item — the admission control.** For each item in the ticket's

@@ -31,9 +31,9 @@ order: 'a0'
 ```
 
 Strings are double-quoted, nullable fields are bare `null`, labels are an inline array, fields stay
-in that order. `status`: `backlog` | `questions` | `to-analyze` | `todo` | `in-progress` | `review`
-| `owner-review` | `done`. `priority`: `critical` | `high` | `medium` | `low`. Field specs:
-[references/data-model.md](references/data-model.md).
+in that order. `status`: `backlog` | `questions` | `to-analyze` | `to-plan` | `todo` | `in-progress`
+| `review` | `owner-review` | `done`. `priority`: `critical` | `high` | `medium` | `low`. Field
+specs: [references/data-model.md](references/data-model.md).
 
 ## Query
 
@@ -46,6 +46,7 @@ default. `--stage done` reads `done/` alone, so a root-level file that merely ca
 ```sh
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage todo --limit 1   # next ticket
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-analyze      # the queue
+node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --stage to-plan         # the planning queue
 node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit                  # closed without a review, or a foreign/undiscussed cited record
 ```
 
@@ -71,10 +72,14 @@ node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize [--apply]
   and only for `done`; `owner-review` is a live column, never a resting place. `new` writes a
   title-only body, so `new --status done` and `new --status owner-review` are always refused.
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
+- A `move` or `new` into `to-plan` refuses unless the ticket carries exactly one of the five
+  `size:*` labels. The guard judges the resulting set, so a `move --labels` must leave exactly one
+  `size:*`.
 - `place` is the only way to change queue position; it renumbers that column.
 - `merge <umbrella-id> <member-id>...` places the umbrella at the earliest member's position and
   retires each member with a `## Superseded — <timestamp>` close and a `superseded` label, keeping
-  its other labels; that heading is the merge-retirement close, `done` only, beside `## Wontfix`.
+  its other labels; that heading is the merge-retirement close, `done` only, beside `## Wontfix`. A
+  member must be in `to-plan` or `todo` and `size:xs`/`size:s`.
 - `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.
 
 ## Order is the queue

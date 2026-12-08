@@ -558,16 +558,19 @@ Index and rules: `model-builders.md`.
   `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`, the
   listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a done
   ticket lives". That suite also pins the advisory `--merge-candidates` report: it groups the live
-  `to-analyze` and `todo` columns by area labels, excludes a `size:m` ticket, an `in-progress` pair
-  and any member another ticket's `## Preconditions` names, and lists the union `risk:*`/`test-gap`
-  labels — a proposal for `kanban-write.mjs merge` to action, never a write. It also pins the
-  `--cites` downstream index over root-level `todo`, `done/` and `archived/` tickets: a `foo.ts:12`
-  citation is found by `--cites foo.ts`, a symbol-only citation by its symbol, `done/` is included,
-  `archived/` is hidden unless `--include-archive`, a no-match needle exits 0, `--json` emits
-  `{ id, status, title, matches }` rows, and the own-report flag refuses `--stage`/`--audit`/
-  `--merge-candidates` (RISK-26). The audit suite's cross-boundary case writes `treePaths()`'s own
-  output into the cited record before spawning the audit — the only place the gate's digest and the
-  audit's reader meet — while the remaining record cases use the fixture `digest()`.
+  `to-plan` and `todo` columns by area labels, excludes a `size:m` ticket, an `in-progress` pair and
+  any member another ticket's `## Preconditions` names, and lists the union `risk:*`/`test-gap`
+  labels — a proposal for `kanban-write.mjs merge` to action, never a write. `kanban-write` pins the
+  `to-plan` size guard and the `to-plan`/`todo` merge member, and `kanban-audit` lints `to-plan`
+  checklists. It also pins the `--cites` downstream index over root-level `todo`, `done/` and
+  `archived/` tickets: a `foo.ts:12` citation is found by `--cites foo.ts`, a symbol-only citation
+  by its symbol, `done/` is included, `archived/` is hidden unless `--include-archive`, a no-match
+  needle exits 0, `--json` emits `{ id, status, title, matches }` rows, and the own-report flag
+  refuses `--stage`/`--audit`/ `--merge-candidates` (RISK-26); a `to-plan` ticket is already in that
+  index, because `citedTickets()` reads every root-level ticket. The audit suite's cross-boundary
+  case writes `treePaths()`'s own output into the cited record before spawning the audit — the only
+  place the gate's digest and the audit's reader meet — while the remaining record cases use the
+  fixture `digest()`.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
