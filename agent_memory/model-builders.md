@@ -39,10 +39,14 @@ time, so nothing load-bearing (no test, script, build step, doc or code comment)
 knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
 `ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
 `.gitignore` (owner, 2026-10-31); `TARGET_ARCHITECTURE.md` is not, so delete a target doc rather
-than commit it and never rely on an ignore entry. A plan's ID series is scratch too — a new plan
-picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in
-the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove the file — a
-closed plan left on disk is mistaken for live work.
+than commit it and never rely on an ignore entry. `useful_tests.md` and `useful_risks.md` are agent
+scratch too: both are ignored by `.gitignore` **and** `.prettierignore`, so neither
+`git ls-files --others --exclude-standard` nor `prettier --check .` reads them, and
+`tests/workspace/root-ignores.test.ts` pins both homes (2026-12-08). A new hand-maintained root
+scratch `.md` needs an entry in both lists for the same reason. A plan's ID series is scratch too —
+a new plan picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is
+deleted in the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove
+the file — a closed plan left on disk is mistaken for live work.
 
 ## The memory is shared; the architecture map is not
 
@@ -56,7 +60,9 @@ that makes them true; the board-only Planner writes none. What is Architect-only
 Planner (`.opencode/agents/planner.md`) merges compatible tickets, promotes sized `to-analyze`
 tickets and sets initial `todo` order; it reads the board, not the code, and runs no gate. The
 Analyzer is Analysis-only and leaves sized tickets in `to-analyze`; it never merges, promotes or
-orders.
+orders. **`backlog` is the owner's intent column: the Planner never moves a ticket out of it, and a
+ticket enters `to-analyze` only when the owner moves it.** `tests/workspace/planner-policy.test.ts`
+reads `.opencode/agents/planner.md` and pins that rule.
 
 ## Commits belong to the owner
 
@@ -449,8 +455,7 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
   composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
   `STYLE_MENU` as the only style-id list. The size budget — **400** lines per source file, app
-  (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts` plus
-  `tools/gate/src/tree-state.mjs`), with no exceptions, and **120** for the `editor.ts` entry where
-  an app ships one (a scaffold weighs only its 400s) — is a gate
-  (`tests/workspace/file-size.test.ts`), not a guideline.
+  (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts`), with
+  no exceptions, and **120** for the `editor.ts` entry where an app ships one (a scaffold weighs
+  only its 400s) — is a gate (`tests/workspace/file-size.test.ts`), not a guideline.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

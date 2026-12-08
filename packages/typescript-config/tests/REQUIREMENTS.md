@@ -30,11 +30,10 @@
   declares only that opt-in. Proven by the same file's `package tsconfigs` cases, so a member cannot
   add `"strict": false` and keep the gate green.
 - The private `tools/` tier is covered too: every `tools/<name>/tsconfig.json` extends
-  `@repo/typescript-config/node-tooling.json` and declares no `compilerOptions` of its own, except
-  `tools/gate`'s deliberate `allowJs` for `tree-state.mjs`, and every tool `tests/tsconfig.json`
-  extends `../tsconfig.json` and declares only `types: ["node"]`. Proven by the same file's
-  `tool tsconfigs` cases, so a new tool cannot extend the browser preset or re-declare an option and
-  keep the gate green.
+  `@repo/typescript-config/node-tooling.json` and declares no `compilerOptions` of its own, and
+  every tool `tests/tsconfig.json` extends `../tsconfig.json` and declares only `types: ["node"]`.
+  Proven by the same file's `tool tsconfigs` cases, so a new tool cannot extend the browser preset
+  or re-declare an option and keep the gate green.
 
 ### REQ-pkg-tscfg-05 — every builder registers the shared shell suite
 

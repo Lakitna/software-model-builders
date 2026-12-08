@@ -42,18 +42,14 @@ const APP_SOURCE_FILES = nonEmpty(
 );
 
 /**
-Every tool's source: the `.ts` files under a tool's `src/` plus the one node-native `tree-state.mjs`
-the board skill imports with plain Node. A tool may be config-only, so it is walked only when it has
-a `src/` tree; the list is guarded on its own so an empty tool walk cannot pass on the rest.
+Every tool's source: the `.ts` files under a tool's `src/`. A tool may be config-only, so it is walked
+only when it has a `src/` tree; the list is guarded on its own so an empty tool walk cannot pass on
+the rest.
 */
 const TOOL_SOURCE_FILES = nonEmpty(
     toolNames()
         .filter((name) => hasPath(`tools/${name}/src`))
-        .flatMap((name) =>
-            listFiles(`tools/${name}/src`).filter(
-                (file) => file.endsWith('.ts') || file.endsWith('/tree-state.mjs')
-            )
-        ),
+        .flatMap((name) => listFiles(`tools/${name}/src`).filter((file) => file.endsWith('.ts'))),
     'tool source files'
 );
 

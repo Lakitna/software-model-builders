@@ -5,7 +5,8 @@
   "description": "Domain-agnostic style contract primitives, generic registry, WCAG contrast maths and style validation.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./chrome-sheets": "./src/chrome/sheets.ts"
   },
   "scripts": {
     "lint": "eslint .",

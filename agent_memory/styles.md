@@ -67,10 +67,19 @@ Index and rules: `model-builders.md`.
   compatibility mouse events the click path and the inline editor rely on.
 - **The shared chrome is three sheets, in this order:** `packages/styles/src/chrome/base.css`,
   `color-picker.css` and `inline-editor.css`; what each one owns is `chrome-ui.md`'s "Shell frame is
-  fully shared". `defineWebBuild`'s `chromeStyles` is an ordered array — `tokens.css` first, then
-  those three, then the app's own sheet. `tools/build/dist/audit-css.js` lists every shared and app
-  sheet, `tools/build/audit-css-declarations.json` keys entries by sheet + selector, and the
-  `@repo/ui` harness copies the three so its pages can link them.
+  fully shared". The list has one home, `CHROME_SHEETS` in `packages/styles/src/chrome/sheets.ts` (a
+  self-contained module exported as `@repo/styles/chrome-sheets`, loadable by a Node config loader;
+  `monorepo.md`), and the code consumers derive from it: each app's `tsdown.config.ts` and the
+  scaffold template build `chromeStyles`, `packages/ui/tsdown.config.ts` maps it to its harness
+  copies, and `tools/build/src/audit-css.ts` globs the directory for its own set (real files, not
+  the constant, since the audit has no package dependency edge). Two ties keep the hand-written
+  copies honest: `shell-drift.test.ts` pins the directory's `.css` stems to `CHROME_SHEETS`
+  (`REQ-pkg-styles-13`), and `packages/ui/tests/unit/e2e-chrome.test.ts` pins each harness page's
+  chrome `<link>` set and order to it (`REQ-pkg-ui-16`) — the five pages are not generated, so a
+  fourth sheet cannot be copied-but-unlinked. `defineWebBuild`'s `chromeStyles` is an ordered array
+  — `tokens.css` first, then those three, then the app's own sheet. `tools/build/dist/audit-css.js`
+  lists every shared and app sheet, `tools/build/audit-css-declarations.json` keys entries by
+  sheet + selector, and the `@repo/ui` harness copies the three so its pages can link them.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
   `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts`

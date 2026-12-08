@@ -11,10 +11,9 @@ import { defineConfig } from 'tsdown';
  * This config sits in `scripts/`, so `cwd` points tsdown at the package root and its entry and
  * `outDir` stay package-relative (`scripts/build-font.ts` → `scripts/dist/build-font.js`).
  */
-export default defineConfig({
-    ...defineNodeToolBuild({
+export default defineConfig(
+    defineNodeToolBuild({
         entries: { 'build-font': 'scripts/build-font.ts' },
         outDir: 'scripts/dist',
-    }),
-    cwd: path.resolve(import.meta.dirname, '..'),
-});
+    }).map((config) => ({ ...config, cwd: path.resolve(import.meta.dirname, '..') }))
+);

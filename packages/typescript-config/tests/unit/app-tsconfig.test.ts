@@ -15,9 +15,8 @@
  * extends the package root and declares only that Node opt-in.
  *
  * `tool tsconfigs` covers the private `tools/` tier: every `tools/<name>/tsconfig.json` extends
- * `node-tooling.json` and re-declares nothing except `gate`'s deliberate `allowJs` for
- * `tree-state.mjs`, and every tool `tests/tsconfig.json` extends the tool root and declares only
- * `types: ["node"]`.
+ * `node-tooling.json` and re-declares nothing, and every tool `tests/tsconfig.json` extends the tool
+ * root and declares only `types: ["node"]`.
  *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
  */
@@ -155,14 +154,6 @@ const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
  */
 const EXPECTED_TOOL_NAMES = ['build', 'gate', 'scaffold'];
 
-/**
- * The only tool root that deliberately opts into JavaScript sources.
- *
- * `gate` type-checks `tree-state.mjs` with `tsc --noEmit` because the board skill imports it with
- * plain Node; any other tool root that re-declares `compilerOptions` is drift.
- */
-const TOOL_ALLOW_JS_OPT_IN = new Set(['gate']);
-
 const toolDirectories = (): string[] =>
     readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
@@ -240,9 +231,7 @@ describe('tool tsconfigs', () => {
             const config = readConfig(toolFile(tool, 'tsconfig.json'));
 
             expect(config.extends).toBe(NODE_PRESET);
-            expect(config.compilerOptions).toEqual(
-                TOOL_ALLOW_JS_OPT_IN.has(tool) ? { allowJs: true } : undefined
-            );
+            expect(config.compilerOptions).toBeUndefined();
         }
     );
 

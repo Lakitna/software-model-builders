@@ -1,3 +1,4 @@
+import { CHROME_SHEETS } from '@repo/styles/chrome-sheets';
 import { defineConfig } from 'tsdown';
 
 /**
@@ -35,10 +36,11 @@ export default defineConfig({
         { from: 'tests/e2e/export.html', to: 'dist/e2e' },
         { from: 'tests/e2e/chrome.html', to: 'dist/e2e' },
         // The stylesheets a component suite cannot do without: every geometry assertion is
-        // computed against them. The same three sheets, in the same order, the apps concatenate.
-        { from: '../styles/src/chrome/base.css', to: 'dist/e2e' },
-        { from: '../styles/src/chrome/color-picker.css', to: 'dist/e2e' },
-        { from: '../styles/src/chrome/inline-editor.css', to: 'dist/e2e' },
+        // computed against them. The same chrome sheets, in the same order, the apps concatenate.
+        ...CHROME_SHEETS.map((name) => ({
+            from: `../styles/src/chrome/${name}.css`,
+            to: 'dist/e2e',
+        })),
     ],
     dts: false,
     sourcemap: false,

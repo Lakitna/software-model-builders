@@ -325,28 +325,35 @@ export interface NodeToolBuildOptions {
 }
 
 /**
- * Node CLI tool bundle: one ESM bundle per `entries` key at `<outDir>/<key>.js`, with no content
- * hash in the entry name.
+ * Node CLI tool bundle: one self-contained ESM bundle per `entries` key at `<outDir>/<key>.js`,
+ * with no content hash in the entry name.
  *
  * The stable name is what lets a built tool spawn a sibling by name — `gate` runs the `verify`
  * bundle from the same `dist/` rather than guessing a hashed file. `tsdown` does not typecheck;
  * `tsc --noEmit` stays the typecheck, the same split the apps use.
  *
- * Returns a plain tsdown config object; each tool wraps it in tsdown's own `defineConfig` so the
- * tool's documented entry shape stays visible at the call site.
+ * Returns one tsdown config per entry. Rolldown rejects `codeSplitting: false` for more than one
+ * input, and a shared chunk would leave `main()` outside the entry file, so each entry is built on
+ * its own and copies the modules it shares. tsdown runs the array as one build — every config
+ * through `Promise.all` after a single `cleanOutDir` over the shared `outDir` — so the clean is up
+ * front and once: the first config declares `clean: true` and the rest `clean: false`, a later
+ * `true` being deduplicated rather than deleting the earlier entries. Each tool wraps the array in
+ * tsdown's own `defineConfig` so the documented entry shape stays visible at the call site.
  */
-export function defineNodeToolBuild(options: NodeToolBuildOptions): UserConfig {
-    return {
-        entry: { ...options.entries },
+export function defineNodeToolBuild(options: NodeToolBuildOptions): UserConfig[] {
+    return Object.entries(options.entries).map(([key, sourceFile], index) => ({
+        entry: { [key]: sourceFile },
         format: 'esm',
         outDir: options.outDir ?? 'dist',
         platform: 'node',
         target: 'node22',
         minify: false,
         dts: false,
-        clean: true,
+        clean: index === 0,
+        // Rolldown's only splitting switch; rejected for multiple inputs, hence one config per key.
+        outputOptions: { codeSplitting: false },
         // Stable `.js` entry files even in a `"type": "module"` package: a sibling spawns
         // `dist/<entry>.js` by name, so the extension cannot depend on the package type.
         outExtensions: () => ({ js: '.js' }),
-    };
+    }));
 }

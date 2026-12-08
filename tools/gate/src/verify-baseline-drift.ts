@@ -14,7 +14,7 @@ Usage: pnpm verify:baselines
 */
 import { pathToFileURL } from 'node:url';
 
-import { readGitExact } from './tree-state.mjs';
+import { readGitExact } from './tree-state';
 
 export const RESEED_VARIABLE = 'GATE_BASELINE_RESEED';
 

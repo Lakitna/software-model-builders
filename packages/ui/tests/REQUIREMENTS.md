@@ -129,3 +129,10 @@
   persisted beside the legend and the next open reflects it.
 - A change to any such option asks for a new preview, exactly as the legend and transparency
   controls do.
+
+### REQ-pkg-ui-16 — The harness pages link the shared chrome sheets
+
+- Every page under `packages/ui/tests/e2e/` links exactly the sheets `CHROME_SHEETS` names, in the
+  list's order. The copy entries in `packages/ui/tsdown.config.ts` derive from that list, so a page
+  on a hand-maintained order would link a copied but unlinked sheet, or the old cascade after a
+  reorder. A page's chrome `<link>` set and order are pinned to `CHROME_SHEETS` by a test.

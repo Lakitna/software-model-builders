@@ -30,9 +30,11 @@ const DECLARATIONS = path.resolve(import.meta.dirname, '../audit-css-declaration
 
 const SHARED_SHEETS = [
     'packages/theme/src/tokens.css',
-    'packages/styles/src/chrome/base.css',
-    'packages/styles/src/chrome/color-picker.css',
-    'packages/styles/src/chrome/inline-editor.css',
+    // Discovered so a new chrome sheet is audited without editing this: the audit order is not
+    // load order (PurgeCSS does not read it), so sorting the set is fine.
+    ...globSync('packages/styles/src/chrome/*.css', { cwd: root })
+        .map((file) => file.split(path.sep).join('/'))
+        .toSorted((left, right) => left.localeCompare(right)),
 ];
 
 // Every builder's own sheet, discovered — a scaffolded builder is audited without editing this.

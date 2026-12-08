@@ -126,3 +126,11 @@
 - A builder may override a token or add a canvas rule, but re-declaring a shared frame selector is
   how a copy re-enters. `.canvas-column` is excepted: each builder keeps its own canvas stacking
   there.
+
+### REQ-pkg-styles-13 — The chrome directory and its list agree
+
+- `CHROME_SHEETS` in `packages/styles/src/chrome/sheets.ts` is the one ordered list of shared chrome
+  sheets.
+- The `.css` files in `packages/styles/src/chrome/` are exactly the sheets `CHROME_SHEETS` names
+  (order is not significant — both sides are sorted before comparison): a sheet file with no entry,
+  or an entry with no file, is drift. A fourth sheet is one file plus one constant.

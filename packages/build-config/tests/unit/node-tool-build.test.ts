@@ -3,9 +3,9 @@
  *
  * The factory is what every `tools/*` package builds with; a wrong format, target or hashed entry
  * name means a built tool cannot be spawned by name. The bootstrap's `pnpm build:tools` only proves a
- * file appears, so this pins the returned config itself.
+ * file appears, so this pins the returned configs themselves.
  */
-import type { OutExtensionContext } from 'tsdown';
+import type { OutExtensionContext, UserConfig } from 'tsdown';
 
 import { describe, expect, it } from 'vitest';
 
@@ -14,28 +14,44 @@ import { defineNodeToolBuild } from '../../src/tsdown';
 // The factory ignores its context; a real shape keeps the call type-safe instead of casting.
 const OUT_EXTENSION_CONTEXT: OutExtensionContext = { options: {}, format: 'es' };
 
-describe('RISK-pkg-buildcfg-10 a tool build emits stable Node ESM bundles', () => {
-    it('returns a plain ESM node22 config with no minify, dts or content hash', () => {
-        const config = defineNodeToolBuild({ entries: { gate: 'src/gate.ts' } });
+const expectSelfContainedConfig = (config: UserConfig): void => {
+    expect(config.format).toBe('esm');
+    expect(config.platform).toBe('node');
+    expect(config.target).toBe('node22');
+    expect(config.minify).toBe(false);
+    expect(config.dts).toBe(false);
+    expect(config.outputOptions).toEqual({ codeSplitting: false });
+    expect(config.outExtensions?.(OUT_EXTENSION_CONTEXT)).toEqual({ js: '.js' });
+};
 
+describe('RISK-pkg-buildcfg-10 a tool build emits stable Node ESM bundles', () => {
+    it('returns one self-contained ESM node22 config in the array with no minify, dts or content hash', () => {
+        const configs = defineNodeToolBuild({ entries: { gate: 'src/gate.ts' } });
+
+        expect(configs).toHaveLength(1);
+        const [config] = configs;
         expect(config.entry).toEqual({ gate: 'src/gate.ts' });
-        expect(config.format).toBe('esm');
         expect(config.outDir).toBe('dist');
-        expect(config.platform).toBe('node');
-        expect(config.target).toBe('node22');
-        expect(config.minify).toBe(false);
-        expect(config.dts).toBe(false);
         expect(config.clean).toBe(true);
-        expect(config.outExtensions?.(OUT_EXTENSION_CONTEXT)).toEqual({ js: '.js' });
+        expectSelfContainedConfig(config);
     });
 
-    it('honours outDir and keeps one entry per key', () => {
-        const config = defineNodeToolBuild({
+    it('emits one self-contained config per entry, only the first cleaning', () => {
+        const configs = defineNodeToolBuild({
             entries: { gate: 'src/gate.ts', verify: 'src/verify.ts' },
             outDir: 'out',
         });
 
-        expect(config.entry).toEqual({ gate: 'src/gate.ts', verify: 'src/verify.ts' });
-        expect(config.outDir).toBe('out');
+        expect(configs).toHaveLength(2);
+        expect(configs.map((config) => config.entry)).toEqual([
+            { gate: 'src/gate.ts' },
+            { verify: 'src/verify.ts' },
+        ]);
+        expect(configs.map((config) => config.clean)).toEqual([true, false]);
+
+        for (const config of configs) {
+            expect(config.outDir).toBe('out');
+            expectSelfContainedConfig(config);
+        }
     });
 });

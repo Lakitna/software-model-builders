@@ -24,6 +24,7 @@ written, because a degraded value would prove nothing either.
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { GATES, TICKET } from './gate-constants';
 import { acquireGateLock, releaseGateLock, type AcquireResult } from './gate-lock';
@@ -35,7 +36,7 @@ import {
     gateRecordPath,
     type GateRecord,
 } from './gate-record';
-import { readGitExact, treeFingerprint, treePaths } from './tree-state.mjs';
+import { readGitExact, treeFingerprint, treePaths } from './tree-state';
 
 const readGit = (): string => {
     try {
@@ -269,12 +270,10 @@ const main = (): void => {
 };
 
 // `main()` parses arguments and spawns a gate, so a module import must not execute it; only the
-// entry point runs a gate. The tests import `clearGateRecord`, not this path.
-// The constants now live in `gate-constants.ts`, so no other entry shares this module: the guard
-// ships only in the `gate` bundle, and the entry file's name says which bundle is the gate (tsdown
-// hashes a shared chunk's name).
-const GATE_ENTRIES = new Set(['gate.js', 'gate.ts']);
+// entry point runs a gate. The tests import `clearGateRecord`, not this path. Each entry is its own
+// self-contained bundle (`defineNodeToolBuild` builds one config per entry), so the entry file is
+// the module the URL names and identity is the guard again.
 const entry = process.argv.at(1);
-if (entry !== undefined && GATE_ENTRIES.has(path.basename(entry))) {
+if (entry !== undefined && pathToFileURL(entry).href === import.meta.url) {
     main();
 }

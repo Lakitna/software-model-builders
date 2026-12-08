@@ -40,15 +40,15 @@ pre-step of every root script that runs a tool, so a caller's entry point is the
 never a `node tools/*/dist/*.js` path; the gate's own tasks, the app `serve:web` scripts and
 `createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
 `tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and `dist/`,
-never copied into `dist/`. `tree-state.mjs` is the one node-native `.mjs` in `tools/gate/src/`,
-because the board skill imports it by relative path with plain Node, and `tools/gate/tests/unit`
-imports the modules by path. Each tool is transpiled by `defineNodeToolBuild()` and typechecked
-separately by its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project
-over its `*.config.ts`, and the `tests` project where it has one - then linted and format-checked;
-the package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/build` and `tools/gate`
-each carry a `tests/unit` tier that `pnpm -r test` runs, while the scaffolder's render test stays in
-`packages/typescript-config`. A tool is not a member, so it has no per-tool `tests/REQUIREMENTS.md`
-and no `RISKS.md`; the root `RISKS.md` owns its gates.
+never copied into `dist/`. `tools/gate/src/tree-state.ts` is an ordinary typed module; the board
+skill still imports it by relative path with plain Node, which strips its types at the pinned Node
+floor, and `tools/gate/tests/unit` imports the modules by path. Each tool is transpiled by
+`defineNodeToolBuild()` and typechecked separately by its `typecheck` chain - `tsc --noEmit` over
+`src/`, the `tsconfig.node.json` project over its `*.config.ts`, and the `tests` project where it
+has one - then linted and format-checked; the package boundary rules cruise `apps/`, `packages/` and
+`tools/`. `tools/build` and `tools/gate` each carry a `tests/unit` tier that `pnpm -r test` runs,
+while the scaffolder's render test stays in `packages/typescript-config`. A tool is not a member, so
+it has no per-tool `tests/REQUIREMENTS.md` and no `RISKS.md`; the root `RISKS.md` owns its gates.
 
 Boundaries:
 
@@ -57,7 +57,8 @@ Boundaries:
 - No tool imports an app or another tool (`no-tool-to-app`, `no-tool-to-tool`).
 - One entry point per package. Import `@repo/<name>`, never a file inside it (the
   `@repo/typescript-config` JSON presets are `package.json` subpath exports read by `extends`, not
-  source entries).
+  source entries; `@repo/styles`' `chrome-sheets` subpath is the one extra source subpath, so a
+  `tsdown.config.ts` can load `CHROME_SHEETS` under Node's native ESM loader — `monorepo.md`).
 - No app or package outside `e2e-support` imports it from `src/`.
 - No cycles. Dependency-cruiser is not type-aware.
 - A `@repo/*` in app `src/` is a devDependency. A dependency ships a bare specifier the browser
@@ -133,7 +134,9 @@ custom properties, never in the payload.
   generated font files and manifest, and the built font generator under
   `packages/fonts/scripts/dist/`; each `tools/*` CLI emits its own `dist/`.
 - `app-meta.ts` and `export-options.ts` have no imports, so `tsdown.config.ts` loads them in Node
-  with `.ts`. `app-meta.id`, `fileBase`, and the directory are equal.
+  with `.ts`; the app and `ui` configs read `CHROME_SHEETS` from the self-contained
+  `@repo/styles/chrome-sheets` subpath because the styles barrel's extensionless re-exports are not
+  native-loadable. `app-meta.id`, `fileBase`, and the directory are equal.
 - `build:fonts` builds `packages/fonts/scripts/build-font.ts` with `defineNodeToolBuild()` to
   `packages/fonts/scripts/dist/`, then runs the built script. `@repo/fonts` is not a tool.
 - `test-config` cannot live in `build-config`. `typescript-config` has no lint wrapper. Both prevent
@@ -145,8 +148,9 @@ custom properties, never in the payload.
   `verify:workspace` runs inside `verify`. Details: `agent_memory/build.md`.
 
 CSS: `theme/tokens.css` (neutral palette), `styles/chrome/{base,color-picker,inline-editor}.css`
-(shell frame, picker, editor), and `apps/<app>/src/styles.css` (canvas rules and identity). Load
-order: tokens, chrome, app. A shared frame selector rule is drift (`shell-drift.test.ts`).
+(shell frame, picker, editor; the list is `CHROME_SHEETS` in `styles/src/chrome/sheets.ts`), and
+`apps/<app>/src/styles.css` (canvas rules and identity). Load order: tokens, chrome, app. A shared
+frame selector rule is drift (`shell-drift.test.ts`).
 
 ## 6. Tests and public contract
 

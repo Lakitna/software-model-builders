@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -26,6 +26,7 @@ Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-17` | medium | editor         | tested |
 | `RISK-pkg-styles-18` | medium | editor         | tested |
 | `RISK-pkg-styles-19` | medium | visual         | tested |
+| `RISK-pkg-styles-20` | medium | test-integrity | tested |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -473,3 +474,23 @@ Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/styles/tests/unit/chrome-tokens.test.ts` — "RISK-pkg-styles-19 tokens.css and
   CHROME_BASE.classic agree > matches every shared token in both themes"
+
+### RISK-pkg-styles-20 — The chrome directory and CHROME_SHEETS drift apart
+
+| Field        | Value                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                        |
+| Failure      | A sheet is added to `packages/styles/src/chrome/` without a `CHROME_SHEETS` entry, or an entry names no file, so the one ordered list no longer matches the directory and every app's `chromeStyles` omits (or cannot build) a sheet. |
+| Impact       | 3 (Moderate): a sheet is silently dropped from every app's concatenation, or a build fails on a missing file; one edit to the constant or the file recovers.                                                                          |
+| Likelihood   | 2 (Unlikely): only adding, renaming or removing a chrome sheet reaches it.                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                |
+| Requirements | `REQ-pkg-styles-13`                                                                                                                                                                                                                   |
+| Red if       | The `.css` stems in `src/chrome/` are not the names `CHROME_SHEETS` lists, in either direction.                                                                                                                                       |
+| Mutation     | Add `packages/styles/src/chrome/scratch.css`, or add a `'scratch'` entry to `CHROME_SHEETS` with no file.                                                                                                                             |
+| Verified     | probe (`scratch.css` added, then `'scratch'` added to `CHROME_SHEETS`; `pnpm --filter @repo/styles exec vitest run tests/unit/shell-drift.test.ts`, red at the tie's `toEqual`), 2026-12-08                                           |
+| Status       | tested                                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `packages/styles/tests/unit/shell-drift.test.ts` — "RISK-pkg-styles-20 the chrome directory
+  ties to CHROME_SHEETS > holds exactly the sheets CHROME_SHEETS names"

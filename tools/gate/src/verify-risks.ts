@@ -385,9 +385,10 @@ const main = async (): Promise<void> => {
     process.exitCode = 1;
 };
 
-// A module import must not run the gate; only the entry point does. tsdown emits the shared half of
-// `check-result`'s import graph as a sibling chunk, so the guard names the entry file rather than
-// comparing `import.meta.url` (which points at that chunk when the entry imports it).
+// A module import must not run the gate; only the entry point does. `check-result` imports this
+// module (`check-result/collect.ts`), and a self-contained build inlines it into `check-result.js`,
+// where `import.meta.url` equals that entry — so an identity guard would fire this `main()` there.
+// The guard names the entry file instead.
 const ENTRY_NAMES = new Set(['verify-risks.js', 'verify-risks.ts']);
 const entry = process.argv.at(1);
 if (entry !== undefined && ENTRY_NAMES.has(path.basename(entry))) {

@@ -4,35 +4,36 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk             | Tier   | Kind    | Status |
-| ---------------- | ------ | ------- | ------ |
-| `RISK-pkg-ui-01` | high   | storage | tested |
-| `RISK-pkg-ui-02` | medium | export  | tested |
-| `RISK-pkg-ui-03` | medium | export  | tested |
-| `RISK-pkg-ui-04` | medium | storage | tested |
-| `RISK-pkg-ui-05` | medium | storage | tested |
-| `RISK-pkg-ui-06` | medium | render  | tested |
-| `RISK-pkg-ui-07` | high   | editor  | tested |
-| `RISK-pkg-ui-08` | medium | editor  | tested |
-| `RISK-pkg-ui-09` | medium | editor  | tested |
-| `RISK-pkg-ui-10` | medium | editor  | tested |
-| `RISK-pkg-ui-11` | medium | editor  | tested |
-| `RISK-pkg-ui-12` | low    | export  | tested |
-| `RISK-pkg-ui-13` | low    | export  | tested |
-| `RISK-pkg-ui-14` | medium | model   | tested |
-| `RISK-pkg-ui-15` | medium | model   | tested |
-| `RISK-pkg-ui-16` | low    | editor  | gap    |
-| `RISK-pkg-ui-17` | medium | export  | tested |
-| `RISK-pkg-ui-18` | medium | a11y    | tested |
-| `RISK-pkg-ui-19` | medium | render  | tested |
-| `RISK-pkg-ui-20` | high   | storage | tested |
-| `RISK-pkg-ui-21` | medium | editor  | tested |
-| `RISK-pkg-ui-22` | medium | export  | tested |
-| `RISK-pkg-ui-23` | medium | storage | tested |
-| `RISK-pkg-ui-24` | low    | export  | gap    |
-| `RISK-pkg-ui-25` | medium | editor  | tested |
+| Risk             | Tier   | Kind           | Status |
+| ---------------- | ------ | -------------- | ------ |
+| `RISK-pkg-ui-01` | high   | storage        | tested |
+| `RISK-pkg-ui-02` | medium | export         | tested |
+| `RISK-pkg-ui-03` | medium | export         | tested |
+| `RISK-pkg-ui-04` | medium | storage        | tested |
+| `RISK-pkg-ui-05` | medium | storage        | tested |
+| `RISK-pkg-ui-06` | medium | render         | tested |
+| `RISK-pkg-ui-07` | high   | editor         | tested |
+| `RISK-pkg-ui-08` | medium | editor         | tested |
+| `RISK-pkg-ui-09` | medium | editor         | tested |
+| `RISK-pkg-ui-10` | medium | editor         | tested |
+| `RISK-pkg-ui-11` | medium | editor         | tested |
+| `RISK-pkg-ui-12` | low    | export         | tested |
+| `RISK-pkg-ui-13` | low    | export         | tested |
+| `RISK-pkg-ui-14` | medium | model          | tested |
+| `RISK-pkg-ui-15` | medium | model          | tested |
+| `RISK-pkg-ui-16` | low    | editor         | gap    |
+| `RISK-pkg-ui-17` | medium | export         | tested |
+| `RISK-pkg-ui-18` | medium | a11y           | tested |
+| `RISK-pkg-ui-19` | medium | render         | tested |
+| `RISK-pkg-ui-20` | high   | storage        | tested |
+| `RISK-pkg-ui-21` | medium | editor         | tested |
+| `RISK-pkg-ui-22` | medium | export         | tested |
+| `RISK-pkg-ui-23` | medium | storage        | tested |
+| `RISK-pkg-ui-24` | low    | export         | gap    |
+| `RISK-pkg-ui-25` | medium | editor         | tested |
+| `RISK-pkg-ui-26` | medium | test-integrity | tested |
 
 ### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
 
@@ -599,3 +600,24 @@ Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-25 preset apply > a preset click
   applies its colour as one live edit and does not commit"
+
+### RISK-pkg-ui-26 — A harness page links a stale or incomplete chrome-sheet order
+
+| Field        | Value                                                                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                      |
+| Failure      | The five fixture pages under `packages/ui/tests/e2e/` spell the chrome sheets by hand, so a fourth `CHROME_SHEETS` entry is copied into `dist/e2e` and linked by no page, or a reorder leaves the pages on the old cascade, with every suite green. |
+| Impact       | 3 (Moderate): a component harness paints without a shared sheet, or with a stale cascade, so a geometry assertion is measured against the wrong CSS; one page edit recovers.                                                                        |
+| Likelihood   | 2 (Unlikely): only a chrome-sheet add, remove or reorder reaches it.                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                              |
+| Requirements | `REQ-pkg-ui-16`                                                                                                                                                                                                                                     |
+| Red if       | A page's local stylesheet `<link>`s are not exactly `CHROME_SHEETS`, in the list's order.                                                                                                                                                           |
+| Mutation     | Add a `'scratch'` entry to `CHROME_SHEETS` whose sheet no page links, or drop the `./inline-editor.css` `<link>` from `index.html`.                                                                                                                 |
+| Verified     | probe (`'scratch'` added to `CHROME_SHEETS`, `pnpm --filter @repo/ui exec vitest run tests/unit/e2e-chrome.test.ts`, red at the page's `toEqual`), 2026-12-08                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/e2e-chrome.test.ts` — "RISK-pkg-ui-26 the harness pages link the
+  chrome sheets > %s links exactly CHROME_SHEETS in order" (generated for the five pages:
+  `index.html`, `inline.html`, `gesture.html`, `export.html` and `chrome.html`)

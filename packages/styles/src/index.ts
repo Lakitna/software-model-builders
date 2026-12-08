@@ -32,6 +32,8 @@ export type { CanvasTokens } from './core/canvas';
 export { CHROME_BASE, withFontUi } from './core/chrome';
 export type { ChromeBaseTokens, ThemedChrome } from './core/chrome';
 
+export { CHROME_SHEETS } from './chrome/sheets';
+
 export {
     clampOpacity,
     clampPatternScale,

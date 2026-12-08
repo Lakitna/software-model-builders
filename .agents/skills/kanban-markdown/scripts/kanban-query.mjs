@@ -96,12 +96,13 @@ flags as `--lint-commands`; `--json` emits one `{ id, work, missing }` per missi
 finding, 0 otherwise. It never writes.
 
 Reads only the top-level frontmatter lines it needs plus the first `# Title`
-heading. No dependencies, so it runs anywhere Node runs.
+heading. No dependencies, so it runs anywhere Node at or above the pinned floor runs; it imports the
+shared tree primitives as TypeScript, which plain Node strips from 22.18.
 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { treePathDrift } from '../../../../tools/gate/src/tree-state.mjs';
+import { treePathDrift } from '../../../../tools/gate/src/tree-state.ts';
 
 import {
     CLOSING_STATUSES,

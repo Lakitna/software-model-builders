@@ -17,7 +17,7 @@ Usage: pnpm verify:encoding
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { changedFiles } from './tree-state.mjs';
+import { changedFiles } from './tree-state';
 
 // The replacement character that an undecodable byte becomes under `utf8`, and the three characters
 // a UTF-8 em dash (E2 80 94) decodes to when its bytes are read as cp1252.

@@ -505,8 +505,8 @@ Index and rules: `model-builders.md`.
   (`tools/gate/tests/unit/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the primitives default
   to `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its
   own process — do not move the project to a shared-thread pool. A `chdir` is process-global. The
-  tool's `tsconfig.json` carries `allowJs` (`checkJs` off) so the spec can import the `.mjs`; the
-  script stays ESLint's. The describe carries its own `{ timeout: 20_000 }`, sized past the heaviest
+  spec imports `tree-state.ts` under the tool's `tests` project, so it is type-checked like every
+  other test module. The describe carries its own `{ timeout: 20_000 }`, sized past the heaviest
   case's git spawns because `pnpm -r test` runs the tool suites serially; a red in this file is a
   real fingerprint failure only after that budget. The budget is per-file, never the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
@@ -611,13 +611,12 @@ Index and rules: `model-builders.md`.
   mutation, `"strict": false` in `packages/theme/tests/tsconfig.json`, fails the theme case.
   `tool tsconfigs` does the same for the private tier: `toolNames()`/`toolFile()` (in the same
   package's `tests/unit/apps.ts`) classify a direct `tools/<name>` directory carrying
-  `package.json`, each root must extend `node-tooling.json` and declare no `compilerOptions` except
-  `gate`'s `allowJs` (`TOOL_ALLOW_JS_OPT_IN`), and each tool `tests/tsconfig.json` must extend
-  `../tsconfig.json` with only `types: ["node"]`. `EXPECTED_TOOL_NAMES` is pinned to the `tools/`
-  directory list, and `"strict": false` in `tools/build/tsconfig.json` reds the build case.
+  `package.json`, each root must extend `node-tooling.json` and declare no `compilerOptions`, and
+  each tool `tests/tsconfig.json` must extend `../tsconfig.json` with only `types: ["node"]`.
+  `EXPECTED_TOOL_NAMES` is pinned to the `tools/` directory list, and `"strict": false` in
+  `tools/build/tsconfig.json` reds the build case.
 - **The 400-line rule covers package and tool sources too.** `tests/workspace/file-size.test.ts`
-  walks every `.ts` under `apps/*/src`, `packages/*/src` and `tools/*/src` — plus
-  `tools/gate/src/tree-state.mjs`, the one node-native tool source; `packageNames()` and
+  walks every `.ts` under `apps/*/src`, `packages/*/src` and `tools/*/src`; `packageNames()` and
   `toolNames()` are guarded by `hasPath('<tier>/<name>/src')`, a tree guard rather than an
   allow-list, and each tier's list is `nonEmpty`. The case asserts `SOURCE_FILES` holds an `apps/`,
   a `packages/` and a `tools/` path, so dropping any spread reds instead of passing on the others.

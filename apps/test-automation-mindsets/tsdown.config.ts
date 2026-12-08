@@ -1,4 +1,5 @@
 import { createShellOptions, defineWebBuild } from '@repo/build-config';
+import { CHROME_SHEETS } from '@repo/styles/chrome-sheets';
 import { defineConfig } from 'tsdown';
 
 import { APP_META } from './src/app-meta.ts';
@@ -18,9 +19,7 @@ export default defineConfig(
         // Concatenated before this app's own sheet, so an app rule of equal specificity still wins.
         chromeStyles: [
             '../../packages/theme/src/tokens.css',
-            '../../packages/styles/src/chrome/base.css',
-            '../../packages/styles/src/chrome/color-picker.css',
-            '../../packages/styles/src/chrome/inline-editor.css',
+            ...CHROME_SHEETS.map((name) => `../../packages/styles/src/chrome/${name}.css`),
         ],
         shell: createShellOptions({
             outName: `model-${APP_META.id}`,

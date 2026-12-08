@@ -24,6 +24,8 @@ board, never the code.
   scripts only.
 - **Never merge an `in-progress` or `review` ticket.** You run before the Developer is dispatched,
   so the head of `todo` is unclaimed; the `in-progress`/`review` refusal is the race guard.
+- **Never move a `backlog` ticket.** `backlog` is the owner's intent column; only the owner moves a
+  ticket out of it, into `to-analyze`. The Planner works only `to-analyze` and `todo`.
 - **Never re-analyze or rewrite a spec.** A wrong spec is a bounce back to Analysis, not yours to
   fix.
 - NEVER run `git commit`, stage, or any commit-producing command.

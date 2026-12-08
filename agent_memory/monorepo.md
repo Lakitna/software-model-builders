@@ -18,7 +18,10 @@ Index and rules: `model-builders.md`. Site-wide.
   entry a Node config loader imports must be one self-contained module: Node's ESM resolver cannot
   follow the extensionless relative imports in a JIT barrel, which is why `@repo/build-config`,
   `@repo/test-config` and `@repo/eslint-config` are single-file entries; a package whose
-  `src/index.ts` re-exports siblings is not loadable by plain Node ESM.
+  `src/index.ts` re-exports siblings is not loadable by plain Node ESM. A JIT package can expose a
+  self-contained **subpath** for that loader instead of making its barrel loadable:
+  `@repo/styles/chrome-sheets` resolves to `src/chrome/sheets.ts`, which imports nothing, so a
+  `tsdown.config.ts` can read `CHROME_SHEETS` from it while the barrel stays consumer-only.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve — the app dies at boot.
@@ -74,21 +77,22 @@ Index and rules: `model-builders.md`. Site-wide.
 - **Boundaries (`pnpm boundaries`):** the cruise scope is `apps packages tools`; no app imports
   another app or a tool, no package imports an app or a tool, no tool imports an app or another
   tool, no deep imports into packages (one entry = each `exports["."]`; both rules spell that entry
-  as the literal `src/(index|theme|fonts|tsdown).ts` filename set, so a new entry name is a
-  `.dependency-cruiser.mjs` edit in both rules), no cycles. Rules only see _resolvable_ imports, and
-  capture groups resolve per rule — a sibling-app exemption needs a negative lookahead. The
-  deep-import boundary is two rules on purpose: `no-deep-imports-into-packages` is scoped to
-  `packages/` importers and keys its same-package exemption on `$1` (the importer's own package
-  name), while `no-deep-imports-from-app-or-tool` covers `apps/` and `tools/` with no importer-name
-  exemption. A single `from` capture cannot carry both: `$2` is the bare second path segment, so a
-  `tools/build-config` or `apps/build-config` would be exempt from `packages/build-config`
-  internals. The `exclude` is nested-anchored (`(^|/)(dist|node_modules|\.baseline)/`), so a derived
-  bundle under `tools/*/dist` or `packages/fonts/scripts/dist` is not cruised. **A rule whose `from`
-  pattern matches a package's own `src/` also forbids that package's internal imports.**
-  `no-circular` is not type-aware: `.dependency-cruiser.mjs` leaves `tsPreCompilationDeps` off, so
-  an `import type` edge is not followed. Two modules may therefore reference each other through
-  types only while the value edge runs one way — the shape that lets a split keep its shared types
-  in the original module (measured on `color.ts`, 2026-11-25).
+  as the literal `src/(index|theme|fonts|tsdown).ts` filename set plus the `chrome/sheets`
+  self-contained subpath, so a new entry name is a `.dependency-cruiser.mjs` edit in both rules), no
+  cycles. Rules only see _resolvable_ imports, and capture groups resolve per rule — a sibling-app
+  exemption needs a negative lookahead. The deep-import boundary is two rules on purpose:
+  `no-deep-imports-into-packages` is scoped to `packages/` importers and keys its same-package
+  exemption on `$1` (the importer's own package name), while `no-deep-imports-from-app-or-tool`
+  covers `apps/` and `tools/` with no importer-name exemption. A single `from` capture cannot carry
+  both: `$2` is the bare second path segment, so a `tools/build-config` or `apps/build-config` would
+  be exempt from `packages/build-config` internals. The `exclude` is nested-anchored
+  (`(^|/)(dist|node_modules|\.baseline)/`), so a derived bundle under `tools/*/dist` or
+  `packages/fonts/scripts/dist` is not cruised. **A rule whose `from` pattern matches a package's
+  own `src/` also forbids that package's internal imports.** `no-circular` is not type-aware:
+  `.dependency-cruiser.mjs` leaves `tsPreCompilationDeps` off, so an `import type` edge is not
+  followed. Two modules may therefore reference each other through types only while the value edge
+  runs one way — the shape that lets a split keep its shared types in the original module (measured
+  on `color.ts`, 2026-11-25).
 - **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command
   (2026-12-06).** Both GUI factories (`defineBrowserTestConfig()` / `defineComponentTestConfig()`)
   and the root `playwright.config.ts` call it, and it builds

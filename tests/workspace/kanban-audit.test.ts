@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { treePaths as gateTreePaths } from '../../tools/gate/src/tree-state.mjs';
+import { treePaths as gateTreePaths } from '../../tools/gate/src/tree-state';
 
 const SCRIPT = fileURLToPath(
     new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
@@ -327,7 +327,7 @@ describe('kanban-query --audit gate records', () => {
     });
 
     // The gate's writer and the audit's reader both import the 12-character digest from
-    // `tools/gate/src/tree-state.mjs`, on opposite sides of a process boundary, so only a case that feeds
+    // `tools/gate/src/tree-state.ts`, on opposite sides of a process boundary, so only a case that feeds
     // one into the other can notice a width or algorithm disagreement. The fixture is a real git
     // repository because `treePaths()` reads `git ls-files`; only `source.txt` is tracked, so the
     // board and record files stay out of the map.

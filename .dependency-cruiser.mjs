@@ -69,12 +69,13 @@ export default {
                 path: '^packages/([^/]+)/',
                 // Same-package imports are fine; cross-package imports may only land on the single
                 // exports["."] target. Every package uses src/index.ts except theme/fonts/
-                // build-config, whose entries keep the names their native-ESM config loading needs.
+                // build-config and styles' chrome-sheets subpath, whose entries keep the names
+                // their native-ESM config loading needs.
                 // `$1` is the importer's own package: `from` is scoped to `packages/`, so the
                 // exemption cannot leak to an app or tool named like a package (rule below).
                 pathNot: [
                     '^packages/$1/',
-                    String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown)\.ts$`,
+                    String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown|chrome/sheets)\.ts$`,
                 ],
             },
         },
@@ -82,11 +83,13 @@ export default {
             name: 'no-deep-imports-from-app-or-tool',
             severity: 'error',
             comment:
-                'An app or tool may import a package only through its exports["."] entry, never a file inside it. This rule has no importer-name exemption: a tier name that happens to equal a package name (`tools/build-config`, `apps/build-config`) must not become an exemption from `packages/build-config` internals.',
+                'An app or tool may import a package only through its exports["."] entry, never a file inside it. This rule has no importer-name exemption: a tier name that happens to equal a package name (`tools/build-config`, `apps/build-config`) must not become an exemption from `packages/build-config` internals. The self-contained `chrome-sheets` subpath is the one deliberate exception, for native-ESM config loading.',
             from: { path: '^(apps|tools)/' },
             to: {
                 path: '^packages/([^/]+)/',
-                pathNot: [String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown)\.ts$`],
+                pathNot: [
+                    String.raw`^packages/[^/]+/src/(index|theme|fonts|tsdown|chrome/sheets)\.ts$`,
+                ],
             },
         },
         {

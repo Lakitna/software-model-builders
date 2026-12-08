@@ -6,23 +6,21 @@ Index and rules: `model-builders.md`. Site-wide.
   `tsdown` per app, then the built `tools/build/dist/assemble-site.js`. tsdown does not typecheck,
   hence the explicit `tsc`.
 - **`defineNodeToolBuild({ entries, outDir = 'dist' })` builds a `tools/*` CLI (2026-12-06).** It
-  returns a plain tsdown config: one ESM bundle per `entries` key at `<outDir>/<key>.js`,
-  `platform: 'node'`, `target: 'node22'`, `minify: false`, `dts: false`, `clean: true`, and
-  `outExtensions: () => ({ js: '.js' })` so the entry name is **stable and unhashed** even in a
-  `"type": "module"` package — that is what lets a built `gate` spawn `verify` from the same `dist/`
-  by name. It does not typecheck; the `typecheck` chain stays the typecheck, the same split the apps
-  use. `pnpm build:tools` = `pnpm -r --filter "./tools/*" build`; every root tool script runs
+  returns a `UserConfig[]` with one **self-contained** config per `entries` key: each emits one ESM
+  bundle at `<outDir>/<key>.js` with `codeSplitting: false` (so a module shared by two entries is
+  copied into both, never a hashed chunk), `platform: 'node'`, `target: 'node22'`, `minify: false`,
+  `dts: false`, and `outExtensions: () => ({ js: '.js' })` so the entry name is **stable and
+  unhashed** even in a `"type": "module"` package — that is what lets a built `gate` spawn `verify`
+  from the same `dist/` by name. tsdown runs the array as one build — every config through
+  `Promise.all` after one shared `cleanOutDir` over the common `outDir` — so the clean happens once,
+  up front: the first config keeps `clean: true` and the rest set `clean: false`, a later `true`
+  being deduplicated rather than deleting the entries already emitted. Rolldown rejects
+  `codeSplitting: false` for more than one input, hence one single-input config per entry. It does
+  not typecheck; the `typecheck` chain stays the typecheck, the same split the apps use.
+  `pnpm build:tools` = `pnpm -r --filter "./tools/*" build`; every root tool script runs
   `pnpm run build:tools && node tools/<tool>/dist/<entry>.js`. `pnpm -r build` also builds the
   tools. The tools are workspace-tier machinery, not product members: no `tests/REQUIREMENTS.md`, no
   per-tool `RISKS.md`.
-- **A tool entry's main guard names the entry file (2026-12-06).** `tools/gate/src/gate.ts` guards
-  on the entry file name alone (`gate.js`/`gate.ts`, from `path.basename(process.argv[1])`), never
-  on `import.meta.url === pathToFileURL(process.argv[1])`: tsdown may move a module shared by two
-  entries into a hashed chunk, where that identity check is never true. The gate's `GATES`/`TICKET`
-  pair lives in `tools/gate/src/gate-constants.ts` as a shared chunk, so no other entry pulls
-  `gate.ts` and the guard ships only in the `gate` bundle; the entry file's name is what says which
-  bundle is the gate. Do not add another CLI whose entry is named `gate.*`; do the same entry-name
-  guard for any CLI entry another entry imports.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css`
   (ordered shared sheets: `@repo/theme` `tokens.css` then `@repo/styles` chrome, then the app
@@ -103,14 +101,18 @@ Index and rules: `model-builders.md`. Site-wide.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
   `verify` is the only gate: a new step belongs in `tools/gate/src/verify.ts` plus `package.json`,
   and it must be green before a ticket leaves the developer.
-- **A tool entry another entry imports is emitted as a shared chunk, so its entry guard names the
-  file, not `import.meta.url` (2026-12-06).** `check-result` imports `verify-risks`, so `tsdown`
-  emits `dist/verify-risks.js` plus a `verify-risks-*.js` chunk and the runner's `main()` lands in
-  that chunk, where `pathToFileURL(process.argv[1]).href === import.meta.url` is false.
-  `tools/gate/src/verify-risks.ts` therefore runs its main only when
-  `path.basename(process.argv[1])` is in `ENTRY_NAMES` — the same entry-name check `gate.ts` keeps
-  as its stable identity. `verify-risks` is the remaining shared entry whose `main()` lands in a
-  chunk (`check-result` imports it), so its guard names the file rather than `import.meta.url`.
+- **A tool entry is its own self-contained bundle, so a main guard can compare module identity only
+  where nothing imports the entry (2026-12-07).** `defineNodeToolBuild()` builds one config per
+  entry with `codeSplitting: false`, so `main()` lands in the entry file. `tools/gate/src/gate.ts`
+  therefore guards with `pathToFileURL(process.argv[1]).href === import.meta.url` — no other tool
+  entry imports the gate. An entry another entry **does** import cannot use identity:
+  `codeSplitting: false` inlines the imported module into the importer's bundle, where its
+  `import.meta.url` is the _importer's_ URL, so an identity guard would fire the imported `main()`.
+  `tools/gate/src/check-result/collect.ts:18` imports `collectRequirements, collectRisks` from
+  `../verify-risks`, so `verify-risks`'s inlined guard would run inside `check-result.js`.
+  `tools/gate/src/verify-risks.ts` therefore keeps its
+  `path.basename(process.argv[1])`-in-`ENTRY_NAMES` guard, and that guard is load-bearing, not
+  redundant. General rule: do the same entry-name guard for any CLI entry another entry imports.
 - **`verify:encoding` and `verify:baselines` are the gate's encoding and baseline checks
   (2026-12-05).** Both are read-only `checks`-phase tasks. `tools/gate/src/verify-encoding.ts` scans
   the changed set (tracked edits against `HEAD` plus untracked non-ignored files — the fingerprint's
@@ -123,9 +125,10 @@ Index and rules: `model-builders.md`. Site-wide.
   task logs instead of running the checks by hand.
 - **`verify.ts` spawns the built risks/encoding/baseline entries, not their `pnpm` scripts
   (2026-12-06).** Every root tool script starts with `pnpm run build:tools`, and
-  `defineNodeToolBuild()` sets `clean: true`, so two `checks`-phase tasks calling those scripts
-  would each delete the other's `tools/gate/dist` chunk. `pnpm verify` and `pnpm gate` build once at
-  the top; the tasks run `node tools/gate/dist/verify-risks.js`,
+  `defineNodeToolBuild()`'s first config sets `clean: true`, so two `checks`-phase tasks calling
+  those scripts would each start a concurrent build that cleans and rewrites the shared
+  `tools/gate/dist` entry files, deleting the other's output. `pnpm verify` and `pnpm gate` build
+  once at the top; the tasks run `node tools/gate/dist/verify-risks.js`,
   `node tools/gate/dist/verify-encoding.js` and `node tools/gate/dist/verify-baseline-drift.js`
   directly.
 - **A gate record is per ticket:** `pnpm gate <verify|test> --ticket <id>` writes
@@ -134,47 +137,50 @@ Index and rules: `model-builders.md`. Site-wide.
   **records** on one tree then do not collide; the runs themselves must still be serialised (next
   bullet). The record's `ticket` field is the identity check: a record naming another id is not this
   ticket's evidence. The `tree` field fingerprints the tree's paths _and_ content
-  (`treeFingerprint()` in `tools/gate/src/tree-state.mjs`), so a content edit inside an
-  already-dirty file invalidates a record too. In `treeFingerprint()`, the untracked list is read
-  NUL-separated (`-z`, untrimmed) so a quoted path is the file on disk, and a git call that fails
-  refuses the run — exit 2, no directory, no record, because a degraded value would prove nothing.
-  Each untracked content line carries the full 64-character sha256; only the final `tree` value is
-  sliced to 12, so the coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every
-  tracked path (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the
-  path is absent on disk — and includes tracked paths only, so the untracked `icons/` churn is
-  absent by construction. The digest is sha256 of the file's working-tree bytes, lowercase hex,
-  first 12 characters; `tools/gate/src/tree-state.mjs` is the one owner of the primitives —
-  `treePaths()`, `changedFiles()`, `treePathDrift()`, `fileMtime()`, `treeFingerprint()` and
-  `readGitExact()` live there, and every consumer imports it — `tools/gate/src/gate.ts`,
+  (`treeFingerprint()` in `tools/gate/src/tree-state.ts`), so a content edit inside an already-dirty
+  file invalidates a record too. In `treeFingerprint()`, the untracked list is read NUL-separated
+  (`-z`, untrimmed) so a quoted path is the file on disk, and a git call that fails refuses the run
+  — exit 2, no directory, no record, because a degraded value would prove nothing. Each untracked
+  content line carries the full 64-character sha256; only the final `tree` value is sliced to 12, so
+  the coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every tracked path
+  (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the path is
+  absent on disk — and includes tracked paths only, so the untracked `icons/` churn is absent by
+  construction. The digest is sha256 of the file's working-tree bytes, lowercase hex, first 12
+  characters; `tools/gate/src/tree-state.ts` is the one owner of the primitives — `treePaths()`,
+  `changedFiles()`, `treePathDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()` live
+  there, and every consumer imports it — `tools/gate/src/gate.ts`,
   `tools/gate/src/verify-encoding.ts` (`changedFiles`), `tools/gate/src/verify-baseline-drift.ts`
   and `tools/gate/src/scaffold-result.ts` (`readGitExact`), `kanban-query.mjs` and
   `tools/gate/src/check-result/collect.ts` (`treePathDrift`, `treeFingerprint`, `changedFiles`,
   `fileMtime`) — so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the gate's
-  own output into a cited record, and `tree-state.test.ts` pins the literal. The map stays per-file,
-  not folder-aggregated (owner, 2026-12-03): the record is then self-contained, verified by the
-  primitive `treePathDrift()`/`treePaths()` with no git state, while a folder digest would make the
-  audit know its members — either storing the per-file list (no size win) or re-deriving, grouping,
-  sorting and joining from `git ls-files` in a second file that cannot share the gate's code.
-  `icons/` immunity comes from building the map from `git ls-files`, not a path exception, so
-  granularity cannot change it. The residual in its general form: the audit compares the paths the
-  record names, so a path tracked only after the gate — including one that already existed untracked
-  at gate time — is not compared. `tools/gate/tests/unit/tree-state.test.ts` pins both fields'
-  sensitivities against a throwaway repository in the gate tool's own unit tier (`pnpm -r test`, not
-  `verify:workspace`). `kanban-query.mjs --audit` compares a cited record's `treePaths` against the
-  checkout and reports a drifted path as
-  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
-  (which would red on `icons/`), and a record without `treePaths` — everything written before the
-  field — is not a finding. The comparison is admission-time, not historical: a `done/` ticket's
-  record that was not pruned drifts on the next commit that touches any tracked path it names, and
-  the audit reports it with the `re-run the gate` wording written for an `owner-review` ticket — the
-  board preflight then stays red until the record is pruned. `tmp/gate/owner/` is the non-ticket
-  directory a direct run uses, from a `pnpm verify` (`GATE_TICKET` unset) or
-  `pnpm gate verify --ticket owner`; an agent always passes its own id, and any other non-ticket id
-  handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/` for a `done/` ticket once
-  it closes, so `kanban-query.mjs --audit` reports `missing` only for an `owner-review` ticket's own
-  record, where admission happens; a `done/` ticket's pruned record is history. `foreign ticket`
-  still applies to any closing ticket. A probe directory (an id that is not a board ticket) stays
-  until the owner deletes it.
+  own output into a cited record, and `tree-state.test.ts` pins the literal. `kanban-query.mjs` is
+  plain Node: it imports the module by relative path with the explicit `.ts` extension, and Node
+  strips the types at the pinned floor (`engines.node >=22.18`); every other runtime consumer is
+  bundled by `defineNodeToolBuild()`, while `tools/gate/tests/unit` imports it by path under Vitest.
+  The map stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then
+  self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no git state, while
+  a folder digest would make the audit know its members — either storing the per-file list (no size
+  win) or re-deriving, grouping, sorting and joining from `git ls-files` in a second file that
+  cannot share the gate's code. `icons/` immunity comes from building the map from `git ls-files`,
+  not a path exception, so granularity cannot change it. The residual in its general form: the audit
+  compares the paths the record names, so a path tracked only after the gate — including one that
+  already existed untracked at gate time — is not compared.
+  `tools/gate/tests/unit/tree-state.test.ts` pins both fields' sensitivities against a throwaway
+  repository in the gate tool's own unit tier (`pnpm -r test`, not `verify:workspace`).
+  `kanban-query.mjs --audit` compares a cited record's `treePaths` against the checkout and reports
+  a drifted path as `no longer matches the checkout at <path> … re-run the gate`; it never compares
+  the coarse `tree` (which would red on `icons/`), and a record without `treePaths` — everything
+  written before the field — is not a finding. The comparison is admission-time, not historical: a
+  `done/` ticket's record that was not pruned drifts on the next commit that touches any tracked
+  path it names, and the audit reports it with the `re-run the gate` wording written for an
+  `owner-review` ticket — the board preflight then stays red until the record is pruned.
+  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
+  (`GATE_TICKET` unset) or `pnpm gate verify --ticket owner`; an agent always passes its own id, and
+  any other non-ticket id handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/`
+  for a `done/` ticket once it closes, so `kanban-query.mjs --audit` reports `missing` only for an
+  `owner-review` ticket's own record, where admission happens; a `done/` ticket's pruned record is
+  history. `foreign ticket` still applies to any closing ticket. A probe directory (an id that is
+  not a board ticket) stays until the owner deletes it.
 - **The exit record carries no test counts.** `GateRecord` is
   `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`,
   owned with `gateDirectory`/`gateRecordPath`/`gateRecordFile` and the strict

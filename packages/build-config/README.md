@@ -1,11 +1,11 @@
 # @repo/build-config
 
 The shared tsdown factories: one browser bundle plus the copy-and-minify step for `index.html` and
-`styles.css`, and one Node CLI bundle per tool entry.
+`styles.css`, and one self-contained Node CLI bundle per tool entry.
 
 **Exports.** `defineWebBuild(options)` returns the tsdown config for an app; `WebBuildOptions` names
 the app-specific bits (entries, output dir, HTML/CSS inputs). `defineNodeToolBuild(options)` returns
-the config for a `tools/*` CLI; `NodeToolBuildOptions` names its entry map and output dir.
+one self-contained config per tool entry; `NodeToolBuildOptions` names its entry map and output dir.
 
 **Invariants.** A builder ships as exactly three files, so the factory emits one JS bundle and never
 splits chunks. The font copy it adds is for standalone dev only — the assembled site ships one
