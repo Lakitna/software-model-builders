@@ -5,7 +5,7 @@ without spawning a gate.
 
 A green record must quote its `exit`, `tree`, `duration` and record path; a red record must quote its
 non-zero exit rather than be turned green; a missing record must be named as a gap. The test totals
-come from `test.log`, because the record carries none. RISK-25.
+come from `test.log`, because the record carries none. RISK-tool-gate-12.
 */
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -25,7 +25,7 @@ const STAMP = '2026-12-05T00:00:00.000Z';
 const greenVerify = { gate: 'verify', exit: 0, tree: 'aaaa1111bbbb', duration: '51s' };
 const greenTest = { gate: 'test', exit: 0, tree: 'cccc2222dddd', duration: '1m 2s' };
 
-describe('renderScaffold (RISK-25)', () => {
+describe('renderScaffold (RISK-tool-gate-12)', () => {
     it('quotes a green record exit, tree, duration, path and test totals', () => {
         const result = renderScaffold({
             ticket: TICKET,
@@ -76,7 +76,7 @@ describe('renderScaffold (RISK-25)', () => {
     });
 });
 
-describe('parseTestTotals (RISK-25)', () => {
+describe('parseTestTotals (RISK-tool-gate-12)', () => {
     it('sums every suite summary line and ignores the Test Files count', () => {
         const log = [
             ' Test Files  11 passed (11)',
@@ -93,7 +93,7 @@ describe('parseTestTotals (RISK-25)', () => {
     });
 });
 
-describe('findMissingRecords (RISK-25)', () => {
+describe('findMissingRecords (RISK-tool-gate-12)', () => {
     it('names each missing gate with its record path', async () => {
         const directory = await mkdtemp(path.join(tmpdir(), 'scaffold-result-'));
         try {

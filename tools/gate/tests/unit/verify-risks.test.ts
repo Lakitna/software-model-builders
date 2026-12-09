@@ -83,7 +83,7 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} A riskless claim\n`,
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n\n### RISK-02 ${DASH} A second shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | ${DASH} |\n`,
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n\n### RISK-10 ${DASH} A second shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | ${DASH} |\n`,
         });
 
         const problems = await checkRequirements(root);

@@ -123,7 +123,7 @@ describe('the checkout gate lock', () => {
         expect(await readFile(lockPath, 'utf8')).toBe(written);
     });
 
-    // RISK-06, source shape: the lock is taken unconditionally, so a `verify` run cannot skip it and
+    // RISK-tool-gate-08, source shape: the lock is taken unconditionally, so a `verify` run cannot skip it and
     // race a `test` (or another `verify`) on dist/ and the shared tsbuildinfo. Two full gates are not
     // spawnable inside this tier, so the site is pinned at the source, as tree-state.test.ts
     // pins its untracked read.

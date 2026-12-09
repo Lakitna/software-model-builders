@@ -152,7 +152,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         expect(treeFingerprint()).toBe(before);
     });
 
-    // RISK-11: `readGitExact` throws on a failed git call, so the caller refuses the run with exit 2
+    // RISK-pkg-workspace-state-10: `readGitExact` throws on a failed git call, so the caller refuses the run with exit 2
     // and no record. A fixture that stayed inside a repository would never exercise that reader: this
     // case must `chdir` somewhere git refuses, or it proves nothing. The assertion names the `status`
     // read, so swapping it for a swallowing reader reds here instead of passing on the next read's
@@ -171,7 +171,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-11, unstaged read: `git status --porcelain` still succeeds, but `GIT_EXTERNAL_DIFF` names a
+    // RISK-pkg-workspace-state-10, unstaged read: `git status --porcelain` still succeeds, but `GIT_EXTERNAL_DIFF` names a
     // command that does not exist, so `git diff` exits non-zero and `readGitExact` must throw with the
     // `diff` call's own message. The fixture's `tracked.txt` is already dirty, which is what gives the
     // external driver a change to hand off.
@@ -191,7 +191,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-11, staged read: staging `tracked.txt` makes the worktree equal the index, so the unstaged
+    // RISK-pkg-workspace-state-10, staged read: staging `tracked.txt` makes the worktree equal the index, so the unstaged
     // `git diff` has nothing to hand the external driver and only `git diff --cached` reaches it. The
     // assertion names `--cached`, so a variable that never reached the staged read would show up as
     // "did not throw", not a false pass.
@@ -213,7 +213,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-11, untracked read: a shape proof, not a behavioural one. `git ls-files --others` shares the
+    // RISK-pkg-workspace-state-10, untracked read: a shape proof, not a behavioural one. `git ls-files --others` shares the
     // index and repository with `status` and both diffs, so no fixture can fail it while they succeed;
     // the one way left to pin the site is the source. The module has no swallowing reader, and every
     // read goes through `readGitExact`.
@@ -223,7 +223,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         expect(source).toMatch(/\breadGitExact\(\s*\[\s*'ls-files', '--others'/u);
     });
 
-    // RISK-12: `ls-files --others --exclude-standard` keeps a file the repository ignores out of the
+    // RISK-pkg-workspace-state-11: `ls-files --others --exclude-standard` keeps a file the repository ignores out of the
     // untracked half. Dropping the flag would make every gate's own `tmp/` scratch enter the tree.
     it('does not move for a file matched by .gitignore, before or after a content edit', async () => {
         const before = treeFingerprint();

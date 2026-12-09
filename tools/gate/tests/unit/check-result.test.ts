@@ -6,7 +6,7 @@ runs it first and treats its findings as the agenda, never the verdict.
 A valid Result passes; a missing or foreign record, ticket-path drift, a claimed-but-unchanged or
 unclaimed file, an unresolved `path:line`, an undeclared `RISK-*`/`REQ-*`, an unanswered checklist
 item, a docs-only claim beside a non-doc change, and a failing encoding/baseline log each block.
-Sibling drift in a shared tree is reported, not failed. RISK-50.
+Sibling drift in a shared tree is reported, not failed. RISK-tool-gate-15.
 */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -129,7 +129,7 @@ const context = (overrides: Record<string, unknown> = {}) => ({
     changed: [...DEFAULT_CHANGED],
     actualTree: 'aaaa1111bbbb',
     fileMtimes: {},
-    declarations: { risks: new Set(['RISK-50']), requirements: new Set<string>() },
+    declarations: { risks: new Set(['RISK-tool-gate-15']), requirements: new Set<string>() },
     logs: [
         { name: 'verify:encoding', found: true, problem: undefined },
         { name: 'verify:baselines', found: true, problem: undefined },
@@ -141,7 +141,7 @@ const context = (overrides: Record<string, unknown> = {}) => ({
 const blocking = (report: Report) =>
     report.findings.filter((finding) => finding.severity === 'blocking');
 
-describe('check-result analysis (RISK-50)', () => {
+describe('check-result analysis (RISK-tool-gate-15)', () => {
     it('passes a Result its own record and working tree back', () => {
         expect(analyseResult(context())).toMatchObject({ blocking: 0 });
     });
@@ -437,7 +437,7 @@ describe('check-result analysis (RISK-50)', () => {
     });
 });
 
-describe('parseResult (RISK-50)', () => {
+describe('parseResult (RISK-tool-gate-15)', () => {
     it('reads the latest Result section and its subsections', () => {
         const result = parseResult(
             ['## Result — one', '### Changed', 'old', '## Result — two', '### Changed', 'new'].join(
@@ -485,7 +485,7 @@ const summaryLog = (rows: [string, number][]): string =>
         '',
     ].join('\n');
 
-describe('verify summary round-trip (RISK-50)', () => {
+describe('verify summary round-trip (RISK-tool-gate-15)', () => {
     it('parses an ok row and a FAILED row back to their exits', () => {
         const log = summaryLog([
             ['verify:encoding', 0],
@@ -504,12 +504,12 @@ describe('verify summary round-trip (RISK-50)', () => {
 });
 
 /**
-RISK-58: `check-result` reads each parallel task log by a name derived from the task, and `verify.ts`
+RISK-tool-gate-17: `check-result` reads each parallel task log by a name derived from the task, and `verify.ts`
 writes each log by the same derivation. The two lists are edited together; a task renamed in
 `PHASES` that misses `LOG_TASKS` (or vice versa) reds here rather than leaving a failed encoding or
 baseline task unread.
 */
-describe('parallel task log names (RISK-58)', () => {
+describe('parallel task log names (RISK-tool-gate-17)', () => {
     it('derives every collected log from a PHASES task name', () => {
         const source = readFileSync(new URL('../../src/verify.ts', import.meta.url), 'utf8');
         const phaseNames = Array.from(
@@ -675,7 +675,7 @@ afterAll(async () => {
     await rm(fixture.root, { recursive: true, force: true });
 });
 
-describe('check-result CLI (RISK-50)', () => {
+describe('check-result CLI (RISK-tool-gate-15)', () => {
     it('exits 0 for a Result its record and working tree back', async () => {
         const id = 'valid-ticket';
         await writeFile(scriptPath(), 'valid\n');

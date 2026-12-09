@@ -7,7 +7,7 @@ Every fixture id is built from parts, because this file is a citation surface to
 would be read as a citation and fail `verify:risks` (the same reason `verify-risks.test.ts` is
 excluded, but here the ids under test are the point).
 
-The source-shape case pins the literal to one declaration under `tools/gate/src`. RISK-59.
+The source-shape case pins the literal to one declaration under `tools/gate/src`. RISK-tool-gate-18.
 */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,7 +43,7 @@ const sourceFiles = (directory: string): string[] => {
     return files;
 };
 
-describe('RISK/REQ id grammar (RISK-59)', () => {
+describe('RISK/REQ id grammar (RISK-tool-gate-18)', () => {
     it('accepts a namespaced and a flat id in both readers', () => {
         const text = `${RISK_NAMESPACED} and ${RISK_FLAT} and ${REQ_NAMESPACED} and ${REQ_FLAT}`;
         const expected = [RISK_NAMESPACED, RISK_FLAT, REQ_NAMESPACED, REQ_FLAT];

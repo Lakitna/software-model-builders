@@ -198,22 +198,22 @@ Index and rules: `model-builders.md`. Site-wide.
   `parallelLogDirectory(ticket)` and `formatDuration(milliseconds)`, so the writers (`gate.ts`,
   `verify.ts`) and readers (`check-result`, `scaffold-result`) cannot desync when a `PHASES` task is
   renamed; `check-result/collect.ts`'s `LOG_TASKS` is a task-name list whose file names are derived,
-  and a unit case ties each name to `PHASES` (RISK-58). `tools/gate/src/ids.ts` owns the
+  and a unit case ties each name to `PHASES` (RISK-tool-gate-17). `tools/gate/src/ids.ts` owns the
   `RISK`/`REQ` marker (`MARKER`) and the `isRequirementId`/`isRiskId` prefix tests, imported by
   `verify-risks.ts` and `check-result`'s parser/analyser, so a future id shape is one edit
   (`agent_memory/tests.md`).
 - **The `verify summary` row has one producer and one parser.** `tools/gate/src/verify-summary.ts`'s
   `formatSummaryRow` is what `verify.ts` prints and `taskExitOf` parses; `check-result/collect.ts`
   imports the parser, and `tools/gate/tests/unit/check-result.test.ts` builds its `verify.log`
-  fixture with the formatter plus a round-trip case (RISK-50), so a status-token or `FAILED` change
-  reds rather than silently starving `taskExitOf`.
+  fixture with the formatter plus a round-trip case (RISK-tool-gate-15), so a status-token or
+  `FAILED` change reds rather than silently starving `taskExitOf`.
 - **The Result scaffold derives the mechanical half and never judges.**
   `tools/gate/src/scaffold-result.ts` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
   `duration` and path, fills `Changed` from `git status --short -- <paths…>`, and leaves the manual
   checklist and `Recorded` empty; the CLI prints `MISSING <gate>: <record path>` and exits 1 when
   `findMissingRecords` reports any (the present records still render), and `parseTestTotals` sums
   the runner summary lines while skipping `Test Files`. A red record's non-zero `exit` is quoted,
-  never turned green (`tools/gate/tests/unit/scaffold-result.test.ts`, RISK-25).
+  never turned green (`tools/gate/tests/unit/scaffold-result.test.ts`, RISK-tool-gate-12).
 - **`pnpm check-result <ticket-id> [--json]` is the read-only structural check of a Result
   (2026-12-06).** The entry at `tools/gate/src/check-result.ts` parses the arguments and calls
   `collectResult()` (`check-result/collect.ts`, which reads the ticket, its
@@ -235,7 +235,7 @@ Index and rules: `model-builders.md`. Site-wide.
   passing task may print). The Developer runs it after writing the Result (`developer.md` step 8),
   the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on
   Blocking. It runs no gate, test or build and writes nothing
-  (`tools/gate/tests/unit/check-result.test.ts`, RISK-50).
+  (`tools/gate/tests/unit/check-result.test.ts`, RISK-tool-gate-15).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`tools/gate/src/verify.ts`,

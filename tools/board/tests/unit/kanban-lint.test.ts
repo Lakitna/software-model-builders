@@ -339,7 +339,7 @@ describe('pnpm board lint-read-first (RISK-52)', () => {
         expect(exit).toBe(0);
     });
 
-    it.each([['RISK-02'], ['Mutation'], ['*.config.ts']])(
+    it.each([['RISK-52'], ['Mutation'], ['*.config.ts']])(
         'stays silent for the %s span',
         async (span) => {
             // RISK-52: a ledger id, a prose word and a glob are not Work reading.

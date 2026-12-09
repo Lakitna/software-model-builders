@@ -106,7 +106,7 @@ afterEach(async () => {
     }
 });
 
-describe('lint-references step pointers (RISK-56)', () => {
+describe('lint-references step pointers (RISK-tool-gate-16)', () => {
     it('flags a stale analyzer.md step 6', async () => {
         const root = await makeFixture({
             '.opencode/agents/analyzer.md': ANALYZER,
@@ -170,7 +170,7 @@ describe('lint-references step pointers (RISK-56)', () => {
     });
 });
 
-describe('lint-references § anchors (RISK-56)', () => {
+describe('lint-references § anchors (RISK-tool-gate-16)', () => {
     it('passes a valid § Analysis › Write the spec', async () => {
         const root = await makeFixture({
             '.opencode/agents/analyzer.md': ANALYZER,
@@ -310,7 +310,7 @@ describe('lint-references § anchors (RISK-56)', () => {
     });
 });
 
-describe('lint-references path:line pointers (RISK-56)', () => {
+describe('lint-references path:line pointers (RISK-tool-gate-16)', () => {
     it('flags a missing file:line target', async () => {
         const root = await makeFixture({
             '.opencode/agents/developer.md':
@@ -392,7 +392,7 @@ describe('lint-references path:line pointers (RISK-56)', () => {
     });
 });
 
-describe('lint-references output (RISK-56)', () => {
+describe('lint-references output (RISK-tool-gate-16)', () => {
     it('emits { file, line, target, reason } as JSON and exits 1', async () => {
         const root = await makeFixture({
             '.opencode/agents/developer.md':

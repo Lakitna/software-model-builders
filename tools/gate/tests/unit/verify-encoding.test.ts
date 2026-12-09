@@ -4,13 +4,13 @@ write corrupted, so a bad write is caught once by the gate instead of by each ag
 
 The scanner is pure, so these cases pin the two patterns directly: an undecodable byte's U+FFFD
 replacement character and the three-character cp1252 round-trip of an em dash. The literal characters
-are written as escapes here so this spec is itself clean under the gate. RISK-23.
+are written as escapes here so this spec is itself clean under the gate. RISK-tool-gate-10.
 */
 import { describe, expect, it } from 'vitest';
 
 import { scanEncoding } from '../../src/verify-encoding';
 
-describe('scanEncoding (RISK-23)', () => {
+describe('scanEncoding (RISK-tool-gate-10)', () => {
     it('passes a clean file', () => {
         expect(scanEncoding('clean.txt', 'an ordinary line\nand another\n')).toBeUndefined();
     });

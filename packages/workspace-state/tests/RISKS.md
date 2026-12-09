@@ -4,12 +4,11 @@ The shared git and working-tree primitives: the exact git reads, the coarse tree
 per-path digest map and its drift, the changed set and file mtime. A wrong value here is a gate
 record that proves nothing or an audit that reads a drifted record as clean.
 
-The gate-side consequences live in the root ledger. `RISK-10` owns the audit's use of the per-path
-drift, `RISK-11` the gate's refusal on a failed git read, `RISK-31` the fingerprints' movement and
-`RISK-32` the digest the audit reads. This ledger owns the package's own contract, so a row here is
-the primitive's failing proof, not a second statement of the gate's.
+The audit's use of the per-path drift stays in the root ledger as `RISK-10`. This ledger owns the
+package's own contract, so a row here is the primitive's failing proof, not a second statement of
+the gate's; the former root primitive rows now live here.
 
-Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -22,6 +21,10 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-workspace-state-07` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-08` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-09` | low    | test-integrity | low_risk |
+| `RISK-pkg-workspace-state-10` | high   | test-integrity | tested   |
+| `RISK-pkg-workspace-state-11` | medium | test-integrity | tested   |
+| `RISK-pkg-workspace-state-12` | high   | test-integrity | tested   |
+| `RISK-pkg-workspace-state-13` | high   | test-integrity | tested   |
 
 ### RISK-pkg-workspace-state-01 — The per-path drift comparison reports no path for a changed or vanished file
 
@@ -211,3 +214,100 @@ Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Status       | low_risk                                                                                                                                                                                    |
 
 **Tests**
+
+### RISK-pkg-workspace-state-10 — A failed git call is recorded as a fingerprint
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                              |
+| Failure      | `treeFingerprint()` uses `readGitExact`, which throws, and `main` turns that into exit 2 with no record. If the fingerprint were built with a swallowing reader (an empty string for a failed call), a checkout where git is missing or a `diff` fails would record a `tree` that never saw the content, and the gate would run and write a record over it. |
+| Impact       | 4 (Major): the record certifies bytes it never read; a degraded environment is indistinguishable from a clean one, and the whole gate evidence is void.                                                                                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): needs a missing/failing git call; the code exists precisely for that case.                                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                                                                                                                |
+| Red if       | `treeFingerprint()` in a directory that is not a git repository (or with a failing git call) returns a hash instead of throwing.                                                                                                                                                                                                                            |
+| Mutation     | Replace the four `readGitExact` reads in `treeFingerprint` with a swallowing reader.                                                                                                                                                                                                                                                                        |
+| Verified     | probe (vitest tree-state, four readers → readGit, red), 2026-12-02                                                                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "refuses a directory that is not
+  a git repository instead of returning a hash"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "refuses when the unstaged diff
+  fails"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "refuses when the staged diff
+  fails"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "keeps the ls-files read on the
+  throwing reader"
+
+### RISK-pkg-workspace-state-11 — Ignored files are not pinned out of the fingerprint
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | The untracked half of the fingerprint reads `git ls-files --others --exclude-standard`; if `--exclude-standard` were dropped, the gate's own `tmp/gate` logs (written after the fingerprint is taken) would enter the tree, so every record's `tree` would differ from the tree it was compared against, or the fingerprint would certify the gate's own scratch. |
+| Impact       | 3 (Moderate): every gate record reads as drifted or as proving the scratch; re-running cannot produce a stable record until the flag is restored.                                                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): a one-flag edit in `treeFingerprint`.                                                                                                                                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                                                                                                                      |
+| Red if       | Writing a file matched by `.gitignore` changes `treeFingerprint()`.                                                                                                                                                                                                                                                                                               |
+| Mutation     | Remove `--exclude-standard` from the `ls-files --others` call.                                                                                                                                                                                                                                                                                                    |
+| Verified     | probe (vitest tree-state, --exclude-standard dropped, red), 2026-12-02                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "does not move for a file
+  matched by .gitignore, before or after a content edit"
+
+### RISK-pkg-workspace-state-12 — The tree fingerprints stop witnessing the working tree
+
+| Field        | Value                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                           |
+| Failure      | `treeFingerprint()` or `treePaths()` stops moving for a tracked content edit, an untracked create/edit/delete, a non-ASCII path or a stage change, or returns a different value on two reads of an untouched tree, so a record's tree cannot witness the tree it proved (or every record reads drifted). |
+| Impact       | 4 (Major): the record is the review's only evidence; a hash that does not move certifies a tree it never read, and a hash that moves between two reads makes every record unusable until the gate is fixed.                                                                                              |
+| Likelihood   | 2 (Unlikely): the reads are small and pinned today; a regression takes a reader or path swap.                                                                                                                                                                                                            |
+| Tier         | high                                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                                                             |
+| Red if       | `treeFingerprint()` does not move for a tracked content edit, an untracked create/edit/delete, a quoted-path edit or a stage change, or either fingerprint returns a different value on two reads of an untouched tree.                                                                                  |
+| Mutation     | Build `treeFingerprint` from `git diff --cached` alone (drop the working-tree status and the untracked `ls-files` read), so the content-edit, untracked and quoted-path cases red; or mix a per-call value into either digest, so a self-comparison reds.                                                |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "matches itself while the tree
+  is untouched" (`treeFingerprint`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "moves for a content edit in an
+  already-dirty tracked file, and back on revert" (`treeFingerprint`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "moves for an untracked file,
+  its content edit and its deletion"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads a path git would quote"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "moves when the staged/unstaged
+  split changes"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "matches itself while the tree
+  is untouched" (`treePaths`)
+
+### RISK-pkg-workspace-state-13 — The per-path digest the audit reads drifts from the gate's writer
+
+| Field        | Value                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                            |
+| Failure      | `treePaths()` changes its digest's algorithm or width, or the audit parses it differently, so the record the gate produced no longer matches the audit's recomputation and every record reads as drifted. |
+| Impact       | 4 (Major): a ticket cannot close on its own gate's record and a clean re-run does not help while the two halves disagree; the reviewer has to reconcile them by hand.                                     |
+| Likelihood   | 2 (Unlikely): the width and algorithm are pinned on one side and reimplemented on the other; a change is a deliberate edit.                                                                               |
+| Tier         | high                                                                                                                                                                                                      |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                              |
+| Red if       | `treePaths()` no longer yields a 12-character lowercase-hex sha256 of the working-tree bytes, or `--audit` refuses a record whose `treePaths` the gate itself produced.                                   |
+| Mutation     | Change `treePaths`'s digest to `sha256(...).slice(0, 10)` (or md5), so the format case reds and `--audit` refuses the gate's own record.                                                                  |
+| Verified     | read, 2026-12-06                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "stores sha256 of the
+  working-tree bytes as 12 lowercase hex characters"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "accepts a record whose treePaths the gate
+  itself produced"

@@ -1,5 +1,5 @@
 /**
- * RISK-54 — the `serve` CLI is handed the root and port the script promises.
+ * RISK-tool-build-03 — the `serve` CLI is handed the root and port the script promises.
  *
  * The two script strings no gate run exercises: `pnpm serve` passes no argument (the site's `dist`
  * on 8080) and each app's `serve:web` passes `dist/web 8080`. The parser cases prove those
@@ -34,7 +34,7 @@ async function readScripts(relative: string): Promise<Record<string, string>> {
     return scripts;
 }
 
-describe('RISK-54 the serve scripts pass the documented arguments', () => {
+describe('RISK-tool-build-03 the serve scripts pass the documented arguments', () => {
     it('runs the built server with no arguments from the repo root', async () => {
         const scripts = await readScripts('package.json');
 

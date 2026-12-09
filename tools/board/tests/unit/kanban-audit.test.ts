@@ -483,7 +483,7 @@ names a `done` ticket carrying a recognized close — `## Dev lead review`, `## 
 of them is the documented exception and stays silent. The default audit keeps `archived/` out,
 exactly as the listing does.
 */
-describe('pnpm board audit archived done tickets (RISK-53)', () => {
+describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
     it('flags a reviewed done ticket in archived/ with its expected done/ path', async () => {
         const root = await makeFixture({
             'board/archived/alpha-ticket.md': ticket('alpha-ticket'),
@@ -513,7 +513,7 @@ describe('pnpm board audit archived done tickets (RISK-53)', () => {
     });
 
     it('flags an archived done ticket carrying a Superseded close', async () => {
-        // RISK-53: a merge retirement is a recognized close, so the ticket is stranded, not exempt.
+        // RISK-tool-board-07: a merge retirement is a recognized close, so the ticket is stranded, not exempt.
         const root = await makeFixture({
             'board/archived/alpha-ticket.md': ticket(
                 'alpha-ticket',
@@ -555,11 +555,11 @@ describe('pnpm board audit archived done tickets (RISK-53)', () => {
 
 /**
 A merged member is retired with `## Superseded` rather than a review verdict, so the audit must accept
-that close while still refusing a `done` ticket with no close section at all. RISK-22.
+that close while still refusing a `done` ticket with no close section at all. RISK-tool-board-05.
 */
-describe('pnpm board audit accepts a Superseded close (RISK-22)', () => {
+describe('pnpm board audit accepts a Superseded close (RISK-tool-board-05)', () => {
     it('accepts a done ticket with a Superseded heading', async () => {
-        // RISK-22: `## Superseded` is the merge-retirement close, `done` only.
+        // RISK-tool-board-05: `## Superseded` is the merge-retirement close, `done` only.
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
@@ -575,7 +575,7 @@ describe('pnpm board audit accepts a Superseded close (RISK-22)', () => {
     });
 
     it('still refuses a done ticket with no review section at all', async () => {
-        // RISK-22: accepting Superseded must not weaken the rule for a bare close.
+        // RISK-tool-board-05: accepting Superseded must not weaken the rule for a bare close.
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', ''),
         });
