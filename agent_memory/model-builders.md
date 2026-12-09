@@ -26,6 +26,8 @@ load it only if the ticket's `## Read first` names it.
 - `model-and-shapes.md` — load when a change touches the model, `#p=`/`#s=` state, presets or
   shapes.
 - `tests.md` — load when a change touches test tiers, suites or `tests/REQUIREMENTS.md`.
+- `useful_tests.md` — load when judging, keeping or removing a test.
+- `useful_risks.md` — load when judging, keeping, merging or retiring a risk entry.
 - `shift-left-right.md` — load when a change touches the shift-left/right graph builder.
 - `design-constraints.md` — load when a change touches visual design, the all-caps/accent rules or
   the owner's constraints.
@@ -39,10 +41,9 @@ time, so nothing load-bearing (no test, script, build step, doc or code comment)
 knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
 `ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
 `.gitignore` (owner, 2026-10-31); `TARGET_ARCHITECTURE.md` is not, so delete a target doc rather
-than commit it and never rely on an ignore entry. `useful_tests.md` and `useful_risks.md` are agent
-scratch too: both are ignored by `.gitignore` **and** `.prettierignore`, so neither
-`git ls-files --others --exclude-standard` nor `prettier --check .` reads them, and
-`tests/workspace/root-ignores.test.ts` pins both homes (2026-12-08). A new hand-maintained root
+than commit it and never rely on an ignore entry. `useful_tests.md` and `useful_risks.md` were root scratch; they are now durable procedures in this
+directory (owner, 2026-12-09). The old root paths remain in `.gitignore`, `.prettierignore` and
+`tests/workspace/root-ignores.test.ts` only as historical guards — do not recreate them at root. A new hand-maintained root
 scratch `.md` needs an entry in both lists for the same reason. A plan's ID series is scratch too —
 a new plan picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is
 deleted in the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove
