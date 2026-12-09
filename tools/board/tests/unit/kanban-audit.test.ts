@@ -22,7 +22,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { treePaths as gateTreePaths } from '@repo/workspace-state';
 
-const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
 
 /**
 Fixture roots are removed after each test; an object keeps the hook's writes out of module state.

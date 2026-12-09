@@ -17,13 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
 
 /**
  * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
  * repository's gitignored `./tmp`, never the real `.devtool/features`.
  */
-const FIXTURE_ROOT = fileURLToPath(new URL('../../tmp', import.meta.url));
+const FIXTURE_ROOT = fileURLToPath(new URL('../../../../tmp', import.meta.url));
 
 /**
  * Fixture roots are removed after each test; an object keeps the hook's writes out of module state.

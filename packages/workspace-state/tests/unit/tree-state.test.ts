@@ -12,7 +12,7 @@ tree it may dirty.
 */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -54,7 +54,12 @@ beforeAll(async () => {
     // A committed ignore rule, so the ignored-file case below pins `--exclude-standard` rather than
     // the absence of any ignore file.
     await write('.gitignore', 'ignored.txt\n');
-    git(['add', 'tracked.txt', '.gitignore']);
+    // A tracked nested non-ASCII path: git prints it POSIX-separated and raw, so a key normalised to a
+    // backslash or read as git's quoted display text names no file on disk. Clean, so the status and
+    // untracked parts of the coarse tree do not move. `write()` creates no parent, so `mkdir` first.
+    await mkdir(path.join(fixture.directory, 'nested'));
+    await write('nested/café.txt', 'a');
+    git(['add', 'tracked.txt', '.gitignore', 'nested/café.txt']);
     git([
         '-c',
         'user.name=fixture',
@@ -261,6 +266,15 @@ describe('treePaths', { timeout: 20_000 }, () => {
         }
     });
 
+    // RISK-pkg-workspace-state-05: git prints a nested path POSIX-separated and non-ASCII bytes raw,
+    // so the key must be the file on disk — not a backslash form, and not git's quoted display text.
+    it('keys a tracked nested non-ASCII path by the POSIX path git prints', () => {
+        const paths = treePaths();
+
+        expect(Object.keys(paths)).toContain('nested/café.txt');
+        expect(paths['nested/café.txt']).toMatch(/^[0-9a-f]{12}$/u);
+    });
+
     it('moves for a content edit in an already-dirty tracked file, and back on revert', async () => {
         const before = treePaths();
 
@@ -361,6 +375,17 @@ describe('changedFiles', { timeout: 20_000 }, () => {
             expect(changedFiles()).toContain('untracked.txt');
         } finally {
             await remove('untracked.txt');
+        }
+    });
+
+    // RISK-pkg-workspace-state-05: without `-z` git returns the quoted display text for the `café`
+    // path, so the set would name a file the encoding gate cannot open.
+    it('names a dirty tracked nested non-ASCII path by the POSIX path git prints', async () => {
+        await write('nested/café.txt', 'b');
+        try {
+            expect(changedFiles()).toContain('nested/café.txt');
+        } finally {
+            await write('nested/café.txt', 'a');
         }
     });
 

@@ -20,10 +20,10 @@ Index and rules: `model-builders.md`. Site-wide.
   `@repo/test-config` and `@repo/eslint-config` are single-file entries. The exception is an
   explicit `./sibling.ts` specifier: Node's type stripping loads it once the package project and its
   consumers set `allowImportingTsExtensions`, as `@repo/workspace-state`'s `src/index.ts` does for
-  `tools/gate` and the root `tests/workspace` project. A JIT package can expose a self-contained
-  **subpath** for that loader instead of making its barrel loadable: `@repo/styles/chrome-sheets`
-  resolves to `src/chrome/sheets.ts`, which imports nothing, so a `tsdown.config.ts` can read
-  `CHROME_SHEETS` from it while the barrel stays consumer-only.
+  `tools/gate` and `tools/board`. A JIT package can expose a self-contained **subpath** for that
+  loader instead of making its barrel loadable: `@repo/styles/chrome-sheets` resolves to
+  `src/chrome/sheets.ts`, which imports nothing, so a `tsdown.config.ts` can read `CHROME_SHEETS`
+  from it while the barrel stays consumer-only.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve — the app dies at boot.
@@ -85,11 +85,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `tools/scaffold` the scaffolder (`create-builder`) beside its `template-builder/` runtime asset.
 - **A primitive two tools share lives in `packages/`, never in one of them (2026-12-08).** A tool
   has no `exports`/`main` and no tool may import another (`no-tool-to-tool`), so a git/working-tree
-  primitive both `tools/gate` and `tools/board` need — and that `tests/workspace` also consumes —
-  cannot live in either tool. It is `@repo/workspace-state`, an importable JIT package under
-  `packages/` beside the other tooling packages (`build-config`, `test-config`, `e2e-support`).
-  "Package" here means importable, not browser-runtime: the tier chooses the graph position, and the
-  runtime/tooling split is a second axis. This is why `tree-state.ts` is not under `tools/`.
+  primitive both `tools/gate` and `tools/board` need cannot live in either tool. It is
+  `@repo/workspace-state`, an importable JIT package under `packages/` beside the other tooling
+  packages (`build-config`, `test-config`, `e2e-support`). "Package" here means importable, not
+  browser-runtime: the tier chooses the graph position, and the runtime/tooling split is a second
+  axis. This is why `tree-state.ts` is not under `tools/`.
 - **Boundaries (`pnpm boundaries`):** the cruise scope is `apps packages tools`; no app imports
   another app or a tool, no package imports an app or a tool, no tool imports an app or another
   tool, no deep imports into packages (one entry = each `exports["."]`; both rules spell that entry

@@ -155,9 +155,9 @@ Index and rules: `model-builders.md`. Site-wide.
   `tools/gate/src/verify-encoding.ts` (`changedFiles`), `tools/gate/src/verify-baseline-drift.ts`
   and `tools/gate/src/scaffold-result.ts` (`readGitExact`), and
   `tools/gate/src/check-result/collect.ts` (`treePathDrift`, `treeFingerprint`, `changedFiles`,
-  `fileMtime`) — so `tests/workspace/kanban-audit.test.ts` pins the boundary by writing the gate's
-  own output into a cited record, and `tree-state.test.ts` pins the literal. `tools/board` and
-  `tools/gate` import the package entry directly; each bundling tool is bundled by
+  `fileMtime`) — so `tools/board/tests/unit/kanban-audit.test.ts` pins the boundary by writing the
+  gate's own output into a cited record, and `tree-state.test.ts` pins the literal. `tools/board`
+  and `tools/gate` import the package entry directly; each bundling tool is bundled by
   `defineNodeToolBuild()`, while `packages/workspace-state/tests/unit` imports it by path under
   Vitest. The map stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then
   self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no git state, while

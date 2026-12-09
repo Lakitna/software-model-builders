@@ -1,9 +1,9 @@
 # Risks — tool-board (`@repo/tool-board`)
 
 The source-run board CLI: the frontmatter model, the one order comparator, the closing-column policy
-and the command registry. The same behaviours are also pinned from the workspace tier; the root
-`RISK-49`, `RISK-05`/`RISK-22`/`RISK-53` and `RISK-62` own those workspace cases, while this file
-owns the tool's own unit tier.
+and the command registry. The behaviours are now pinned from this tool's own unit tier; the root
+`RISK-49`, `RISK-05`/`RISK-22`/`RISK-53` and `RISK-62` keep ownership of those cases, while this
+file covers the tool's model and registry.
 
 Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 

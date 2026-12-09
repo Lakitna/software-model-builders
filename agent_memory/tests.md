@@ -8,6 +8,13 @@ Index and rules: `model-builders.md`.
   assembled-site tier; `tests/workspace` is the workspace conformance tier. Every app, package and
   tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing document fails
   `verify:risks`, and "no test tier" is a recorded decision rather than a gap.
+- **A test belongs to the tier that owns the fact it asserts.** Delete the member the test
+  exercises: if the test is then meaningless it was that member's own test and lives in the member's
+  tier (`tests/unit`, `tests/e2e`, `tools/<tool>/tests/unit`); if it stays meaningful the fact spans
+  members or lives at the root, so it is a workspace-conformance test in `tests/workspace`. The
+  board CLI suites are the worked example: they were meaningful only because `tools/board` exists,
+  so they belong to `tools/board/tests/unit`, not `tests/workspace` — the directory layout records
+  where a suite landed, never the rule.
 - **The three package GUI suites are in the aggregate run.** Root `pnpm test` calls
   `pnpm test:packages`, which runs `@repo/ui`'s, then `@repo/svg`'s, then `@repo/e2e-support`'s
   `test:e2e` serially — one browser suite at a time. Ui and svg each serve themselves (`build:e2e` →
@@ -553,12 +560,12 @@ Index and rules: `model-builders.md`.
   pins that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`.
   The lock machinery moved to its own module when the 400-line budget reached `tools/*/src`
   (2026-12-07). The behaviour it pins is `build.md`, "One gate at a time per checkout".
-- **The board tooling's workspace tests:** `tests/workspace/kanban-write.test.ts` spawns the
+- **The board tooling's own unit tests:** `tools/board/tests/unit/kanban-write.test.ts` spawns the
   build-free board CLI (`tools/board/src/cli.ts`) for `move`/`new`/`place`/`merge`/`normalize`
-  (re-pointed 2026-12-08); it and `tests/workspace/kanban-audit.test.ts` pin the rules owned by
+  (moved 2026-12-09); it and `tools/board/tests/unit/kanban-audit.test.ts` pin the rules owned by
   `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
   docstring and `model-builders.md`'s "A closing column needs the body heading that records who
-  checked it". `tests/workspace/kanban-listing.test.ts` spawns the board CLI's `list` over a
+  checked it". `tools/board/tests/unit/kanban-listing.test.ts` spawns the board CLI's `list` over a
   `done/` + `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`,
   the listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a
   done ticket lives". That suite also pins the advisory `pnpm board merge-candidates` report: it
@@ -675,7 +682,7 @@ Index and rules: `model-builders.md`.
   empty checklist and passes. It is an own report like `audit`/`cites` (refuses their filters plus
   `--include-archive`, accepts `--json`) and both report forms exit 1 on a finding and 0 when clean;
   the reviewer still judges whether the named test proves the claim. Cases are in
-  `tests/workspace/kanban-audit.test.ts`.
+  `tools/board/tests/unit/kanban-audit.test.ts`.
 - **`pnpm board lint-commands` and `lint-read-first` are the spec's command and Read-first halves
   (2026-12-06).** `lint-commands` scans `## Work`, `## Read first` and `## Evidence` of live tickets
   for the one `COMMAND_TRAPS` table (`rg`, the arg-dropping `pnpm --filter … -- ` form,
@@ -687,7 +694,8 @@ Index and rules: `model-builders.md`.
   own reports (the same filter and `--include-archive` refusals as `lint-checklist`, `--json`
   allowed), exit 1 on a finding and never write; the reviewer still judges the spec. A fenced `## `
   inside a section is an example, not the section end, so the lint reads the lines after it. Cases
-  are in `tests/workspace/kanban-lint.test.ts`; the archived-done half is in `kanban-audit.test.ts`.
+  are in `tools/board/tests/unit/kanban-lint.test.ts`; the archived-done half is in
+  `kanban-audit.test.ts`.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph

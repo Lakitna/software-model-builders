@@ -299,7 +299,7 @@ before overwriting it: a move into `done` from any other status stamps `complete
 leaves `done` clears it to bare `null`, and a relocation inside `done` (e.g. `archived/` → `done/`)
 keeps the stamp. The old folder check (`ticket.folder === DONE`) missed a `done` ticket sitting in
 `archived/` on the way out; `status` is the field that declares the answer.
-`tests/workspace/kanban-write.test.ts` pins all four cases.
+`tools/board/tests/unit/kanban-write.test.ts` pins all four cases.
 
 **A closing column needs the body heading that records who checked it.** `pnpm board move` (and
 `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
@@ -317,9 +317,9 @@ pruned, so an absent own record is a `missing` finding only for an `owner-review
 admission happens; a citation of another board id stays `foreign ticket` for any closing ticket, and
 an existing record that names another ticket or whose non-zero exit is undiscussed stays a finding
 too (owner, 2026-11-26). Wording lives in `SKILL.md`. Both halves are pinned:
-`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
-`tests/workspace/kanban-audit.test.ts` for `pnpm board audit`, and the negative cases fail when
-`closingRefusal` returns `undefined`.
+`tools/board/tests/unit/kanban-write.test.ts` for the writer's `move` and `new --status` and
+`tools/board/tests/unit/kanban-audit.test.ts` for `pnpm board audit`, and the negative cases fail
+when `closingRefusal` returns `undefined`.
 
 **`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
 (2026-12-05).** `pnpm board merge <umbrella-id> <member-id> <member-id>...` (at least two members)

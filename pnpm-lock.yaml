@@ -235,9 +235,6 @@ importers:
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:packages/typescript-config
-      '@repo/workspace-state':
-        specifier: workspace:*
-        version: link:packages/workspace-state
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5

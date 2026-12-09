@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
 
 const fixture = { roots: [] as string[] };
 
