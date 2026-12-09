@@ -25,17 +25,16 @@ Each feature is a markdown file with YAML frontmatter. Files live in a features 
 **status**: `backlog` | `questions` | `to-analyze` | `to-plan` | `todo` | `in-progress` | `review` |
 `owner-review` | `done`
 
-`kanban-write.mjs move` (and `new`) refuses to enter `done` or `owner-review` unless the body
-carries a `## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading (with
-its reason) and a merged member's `## Superseded — <timestamp>` heading are the two exemptions, and
-only for `done`: a close with nothing to review, or a retirement into its umbrella. `new` writes a
-title-only body, so `new --status done` / `--status owner-review` is always refused.
-`kanban-query.mjs --audit` exits 1 naming a ticket that slipped into either column without one. It
-also checks a closing ticket's cited `tmp/gate/<id>/<gate>.exit.json` record, which must name that
-ticket and be discussed when it exited non-zero; an absent own record is a finding only for an
-`owner-review` ticket, since a `done/` ticket's pruned record is history, while `foreign ticket`
-still applies to either closing column. Only a concrete citation of the ticket's own record is
-checked, so elided and probe paths are prose.
+`pnpm board move` (and `new`) refuses to enter `done` or `owner-review` unless the body carries a
+`## Dev lead review — <timestamp>` heading. The `## Wontfix — <timestamp>` heading (with its reason)
+and a merged member's `## Superseded — <timestamp>` heading are the two exemptions, and only for
+`done`: a close with nothing to review, or a retirement into its umbrella. `new` writes a title-only
+body, so `new --status done` / `--status owner-review` is always refused. `pnpm board audit` exits 1
+naming a ticket that slipped into either column without one. It also checks a closing ticket's cited
+`tmp/gate/<id>/<gate>.exit.json` record, which must name that ticket and be discussed when it exited
+non-zero; an absent own record is a finding only for an `owner-review` ticket, since a `done/`
+ticket's pruned record is history, while `foreign ticket` still applies to either closing column.
+Only a concrete citation of the ticket's own record is checked, so elided and probe paths are prose.
 
 **priority**: `critical` | `high` | `medium` | `low`
 
@@ -55,10 +54,9 @@ checked, so elided and probe paths are prose.
 
 ## ID Generation
 
-The ID is generated from the feature title by `slug()` in
-`.agents/skills/kanban-markdown/scripts/kanban-write.mjs`, which is the source of truth. The writer
-is the reference implementation, and the VS Code extension is expected to follow it rather than
-define the scheme. The algorithm:
+The ID is generated from the feature title by `slug()` in `tools/board/src/commands/write/new.ts`,
+which is the source of truth. The writer is the reference implementation, and the VS Code extension
+is expected to follow it rather than define the scheme. The algorithm:
 
 1. Take the title (from the first `# Heading` in content)
 2. Lowercase
@@ -128,9 +126,10 @@ other items.
 - Configurable via VS Code setting `kanban-markdown.featuresDirectory`
 
 A `.md` file in the features directory that does not open with a `---` frontmatter block is not a
-ticket. Both `kanban-query.mjs` (`loadTicket`) and `kanban-write.mjs` (`readAll`) skip it, so it
-neither appears on the board nor blocks a write; the writer's `new` still refuses a title whose
-canonical path that file occupies.
+ticket. Both the listing's `loadTicket()` (over `readTicket()` in
+`tools/board/src/model/frontmatter.ts`) and the writer's `readAll()`
+(`tools/board/src/board/write.ts`) skip it, so it neither appears on the board nor blocks a write;
+the writer's `new` still refuses a title whose canonical path that file occupies.
 
 ## Status Transitions
 
@@ -146,12 +145,14 @@ When a feature moves **from `done`** to another status:
 - Move file from `{featuresDir}/done/{id}.md` to `{featuresDir}/{id}.md`
 - Update `modified`
 
-When moving within non-done columns:
+When moving within non-done columns through `pnpm board move`:
 
 - File stays in same location
-- Update `status`, `modified`, and `order`
-- Only the moved feature's `order` is updated (fractional key between new neighbors); other features
-  are not reindexed
+- Update `status`, `modified`, and any `--priority`/`--labels` given
+- `order` is unchanged; only `place` changes queue position, renumbering that column
+
+A drag in the VS Code extension writes a fractional `order` key between the new neighbors itself;
+`pnpm board move` never rewrites `order`.
 
 A move **into `to-plan`** keeps the ticket's `order` (no `place`) and requires exactly one `size:*`
 label; no file relocation happens.

@@ -9,7 +9,8 @@ independent and run together:
     typecheck, lint, deadcode,       read `src/`, the manifests, the changed set and `git status`;
     deadcss, verify:risks,           they never touch an output
     verify:encoding, verify:baselines,
-    boundaries, verify:workspace
+    verify:references, boundaries,
+    verify:workspace
 
     build ──► verify:dist            serial: `assemble-site` wipes `dist/` before repopulating it
 
@@ -109,6 +110,7 @@ const PHASES: readonly Phase[] = [
             // gate chunks the sibling checks are reading; run the entry the top-level build produced.
             { name: 'deadcss', command: 'node tools/build/dist/audit-css.js' },
             { name: 'verify:risks', command: 'node tools/gate/dist/verify-risks.js' },
+            { name: 'verify:references', command: 'node tools/gate/dist/verify-references.js' },
             // Run the entries the top-level `build:tools` already produced. The root scripts each
             // start their own `build:tools`, and two `tsdown` runs share one `clean: true` dist: one
             // would delete the chunk the other is reading. `pnpm verify`/`pnpm gate` build first.

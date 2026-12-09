@@ -70,10 +70,9 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
 2. **Pick one ticket.** The `todo` ticket with the lowest `order` (top of the column), or the id the
    user named. Read it whole: its "Hard constraints", "Preconditions" and acceptance criteria are
    the spec.
-3. **Start it.**
-   `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> in-progress` — the script
-   owns every frontmatter write, so never edit the block by hand. If a precondition has not landed,
-   return the ticket to `todo` (see Stop conditions) and stop.
+3. **Start it.** `pnpm board move <id> in-progress` — the board CLI owns every frontmatter write, so
+   never edit the block by hand. If a precondition has not landed, return the ticket to `todo` (see
+   Stop conditions) and stop.
 4. **Load the rules before writing code.** `ARCHITECTURE.md` and `agent_memory/model-builders.md`
    are unconditional — the map and the standing rules. Then read the `## Topic index` in
    `model-builders.md` and load only the topic files the ticket's `## Read first` names, plus the
@@ -135,11 +134,10 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
     fix the Result or re-run the gate, never hand over a Result its record does not back. A reported
     sibling drift is expected in a shared dirty tree.
 
-9. **Hand it over.**
-   `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs move <id> review`, then ask the
-   owner to commit. The writer refuses `done` and `owner-review` without the reviewer's verdict, so
-   `move <id> review` is the hand-over — the column is the reviewer's call, per the kanban-markdown
-   skill's **Columns** rule. Do not work around the guard.
+9. **Hand it over.** `pnpm board move <id> review`, then ask the owner to commit. The board CLI
+   refuses `done` and `owner-review` without the reviewer's verdict, so `move <id> review` is the
+   hand-over — the column is the reviewer's call, per the kanban-markdown skill's **Columns** rule.
+   Do not work around the guard.
 
 ### Running the gate
 

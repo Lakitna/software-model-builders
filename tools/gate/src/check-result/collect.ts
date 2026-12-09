@@ -14,7 +14,7 @@ import {
     parallelLogDirectory,
     taskLogName,
 } from '../gate-record';
-import { changedFiles, fileMtime, treeFingerprint, treePathDrift } from '../tree-state';
+import { changedFiles, fileMtime, treeFingerprint, treePathDrift } from '@repo/workspace-state';
 import { collectRequirements, collectRisks } from '../verify-risks';
 import { taskExitOf } from '../verify-summary';
 import type { CitationResolution, CheckContext, TaskLog } from './analyse';

@@ -24,6 +24,10 @@ const RISK_NAMESPACED = ['RISK', 'app', 'test-automation-mindsets', '02'].join('
 const RISK_FLAT = ['RISK', '58'].join('-');
 const REQ_NAMESPACED = ['REQ', 'pkg', 'ui', '10'].join('-');
 const REQ_FLAT = ['REQ', '04'].join('-');
+const REQ_TOOL = ['REQ', 'tool', 'gate', '01'].join('-');
+const RISK_TOOL = ['RISK', 'tool', 'build', '02'].join('-');
+const SINGLE_DIGIT_TOOL = ['REQ', 'tool', 'gate', '1'].join('-');
+const UNKNOWN_NAMESPACE = ['RISK', 'team', 'gate', '02'].join('-');
 
 const sourceFiles = (directory: string): string[] => {
     const files: string[] = [];
@@ -46,6 +50,21 @@ describe('RISK/REQ id grammar (RISK-59)', () => {
 
         expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual(expected);
         expect([...extractIdentifiers(text)]).toEqual(expected);
+    });
+
+    it('accepts a tool-namespaced id in both readers', () => {
+        const text = `${REQ_TOOL} and ${RISK_TOOL}`;
+        const expected = [REQ_TOOL, RISK_TOOL];
+
+        expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual(expected);
+        expect([...extractIdentifiers(text)]).toEqual(expected);
+    });
+
+    it('rejects a single-digit suffix and an unknown namespace', () => {
+        const text = `${SINGLE_DIGIT_TOOL} and ${UNKNOWN_NAMESPACE}`;
+
+        expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual([]);
+        expect([...extractIdentifiers(text)]).toEqual([]);
     });
 
     it('classifies each matched prefix', () => {

@@ -12,19 +12,12 @@ import { strictConfig } from '@repo/eslint-config';
 export default [
     ...strictConfig({
         rootDir: import.meta.dirname,
-        ignores: ['apps/**', 'packages/**', 'tools/**', 'tmp/**'],
+        ignores: [
+            'apps/**',
+            'packages/**',
+            'tools/**',
+            'tmp/**',
+            '.github/**',
+        ],
     }),
-    {
-        // Agent skill scripts are command-line tools that agents run through a shell, so they get
-        // the same globals and console allowance the factory gives a package's Node programs:
-        // `console` is their output channel.
-        files: ['.agents/**/*.mjs'],
-        languageOptions: {
-            globals: {
-                console: 'readonly',
-                process: 'readonly',
-            },
-        },
-        rules: { 'no-console': 'off' },
-    },
 ];

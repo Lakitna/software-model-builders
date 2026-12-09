@@ -1,0 +1,13 @@
+{
+  "extends": "@repo/typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // The tool is run source-only by Node's type stripping, so relative imports carry `.ts`.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

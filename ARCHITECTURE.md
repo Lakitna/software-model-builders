@@ -28,27 +28,32 @@ domain rendering).
 only), `styles`, `svg`, `theme`, and `fonts`. The graph is acyclic.
 
 Tooling: `build-config` (build, shell, minify; it does not host test config), `test-config`,
-`eslint-config`, `typescript-config`, and `e2e-support` (tests only).
+`workspace-state` (the git and working-tree primitives), `eslint-config`, `typescript-config`, and
+`e2e-support` (tests only).
 
-The tool surface is three private CLI packages under `tools/` - `@repo/tool-build`,
-`@repo/tool-gate` and `@repo/tool-scaffold` - workspace-tier machinery, not product members. Each
-entry is TypeScript built by `defineNodeToolBuild()`: the build family (`assemble-site`, `serve`,
-`verify-build`, `audit-css`) into `tools/build/dist/`; `gate`, `wait-for-gate`, `verify`,
-`verify-encoding`, `verify-baseline-drift`, `verify-risks`, `check-result` and `scaffold-result`
-into `tools/gate/dist/`; and `create-builder` into `tools/scaffold/dist/`. `pnpm build:tools` is the
-pre-step of every root script that runs a tool, so a caller's entry point is the `pnpm` script,
-never a `node tools/*/dist/*.js` path; the gate's own tasks, the app `serve:web` scripts and
-`createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
-`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and `dist/`,
-never copied into `dist/`. `tools/gate/src/tree-state.ts` is an ordinary typed module; the board
-skill still imports it by relative path with plain Node, which strips its types at the pinned Node
-floor, and `tools/gate/tests/unit` imports the modules by path. Each tool is transpiled by
-`defineNodeToolBuild()` and typechecked separately by its `typecheck` chain - `tsc --noEmit` over
-`src/`, the `tsconfig.node.json` project over its `*.config.ts`, and the `tests` project where it
-has one - then linted and format-checked; the package boundary rules cruise `apps/`, `packages/` and
-`tools/`. `tools/build` and `tools/gate` each carry a `tests/unit` tier that `pnpm -r test` runs,
-while the scaffolder's render test stays in `packages/typescript-config`. A tool is not a member, so
-it has no per-tool `tests/REQUIREMENTS.md` and no `RISKS.md`; the root `RISKS.md` owns its gates.
+The tool surface is four private CLI packages under `tools/` - `@repo/tool-build`,
+`@repo/tool-gate`, `@repo/tool-scaffold` and `@repo/tool-board` - workspace-tier machinery, not
+product members. The three bundling tools' entries are TypeScript built by `defineNodeToolBuild()`:
+the build family (`assemble-site`, `serve`, `verify-build`, `audit-css`) into `tools/build/dist/`;
+`gate`, `wait-for-gate`, `verify`, `verify-encoding`, `verify-baseline-drift`, `verify-risks`,
+`verify-references`, `check-result` and `scaffold-result` into `tools/gate/dist/`; and
+`create-builder` into `tools/scaffold/dist/`. `@repo/tool-board` is build-free and source-run:
+`pnpm board` is `node tools/board/src/cli.ts`, it has no `dist/`, and `pnpm build:tools` skips it.
+`pnpm build:tools` is the pre-step of every root script that runs a built tool, so a caller's entry
+point is the `pnpm` script, never a `node tools/*/dist/*.js` path; the gate's own tasks, the app
+`serve:web` scripts and `createServeCommand()`'s Playwright `webServer` are the exceptions
+(build.md). `tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and
+`dist/`, never copied into `dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of
+the git and working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and
+`tools/board` import that package entry directly (the board's audit imports `treePathDrift` from
+`@repo/workspace-state`, never `tools/gate`), while `packages/workspace-state/tests/unit` imports it
+by path. Each bundling tool is transpiled by `defineNodeToolBuild()` and typechecked separately by
+its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project over its
+`*.config.ts`, and the `tests` project where it has one - then linted and format-checked; the
+package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/build`, `tools/gate` and
+`tools/board` each carry a `tests/unit` tier that `pnpm -r test` runs, while the scaffolder's render
+test stays in `packages/typescript-config`. Every app, package and tool carries
+`tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one fails `verify:risks`.
 
 Boundaries:
 
@@ -132,7 +137,8 @@ custom properties, never in the payload.
 - `styles.css` and `fonts/` have one owner: the hook. Never use tsdown `copy`.
 - The only shared-package outputs are the gitignored `ui` and `svg` `dist/e2e` harness bundles, the
   generated font files and manifest, and the built font generator under
-  `packages/fonts/scripts/dist/`; each `tools/*` CLI emits its own `dist/`.
+  `packages/fonts/scripts/dist/`; each bundling `tools/*` CLI emits its own `dist/`, while
+  `tools/board` is source-run and emits none.
 - `app-meta.ts` and `export-options.ts` have no imports, so `tsdown.config.ts` loads them in Node
   with `.ts`; the app and `ui` configs read `CHROME_SHEETS` from the self-contained
   `@repo/styles/chrome-sheets` subpath because the styles barrel's extensionless re-exports are not
@@ -163,14 +169,15 @@ conformance (`tests/workspace`). Tool unit tests run through `pnpm -r test` like
 (`page-only.spec.ts`), the comparator's fixed-fixture proof (`engines.spec.ts`), the settle proof
 (`settle.spec.ts`), and the encode-hold proof (`encode-hold.spec.ts`). Only `tests/` may import it.
 
-Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, declared once in the root
-`REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer writes a risk
-whose `Requirements` row names it; the id scheme and the mapping are `agent_memory/tests.md`. A
-member's spec cites the risk, never the requirement. `verify:risks` checks the chain: every declared
-requirement is named by a risk, every `RISK` cited by a test is declared, and a `REQ` citation in a
-test is an error. Its citation surface includes `tools/*/tests` specs; the root ledger is the only
-ledger, so a tool adds no per-tool `REQUIREMENTS.md` or `RISKS.md`. A claim with no requirement, or
-a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The public contract is:
+Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, `REQ-tool-<tag>-NN`, declared once in
+the root `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer
+writes a risk whose `Requirements` row names it; the id scheme and the mapping are
+`agent_memory/tests.md`. A member's spec cites the risk, never the requirement. `verify:risks`
+checks the chain: every declared requirement is named by a risk, every `RISK` cited by a test is
+declared, and a `REQ` citation in a test is an error. Its citation surface includes `tools/*/tests`
+specs; every app, package and tool carries its own `tests/REQUIREMENTS.md` and `tests/RISKS.md`, and
+a missing one fails. A claim with no requirement, or a requirement with no risk, is debt. Rules:
+`agent_memory/tests.md`. The public contract is:
 
 - `#p=` is URL-safe base64 of DEFLATE JSON (`builder` payload, not `hash.ts`). `#s=` is a style id,
   omitted for classic. URL beats stored, stored beats default. Invalid hash: message plus default.

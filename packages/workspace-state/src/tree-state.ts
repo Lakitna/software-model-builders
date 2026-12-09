@@ -5,9 +5,9 @@ A gate record's `tree` and `treePaths` and the audit that compares them must agr
 working tree" means — which git commands, which -z reads, which digest width, and which absences
 become `null` — so this module is the one owner of that meaning. It knows no board, ticket or gate:
 callers pass the root (default `process.cwd()`), so a fixture and the real checkout use the same
-code. The .agents skill script imports it relatively; the boundaries gate cruises `apps`, `packages`
-and `tools`, so that skill, living under `.agents`, sits outside every cruised root and is not a
-package boundary.
+code. `tools/gate` and `tools/board` import the primitives through `@repo/workspace-state`; the
+boundaries gate cruises `apps`, `packages` and `tools`, so `.agents` sits outside every cruised root
+and is not a package boundary.
 
 The digest is sha256 of a file's working-tree bytes, lowercase hex, first 12 characters; a tracked
 path absent or unreadable on disk is `null`, so a deletion is still a state a comparison can notice.

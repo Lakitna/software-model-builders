@@ -1,5 +1,5 @@
 /**
-The gate-record half of `kanban-query.mjs --audit`: a closing ticket's body must cite a
+The gate-record half of `pnpm board audit`: a closing ticket's body must cite a
 `tmp/gate/<id>/<gate>.exit.json` record which exists and whose `ticket` field names that ticket. An
 absent own record is a finding only for an `owner-review` ticket, where admission happens; a `done/`
 ticket's pruned record is history. `foreign ticket` still applies to either closing column. The audit
@@ -20,11 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { treePaths as gateTreePaths } from '../../tools/gate/src/tree-state';
+import { treePaths as gateTreePaths } from '@repo/workspace-state';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
-);
+const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
 
 /**
 Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
@@ -136,7 +134,7 @@ function runAudit(
     root: string,
     arguments_: string[] = []
 ): { exit: number | null; output: string } {
-    const result = spawnSync(process.execPath, [SCRIPT, 'board', '--audit', ...arguments_], {
+    const result = spawnSync(process.execPath, [SCRIPT, 'audit', '--dir', 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -149,7 +147,7 @@ function runAudit(
 function runLint(root: string, arguments_: string[] = []): { exit: number | null; output: string } {
     const result = spawnSync(
         process.execPath,
-        [SCRIPT, 'board', '--lint-checklist', ...arguments_],
+        [SCRIPT, 'lint-checklist', '--dir', 'board', ...arguments_],
         {
             cwd: root,
             encoding: 'utf8',
@@ -167,7 +165,7 @@ afterEach(async () => {
     }
 });
 
-describe('kanban-query --audit gate records', () => {
+describe('pnpm board audit gate records', () => {
     it('passes when the Result cites its own existing record', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
@@ -327,7 +325,7 @@ describe('kanban-query --audit gate records', () => {
     });
 
     // The gate's writer and the audit's reader both import the 12-character digest from
-    // `tools/gate/src/tree-state.ts`, on opposite sides of a process boundary, so only a case that feeds
+    // `packages/workspace-state/src/tree-state.ts`, on opposite sides of a process boundary, so only a case that feeds
     // one into the other can notice a width or algorithm disagreement. The fixture is a real git
     // repository because `treePaths()` reads `git ls-files`; only `source.txt` is tracked, so the
     // board and record files stay out of the map.
@@ -485,7 +483,7 @@ names a `done` ticket carrying a recognized close — `## Dev lead review`, `## 
 of them is the documented exception and stays silent. The default audit keeps `archived/` out,
 exactly as the listing does.
 */
-describe('kanban-query --audit archived done tickets (RISK-53)', () => {
+describe('pnpm board audit archived done tickets (RISK-53)', () => {
     it('flags a reviewed done ticket in archived/ with its expected done/ path', async () => {
         const root = await makeFixture({
             'board/archived/alpha-ticket.md': ticket('alpha-ticket'),
@@ -559,7 +557,7 @@ describe('kanban-query --audit archived done tickets (RISK-53)', () => {
 A merged member is retired with `## Superseded` rather than a review verdict, so the audit must accept
 that close while still refusing a `done` ticket with no close section at all. RISK-22.
 */
-describe('kanban-query --audit accepts a Superseded close (RISK-22)', () => {
+describe('pnpm board audit accepts a Superseded close (RISK-22)', () => {
     it('accepts a done ticket with a Superseded heading', async () => {
         // RISK-22: `## Superseded` is the merge-retirement close, `done` only.
         const root = await makeFixture({
@@ -597,7 +595,7 @@ test (a backticked artifact) or be a `subjective` claim carrying its artifact an
 does not count. It lints only the authored columns, never fails an explicit empty checklist, and
 refuses the same combining flags as the other own-report reports. The cases cite RISK-27.
 */
-describe('kanban-query --lint-checklist (RISK-27)', () => {
+describe('pnpm board lint-checklist (RISK-27)', () => {
     it('passes an item that names a proving test with a backticked artifact (RISK-27)', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
@@ -639,6 +637,20 @@ describe('kanban-query --lint-checklist (RISK-27)', () => {
         expect(output).toContain('artifact');
     });
 
+    it('fails a backticked subjective item with no artifact but a falsifier (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `subjective`; wrong looks like a shifted canvas.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('artifact');
+    });
+
     it('passes a subjective item with an artifact and a falsifier (RISK-27)', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
@@ -664,6 +676,33 @@ describe('kanban-query --lint-checklist (RISK-27)', () => {
 
         expect(exit).toBe(1);
         expect(output).toContain('falsifier');
+    });
+
+    it('fails a backticked subjective item with no falsifier (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `style-classic-dark.png` looks right — `subjective`.'
+            ),
+        });
+
+        const { exit, output } = runLint(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('falsifier');
+    });
+
+    it('passes a backticked subjective item with an artifact and a falsifier (RISK-27)', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': checklistTicket(
+                'alpha-ticket',
+                '- `style-classic-dark.png` looks right — `subjective`; wrong looks like a shifted canvas.'
+            ),
+        });
+
+        const { exit } = runLint(root);
+
+        expect(exit).toBe(0);
     });
 
     it('passes an explicit empty checklist, blank or `none` (RISK-27)', async () => {

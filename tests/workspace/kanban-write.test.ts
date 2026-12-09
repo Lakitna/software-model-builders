@@ -1,11 +1,11 @@
 /**
-The skip that keeps one stray file from blocking the board: `readAll()` in `kanban-write.mjs` treats a
-`.md` with no frontmatter block as "not a ticket" and skips it, because `kanban-query.mjs`'s
-`loadTicket` already does. `createTicket`'s canonical-path `existsSync` check is still what refuses a
-title whose file that stray occupies.
+The skip that keeps one stray file from blocking the board: `readAll()` in
+`tools/board/src/board/write.ts` treats a `.md` with no frontmatter block as "not a ticket" and
+skips it, because the listing read already does. `createTicket`'s canonical-path `existsSync` check
+is still what refuses a title whose file that stray occupies.
 
-The writer is a dependency-free script, so each case spawns it against a throwaway fixture root: a
-board directory holding the files under test. `readTicket`'s other filter (frontmatter without an `id`
+The writer is the build-free board CLI (`tools/board/src/cli.ts`), source-run by Node, so each case
+spawns it against a throwaway fixture root: a board directory holding the files under test. `readTicket`'s other filter (frontmatter without an `id`
 field) is pinned here too, so the two skips cannot be confused. A later describe pins the closing
 rule: both `move` and `new --status` refuse a close with no review section, and `## Wontfix` is
 `done`-only.
@@ -17,16 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-write.mjs', import.meta.url)
-);
-
-/**
- * The queue reader, spawned beside the writer so a case can prove both name the same head.
- */
-const QUERY_SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
-);
+const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
 
 /**
  * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
@@ -186,10 +177,10 @@ function runWrite(root: string, ...arguments_: string[]): { exit: number | null;
 }
 
 /**
- * Run the queue reader against the same fixture, so a case can compare its head with the writer's.
+ * Run `list` against the same fixture, so a case can compare its head with the writer's.
  */
 function runQuery(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
-    const result = spawnSync(process.execPath, [QUERY_SCRIPT, 'board', ...arguments_], {
+    const result = spawnSync(process.execPath, [SCRIPT, 'list', 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -285,7 +276,7 @@ function closeableTicket(
     return lines.join('\n');
 }
 
-describe('kanban-write readAll skips a .md with no frontmatter', () => {
+describe('pnpm board new and move skip a .md with no frontmatter', () => {
     it('writes a new ticket while a stray note sits in the features tree', async () => {
         const root = await makeFixture({
             'board/real-ticket.md': REAL_TICKET,
@@ -348,7 +339,7 @@ describe('kanban-write readAll skips a .md with no frontmatter', () => {
     });
 });
 
-describe('kanban-write move maintains completedAt by the previous status', () => {
+describe('pnpm board move maintains completedAt by the previous status', () => {
     it('keeps the stamp on a done ticket relocated inside done from archived/', async () => {
         const root = await makeFixture({
             'board/archived/finished.md': closeableTicket(
@@ -413,7 +404,7 @@ describe('kanban-write move maintains completedAt by the previous status', () =>
     });
 });
 
-describe('kanban-write enforces the closing-column review rule', () => {
+describe('pnpm board move enforces the closing-column review rule', () => {
     it('refuses a review ticket with no review section, leaving it in place', async () => {
         const root = await makeFixture({
             'board/unreviewed.md': closeableTicket('unreviewed', 'review', undefined, ''),
@@ -492,7 +483,7 @@ describe('kanban-write enforces the closing-column review rule', () => {
  * body, not only the file, and the folder case gives the wrong-folder copy the later `modified` so
  * the folder rule has to outrank the last-resort tie-breaker.
  */
-describe('kanban-write normalize keeps the documented duplicate-id keeper', () => {
+describe('pnpm board normalize keeps the documented duplicate-id keeper', () => {
     const ID = 'folder-duplicate';
     const KEEPER = `board/done/${ID}-1.md`;
     const WRONG_FOLDER = `board/${ID}.md`;
@@ -599,7 +590,7 @@ describe('kanban-write normalize keeps the documented duplicate-id keeper', () =
  * betting on a wall-clock race, and the concurrent cases guard both distinct `order` allocation and
  * the duplicate-title clash that must see the first filing inside the lock. RISK-18.
  */
-describe('kanban-write serialises order allocation through the board lock', () => {
+describe('pnpm board new serialises order allocation through the board lock', () => {
     const WAITING_LINE = 'waiting for the board lock held by pid';
 
     it('waits for a held lock before writing a new ticket', async () => {
@@ -836,7 +827,7 @@ function bodyOf(text: string): string {
 The Planner's merge, which must place the umbrella and retire every member in one lock and refuse
 before the first write when any member or the umbrella fails its check. RISK-22.
 */
-describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
+describe('pnpm board merge retires a group into its umbrella (RISK-22)', () => {
     const UMBRELLA = 'merge-umbrella';
     const MEMBER_ONE = 'merge-member-one';
     const MEMBER_TWO = 'merge-member-two';
@@ -1336,7 +1327,7 @@ describe('kanban-write merges a group into its umbrella (RISK-22)', () => {
 one `size:*` label. The guard judges the resulting label set (so a `move --labels` is judged by its
 replacement), and leaving `to-plan` is unguarded. RISK-28.
 */
-describe('kanban-write guards the to-plan size (RISK-28)', () => {
+describe('pnpm board move guards the to-plan size (RISK-28)', () => {
     it('refuses a move to to-plan without one size label (RISK-28)', async () => {
         const root = await makeFixture({
             'board/unsized.md': mergeFixtureTicket('unsized', 'to-analyze', 'a01', ['area:canvas']),
@@ -1452,7 +1443,7 @@ extension can write and the fixed-width `keyOf` output with both cases land wher
 --limit 1` says they are. A present-but-empty `order` (`''`, `null`, `~`) is dropped by both readers,
 so it sorts last; `~` needs a move read-back because it sorts last either way. RISK-49.
 */
-describe('kanban-write orders keys like the queue (RISK-49)', () => {
+describe('pnpm board place orders keys like the queue (RISK-49)', () => {
     const ORDER_FIELDS = 'order';
 
     it('renumbers a placed column with order "2" before order "10" (RISK-49)', async () => {

@@ -107,7 +107,7 @@ skips anything in `questions`. The parked shape is in the next section.
 appends `## Options for owner` to the ticket: two or three concrete ways forward, each with its
 one-line cost, then a recommendation, then the hand-back line
 `answer inline, then move the ticket to to-analyze, to-plan or todo`. It moves the ticket to
-`questions` with `kanban-write.mjs` and stops work on that ticket only. **A Developer invocation
+`questions` with `pnpm board move` and stops work on that ticket only. **A Developer invocation
 moves at most one ticket:** a park or a hand-over ends the Developer's run; the orchestrator
 dispatches the next ticket — the round loop is the orchestrator's, so a blocked ticket is not worked
 around by batching. Developer, Analyzer and Reviewer use this one shape. The Architect is exempt: it
@@ -224,47 +224,50 @@ ownership.
 
 **A `done` ticket belongs in `done/{id}.md`; `archived/` is history, not a storage home.** The
 `kanban-markdown` skill defines `done/` as the home of a `done` feature and never mentions
-`archived/`. `kanban-query.mjs` still reads every subfolder, so both `warnDuplicateIds()` and
-`warnMisnamedTickets()` see a ticket anywhere on disk, but the **listing** is the live board:
-`--stage done` is a folder match that reads `done/` alone — a root-level file that merely carries
-`status: "done"` is not in the column — and `--include-archive` adds `archived/` to it, while the
-unfiltered list skips `archived/` unless that switch is passed, exactly as `--audit` already did.
-When the same id exists in both places, delete the `archived/` copy and leave `done/` untouched:
-deleting the `done/` copy instead removes the ticket from the extension's done column, and
-`warnDuplicateIds()` names the pair until one copy goes.
+`archived/`. `tools/board/src/board/read.ts` still reads every subfolder, so both
+`warnDuplicateIds()` and `warnMisnamedTickets()` see a ticket anywhere on disk, but the **listing**
+is the live board: `--stage done` is a folder match that reads `done/` alone — a root-level file
+that merely carries `status: "done"` is not in the column — and `--include-archive` adds `archived/`
+to it, while the unfiltered list skips `archived/` unless that switch is passed, exactly as
+`pnpm board audit` already did. When the same id exists in both places, delete the `archived/` copy
+and leave `done/` untouched: deleting the `done/` copy instead removes the ticket from the
+extension's done column, and `warnDuplicateIds()` names the pair until one copy goes.
 
-**`archived/` is history, and one switch scopes the reports (2026-12-05).** The listing, `--audit`
-and `--cites` share `--include-archive`: absent it, all skip `archived/` so the live board is not
-drowned in history; present, all read it. `.agents/skills/kanban-markdown/references/data-model.md`
-§File Storage ("Completed features (`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/`
-target still say where a done ticket lives. The one exception is a close that cannot carry a
-heading: a `done` ticket closed before the review-heading rule, with neither `## Dev lead review`
-nor `## Wontfix`, stays in `archived/`, which the preflight skips, because inventing a verdict and
-claiming "won't fix" are both false.
+**`archived/` is history, and one switch scopes the reports (2026-12-05).** The listing,
+`pnpm board audit` and `pnpm board cites` share `--include-archive`: absent it, all skip `archived/`
+so the live board is not drowned in history; present, all read it.
+`.agents/skills/kanban-markdown/references/data-model.md` §File Storage ("Completed features
+(`done`): `{featuresDir}/done/{id}.md`") and `commit()`'s `done/` target still say where a done
+ticket lives. The one exception is a close that cannot carry a heading: a `done` ticket closed
+before the review-heading rule, with neither `## Dev lead review` nor `## Wontfix`, stays in
+`archived/`, which the preflight skips, because inventing a verdict and claiming "won't fix" are
+both false.
 
 **Before filing a defect, search `to-analyze`, `to-plan`, `todo` and `done/` for the same symbol or
 `file:line`; if a record exists, amend it instead of minting a second — one defect, one record.**
 
 **`commit()`'s `existsSync` guard is a relocation guard, not a create guard (2026-11-26).** It fires
 only when `isSameFile === false`; for `new`, the ticket's `filePath` is already the target, so the
-guard is skipped and the write overwrites. `createTicket` in `kanban-write.mjs` therefore refuses a
-title whose `slug()` id already exists, before `assertReviewable`/`commit`:
+guard is skipped and the write overwrites. `createTicket` in `tools/board/src/commands/write/new.ts`
+therefore refuses a title whose `slug()` id already exists, before `assertReviewable`/`commit`:
 `readAll(directory).find` sees a copy in `done/` or `archived/`, and an `existsSync` check on both
 canonical paths (`{dir}/<id>.md`, `{dir}/done/<id>.md`) catches a file `readAll` filters out — no
-frontmatter block, or frontmatter without an `id` field. Never add a second guard inside `commit`.
-And `find()` in that script `fail()`s when the id is absent, so it cannot answer "does this id
-exist?" — use `readAll(directory).find(...)` for an existence probe.
+frontmatter block, or frontmatter without an `id` field. The listing's read path is deliberately
+wider: `tools/board`'s `loadTicket()` keeps a frontmatter document with no `id` as a row and prints
+its path, so only the write path filters it. Never add a second guard inside `commit`. And `find()`
+in that script `fail()`s when the id is absent, so it cannot answer "does this id exist?" — use
+`readAll(directory).find(...)` for an existence probe.
 
 **`epic` is the board's legacy nullable field and the writer keeps it unset.** It is not in the
-skill's `FIELDS`, so `UNSET` in `kanban-write.mjs` carries it: `epic: null` and a legacy
-`epic: "null"` both re-serialize as bare `null` on the next `move`/`place`, and a file without the
-key never gains one (probed 2026-11-26). Every other unknown field still round-trips as the string
-`null`, which is why the widening is one entry, not "any field".
+skill's `FIELDS`, so `UNSET` in `tools/board/src/model/frontmatter.ts` carries it: `epic: null` and
+a legacy `epic: "null"` both re-serialize as bare `null` on the next `move`/`place`, and a file
+without the key never gains one (probed 2026-11-26). Every other unknown field still round-trips as
+the string `null`, which is why the widening is one entry, not "any field".
 
 **`move` keeps the ticket's old `order`, so a promoted ticket can land at the head of the column.**
-The `order` key belongs to the ticket, not the column, and `kanban-write.mjs move <id> todo` does
-not change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at
-`a02`. Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
+The `order` key belongs to the ticket, not the column, and `pnpm board move <id> todo` does not
+change it: a `to-analyze` ticket carrying `a00` sorts above a `todo` column that starts at `a02`.
+Promotion is therefore two writes when the ticket blocks nothing — `move` to the column, then
 `place <id> --bottom` — and `place <id> --before <blocked>` when it does; `place` is still the only
 way to change position.
 
@@ -272,16 +275,16 @@ way to change position.
 Analysis does not `place`, and only the Planner orders `todo`.
 
 **`new` and `place` serialise their read-then-write through a per-board `.write.lock`
-(2026-12-05).** Both read the column and then write it, so `kanban-write.mjs`'s `withBoardLock()`
-holds a lock inside the board directory (`<dir>/.write.lock`, so two `--dir` fixtures never share
-one) across `createTicket()`'s same-title clash checks/`nextOrder()`/`commit()` and
-`placeTicket()`'s `find()`/`readAll()`/renumber loop. The clash checks are inside the lock too, so a
-`new` that waited sees the filing that committed while it waited instead of passing an empty-board
-read and overwriting it. `place` takes the lock before `find()`, so a waited placement re-reads the
-ticket instead of writing a pre-wait snapshot over a `move` that landed while it waited. It is
-published like the gate lock and a blocked writer **waits** (polling, ~10 s) rather than refusing,
-announcing `waiting for the board lock held by pid <pid>` on stderr; a dead-holder lock is
-recovered. `move` and `normalize` allocate no `order` key and stay outside the lock.
+(2026-12-05).** Both read the column and then write it, so `tools/board/src/board/lock.ts`'s
+`withBoardLock()` holds a lock inside the board directory (`<dir>/.write.lock`, so two `--dir`
+fixtures never share one) across `createTicket()`'s same-title clash checks/`nextOrder()`/`commit()`
+and `placeTicket()`'s `find()`/`readAll()`/renumber loop. The clash checks are inside the lock too,
+so a `new` that waited sees the filing that committed while it waited instead of passing an
+empty-board read and overwriting it. `place` takes the lock before `find()`, so a waited placement
+re-reads the ticket instead of writing a pre-wait snapshot over a `move` that landed while it
+waited. It is published like the gate lock and a blocked writer **waits** (polling, ~10 s) rather
+than refusing, announcing `waiting for the board lock held by pid <pid>` on stderr; a dead-holder
+lock is recovered. `move` and `normalize` allocate no `order` key and stay outside the lock.
 
 **`move --labels` replaces the whole label set, so any move that changes labels — a promotion adding
 `size:*`, a `wontfix` close adding `wontfix` — must pass every label the ticket already carries
@@ -291,46 +294,47 @@ and the coverage reviewer's filing proof — a board search for the risk id — 
 unfiled. Pass the full list beside the new label.
 
 **`completedAt` records the completion, so `move` stamps it only on entry to `done` (2026-11-26).**
-`moveTicket()` in `kanban-write.mjs` reads the previous `status` (`wasDone`) before overwriting it:
-a move into `done` from any other status stamps `completedAt`, a move that leaves `done` clears it
-to bare `null`, and a relocation inside `done` (e.g. `archived/` → `done/`) keeps the stamp. The old
-folder check (`ticket.folder === DONE`) missed a `done` ticket sitting in `archived/` on the way
-out; `status` is the field that declares the answer. `tests/workspace/kanban-write.test.ts` pins all
-four cases.
+`moveTicket()` in `tools/board/src/commands/write/move.ts` reads the previous `status` (`wasDone`)
+before overwriting it: a move into `done` from any other status stamps `completedAt`, a move that
+leaves `done` clears it to bare `null`, and a relocation inside `done` (e.g. `archived/` → `done/`)
+keeps the stamp. The old folder check (`ticket.folder === DONE`) missed a `done` ticket sitting in
+`archived/` on the way out; `status` is the field that declares the answer.
+`tests/workspace/kanban-write.test.ts` pins all four cases.
 
-**A closing column needs the body heading that records who checked it.** `kanban-write.mjs move`
-(and `new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
+**A closing column needs the body heading that records who checked it.** `pnpm board move` (and
+`new`) refuses `done` and `owner-review` unless the body carries a real `## Dev lead review`
 heading; a `## Wontfix` heading is the Analyzer's exemption and a merged member's `## Superseded`
 the Planner's (`merge` writes it), only for `done`. The owner's extension and a hand edit bypass the
-writer, so `kanban-query.mjs --audit` exits 1 naming a closed ticket with no review section; it
-skips `archived/` unless `--include-archive` is passed, which also names a `done` ticket carrying a
+writer, so `pnpm board audit` exits 1 naming a closed ticket with no review section; it skips
+`archived/` unless `--include-archive` is passed, which also names a `done` ticket carrying a
 recognized close — `## Dev lead review`, `## Wontfix` or `## Superseded` — stranded in `archived/`
 as misplaced at `done/<id>.md`; a close with none of them is the documented archived exception and
-stays silent. `--audit` is the orchestrator's preflight check, not part of `pnpm verify`. `--audit`
-also checks a cited gate record (`recordCitationRefusals()` in `kanban-query.mjs`), but only a
-concrete citation of the ticket's own record: elided paths (`tmp/gate/…/…`) and probe directories
-are prose. A `done/` ticket's own record may be pruned, so an absent own record is a `missing`
-finding only for an `owner-review` ticket, where admission happens; a citation of another board id
-stays `foreign ticket` for any closing ticket, and an existing record that names another ticket or
-whose non-zero exit is undiscussed stays a finding too (owner, 2026-11-26). Wording lives in
-`SKILL.md`. Both halves are pinned: `tests/workspace/kanban-write.test.ts` for the writer's `move`
-and `new --status` and `tests/workspace/kanban-audit.test.ts` for `--audit`, and the negative cases
-fail when `closingRefusal` returns `undefined`.
+stays silent. `pnpm board audit` is the orchestrator's preflight check, not part of `pnpm verify`.
+It also checks a cited gate record (`recordCitationRefusals()` in
+`tools/board/src/commands/audit.ts`), but only a concrete citation of the ticket's own record:
+elided paths (`tmp/gate/…/…`) and probe directories are prose. A `done/` ticket's own record may be
+pruned, so an absent own record is a `missing` finding only for an `owner-review` ticket, where
+admission happens; a citation of another board id stays `foreign ticket` for any closing ticket, and
+an existing record that names another ticket or whose non-zero exit is undiscussed stays a finding
+too (owner, 2026-11-26). Wording lives in `SKILL.md`. Both halves are pinned:
+`tests/workspace/kanban-write.test.ts` for the writer's `move` and `new --status` and
+`tests/workspace/kanban-audit.test.ts` for `pnpm board audit`, and the negative cases fail when
+`closingRefusal` returns `undefined`.
 
 **`merge` retires members with `## Superseded`; `closingRefusal()` accepts it only for `done`
-(2026-12-05).** `kanban-write.mjs merge <umbrella-id> <member-id>...` takes one `withBoardLock`: it
-places the existing `size:m` umbrella at the earliest member's order and commits every `to-plan` or
-`todo` `size:xs`/`size:s` member to `done/` with a `## Superseded — <stamp>` section and the
-`superseded` label, keeping its other labels; it refuses before the first write when the umbrella, a
-member's status/size (any `in-progress` or `review` member, or a size other than
-`size:xs`/`size:s`), a duplicate member, an umbrella-as-member, a `## Preconditions` reference or a
-member's canonical `done/<id>.md` target exists and is not the member's own file. A `todo` member
-that is the head of the column may merge: the Planner runs before the Developer is dispatched, so
-the head is unclaimed, and the `in-progress`/`review` refusal is the race guard. A member already at
-its own canonical `done/<id>.md` (a crash between `commit()`'s write and rename) merges in place,
-the same `isSameFile` exception `commit()` uses; a stray file there is invisible to `normalize`, so
-the refusal names removing or renaming it. A member's appended `## Superseded` section is the only
-body write any board command makes.
+(2026-12-05).** `pnpm board merge <umbrella-id> <member-id> <member-id>...` (at least two members)
+takes one `withBoardLock`: it places the existing `size:m` umbrella at the earliest member's order
+and commits every `to-plan` or `todo` `size:xs`/`size:s` member to `done/` with a
+`## Superseded — <stamp>` section and the `superseded` label, keeping its other labels; it refuses
+before the first write when the umbrella, a member's status/size (any `in-progress` or `review`
+member, or a size other than `size:xs`/`size:s`), a duplicate member, an umbrella-as-member, a
+`## Preconditions` reference or a member's canonical `done/<id>.md` target exists and is not the
+member's own file. A `todo` member that is the head of the column may merge: the Planner runs before
+the Developer is dispatched, so the head is unclaimed, and the `in-progress`/`review` refusal is the
+race guard. A member already at its own canonical `done/<id>.md` (a crash between `commit()`'s write
+and rename) merges in place, the same `isSameFile` exception `commit()` uses; a stray file there is
+invisible to `normalize`, so the refusal names removing or renaming it. A member's appended
+`## Superseded` section is the only body write any board command makes.
 
 **`to-plan` is the analyzed queue (owner, 2026-12-08).** `to-analyze` is intake; Analysis moves a
 finished, sized ticket to `to-plan`, and the writer refuses `to-plan` without exactly one `size:*`.
@@ -338,23 +342,28 @@ The query lints `to-plan` checklists and includes `to-plan` + `todo` in merge ca
 Planner alone moves `to-plan` → `todo`.
 
 **The process stats read the board and the records, never a second ledger (2026-12-07).**
-`kanban-query.mjs --stats` counts delivered `done/` tickets by their one `size:*` label, sums each
-ticket's `tmp/gate/<id>/*.exit.json` `durationMs` (a missing record is a gap, not a zero), counts
-its `## Dev lead review` headings, groups `superseded` members under the umbrella their
-`Merged into` line names, and counts `FLAKY_TEST.md` data rows; it writes nothing.
+`tools/board/src/commands/stats.ts` (`pnpm board stats`) counts delivered `done/` tickets by their
+one `size:*` label, sums each ticket's `tmp/gate/<id>/*.exit.json` `durationMs` (a missing record is
+a gap, not a zero), counts its `## Dev lead review` headings, groups `superseded` members under the
+umbrella their `Merged into` line names, and counts `FLAKY_TEST.md` data rows; it writes nothing.
 
-**The writer and the query compare `order` with one rule (2026-12-06).** `compareOrder` in
-`board-rules.mjs` is the only comparator: `byOrder`, the `mergeTickets` anchor filter and
-`nextOrder` in `kanban-write.mjs`, and `compareTickets`/`compareMergeMembers` in `kanban-query.mjs`,
-all call it, so all-digit keys compare numerically, a missing key sorts last, and `a0A` precedes
-`a0a`. A `place`/`merge` renumber, a `new` allocation and `--stage <column> --limit 1` therefore
-name the same ticket. A present-but-empty `order:` (bare `:`, `null` or `~`) is dropped by both
-`readTicket()` and the query's `parseFrontmatter()`, so both feed `compareOrder` `undefined`; a
-quoted `order: ""` stays the empty string.
+**The board's read-only reports are `tools/board` commands (2026-12-08).** `audit`, `stats`,
+`cites`, `merge-candidates` and the three `lint-*` commands are separate modules under
+`tools/board/src/commands/` registered in `src/registry.ts`; each keeps the old query's JSON shape
+and exit code. The audit imports `treePathDrift` from `@repo/workspace-state`, never `tools/gate`.
+
+**The board compares `order` with one rule (2026-12-06).** `compareOrder` in
+`tools/board/src/model/order.ts` is the only comparator: `compareTicketOrder`, the `mergeTickets`
+anchor filter, `nextOrder`, and `compareTickets`/`compareMergeMembers` all call it, so all-digit
+keys compare numerically, a missing key sorts last, and `a0A` precedes `a0a`. A `place`/`merge`
+renumber, a `new` allocation and `list --stage <column> --limit 1` therefore name the same ticket. A
+present-but-empty `order:` (bare `:`, `null` or `~`) is dropped by `readTicket()`
+(`tools/board/src/model/frontmatter.ts`), so it feeds `compareOrder` `undefined`; a quoted
+`order: ""` stays the empty string.
 
 **A file whose name is not `<id>.md` is reported too, when it is that id's only file**
-(`warnMisnamedTickets()` in `kanban-query.mjs`, stderr and stdout-neutral like the id check,
-2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`
+(`warnMisnamedTickets()` in `tools/board/src/board/read.ts`, stderr and stdout-neutral like the id
+check, 2026-11-16): the check compares the file stem against the frontmatter `id`, never a `-<n>.md`
 pattern, because a canonical id may end in the hash or a legacy date
 (`missing-fonts-in-export-2026-11-14` is a legacy id). An id with several files is left to
 `warnDuplicateIds()` so a numbered sibling gets one warning, not two. The fix is a rename to

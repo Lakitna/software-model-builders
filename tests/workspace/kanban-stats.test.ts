@@ -1,5 +1,5 @@
 /**
-`kanban-query.mjs --stats` is the read-only process report over `done/` and `tmp/gate/`: tickets per
+`pnpm board stats` is the read-only process report over `done/` and `tmp/gate/`: tickets per
 `size:*` label with the mean gate wall-clock of the records that exist, the `## Dev lead review`
 heading count as a histogram, the merge count and the members it retired, and the `FLAKY_TEST.md`
 rows. A superseded member is a retired merge member, not a delivered ticket; a missing gate record is
@@ -14,9 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
-);
+const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
 
 /**
 Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
@@ -123,7 +121,7 @@ function runStats(
     exit: number | null;
     output: string;
 } {
-    const result = spawnSync(process.execPath, [SCRIPT, 'board', '--stats', ...arguments_], {
+    const result = spawnSync(process.execPath, [SCRIPT, 'stats', '--dir', 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -177,7 +175,7 @@ async function statsBoardFixture(): Promise<string> {
     });
 }
 
-describe('kanban-query --stats (RISK-55)', () => {
+describe('pnpm board stats (RISK-55)', () => {
     it('counts a known fixture ticket size and its records, excluding superseded members (RISK-55)', async () => {
         const root = await statsBoardFixture();
 
@@ -311,7 +309,18 @@ describe('kanban-query --stats (RISK-55)', () => {
 
         expect(filter.exit).toBe(1);
         expect(filter.output).toContain('--stats does not combine with --stage');
+        expect(filter.output).toContain('Usage:');
         expect(archive.exit).toBe(1);
         expect(archive.output).toContain('--stats does not combine with --include-archive');
+    });
+
+    it('refuses an unexpected positional with the usage block (RISK-55)', async () => {
+        const root = await statsBoardFixture();
+
+        const { exit, output } = runStats(root, 'extra');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('Unexpected argument "extra".');
+        expect(output).toContain('Usage:');
     });
 });

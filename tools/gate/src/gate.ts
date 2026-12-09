@@ -36,7 +36,7 @@ import {
     gateRecordPath,
     type GateRecord,
 } from './gate-record';
-import { readGitExact, treeFingerprint, treePaths } from './tree-state';
+import { readGitExact, treeFingerprint, treePaths } from '@repo/workspace-state';
 
 const readGit = (): string => {
     try {

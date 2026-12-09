@@ -16,12 +16,14 @@ Index and rules: `model-builders.md`. Site-wide.
   `@repo/fonts`, and the built font generator under `packages/fonts/scripts/dist/`. Node strips the
   types natively, which is how ESLint loads `@repo/eslint-config` from a `.js` config. A package
   entry a Node config loader imports must be one self-contained module: Node's ESM resolver cannot
-  follow the extensionless relative imports in a JIT barrel, which is why `@repo/build-config`,
-  `@repo/test-config` and `@repo/eslint-config` are single-file entries; a package whose
-  `src/index.ts` re-exports siblings is not loadable by plain Node ESM. A JIT package can expose a
-  self-contained **subpath** for that loader instead of making its barrel loadable:
-  `@repo/styles/chrome-sheets` resolves to `src/chrome/sheets.ts`, which imports nothing, so a
-  `tsdown.config.ts` can read `CHROME_SHEETS` from it while the barrel stays consumer-only.
+  follow an **extensionless** relative import in a JIT barrel, which is why `@repo/build-config`,
+  `@repo/test-config` and `@repo/eslint-config` are single-file entries. The exception is an
+  explicit `./sibling.ts` specifier: Node's type stripping loads it once the package project and its
+  consumers set `allowImportingTsExtensions`, as `@repo/workspace-state`'s `src/index.ts` does for
+  `tools/gate` and the root `tests/workspace` project. A JIT package can expose a self-contained
+  **subpath** for that loader instead of making its barrel loadable: `@repo/styles/chrome-sheets`
+  resolves to `src/chrome/sheets.ts`, which imports nothing, so a `tsdown.config.ts` can read
+  `CHROME_SHEETS` from it while the barrel stays consumer-only.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve — the app dies at boot.
@@ -60,20 +62,34 @@ Index and rules: `model-builders.md`. Site-wide.
   `"noUnusedLocals": false` to `browser-app.json` reds the browser case; adding `"noEmit": false` to
   `node-tooling.json` reds the node case.
 - **`tools/` is a third workspace tier for root machinery (2026-12-06).** `pnpm-workspace.yaml`
-  lists `tools/*`; `tools/build` (`@repo/tool-build`), `tools/gate` (`@repo/tool-gate`) and
-  `tools/scaffold` (`@repo/tool-scaffold`) are private `0.0.0` CLI packages with **no `exports` and
-  no `main`** — a tool is not an importable library and no app or package may import one. Each has
-  the repo's guards (`tsconfig.json` extending `node-tooling.json`, `tsconfig.node.json` and an
-  `eslint.config.js` with `tsconfigNode: true`); a tool with a test tier also carries a
-  `vitest.config.ts` using `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds all
-  three, and `pnpm -r build` also builds them; the CLI entry is a `pnpm` script
-  (`pnpm run build:tools && node tools/<tool>/dist/<entry>.js`). A built entry is named as
-  documentation in `ARCHITECTURE.md` §2/§5 (the inventory) and README (the manual commands), and
-  build.md is where the exceptions live - the gate's in-run tasks and `createServeCommand()`'s
-  `webServer`; a caller still uses the `pnpm` script. `tools/build` carries the site build family's
-  CLI entries (`assemble-site`, `serve`, `verify-build`, `audit-css`), `tools/gate` the gate
-  family's, and `tools/scaffold` the scaffolder (`create-builder`) beside its `template-builder/`
-  runtime asset.
+  lists `tools/*`; `tools/build` (`@repo/tool-build`), `tools/gate` (`@repo/tool-gate`),
+  `tools/scaffold` (`@repo/tool-scaffold`) and `tools/board` (`@repo/tool-board`) are private
+  `0.0.0` CLI packages with **no `exports` and no `main`** — a tool is not an importable library and
+  no app or package may import one. Each has the repo's guards (`tsconfig.json` extending
+  `node-tooling.json`, `tsconfig.node.json` and an `eslint.config.js` with `tsconfigNode: true`); a
+  tool with a test tier also carries a `vitest.config.ts` using
+  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three bundling tools and
+  `pnpm -r build` also builds them; `tools/board` is **build-free and source-run**
+  (`"board": "node tools/board/src/cli.ts"`), so `build:tools` skips it, its relative imports carry
+  `.ts`, and its `tsconfig.json` sets `allowImportingTsExtensions`. A built tool's CLI entry is a
+  `pnpm` script (`pnpm run build:tools && node tools/<tool>/dist/<entry>.js`). `tools/board`'s
+  `src/model/` owns the frontmatter/order/closing-policy model, `src/board/read.ts` is its one read
+  path, `src/board/{lock,write}.ts` hold the per-board writer lock and the shared write helpers
+  (`readAll`/`find`/`commit`), `src/commands/write/` holds `move`/`new`/`place`/`merge`/`normalize`,
+  and `src/command.ts` + `src/registry.ts` are the command extension point the `src/cli.ts`
+  dispatcher resolves `pnpm board <command>` through. A built entry is named as documentation in
+  `ARCHITECTURE.md` §2/§5 (the inventory) and README (the manual commands), and build.md is where
+  the exceptions live - the gate's in-run tasks and `createServeCommand()`'s `webServer`; a caller
+  still uses the `pnpm` script. `tools/build` carries the site build family's CLI entries
+  (`assemble-site`, `serve`, `verify-build`, `audit-css`), `tools/gate` the gate family's, and
+  `tools/scaffold` the scaffolder (`create-builder`) beside its `template-builder/` runtime asset.
+- **A primitive two tools share lives in `packages/`, never in one of them (2026-12-08).** A tool
+  has no `exports`/`main` and no tool may import another (`no-tool-to-tool`), so a git/working-tree
+  primitive both `tools/gate` and `tools/board` need — and that `tests/workspace` also consumes —
+  cannot live in either tool. It is `@repo/workspace-state`, an importable JIT package under
+  `packages/` beside the other tooling packages (`build-config`, `test-config`, `e2e-support`).
+  "Package" here means importable, not browser-runtime: the tier chooses the graph position, and the
+  runtime/tooling split is a second axis. This is why `tree-state.ts` is not under `tools/`.
 - **Boundaries (`pnpm boundaries`):** the cruise scope is `apps packages tools`; no app imports
   another app or a tool, no package imports an app or a tool, no tool imports an app or another
   tool, no deep imports into packages (one entry = each `exports["."]`; both rules spell that entry

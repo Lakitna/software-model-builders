@@ -42,13 +42,8 @@ const CLOSE_BRACKETS = '}])';
 const RULES_PROPERTY = /(?<![\w$])rules\s*:/u;
 
 /**
- * The one sanctioned appended `rules` block, scoped to the agent's own scripts.
- */
-const AGENT_GLOB = '.agents/**/*.mjs';
-
-/**
  * The one sanctioned appended `rules` block a tool wrapper may carry: `console` is a tool's output
- * channel, scoped to its own `src/` TypeScript. Named exactly, as the root `.agents` exception is.
+ * channel, scoped to its own `src/` TypeScript.
  */
 const TOOL_CONSOLE_FILES = "['src/**/*.ts']";
 const TOOL_CONSOLE_RULES = "{ 'no-console': 'off' }";
@@ -446,20 +441,10 @@ describe('RISK-pkg-eslintcfg-01 the wrapper appends no rules block', () => {
         }
     );
 
-    it('the root appends only the sanctioned .agents console exception', () => {
+    it('the root appends no rules block', () => {
         const stripped = withoutComments(read('eslint.config.js'));
-        const agentIndex = stripped.indexOf(AGENT_GLOB);
-        expect(agentIndex).toBeGreaterThan(-1);
 
-        const openIndex = stripped.lastIndexOf('{', agentIndex);
-        const block = balanced(stripped, openIndex);
-        // The exception is exactly the console allowance, scoped to the agent scripts.
-        expect(block).toMatch(RULES_PROPERTY);
-        expect(block).toContain("'no-console': 'off'");
-
-        // Everything outside that one block still declares no rules.
-        const outside = stripped.slice(0, openIndex) + stripped.slice(openIndex + block.length + 2);
-        expect(outside).not.toMatch(RULES_PROPERTY);
+        expect(stripped).not.toMatch(RULES_PROPERTY);
     });
 });
 

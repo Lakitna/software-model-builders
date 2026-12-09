@@ -1,9 +1,9 @@
 /**
-`kanban-query.mjs` lists the live board, and `archived/` is history. A `done` ticket in `done/` and
+`tools/board/src/cli.ts list` lists the live board, and `archived/` is history. A `done` ticket in `done/` and
 an archived legacy close both carry `status: "done"`, so a status-only listing would present history
 as the done column. `done` is therefore a folder match: `--stage done` reads `done/` alone — never a
 root-level file that merely carries `status: "done"` — and skips `archived/` unless
-`--include-archive` is passed, matching `--audit`. Each case runs the script against a throwaway
+`--include-archive` is passed, matching `--audit`. Each case runs the CLI against a throwaway
 fixture root holding one ticket per location, all `status: "done"`.
 */
 import { spawnSync } from 'node:child_process';
@@ -14,9 +14,11 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
-);
+/**
+ * The listing path runs the board tool's `list` command; the `cites`/`merge-candidates` half runs
+ * the tool's own report commands.
+ */
+const LIST_SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
 
 /**
  * Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
@@ -153,7 +155,7 @@ function runCandidates(root: string): {
     groups: MergeGroup[];
     output: string;
 } {
-    const { exit, output } = runQuery(root, '--merge-candidates', '--json');
+    const { exit, output } = runReport(root, '--merge-candidates', '--json');
     let groups: MergeGroup[] = [];
     if (exit === 0) {
         const parsed: unknown = JSON.parse(output);
@@ -172,8 +174,29 @@ function isTicket(value: unknown): value is { id: string } {
     );
 }
 
-function runQuery(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
-    const result = spawnSync(process.execPath, [SCRIPT, 'board', ...arguments_], {
+/**
+ * The read-only reports run the board tool's own commands. The fixtures pass their features
+ * directory as `--dir board`.
+ */
+function runReport(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
+    const [first, ...rest] = arguments_;
+    const command = first.replace(/^--/u, '');
+    const result = spawnSync(process.execPath, [LIST_SCRIPT, command, '--dir', 'board', ...rest], {
+        cwd: root,
+        encoding: 'utf8',
+    });
+    return {
+        exit: result.status,
+        output: result.stdout + result.stderr,
+    };
+}
+
+/**
+ * The listing path now runs `tools/board`'s `list` command. The fixtures still pass their features
+ * directory as the first positional (`board`).
+ */
+function runList(root: string, ...arguments_: string[]): { exit: number | null; output: string } {
+    const result = spawnSync(process.execPath, [LIST_SCRIPT, 'list', 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -196,11 +219,11 @@ afterEach(async () => {
     }
 });
 
-describe('kanban-query listing archive scope', () => {
+describe('pnpm board list archive scope', () => {
     it('--stage done lists only the done/ ticket', async () => {
         const root = await doneAndArchivedFixture();
 
-        const { exit, output } = runQuery(root, '--stage', 'done');
+        const { exit, output } = runList(root, '--stage', 'done');
 
         expect(exit).toBe(0);
         expect(output).toContain('live-close');
@@ -211,7 +234,7 @@ describe('kanban-query listing archive scope', () => {
     it('--stage done --include-archive also lists the archived/ ticket', async () => {
         const root = await doneAndArchivedFixture();
 
-        const { exit, output } = runQuery(root, '--stage', 'done', '--include-archive');
+        const { exit, output } = runList(root, '--stage', 'done', '--include-archive');
 
         expect(exit).toBe(0);
         expect(output).toContain('live-close');
@@ -222,8 +245,8 @@ describe('kanban-query listing archive scope', () => {
     it('the unfiltered listing skips archived/ unless --include-archive is passed', async () => {
         const root = await doneAndArchivedFixture();
 
-        const defaultListing = runQuery(root);
-        const inclusive = runQuery(root, '--include-archive');
+        const defaultListing = runList(root);
+        const inclusive = runList(root, '--include-archive');
 
         expect(defaultListing.exit).toBe(0);
         expect(defaultListing.output).toContain('any stage (live board)');
@@ -237,7 +260,7 @@ describe('kanban-query listing archive scope', () => {
     it('--stage done --json omits the archived/ ticket', async () => {
         const root = await doneAndArchivedFixture();
 
-        const { exit, output } = runQuery(root, '--stage', 'done', '--json');
+        const { exit, output } = runList(root, '--stage', 'done', '--json');
         const parsed: unknown = JSON.parse(output);
         const ids = Array.isArray(parsed)
             ? parsed.map((item: unknown) => (isTicket(item) ? item.id : ''))
@@ -254,8 +277,8 @@ describe('kanban-query listing archive scope', () => {
             'board/misfiled-close.md': ticket('misfiled-close'),
         });
 
-        const liveOnly = runQuery(root, '--stage', 'done');
-        const inclusive = runQuery(root, '--stage', 'done', '--include-archive');
+        const liveOnly = runList(root, '--stage', 'done');
+        const inclusive = runList(root, '--stage', 'done', '--include-archive');
 
         expect(liveOnly.exit).toBe(0);
         expect(liveOnly.output).toContain('live-close');
@@ -270,10 +293,38 @@ describe('kanban-query listing archive scope', () => {
 });
 
 /**
+ * `loadTicket()` returns a row for any document with frontmatter, even one carrying no `id` and no
+ * heading, and prints its path in place of the id and `(none)` in place of the title. The board
+ * `list` must do the same, so a stray frontmatter document is not silently dropped from the column
+ * and its row is not rendered with an `undefined` title.
+ */
+describe('kanban-listing no-id', () => {
+    it('lists a frontmatter document with no id', async () => {
+        const root = await makeFixture({
+            'board/no-id.md': [
+                '---',
+                'status: "todo"',
+                'priority: "medium"',
+                'labels: []',
+                'order: "a00"',
+                '---',
+                '',
+            ].join('\n'),
+        });
+
+        const listed = runList(root, '--stage', 'todo');
+
+        expect(listed.exit).toBe(0);
+        expect(listed.output).toContain('no-id.md');
+        expect(listed.output).toContain('title: (none)');
+    });
+});
+
+/**
 `to-plan` is a real column between analysis and todo: `--stage to-plan` lists a ticket carrying it,
 and the merge-candidate report treats it exactly like a `todo` one. RISK-28.
 */
-describe('kanban-query lists the to-plan column (RISK-28)', () => {
+describe('pnpm board list lists the to-plan column (RISK-28)', () => {
     it('lists a to-plan ticket', async () => {
         const root = await makeFixture({
             'board/planned.md': candidate('planned', ['area:canvas', 'size:s'], {
@@ -281,7 +332,7 @@ describe('kanban-query lists the to-plan column (RISK-28)', () => {
             }),
         });
 
-        const { exit, output } = runQuery(root, '--stage', 'to-plan');
+        const { exit, output } = runList(root, '--stage', 'to-plan');
 
         expect(exit).toBe(0);
         expect(output).toContain('planned');
@@ -294,7 +345,7 @@ describe('kanban-query lists the to-plan column (RISK-28)', () => {
 union `risk:*`/`test-gap` labels an umbrella would carry. It is advisory and never writes; the cases
 pin the machine-checkable subset only.
 */
-describe('kanban-query --merge-candidates (RISK-28)', () => {
+describe('pnpm board merge-candidates (RISK-28)', () => {
     it('groups two sub-m todo tickets that share an area (RISK-28)', async () => {
         const root = await makeFixture({
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs'], {
@@ -429,7 +480,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
         });
 
         const { exit, groups } = runCandidates(root);
-        const text = runQuery(root, '--merge-candidates');
+        const text = runReport(root, '--merge-candidates');
 
         expect(exit).toBe(0);
         expect(groups).toEqual([]);
@@ -447,7 +498,7 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
             }),
         });
 
-        const { exit, output } = runQuery(root, '--merge-candidates');
+        const { exit, output } = runReport(root, '--merge-candidates');
 
         expect(exit).toBe(0);
         expect(output).toContain('beta');
@@ -461,8 +512,8 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
             'board/alpha.md': candidate('alpha', ['area:canvas', 'size:xs']),
         });
 
-        const filter = runQuery(root, '--merge-candidates', '--stage', 'to-plan');
-        const archive = runQuery(root, '--merge-candidates', '--include-archive');
+        const filter = runReport(root, '--merge-candidates', '--stage', 'to-plan');
+        const archive = runReport(root, '--merge-candidates', '--include-archive');
 
         expect(filter.exit).toBe(1);
         expect(filter.output).toContain('--merge-candidates does not combine with --stage');
@@ -478,14 +529,14 @@ describe('kanban-query --merge-candidates (RISK-28)', () => {
 fragment or symbol, case-insensitively, over the live board including `done/`. `archived/` follows
 the listing's rule, and a needle with no match is an empty result, not a failure.
 */
-describe('kanban-query --cites (RISK-26)', () => {
+describe('pnpm board cites (RISK-26)', () => {
     it('finds a ticket citing foo.ts:12 by the filename fragment --cites foo.ts (RISK-26)', async () => {
         const root = await makeFixture({
             'board/alpha.md': citingTicket('alpha', 'Cites `foo.ts:12` in loadTicket().'),
             'board/beta.md': citingTicket('beta', 'Cites `bar.ts:7` only.'),
         });
 
-        const { exit, output } = runQuery(root, '--cites', 'foo.ts');
+        const { exit, output } = runReport(root, '--cites', 'foo.ts');
 
         expect(exit).toBe(0);
         expect(output).toContain('alpha');
@@ -499,7 +550,35 @@ describe('kanban-query --cites (RISK-26)', () => {
             'board/beta.md': citingTicket('beta', 'The body names something else.'),
         });
 
-        const { exit, output } = runQuery(root, '--cites', 'loadTicket');
+        const { exit, output } = runReport(root, '--cites', 'loadTicket');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('alpha');
+        expect(output).not.toContain('beta');
+    });
+
+    it('matches a needle case-insensitively (RISK-26)', async () => {
+        // RISK-26: dropping `.toLowerCase()` from `citedTickets` must red this case.
+        const root = await makeFixture({
+            'board/alpha.md': citingTicket('alpha', 'Cites `FOO.TS:12` in LOADTICKET().'),
+            'board/beta.md': citingTicket('beta', 'Cites `bar.ts:7` only.'),
+        });
+
+        const { exit, output } = runReport(root, '--cites', 'foo.ts');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('alpha');
+        expect(output).not.toContain('beta');
+    });
+
+    it('matches an uppercase needle against a lowercase body (RISK-26)', async () => {
+        // RISK-26: dropping the needle `.toLowerCase()` in `citedTickets` must red this case.
+        const root = await makeFixture({
+            'board/alpha.md': citingTicket('alpha', 'Cites `foo.ts:12` in loadTicket().'),
+            'board/beta.md': citingTicket('beta', 'Cites `bar.ts:7` only.'),
+        });
+
+        const { exit, output } = runReport(root, '--cites', 'FOO.TS');
 
         expect(exit).toBe(0);
         expect(output).toContain('alpha');
@@ -513,7 +592,7 @@ describe('kanban-query --cites (RISK-26)', () => {
             }),
         });
 
-        const { exit, output } = runQuery(root, '--cites', 'foo.ts');
+        const { exit, output } = runReport(root, '--cites', 'foo.ts');
 
         expect(exit).toBe(0);
         expect(output).toContain('closed');
@@ -528,8 +607,8 @@ describe('kanban-query --cites (RISK-26)', () => {
             }),
         });
 
-        const defaultQuery = runQuery(root, '--cites', 'foo.ts');
-        const inclusive = runQuery(root, '--cites', 'foo.ts', '--include-archive');
+        const defaultQuery = runReport(root, '--cites', 'foo.ts');
+        const inclusive = runReport(root, '--cites', 'foo.ts', '--include-archive');
 
         expect(defaultQuery.exit).toBe(0);
         expect(defaultQuery.output).toContain('todo-ticket');
@@ -544,7 +623,7 @@ describe('kanban-query --cites (RISK-26)', () => {
             'board/alpha.md': citingTicket('alpha', 'Cites `foo.ts:12`.'),
         });
 
-        const { exit, output } = runQuery(root, '--cites', 'nothing-cites-this');
+        const { exit, output } = runReport(root, '--cites', 'nothing-cites-this');
 
         expect(exit).toBe(0);
         expect(output).toContain('No ticket cites nothing-cites-this.');
@@ -555,14 +634,7 @@ describe('kanban-query --cites (RISK-26)', () => {
             'board/alpha.md': citingTicket('alpha', 'Cites `foo.ts:12` in loadTicket().'),
         });
 
-        const { exit, output } = runQuery(
-            root,
-            '--cites',
-            'foo.ts',
-            '--cites',
-            'loadTicket',
-            '--json'
-        );
+        const { exit, output } = runReport(root, 'cites', 'foo.ts', 'loadTicket', '--json');
         const parsed: unknown = JSON.parse(output);
         const rows = Array.isArray(parsed) ? parsed.filter(isCiteRow) : [];
 
@@ -579,9 +651,9 @@ describe('kanban-query --cites (RISK-26)', () => {
             'board/alpha.md': citingTicket('alpha', 'Cites `foo.ts:12`.'),
         });
 
-        const filter = runQuery(root, '--cites', 'foo.ts', '--stage', 'todo');
-        const audit = runQuery(root, '--cites', 'foo.ts', '--audit');
-        const merge = runQuery(root, '--cites', 'foo.ts', '--merge-candidates');
+        const filter = runReport(root, '--cites', 'foo.ts', '--stage', 'todo');
+        const audit = runReport(root, '--cites', 'foo.ts', '--audit');
+        const merge = runReport(root, '--cites', 'foo.ts', '--merge-candidates');
 
         expect(filter.exit).toBe(1);
         expect(filter.output).toContain('--cites does not combine with --stage');
@@ -597,14 +669,14 @@ describe('kanban-query --cites (RISK-26)', () => {
 extension can write and a fixed-width key with both cases are read the way the writer renumbers them.
 RISK-49.
 */
-describe('kanban-query --stage todo --limit 1 orders keys like the queue (RISK-49)', () => {
+describe('pnpm board list --stage todo --limit 1 orders keys like the queue (RISK-49)', () => {
     it('names order "2" before order "10" as the head (RISK-49)', async () => {
         const root = await makeFixture({
             'board/order-ten.md': candidate('order-ten', [], { status: 'todo', order: '10' }),
             'board/order-two.md': candidate('order-two', [], { status: 'todo', order: '2' }),
         });
 
-        const { exit, output } = runQuery(root, '--stage', 'todo', '--limit', '1');
+        const { exit, output } = runList(root, '--stage', 'todo', '--limit', '1');
 
         expect(exit).toBe(0);
         expect(output).toContain('order-two');
@@ -617,7 +689,7 @@ describe('kanban-query --stage todo --limit 1 orders keys like the queue (RISK-4
             'board/order-upper.md': candidate('order-upper', [], { status: 'todo', order: 'a0A' }),
         });
 
-        const { exit, output } = runQuery(root, '--stage', 'todo', '--limit', '1');
+        const { exit, output } = runList(root, '--stage', 'todo', '--limit', '1');
 
         expect(exit).toBe(0);
         expect(output).toContain('order-upper');

@@ -188,14 +188,13 @@ Run `git status --short --untracked-files=all` and classify every line:
   with no round of yours running — but first check for a live sibling: `tmp/gate/gate.lock`, a
   running `pnpm gate`/`pnpm verify`, or a fresh `tmp/gate/<id>/` record. Another orchestrator may
   own it; the lock serialises runs, not board ownership. A `done/` or `owner-review` ticket with no
-  review section counts too — the kanban-markdown **Write** rule `--audit` enforces (the verdict, or
-  `## Wontfix` or `## Superseded` for `done` only): a cut round, crash or hand-drag leaves it
-  looking finished, like nothing in the tree. Find with
-  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit`; a non-zero exit is an
-  orphaned close — report it and hand the ticket to the Reviewer, never move it yourself. **Finish
-  each before any new dispatch:** to the Reviewer when the Result is complete, back to the Developer
-  when the tree holds half a change. Say it once, then it is normal; diffing the tree to reconstruct
-  who did what is the expensive alternative, needed twice.
+  review section counts too — the kanban-markdown **Write** rule `pnpm board audit` enforces (the
+  verdict, or `## Wontfix` or `## Superseded` for `done` only): a cut round, crash or hand-drag
+  leaves it looking finished, like nothing in the tree. Find with `pnpm board audit`; a non-zero
+  exit is an orphaned close — report it and hand the ticket to the Reviewer, never move it yourself.
+  **Finish each before any new dispatch:** to the Reviewer when the Result is complete, back to the
+  Developer when the tree holds half a change. Say it once, then it is normal; diffing the tree to
+  reconstruct who did what is the expensive alternative, needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
@@ -267,14 +266,13 @@ with the next id. `### 6` closes only when nothing is dispatchable or three tick
   eight rounds. Leave rows in place when a flake goes quiet — mark the note `dormant` rather than
   delete history, because a test that returns after six rounds is the most expensive kind.
 - **Sibling files.** The kanban extension sometimes writes `<id>-1.md` beside a ticket it moves. Run
-  `node .agents/skills/kanban-markdown/scripts/kanban-write.mjs normalize`, read the plan, then
-  `--apply` it. Never delete a board record by hand: the keeper rule (the file whose directory
-  matches its `status`, then the canonical `<id>.md` name) lives in that script; doing it by eye has
-  come within one command of destroying two records the owner had accepted.
-- **Review-less closes.** After `normalize`, run
-  `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit` and compare with the
-  pre-round snapshot: every ticket that newly entered `done`/`owner-review` this round without a
-  review heading is reported (and routed to the Reviewer next round, per preflight).
+  `pnpm board normalize`, read the plan, then `--apply` it. Never delete a board record by hand: the
+  keeper rule (the file whose directory matches its `status`, then the canonical `<id>.md` name)
+  lives in that command; doing it by eye has come within one command of destroying two records the
+  owner had accepted.
+- **Review-less closes.** After `normalize`, run `pnpm board audit` and compare with the pre-round
+  snapshot: every ticket that newly entered `done`/`owner-review` this round without a review
+  heading is reported (and routed to the Reviewer next round, per preflight).
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the flake ledger, and what is next. Nothing else.
 
@@ -316,7 +314,7 @@ nothing durable is lost — but no subagent can run either.
 - A dispatch that never started wrote nothing, so an offline stretch leaves no orphan. A subagent
   killed _mid-run_ does: it may have edited files and never gated them. On the first dispatch after
   connectivity returns, run preflight (`git status --short --untracked-files=all` and
-  `kanban-query.mjs --audit`) **before** any new dispatch, and treat an `in-progress` ticket with a
+  `pnpm board audit`) **before** any new dispatch, and treat an `in-progress` ticket with a
   half-applied change as the orphan it is — hand it back to the Developer to resume, or to the
   Reviewer if the Result is complete.
 
@@ -356,7 +354,7 @@ it is where they were broken.
   artefact. File the first, budget the second, keep the third out.
 - **`done/` is not a reliable column.** A subagent archived 66 completed records mid-cycle — nothing
   in the tooling does that — so a count from that folder silently changes meaning. Count by `status`
-  from `kanban-query --json` or by `completedAt`.
+  from `pnpm board list --json` or by `completedAt`.
 - **Escalation works; use it at the bounce, not the fourth review.** The one card parked on a third
   return came back answered and closed in a single round. Park when the remaining disagreement is a
   policy question, not a defect.

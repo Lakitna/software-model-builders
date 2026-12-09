@@ -1,5 +1,5 @@
 /**
-The shared tree primitives in `tools/gate/src/tree-state.ts`, which produce a gate record's `tree` and its
+The shared tree primitives in `packages/workspace-state/src/tree-state.ts`, which produce a gate record's `tree` and its
 per-path `treePaths` and answer the audit's and the encoding gate's path questions.
 
 The fields are the evidence that a record describes the code on disk, so they must move for a content
@@ -24,7 +24,7 @@ import {
     treeFingerprint,
     treePathDrift,
     treePaths,
-} from '../../src/tree-state';
+} from '../../src/index';
 
 /**
 The throwaway repository, and the working directory `treeFingerprint()` reads. An object because the

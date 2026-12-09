@@ -11,11 +11,13 @@
  *
  * `package tsconfigs` is the same contract for the other half of the workspace: every
  * `packages/<name>/tsconfig.json` extends one of the two presets and re-declares nothing except
- * `e2e-support`'s deliberate `types: ["node"]`, and every `packages/<name>/tests/tsconfig.json`
- * extends the package root and declares only that Node opt-in.
+ * `e2e-support`'s deliberate `types: ["node"]` and `workspace-state`'s source-only
+ * `allowImportingTsExtensions`, and every `packages/<name>/tests/tsconfig.json` extends the package
+ * root and declares only that Node opt-in.
  *
  * `tool tsconfigs` covers the private `tools/` tier: every `tools/<name>/tsconfig.json` extends
- * `node-tooling.json` and re-declares nothing, and every tool `tests/tsconfig.json` extends the tool
+ * `node-tooling.json` and re-declares nothing except `board`'s and `gate`'s source-only
+ * `allowImportingTsExtensions`, and every tool `tests/tsconfig.json` extends the tool
  * root and declares only `types: ["node"]`.
  *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
@@ -132,6 +134,7 @@ const EXPECTED_PACKAGE_NAMES = [
     'theme',
     'typescript-config',
     'ui',
+    'workspace-state',
 ];
 
 /**
@@ -141,6 +144,15 @@ const EXPECTED_PACKAGE_NAMES = [
  * package root that re-declares `compilerOptions` is drift.
  */
 const PACKAGE_NODE_OPT_IN = new Set(['e2e-support']);
+
+/**
+ * The packages that re-declare a compiler option, and why. `workspace-state` exposes a
+ * Node-ESM-loadable entry that re-exports a sibling with `.ts`, so its source project needs
+ * `allowImportingTsExtensions`; `e2e-support`'s Node opt-in is the separate map above.
+ */
+const PACKAGE_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
+    'workspace-state': { allowImportingTsExtensions: true },
+};
 
 const TOOL_NAMES = toolNames();
 const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
@@ -152,7 +164,18 @@ const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
  * case below keeps it equal to `toolDirectories()`, so a new or renamed tool fails until this list is
  * updated.
  */
-const EXPECTED_TOOL_NAMES = ['build', 'gate', 'scaffold'];
+const EXPECTED_TOOL_NAMES = ['board', 'build', 'gate', 'scaffold'];
+
+/**
+ * The tools that re-declare a compiler option, and why. `board` is source-run by Node's type
+ * stripping, so its relative imports carry `.ts` and the project needs
+ * `allowImportingTsExtensions`; `gate` imports the same kind of package entry; every bundled tool
+ * re-declares nothing.
+ */
+const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
+    board: { allowImportingTsExtensions: true },
+    gate: { allowImportingTsExtensions: true },
+};
 
 const toolDirectories = (): string[] =>
     readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
@@ -194,13 +217,13 @@ describe('package tsconfigs', () => {
     });
 
     it.each(PACKAGE_NAMES)(
-        '%s extends a shared preset without re-declaring compilerOptions: RISK-pkg-tscfg-03',
+        '%s extends a shared preset with only its pinned compilerOptions: RISK-pkg-tscfg-03',
         (pkg) => {
             const config = readConfig(packageFile(pkg, 'tsconfig.json'));
 
             expect([BROWSER_PRESET, NODE_PRESET]).toContain(config.extends);
             expect(config.compilerOptions).toEqual(
-                PACKAGE_NODE_OPT_IN.has(pkg) ? { types: ['node'] } : undefined
+                PACKAGE_NODE_OPT_IN.has(pkg) ? { types: ['node'] } : PACKAGE_COMPILER_OPTIONS[pkg]
             );
         }
     );
@@ -226,12 +249,12 @@ describe('tool tsconfigs', () => {
     });
 
     it.each(TOOL_NAMES)(
-        '%s extends the node preset without re-declaring compilerOptions: RISK-pkg-tscfg-03',
+        '%s extends the node preset with only its pinned compilerOptions: RISK-pkg-tscfg-03',
         (tool) => {
             const config = readConfig(toolFile(tool, 'tsconfig.json'));
 
             expect(config.extends).toBe(NODE_PRESET);
-            expect(config.compilerOptions).toBeUndefined();
+            expect(config.compilerOptions).toEqual(TOOL_COMPILER_OPTIONS[tool]);
         }
     );
 

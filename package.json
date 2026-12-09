@@ -24,6 +24,7 @@
     "deadcode": "knip",
     "deadcss": "pnpm run build:tools && node tools/build/dist/audit-css.js",
     "verify:risks": "pnpm run build:tools && node tools/gate/dist/verify-risks.js",
+    "verify:references": "pnpm run build:tools && node tools/gate/dist/verify-references.js",
     "check-result": "pnpm run build:tools && node tools/gate/dist/check-result.js",
     "scaffold-result": "pnpm run build:tools && node tools/gate/dist/scaffold-result.js",
     "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
@@ -34,7 +35,8 @@
     "format:check": "prettier --check .",
     "verify": "pnpm run build:tools && node tools/gate/dist/verify.js",
     "verify:dist": "pnpm run build:tools && node tools/build/dist/verify-build.js",
-    "create": "pnpm run build:tools && node tools/scaffold/dist/create-builder.js"
+    "create": "pnpm run build:tools && node tools/scaffold/dist/create-builder.js",
+    "board": "node tools/board/src/cli.ts"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
@@ -42,6 +44,7 @@
     "@repo/styles": "workspace:*",
     "@repo/test-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@repo/workspace-state": "workspace:*",
     "@types/node": "catalog:",
     "dependency-cruiser": "catalog:",
     "eslint": "catalog:",

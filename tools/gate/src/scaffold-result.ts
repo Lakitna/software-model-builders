@@ -30,7 +30,7 @@ import {
     readGateRecord,
     type GateRecord,
 } from './gate-record';
-import { readGitExact } from './tree-state';
+import { readGitExact } from '@repo/workspace-state';
 
 const USAGE = 'usage: pnpm scaffold-result <ticket-id> [paths…]';
 

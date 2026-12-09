@@ -15,13 +15,13 @@ board, never the code.
 
 ## Constraints
 
-- **Board-only.** Read only the board (`kanban-markdown`, `kanban-query`, `kanban-write-ticket`);
+- **Board-only.** Read only the board (`kanban-markdown`, `pnpm board`, `kanban-write-ticket`);
   never `ARCHITECTURE.md`, `agent_memory/`, a topic file, code, tests or `REQUIREMENTS.md`.
-- **Write only board files.** State changes go through `kanban-write.mjs new/merge/place/move`; the
+- **Write only board files.** State changes go through `pnpm board new/merge/place/move`; the
   umbrella body is the one direct board-file write. Never a source, test, memory or docs file.
 - **Run no test, build, gate or server** — no `pnpm test`, `pnpm verify`, `pnpm build`,
   `playwright`, `vitest`, `tsc`, `eslint`, `deadcode`, `deadcss`. Your shell is for the board
-  scripts only.
+  commands only.
 - **Never merge an `in-progress` or `review` ticket.** You run before the Developer is dispatched,
   so the head of `todo` is unclaimed; the `in-progress`/`review` refusal is the race guard.
 - **Never move a `backlog` ticket.** `backlog` is the owner's intent column; only the owner moves a
@@ -37,8 +37,8 @@ Load the `kanban-markdown` skill for **Order is the queue** and **Columns**. Wor
 
 ### Read
 
-- `kanban-query.mjs --stage to-plan --stage todo` — the two columns you plan.
-- `kanban-query.mjs --merge-candidates` — advisory merge groups; you decide whether the union is one
+- `pnpm board list --stage to-plan --stage todo` — the two columns you plan.
+- `pnpm board merge-candidates` — advisory merge groups; you decide whether the union is one
   `size:m` change.
 
 Open a member body only when you are about to merge it, and the `kanban-write-ticket` skill's
@@ -62,14 +62,15 @@ specs, following `kanban-write-ticket`:
 - `## Manual checklist` and `## Evidence` are the union of the members';
 - every `risk:*` and `test-gap` label is kept.
 
-Then run `kanban-write.mjs merge <umbrella-id> <member-id>…`: it places the umbrella at the earliest
-member's `order` and retires every member with `## Superseded` in one lock. Never assemble a merge
-by hand from `new` + `move`.
+Then run `pnpm board merge <umbrella-id> <member-id> <member-id>...` (the `todo` umbrella from
+above, with at least two members): it places the umbrella at the earliest member's `order` and
+retires every member with `## Superseded` in one lock. Never assemble a merge by hand from `new` +
+`move`.
 
 ### Promote sized `to-plan` tickets to `todo`
 
-`kanban-write.mjs move <id> todo` — never hand-edit frontmatter. A `to-plan` ticket already carries
-its `size:*`, so no label rewrite is needed on promotion; if you pass `--labels`, pass the full set,
+`pnpm board move <id> todo` — never hand-edit frontmatter. A `to-plan` ticket already carries its
+`size:*`, so no label rewrite is needed on promotion; if you pass `--labels`, pass the full set,
 because `--labels` **sets** the whole set and a short list drops a `test-gap` ticket's `test-gap`
 and `risk:*` ids. Leave `id` and `created` alone.
 
@@ -77,7 +78,7 @@ and `risk:*` ids. Leave `id` and `created` alone.
 
 **Placement is `order`, and only `place` changes it.** `move` keeps the ticket's old `order`, so
 promotion is a second write: when another ticket's `Preconditions` names this one, or it states what
-it blocks, run `kanban-write.mjs place <id> --before <blocked id>`; when it blocks nothing, run
+it blocks, run `pnpm board place <id> --before <blocked id>`; when it blocks nothing, run
 `place <id> --bottom` so it does not land at the head of `todo` on its old key.
 
 ## Output Format

@@ -134,6 +134,8 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('an undeclared RISK cited in a `tools/<tool>/tests` spec fails, naming the file', async () => {
         const root = await writeTree({
             ...base(),
+            'tools/gate/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gate-01 ${DASH} A gate claim\n`,
+            'tools/gate/tests/RISKS.md': `# Risks\n\n### RISK-tool-gate-01 ${DASH} A gate failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gate-01\` |\n`,
             'tools/gate/tests/unit/probe.test.ts': `/** RISK-99 ${DASH} a tool proof */\n`,
         });
 
@@ -144,13 +146,44 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems[0]).toContain('probe.test.ts');
     });
 
-    it('a tools citation of a declared RISK passes and needs no tool ledger', async () => {
+    it('a tools citation of a RISK declared by the tool ledger passes', async () => {
         const root = await writeTree({
             ...base(),
-            'tools/gate/tests/unit/probe.test.ts': `/** RISK-01 ${DASH} a tool proof */\n`,
+            'tools/gate/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gate-01 ${DASH} A gate claim\n`,
+            'tools/gate/tests/RISKS.md': `# Risks\n\n### RISK-tool-gate-01 ${DASH} A gate failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gate-01\` |\n`,
+            'tools/gate/tests/unit/probe.test.ts': `/** RISK-tool-gate-01 ${DASH} a tool proof */\n`,
         });
 
         await expect(checkRequirements(root)).resolves.toStrictEqual([]);
+    });
+
+    it('reads a tool ledger and passes when its risk is cited', async () => {
+        const root = await writeTree({
+            ...base(),
+            'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
+            'tools/gamma/tests/RISKS.md': `# Risks\n\n### RISK-tool-gamma-01 ${DASH} A gamma failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gamma-01\` |\n`,
+            'tools/gamma/tests/unit/gamma.test.ts': `/** RISK-tool-gamma-01 ${DASH} a gamma proof */\n`,
+        });
+
+        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
+    });
+
+    it('a stray tool root ledger fails, naming the tests/ path', async () => {
+        const root = await writeTree({
+            ...base(),
+            'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
+            'tools/gamma/tests/RISKS.md': `# Risks\n\n### RISK-tool-gamma-01 ${DASH} A gamma failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gamma-01\` |\n`,
+            'tools/gamma/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-02 ${DASH} A stray claim\n`,
+            'tools/gamma/RISKS.md': `# Risks\n\n### RISK-tool-gamma-02 ${DASH} A stray failure\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(2);
+        expect(problems).toContainEqual(expect.stringContaining('tools/gamma/REQUIREMENTS.md'));
+        expect(problems).toContainEqual(expect.stringContaining('live in tests/REQUIREMENTS.md'));
+        expect(problems).toContainEqual(expect.stringContaining('tools/gamma/RISKS.md'));
+        expect(problems).toContainEqual(expect.stringContaining('live in tests/RISKS.md'));
     });
 
     it('a member with no ledger fails, naming both missing documents', async () => {
@@ -168,6 +201,36 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems).toContainEqual(
             expect.stringContaining(rootFile(root, 'apps/beta/tests/RISKS.md'))
         );
+    });
+
+    it('a tool with no ledger fails, naming both missing documents', async () => {
+        const root = await writeTree({
+            ...base(),
+            'tools/gamma/src/probe.ts': `export const probe = 1;\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(2);
+        expect(problems).toContainEqual(
+            expect.stringContaining(rootFile(root, 'tools/gamma/tests/REQUIREMENTS.md'))
+        );
+        expect(problems).toContainEqual(
+            expect.stringContaining(rootFile(root, 'tools/gamma/tests/RISKS.md'))
+        );
+    });
+
+    it('a tool with only a requirements document fails, naming the risks document', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\`, \`REQ-tool-gamma-01\` |\n`,
+            'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'tools/gamma/tests/RISKS.md'));
     });
 
     it('a test citing a declared REQ fails, because tests cite risks', async () => {

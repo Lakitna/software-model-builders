@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { analyseResult, parseResult } from '../../src/check-result';
 import { LOG_TASKS } from '../../src/check-result/collect';
 import { gateLogName, parallelLogDirectory, taskLogName } from '../../src/gate-record';
-import { treeFingerprint, treePaths } from '../../src/tree-state';
+import { treeFingerprint, treePaths } from '@repo/workspace-state';
 import { formatSummaryRow, taskExitOf } from '../../src/verify-summary';
 
 interface Finding {

@@ -1,21 +1,17 @@
 /**
-`lint-references.mjs` scans the agent and skill definitions for a pointer that no longer resolves: a
-`path:line` outside its file or naming a missing one, a `§ Heading` or `§ Parent › Child` anchor the
-target does not carry, and a `step N` the target no longer numbers. It is a read-only pointer
-resolver over a throwaway fixture root, so each case only proves the exit code and the line that
-names the finding.
+`tools/gate/src/verify-references.ts` scans the agent and skill definitions for a pointer that no
+longer resolves: a `path:line` outside its file or naming a missing one, a `§ Heading` or
+`§ Parent › Child` anchor the target does not carry, and a `step N` the target no longer numbers. It
+is a read-only pointer resolver over a throwaway fixture root, so each case only proves the exit
+code and the row that names the finding.
 */
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/lint-references.mjs', import.meta.url)
-);
+import { runLint } from '../../src/verify-references';
 
 const fixture = { roots: [] as string[] };
 
@@ -28,6 +24,15 @@ async function makeFixture(files: Record<string, string>): Promise<string> {
         await writeFile(absolute, content);
     }
     return root;
+}
+
+/**
+The in-process CLI: `runLint` is the production runner `main` calls, so an empty scan, the text
+`error:` lines and the `--json` rows are the module's own output and exit code.
+*/
+function run(root: string, isJson = false) {
+    const result = runLint(path.resolve(root), isJson);
+    return { exit: result.exitCode, output: result.output };
 }
 
 /**
@@ -72,14 +77,6 @@ const MODEL_BUILDERS = [
     '',
     'text',
 ].join('\n');
-
-function run(root: string, arguments_: string[] = []) {
-    const result = spawnSync(process.execPath, [SCRIPT, root, ...arguments_], {
-        cwd: root,
-        encoding: 'utf8',
-    });
-    return { exit: result.status, output: result.stdout + result.stderr };
-}
 
 interface ReferenceFinding {
     file: string;
@@ -402,7 +399,7 @@ describe('lint-references output (RISK-56)', () => {
                 '# Developer\n\n## Approach\n\n1. Read `agent_memory/missing.md:12`.\n',
         });
 
-        const { exit, output } = run(root, ['--json']);
+        const { exit, output } = run(root, true);
         const parsed: unknown = JSON.parse(output);
         const rows = Array.isArray(parsed) ? parsed.filter(isReferenceFinding) : [];
 

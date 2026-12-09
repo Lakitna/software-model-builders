@@ -1,5 +1,5 @@
 /**
-The one `RISK`/`REQ` id grammar: `REQ-NN` and `REQ-<app|pkg>-<tag>-NN` (and the `RISK` mirrors).
+The one `RISK`/`REQ` id grammar: `REQ-NN` and `REQ-<app|pkg|tool>-<tag>-NN` (and the `RISK` mirrors).
 
 `verify:risks` scans citations and `Requirements` rows with this marker (`MARKER`) and `check-result`
 scans a Result with the same token set (`IDENTIFIER`), so a future id shape is an
@@ -8,7 +8,7 @@ scans a Result with the same token set (`IDENTIFIER`), so a future id shape is a
 (flat vs namespaced, two-digit suffix, dashes in the tag) lives in `agent_memory/tests.md`.
 */
 export const MARKER =
-    /\b(?:REQ|RISK)-(?:app|pkg)-[a-z0-9]+(?:-[a-z0-9]+)*-\d{2}\b|\b(?:REQ|RISK)-\d{2}\b/gu;
+    /\b(?:REQ|RISK)-(?:app|pkg|tool)-[a-z0-9]+(?:-[a-z0-9]+)*-\d{2}\b|\b(?:REQ|RISK)-\d{2}\b/gu;
 
 /**
 Whether an id the marker matched is a requirement. The marker accepts either prefix, so every caller

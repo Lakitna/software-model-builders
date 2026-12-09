@@ -58,3 +58,34 @@ describe('the root text gates ignore hand-maintained agent scratch files', () =>
         }
     );
 });
+
+/**
+ The broad `.github/**` ignores are safe only while `.github` holds zero tracked files. The runtime
+ is ignored by its own nested `.gitignore`, which ESLint, Knip and Prettier do not read, so each
+ tool carries its own broad entry. These cases pin that premise: a tracked `.github/**` file reds
+ the `git ls-files` case, and a dropped ESLint/Prettier entry reds its path case.
+ */
+describe('the root text gates ignore the external .github runtime', () => {
+    const GUARD = '.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs';
+
+    it('the root ESLint config ignores the runtime path', { timeout: 30_000 }, async () => {
+        expect(await new ESLint({ cwd: ROOT }).isPathIgnored(GUARD)).toBe(true);
+    });
+
+    it('the root Prettier config ignores the runtime path through .prettierignore', async () => {
+        const info = await getFileInfo(path.join(ROOT, GUARD), {
+            ignorePath: [path.join(ROOT, '.prettierignore')],
+        });
+
+        expect(info.ignored).toBe(true);
+    });
+
+    it('.github holds zero tracked files, so the broad ignore hides no source', () => {
+        const tracked = execFileSync('git', ['ls-files', '.github'], {
+            cwd: ROOT,
+            encoding: 'utf8',
+        });
+
+        expect(tracked.trim()).toBe('');
+    });
+});

@@ -5,8 +5,9 @@ Index and rules: `model-builders.md`.
 - **Four tiers.** `packages/*/tests/unit`, `apps/*/tests/unit` and `tools/*/tests/unit` are the
   component tier (vitest, `node`, `include: ['tests/unit/**/*.test.ts']`); `apps/*/tests/e2e` +
   `packages/{ui,svg,e2e-support}/tests/e2e` are the GUI tier (Playwright); `tests/site` is the
-  assembled-site tier; `tests/workspace` is the workspace conformance tier. Every package and app
-  carries `tests/REQUIREMENTS.md`, so "no test tier" is a recorded decision rather than a gap.
+  assembled-site tier; `tests/workspace` is the workspace conformance tier. Every app, package and
+  tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing document fails
+  `verify:risks`, and "no test tier" is a recorded decision rather than a gap.
 - **The three package GUI suites are in the aggregate run.** Root `pnpm test` calls
   `pnpm test:packages`, which runs `@repo/ui`'s, then `@repo/svg`'s, then `@repo/e2e-support`'s
   `test:e2e` serially — one browser suite at a time. Ui and svg each serve themselves (`build:e2e` →
@@ -24,22 +25,23 @@ Index and rules: `model-builders.md`.
   app's doc on one line (`REQ-pkg-ui-10`); a `REQUIREMENTS.md` holds requirements only. Requirements
   are declared once: the coverage reviewer derives a `RISK-…` from each, and the tests that prove it
   cite that risk — never the requirement. Scheme: `REQ-NN` (root file only), `REQ-app-<name>-NN`,
-  `REQ-pkg-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a scaffolded app is
-  named after its directory), numbered without gaps; retiring an id deletes its entry and its tests.
-  Risk ids mirror the shapes under `RISK` and are an independent sequence (`RISK-…` bullet below).
-  `pnpm verify:risks` checks the chain — a cited `RISK` id exists, a declared `REQ` is named by a
-  risk's `Requirements` row, and a `REQ` citation in a test is an error — but **not that the cited
-  id is the one the file proves**: a valid id from another tier, or the wrong id in the same member,
-  passes the gate. So a test file's header and `describe` naming its own member's risk is a review
-  obligation, not a gate, and a citation is not proof: read the named spec. The citation mapping is
-  a `MARKER` match over the whole text of every `.ts` below a member's `tests/`, of every
-  `tools/<tool>/tests` spec, and of the root `tests/site` and `tests/workspace` tiers — excluding
-  exactly `tools/gate/tests/unit/verify-risks.test.ts`, which deliberately holds `REQ` fixture
-  strings: any contiguous id anywhere in the file is cited — module docblock, `describe`/`it` name
-  or a string alike, which is why a fixture that must name a `REQ` builds the token from parts —
-  while a shorthand (`RISK-app-<name>-02 / -03`) cites only the id before the slash. A bare `REQ-NN`
-  always means the root file's requirement wherever it is written; a member's own ids are spelled
-  out, so a doc writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard by mistake.
+  `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN` (`<name>` = the tag in the doc's H1, dashes allowed — a
+  scaffolded app is named after its directory), numbered without gaps; retiring an id deletes its
+  entry and its tests. Risk ids mirror the shapes under `RISK` and are an independent sequence
+  (`RISK-…` bullet below). `pnpm verify:risks` checks the chain — a cited `RISK` id exists, a
+  declared `REQ` is named by a risk's `Requirements` row, and a `REQ` citation in a test is an error
+  — but **not that the cited id is the one the file proves**: a valid id from another tier, or the
+  wrong id in the same member, passes the gate. So a test file's header and `describe` naming its
+  own member's risk is a review obligation, not a gate, and a citation is not proof: read the named
+  spec. The citation mapping is a `MARKER` match over the whole text of every `.ts` below a member's
+  `tests/`, of every `tools/<tool>/tests` spec, and of the root `tests/site` and `tests/workspace`
+  tiers — excluding exactly `tools/gate/tests/unit/verify-risks.test.ts`, which deliberately holds
+  `REQ` fixture strings: any contiguous id anywhere in the file is cited — module docblock,
+  `describe`/`it` name or a string alike, which is why a fixture that must name a `REQ` builds the
+  token from parts — while a shorthand (`RISK-app-<name>-02 / -03`) cites only the id before the
+  slash. A bare `REQ-NN` always means the root file's requirement wherever it is written; a member's
+  own ids are spelled out, so a doc writing `REQ-04` for its own `REQ-pkg-<name>-04` cites Keyboard
+  by mistake.
 - **A risk id is an independent sequence, never a rename of a requirement id (2026-12-03).** The
   ledger's scheme is owned by `.opencode/agents/test-coverage-reviewer.md` §Risk ledger, and its
   `Requirements` row is the _only_ `REQ` → `RISK` mapping. Do not infer `RISK-pkg-buildcfg-04` from
@@ -100,9 +102,9 @@ Index and rules: `model-builders.md`.
   `tools/gate/src/verify-risks.ts`). The citation half reads every member's `tests/`, every
   `tools/<tool>/tests` spec, and the root `tests/site` and `tests/workspace` tiers, excluding
   exactly `tools/gate/tests/unit/verify-risks.test.ts` because it deliberately holds `REQ` fixture
-  strings. A member with no `tests/REQUIREMENTS.md` or no `tests/RISKS.md` is a problem naming that
-  document, not a skip. A tool is not a member: its `tools/<tool>/tests` spec is a citation surface
-  only, and it carries no per-tool ledger — the root `RISKS.md` owns the tool gates.
+  strings. An app, package or tool with no `tests/REQUIREMENTS.md` or no `tests/RISKS.md` is a
+  problem naming that document, not a skip; every member's `tests/` is both a citation surface and
+  the home of its required ledgers.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -501,14 +503,15 @@ Index and rules: `model-builders.md`.
   (`[...BASE_STYLES]`) is unreadable (`undefined`, "cannot read the styles argument…"), while only a
   blank body (`[]`) registers nothing (`[]`). Leave the behaviour alone unless one becomes reachable
   in a real spec.
-- **The gate tier's repository-building test builds its own git repository**
-  (`tools/gate/tests/unit/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the primitives default
-  to `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving every test file its
-  own process — do not move the project to a shared-thread pool. A `chdir` is process-global. The
-  spec imports `tree-state.ts` under the tool's `tests` project, so it is type-checked like every
-  other test module. The describe carries its own `{ timeout: 20_000 }`, sized past the heaviest
-  case's git spawns because `pnpm -r test` runs the tool suites serially; a red in this file is a
-  real fingerprint failure only after that budget. The budget is per-file, never the tier default.
+- **The workspace-state package's repository-building test builds its own git repository**
+  (`packages/workspace-state/tests/unit/tree-state.test.ts`): it `mkdtemp`s, `chdir`s in (the
+  primitives default to `process.cwd()`) and restores in `afterAll`, so it relies on Vitest giving
+  every test file its own process - do not move the project to a shared-thread pool. A `chdir` is
+  process-global. The spec imports the package entry (`../../src/index`) under the package's `tests`
+  project, so it is type-checked like every other test module. The describe carries its own
+  `{ timeout: 20_000 }`, sized past the heaviest case's git spawns because `pnpm -r test` runs the
+  tool suites serially; a red in this file is a real fingerprint failure only after that budget. The
+  budget is per-file, never the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
   (2026-12-03).** The seven `async` cases in
   `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
@@ -550,27 +553,29 @@ Index and rules: `model-builders.md`.
   pins that `runGate` takes the lock unconditionally, so `verify` shares the same lock as `test`.
   The lock machinery moved to its own module when the 400-line budget reached `tools/*/src`
   (2026-12-07). The behaviour it pins is `build.md`, "One gate at a time per checkout".
-- **The board tooling's workspace tests:** `tests/workspace/kanban-write.test.ts` is the only suite
-  that spawns `kanban-write.mjs`; it and `tests/workspace/kanban-audit.test.ts` pin the rules owned
-  by `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
+- **The board tooling's workspace tests:** `tests/workspace/kanban-write.test.ts` spawns the
+  build-free board CLI (`tools/board/src/cli.ts`) for `move`/`new`/`place`/`merge`/`normalize`
+  (re-pointed 2026-12-08); it and `tests/workspace/kanban-audit.test.ts` pin the rules owned by
+  `.agents/skills/kanban-markdown/references/data-model.md` §File Storage, `compareCandidates`'s
   docstring and `model-builders.md`'s "A closing column needs the body heading that records who
-  checked it". `tests/workspace/kanban-listing.test.ts` spawns `kanban-query.mjs` over a `done/` +
-  `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`, the
-  listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a done
-  ticket lives". That suite also pins the advisory `--merge-candidates` report: it groups the live
-  `to-plan` and `todo` columns by area labels, excludes a `size:m` ticket, an `in-progress` pair and
-  any member another ticket's `## Preconditions` names, and lists the union `risk:*`/`test-gap`
-  labels — a proposal for `kanban-write.mjs merge` to action, never a write. `kanban-write` pins the
-  `to-plan` size guard and the `to-plan`/`todo` merge member, and `kanban-audit` lints `to-plan`
-  checklists. It also pins the `--cites` downstream index over root-level `todo`, `done/` and
-  `archived/` tickets: a `foo.ts:12` citation is found by `--cites foo.ts`, a symbol-only citation
-  by its symbol, `done/` is included, `archived/` is hidden unless `--include-archive`, a no-match
-  needle exits 0, `--json` emits `{ id, status, title, matches }` rows, and the own-report flag
-  refuses `--stage`/`--audit`/ `--merge-candidates` (RISK-26); a `to-plan` ticket is already in that
-  index, because `citedTickets()` reads every root-level ticket. The audit suite's cross-boundary
-  case writes `treePaths()`'s own output into the cited record before spawning the audit — the only
-  place the gate's digest and the audit's reader meet — while the remaining record cases use the
-  fixture `digest()`.
+  checked it". `tests/workspace/kanban-listing.test.ts` spawns the board CLI's `list` over a
+  `done/` + `archived/` fixture to pin the archive scope of `--stage done` and `--include-archive`,
+  the listing half of `model-builders.md`'s "The board is one file per id, and `done/` is where a
+  done ticket lives". That suite also pins the advisory `pnpm board merge-candidates` report: it
+  groups the live `to-plan` and `todo` columns by area labels, excludes a `size:m` ticket, an
+  `in-progress` pair and any member another ticket's `## Preconditions` names, and lists the union
+  `risk:*`/`test-gap` labels — a proposal for the board tool's `merge` to action, never a write. The
+  write suite pins the `to-plan` size guard and the `to-plan`/`todo` merge member, and
+  `kanban-audit` lints `to-plan` checklists. It also pins the `cites` downstream index over
+  root-level `todo`, `done/` and `archived/` tickets: a `foo.ts:12` citation is found by
+  `cites foo.ts`, a symbol-only citation by its symbol, `done/` is included, `archived/` is hidden
+  unless `--include-archive`, a no-match needle exits 0, `--json` emits
+  `{ id, status, title, matches }` rows, and the own-report flag refuses `--stage`, `--audit` and
+  `--merge-candidates` (RISK-26); a `to-plan` ticket is already in that index, because
+  `citedTickets()` reads every root-level ticket. The audit suite's cross-boundary case writes
+  `treePaths()`'s own output into the cited record before spawning the audit — the only place the
+  gate's digest and the audit's reader meet — while the remaining record cases use the fixture
+  `digest()`.
 - **A gate over `apps/*` must know the two app shapes (2026-11-14).** A shipped builder carries the
   full registry (`src/styles/index.ts`, every `STYLE_MENU` id) and an entry module
   (`src/editor.ts`); the scaffold carries one `classic` seed in `src/style.ts` and paints through
@@ -656,29 +661,33 @@ Index and rules: `model-builders.md`.
   steps are `.opencode/agents/analyzer.md` § Analysis › Write the spec and
   `.opencode/agents/code-reviewer.md` step 10. An item that is neither is Blocking and keeps the
   ticket in `review`.
-- **`kanban-query.mjs --lint-checklist` is that item rule's mechanical half (RISK-27, 2026-12-05).**
-  It reads `manualChecklistItems` (`board-rules.mjs`) over the `todo`, `review` and `owner-review`
-  statuses and skips the `done/`/`archived/` folders: an item passes with a backticked span or the
-  word `subjective`, and a `subjective` item also needs a backticked artifact and a `wrong`/`fails`
-  falsifier; the tag and falsifier are read with backticked spans removed, so a marker inside an
-  artifact does not count. A blank checklist, a bare `none` or a lone `none — <reason>` item is the
-  explicit empty checklist and passes. It is an own report like `--audit`/`--cites` (refuses their
-  filters plus `--include-archive`, accepts `--json`) and both report forms exit 1 on a finding and
-  0 when clean; the reviewer still judges whether the named test proves the claim. Cases are in
+- **`pnpm board lint-checklist` is that item rule's mechanical half (RISK-27, 2026-12-05).** It
+  reads `manualChecklistItems` (`tools/board/src/model/policy.ts`) over the `to-plan`, `todo`,
+  `review` and `owner-review` statuses and skips the `done/`/`archived/` folders: an item passes
+  with a backticked span or the word `subjective`, and a `subjective` item also needs a backticked
+  artifact and a `wrong`/`fails` falsifier. `checklistItemReason` in
+  `tools/board/src/commands/lint/checklist.ts` accepts the tag in both the plain and the exact
+  backticked `` `subjective` `` form: it unwraps that one span before stripping the rest, so an
+  artifact whose text only starts with the word (`subjective-panel.png`) is still not a tag. The
+  same exact-span removal feeds the artifact test, so the tag alone is never an artifact. The tag
+  and falsifier are otherwise read with backticked spans removed, so a marker inside an artifact
+  does not count. A blank checklist, a bare `none` or a lone `none — <reason>` item is the explicit
+  empty checklist and passes. It is an own report like `audit`/`cites` (refuses their filters plus
+  `--include-archive`, accepts `--json`) and both report forms exit 1 on a finding and 0 when clean;
+  the reviewer still judges whether the named test proves the claim. Cases are in
   `tests/workspace/kanban-audit.test.ts`.
-- **`kanban-query.mjs --lint-commands` and `--lint-read-first` are the spec's command and Read-first
-  halves (2026-12-06).** `--lint-commands` scans `## Work`, `## Read first` and `## Evidence` of
-  live tickets for the one `COMMAND_TRAPS` table (`rg`, the arg-dropping `pnpm --filter … -- ` form,
+- **`pnpm board lint-commands` and `lint-read-first` are the spec's command and Read-first halves
+  (2026-12-06).** `lint-commands` scans `## Work`, `## Read first` and `## Evidence` of live tickets
+  for the one `COMMAND_TRAPS` table (`rg`, the arg-dropping `pnpm --filter … -- ` form,
   `Get-Date -Format '…Z'`, a `*>`/`>` capture and `Get-Content`/`Set-Content`) and reports
-  `{ id, section, line, pattern, suggestion }`. `--lint-read-first` compares the backticked Work
-  paths and symbols with `## Read first`, passes a symbol in a step that names a file Read first
-  gives, and exempts a test path only when the same step names a non-test file Read first gives; it
-  ignores `RISK-*`/`REQ-*` ids, glob characters and prose words, reporting `{ id, work, missing }`.
-  Both are own reports (the same filter and `--include-archive` refusals as `--lint-checklist`,
-  `--json` allowed), exit 1 on a finding and never write; the reviewer still judges the spec. A
-  fenced `## ` inside a section is an example, not the section end, so the lint reads the lines
-  after it. Cases are in `tests/workspace/kanban-lint.test.ts`; the archived-done half is in
-  `kanban-audit.test.ts`.
+  `{ id, section, line, pattern, suggestion }`. `lint-read-first` compares the backticked Work paths
+  and symbols with `## Read first`, passes a symbol in a step that names a file Read first gives,
+  and exempts a test path only when the same step names a non-test file Read first gives; it ignores
+  `RISK-*`/`REQ-*` ids, glob characters and prose words, reporting `{ id, work, missing }`. Both are
+  own reports (the same filter and `--include-archive` refusals as `lint-checklist`, `--json`
+  allowed), exit 1 on a finding and never write; the reviewer still judges the spec. A fenced `## `
+  inside a section is an example, not the section end, so the lint reads the lines after it. Cases
+  are in `tests/workspace/kanban-lint.test.ts`; the archived-done half is in `kanban-audit.test.ts`.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph

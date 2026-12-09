@@ -1,6 +1,6 @@
 // Requirement ids are declared once, in a REQUIREMENTS.md: `REQ-NN` is generic (the repo-root file
-// only), `REQ-app-<name>-NN` and `REQ-pkg-<name>-NN` are namespaced. A test cites the `RISK` id
-// that proves the requirement, never the requirement itself. Risk ids follow the same three shapes
+// only), `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` and `REQ-tool-<name>-NN` are namespaced. A test cites
+// the `RISK` id that proves the requirement, never the requirement itself. Risk ids follow the same shapes
 // under `RISK`, but they are an independent sequence: a risk names the requirements it can fail, it
 // never derives its suffix from one.
 //
@@ -21,10 +21,9 @@ import { fileURLToPath } from 'node:url';
 import { isRequirementId, MARKER } from './ids';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const GROUPS = ['apps', 'packages'];
-// A tools tier is a citation surface only: a tool carries no `tests/REQUIREMENTS.md` or
-// `tests/RISKS.md`, so `documentsNamed()` and `checkStrayDocuments()` stay on `GROUPS`.
-const CITATION_GROUPS = ['apps', 'packages', 'tools'];
+// Every group is a required ledger tier: an app, a package and a tool each carry their two
+// `tests/` documents, and a missing one is a problem.
+const GROUPS = ['apps', 'packages', 'tools'];
 const SKIPPED = new Set(['__screenshots__']);
 // The root `tests/` tiers are citation surfaces too, but this one file deliberately holds `REQ`
 // fixture strings, so it is excluded by resolved path rather than exempting the whole workspace tier.
@@ -68,17 +67,18 @@ const testFiles = async (directory: string): Promise<string[]> => {
     return found;
 };
 
-/**
-The root document plus every member's `tests/<fileName>`. A member directory is any directory under
-`apps/` or `packages/`, whether or not the document exists; the root document is skipped when absent,
-a member's missing document is a problem.
-*/
-const documentsNamed = async (root: string, fileName: string): Promise<string[]> => {
-    const documents = [path.join(root, fileName)];
+interface NamedDocument {
+    readonly path: string;
+    readonly isRequired: boolean;
+}
+// Each document's `isRequired` flag: root optional, every app/package/tool member required.
+const documentsNamed = async (root: string, fileName: string): Promise<NamedDocument[]> => {
+    const documents = [{ path: path.join(root, fileName), isRequired: false }];
     for (const group of GROUPS) {
         const members = await subdirectories(path.join(root, group));
         for (const member of members) {
-            documents.push(path.join(root, group, member, 'tests', fileName));
+            const document = path.join(root, group, member, 'tests', fileName);
+            documents.push({ path: document, isRequired: true });
         }
     }
     return documents;
@@ -98,15 +98,14 @@ const collectDeclarations = async (
     const declared = new Map<string, string>();
     const problems: string[] = [];
     const documents = await documentsNamed(root, fileName);
-    const [rootDocument] = documents;
-    for (const document of documents) {
+    for (const { path: document, isRequired } of documents) {
         let text: string;
         try {
             text = await readFile(document, 'utf8');
         } catch {
-            if (document !== rootDocument) {
+            if (isRequired) {
                 problems.push(
-                    `${document}: missing; every app and package carries a tests/${fileName}`
+                    `${document}: missing; every app, package and tool carries a tests/${fileName}`
                 );
             }
             continue;
@@ -184,7 +183,7 @@ export const collectRiskedRequirements = async (root: string): Promise<RiskedReq
     const risked = new Set<string>();
     const problems: string[] = [];
     const documents = await documentsNamed(root, 'RISKS.md');
-    for (const document of documents) {
+    for (const { path: document } of documents) {
         let text: string;
         try {
             text = await readFile(document, 'utf8');
@@ -270,7 +269,7 @@ export const collectCitations = async (
             problems.push(...found.problems);
         }
     };
-    for (const group of CITATION_GROUPS) {
+    for (const group of GROUPS) {
         const members = await subdirectories(path.join(root, group));
         for (const member of members) {
             await scanTier(path.join(root, group, member, 'tests'));

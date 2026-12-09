@@ -20,4 +20,7 @@ OWNER_REVIEW.md
 # Gitignored probe scratch: named explicitly so the guarantee does not rest on .gitignore.
 /tmp/
 
+# The external modernize runtime is not ours; `pnpm format` must not rewrite it.
+/.github/**
+
 .vscode/

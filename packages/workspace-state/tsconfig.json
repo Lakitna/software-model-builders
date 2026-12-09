@@ -1,0 +1,14 @@
+{
+  "extends": "@repo/typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // The entry is loaded by plain Node ESM (the source-run board tool), so its relative import
+    // carries `.ts`; `noEmit` comes from the shared base.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

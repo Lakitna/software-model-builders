@@ -1,0 +1,112 @@
+/**
+ * The board model: one frontmatter read/serialize round-trip, the shared `order` comparator and the
+ * closing-column policy.
+ */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { readTicket, serialize } from '../../src/model/frontmatter.ts';
+import { compareOrder } from '../../src/model/order.ts';
+import { closingRefusal, hasClosingSection } from '../../src/model/policy.ts';
+
+const fixture = { roots: [] as string[] };
+
+async function writeTicket(name: string, content: string): Promise<string> {
+    const root = await mkdtemp(path.join(tmpdir(), 'board-model-'));
+    fixture.roots.push(root);
+    const file = path.join(root, name);
+    await writeFile(file, content);
+    return file;
+}
+
+afterEach(async () => {
+    for (const root of fixture.roots.splice(0)) {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+const ROUND_TRIP = [
+    '---',
+    'id: "round-trip-00f2f7abf2"',
+    'status: "todo"',
+    'priority: "medium"',
+    'assignee: null',
+    'dueDate: null',
+    'created: "2026-12-08T00:00:00.000Z"',
+    'modified: "2026-12-08T00:00:00.000Z"',
+    'completedAt: null',
+    'labels: ["area:board", "size:l"]',
+    'order: "a02"',
+    '---',
+    '',
+    '# Round trip',
+    '',
+].join('\n');
+
+describe('the board frontmatter model', () => {
+    it('round-trips a quoted label list and bare null byte-for-byte', async () => {
+        const file = await writeTicket('round-trip.md', ROUND_TRIP);
+        const ticket = readTicket(file);
+
+        if (ticket === undefined) {
+            throw new Error('the fixture ticket did not parse');
+        }
+
+        expect(serialize(ticket)).toBe(ROUND_TRIP);
+        expect(serialize(ticket)).toContain('assignee: null');
+    });
+
+    it('drops a present-but-empty order key', async () => {
+        const file = await writeTicket(
+            'no-order.md',
+            ['---', 'id: "no-order"', 'status: "todo"', 'order:', '---', '', '# No order', ''].join(
+                '\n'
+            )
+        );
+        const ticket = readTicket(file);
+
+        expect(ticket?.fields.has('order')).toBe(false);
+    });
+});
+
+describe('the board order comparator', () => {
+    it('compares all-digit keys numerically', () => {
+        expect(compareOrder('2', '10')).toBeLessThan(0);
+    });
+
+    it('precedes a lower-case key with an upper-case one', () => {
+        expect(compareOrder('a0A', 'a0a')).toBeLessThan(0);
+    });
+
+    it('sorts a missing key last', () => {
+        expect(compareOrder(undefined, 'a0')).toBeGreaterThan(0);
+    });
+});
+
+describe('the closing-column policy', () => {
+    it('refuses a done move with no review section', () => {
+        expect(closingRefusal({ id: 'x', status: 'done', body: '# X\n' })).toContain(
+            'no review section'
+        );
+    });
+
+    it('admits a done move with a review heading', () => {
+        expect(
+            closingRefusal({ id: 'x', status: 'done', body: '## Dev lead review — stamp\n' })
+        ).toBeUndefined();
+    });
+
+    it('accepts Wontfix and Superseded for done only', () => {
+        expect(hasClosingSection('done', '## Wontfix — stamp\n')).toBe(true);
+        expect(hasClosingSection('owner-review', '## Wontfix — stamp\n')).toBe(false);
+        expect(hasClosingSection('done', '## Superseded — stamp\n')).toBe(true);
+        expect(hasClosingSection('owner-review', '## Superseded — stamp\n')).toBe(false);
+    });
+
+    it('does not read a heading inside a fenced block as a close', () => {
+        expect(hasClosingSection('done', '```\n## Wontfix — stamp\n```\n')).toBe(false);
+    });
+});

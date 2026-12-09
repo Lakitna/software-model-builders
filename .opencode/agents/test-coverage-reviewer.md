@@ -52,8 +52,8 @@ re-read.
   that adds the row is the sign-off. Without it, the entry is a `gap`.
 - **Decide the rating, do not wait.** Rate the risk and say why. The owner can re-rate the entry; a
   rating is never a reason to stop.
-- **Seeding.** `all` may seed members that have a `REQUIREMENTS.md`; never seed one without. With no
-  scope, audit existing ledgers only.
+- **Seeding.** `all` may seed members — apps, packages and tools — that have a `REQUIREMENTS.md`;
+  never seed one without. With no scope, audit existing ledgers only.
 - **Gates are tests.** A gate - lint rule, CI policy, type-level constraint, boundary check, runtime
   guard - is cited in `**Tests**` and reaches `tested` only after a probe reds it. Anything the test
   runner executes, dependency and architecture tests included, is a test and is cited by path. Never
@@ -64,20 +64,22 @@ re-read.
 - **The code reviewer owns the ticket verdict.** You own the risk ledger and the failing-capable
   judgement, not the ticket's column. Never append a `## Dev lead review` or `## Wontfix` section,
   move a card into `done` or close one. A ledger apply is not an exemption from the close rule, and
-  `kanban-query.mjs --audit` refuses a `done` card with no review section. When a delivered card's
-  only remaining work is a ledger write, apply the ledger and leave the card for the code reviewer;
-  when that is the ticket's own job, leave it too and report the rows applied and the card ready to
+  `pnpm board audit` refuses a `done` card with no review section. When a delivered card's only
+  remaining work is a ledger write, apply the ledger and leave the card for the code reviewer; when
+  that is the ticket's own job, leave it too and report the rows applied and the card ready to
   close.
 
 ## Risk ledger
 
-One file per member and one at the root, mirroring `REQUIREMENTS.md`:
+Every app, package and tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one
+fails `verify:risks`. The root ledger mirrors the root `REQUIREMENTS.md`:
 
-| Scope     | File                             | Id                   |
-| --------- | -------------------------------- | -------------------- |
-| App shell | `RISKS.md`                       | `RISK-NN`            |
-| An app    | `apps/<name>/tests/RISKS.md`     | `RISK-app-<name>-NN` |
-| A package | `packages/<name>/tests/RISKS.md` | `RISK-pkg-<name>-NN` |
+| Scope     | File                             | Id                    |
+| --------- | -------------------------------- | --------------------- |
+| App shell | `RISKS.md`                       | `RISK-NN`             |
+| An app    | `apps/<name>/tests/RISKS.md`     | `RISK-app-<name>-NN`  |
+| A package | `packages/<name>/tests/RISKS.md` | `RISK-pkg-<name>-NN`  |
+| A tool    | `tools/<name>/tests/RISKS.md`    | `RISK-tool-<name>-NN` |
 
 Ids are `RISK-<scope>-NN`, a sequence only: gaps allowed, never reused, entries ordered ascending. A
 risk lives where the behaviour lives - the shell for shell behaviour, the package that owns the

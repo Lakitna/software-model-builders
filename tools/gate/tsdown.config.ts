@@ -15,6 +15,7 @@ export default defineConfig(
             'verify-encoding': 'src/verify-encoding.ts',
             'verify-baseline-drift': 'src/verify-baseline-drift.ts',
             'verify-risks': 'src/verify-risks.ts',
+            'verify-references': 'src/verify-references.ts',
             'check-result': 'src/check-result.ts',
             'scaffold-result': 'src/scaffold-result.ts',
         },

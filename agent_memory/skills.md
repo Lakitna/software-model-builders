@@ -16,12 +16,18 @@ fact.
 
 ## A stale pointer is a lint, not a hand fix
 
-`lint-references.mjs` beside the board scripts scans `.opencode/agents/<name>.md` and
+`pnpm verify:references` — the `verify:references` gate task implemented in
+`tools/gate/src/verify-references.ts` — scans `.opencode/agents/<name>.md` and
 `.agents/skills/<name>/SKILL.md` for a `path:line`, a `§` anchor and a `step N`. It is read-only and
 exits 1 on a finding; an empty scan is a finding too, so a wrong root cannot report clean. A step is
 checked only against a target that still numbers its steps, so a file that changed to bullets is
 left alone; an anchor resolves a heading path (`§ Analysis › Write the spec`) or a bold lead-in
 paragraph (`**Name.**`), which is how `agent_memory/` marks a section it does not give a `##`. An
 unquoted anchor may drop trailing prose words from its final segment only, never an earlier `›`
-segment. The script lives at `.agents/skills/kanban-markdown/scripts/lint-references.mjs`; run it
-before trusting a pointer in an agent or skill definition.
+segment. Run the check before trusting a pointer in an agent or skill definition.
+
+A `§` pointer inside a skill must keep its file qualifier on the same line: `verify:references`
+resolves a qualifier-less `§` in the scanned file itself, and Prettier's `proseWrap: always` will
+happily break between `` `agent_memory/…md` `` and `§` on a long sentence. Write the pointer early
+enough in the sentence, or on its own line, that the path and `§` share a line; a quoted anchor may
+wrap across lines, its qualifier may not.

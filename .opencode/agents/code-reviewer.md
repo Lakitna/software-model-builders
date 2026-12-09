@@ -144,10 +144,10 @@ correct the tickets the change invalidated, and file a ticket for every defect y
       makes the order wrong: a ticket whose `Preconditions` need one that landed below it, one that
       must ship before its dependency, one this change made urgent (unblocks or re-blocks a gate),
       or one it made unsafe to run first; only `todo` tickets move. Use
-      `kanban-write.mjs place <id> --before <id>` (or `--top`/`--after`), never a written key: the
-      script renumbers, and a hand-computed key collides silently. Never change a ticket's `status`
-      to move it; never promote out of `to-plan` — the Planner owns promotion, and the Analyzer owns
-      the `to-analyze` → `to-plan` move. Only `todo` tickets are re-sequenced.
+      `pnpm board place <id> --before <id>` (or `--top`/`--after`), never a written key: the command
+      renumbers, and a hand-computed key collides silently. Never change a ticket's `status` to move
+      it; never promote out of `to-plan` — the Planner owns promotion, and the Analyzer owns the
+      `to-analyze` → `to-plan` move. Only `todo` tickets are re-sequenced.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
@@ -191,17 +191,17 @@ correct the tickets the change invalidated, and file a ticket for every defect y
       changed, and every `todo` ticket re-sequenced with its new `order` and the reason. On a
       re-review, mark every prior id `resolved` or `unresolved` with the evidence, per §Output
       Format. **This heading is what unlocks the move** — the writer refuses a closing column
-      without it, so append it first. A ticket the orchestrator's `--audit` names as closed without
-      a review is reviewed in place: an approval leaves it where the **Columns** rule puts it, and a
-      finding moves it back to `review`;
+      without it, so append it first. A ticket the orchestrator's `pnpm board audit` names as closed
+      without a review is reviewed in place: an approval leaves it where the **Columns** rule puts
+      it, and a finding moves it back to `review`;
     - the column, from the **Columns** rule applied once: a checklist item tagged `subjective` —
       written `not verified — owner to run in owner review` — sends the ticket to `owner-review`,
       where the owner ticks and moves it to `done`; an untagged item is Blocking in step 10, never a
       pass to `owner-review`. Never wait on them or re-touch the ticket; they may bounce it back to
       `todo` or `in-progress`, theirs, not yours;
-    - move it with `kanban-write.mjs move <id> <column>`;
-    - if a `<id>-1.md` sibling appears, run `kanban-write.mjs normalize`, read the plan, then
-      `--apply` it. Never delete a board record by hand — the keeper rule lives in that script.
+    - move it with `pnpm board move <id> <column>`;
+    - if a `<id>-1.md` sibling appears, run `pnpm board normalize`, read the plan, then `--apply`
+      it. Never delete a board record by hand — the keeper rule lives in that command.
 
     Blocking findings keep the ticket in `review`: report what must change — a named defect is a
     verdict. Only a genuine collision between sources or an owner-only trade-off is parked in

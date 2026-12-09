@@ -1,6 +1,6 @@
 /**
-`kanban-query.mjs --lint-commands` reads `## Work`, `## Read first` and `## Evidence` for the shell
-traps `agent_memory/model-builders.md` records, and `--lint-read-first` compares the backticked paths
+`pnpm board lint-commands` reads `## Work`, `## Read first` and `## Evidence` for the shell
+traps `agent_memory/model-builders.md` records, and `lint-read-first` compares the backticked paths
 and symbols in `## Work` with `## Read first`. Both are read-only advisory reports over a throwaway
 fixture root, so a finding is only a non-zero exit and a line naming the ticket.
 */
@@ -12,9 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../.agents/skills/kanban-markdown/scripts/kanban-query.mjs', import.meta.url)
-);
+const SCRIPT = fileURLToPath(new URL('../../tools/board/src/cli.ts', import.meta.url));
 
 const fixture = { roots: [] as string[] };
 
@@ -67,7 +65,8 @@ function ticket(
 }
 
 function run(root: string, flag: string, arguments_: string[] = []) {
-    const result = spawnSync(process.execPath, [SCRIPT, 'board', flag, ...arguments_], {
+    const command = flag.replace(/^--/u, '');
+    const result = spawnSync(process.execPath, [SCRIPT, command, '--dir', 'board', ...arguments_], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -124,7 +123,7 @@ afterEach(async () => {
     }
 });
 
-describe('kanban-query --lint-commands (RISK-51)', () => {
+describe('pnpm board lint-commands (RISK-51)', () => {
     it.each([
         ['rg', 'Run `rg -n TODO src/` to search.'],
         ['pnpm', 'Run `pnpm --filter @repo/ui test -- --watch`.'],
@@ -235,7 +234,7 @@ describe('kanban-query --lint-commands (RISK-51)', () => {
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({ id: 'alpha-ticket', section: 'Work', pattern: 'rg ' });
-        expect(rows[0]?.line).toBeGreaterThan(0);
+        expect(rows[0]?.line).toBe(7);
         expect(rows[0]?.suggestion).not.toBe('');
     });
 
@@ -258,7 +257,7 @@ describe('kanban-query --lint-commands (RISK-51)', () => {
     });
 });
 
-describe('kanban-query --lint-read-first (RISK-52)', () => {
+describe('pnpm board lint-read-first (RISK-52)', () => {
     it('flags a Work file absent from Read first, naming both', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {

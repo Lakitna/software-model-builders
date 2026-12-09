@@ -45,6 +45,6 @@ Non-negotiables:
 - Never delete an unresolved `questions` decision, or anything under
   `Settled by the shared-package refactor — do not reopen without asking`.
 - Verify every live path resolves, and no rule is stated twice inside `agent_memory/`.
-- `pnpm format:check` and `node .agents/skills/kanban-markdown/scripts/kanban-query.mjs --audit` are
-  green. Report a board record the audit flags; do not fix it.
+- `pnpm format:check` and `pnpm board audit` are green. Report a board record the audit flags; do
+  not fix it.
 - Report kept, cut and merged counts and the riskiest cuts.

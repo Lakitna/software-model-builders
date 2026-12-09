@@ -106,7 +106,7 @@ only `done` you may set; a ticket merely needing the owner's decision is not a w
 ### Size the ticket, and split an `xl`.
 
 Assign exactly one `size:*` label by the rubric in §Constraints with
-`kanban-write.mjs move <id> to-plan --labels <every existing label except any existing size:*>,<the chosen size:*>`
+`pnpm board move <id> to-plan --labels <every existing label except any existing size:*>,<the chosen size:*>`
 — `--labels` **sets** the whole set, so pass every label the ticket already carries except a stale
 `size:*`, which must not survive beside the new one. The writer refuses `to-plan` without exactly
 one `size:*`; the move keeps the ticket's old `order`, so do not `place`. **Split** when it exceeds

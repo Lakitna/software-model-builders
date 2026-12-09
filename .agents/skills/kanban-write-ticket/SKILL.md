@@ -16,6 +16,10 @@ Use the `technical-writing` skill.
 If a sentence would still be true for another ticket, it is a rule or a durable fact: cite its home.
 Only this change's own evidence (symptom, file, measurement) belongs in the body.
 
+Board state is transient too: point at `agent_memory/model-builders.md` § "A board snapshot is not a
+ticket premise" rather than pasting the rule — a count of tickets in a column is not this change's
+evidence, so name the ticket id or the policy and put the snapshot in the run report.
+
 ```
 Bad:  - **Never run `git commit`.**
 Good: - Repo rules apply (`agent_memory/model-builders.md`).
@@ -51,7 +55,7 @@ A merged umbrella keeps that shape unchanged. The policy and compatibility predi
 - The label set is the union of the members': every `risk:*` and `test-gap` kept, with one `size:m`.
 - A member that cannot be proven on its own was not compatible and must not be merged.
 
-Create the umbrella in `todo` with `new` (`--status todo`), then run
-`kanban-write.mjs merge <umbrella-id> <member-id>…` to place it at the earliest member's `order` and
-retire the members with `## Superseded` (the `kanban-markdown` skill's **Write** rule); never
-assemble a merge by hand from `new` plus `move`.
+Create the umbrella in `todo` with `new` (`--status todo`) carrying exactly one `size:m`, then run
+`pnpm board merge <umbrella-id> <member-id> <member-id>...` to place it at the earliest member's
+`order` and retire the members with `## Superseded` (the `kanban-markdown` skill's **Write** rule);
+never assemble a merge by hand from `new` plus `move`.

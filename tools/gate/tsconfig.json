@@ -1,5 +1,10 @@
 {
   "extends": "@repo/typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // This tool imports `@repo/workspace-state`, whose Node-ESM-loadable entry re-exports a
+    // sibling with `.ts`; `noEmit` comes from the shared base.
+    "allowImportingTsExtensions": true
+  },
   "include": ["src"],
   "references": [
     {
