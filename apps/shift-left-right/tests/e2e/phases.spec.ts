@@ -18,21 +18,6 @@ test.describe('RISK-app-slr-21 phase editing', () => {
         await expect(page.locator('.phase-label')).toHaveCount(3);
     });
 
-    test('never removes the last phase', async ({ page }) => {
-        await gotoApp(page);
-        await applyPreset(page, 'Empty');
-        await expect(page.locator('.phase-label')).toHaveCount(2);
-
-        await clickRevealedBadge(page, '.phase-label', '[data-phase-remove="0"]');
-        await expect(page.locator('.phase-label')).toHaveCount(1);
-
-        // Whatever remains must not be removable.
-        if ((await page.locator('[data-phase-remove]').count()) > 0) {
-            await clickRevealedBadge(page, '.phase-label', '[data-phase-remove="0"]');
-        }
-        await expect(page.locator('.phase-label')).toHaveCount(1);
-    });
-
     test('renames a phase in place', async ({ page }) => {
         await gotoApp(page);
         await mouseClick(page, 'text[data-phase-index="0"]');

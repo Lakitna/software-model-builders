@@ -35,9 +35,9 @@ The tool surface is four private CLI packages under `tools/` - `@repo/tool-build
 `@repo/tool-gate`, `@repo/tool-scaffold` and `@repo/tool-board` - workspace-tier machinery, not
 product members. The three bundling tools' entries are TypeScript built by `defineNodeToolBuild()`:
 the build family (`assemble-site`, `serve`, `verify-build`, `audit-css`) into `tools/build/dist/`;
-`gate`, `wait-for-gate`, `verify`, `verify-encoding`, `verify-baseline-drift`, `verify-risks`,
-`verify-references`, `check-result` and `scaffold-result` into `tools/gate/dist/`; and
-`create-builder` into `tools/scaffold/dist/`. `@repo/tool-board` is build-free and source-run:
+`gate`, `wait-for-gate`, `gate-tree`, `verify`, `verify-encoding`, `verify-baseline-drift`,
+`verify-risks`, `verify-references`, `check-result` and `scaffold-result` into `tools/gate/dist/`;
+and `create-builder` into `tools/scaffold/dist/`. `@repo/tool-board` is build-free and source-run:
 `pnpm board` is `node tools/board/src/cli.ts`, it has no `dist/`, and `pnpm build:tools` skips it.
 `pnpm build:tools` is the pre-step of every root script that runs a built tool, so a caller's entry
 point is the `pnpm` script, never a `node tools/*/dist/*.js` path; the gate's own tasks, the app
@@ -167,7 +167,8 @@ conformance (`tests/workspace`). Tool unit tests run through `pnpm -r test` like
 `describeStyleBaselines`, `expectSettledScreenshot`, and `holdNextEncode`; its own page-only suite
 (`webServer: false`, one Chromium page at `about:blank`) proves the page-only config shape
 (`page-only.spec.ts`), the comparator's fixed-fixture proof (`engines.spec.ts`), the settle proof
-(`settle.spec.ts`), and the encode-hold proof (`encode-hold.spec.ts`). Only `tests/` may import it.
+(`settle.spec.ts`), the raw-pointer proof (`pointer.spec.ts`), and the encode-hold proof
+(`encode-hold.spec.ts`). Only `tests/` may import it.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, `REQ-tool-<tag>-NN`, declared once in
 the root `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer

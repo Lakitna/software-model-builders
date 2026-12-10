@@ -20,6 +20,29 @@ test('RISK-app-tam-56 the toolbar leads with undo and redo', async ({ page }) =>
     await expect(buttons.nth(2)).toHaveText('Add marker');
     await expect(buttons.nth(3)).toHaveText('Remove');
 
+    // The preset is a `<select>`, so the button list above cannot see it: moving it in front of
+    // the history group leaves every button assertion green. Compare the rendered DOM positions
+    // directly — the two history buttons must precede the preset control.
+    const historyBeforePreset = await page
+        .getByRole('toolbar', { name: TOOLBAR })
+        .evaluate((toolbar) => {
+            const undo = toolbar.querySelector('button[aria-label="Undo (Ctrl+Z)"]');
+            const redo = toolbar.querySelector(
+                'button[aria-label="Redo (Ctrl+Y or Ctrl+Shift+Z)"]'
+            );
+            const preset = toolbar.querySelector('select[aria-label="Use preset"]');
+            if (undo === null || redo === null || preset === null) {
+                return { undoBeforePreset: false, redoBeforePreset: false };
+            }
+            const isBefore = (button: Element): boolean =>
+                (button.compareDocumentPosition(preset) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+            return {
+                undoBeforePreset: isBefore(undo),
+                redoBeforePreset: isBefore(redo),
+            };
+        });
+    expect(historyBeforePreset).toEqual({ undoBeforePreset: true, redoBeforePreset: true });
+
     // A fresh model has nothing to undo.
     await expect(buttons.nth(0)).toBeDisabled();
     await expect(buttons.nth(1)).toBeDisabled();

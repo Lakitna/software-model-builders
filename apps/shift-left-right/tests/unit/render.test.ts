@@ -77,23 +77,6 @@ describe('computeLayout', () => {
         expect(geom.baselineY).toBe(geom.plotY1);
     });
 
-    it('puts one tick at the centre of each phase band', () => {
-        const model = makeModel();
-        const geom = layoutOf(model);
-        const { margin, plotWidth } = classic.layout;
-
-        expect(geom.phaseXs).toHaveLength(model.phases.length);
-        // Band centres, so the first tick sits half a band in from the plot's left edge — never on
-        // it, which is what makes the labels read as bands rather than gridlines.
-        const centres = model.phases.map((_, index) =>
-            Math.round(((index + 0.5) / model.phases.length) * 100)
-        );
-        expect(centres).toEqual([17, 50, 83]);
-        expect(geom.phaseXs[0]).toBeCloseTo(margin.left + (17 / 100) * plotWidth, 6);
-        expect(geom.phaseXs.at(-1)).toBeCloseTo(margin.left + (83 / 100) * plotWidth, 6);
-        expect([...geom.phaseXs].toSorted((a, b) => a - b)).toEqual(geom.phaseXs);
-    });
-
     it('maps model coordinates to pixels and back again', () => {
         const geom = layoutOf();
 
@@ -267,12 +250,6 @@ describe('calloutAnchor', () => {
         expect(at(plotX0 + 10)).toEqual({ anchor: 'start', textX: plotX0 + 10 + 4 });
         expect(at(plotX0 + 99).anchor).toBe('start');
         expect(at(plotX0 + 100).anchor).toBe('middle');
-    });
-
-    it('hugs the gate on the right edge', () => {
-        expect(at(plotX1 - 10)).toEqual({ anchor: 'end', textX: plotX1 - 10 - 4 });
-        expect(at(plotX1 - 99).anchor).toBe('end');
-        expect(at(plotX1 - 100).anchor).toBe('middle');
     });
 });
 

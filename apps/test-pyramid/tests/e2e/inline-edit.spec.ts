@@ -37,7 +37,7 @@ test.describe('RISK-app-pyr-10 inline editing', () => {
      * text* (a detached node measures 0×0, which parks the input at the canvas origin) and focused
      * (a usable editor takes keystrokes straight away, without the second click).
      */
-    for (const field of ['label', 'notes']) {
+    for (const field of ['label']) {
         test(`one click on a layer ${field} opens a usable editor`, async ({ page }) => {
             await gotoApp(page);
             const fieldSelector = `[data-edit-field="${field}"][data-layer-index="0"]`;

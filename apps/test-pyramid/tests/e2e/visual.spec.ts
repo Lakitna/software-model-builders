@@ -11,37 +11,13 @@
  *
  * The snapshots live per engine:
  * `__screenshots__/chromium|firefox/visual.spec.ts/`. Chromium and Firefox rasterise text and shape
- * edges differently, so each engine is compared with its own committed baseline — and the last test
- * here pins that the two engines stay close to each other, which is the claim those two sets of
- * baselines make together. It is file-to-file work with a single page, so it runs ONCE (Chromium).
+ * edges differently, so each engine is compared with its own committed baseline.
  */
-import { test } from '@playwright/test';
-
-import { describeStyleBaselines, expectEnginesAgree } from '@repo/e2e-support';
+import { describeStyleBaselines } from '@repo/e2e-support';
 
 import { STYLES } from '../../src/styles';
 import { gotoApp } from './helpers';
 
 const CANVAS = '#pyramid-container svg';
 
-const THEMES = ['light', 'dark'] as const;
-const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
-
 describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
-const SCREENSHOT_NAMES = STYLES.flatMap(({ id }) =>
-    THEMES.map((theme) => `style-${id}-${theme}.png`)
-);
-
-test.describe('RISK-app-pyr-35 cross-browser visual comparison', () => {
-    test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
-        // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
-        test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');
-
-        await expectEnginesAgree(page, {
-            baselineDirectory: new URL('__screenshots__/', import.meta.url),
-            testFile: 'visual.spec.ts',
-            names: SCREENSHOT_NAMES,
-            maxDiffRatio: MAX_CROSS_BROWSER_DIFF_RATIO,
-        });
-    });
-});

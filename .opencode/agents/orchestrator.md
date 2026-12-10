@@ -83,6 +83,14 @@ report — you never implement, review or analyse. Each role owns its files; you
   reason ("it was already in flight", "the log shows…") to explain it. The owner reads the logs; a
   reconstructed justification is a second defect. Re-read the actual data before explaining it, and
   do not edit history to fit.
+- **An owner commit is a sibling writer — gate-check before you dispatch.** The owner commits in the
+  background (the tree is dirty by design). Before any dispatch that will write a tracked file or
+  run a gate (`verify`/`test`, a build, a server), read `git status`/HEAD and the staged set: if
+  files are staged or HEAD just moved, the owner is mid-commit — HOLD until they finish. A dispatch
+  that writes or gates during an owner commit drifts the tree under the commit and stales every
+  record taken mid-commit, exactly like a sibling write after a gate. (2026-12-08: a Developer was
+  dispatched mid-commit; it edited a staged file and started a `test` gate, which had to be killed
+  and redone on the committed base.)
 - **One gate runner and one non-building partner at a time.** The Developer owns the head of `todo`
   for the round. The Analyzer never touches a ticket the Developer holds, one in `questions`, or one
   created or moved this round. At most one agent may run a gate (`pnpm gate`, `pnpm verify`,

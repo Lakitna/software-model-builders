@@ -70,6 +70,11 @@ Ask these in order. The first **retire** wins, except where step 5 explicitly fo
 Only when every step survives do you **keep** — and the entry is anchored by the cheapest test that
 catches the failure.
 
+**A merge moves the citations before the row goes (2026-12-10).** `verify:risks` reds a cited id no
+ledger declares, so move every spec `(RISK-…)` citation of the retired id to the survivor before
+deleting its row. When the citations span several specs, that move is its own change and the ledger
+apply follows.
+
 ---
 
 ## Retiring a risk is not deleting a test

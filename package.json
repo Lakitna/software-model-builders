@@ -15,6 +15,7 @@
     "serve:web": "pnpm --filter @repo/app-test-pyramid serve:web",
     "gate": "pnpm run build:tools && node tools/gate/dist/gate.js",
     "gate:wait": "pnpm run build:tools && node tools/gate/dist/wait-for-gate.js",
+    "gate:tree": "pnpm run build:tools && node tools/gate/dist/gate-tree.js",
     "lint": "eslint . && pnpm -r lint",
     "lint:fix": "eslint . --fix && pnpm -r lint:fix",
     "boundaries": "depcruise apps packages tools --config .dependency-cruiser.mjs",

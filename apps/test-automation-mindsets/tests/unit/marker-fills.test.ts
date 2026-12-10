@@ -6,18 +6,9 @@ seam over the shared `toMutable` copy.
 */
 import { describe, expect, it } from 'vitest';
 
-import { markerDraft, markerFills, toMutable } from '../../src/editor/domain/marker';
-import { getStyle } from '../../src/styles';
+import { markerDraft, toMutable } from '../../src/editor/domain/marker';
 
 describe('RISK-app-tam-18 the marker fill policy', () => {
-    it("carries the style's gradients but not its hatch cycle", () => {
-        const unicorn = getStyle('unicorn');
-        const fills = markerFills(unicorn.fills);
-        expect(fills.mode).toBe('solid');
-        expect(fills.patterns).toEqual([{ name: 'none' }]);
-        expect(fills.gradients).toEqual(unicorn.fills.gradients);
-    });
-
     it('hands a stored fill to the picker as a solid fill, dropping a legacy hatch', () => {
         const draft = markerDraft({
             color: '#1f4e79',

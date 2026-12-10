@@ -14,7 +14,13 @@ import {
     parallelLogDirectory,
     taskLogName,
 } from '../gate-record';
-import { changedFiles, fileMtime, treeFingerprint, treePathDrift } from '@repo/workspace-state';
+import {
+    changedFiles,
+    fileMtime,
+    treePathDrift,
+    treeReport,
+    untrackedDrift,
+} from '@repo/workspace-state';
 import { collectRequirements, collectRisks } from '../verify-risks';
 import { taskExitOf } from '../verify-summary';
 import type { CitationResolution, CheckContext, TaskLog } from './analyse';
@@ -120,8 +126,16 @@ export const collectResult = async ({
         }
     }
     const tracked = trackedPathsOf(records);
+    // One report for the whole collection: the coarse tree and the untracked map a record is compared
+    // against come from the same read of the checkout.
+    const report = treeReport(root);
     const drift = [
-        ...new Set(records.flatMap(({ record }) => treePathDrift(record.treePaths, root))),
+        ...new Set(
+            records.flatMap(({ record }) => [
+                ...treePathDrift(record.treePaths, root),
+                ...untrackedDrift(record.untracked, report.untracked),
+            ])
+        ),
     ];
     const changed = changedFiles(root);
     const fileMtimes: Record<string, string | undefined> = {};
@@ -148,7 +162,7 @@ export const collectResult = async ({
         records,
         drift,
         changed,
-        actualTree: treeFingerprint(root),
+        actualTree: report.tree,
         fileMtimes,
         declarations: {
             risks: new Set(riskLedger.declared.keys()),

@@ -147,51 +147,60 @@ Index and rules: `model-builders.md`. Site-wide.
   sliced to 12, so the coarse hash keeps `HEAD`'s semantics. Beside it, `treePaths` maps every
   tracked path (`git ls-files`) to a 12-character sha256 of its working-tree bytes — `null` when the
   path is absent on disk — and includes tracked paths only, so the untracked `icons/` churn is
-  absent by construction. The digest is sha256 of the file's working-tree bytes, lowercase hex,
-  first 12 characters; `packages/workspace-state/src/tree-state.ts` is the one owner of the
-  primitives - `treePaths()`, `changedFiles()`, `treePathDrift()`, `fileMtime()`,
-  `treeFingerprint()` and `readGitExact()` live there and leave only through the package entry
-  `@repo/workspace-state` - and every other consumer imports that entry - `tools/gate/src/gate.ts`,
-  `tools/gate/src/verify-encoding.ts` (`changedFiles`), `tools/gate/src/verify-baseline-drift.ts`
-  and `tools/gate/src/scaffold-result.ts` (`readGitExact`), and
-  `tools/gate/src/check-result/collect.ts` (`treePathDrift`, `treeFingerprint`, `changedFiles`,
-  `fileMtime`) — so `tools/board/tests/unit/kanban-audit.test.ts` pins the boundary by writing the
-  gate's own output into a cited record, and `tree-state.test.ts` pins the literal. `tools/board`
-  and `tools/gate` import the package entry directly; each bundling tool is bundled by
-  `defineNodeToolBuild()`, while `packages/workspace-state/tests/unit` imports it by path under
-  Vitest. The map stays per-file, not folder-aggregated (owner, 2026-12-03): the record is then
-  self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no git state, while
-  a folder digest would make the audit know its members — either storing the per-file list (no size
-  win) or re-deriving, grouping, sorting and joining from `git ls-files` in a second file that
-  cannot share the gate's code. `icons/` immunity comes from building the map from `git ls-files`,
-  not a path exception, so granularity cannot change it. The residual in its general form: the audit
-  compares the paths the record names, so a path tracked only after the gate — including one that
-  already existed untracked at gate time - is not compared.
+  absent by construction. `treeReport()` is the one producer of all three — `tree`, `treePaths` and
+  `untracked` (the same `git ls-files --others --exclude-standard` listing, each file at the
+  12-character digest) — so the gate writes one report and no consumer re-implements the listing or
+  the digest; `untrackedDrift()` compares a stored `untracked` map to a current one, naming a
+  changed digest and a path present in only one. The digest is sha256 of the file's working-tree
+  bytes, lowercase hex, first 12 characters; `packages/workspace-state/src/tree-state.ts` is the one
+  owner of the primitives - `treePaths()`, `changedFiles()`, `treePathDrift()`, `treeReport()`,
+  `untrackedDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()` live there and leave
+  only through the package entry `@repo/workspace-state` - and every other consumer imports that
+  entry - `tools/gate/src/gate.ts`, `tools/gate/src/verify-encoding.ts` (`changedFiles`),
+  `tools/gate/src/verify-baseline-drift.ts` and `tools/gate/src/scaffold-result.ts`
+  (`readGitExact`), and `tools/gate/src/check-result/collect.ts` (`treePathDrift`, `treeReport`,
+  `untrackedDrift`, `changedFiles`, `fileMtime`) — so `tools/board/tests/unit/kanban-audit.test.ts`
+  pins the boundary by writing the gate's own output into a cited record, and `tree-state.test.ts`
+  pins the literal. `tools/board` and `tools/gate` import the package entry directly; each bundling
+  tool is bundled by `defineNodeToolBuild()`, while `packages/workspace-state/tests/unit` imports it
+  by path under Vitest. The map stays per-file, not folder-aggregated (owner, 2026-12-03): the
+  record is then self-contained, verified by the primitive `treePathDrift()`/`treePaths()` with no
+  git state, while a folder digest would make the audit know its members — either storing the
+  per-file list (no size win) or re-deriving, grouping, sorting and joining from `git ls-files` in a
+  second file that cannot share the gate's code. `icons/` immunity comes from building the map from
+  `git ls-files`, not a path exception, so granularity cannot change it. The residual in its general
+  form: the tracked map compares the paths the record names, so a path tracked only after the gate —
+  including one that already existed untracked at gate time - is not compared as a tracked path;
+  before it is tracked it is the `untracked` map's business.
   `packages/workspace-state/tests/unit/tree-state.test.ts` pins both fields' sensitivities against a
   throwaway repository in the package's own unit tier (`pnpm -r test`, not `verify:workspace`).
-  `pnpm board audit` compares a cited record's `treePaths` against the checkout and reports a
-  drifted path as `no longer matches the checkout at <path> … re-run the gate`; it never compares
-  the coarse `tree` (which would red on `icons/`), and a record without `treePaths` — everything
-  written before the field — is not a finding. The comparison is admission-time, not historical: a
-  `done/` ticket's record that was not pruned drifts on the next commit that touches any tracked
-  path it names, and the audit reports it with the `re-run the gate` wording written for an
-  `owner-review` ticket — the board preflight then stays red until the record is pruned.
-  `tmp/gate/owner/` is the non-ticket directory a direct run uses, from a `pnpm verify`
-  (`GATE_TICKET` unset) or `pnpm gate verify --ticket owner`; an agent always passes its own id, and
-  any other non-ticket id handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/`
-  for a `done/` ticket once it closes, so `pnpm board audit` reports `missing` only for an
-  `owner-review` ticket's own record, where admission happens; a `done/` ticket's pruned record is
-  history. `foreign ticket` still applies to any closing ticket. A probe directory (an id that is
-  not a board ticket) stays until the owner deletes it.
+  `pnpm board audit` compares a cited record's `treePaths` and `untracked` maps against the checkout
+  (one `treeReport()`) and reports the first drifted path as
+  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`
+  (which would red on `icons/`), and a record without either map — everything written before the
+  field — is not a finding (an absent or malformed `untracked` is history, as an absent `treePaths`
+  is). The comparison is admission-time, not historical: a `done/` ticket's record that was not
+  pruned drifts on the next commit that touches any tracked path it names, or that tracks a path its
+  `untracked` map names (the file leaves `git ls-files --others`, so the map no longer holds it),
+  and the audit reports it with the `re-run the gate` wording written for an `owner-review` ticket —
+  the board preflight then stays red until the record is pruned. `tmp/gate/owner/` is the non-ticket
+  directory a direct run uses, from a `pnpm verify` (`GATE_TICKET` unset) or
+  `pnpm gate verify --ticket owner`; an agent always passes its own id, and any other non-ticket id
+  handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/` for a `done/` ticket once
+  it closes, so `pnpm board audit` reports `missing` only for an `owner-review` ticket's own record,
+  where admission happens; a `done/` ticket's pruned record is history. `foreign ticket` still
+  applies to any closing ticket. A probe directory (an id that is not a board ticket) stays until
+  the owner deletes it.
 - **The exit record carries no test counts.** `GateRecord` is
-  `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`,
+  `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`,
   owned with `gateDirectory`/`gateRecordPath`/`gateRecordFile` and the strict
-  `readGateRecord`/`isGateRecord` by `tools/gate/src/gate-record.ts`; `gate.ts`'s `startGate` writes
-  through those helpers, `wait-for-gate.ts` keeps its own gate + ticket + exit narrowing,
-  `scaffold-result.ts` reads through the strict reader, and `check-result` keeps a permissive object
-  check (a malformed record is absent evidence there, not a throw). The runner's passed/failed
-  totals are only the summary line in `tmp/gate/<id>/<gate>.log`, so a tool that quotes counts
-  parses the log, never the JSON.
+  `readGateRecord`/`isGateRecord` by `tools/gate/src/gate-record.ts`; `gate.ts`'s `startGate` builds
+  the opening record through the pure `initialGateRecord({ gate, ticket, startedAt, head, report })`
+  from one `treeReport()` and closes it, `wait-for-gate.ts` keeps its own gate + ticket + exit
+  narrowing, `scaffold-result.ts` reads through the strict reader, and `check-result` keeps a
+  permissive object check (a malformed record is absent evidence there, not a throw). The runner's
+  passed/failed totals are only the summary line in `tmp/gate/<id>/<gate>.log`, so a tool that
+  quotes counts parses the log, never the JSON.
 - **The gate's log names, parallel-log directory, duration format and RISK/REQ id grammar each have
   one owner (2026-12-07).** `tools/gate/src/gate-record.ts` owns `gateLogName(gate)` (`<gate>.log`),
   `taskLogName(taskName)` (the `:`→`-` mapping for `verify-parallel/<task>.log`),
@@ -205,7 +214,7 @@ Index and rules: `model-builders.md`. Site-wide.
 - **The `verify summary` row has one producer and one parser.** `tools/gate/src/verify-summary.ts`'s
   `formatSummaryRow` is what `verify.ts` prints and `taskExitOf` parses; `check-result/collect.ts`
   imports the parser, and `tools/gate/tests/unit/check-result.test.ts` builds its `verify.log`
-  fixture with the formatter plus a round-trip case (RISK-tool-gate-15), so a status-token or
+  fixture with the formatter plus a round-trip case (RISK-tool-gate-05), so a status-token or
   `FAILED` change reds rather than silently starving `taskExitOf`.
 - **The Result scaffold derives the mechanical half and never judges.**
   `tools/gate/src/scaffold-result.ts` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
@@ -213,7 +222,7 @@ Index and rules: `model-builders.md`. Site-wide.
   checklist and `Recorded` empty; the CLI prints `MISSING <gate>: <record path>` and exits 1 when
   `findMissingRecords` reports any (the present records still render), and `parseTestTotals` sums
   the runner summary lines while skipping `Test Files`. A red record's non-zero `exit` is quoted,
-  never turned green (`tools/gate/tests/unit/scaffold-result.test.ts`, RISK-tool-gate-12).
+  never turned green (`tools/gate/tests/unit/scaffold-result.test.ts`, RISK-tool-gate-05).
 - **`pnpm check-result <ticket-id> [--json]` is the read-only structural check of a Result
   (2026-12-06).** The entry at `tools/gate/src/check-result.ts` parses the arguments and calls
   `collectResult()` (`check-result/collect.ts`, which reads the ticket, its
@@ -235,7 +244,7 @@ Index and rules: `model-builders.md`. Site-wide.
   passing task may print). The Developer runs it after writing the Result (`developer.md` step 8),
   the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on
   Blocking. It runs no gate, test or build and writes nothing
-  (`tools/gate/tests/unit/check-result.test.ts`, RISK-tool-gate-15).
+  (`tools/gate/tests/unit/check-result.test.ts`, RISK-tool-gate-05).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`tools/gate/src/verify.ts`,
@@ -269,7 +278,12 @@ Index and rules: `model-builders.md`. Site-wide.
   `--timeout 0` removes the deadline. `clearGateRecord` in `tools/gate/src/gate.ts` removes the
   gate's previous record when a run starts, so a stale record is never accepted. The instruction is
   `.opencode/agents/developer.md` step 7; "Read the record after the process exits" still says what
-  the record must show.
+  the record must show. `pnpm gate:tree` is the read-only companion beside `pnpm gate` and
+  `pnpm gate:wait`: with no arguments it prints the current `tree`, the tracked and untracked counts
+  and the unstaged `git diff` byte length, and with `--ticket <id>` it names the tracked and
+  untracked paths the ticket's `verify`/`test` records and `tmp/review/<id>/verified.json` no longer
+  match, then prints the current `{ tree, treePaths, untracked }` as JSON a reviewer pastes into the
+  snapshot. It writes nothing and takes no lock, and it is not a `GATES` name.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
   as a whole still needs a matching `tree` to prove it, but a **particular file** can be adjudicated
   by comparing its mtime with the record's `startedAt`.

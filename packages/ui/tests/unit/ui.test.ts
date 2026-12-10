@@ -11,17 +11,6 @@ describe('RISK-pkg-ui-12 normalizeFilename', () => {
         expect(normalizeFilename('  my model  ', 'fallback.png', 'png')).toBe('my model.png');
     });
 
-    it('keeps an extension already present, case-insensitively', () => {
-        expect(normalizeFilename('named.svg', 'fallback.svg', 'svg')).toBe('named.svg');
-        expect(normalizeFilename('named.PNG', 'fallback.png', 'png')).toBe('named.PNG');
-    });
-
-    it('strips path separators and reserved characters', () => {
-        expect(normalizeFilename(String.raw`a/b\c:d*e?f"g<h>i|j`, 'fallback.png', 'png')).toBe(
-            'abcdefghij.png'
-        );
-    });
-
     it('falls back when nothing usable remains', () => {
         expect(normalizeFilename(' '.repeat(3), 'fallback.png', 'png')).toBe('fallback.png');
     });

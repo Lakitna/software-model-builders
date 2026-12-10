@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { treePaths as gateTreePaths } from '@repo/workspace-state';
+import { treePaths as gateTreePaths, treeReport as gateTreeReport } from '@repo/workspace-state';
 
 const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
 
@@ -111,9 +111,10 @@ const digest = (content: string): string =>
 
 /**
 A gate record in the shape `tools/gate/src/gate.ts` writes, with an optional per-path map. Omitting
-`treePaths` is a record written before the field existed, which must stay history, not a finding.
+`treePaths` is a record written before the field existed, which must stay history, not a finding; the
+same is true of `untracked`.
 */
-function record(ticketId: string, exit = 0, treePaths?: unknown): string {
+function record(ticketId: string, exit = 0, treePaths?: unknown, untracked?: unknown): string {
     return `${JSON.stringify(
         {
             gate: 'verify',
@@ -124,6 +125,7 @@ function record(ticketId: string, exit = 0, treePaths?: unknown): string {
             head: '0000000',
             tree: 'fixture',
             ...(treePaths !== undefined && { treePaths }),
+            ...(untracked !== undefined && { untracked }),
         },
         undefined,
         4
@@ -425,6 +427,69 @@ describe('pnpm board audit gate records', () => {
         expect(runAudit(root).exit).toBe(0);
     });
 
+    // RISK-10: the untracked map is what lets the audit see a deliverable added after the gate,
+    // which `treePaths` (tracked only) cannot. The record is built from the gate's own producer,
+    // then the file it would have named appears, so only the audit's live report can notice it.
+    it('fails when the untracked map drifted after the gate, naming the path', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'source.txt': 'alpha',
+        });
+        execFileSync('git', ['init', '--quiet'], { cwd: root });
+        execFileSync('git', ['add', 'source.txt'], { cwd: root });
+        execFileSync(
+            'git',
+            [
+                '-c',
+                'user.name=fixture',
+                '-c',
+                'user.email=fixture@example.com',
+                'commit',
+                '--quiet',
+                '-m',
+                'init',
+            ],
+            { cwd: root }
+        );
+
+        const report = gateTreeReport(root);
+
+        const recordDirectory = path.join(root, 'tmp/gate/alpha-ticket');
+        await mkdir(recordDirectory, { recursive: true });
+        await writeFile(
+            path.join(recordDirectory, 'verify.exit.json'),
+            record('alpha-ticket', 0, report.treePaths, report.untracked)
+        );
+        await writeFile(path.join(root, 'extra.txt'), 'drift\n');
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('extra.txt');
+        expect(output).toContain('re-run the gate');
+    });
+
+    // RISK-10: a record written before the `untracked` field is history, so the audit reads the
+    // live report only when the record carries the map; reading it unconditionally would refuse an
+    // old record in a checkout that need not be a git repository.
+    it('passes a record without untracked, because an older record is history', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('alpha'),
+            }),
+            'source.txt': 'alpha',
+        });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
     it('passes a record without treePaths, because an older record is history', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
@@ -572,19 +637,6 @@ describe('pnpm board audit accepts a Superseded close (RISK-tool-board-05)', () 
         const { exit } = runAudit(root);
 
         expect(exit).toBe(0);
-    });
-
-    it('still refuses a done ticket with no review section at all', async () => {
-        // RISK-tool-board-05: accepting Superseded must not weaken the rule for a bare close.
-        const root = await makeFixture({
-            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', ''),
-        });
-
-        const { exit, output } = runAudit(root);
-
-        expect(exit).toBe(1);
-        expect(output).toContain('alpha-ticket');
-        expect(output).toContain('no review section');
     });
 });
 

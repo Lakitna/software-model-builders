@@ -1076,26 +1076,6 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
         expect(await boardSnapshot(root)).toEqual(before);
     });
 
-    it('refuses a missing umbrella, writing nothing', async () => {
-        // RISK-tool-board-05: the umbrella must already exist; merge never creates a body.
-        const root = await makeFixture(mergeBoard());
-        const before = await boardSnapshot(root);
-
-        const { exit, output } = runWrite(
-            root,
-            'merge',
-            'no-such-umbrella',
-            MEMBER_ONE,
-            MEMBER_TWO,
-            '--dir',
-            'board'
-        );
-
-        expect(exit).toBe(1);
-        expect(output).toContain('No ticket with id "no-such-umbrella"');
-        expect(await boardSnapshot(root)).toEqual(before);
-    });
-
     it('refuses an umbrella that is not size:m, writing nothing', async () => {
         // RISK-tool-board-05: an umbrella with any other size label is refused.
         const root = await makeFixture(

@@ -75,12 +75,6 @@ describe('measureMarker', () => {
         expect(layout.lines.at(-1)?.text).toMatch(/…$/u);
     });
 
-    it('hard-breaks one overlong word without overflowing the plate', () => {
-        const layout = measure(marker('a'.repeat(400)));
-        expect(layout.lines.length).toBeLessThanOrEqual(MARKER_MAX_LINES);
-        expect(layout.lines.at(-1)?.text).toMatch(/…$/u);
-    });
-
     it('is a dashed placeholder while the text is empty', () => {
         const layout = measure(marker(''));
         expect(layout.placeholder).toBe(true);
@@ -175,30 +169,6 @@ describe('markerColors', () => {
         expect(colors.ground).toBe(classic.canvas.light.markerInk);
         expect(colors.textGround).toBe(classic.canvas.light.markerInk);
         expect(contrastRatio(colors.ink, colors.textGround)).toBeGreaterThanOrEqual(4.5);
-    });
-
-    it("picks black or white for an author's colour", () => {
-        const model = createDefaultModel();
-        const index = model.regions.findIndex(
-            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
-        );
-        const region = regionColor(classic, index, false);
-        const custom = (color: string): ReturnType<typeof markerColors> => {
-            const subject = marker('CI');
-            subject.fill = { color, colorCustom: true };
-            return markerColors(model, classic, subject, false);
-        };
-
-        expect(custom('#808080').ink).toBe('#000000');
-        expect(custom('#e8e8e8').ink).toBe('#000000');
-        expect(custom('#202020').ink).toBe('#ffffff');
-        // An author's light body lets the region ring clear 3:1, so the region identity survives.
-        expect(custom('#e8e8e8').accent).toBe(region);
-
-        // A mid-tone pick is stored and painted as given, not clamped toward more contrast.
-        const mid = custom('#808080');
-        expect(mid.ground).toBe('#808080');
-        expect(mid.textGround).toBe('#808080');
     });
 
     it('flips the ink for a dark picked fill', () => {

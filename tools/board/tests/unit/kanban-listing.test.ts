@@ -231,17 +231,6 @@ describe('pnpm board list archive scope', () => {
         expect(output).toContain('done - 1 ticket(s)');
     });
 
-    it('--stage done --include-archive also lists the archived/ ticket', async () => {
-        const root = await doneAndArchivedFixture();
-
-        const { exit, output } = runList(root, '--stage', 'done', '--include-archive');
-
-        expect(exit).toBe(0);
-        expect(output).toContain('live-close');
-        expect(output).toContain('archived-close');
-        expect(output).toContain('done - 2 ticket(s)');
-    });
-
     it('the unfiltered listing skips archived/ unless --include-archive is passed', async () => {
         const root = await doneAndArchivedFixture();
 

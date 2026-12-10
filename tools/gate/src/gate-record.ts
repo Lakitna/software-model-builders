@@ -5,9 +5,10 @@ The gate's on-disk record and the log names beside it: `tmp/gate/<ticket>/<gate>
 One module owns the shape, the directory and path spellings, the derived log names, the duration
 format and the strict reader, so the writer (`gate.ts`), the verify runner (`verify.ts`) and the
 entries that consume a record or a log (`wait-for-gate.ts`, `scaffold-result.ts`, `check-result`)
-cannot drift. `treePaths` is tracked-only and `exit` stays absent until the run closes, so a caller
-narrows the fields it needs; `check-result` keeps its own permissive object check because a malformed
-record is absent evidence to it, not a throw.
+cannot drift. `treePaths` is tracked-only and `untracked` is its ignored-file-free companion;
+`exit` stays absent until the run closes, so a caller narrows the fields it needs; `check-result`
+keeps its own permissive object check because a malformed record is absent evidence to it, not a
+throw.
 */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,7 +24,51 @@ export interface GateRecord {
     readonly head?: string;
     readonly tree?: string;
     readonly treePaths?: Record<string, string | null>;
+    readonly untracked?: Record<string, string | null>;
 }
+
+/**
+The report `startGate` writes: `treeReport()` in `@repo/workspace-state` produces all three parts, so
+the record can never disagree with the tree the gate proved.
+*/
+export interface GateTreeReport {
+    readonly tree: string;
+    readonly treePaths: Record<string, string | null>;
+    readonly untracked: Record<string, string | null>;
+}
+
+/**
+The record a run starts with, before its exit and duration close it.
+
+Extracted from `startGate` so the written shape — including `untracked` — is unit-testable without
+spawning a gate. `startGate` still writes every field this returns; `exit`, `finishedAt`,
+`durationMs` and `duration` are present as `undefined` so the JSON gains them when the run closes.
+*/
+export const initialGateRecord = ({
+    gate,
+    ticket,
+    startedAt,
+    head,
+    report,
+}: {
+    readonly gate: string;
+    readonly ticket: string;
+    readonly startedAt: string;
+    readonly head: string;
+    readonly report: GateTreeReport;
+}): GateRecord => ({
+    gate,
+    ticket,
+    exit: undefined,
+    startedAt,
+    finishedAt: undefined,
+    durationMs: undefined,
+    duration: undefined,
+    head,
+    tree: report.tree,
+    treePaths: report.treePaths,
+    untracked: report.untracked,
+});
 
 /**
 The record file's name inside a directory. A watcher compares the changed filename against it.

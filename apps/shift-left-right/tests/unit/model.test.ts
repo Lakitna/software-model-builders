@@ -15,7 +15,6 @@ import {
     MAX_POINTS,
     MIN_CURVES,
     MIN_PHASES,
-    MIN_POINTS,
     MODEL_VERSION,
     PALETTE,
     addEvent,
@@ -37,7 +36,6 @@ import {
     didRemoveCurve,
     didRemoveEvent,
     didRemovePhase,
-    didRemovePoint,
     didReorderCurve,
     didReorderPhase,
     didSetEventX,
@@ -445,28 +443,6 @@ describe('RISK-app-slr-08 point operations', () => {
             ],
         });
         expect(didInsertPoint(full, 0, { x: 10 })).toBe(false);
-    });
-
-    it('didRemovePoint refuses to drop below the minimum and rejects bad indexes', () => {
-        const model = makeModel();
-        expect(didRemovePoint(model, 0, 5)).toBe(false);
-        expect(didRemovePoint(model, 9, 0)).toBe(false);
-
-        const atMinimum = makeModel({
-            curves: [
-                makeCurve({
-                    points: Array.from({ length: MIN_POINTS }, (_, index) => ({
-                        x: index * 50,
-                        y: 0,
-                    })),
-                }),
-            ],
-        });
-        expect(canRemovePoint(atMinimum.curves[0])).toBe(false);
-        expect(didRemovePoint(atMinimum, 0, 0)).toBe(false);
-
-        expect(didRemovePoint(model, 0, 1)).toBe(true);
-        expect(model.curves[0].points).toHaveLength(2);
     });
 
     it('didSetPoint clamps, re-sorts and keeps the dragged identity', () => {

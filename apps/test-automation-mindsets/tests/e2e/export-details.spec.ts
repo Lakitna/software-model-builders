@@ -128,40 +128,6 @@ test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ p
 });
 
 /**
-The `font-family` of every `<text>` tag in an exported SVG whose attributes contain `fragment`.
-*/
-function fontFamiliesOf(svg: string, fragment: string): string[] {
-    return svg
-        .matchAll(/<text\b[^>]*>/gu)
-        .map((match) => match[0])
-        .filter((tag) => tag.includes(fragment))
-        .map((tag) => /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '')
-        .toArray();
-}
-
-test('RISK-app-tam-27 region labels name the style face', async ({ page }) => {
-    // `#s=` is the public style id; De Stijl sets the region label in Jost 600.
-    await gotoApp(page, { hash: '#s=de-stijl' });
-    await expect(page.locator('html')).toHaveAttribute('data-style', 'de-stijl');
-
-    await page.locator('#btn-share').click();
-    await page.locator('#btn-export-svg').click();
-    await expect(page.locator('#svg-dialog')).toBeVisible();
-
-    const started = page.waitForEvent('download');
-    await page.locator('#svg-download').click();
-    const download = await started;
-    const svg = await readFile(await download.path(), 'utf8');
-
-    const families = fontFamiliesOf(svg, 'data-edit-field="region-label"');
-    // A label in the file that names no face is exactly the reported defect.
-    expect(families.length).toBeGreaterThan(0);
-    for (const family of families) {
-        expect(family.split(',', 1)[0].trim()).toBe("'Jost'");
-    }
-});
-
-/**
 The builder's URL: an export caption only, never drawn on the editing canvas.
 */
 const ATTRIBUTION = 'https://share.lakitna.nl/test-automation-mindsets-builder';

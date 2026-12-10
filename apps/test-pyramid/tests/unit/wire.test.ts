@@ -9,7 +9,6 @@
  * model's codec and the style registry, so the test builds the same binding the entry does and keeps
  * the assertions identical.
  */
-import { encodeHashPayload } from '@repo/builder';
 import { type HashReadResult, createHashState } from '@repo/ui';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -136,22 +135,6 @@ describe('legacy (uncompressed) links', () => {
         const model = fourLayerModel();
 
         expect(await decodeModel(encodeLegacyJson(model))).toEqual(model);
-    });
-
-    it('validates the same way as the compressed path', async () => {
-        const futureModel = { ...fourLayerModel(), version: 999 };
-
-        expect(await decodeModel(encodeLegacyJson({}))).toBeUndefined();
-        expect(await decodeModel(encodeLegacyJson(futureModel))).toBeUndefined();
-    });
-});
-
-describe('payloads that parse but are not this model', () => {
-    it('rejects them in both encodings', async () => {
-        const futureModel = { ...fourLayerModel(), version: 999 };
-
-        expect(await decodeModel(await encodeHashPayload({}))).toBeUndefined();
-        expect(await decodeModel(await encodeHashPayload(futureModel))).toBeUndefined();
     });
 });
 

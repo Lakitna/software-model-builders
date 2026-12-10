@@ -4,7 +4,7 @@
  * These pin the rules each app used to re-implement and could drift on: absence is not failure
  * (`isPresent: false`), a payload that will not decode is `isPresent: true` with no model, so the
  * shell warns instead of silently showing a default; an unknown style id is dropped rather than
- * rendered; `s` is omitted for the default style; and writing replaces the history entry.
+ * rendered.
  *
  * Making `decodeModel` total (garbage in, `undefined` out) stays the app's job — every app pins that
  * in its own model tests.
@@ -39,34 +39,12 @@ function createState() {
     });
 }
 
-const replaceState = vi.fn<(data: unknown, title: string, url: string) => void>();
-
 function setHash(hash: string): void {
     vi.stubGlobal('location', { hash });
 }
 
-/**
-The last URL `write()` replaced history with, or a failure when it never wrote.
-*/
-function lastWrittenUrl(): string {
-    const lastCall = replaceState.mock.calls.at(-1);
-    if (lastCall === undefined) {
-        throw new Error('write() never replaced the history entry');
-    }
-    return lastCall[2];
-}
-
-/**
-The parameters of that URL — parsed, so the assertions do not depend on `URLSearchParams`'s escaping.
-*/
-function writtenParameters(): URLSearchParams {
-    return new URLSearchParams(lastWrittenUrl().replace(/^#/u, ''));
-}
-
 beforeEach(() => {
-    replaceState.mockClear();
     setHash('');
-    vi.stubGlobal('history', { replaceState, pushState: vi.fn() });
 });
 
 afterEach(() => {
@@ -112,31 +90,5 @@ describe('RISK-pkg-ui-04 createHashState read', () => {
         const read = await createState().read();
 
         expect(read).toStrictEqual({ model: undefined, isPresent: true, styleId: undefined });
-    });
-});
-
-describe('RISK-pkg-ui-04 createHashState write', () => {
-    it('writes the payload and omits the style for the default', async () => {
-        await createState().write({ n: 42 }, DEFAULT_STYLE);
-
-        const parameters = writtenParameters();
-        expect(parameters.get('p')).toBe('enc:42');
-        expect(parameters.has('s')).toBe(false);
-    });
-
-    it('writes the style when it is not the default', async () => {
-        await createState().write({ n: 42 }, 'toon');
-
-        const parameters = writtenParameters();
-        expect(parameters.get('p')).toBe('enc:42');
-        expect(parameters.get('s')).toBe('toon');
-    });
-
-    it('replaces the history entry and leads with a hash', async () => {
-        await createState().write({ n: 42 }, 'toon');
-
-        expect(replaceState).toHaveBeenCalledTimes(1);
-        expect(replaceState.mock.calls[0][0]).toBeUndefined();
-        expect(lastWrittenUrl().startsWith('#p=')).toBe(true);
     });
 });

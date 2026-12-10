@@ -15,7 +15,7 @@ import { createSheetExporter } from '../../src/index';
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 const placeholderSvg = undefined as unknown as SVGSVGElement;
 
-describe('RISK-pkg-ui-17 createSheetExporter.measureSheet', () => {
+describe('createSheetExporter.measureSheet', () => {
     it('uses the measure hook instead of rendering', () => {
         const render = vi.fn(() => ({ svg: placeholderSvg, width: 100, height: 50 }));
         const measure = vi.fn(() => ({ width: 100, height: 50 }));

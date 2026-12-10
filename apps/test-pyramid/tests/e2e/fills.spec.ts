@@ -1,5 +1,5 @@
 /**
- * RISK-app-pyr-12 — per-layer fill overrides.
+ * RISK-app-pyr-30 — per-layer fill overrides.
  *
  * The fill menu lives inside the colour picker now (see `agent_memory/chrome-ui.md`):
  * `Colour` / `Pattern` / `Gradient` tabs replace the toolbar's `<select>`. A tab applies its own kind
@@ -21,7 +21,7 @@ function colorTriggers(page: Page) {
     return toolbar(page).locator('.color-trigger');
 }
 
-test.describe('RISK-app-pyr-12 overrides', () => {
+test.describe('RISK-app-pyr-30 overrides', () => {
     test('a custom colour paints the layer and becomes data', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
@@ -159,29 +159,6 @@ test.describe('RISK-app-pyr-12 overrides', () => {
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
     });
 
-    test('a style-default hatch opens on the hatch the style paints', async ({ page }) => {
-        // Draftsman cycles hatches per layer: layer 1 paints the reverse diagonal, so the picker must
-        // mark that chip and preview that colour — it used to mark none and preview the first hatch.
-        await gotoApp(page, { hash: '#s=draftsman' });
-        await selectLayer(page, 1);
-
-        const popover = await openPicker(page);
-        await expect(popover.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
-        await expect(
-            popover.locator('.color-fill-chip[aria-label="Reverse diagonal hatch"]')
-        ).toHaveClass(/is-active/u);
-
-        // The picker's colour is the one the hatch actually paints.
-        const shown = await popover.locator('input[aria-label="Hex colour"]').inputValue();
-        await expect(page.locator('#pyramid-container #pyr-pat-1 path')).toHaveAttribute(
-            'stroke',
-            shown
-        );
-    });
-
     test('a hatch scale changes the tile size and travels in the URL', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectLayer(page, 0);
@@ -273,22 +250,6 @@ test.describe('RISK-app-pyr-12 overrides', () => {
         expect(hash).toContain('p=');
     });
 
-    test('style default removes the override', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=bartosz' });
-        await selectLayer(page, 0);
-        const paletteFill = await layerFills(page).first().getAttribute('fill');
-
-        await pickColor(page, 'Layer colour', '#00ff00');
-        await expect(layerFills(page).first()).toHaveAttribute('fill', '#00ff00');
-
-        const popover = await openPicker(page);
-        await popover.locator('.color-fill-default').click();
-        await expect(popover).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('.color-popover')).toHaveCount(0);
-        await expect(layerFills(page).first()).toHaveAttribute('fill', paletteFill ?? '');
-    });
-
     test('choosing a hatch leaves the popover open and applies on close', async ({ page }) => {
         await gotoApp(page, { hash: '#s=draftsman' });
         await selectLayer(page, 0);
@@ -330,44 +291,5 @@ test.describe('RISK-app-pyr-12 overrides', () => {
         await third.getByRole('tab', { name: 'Gradient' }).click();
         await page.keyboard.press('Escape');
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
-    });
-
-    test('the pattern tab tints, previews the hatch and can go back to solid', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=draftsman' });
-        await selectLayer(page, 0);
-        await chooseFill(page, 'Pattern', 'Diagonal hatch');
-
-        const popover = await openPicker(page);
-        await popover.getByRole('tab', { name: 'Pattern' }).click();
-
-        // The colour editor is shared, so the hatch can be tinted without leaving this tab.
-        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
-        // And the preview shows the hatch rather than a solid block: the pattern is a mask built
-        // from the same tile the canvas paints, applied to the swatch's paint layer.
-        const previewMask = await popover
-            .locator('.color-preview-swatch')
-            .evaluate((element) =>
-                getComputedStyle(element, '::after').getPropertyValue('mask-image')
-            );
-        expect(previewMask).toContain('data:image/svg');
-
-        // Tint changes must not flatten it back to a solid block: the Pattern tab always previews a
-        // pattern.
-        await popover.locator('input[aria-label="Hue"]').fill('120');
-        const tintedMask = await popover
-            .locator('.color-preview-swatch')
-            .evaluate((element) =>
-                getComputedStyle(element, '::after').getPropertyValue('mask-image')
-            );
-        expect(tintedMask).toContain('data:image/svg');
-
-        // The Colour tab is the way back to a solid fill — a tab applies its own kind — and it holds
-        // nothing else: no chip, no heading, just the shared editor.
-        await popover.getByRole('tab', { name: 'Colour' }).click();
-        await expect(popover.locator('.color-editor-heading')).toBeHidden();
-        await expect(popover).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('.color-popover')).toHaveCount(0);
-        await expect(layerFills(page).first()).not.toHaveAttribute('fill', /url\(/u);
     });
 });

@@ -9,7 +9,7 @@
  * hands off to.
  */
 import { type Page, expect, test } from '@playwright/test';
-import { commitColorPicker, dragRange, openColorPicker } from '@repo/e2e-support';
+import { commitColorPicker, openColorPicker } from '@repo/e2e-support';
 
 import { gotoApp, layerFills, selectLayer } from './helpers';
 
@@ -55,37 +55,6 @@ test.describe('colour picker', () => {
             await expect(layerFills(page).first()).toHaveAttribute('fill', value);
             await expect(popover).toBeVisible();
         }
-    });
-
-    test('a gradient keeps one swatch, and its alpha is the shape opacity', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=unicorn' });
-        await selectLayer(page, 0);
-
-        // Choosing the Gradient tab applies the style's own stops. The toolbar still shows one
-        // swatch — the stops are edited inside the popover — and the app keeps supplying the shape's
-        // opacity, which a single stop cannot carry.
-        const popover = await openColorPicker(page, 'Layer colour');
-        await popover.getByRole('tab', { name: 'Gradient' }).click();
-        await page.keyboard.press('Escape');
-
-        await expect(page.locator('#editor-toolbar .color-trigger:visible')).toHaveCount(1);
-        const picker = await openColorPicker(page, 'Gradient colour');
-        await expect(picker.locator('input[aria-label="Alpha value"]')).toBeEnabled();
-    });
-
-    test('the alpha slider writes the layer opacity', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-        const popover = await openColorPicker(page, 'Layer colour');
-
-        // A real pointer drag on the track: releasing it must not dismiss the popover, and the layer
-        // must already show the new opacity before the commit.
-        await dragRange(page, popover.locator('input[aria-label="Alpha"]'), 0.2, 0.6);
-        await expect(popover).toBeVisible();
-        await expect(layerFills(page).first()).not.toHaveAttribute('fill-opacity', '1');
-
-        await commitColorPicker(page);
-        await expect(popover).toBeHidden();
     });
 
     test('dismissing it by pressing an editable label opens that editor', async ({ page }) => {

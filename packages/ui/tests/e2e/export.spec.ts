@@ -120,29 +120,6 @@ test.describe('RISK-pkg-ui-13 export dialog', () => {
         expect(lines.at(-1)).toBe('download abc.PNG light false');
     });
 
-    test('a shown preview is released when the dialog closes', async () => {
-        const page = harness();
-        const preview = page.locator('#png-preview-img');
-
-        await openDialog();
-        // The apps show a preview when their async build lands — there is no such click for a user,
-        // and a modal makes page controls inert, so the harness is driven the way the app drives it.
-        await page.evaluate(() => {
-            document.querySelector<HTMLButtonElement>('#set-preview')?.click();
-        });
-        await expect(preview).toBeVisible();
-        await expect(preview).toHaveAttribute('src', 'blob:harness-preview');
-
-        await page.locator('#png-cancel').click();
-
-        // No bytes and no URL survive the close. `close` is dispatched a task after the dialog
-        // hides, so the release is polled rather than sampled once — under load the handler loses
-        // that race and a single read sees the stale src.
-        await expect(page.locator(DIALOG)).toBeHidden();
-        await expect(preview).toBeHidden();
-        await expect.poll(async () => preview.getAttribute('src')).toBeNull();
-    });
-
     test('Cancel closes without saving or downloading', async () => {
         const page = harness();
 

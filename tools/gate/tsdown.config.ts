@@ -10,6 +10,7 @@ export default defineConfig(
     defineNodeToolBuild({
         entries: {
             gate: 'src/gate.ts',
+            'gate-tree': 'src/gate-tree.ts',
             'wait-for-gate': 'src/wait-for-gate.ts',
             verify: 'src/verify.ts',
             'verify-encoding': 'src/verify-encoding.ts',

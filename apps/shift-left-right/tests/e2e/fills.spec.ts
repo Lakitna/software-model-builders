@@ -107,6 +107,8 @@ test.describe('RISK-app-slr-19 curve fills', () => {
             'stop-color',
             '#00ff00'
         );
+        // A model sync must not close the popover mid-edit: the stop stays reachable.
+        await expect(popover).toBeVisible();
 
         // Still a gradient after the edit, and closing commits it once.
         await page.keyboard.press('Escape');
@@ -185,24 +187,6 @@ test.describe('RISK-app-slr-19 curve fills', () => {
         await expect(edge).toHaveAttribute('stroke', '#123456');
     });
 
-    test('a style with an ink outline keeps its curve edge in ink', async ({ page }) => {
-        // Cartoon and de-stijl draw structural edges; tinting the hatch must not repaint them.
-        await gotoApp(page, { hash: '#s=toon' });
-        await selectCurve(page, 0);
-        await chooseFill(page, 'Pattern', 'Cross hatch');
-
-        const popover = await openPicker(page);
-        await popover.locator('input[aria-label="Hex colour"]').fill('#123456');
-        await expect(page.locator('#graph-container pattern#graph-pat-0 path')).toHaveAttribute(
-            'stroke',
-            '#123456'
-        );
-        await expect(page.locator('#graph-container .curve-line').first()).not.toHaveAttribute(
-            'stroke',
-            '#123456'
-        );
-    });
-
     test('a gradient can be given more stops and a direction', async ({ page }) => {
         await gotoApp(page, { hash: '#s=unicorn' });
         await selectCurve(page, 0);
@@ -222,6 +206,8 @@ test.describe('RISK-app-slr-19 curve fills', () => {
         await popover.locator('input[aria-label="Gradient angle value"]').fill('90');
         await expect(ramp).toHaveAttribute('y1', '0.5');
         await expect(ramp).toHaveAttribute('y2', '0.5');
+        // The angle edit repainted the ramp but left the popover open to finish dressing it.
+        await expect(popover).toBeVisible();
 
         await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);

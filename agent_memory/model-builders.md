@@ -41,13 +41,14 @@ time, so nothing load-bearing (no test, script, build step, doc or code comment)
 knowledge that must survive is written here or in `ARCHITECTURE.md`. A durable comment may point at
 `ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
 `.gitignore` (owner, 2026-10-31); `TARGET_ARCHITECTURE.md` is not, so delete a target doc rather
-than commit it and never rely on an ignore entry. `useful_tests.md` and `useful_risks.md` were root scratch; they are now durable procedures in this
-directory (owner, 2026-12-09). The old root paths remain in `.gitignore`, `.prettierignore` and
-`tests/workspace/root-ignores.test.ts` only as historical guards — do not recreate them at root. A new hand-maintained root
-scratch `.md` needs an entry in both lists for the same reason. A plan's ID series is scratch too —
-a new plan picks its own letters, except `T`, which belongs to `TASKS.md`. **A plan that closes is
-deleted in the same pass** (owner rule, 2026-11-08): move its durable half here first, then remove
-the file — a closed plan left on disk is mistaken for live work.
+than commit it and never rely on an ignore entry. `useful_tests.md` and `useful_risks.md` were root
+scratch; they are now durable procedures in this directory (owner, 2026-12-09), and the old root
+paths carry no ignore entry or test guard anymore — do not recreate them at root. A new
+hand-maintained root scratch `.md` needs an entry in both `.gitignore` and `.prettierignore`. A
+plan's ID series is scratch too — a new plan picks its own letters, except `T`, which belongs to
+`TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule, 2026-11-08): move its
+durable half here first, then remove the file — a closed plan left on disk is mistaken for live
+work.
 
 ## The memory is shared; the architecture map is not
 
@@ -86,14 +87,21 @@ narrower allows at `:6-32` survive a broad deny above them. `git reflog -4` is d
 
 **When you find a bug, report it and carry on; fix it in a separate, reviewed change.** Record it on
 the board as a **new** ticket with `status: to-analyze` (owner, 2026-11-14): the queue is the status
-the query script filters on, not a tag. That is the analyzer's queue: the analyzer analyses it and
-moves it to `to-plan`, the Planner promotes it into `todo`, and the fix closes it. **Every role that
-files a ticket uses that status, the reviewer included** — a ticket filed in any other column is
-invisible to the analyzer, so it is never analysed and never fixed. No role files straight into
-`todo` except the Planner, and only its merge umbrella. What a resolved issue taught us belongs in
-the matching `agent_memory/` file — the board is the log, the memory is the record, so code comments
-point here, never at a ticket. A test that pins an expected-red defect states the observed value and
-the `RISK` id it cites.
+`pnpm board list --stage` filters on, not a tag. That is the analyzer's queue: the analyzer analyses
+it and moves it to `to-plan`, the Planner promotes it into `todo`, and the fix closes it. **Every
+role that files a ticket uses that status, the reviewer included** — a ticket filed in any other
+column is invisible to the analyzer, so it is never analysed and never fixed. No role files straight
+into `todo` except the Planner, and only its merge umbrella. What a resolved issue taught us belongs
+in the matching `agent_memory/` file — the board is the log, the memory is the record, so code
+comments point here, never at a ticket. A test that pins an expected-red defect states the observed
+value and the `RISK` id it cites.
+
+**Adjacent defects are a tail, not a queue to drain (2026-12-09).** A review can file a low,
+adjacent-defect ticket on almost any change — a stale path, a stale title, a backtick tag — and
+fixing one can surface another. Those tickets are the analysis queue's work: the round reports the
+tail and carries the change forward instead of holding the change or extending the round to zero. A
+chain needed to make the change under review safe is the other case: it is a Should-fix in that
+ticket, because it means the change shipped half a contract (`.opencode/agents/code-reviewer.md`).
 
 ## A ticket that needs the owner is parked, not left in the queue
 
@@ -339,7 +347,7 @@ invisible to `normalize`, so the refusal names removing or renaming it. A member
 
 **`to-plan` is the analyzed queue (owner, 2026-12-08).** `to-analyze` is intake; Analysis moves a
 finished, sized ticket to `to-plan`, and the writer refuses `to-plan` without exactly one `size:*`.
-The query lints `to-plan` checklists and includes `to-plan` + `todo` in merge candidates. The
+The board lints `to-plan` checklists and includes `to-plan` + `todo` in merge candidates. The
 Planner alone moves `to-plan` → `todo`.
 
 **The process stats read the board and the records, never a second ledger (2026-12-07).**
@@ -428,11 +436,13 @@ untracked non-ignored paths whose membership or digest differs are the delta, th
 over the delta and the prior findings. `treePaths` alone cannot be the authority because the
 developer's fix adds files still untracked (`treePaths` is built from `git ls-files`), so
 `untracked` — `git ls-files --others --exclude-standard`, hashed like `treePaths` — is stored and
-diffed beside it; the coarse `tree` moves for the untracked `icons/` churn too, so it prompts a look
-but is never the delta. The first review is always full, and the full pass also returns when the
-delta touches a shared helper, a gate, a public identifier or the code a `RISK-*` row cites, when
-the snapshot is missing or lacks either map, or when `tree` differs while both maps match. The mode
-is in `code-reviewer.md` § Re-review.
+diffed beside it; `treeReport()` in `@repo/workspace-state` produces all three in one call and
+`untrackedDrift()` names the paths that differ, so the snapshot, the gate record and
+`board audit`/`check-result` share one definition of the tree; the coarse `tree` moves for the
+untracked `icons/` churn too, so it prompts a look but is never the delta. The first review is
+always full, and the full pass also returns when the delta touches a shared helper, a gate, a public
+identifier or the code a `RISK-*` row cites, when the snapshot is missing or lacks either map, or
+when `tree` differs while both maps match. The mode is in `code-reviewer.md` § Re-review.
 
 **Review findings carry ticket-scoped stable ids — `B1`, `S1`, `N1` — written in `code-reviewer.md`
 § Output Format.** A finding keeps its id across every re-review and is never renumbered; a new

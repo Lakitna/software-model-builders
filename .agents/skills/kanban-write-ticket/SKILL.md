@@ -25,6 +25,21 @@ Bad:  - **Never run `git commit`.**
 Good: - Repo rules apply (`agent_memory/model-builders.md`).
 ```
 
+## Risk and test verdicts
+
+When the ticket comes from a `tests/RISKS.md` audit (`agent_memory/useful_risks.md` and
+`agent_memory/useful_tests.md`), map the verdict to the ticket instead of inventing a new shape:
+
+| Verdict                       | Ticket                                               |
+| ----------------------------- | ---------------------------------------------------- |
+| Risk Retire / Merge / Re-rate | none — the ledger change is the record               |
+| Risk Gap / Partial / Suspect  | `test-gap` or `test-integrity` (`risk:<id>`)         |
+| Test Delete / Narrow          | `test-removal`; the ticket is the only deletion path |
+| Test Suspect                  | `test-integrity`                                     |
+| Test Replace                  | `test-gap`                                           |
+
+The audit never dispatches a developer: file the ticket and let the orchestrator route it.
+
 ## Supersede in place
 
 Keep the history a ticket accumulates — a Result, a verdict — but mark what it overrides, so no
@@ -52,7 +67,8 @@ A merged umbrella keeps that shape unchanged. The policy and compatibility predi
 - `## Goal` carries `Merged from: <id>, <id>` — the members it retires.
 - Each `## Work` item names its own file/symbol **and** its own proving test or red command, so each
   item red→greens independently.
-- The label set is the union of the members': every `risk:*` and `test-gap` kept, with one `size:m`.
+- The label set is the union of the members': every `risk:*` and `test-gap` kept, with one `size:m`
+  listed first.
 - A member that cannot be proven on its own was not compatible and must not be merged.
 
 Create the umbrella in `todo` with `new` (`--status todo`) carrying exactly one `size:m`, then run

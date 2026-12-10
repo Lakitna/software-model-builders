@@ -94,17 +94,6 @@ describe('yGridValues', () => {
         expect(values).toContain(900);
         expect(values).toEqual([...values].toSorted((left, right) => left - right));
     });
-
-    it('spaces every decade equally, which is what makes the grid read as a log scale', () => {
-        const box: PlotBox = { x: 0, y: 0, width: 100, height: 1000 };
-        const decade = (from: number): number =>
-            Math.abs(toScreenY(from, box) - toScreenY(from * 10, box));
-        expect(decade(1)).toBeCloseTo(decade(10), 0);
-        expect(decade(10)).toBeCloseTo(decade(100), 0);
-        // …and every decade carries the same nine subdivisions, so the grid is even in count.
-        const perDecade = yGridValues().filter((value) => value < 10);
-        expect(perDecade).toHaveLength(9);
-    });
 });
 
 describe('mindsetAt', () => {

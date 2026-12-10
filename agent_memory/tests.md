@@ -112,6 +112,15 @@ Index and rules: `model-builders.md`.
   strings. An app, package or tool with no `tests/REQUIREMENTS.md` or no `tests/RISKS.md` is a
   problem naming that document, not a skip; every member's `tests/` is both a citation surface and
   the home of its required ledgers.
+- **A `tested` row proves one claim, and a bundled `Failure` hides the rest (2026-12-09).** Because
+  `verify:risks` never parses a `**Tests**` bullet (`tools/gate/src/verify-risks.ts:10`), a row
+  whose `Failure`/`Red if` folds several claims together is green on the one claim its `Mutation`
+  reds, and a `tested` row with no cited test is green too. `RISK-pkg-workspace-state-01` shipped
+  that way in the tools move — six exports, digest width, `null`, POSIX keys and a throw in one row,
+  with only `treePathDrift → []` proved — and was split. The audit splits a bundled row or marks it
+  `partial`; it never settles a multi-claim `Failure` as `tested` on one `Mutation`, and every
+  `tested` claim cites the case that reds it. A `tested` row with no `**Tests**` bullet is a
+  finding, not tested.
 - **App-shell requirements live at the repo root** (`REQ-01 … REQ-09`: theme, style menu,
   toolbar/history, keyboard, sharing, export dialogs, chrome accessibility, canvas sizing,
   baselines) because every app inherits them from `app-shell.html`; a spec proving the shell uses
@@ -172,6 +181,12 @@ Index and rules: `model-builders.md`.
   it. Preference order **unit → package component e2e → app e2e**; run tests only when code changed,
   only the affected project while working, and ONE full regression per feature or plan — never gate
   twice.
+- **Load the value procedures before judging a test or a risk (2026-12-09).** `useful_tests.md`
+  (default delete; per-case; a keep needs a named medium+ failure and the cheapest guard) and
+  `useful_risks.md` (default retire; retirement needs an evidence clause; never retire a real
+  medium+ risk to close a gap) are the operative pair. Run the risk pass, then the test pass, then
+  reconcile: a deleted test becomes a `gap` and a ticket, not a risk retirement. The audit files
+  tickets; the orchestrator dispatches, never the audit.
 - **A throwaway proof is `*.probe.ts` (2026-11-16).** Both runners collect by suffix — `*.spec.ts`
   for Playwright (pinned as `testMatch` in `@repo/test-config`'s two factories and the root
   `playwright.config.ts`, so it no longer rests on a Playwright default) — and
@@ -246,9 +261,10 @@ Index and rules: `model-builders.md`.
   return: a helper that polls a predicate and then re-reads has protected only the first read.
 - **A "preview blob was not revoked" red is usually a wait:** give both preview waits
   `RENDER_TIMEOUT_MS` and poll the spy, because `close` is dispatched a task _after_ the dialog
-  hides. `packages/ui/tests/e2e/export.spec.ts`'s
-  `a shown preview is released when the dialog closes` therefore polls `preview.getAttribute('src')`
-  rather than sampling it once after `toBeHidden()`; the removed attribute is the one
+  hides. `apps/test-pyramid/tests/e2e/export.spec.ts`'s
+  `RISK-app-pyr-62 PNG dialog > releases the preview blob when the dialog closes` therefore waits
+  for the preview with `RENDER_TIMEOUT_MS` and polls the revoke spy rather than reading it once
+  after `toBeHidden()`, and its SVG sibling does the same; the removed attribute is the one
   `releasePreview` in `packages/ui/src/export-dialog.ts` clears from the dialog's `close` listener.
 - **The Shift graph is driven with `mouseClick`/`dragElement`** (trusted input, no actionability
   re-checks): every control survives a real click except `[data-curve-add]`, whose handler replaces
@@ -381,16 +397,20 @@ Index and rules: `model-builders.md`.
 - **A baseline is only taken from a settled canvas (2026-11-10).** `waitForSettled(page, selector)`
   (REQ-pkg-e2e-09) awaits `document.fonts.ready`, then the box holding still for three frames _and_
   `document.fonts.status === 'loaded'` on each. Every baseline capture goes through
-  `expectSettledScreenshot` (next bullet), which owns the pair; the only direct call is the
-  failing-capable proof in `packages/e2e-support/tests/e2e/settle.spec.ts` (REQ-pkg-e2e-09), which
-  runs on the page-only suite's `about:blank` document and boots no app. It appends a test-owned
-  `#settle-harness`, animates its height from 100px to 200px over ~300 ms and asserts the final box
-  — a fonts-only wait reads an intermediate height. It captures nothing and removes the harness in
-  `finally`, so no baseline sees it. A canvas whose height follows its content is **not** a fixed
-  box: a style supplies the chrome font as `--font-ui`, the shell writes it onto the root _before_
-  painting, so the page frame above the canvas reflows when that face lands. Without the wait that
-  race is charged to Playwright's element-stability budget and reported as "waiting for element to
-  be stable", which names neither the cause nor the app.
+  `expectSettledScreenshot` (next bullet), which owns the pair; the only direct calls are the
+  failing-capable proofs in `packages/e2e-support/tests/e2e/settle.spec.ts` (REQ-pkg-e2e-09), which
+  run on the page-only suite's `about:blank` document and boot no app. The animation case appends a
+  test-owned `#settle-harness`, animates its height from 100px to 200px over ~300 ms and asserts the
+  final box — a fonts-only wait reads an intermediate height. Neither case captures anything, and
+  each removes its harness in `finally`, so no baseline sees either. A canvas whose height follows
+  its content is **not** a fixed box: a style supplies the chrome font as `--font-ui`, the shell
+  writes it onto the root _before_ painting, so the page frame above the canvas reflows when that
+  face lands. Without the wait that race is charged to Playwright's element-stability budget and
+  reported as "waiting for element to be stable", which names neither the cause nor the app. A real
+  in-flight `FontFace` cannot isolate the `document.fonts.status` half: it also makes
+  `document.fonts.ready` pending, and the helper awaits that first, so the status term is only
+  reachable with a stubbed `document.fonts` whose `ready` is settled and whose `status` is `loading`
+  (the `RISK-pkg-e2e-03` proof uses that stub).
 - **`compareEngines` is proven by committed fixtures, not by the app's own baselines (2026-12-01,
   REQ-pkg-e2e-07).** `packages/e2e-support/tests/e2e/engines.spec.ts`'s `engine-compare` case reads
   six PNGs from `tests/e2e/__screenshots__/{chromium,firefox}/engine-compare/`: `diff.png` (same 4×4

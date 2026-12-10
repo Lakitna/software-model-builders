@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -22,7 +22,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-13` | medium | test-integrity | tested |
 | `RISK-pkg-styles-14` | medium | test-integrity | tested |
 | `RISK-pkg-styles-15` | medium | render         | tested |
-| `RISK-pkg-styles-16` | medium | render         | tested |
 | `RISK-pkg-styles-17` | medium | editor         | tested |
 | `RISK-pkg-styles-18` | medium | editor         | tested |
 | `RISK-pkg-styles-19` | medium | visual         | tested |
@@ -59,22 +58,20 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                              |
 | Requirements | `REQ-pkg-styles-07`                                                                                                                                                                                                                                 |
 | Red if       | The `contrast` style's title-on-ground ratio is below 7 in either theme while the audit returns no issue, or a solid fill is below 3:1 against its ground and the audit stays silent.                                                               |
-| Mutation     | Set the `contrast` style's light `title` to the light background in `core/colors/contrast.ts`.                                                                                                                                                      |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                    |
+| Mutation     | Set the `contrast` style's light `title` to the light background in `core/colors/contrast.ts`, or make `contrastRatio` return `21` for every pair so the audit never reports a failing one.                                                         |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                                                              |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > passes the High
   contrast style at AAA for text"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > reports no
-  issues for the current palettes"
-- unit — `apps/shift-left-right/tests/unit/validate.test.ts` — "RISK-app-slr-37 WCAG 2.2 Level AA >
-  AA: every shipped style keeps its non-text contrast claims"
-
-- unit — `packages/styles/tests/unit/contrast.test.ts` — "RISK-pkg-styles-02 contrast maths"
-- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-02 validateStyleAgainst"
-- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-02 createValidator"
+- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-02 validateStyleAgainst >
+  reports fills below 3:1 against the ground"
+- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-02 validateStyleAgainst >
+  reports text pairs below 7:1 when strictText, in both themes"
+- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-02 createValidator > holds
+  the `contrast` style to AAA text and no other"
 
 ### RISK-pkg-styles-03 — A missing chrome token paints an invisible control
 
@@ -87,8 +84,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                              |
 | Requirements | `REQ-pkg-styles-02`                                                                                                                               |
 | Red if       | Any style × theme lacks a base token, or ships one whose trimmed value is empty.                                                                  |
-| Mutation     | Delete `--accent` from `CHROME_BASE.draftsman.dark`.                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                  |
+| Mutation     | Delete `--accent` from `CHROME_BASE.draftsman.dark`, or set it to an empty string in `CHROME_BASE.draftsman.light`.                               |
+| Verified     | read, 2026-12-10                                                                                                                                  |
 | Status       | tested                                                                                                                                            |
 
 **Tests**
@@ -97,6 +94,10 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   gives every style and theme the whole base token set"
 - unit — `packages/styles/tests/unit/chrome-tokens.test.ts` — "RISK-pkg-styles-03 chrome tokens >
   never ships an empty token"
+
+Tier note for the owner, not a re-rate: impact 4 rests on a core control disappearing in one style,
+while recovery is an ordinary style or theme switch, so an impact 3 argument also holds. The rating
+stays at impact 4 (the task affected is the primary action) unless the owner re-rates it.
 
 ### RISK-pkg-styles-04 — A fill override loses to the style's own cycle
 
@@ -109,8 +110,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                    |
 | Requirements | `REQ-pkg-styles-03`                                                                                                                                                                                       |
 | Red if       | A hand-picked colour paints the style's hatch, or an explicit hatch paints the style's gradient.                                                                                                          |
-| Mutation     | Remove the `shape.fillPattern !== undefined` guard from `gradientForShape`.                                                                                                                               |
-| Verified     | read, 2026-12-01                                                                                                                                                                                          |
+| Mutation     | Remove the `shape.fillPattern !== undefined` guard from `gradientForShape`, or drop the `shape.colorCustom === true` guard from `patternForShape`.                                                        |
+| Verified     | read, 2026-12-10                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                    |
 
 **Tests**
@@ -119,13 +120,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   suppressed by a hand-picked colour or an explicit hatch"
 - unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 patternForShape > yields
   nothing once a colour is hand-picked"
-- unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 fillForShape > lets a
-  hand-picked colour win over every style-driven fill"
-
-- unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 stylePatternAt"
-- unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 styleGradientAt"
-- unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 clampPatternScale"
-- unit — `packages/styles/tests/unit/fills.test.ts` — "RISK-pkg-styles-04 normalizeGradientAngle"
 
 ### RISK-pkg-styles-05 — An unknown style id fails to open a stale link
 
@@ -158,8 +152,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                     |
 | Requirements | `REQ-pkg-styles-03`                                                                                                                                                                        |
 | Red if       | Inserting at eight stops produces nine, or removing at two produces one.                                                                                                                   |
-| Mutation     | Remove the `MAX_GRADIENT_STOPS` guard from `insertGradientStop`.                                                                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                                           |
+| Mutation     | Remove the `MAX_GRADIENT_STOPS` guard from `insertGradientStop`, or the `MIN_GRADIENT_STOPS` guard from `removeGradientStop`.                                                              |
+| Verified     | read, 2026-12-10                                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                                     |
 
 **Tests**
@@ -208,20 +202,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08
   applyFillChoiceToShape > paints the picked colour and clears every style-driven fill"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08
-  applyFillChoiceToShape > drops the hatch density when the shape stops hatching"
-
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 presetSwatchesFor"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 fillChipsFor hatch
-  masks"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 fillChipsFor
-  gradient seed"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08
-  applyFillChoiceToShape keeps own stops"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 fillSelectionFor"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 fillChoiceOf"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 isPatternName"
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "RISK-pkg-styles-08 PATTERN_LABELS"
 
 ### RISK-pkg-styles-09 — A four-digit hex is accepted as a colour
 
@@ -242,12 +222,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/styles/tests/unit/color.test.ts` — "RISK-pkg-styles-09 parseHex > rejects lengths
   and characters hex cannot have"
-- unit — `packages/styles/tests/unit/color.test.ts` — "RISK-pkg-styles-09 parseColorString > returns
-  undefined for anything that is not a colour"
-
-- unit — `packages/styles/tests/unit/color.test.ts` — "RISK-pkg-styles-09 fraction channels"
-- unit — `packages/styles/tests/unit/color.test.ts` — "RISK-pkg-styles-09 round trips"
-- unit — `packages/styles/tests/unit/color.test.ts` — "RISK-pkg-styles-09 formatting"
 
 ### RISK-pkg-styles-10 — The fill gate treats a patterned style as unoutlined
 
@@ -268,8 +242,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-10 the builder-facing
   validator helpers > gates the fill check on a solid fill and no ink outline"
-- unit — `packages/styles/tests/unit/validate.test.ts` — "RISK-pkg-styles-10 the builder-facing
-  validator helpers > builds the standard text pairs in one wording"
 
 ### RISK-pkg-styles-11 — Shared code reads the wrong canvas role
 
@@ -310,16 +282,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12
   defineStyleVocabulary > returns a frozen vocabulary"
-- unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12
-  createStyleFactory > merges layout over baseLayout, the seed winning"
-- unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12
-  createStyleFactory > merges roles and stroke the same way"
-
-- unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12
-  createStyleValidator"
-- unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12
-  requireStyleValidator"
-- unit — `packages/styles/tests/unit/style-factory.test.ts` — "RISK-pkg-styles-12 STYLE_MENU"
 
 ### RISK-pkg-styles-13 — A style palette becomes empty or is retyped in an app
 
@@ -331,9 +293,9 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): only a palette edit or a seed copied back to literals reaches it.                                                                                                                  |
 | Tier         | medium                                                                                                                                                                                           |
 | Requirements | `REQ-pkg-styles-11`                                                                                                                                                                              |
-| Red if       | A palette-based style has an empty light or dark fill list.                                                                                                                                      |
-| Mutation     | Clear `STYLE_COLORS.contrast.fills.light` to `[]`.                                                                                                                                               |
-| Verified     | read, 2026-12-03                                                                                                                                                                                 |
+| Red if       | A palette-based style has an empty light or dark fill list, or a builder seed types its own hex array instead of reading the shared table.                                                       |
+| Mutation     | Clear `STYLE_COLORS.contrast.fills.light` to `[]`, or type `light: ['#ffffff']` into a builder seed's `palette:` block (e.g. `apps/shift-left-right/src/styles/classic.ts`).                     |
+| Verified     | read, 2026-12-10                                                                                                                                                                                 |
 | Status       | tested                                                                                                                                                                                           |
 
 **Tests**
@@ -353,9 +315,9 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): a builder sheet edit; every app currently keeps its own rules scoped.                                                                                          |
 | Tier         | medium                                                                                                                                                                       |
 | Requirements | `REQ-pkg-styles-12`                                                                                                                                                          |
-| Red if       | An app stylesheet opens a rule for a selector the chrome sheets own (`.app-header`, `.toolbar`, `button`, `body`).                                                           |
-| Mutation     | Add an `.app-header { }` rule to `apps/test-pyramid/src/styles.css`.                                                                                                         |
-| Verified     | read, 2026-12-03                                                                                                                                                             |
+| Red if       | An app stylesheet opens a rule for a selector the chrome sheets own (`.app-header`, `.toolbar`, `button`, `body`), or a chrome sheet stops declaring one of them.            |
+| Mutation     | Add an `.app-header { }` rule to `apps/test-pyramid/src/styles.css`, or delete the `.app-header` rule from `packages/styles/src/chrome/base.css`.                            |
+| Verified     | read, 2026-12-10                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                       |
 
 **Tests**
@@ -385,33 +347,9 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/layout.spec.ts` — "RISK-app-pyr-42 canvas sizing > shows the
   sheet at its intrinsic size and scrolls instead of scaling"
 
-### RISK-pkg-styles-16 — The canvas column stops matching the drawing width
-
-| Field        | Value                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | render                                                                                                                                                                         |
-| Failure      | A builder sets `--canvas-column-width` to a value other than its sheet width plus the card padding and border, so the card no longer hugs the drawing or the sheet is clipped. |
-| Impact       | 3 (Moderate): The frame floats inside the card or the drawing is cut off; a CSS edit repairs it.                                                                               |
-| Likelihood   | 2 (Unlikely): An edit to the drawing width, the card chrome or the column token reaches it.                                                                                    |
-| Tier         | medium                                                                                                                                                                         |
-| Requirements | `REQ-pkg-styles-02`                                                                                                                                                            |
-| Red if       | An app column width is not `SHEET_WIDTH` plus 12 px padding and 1 px border on each side, or an app has no canvas column rule.                                                 |
-| Mutation     | Set `--canvas-column-width: 1200px` in `apps/test-pyramid/src/styles.css`.                                                                                                     |
-| Verified     | read, 2026-12-03                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                         |
-
-**Tests**
-
-- unit — `apps/test-automation-mindsets/tests/unit/column-width.test.ts` — "RISK-app-tam-51 the
-  canvas column width"
-- unit — `apps/test-pyramid/tests/unit/column-width.test.ts` — "RISK-app-pyr-55 the canvas column
-  width"
-- unit — `apps/shift-left-right/tests/unit/column-width.test.ts` — "RISK-app-slr-40 the canvas
-  column width"
-- gui — `apps/test-pyramid/tests/e2e/shell.spec.ts` — "RISK-app-pyr-55 the canvas column matches the
-  drawing width"
-- gui — `apps/shift-left-right/tests/e2e/shell.spec.ts` — "RISK-app-slr-40 the canvas column matches
-  the drawing width"
+Thinnest guard in this ledger: the only citation is an app-titled Playwright case, red at its
+`hasOverflow` assertion (the rendered-size assertion stays green under the named mutation). The
+failure lives in the shared `base.css` the case exercises, and the case is not probed.
 
 ### RISK-pkg-styles-17 — The fill menu omits the custom-gradient choice
 
@@ -430,8 +368,6 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > always offers the
-  style default, a custom colour and a custom gradient, in that order"
 - unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > offers a custom
   gradient even in a style that ships none"
 

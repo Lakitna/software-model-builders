@@ -7,15 +7,15 @@ defaults that decide which specs Firefox runs and whether a spec is collected at
 unit tier reads the returned configs directly, so a row with no test is a gap even where every
 consumer suite is green.
 
-Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 3 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                  | Tier   | Kind           | Status |
-| --------------------- | ------ | -------------- | ------ |
-| `RISK-pkg-testcfg-01` | high   | test-integrity | tested |
-| `RISK-pkg-testcfg-02` | medium | test-integrity | tested |
-| `RISK-pkg-testcfg-03` | high   | test-integrity | tested |
-| `RISK-pkg-testcfg-04` | low    | visual         | gap    |
-| `RISK-pkg-testcfg-05` | medium | test-integrity | tested |
+| Risk                  | Tier   | Kind           | Status  |
+| --------------------- | ------ | -------------- | ------- |
+| `RISK-pkg-testcfg-01` | high   | test-integrity | tested  |
+| `RISK-pkg-testcfg-02` | medium | test-integrity | tested  |
+| `RISK-pkg-testcfg-03` | high   | test-integrity | tested  |
+| `RISK-pkg-testcfg-05` | medium | test-integrity | partial |
+| `RISK-pkg-testcfg-06` | high   | test-integrity | gap     |
 
 ### RISK-pkg-testcfg-01 — Firefox runs only the default visual spec
 
@@ -29,7 +29,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                                                         |
 | Red if       | `shift-left-right`'s `export.spec.ts` is not collected by that app's Firefox project, or the default list no longer names the visual suite.                                                                                                                                                  |
 | Mutation     | Remove `**/export.spec.ts` from `apps/shift-left-right/playwright.config.ts`'s `crossEngineSpecs`.                                                                                                                                                                                           |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                                                                                       |
 
 **Tests**
@@ -53,7 +53,7 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-testcfg-01`                                                                                                                                                                                                                                                           |
 | Red if       | The config returned by `defineUnitTestConfig()` does not report `environment: 'node'`, `globals: false`, `restoreMocks: true`, and shuffling for both files and tests.                                                                                                         |
 | Mutation     | Set `globals: true` in `defineUnitTestConfig`.                                                                                                                                                                                                                                 |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                                                                                         |
 
 **Tests**
@@ -72,8 +72,8 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | high                                                                                                                                                                                               |
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                               |
 | Red if       | The `webServer.command` of `defineBrowserTestConfig` or `defineComponentTestConfig` does not run the app's build before `tools/build/dist/serve.js`.                                               |
-| Mutation     | Change the app factory's command to `node ../../../tools/build/dist/serve.js dist/web ${portText}`, dropping the build step.                                                                       |
-| Verified     | read, 2026-12-02                                                                                                                                                                                   |
+| Mutation     | Pass `''` instead of `'npm run build'` as `createServeCommand`'s first argument in `defineBrowserTestConfig`'s `webServer.command`, dropping the build step.                                       |
+| Verified     | read, 2026-12-10                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                             |
 
 **Tests**
@@ -82,23 +82,6 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
   builds before it serves > defineBrowserTestConfig runs the app build before the serve helper"
 - unit — `packages/test-config/tests/unit/web-server.test.ts` — "RISK-pkg-testcfg-03 the web server
   builds before it serves > defineComponentTestConfig runs build:e2e before the serve helper"
-
-### RISK-pkg-testcfg-04 — The 1× raster pin is dropped and baselines are reseeded at the monitor's scale
-
-| Field        | Value                                                                                                                                                                                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | visual                                                                                                                                                                                                                                                            |
-| Failure      | The 1× raster pin is dropped — `deviceScaleFactor: 1` or Firefox's `layout.css.devPixelsPerPx` — so a scaled monitor captures at 2×; the first run reds, but a developer can reseed the baselines and commit a matrix that no longer matches the pinned contract. |
-| Impact       | 2 (Minor): the app still renders; the baselines are at the wrong scale and the visual suite no longer proves the 1× surface.                                                                                                                                      |
-| Likelihood   | 2 (Unlikely): needs a factory edit on a scaled machine.                                                                                                                                                                                                           |
-| Tier         | low                                                                                                                                                                                                                                                               |
-| Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                              |
-| Red if       | The resolved config's `use.deviceScaleFactor` is not 1, or the Firefox project's `layout.css.devPixelsPerPx` is not `1`.                                                                                                                                          |
-| Mutation     | Delete `deviceScaleFactor: 1` from the factory's `use`.                                                                                                                                                                                                           |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                  |
-| Status       | gap                                                                                                                                                                                                                                                               |
-
-**Tests**
 
 ### RISK-pkg-testcfg-05 — `testDir` and `testMatch` silently stop collecting a spec
 
@@ -111,9 +94,9 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                                |
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                  |
 | Red if       | A file under an app's `tests/e2e` that contains a Playwright `test(` is not collected by the Chromium project, or a spec placed outside `tests/e2e` is not reported.                  |
-| Mutation     | Change the factory's `testMatch` to `['**/visual.spec.ts']`.                                                                                                                          |
-| Verified     | read, 2026-12-02                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                |
+| Mutation     | Change the factory's `testMatch` to `['**/visual.spec.ts']`; or move a `.spec.ts` from `tests/e2e` to `tests/unit`, where neither project collects it.                                |
+| Verified     | read, 2026-12-10                                                                                                                                                                      |
+| Status       | partial                                                                                                                                                                               |
 
 **Tests**
 
@@ -123,3 +106,20 @@ Medium+ totals: 4 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "RISK-pkg-testcfg-01 /
   RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships > %s keeps every spec under
   tests/e2e" (generated for each app)
+
+### RISK-pkg-testcfg-06 — The Firefox project silently ignores `crossEngineSpecs`
+
+| Field        | Value                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                     |
+| Failure      | The Firefox project stops following an app's cross-engine list: the project is wired to a fixed visual matcher, so export and download specs the app declared engine-sensitive run on Chromium only, and a Firefox-only defect in those paths passes the GUI gate. |
+| Impact       | 4 (Major): the second engine is claimed but not exercised for those behaviours; a user of that engine hits a bug the suite said was absent, and recovery is a code fix and a fresh run.                                                                            |
+| Likelihood   | 2 (Unlikely): a factory refactor, not an ordinary path; the wiring is one spread, and every app's list is correct today.                                                                                                                                           |
+| Tier         | high                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                               |
+| Red if       | An app whose `crossEngineSpecs` names `**/export.spec.ts` gets a Firefox project whose matcher does not collect `export.spec.ts`.                                                                                                                                  |
+| Mutation     | Replace the Firefox project's `testMatch: [...crossEngineSpecs]` with `testMatch: ['**/visual.spec.ts']`.                                                                                                                                                          |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                   |
+| Status       | gap                                                                                                                                                                                                                                                                |
+
+**Tests**

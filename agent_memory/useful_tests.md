@@ -35,6 +35,23 @@ If you cannot finish it, you do not have a reason to keep the test. You have a h
 - **Collapse duplicates first.** A case cited twice is one case.
 - **One entry, one mutation.** The entry's named `Mutation` is the claim. Only a case that reds that
   mutation is evidence for that entry; a case that stays green under it is decoration.
+- **A probe reds the case, not its setup.** A blanket mutation that fails before the assertion
+  proves nothing: closing the shift-left-right picker on every toolbar sync reds
+  `choosePickerFill`'s Gradient-tab click (`packages/e2e-support/src/picker.ts`), not the case's
+  `toBeVisible()`. Guard the probe to the value the case edits — `picker.close()` behind
+  `curve.gradientAngle === 90` for the angle shift — and quote the assertion it reds; if no guard
+  leaves setup green, the case is a gap.
+- **A case's title is not its fixture.** Read the body before accepting a title as proof: a CLI case
+  titled "when no summary row names its exit" wrote no `verify.log` at all (observed in
+  `tools/gate/tests/unit/check-result.test.ts`, 2026-12-10), so it proved the no-log branch and left
+  the row-absent branch to the case beside it. Judge what the fixture builds, not what the title
+  promises.
+- **The typing/dialog guard has two owners; red both cases only with both removed.** `bindShortcuts`
+  in `packages/ui/src/builder-app.ts` returns early for `isTyping` and
+  `shortcutOptions.isModalOpen`, and `isTypingTarget` in `packages/ui/src/keymap.ts` guards again on
+  purpose. Removing only the shell's guard reds `does nothing while typing in a field` (the undo
+  rerenders the toolbar, dropping focus) but leaves `does nothing while an export dialog is open`
+  green, because the dialog autofocuses `#png-filename` and the keymap guard still declines the key.
 
 ---
 

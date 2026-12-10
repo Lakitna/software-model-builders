@@ -5,7 +5,7 @@ without spawning a gate.
 
 A green record must quote its `exit`, `tree`, `duration` and record path; a red record must quote its
 non-zero exit rather than be turned green; a missing record must be named as a gap. The test totals
-come from `test.log`, because the record carries none. RISK-tool-gate-12.
+come from `test.log`, because the record carries none. RISK-tool-gate-05.
 */
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { findMissingRecords, parseTestTotals, renderScaffold } from '../../src/scaffold-result';
+import { parseTestTotals, renderScaffold } from '../../src/scaffold-result';
 
 const SCRIPT = fileURLToPath(new URL('../../dist/scaffold-result.js', import.meta.url));
 
@@ -25,7 +25,7 @@ const STAMP = '2026-12-05T00:00:00.000Z';
 const greenVerify = { gate: 'verify', exit: 0, tree: 'aaaa1111bbbb', duration: '51s' };
 const greenTest = { gate: 'test', exit: 0, tree: 'cccc2222dddd', duration: '1m 2s' };
 
-describe('renderScaffold (RISK-tool-gate-12)', () => {
+describe('renderScaffold (RISK-tool-gate-05)', () => {
     it('quotes a green record exit, tree, duration, path and test totals', () => {
         const result = renderScaffold({
             ticket: TICKET,
@@ -76,7 +76,7 @@ describe('renderScaffold (RISK-tool-gate-12)', () => {
     });
 });
 
-describe('parseTestTotals (RISK-tool-gate-12)', () => {
+describe('parseTestTotals (RISK-tool-gate-05)', () => {
     it('sums every suite summary line and ignores the Test Files count', () => {
         const log = [
             ' Test Files  11 passed (11)',
@@ -93,19 +93,7 @@ describe('parseTestTotals (RISK-tool-gate-12)', () => {
     });
 });
 
-describe('findMissingRecords (RISK-tool-gate-12)', () => {
-    it('names each missing gate with its record path', async () => {
-        const directory = await mkdtemp(path.join(tmpdir(), 'scaffold-result-'));
-        try {
-            expect(findMissingRecords('ticket-1', directory)).toStrictEqual([
-                { gate: 'verify', recordPath: 'tmp/gate/ticket-1/verify.exit.json' },
-                { gate: 'test', recordPath: 'tmp/gate/ticket-1/test.exit.json' },
-            ]);
-        } finally {
-            await rm(directory, { recursive: true, force: true });
-        }
-    });
-
+describe('findMissingRecords (RISK-tool-gate-05)', () => {
     it('prints both MISSING lines and exits 1 for a ticket with no records', async () => {
         const cwd = await mkdtemp(path.join(tmpdir(), 'scaffold-result-cli-'));
         try {

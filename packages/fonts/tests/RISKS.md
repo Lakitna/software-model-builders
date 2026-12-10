@@ -23,9 +23,9 @@ Medium+ totals: 5 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Likelihood   | 2 (Unlikely): a generation or hand-edit step drifts the two lists; the generator is the normal path.                                                                                                                |
 | Tier         | high                                                                                                                                                                                                                |
 | Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                  |
-| Red if       | A manifest entry has no matching file, a file is not declared, or a declared name's slug/weight/hash does not match its family, weight and URL.                                                                     |
-| Mutation     | Rename one `.woff2` in `src/fonts/` without regenerating the manifest.                                                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                    |
+| Red if       | A manifest entry has no matching file, a file is not declared, or a declared face's URL does not point into `../fonts/`, or its slug, weight or content-hash shape does not match its family and weight.            |
+| Mutation     | One per clause: (a)/(b) rename one `.woff2` in `src/fonts/` without regenerating the manifest; (c) change one `url` in `FONT_FACES` from `../fonts/…` to `./fonts/…`.                                               |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                              |
 
 **Tests**
@@ -84,12 +84,12 @@ Medium+ totals: 5 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Kind         | export                                                                                                                                                                   |
 | Failure      | A style's `typography.fonts` names a family/weight absent from `FONT_FACES`, so the page silently paints the fallback stack while the export path rejects the same face. |
 | Impact       | 3 (Moderate): the page's type is wrong without a warning; the export fails until the face is bundled or removed.                                                         |
-| Likelihood   | 2 (Unlikely): needs a style seed edit; all seven shipped styles resolve today.                                                                                           |
+| Likelihood   | 2 (Unlikely): needs a style seed edit; all seven shipped styles resolve today. Clause 2 has no `REQ` anchor, so the medium tier rests on clause 1.                       |
 | Tier         | medium                                                                                                                                                                   |
 | Requirements | `REQ-pkg-fonts-01`, `REQ-pkg-fonts-03`                                                                                                                                   |
 | Red if       | A style declares a `[family, weight]` that no manifest entry matches, or a non-Classic style declares no face at all.                                                    |
-| Mutation     | Remove Atkinson Hyperlegible 400 from `FONT_FACES`.                                                                                                                      |
-| Verified     | read, 2026-12-01                                                                                                                                                         |
+| Mutation     | One per clause: (1) remove Atkinson Hyperlegible 400 from `FONT_FACES`; (2) empty one non-Classic style's `typography.fonts` list.                                       |
+| Verified     | read, 2026-12-10                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                   |
 
 **Tests**

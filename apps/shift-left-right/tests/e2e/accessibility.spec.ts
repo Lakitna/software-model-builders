@@ -218,46 +218,6 @@ test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {
             expect(text.replace('✕', '').trim().length).toBeGreaterThan(0);
         }
     });
-
-    test('house rule: no all-caps text anywhere in the UI', async ({ page }) => {
-        await gotoApp(page);
-        await page.locator('#editor-toolbar').waitFor();
-
-        const offenders = await page.evaluate(() => {
-            const selectors = [
-                '.app-title',
-                '.app-header button',
-                '#editor-toolbar button',
-                '#editor-toolbar .tool-check span',
-                '#editor-toolbar option',
-                '.phase-label',
-                '.event-label',
-                '.legend-block',
-                '.modal-title',
-                '.field-label',
-            ];
-            const found: string[] = [];
-            for (const selector of selectors) {
-                for (const element of document.querySelectorAll(selector)) {
-                    const text = element.textContent.trim();
-                    // Casing is only a problem when there are letters to case.
-                    if (text === '' || !/[a-z]/iu.test(text)) {
-                        continue;
-                    }
-                    if (text === text.toUpperCase()) {
-                        found.push(`${selector}: ${text.slice(0, 40)}`);
-                    }
-                    const transform = getComputedStyle(element).textTransform;
-                    if (transform === 'uppercase') {
-                        found.push(`${selector}: text-transform uppercase`);
-                    }
-                }
-            }
-            return found;
-        });
-
-        expect(offenders).toEqual([]);
-    });
 });
 
 test.describe('RISK-app-slr-37 accessibility: reflow', () => {

@@ -2,11 +2,12 @@
 
 ### REQ-pkg-workspace-state-01 — One owner for the git and working-tree primitives
 
-- `@repo/workspace-state` exports exactly six primitives — `readGitExact`, `treeFingerprint`,
-  `treePaths`, `changedFiles`, `treePathDrift` and `fileMtime` — through `src/index.ts`; no other
-  symbol leaves the package.
-- Each takes a root defaulting to `process.cwd()`, runs the same git commands, and reads
-  NUL-separated path lists so a quoted path is the file on disk.
+- `@repo/workspace-state` exports exactly eight primitives — `readGitExact`, `treeFingerprint`,
+  `treePaths`, `treeReport`, `changedFiles`, `treePathDrift`, `untrackedDrift` and `fileMtime` —
+  through `src/index.ts`; no other symbol leaves the package.
+- The git-reading primitives take a root defaulting to `process.cwd()` and read NUL-separated path
+  lists so a quoted path is the file on disk; `untrackedDrift` is the pure comparison of two
+  untracked maps, taking a stored map and the current one and running no git.
 - A digest is sha256 of the working-tree bytes, lowercase hex, first 12 characters; a tracked path
   absent or unreadable on disk is `null`, so a deletion is still a comparison the audit can notice.
 - `readGitExact` throws on a failed git call, so a caller refuses to record a fingerprint that

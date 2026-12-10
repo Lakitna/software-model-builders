@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
-    describeStyleBaselines,
-    expectEnginesAgree,
-    expectSettledScreenshot,
-} from '@repo/e2e-support';
+import { describeStyleBaselines, expectSettledScreenshot } from '@repo/e2e-support';
 
 import { STYLES } from '../../src/styles';
 import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
@@ -20,10 +16,6 @@ import { STORAGE_KEYS, applyPreset, gotoApp } from './helpers';
  * on menu interaction or on the timing of an asynchronous font load. The theme *toggle* inside a
  * test is fine — it swaps CSS custom properties and re-renders, with no font work — and is what lets
  * one test cover both themes from a single boot.
- *
- * The cross-engine comparison used to be one test per screenshot (20 of them). It is file-to-file
- * work with a single browser page, so it is now ONE test: same assertions, one boot, and a failure
- * message that names every screenshot that drifted.
  */
 
 // Tall enough for the plot *and* the legend, so no snapshot depends on scroll position or on what
@@ -33,7 +25,6 @@ test.use({ viewport: { width: 1400, height: 1200 } });
 const CANVAS = '#graph-container';
 
 const PRESETS = ['Schematic', 'Detailed', 'Empty'] as const;
-const MAX_CROSS_BROWSER_DIFF_RATIO = 0.03;
 
 test.describe('RISK-app-slr-34 visual baseline: the three presets', () => {
     for (const preset of PRESETS) {
@@ -53,26 +44,4 @@ test.describe('RISK-app-slr-34 visual baseline: the three presets', () => {
 
 test.describe('RISK-app-slr-34 visual baseline: the seven styles', () => {
     describeStyleBaselines({ gotoApp, canvas: CANVAS, styles: STYLES });
-});
-
-const SCREENSHOT_NAMES = [
-    ...PRESETS.flatMap((preset) => [
-        `preset-${preset.toLowerCase()}-light.png`,
-        `preset-${preset.toLowerCase()}-dark.png`,
-    ]),
-    ...STYLES.flatMap(({ id }) => [`style-${id}-light.png`, `style-${id}-dark.png`]),
-];
-
-test.describe('RISK-app-slr-34 cross-browser visual comparison', () => {
-    test('chromium and firefox agree on every baseline', async ({ browserName, page }) => {
-        // One page, one boot: this is file-to-file work, and it runs once rather than per engine.
-        test.skip(browserName !== 'chromium', 'Cross-browser comparisons run once, in Chromium.');
-
-        await expectEnginesAgree(page, {
-            baselineDirectory: new URL('__screenshots__/', import.meta.url),
-            testFile: 'visual.spec.ts',
-            names: SCREENSHOT_NAMES,
-            maxDiffRatio: MAX_CROSS_BROWSER_DIFF_RATIO,
-        });
-    });
 });

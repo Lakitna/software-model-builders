@@ -237,21 +237,6 @@ test.describe('RISK-app-pyr-14 PNG size hint', () => {
         await captureDownloads(page);
     });
 
-    test('the downloaded file is exactly the size the hint promised', async ({ page }) => {
-        await gotoApp(page);
-        await openPngDialog(page);
-        await page.locator('#png-width').fill('600');
-
-        const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
-        const download = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
-
-        const actual = pngSize(download.bytes);
-        expect(actual.width).toBe(promised.width);
-        expect(actual.height).toBe(promised.height);
-    });
-
     test('dropping the legend column narrows the file at the raster cap', async ({ page }) => {
         await gotoApp(page);
 

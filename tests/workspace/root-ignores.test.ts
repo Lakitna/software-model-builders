@@ -37,28 +37,6 @@ describe('the root text gates ignore tmp/', () => {
     });
 });
 
-describe('the root text gates ignore hand-maintained agent scratch files', () => {
-    it.each(['useful_tests.md', 'useful_risks.md'])(
-        'the root Prettier config ignores %s through .prettierignore',
-        async (file) => {
-            const info = await getFileInfo(path.join(ROOT, file), {
-                ignorePath: [path.join(ROOT, '.prettierignore')],
-            });
-
-            expect(info.ignored).toBe(true);
-        }
-    );
-
-    it.each(['useful_tests.md', 'useful_risks.md'])(
-        'git check-ignore treats %s as ignored, so check-result cannot list it',
-        (file) => {
-            expect(() =>
-                execFileSync('git', ['check-ignore', '--quiet', file], { cwd: ROOT })
-            ).not.toThrow();
-        }
-    );
-});
-
 /**
  The broad `.github/**` ignores are safe only while `.github` holds zero tracked files. The runtime
  is ignored by its own nested `.gitignore`, which ESLint, Knip and Prettier do not read, so each

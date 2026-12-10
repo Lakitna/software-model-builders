@@ -27,7 +27,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-01`                                                                                                                                                                          |
 | Red if       | `hashNumbers([1])` or any pinned seed returns a different value.                                                                                                                          |
 | Mutation     | Change `FNV_PRIME` from `16_777_619` to `16_777_621`.                                                                                                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                                                          |
+| Verified     | read, 2026-12-10                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                    |
 
 **Tests**
@@ -42,27 +42,18 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Kind         | render                                                                                                                                                                                                   |
 | Failure      | `wrapToWidth` treats a zero or negative `maxWidth` as a real width, so an empty or collapsed field hard-breaks every word and emits one character per line instead of returning the paragraph unwrapped. |
 | Impact       | 3 (Moderate): the sheet grows or a label becomes a vertical stack; re-editing the text recovers.                                                                                                         |
-| Likelihood   | 2 (Unlikely): needs a zero-width column at render or export time.                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): needs a layout edit that passes a collapsed width or drops the `hasLegend` gate; no shipped caller passes a non-positive width today.                                                      |
 | Tier         | medium                                                                                                                                                                                                   |
 | Requirements | `REQ-pkg-svg-03`                                                                                                                                                                                         |
-| Red if       | `wrapToWidth('aaa bbb ccc', 0, font)` returns more than one line, or `wrapToWidth('', 24, font)` returns a non-empty line.                                                                               |
+| Red if       | `wrapToWidth('aaa bbb\nccc', 0, font)` returns anything but one line per paragraph — nine one-character lines, or the whole input as one line.                                                           |
 | Mutation     | Delete the `maxWidth <= 0` branch so the function falls through to the word loop.                                                                                                                        |
-| Verified     | read, 2026-12-01                                                                                                                                                                                         |
+| Verified     | read, 2026-12-10                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                   |
 
 **Tests**
 
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 wrapToWidth > returns each
-  paragraph unwrapped for a non-positive width"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 wrapToWidth > returns no lines
-  for empty text"
-
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 round2"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 textWidth fallback (no canvas)"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 fontSpec"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 styleFontSpec / styleFontStack"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 titleClearance"
-- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 sparkleStar"
+- unit — `packages/svg/tests/unit/text.test.ts` — "RISK-pkg-svg-02 wrapToWidth > keeps one line per
+  paragraph for a non-positive width"
 
 ### RISK-pkg-svg-03 — A label exports without its face
 
@@ -88,18 +79,18 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 ### RISK-pkg-svg-04 — Serialising an element from another document throws
 
-| Field        | Value                                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                             |
-| Failure      | `serializeSvg` identifies the root with `instanceof SVGSVGElement`, so an element cloned from an iframe or another realm is rejected even though it is a valid SVG document, and the export fails. |
-| Impact       | 3 (Moderate): the export is blocked until the user reloads or the clone path changes.                                                                                                              |
-| Likelihood   | 2 (Unlikely): the cross-realm path is reached by a cloned or iframe-rendered sheet.                                                                                                                |
-| Tier         | medium                                                                                                                                                                                             |
-| Requirements | `REQ-pkg-svg-05`                                                                                                                                                                                   |
-| Red if       | Serialising an `<svg>` created in another document throws `TypeError`, or the output lacks `xmlns` or the viewBox-derived width/height.                                                            |
-| Mutation     | Replace `isSvgRoot`'s structural check with `node instanceof SVGSVGElement`.                                                                                                                       |
-| Verified     | read, 2026-12-04                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                        |
+| Failure      | `serializeSvg` rejects a root created in another document — an iframe-rendered or cloned sheet — even though it is a valid SVG document, so the export fails. |
+| Impact       | 3 (Moderate): the export is blocked until the user reloads or the clone path changes.                                                                         |
+| Likelihood   | 2 (Unlikely): the cross-realm path is reached by a cloned or iframe-rendered sheet.                                                                           |
+| Tier         | medium                                                                                                                                                        |
+| Requirements | `REQ-pkg-svg-05`                                                                                                                                              |
+| Red if       | Serialising an `<svg>` created in another document throws `TypeError`, or the output lacks `xmlns` or the viewBox-derived width/height.                       |
+| Mutation     | Replace `isSvgRoot`'s structural check with `node instanceof SVGSVGElement`.                                                                                  |
+| Verified     | read, 2026-12-04                                                                                                                                              |
+| Status       | tested                                                                                                                                                        |
 
 **Tests**
 
@@ -117,8 +108,8 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                         |
 | Requirements | `REQ-pkg-svg-05`                                                                                                                                                               |
 | Red if       | A sheet with one hatched, two gradient and one `none` shape emits four defs, or the def ids do not match the prefixes the fills reference.                                     |
-| Mutation     | Remove the `pattern.name !== 'none'` guard in `fillDefsElement`.                                                                                                               |
-| Verified     | read, 2026-12-04                                                                                                                                                               |
+| Mutation     | Skip the gradient append in `fillDefsElement`, so a gradient-filled shape emits no `<linearGradient>` and its fill points at an absent id.                                     |
+| Verified     | read, 2026-12-10                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                         |
 
 **Tests**
@@ -138,7 +129,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-svg-04`                                                                                                                                        |
 | Red if       | `gradientVector(0)` is not `{ x1: 0.5, y1: 1, x2: 0.5, y2: 0 }`, or a diagonal does not reach the corners.                                              |
 | Mutation     | Negate `dy` in `gradientVector`.                                                                                                                        |
-| Verified     | read, 2026-12-01                                                                                                                                        |
+| Verified     | read, 2026-12-10                                                                                                                                        |
 | Status       | tested                                                                                                                                                  |
 
 **Tests**
@@ -167,6 +158,3 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 smoothNoise > is deterministic
   and bounded to [-1, 1]"
-- unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 smoothNoise > actually moves"
-
-- unit — `packages/svg/tests/unit/noise.test.ts` — "RISK-pkg-svg-07 mulberry32"

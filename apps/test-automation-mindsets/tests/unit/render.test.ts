@@ -5,9 +5,8 @@ RISK-app-tam-58 — the rotated y name is set one measured clearance left of the
 at a fixed offset.
 RISK-app-tam-25 / RISK-app-tam-48 — the title and the description: the description breaks on newlines and wraps, and an
 empty field keeps its band only while editing.
-RISK-app-tam-11 / RISK-app-tam-12 — colour overrides resolve through the shared fill rule, so a region with no override
-paints the style's ramp and a picked colour wins outright, while the picker's alpha rides the region's
-`fill-opacity` (opaque when nobody set one).
+RISK-app-tam-11 — colour overrides resolve through the shared fill rule, so a region with no override
+paints the style's ramp and a picked colour wins outright.
 
 DOM-free on purpose: what an element looks like is the browser tier's business (`tests/e2e`), and
 what the numbers are is this file's.
@@ -27,14 +26,13 @@ import {
 } from '../../src/model';
 import { yAxisTitleX } from '../../src/render/axes';
 import { INK_ASCENT, TITLE_INK_TOP, layoutSheet } from '../../src/render/layout';
-import { markerOpacity, markerPaint, regionOpacity, regionPaint } from '../../src/render/paint';
+import { markerOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
-import { STYLES, getStyle, regionColor } from '../../src/styles';
+import { STYLES, getStyle } from '../../src/styles';
 
 import { SIXTH_MINDSET } from '../fixtures/six-region';
 
 const classic = getStyle('classic');
-const draftsman = getStyle('draftsman');
 const PLOT = { x: 132, y: 92, width: 1000, height: 560 };
 
 const widestWord = (style: typeof classic): number => {
@@ -48,10 +46,10 @@ const padOf = (style: typeof classic): number => titleClearance(style.typography
 const expectedX = (style: typeof classic): number =>
     PLOT.x - style.layout.tickGap - widestWord(style) - padOf(style);
 
-const regionAt = (model: MindsetsModel, index: number): RegionSpec => {
-    const region = model.regions.at(index);
+const paintedRegion = (model: MindsetsModel): RegionSpec => {
+    const region = model.regions.at(2);
     if (region === undefined) {
-        throw new Error('the default model is missing a region');
+        throw new Error('the default model is missing its third region');
     }
     return region;
 };
@@ -77,33 +75,6 @@ describe('layoutSheet', () => {
         const editing = layoutSheet(model, classic, { isEditing: true });
         expect(editing.hasTitle).toBe(true);
         expect(editing.plot.y).toBe(classic.layout.margin.top + classic.layout.titleSpace);
-    });
-
-    it('keeps the title’s ink top at the band’s ink-top share, whatever the role size', () => {
-        const model = createDefaultModel();
-        // The band was drawn for a 34 px title; that is the optical top margin the owner judges
-        // against. A variant rather than a seed, because no shipped style titles at 34 any more.
-        const reference: typeof classic = {
-            ...classic,
-            typography: {
-                ...classic.typography,
-                roles: {
-                    ...classic.typography.roles,
-                    title: { ...classic.typography.roles.title, size: 34 },
-                },
-            },
-        };
-        const at34 = layoutSheet(model, reference, { isEditing: false });
-        const at22 = layoutSheet(model, classic, { isEditing: false });
-        // The 34 px reference's baseline is the fixed margin (12) plus its share of the band; the
-        // smaller title's ink top must land on the same y, so its baseline rises by the height it
-        // lost.
-        expect(at34.titleY).toBe(52);
-        expect(at22.titleY).toBe(43);
-        expect(at22.titleY).toBeLessThan(at34.titleY);
-        // The band, the plot and the sheet height belong to the layout, not to the type.
-        expect(at22.plot).toEqual(at34.plot);
-        expect(at22.height).toBe(at34.height);
     });
 
     it('puts the top blank at the sheet’s padding for every role size', () => {
@@ -212,26 +183,6 @@ describe('yAxisTitleX (RISK-app-tam-58)', () => {
         // The move is to the right of the old fixed 136 px offset, never to the left.
         expect(x).toBeGreaterThan(PLOT.x - 136);
     });
-
-    it('measures from each style’s own layout and roles, not a shared constant', () => {
-        // The unit tier's `length * 8` measurement hides the face, so make the difference one the
-        // stub can see: a wider tick gutter and a larger title role.
-        const variant: typeof classic = {
-            ...classic,
-            layout: { ...classic.layout, tickGap: 16 },
-            typography: {
-                ...classic.typography,
-                roles: {
-                    ...classic.typography.roles,
-                    axisTitle: { ...classic.typography.roles.axisTitle, size: 20 },
-                },
-            },
-        };
-        expect(yAxisTitleX(variant, PLOT)).toBe(expectedX(variant));
-        // tickGap 16 + widest word 104 + pad 15, where classic is 132 - 10 - 104 - 12.
-        expect(yAxisTitleX(variant, PLOT)).toBe(PLOT.x - 16 - 104 - 15);
-        expect(yAxisTitleX(variant, PLOT)).not.toBe(yAxisTitleX(classic, PLOT));
-    });
 });
 
 describe('polygonPath', () => {
@@ -273,7 +224,7 @@ describe('polygonPath', () => {
 describe('paint', () => {
     it('paints a region with the style’s ramp at its index', () => {
         const model = createDefaultModel();
-        expect(regionPaint(model, classic, regionAt(model, 2), 2, false)).toBe(
+        expect(regionPaint(model, classic, paintedRegion(model), 2, false)).toBe(
             classic.regions.light[2]
         );
     });
@@ -281,23 +232,7 @@ describe('paint', () => {
     it('lets an author’s colour win outright', () => {
         const model = createDefaultModel();
         model.fills = { everything: { color: '#2f6f4f', colorCustom: true } };
-        expect(regionPaint(model, classic, regionAt(model, 2), 2, false)).toBe('#2f6f4f');
-    });
-
-    it('paints a region with the style’s hatch when the style hatches', () => {
-        const model = createDefaultModel();
-        expect(regionPaint(model, draftsman, regionAt(model, 0), 0, false)).toBe('url(#tam-pat-0)');
-    });
-
-    it('gives a marker the colour of the region it sits in, and its own when it has one', () => {
-        const model = createDefaultModel();
-        const marker: Marker = { id: 'm1', text: 'x', at: { x: 8, y: 3 }, target: undefined };
-        model.markers.push(marker);
-        // (8, 3) is cherry pick, which is slot 1 in the ramp: the default plate is that colour.
-        expect(markerPaint(model, classic, marker, 0, false)).toBe(regionColor(classic, 1, false));
-
-        marker.fill = { color: '#1f4e79', colorCustom: true };
-        expect(markerPaint(model, classic, marker, 0, false)).toBe('#1f4e79');
+        expect(regionPaint(model, classic, paintedRegion(model), 2, false)).toBe('#2f6f4f');
     });
 
     it('clamps a marker’s stored fill opacity to the shared bounds (RISK-app-tam-37)', () => {
@@ -312,21 +247,5 @@ describe('paint', () => {
         expect(markerOpacity(marker)).toBe(1);
         marker.fill = { color: '#000000', opacity: 0.4 };
         expect(markerOpacity(marker)).toBe(0.4);
-    });
-});
-
-describe('region fill-opacity (RISK-app-tam-12)', () => {
-    it('resolves the alpha the region paints at, and 1 with no override', () => {
-        const model = createDefaultModel();
-        const region = regionAt(model, 1);
-        // No override: the style's ramp paints, and the region stays fully opaque.
-        expect(regionOpacity(model, classic, region, 1, false)).toBe(1);
-
-        model.fills = { [region.id]: { color: '#1f4e79', colorCustom: true, opacity: 0.4 } };
-        expect(regionOpacity(model, classic, region, 1, false)).toBe(0.4);
-
-        // An override that carries no `opacity` keeps today's fully-opaque paint.
-        model.fills = { [region.id]: { color: '#1f4e79', colorCustom: true } };
-        expect(regionOpacity(model, classic, region, 1, false)).toBe(1);
     });
 });

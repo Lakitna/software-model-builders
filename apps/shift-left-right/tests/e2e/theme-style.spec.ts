@@ -75,6 +75,12 @@ test.describe('RISK-app-slr-44 visual style system', () => {
         const entries = page.locator('#style-menu button');
         await expect(entries).toHaveCount(STYLE_NAMES.length);
         await expect(entries).toHaveText(STYLE_NAMES);
+
+        // Every entry carries one chip row of exactly four swatches; a lost swatch is the failure.
+        for (let index = 0; index < STYLE_NAMES.length; index += 1) {
+            const swatches = entries.nth(index).locator('.style-swatches .style-swatch');
+            await expect(swatches).toHaveCount(4);
+        }
     });
 
     test('repaints the graph when a style is chosen', async ({ page }) => {

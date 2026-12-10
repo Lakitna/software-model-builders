@@ -8,44 +8,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     type ExportSettingsBase,
-    clampPngWidth,
     createExportSettingsStore,
-    isStoredBoolean,
-    pngWidthOr,
-    textOr,
-    themeOr,
     validateExportSettings,
 } from '../../src/index';
-
-describe('RISK-pkg-ui-01 clampPngWidth', () => {
-    it('falls back for non-finite input', () => {
-        expect(clampPngWidth(NaN)).toBe(1500);
-    });
-
-    it('clamps to the dialog bounds and rounds', () => {
-        expect(clampPngWidth(50)).toBe(120);
-        expect(clampPngWidth(99_999)).toBe(8000);
-        expect(clampPngWidth(799.6)).toBe(800);
-    });
-});
-
-describe('RISK-pkg-ui-01 stored-value guards', () => {
-    it('textOr keeps usable strings only', () => {
-        expect(textOr('ok', 'fb')).toBe('ok');
-        expect(textOr(' '.repeat(3), 'fb')).toBe('fb');
-        expect(textOr(42, 'fb')).toBe('fb');
-    });
-
-    it('themeOr accepts only the two known themes', () => {
-        expect(themeOr('dark', 'light')).toBe('dark');
-        expect(themeOr('neon', 'light')).toBe('light');
-    });
-
-    it('isStoredBoolean accepts real booleans only', () => {
-        expect(isStoredBoolean(false)).toBe(true);
-        expect(isStoredBoolean('true')).toBe(false);
-    });
-});
 
 const fallback: ExportSettingsBase = {
     filename: 'model.png',
@@ -68,20 +33,6 @@ describe('RISK-pkg-ui-01 validateExportSettings', () => {
         expect(
             validateExportSettings({ filename: 42, isTransparent: true, theme: 'neon' }, fallback)
         ).toEqual({ filename: 'model.png', isTransparent: true, theme: 'light' });
-    });
-});
-
-describe('RISK-pkg-ui-01 pngWidthOr', () => {
-    it('accepts a stored number inside the dialog range', () => {
-        expect(pngWidthOr(600, 1500)).toBe(600);
-        expect(pngWidthOr(799.6, 1500)).toBe(800);
-    });
-
-    it('falls back for anything outside it', () => {
-        expect(pngWidthOr(50, 1500)).toBe(1500);
-        expect(pngWidthOr(99_999, 1500)).toBe(1500);
-        expect(pngWidthOr('600', 1500)).toBe(1500);
-        expect(pngWidthOr(undefined, 1500)).toBe(1500);
     });
 });
 

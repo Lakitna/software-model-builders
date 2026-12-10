@@ -3,15 +3,17 @@
 The one strict flat-config factory every package, app and tool composes. A broken preset is usually
 a compile error or a red lint run, so this file records the silent failures: a wrapper that weakens
 a rule, a severity that stops the gate failing, an inline disable without a reason, a rule option
-that narrows a shared rule, and a root tool config that loses its typed rules.
-`tests/unit/config-contract.test.ts` pins the wrapper and severity failures by reading every
-consumer wrapper, including `tools/`, and resolving ESLint's config for a package and a tool source
-file; the root tool config's typed-preset opt-in (`RISK-pkg-eslintcfg-03`) still has no test. The
-inline-disable reason (`RISK-pkg-eslintcfg-06`) is read under `apps/`, `packages/` and `tools/`, and
-the contract tier reads every tool wrapper, fails on a tool directory with no wrapper, and resolves
-a tool source file's config (`RISK-pkg-eslintcfg-08`).
+that narrows a shared rule, a root tool config that loses its typed rules, and a member no config
+reaches at all. `tests/unit/config-contract.test.ts` pins the wrapper and severity failures by
+reading every consumer wrapper, including `tools/`, and resolving ESLint's config for a package and
+a tool source file; `the root appends no rules block` covers the root consumer
+(`RISK-pkg-eslintcfg-09`) and `no-console still gates an app source file` covers the factory's
+console exemption (`RISK-pkg-eslintcfg-10`). The inline-disable reason (`RISK-pkg-eslintcfg-06`) is
+read under `apps/`, `packages/` and `tools/`. No case asserts that every app and package carries a
+wrapper (`RISK-pkg-eslintcfg-11`), and the root tool config's typed-preset opt-in
+(`RISK-pkg-eslintcfg-03`) still has no test.
 
-Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -23,28 +25,60 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-eslintcfg-06` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-07` | medium | test-integrity | tested |
 | `RISK-pkg-eslintcfg-08` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-09` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-10` | medium | test-integrity | tested |
+| `RISK-pkg-eslintcfg-11` | medium | test-integrity | gap    |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
-| Field        | Value                                                                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                    |
-| Failure      | A package or app wrapper spreads the shared factory and appends a rule override, so a rule the factory enables is off or downgraded for that member; the factory cannot see the wrapper and the member lints with a weaker ruleset until the defect the rule guards ships.        |
-| Impact       | 3 (Moderate): the member's lint gate passes while a rule no longer guards it; the defect needs a code fix after review or a shipped regression.                                                                                                                                   |
-| Likelihood   | 2 (Unlikely): every app and package wrapper is a one-line call today; the three `tools/` wrappers add a documented console block the scan allows by name (`RISK-pkg-eslintcfg-08`), and the root appends no rules block. A developer adding a rule override is a deliberate edit. |
-| Tier         | medium                                                                                                                                                                                                                                                                            |
-| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                    |
-| Red if       | A consumer's ESLint wrapper declares a `rules` block that does not come from the shared factory, apart from the three tool wrappers' documented `src/**/*.ts` console exception.                                                                                                  |
-| Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                       |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                             |
+| Failure      | A package or app wrapper spreads the shared factory and appends a rule override, so a rule the factory enables is off or downgraded for that member; the factory cannot see the wrapper and the member lints with a weaker ruleset until the defect the rule guards ships.                                 |
+| Impact       | 3 (Moderate): the member's lint gate passes while a rule no longer guards it; the defect needs a code fix after review or a shipped regression.                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): every app and package wrapper is a one-line call today; the four `tools/` wrappers add a documented console block the scan allows by name (`RISK-pkg-eslintcfg-08`), and the root appends no rules block (`RISK-pkg-eslintcfg-09`). A developer adding a rule override is a deliberate edit. |
+| Tier         | medium                                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                             |
+| Red if       | A package or app wrapper's ESLint config declares a `rules` block that does not come from the shared factory, apart from the four tool wrappers' documented `src/**/*.ts` console exception.                                                                                                               |
+| Mutation     | Spread the factory in `apps/test-pyramid/eslint.config.js` and append `{ rules: { 'no-console': 'off' } }`.                                                                                                                                                                                                |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "%s spreads the factory
-  without appending rules" (generated for each wrapper)
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "no-console still gates an
-  app source file"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > apps/shift-left-right spreads the factory without appending
+  rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > apps/test-automation-mindsets spreads the factory without
+  appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > apps/test-pyramid spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/build-config spreads the factory without appending
+  rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/builder spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/e2e-support spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/eslint-config spreads the factory without appending
+  rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/fonts spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/styles spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/svg spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/test-config spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/theme spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/ui spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > packages/workspace-state spreads the factory without appending
+  rules"
 
 ### RISK-pkg-eslintcfg-02 — A rule drops from error to warn and `eslint .` exits 0
 
@@ -63,10 +97,8 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 **Tests**
 
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "every rule resolved for a
-  package source file is off or error"
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "keeps the documented
-  off-list off in a package source file"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
+  enabled rule resolves to warn > every rule resolved for a package source file is off or error"
 
 ### RISK-pkg-eslintcfg-03 — A root tool config in a package without `tsconfigNode` loses the typed preset
 
@@ -139,8 +171,8 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                                                                                      |
 | Requirements | `REQ-pkg-eslintcfg-02`                                                                                                                                                                                                                      |
 | Red if       | A source or test file under `apps/`, `packages/` or `tools/` carries an inline ESLint disable with no reason on the same line or the line above it, and `eslint .` exits 0.                                                                 |
-| Mutation     | Remove the `-- a record stores JSON null for an absent path.` suffix from `packages/workspace-state/src/tree-state.ts:54`; the disable remains and `unexcusedDisables()` reports it.                                                        |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                            |
+| Mutation     | Remove the `-- a record stores JSON null for an absent path.` suffix from the disable comment at `packages/workspace-state/src/tree-state.ts:53`; the disable remains and `unexcusedDisables()` reports it.                                 |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                                                                      |
 
 **Tests**
@@ -180,16 +212,79 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                                                                                                                                                                                                                   |
 | Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                           |
 | Red if       | A `tools/<name>` directory carries no `eslint.config.js`, a `tools/<name>/eslint.config.js` declares a `rules` block that is not the documented `src/**/*.ts` console exception, or a rule resolved for a `tools/<name>/src/**/*.ts` file is `warn`, and the contract suite is green.                                                                                    |
-| Mutation     | Add `{ rules: { 'max-lines': 'off' } }` to `tools/build/eslint.config.js` (the wrapper scan's `remaining` still matches `RULES_PROPERTY`), change the sanctioned console block to `rules: { 'no-console': ['warn'] }` in `tools/gate/eslint.config.js` (the severity loop resolves `1`), or add `tools/foo/` with no `eslint.config.js` (the fail-closed case lists it). |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                         |
+| Mutation     | Add `{ rules: { 'max-lines': 'off' } }` to `tools/build/eslint.config.js` (the wrapper scan's `remaining` still matches `RULES_PROPERTY`); change the sanctioned console block to `rules: { 'no-console': ['warn'] }` in `tools/gate/eslint.config.js` (the severity loop resolves `1`); or add `tools/foo/` with no `eslint.config.js` (the fail-closed case lists it). |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                   |
 
 **Tests**
 
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "%s spreads the factory
-  without appending rules" (generated for each tool wrapper)
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > tools/board spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > tools/build spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > tools/gate spreads the factory without appending rules"
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > tools/scaffold spreads the factory without appending rules"
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
   tools tier is read by the contract tier > every tool directory carries a wrapper"
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
   tools tier is read by the contract tier > every rule resolved for a tool source file is off or
   error"
+
+### RISK-pkg-eslintcfg-09 — The root config appends a rules block and the shell's own suites lint weaker
+
+| Field        | Value                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                       |
+| Failure      | The root `eslint.config.js` spreads the factory and appends a `rules` block; the root `eslint .` is the lint owner for the root config files and for `tests/workspace` and `tests/site`, so a rule stops guarding the shell's own gates and build configs while the run stays green. |
+| Impact       | 3 (Moderate): a rule the factory enables stops guarding the shell's own gate suites and config files; recovery is a one-line revert after review or a shipped regression.                                                                                                            |
+| Likelihood   | 2 (Unlikely): the root config is a one-line factory spread today; an appended block is a deliberate edit.                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                       |
+| Red if       | The root `eslint.config.js` declares a `rules` block that does not come from the factory, and `eslint .` is green.                                                                                                                                                                   |
+| Mutation     | Append `{ rules: { 'no-console': 'off' } }` to `eslint.config.js`.                                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
+  wrapper appends no rules block > the root appends no rules block"
+
+### RISK-pkg-eslintcfg-10 — The factory's no-console exemption widens to every source file
+
+| Field        | Value                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                     |
+| Failure      | The factory's `{ files: ['src/index.ts'], rules: { 'no-console': 'off' } }` exemption widens to `src/**` (or otherwise covers a non-entry source), so `no-console` stops gating app and package source and `eslint .` stays green. |
+| Impact       | 3 (Moderate): console calls in app and package source pass the lint gate; the defect reaches review or a shipped build and recovery is a code fix.                                                                                 |
+| Likelihood   | 2 (Unlikely): the exemption is one line at its documented `src/index.ts` scope; only a factory edit reaches it.                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                     |
+| Red if       | `no-console` resolves to `off` for an app or package `src/**` file other than its `src/index.ts` entry.                                                                                                                            |
+| Mutation     | Change `files: ['src/index.ts']` to `files: ['src/**']` in the `no-console` exemption in `packages/eslint-config/src/index.ts`.                                                                                                    |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
+  enabled rule resolves to warn > no-console still gates an app source file"
+
+### RISK-pkg-eslintcfg-11 — An app or package with no wrapper is skipped by the contract scan
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Failure      | A workspace app or package carries no `eslint.config.js` and no `lint` script; the wrapper scan only reads members that already have the file, the root `eslint .` ignores `apps/**` and `packages/**`, and `pnpm -r lint` skips a member with no script, so its source and tests are linted by no ruleset while the contract suite stays green. `packages/typescript-config` is in that state today, owning `vitest.config.ts` and `tests/unit/*.ts`. |
+| Impact       | 3 (Moderate): the member's source and tests run under no rules at all; the defect needs a code fix after review or a shipped regression.                                                                                                                                                                                                                                                                                                               |
+| Likelihood   | 3 (Possible): one member is already in that state, and a new package needs only to omit the wrapper.                                                                                                                                                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Red if       | An `apps/<name>` or `packages/<name>` directory carries no `eslint.config.js` (or no `lint` script) and the contract suite is green.                                                                                                                                                                                                                                                                                                                   |
+| Mutation     | Add `packages/foo/` with no `eslint.config.js`; the fail-closed case must list it, and on today's tree the same case lists `packages/typescript-config`.                                                                                                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Status       | gap                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+**Tests**

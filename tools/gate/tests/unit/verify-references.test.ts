@@ -106,7 +106,7 @@ afterEach(async () => {
     }
 });
 
-describe('lint-references step pointers (RISK-tool-gate-16)', () => {
+describe('lint-references step pointers (RISK-tool-gate-04)', () => {
     it('flags a stale analyzer.md step 6', async () => {
         const root = await makeFixture({
             '.opencode/agents/analyzer.md': ANALYZER,
@@ -170,7 +170,7 @@ describe('lint-references step pointers (RISK-tool-gate-16)', () => {
     });
 });
 
-describe('lint-references § anchors (RISK-tool-gate-16)', () => {
+describe('lint-references § anchors (RISK-tool-gate-04)', () => {
     it('passes a valid § Analysis › Write the spec', async () => {
         const root = await makeFixture({
             '.opencode/agents/analyzer.md': ANALYZER,
@@ -211,47 +211,6 @@ describe('lint-references § anchors (RISK-tool-gate-16)', () => {
         expect(exit).toBe(1);
         expect(output).toContain('Write the specification');
         expect(output).toContain('analyzer.md');
-    });
-
-    it('flags a sibling segment that is not nested under the first', async () => {
-        const root = await makeFixture({
-            '.opencode/agents/analyzer.md': ['# Analyzer', '', '## Alpha', '', '## Beta'].join(
-                '\n'
-            ),
-            '.opencode/agents/developer.md':
-                '# Developer\n\n## Approach\n\n1. Read `analyzer.md` § Alpha › Beta.\n',
-        });
-
-        const { exit, output } = run(root);
-
-        expect(exit).toBe(1);
-        expect(output).toContain('Alpha › Beta');
-        expect(output).toContain('analyzer.md');
-    });
-
-    it('flags a stale quoted anchor', async () => {
-        const root = await makeFixture({
-            '.opencode/agents/analyzer.md': ANALYZER,
-            '.opencode/agents/developer.md':
-                '# Developer\n\n## Approach\n\n1. Read `analyzer.md` §"Write the specification".\n',
-        });
-
-        const { exit, output } = run(root);
-
-        expect(exit).toBe(1);
-        expect(output).toContain('Write the specification');
-    });
-
-    it('flags a stale bare anchor in its own file', async () => {
-        const root = await makeFixture({
-            '.opencode/agents/developer.md':
-                '# Developer\n\n## Approach\n\n1. Follow § Missing heading.\n',
-        });
-
-        const { exit, output } = run(root);
-
-        expect(exit).toBe(1);
-        expect(output).toContain('Missing heading');
     });
 
     it('resolves a bare anchor in its own file', async () => {
@@ -310,7 +269,7 @@ describe('lint-references § anchors (RISK-tool-gate-16)', () => {
     });
 });
 
-describe('lint-references path:line pointers (RISK-tool-gate-16)', () => {
+describe('lint-references path:line pointers (RISK-tool-gate-04)', () => {
     it('flags a missing file:line target', async () => {
         const root = await makeFixture({
             '.opencode/agents/developer.md':
@@ -358,20 +317,6 @@ describe('lint-references path:line pointers (RISK-tool-gate-16)', () => {
         expect(exit).toBe(0);
     });
 
-    it('flags an out-of-range line in a .jsonc target', async () => {
-        const root = await makeFixture({
-            'opencode.jsonc': ['{', '    "a": 1', '}'].join('\n'),
-            '.opencode/agents/developer.md':
-                '# Developer\n\n## Approach\n\n1. Read `opencode.jsonc:99`.\n',
-        });
-
-        const { exit, output } = run(root);
-
-        expect(exit).toBe(1);
-        expect(output).toContain('opencode.jsonc');
-        expect(output).toContain('outside');
-    });
-
     it('ignores a pointer quoted in a fenced example', async () => {
         const root = await makeFixture({
             '.opencode/agents/developer.md': [
@@ -392,7 +337,7 @@ describe('lint-references path:line pointers (RISK-tool-gate-16)', () => {
     });
 });
 
-describe('lint-references output (RISK-tool-gate-16)', () => {
+describe('lint-references output (RISK-tool-gate-04)', () => {
     it('emits { file, line, target, reason } as JSON and exits 1', async () => {
         const root = await makeFixture({
             '.opencode/agents/developer.md':

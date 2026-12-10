@@ -20,6 +20,13 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /**
+A `git diff` over a realistic dirty tree can exceed Node's 1 MiB `execFileSync` default, which ends
+in `ENOBUFS` before a record can be written. 64 MiB is past any such tree for this repo, so every
+exact read returns the same bytes it already hashes.
+*/
+const MAX_GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+/**
 Read a git command's stdout exactly as written, byte-preserving and untrimmed: a path list must not be
 read as git's *display* text (which quotes non-ASCII and control characters), and trailing whitespace
 inside a diff is content. A failing call throws, so a caller refuses to record a fingerprint that
@@ -27,7 +34,11 @@ proves nothing rather than hashing an empty string.
 */
 export const readGitExact = (arguments_: string[], root: string = process.cwd()): string => {
     try {
-        return execFileSync('git', arguments_, { encoding: 'utf8', cwd: root });
+        return execFileSync('git', arguments_, {
+            encoding: 'utf8',
+            cwd: root,
+            maxBuffer: MAX_GIT_OUTPUT_BYTES,
+        });
     } catch (error) {
         throw new Error(`cannot fingerprint the working tree: git ${arguments_.join(' ')} failed`, {
             cause: error,
@@ -40,6 +51,13 @@ const sortedArguments = (arguments_: string): string[] =>
         .split('\0')
         .filter((file) => file !== '')
         .toSorted((left, right) => (left < right ? -1 : Number(left > right)));
+
+/**
+The untracked, non-ignored paths, NUL-separated and sorted so the fingerprint's content lines and
+`treeReport`'s map come from one listing. A path git would quote is still the file on disk.
+*/
+const untrackedPaths = (root: string): string[] =>
+    sortedArguments(readGitExact(['ls-files', '--others', '--exclude-standard', '-z'], root));
 
 const fullDigest = (bytes: Uint8Array | string): string =>
     createHash('sha256').update(bytes).digest('hex');
@@ -72,9 +90,7 @@ export const treeFingerprint = (root: string = process.cwd()): string => {
         readGitExact(['diff'], root),
         readGitExact(['diff', '--cached'], root),
     ];
-    const untracked = sortedArguments(
-        readGitExact(['ls-files', '--others', '--exclude-standard', '-z'], root)
-    );
+    const untracked = untrackedPaths(root);
     for (const file of untracked) {
         const content = readFileSync(path.resolve(root, file));
         parts.push(`${file}\0${fullDigest(content)}`);
@@ -107,6 +123,30 @@ export const treePaths = (root: string = process.cwd()): Record<string, string |
 };
 
 /**
+The whole working-tree report in one call: the coarse `tree`, the per-path tracked `treePaths`, and the
+untracked map the gate record also carries.
+
+`tree` and `treePaths` keep the meanings their own functions define. `untracked` is built from the
+same `git ls-files --others --exclude-standard -z` listing `treeFingerprint()` hashes, so a record can
+name an untracked deliverable (a spec added after the last commit) and its 12-character digest beside
+the tracked map. Ignored paths (`tmp/`, `.devtool/`) are absent by construction. `tools/gate` and
+`tools/board` consume this producer, so no caller re-implements the listing or the digest.
+*/
+export const treeReport = (
+    root: string = process.cwd()
+): {
+    tree: string;
+    treePaths: Record<string, string | null>;
+    untracked: Record<string, string | null>;
+} => {
+    const untracked: Record<string, string | null> = {};
+    for (const file of untrackedPaths(root)) {
+        untracked[file] = fileDigest(file, root);
+    }
+    return { tree: treeFingerprint(root), treePaths: treePaths(root), untracked };
+};
+
+/**
 The changed set: tracked edits against `HEAD` plus untracked, non-ignored files, NUL-separated so a
 path git would quote is still the file on disk.
 */
@@ -120,6 +160,14 @@ export const changedFiles = (root: string = process.cwd()): string[] => {
 
 const isPathMap = (stored: unknown): stored is Record<string, unknown> =>
     stored !== null && typeof stored === 'object' && !Array.isArray(stored);
+
+/**
+A stored path map whose every value is a string digest or `null`: the only shape `untrackedDrift`
+compares. Anything else is a record written before the field, or a malformed one, and is history.
+*/
+const isDigestMap = (stored: unknown): stored is Record<string, string | null> =>
+    isPathMap(stored) &&
+    Object.values(stored).every((digest) => typeof digest === 'string' || digest === null);
 
 /**
 The paths a stored per-path map no longer matches, or `[]`.
@@ -145,6 +193,24 @@ export const treePathDrift = (stored: unknown, root: string = process.cwd()): st
               .filter(([file, digest]) => fileDigest(file, root) !== digest)
               .map(([file]) => file);
 };
+
+/**
+The untracked paths a stored map no longer matches `current`, or `[]`.
+
+The same absences as `treePathDrift`: a record without the map (everything written before it existed),
+a `null` map or any other shape is history, not a finding. Both sides are maps the producer built, so
+a path present in only one — added after the record, or gone from the checkout — is named, as is a
+path whose 12-character digest differs. Sorted so two callers name the same first path.
+*/
+export const untrackedDrift = (
+    stored: unknown,
+    current: Record<string, string | null>
+): string[] =>
+    isDigestMap(stored)
+        ? [...new Set([...Object.keys(stored), ...Object.keys(current)])]
+              .filter((file) => stored[file] !== current[file])
+              .toSorted((left, right) => (left < right ? -1 : Number(left > right)))
+        : [];
 
 /**
 A file's modification time as an ISO timestamp, or `null` when it is absent or unreadable.

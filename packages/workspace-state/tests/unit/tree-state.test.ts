@@ -24,6 +24,8 @@ import {
     treeFingerprint,
     treePathDrift,
     treePaths,
+    treeReport,
+    untrackedDrift,
 } from '../../src/index';
 
 /**
@@ -59,6 +61,9 @@ beforeAll(async () => {
     // untracked parts of the coarse tree do not move. `write()` creates no parent, so `mkdir` first.
     await mkdir(path.join(fixture.directory, 'nested'));
     await write('nested/café.txt', 'a');
+    // The real checkout ignores `tmp/`; the tracked `.gitignore` stays as it is so the `treeFingerprint`
+    // literal case keeps its value, and `--exclude-standard` reads this exclude rule the same way.
+    await write('.git/info/exclude', 'tmp/\n');
     git(['add', 'tracked.txt', '.gitignore', 'nested/café.txt']);
     git([
         '-c',
@@ -103,6 +108,18 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
 
         await write('tracked.txt', 'one changed\n');
         expect(treeFingerprint()).toBe(before);
+    });
+
+    // RISK-pkg-workspace-state-15: `execFileSync`'s default `maxBuffer` is 1 MiB, so a realistic dirty
+    // tree whose unstaged `git diff` exceeds it makes the reader throw `ENOBUFS`/`SIGTERM` before the
+    // gate can write a record. The buffer must read the same full diff `treeFingerprint` already hashes.
+    it("reads an unstaged diff larger than Node's 1 MiB execFileSync default", async () => {
+        await write('tracked.txt', `${'x'.repeat(1_100_000)}\n`);
+        try {
+            expect(() => treeFingerprint()).not.toThrow();
+        } finally {
+            await write('tracked.txt', 'one changed\n');
+        }
     });
 
     it('moves for an untracked file, its content edit and its deletion', async () => {
@@ -320,6 +337,94 @@ describe('treePaths', { timeout: 20_000 }, () => {
     // Root-parameterised: a caller can read a fixture without changing the process working directory.
     it('reads the root it is given', () => {
         expect(treePaths(fixture.directory)).toStrictEqual(treePaths());
+    });
+});
+
+/**
+The one call a gate record is built from: the coarse tree, the tracked map and the untracked map
+together. `treeReport()` must agree with `treeFingerprint()` and `treePaths()` (their cases pin them)
+while carrying an untracked digest the record can name, and leave ignored paths out.
+*/
+describe('treeReport', { timeout: 20_000 }, () => {
+    // RISK-pkg-workspace-state-16: `treeReport` is the one producer of the coarse tree, the tracked
+    // map and the untracked map; emptying the untracked map leaves the record unable to name a
+    // deliverable, so this case pins the three parts together.
+    it('reports one tree, its tracked map and its untracked map', async () => {
+        await write('untracked.txt', 'a');
+        try {
+            const report = treeReport();
+
+            expect(report.tree).toBe(treeFingerprint());
+            expect(report.treePaths).toStrictEqual(treePaths());
+            expect(Object.keys(report.untracked)).toContain('untracked.txt');
+            expect(Object.keys(report.treePaths)).not.toContain('untracked.txt');
+        } finally {
+            await remove('untracked.txt');
+        }
+    });
+
+    // RISK-pkg-workspace-state-16: the untracked map stores the same 12-character digest as
+    // `treePaths`, and it follows the file's bytes, so a dropped digest or a stale one reds here.
+    it('records a 12-character digest for an untracked file and follows its bytes', async () => {
+        await write('untracked.txt', 'a');
+        try {
+            const before = treeReport().untracked['untracked.txt'];
+
+            expect(before).toMatch(/^[0-9a-f]{12}$/u);
+
+            await write('untracked.txt', 'b');
+            expect(treeReport().untracked['untracked.txt']).not.toBe(before);
+        } finally {
+            await remove('untracked.txt');
+        }
+    });
+
+    // RISK-pkg-workspace-state-05: the untracked listing is `-z`, so a path git would quote is the
+    // file on disk — the same POSIX key the tracked map uses, not git's quoted display text.
+    it('keys a quoted untracked path by the POSIX path git prints', async () => {
+        await write('café.txt', 'a');
+        try {
+            expect(Object.keys(treeReport().untracked)).toContain('café.txt');
+        } finally {
+            await remove('café.txt');
+        }
+    });
+
+    // RISK-pkg-workspace-state-11: `--exclude-standard` keeps an ignored file and the gate's own
+    // `tmp/` scratch out of the untracked map, so neither is ever named as a deliverable.
+    it('excludes an ignored file and the tmp/ scratch', async () => {
+        await write('ignored.txt', 'a');
+        await mkdir(path.join(fixture.directory, 'tmp'), { recursive: true });
+        await write('tmp/scratch.txt', 'a');
+        try {
+            const { untracked } = treeReport();
+
+            expect(Object.keys(untracked)).not.toContain('ignored.txt');
+            expect(Object.keys(untracked)).not.toContain('tmp/scratch.txt');
+        } finally {
+            await remove('ignored.txt');
+            await rm(path.join(fixture.directory, 'tmp'), { recursive: true, force: true });
+        }
+    });
+});
+
+/**
+The comparison the gate, `check-result` and `board audit` share: two untracked maps, and the paths that
+agree in neither membership nor digest. A path only the record has was deleted; a path only the
+checkout has was added after the gate.
+*/
+describe('untrackedDrift', () => {
+    // RISK-pkg-workspace-state-16: `untrackedDrift` names a changed digest and a path present in
+    // only one map; returning `[]` would read a drifted record as clean.
+    it('names a changed, a deleted and an added untracked path', () => {
+        const stored = { 'changed.txt': 'aaaaaaaaaaaa', 'deleted.txt': 'bbbbbbbbbbbb' };
+        const current = { 'changed.txt': 'cccccccccccc', 'added.txt': 'dddddddddddd' };
+
+        expect(untrackedDrift(stored, current)).toStrictEqual([
+            'added.txt',
+            'changed.txt',
+            'deleted.txt',
+        ]);
     });
 });
 

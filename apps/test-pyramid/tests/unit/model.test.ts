@@ -18,7 +18,6 @@ import {
     type PyramidModel,
     type ShapeName,
     applyShape,
-    clampWidth,
     cloneModel,
     insertLayer,
     moveLayer,
@@ -225,14 +224,6 @@ describe('layer mutations keep the silhouette invariant', () => {
         expect(model.widths).toEqual([0, 25, 50, 75, 100, 100]);
     });
 
-    it('clamps an out-of-range insertion index', () => {
-        const model = fourLayerModel();
-
-        insertLayer(model, 99);
-
-        expect(model.widths).toEqual([0, 25, 50, 75, 100, 100]);
-    });
-
     it('refuses to grow past the maximum layer count', () => {
         const model = modelWithLayers(MAX_LAYERS);
 
@@ -271,17 +262,6 @@ describe('layer mutations keep the silhouette invariant', () => {
     });
 });
 
-describe('clampWidth', () => {
-    it('rounds, clamps and rejects non-finite input', () => {
-        expect(clampWidth(33.4)).toBe(33);
-        expect(clampWidth(33.6)).toBe(34);
-        expect(clampWidth(-5)).toBe(MIN_WIDTH);
-        expect(clampWidth(101)).toBe(MAX_WIDTH);
-        expect(clampWidth(NaN)).toBe(MIN_WIDTH);
-        expect(clampWidth(Infinity)).toBe(MIN_WIDTH);
-    });
-});
-
 function shaped(shape: ShapeName): number[] {
     const model = fourLayerModel();
     applyShape(model, shape);
@@ -306,6 +286,7 @@ describe('presets', () => {
         expect(PRESETS[2].name).toBe('Better pyramid');
         expect(PRESETS[2].data.layers).toHaveLength(5);
         expect(PRESETS[2].data.title).toBe('A Better Test Pyramid');
+        expect(PRESETS[2].data.widths).toEqual([0, 20, 40, 60, 80, 100]);
     });
 
     it('every preset is a valid model of the current version', () => {

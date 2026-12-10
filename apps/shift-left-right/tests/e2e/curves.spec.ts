@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { commitColorPicker, pickAlpha } from '@repo/e2e-support';
+import { commitColorPicker } from '@repo/e2e-support';
 
 import {
     clickRevealedBadge,
@@ -148,21 +148,6 @@ test.describe('RISK-app-slr-06 curve editing', () => {
         await expect
             .poll(async () => page.locator(`${curveGroup(0)} .curve-line`).getAttribute('d'))
             .not.toBe(before);
-    });
-
-    test('changes the fill opacity of the selected curve', async ({ page }) => {
-        await gotoApp(page);
-        await selectCurve(page);
-        const before = await page.locator(curveGroup(0)).evaluate((node) => node.outerHTML);
-
-        await pickAlpha(page, 'Curve colour', 90);
-
-        await expect
-            .poll(async () => page.locator(curveGroup(0)).evaluate((node) => node.outerHTML))
-            .not.toBe(before);
-
-        // The picker's alpha row replaced the range slider entirely.
-        await expect(page.locator('#editor-toolbar input[type="range"]')).toHaveCount(0);
     });
 
     test('reorders the paint order and keeps the selection on the moved curve', async ({

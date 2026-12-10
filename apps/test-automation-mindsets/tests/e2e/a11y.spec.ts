@@ -73,7 +73,7 @@ test('RISK-app-tam-47 the inventory names the regions and the shown avoid zones'
     await expect(sheet(page).locator('[data-marker-summary]')).toHaveCount(0);
 });
 
-test('RISK-app-tam-47 the header controls are reachable in order', async ({ page }) => {
+test('RISK-app-tam-47 the header controls are reachable', async ({ page }) => {
     await gotoApp(page);
     const reached = await page.evaluate(() => {
         const ids: string[] = [];

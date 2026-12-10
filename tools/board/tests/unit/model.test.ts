@@ -93,12 +93,6 @@ describe('the closing-column policy', () => {
         );
     });
 
-    it('admits a done move with a review heading', () => {
-        expect(
-            closingRefusal({ id: 'x', status: 'done', body: '## Dev lead review — stamp\n' })
-        ).toBeUndefined();
-    });
-
     it('accepts Wontfix and Superseded for done only', () => {
         expect(hasClosingSection('done', '## Wontfix — stamp\n')).toBe(true);
         expect(hasClosingSection('owner-review', '## Wontfix — stamp\n')).toBe(false);

@@ -7,6 +7,7 @@ import {
     gotoApp,
     holdNextEncode,
     openHeaderMenu,
+    settledHash,
     spyOnClipboardWrites,
     waitForHashChange,
     waitForHashContaining,
@@ -131,13 +132,24 @@ test.describe('RISK-app-slr-01 boot, default model and URL restore', () => {
 test.describe('RISK-app-slr-41 sharing via URL', () => {
     test('tracks the model in the URL as it is edited', async ({ page }) => {
         await gotoApp(page);
-        await applyPreset(page, 'Empty');
-        await waitForHashContaining(page, '#p=');
+        // Capture the boot write's hash first: waiting on `#p=` alone is satisfied by that write,
+        // so the edit's own (debounced, async) write would never have to land for the case to pass.
+        const bootHash = await settledHash(page);
 
-        const hash = await currentHash(page);
+        await applyPreset(page, 'Empty');
+        const postEditHash = await waitForHashChange(page, bootHash);
+
         // The model travels deflated, so even this small model stays a short hash.
-        expect(hash.startsWith('#p=')).toBe(true);
-        expect(hash.length).toBeLessThan(1500);
+        expect(postEditHash.startsWith('#p=')).toBe(true);
+        expect(postEditHash.length).toBeLessThan(1500);
+
+        // Reload what the edit wrote: the Empty preset must come back, not the boot Schematic one.
+        // A same-document navigation would keep the live model, so this is the observable the
+        // risk's `Red if` names — the URL carries the edited model, not the boot model.
+        await gotoApp(page, { hash: postEditHash });
+        await expect(page.locator('.phase-label')).toHaveCount(2);
+        await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Phase 1');
+        await expect(page.locator('#warning')).toBeHidden();
     });
 
     test('copy link confirms the copy', async ({ page }) => {

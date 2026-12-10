@@ -56,6 +56,21 @@ test.describe('RISK-app-pyr-60 theme', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     });
 
+    test('repaints the sheet ground with the theme', async ({ page }) => {
+        await waitForHashContaining(page, '#p=');
+
+        // The first direct `rect` is the canvas ground `appendBackdrop` paints; re-query every read
+        // because a render rebuilds the SVG.
+        const ground = () => page.locator('#pyramid-container svg > rect').first();
+        const lightFill = await ground().getAttribute('fill');
+        expect(lightFill).toBeTruthy();
+
+        await page.locator('#btn-theme').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+        expect(await ground().getAttribute('fill')).not.toBe(lightFill);
+    });
+
     test('remembers the choice across reloads', async ({ page }) => {
         await page.locator('#btn-theme').click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

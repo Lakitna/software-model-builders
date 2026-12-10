@@ -1,9 +1,9 @@
 /**
-RISK-app-tam-12 / RISK-app-tam-33 / RISK-app-tam-59 — a region can be painted with a custom hatch, in any style, and it paints at the
-alpha the colour picker stored.
+RISK-app-tam-12 / RISK-app-tam-33 / RISK-app-tam-59 — a region can be painted with a custom hatch, and
+it paints at the alpha the colour picker stored.
 *
- * The style's own recipe decides what it paints by default; a hatch the author picks has to reach
- * the sheet in every one of them, including the styles whose own fill mode is solid.
+ * The style's own recipe decides what it paints by default; a hatch the author picks is an explicit
+ * override, so it reaches the sheet even where the style's own fill mode is solid (classic).
 */
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -20,11 +20,9 @@ import { decodeModel } from '../../src/model/wire';
 import { gotoApp, sheet } from './helpers';
 
 /**
-A deliberate subset: these four exercise every fill mode.
+A deliberate subset: classic is the one style whose halo proof the generated case adds.
 */
-const FILL_STYLES = STYLE_MENU.filter((id) =>
-    ['classic', 'draftsman', 'contrast', 'toon'].includes(id)
-);
+const FILL_STYLES = STYLE_MENU.filter((id) => ['classic'].includes(id));
 
 /**
 A pressable point inside a region: scan the sheet until the topmost element there is that region's

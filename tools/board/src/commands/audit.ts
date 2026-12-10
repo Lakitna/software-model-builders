@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { treePathDrift } from '@repo/workspace-state';
+import { treePathDrift, treeReport, untrackedDrift } from '@repo/workspace-state';
 
 import { CLOSING_STATUSES, closingRefusal, hasClosingSection } from '../model/policy.ts';
 import { readBoard, type Ticket } from '../board/read.ts';
@@ -44,6 +44,7 @@ interface GateRecord {
     readonly ticket: string;
     readonly exit: number;
     readonly treePaths?: unknown;
+    readonly untracked?: unknown;
 }
 
 type RecordReading =
@@ -249,7 +250,13 @@ function citationRefusals(
             `${ticket.id}: cited gate record ${citation} exited ${record.exit} (exit ${record.exit} not discussed).`,
         ];
     }
-    const drifted = treePathDrift(record.treePaths);
+    // An older record without `untracked` is history, so the untracked listing is read only when the
+    // record carries the map: a fixture or checkout handed an old record need not be a git repository.
+    const untrackedDrifted =
+        record.untracked === undefined
+            ? []
+            : untrackedDrift(record.untracked, treeReport().untracked);
+    const drifted = [...treePathDrift(record.treePaths), ...untrackedDrifted];
     if (drifted.length === 0) {
         return [];
     }

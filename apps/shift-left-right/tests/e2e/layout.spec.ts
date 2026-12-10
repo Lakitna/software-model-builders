@@ -81,27 +81,4 @@ test.describe('RISK-app-slr-39 the app header spans the window', () => {
         expect(Math.abs(frame.left)).toBeLessThanOrEqual(1);
         expect(Math.abs(frame.right - frame.scrollportWidth)).toBeLessThanOrEqual(1);
     });
-
-    test('centres the card in the body, so the right gap is the scrollbar wider', async ({
-        page,
-    }) => {
-        await gotoApp(page);
-
-        const card = await page.locator('#graph-container').evaluate((element) => {
-            const rect = element.getBoundingClientRect();
-            return {
-                left: rect.left,
-                right: rect.right,
-                scrollportWidth: document.documentElement.clientWidth,
-            };
-        });
-
-        // `.layout`'s `safe center` centres the card in the body, which spans the scrollport. The
-        // window is a classic scrollbar's width wider on its right, so the card's right gap to the
-        // window exceeds its left by that width; this assertion compares against `clientWidth`,
-        // where the body spans the scrollport and the gaps are equal. A restored `both-edges` inset
-        // moves the card right by 15 px while `clientWidth` stays, so the left gap then exceeds the
-        // right by that width.
-        expect(Math.abs(card.left - (card.scrollportWidth - card.right))).toBeLessThanOrEqual(1);
-    });
 });

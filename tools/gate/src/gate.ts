@@ -6,7 +6,7 @@ Usage: pnpm gate <verify|test> --ticket <board-ticket-id>
 A gate runs long enough that an agent's turn can end while it is still going, and an interrupted
 terminal loses the exit code — so the record on disk, not the scrollback, is the evidence.
 `tmp/gate/<ticket>/<gate>.log` holds the full output; `tmp/gate/<ticket>/<gate>.exit.json` holds
-`{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths }`.
+`{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong
@@ -34,9 +34,10 @@ import {
     gateLogName,
     gateRecordFile,
     gateRecordPath,
+    initialGateRecord,
     type GateRecord,
 } from './gate-record';
-import { readGitExact, treeFingerprint, treePaths } from '@repo/workspace-state';
+import { readGitExact, treeReport } from '@repo/workspace-state';
 
 const readGit = (): string => {
     try {
@@ -155,8 +156,18 @@ const refuseConcurrentGate = (lock: AcquireResult): void => {
     process.exitCode = 2;
 };
 
-const runGate = (gate: string, ticket: string): void => {
-    const lock = acquireGateLock(GATE_LOCK, ticket);
+/**
+Run one gate under the checkout lock. `lockPath` and `start` are test seams defaulting to the real
+lock and spawner, so a unit case can drive the refusal against a throwaway lock without spawning.
+`lockPath` is handed to `start` so the spawner releases the same lock this call acquired.
+*/
+export const runGate = (
+    gate: string,
+    ticket: string,
+    lockPath: string = GATE_LOCK,
+    start: (gate: string, ticket: string, lockPath: string) => void = startGate
+): void => {
+    const lock = acquireGateLock(lockPath, ticket);
     if (!lock.acquired) {
         refuseConcurrentGate(lock);
         return;
@@ -168,9 +179,9 @@ const runGate = (gate: string, ticket: string): void => {
     }
 
     try {
-        startGate(gate, ticket);
+        start(gate, ticket, lockPath);
     } catch (error) {
-        releaseGateLock(GATE_LOCK);
+        releaseGateLock(lockPath);
         throw error;
     }
 };
@@ -183,34 +194,22 @@ export const clearGateRecord = (directory: string, gate: string): void => {
     rmSync(gateRecordFile(directory, gate), { force: true });
 };
 
-const isTreePathMap = (value: unknown): value is Record<string, string | null> =>
-    typeof value === 'object' &&
-    value !== null &&
-    Object.values(value).every((digest) => digest === null || typeof digest === 'string');
-
-const startGate = (gate: string, ticket: string): void => {
+const startGate = (gate: string, ticket: string, lockPath: string = GATE_LOCK): void => {
     // A record describes the run that wrote it, so starting a new run removes the stale one rather
     // than leaving it for a wait to accept.
     const directory = gateDirectory(ticket);
     clearGateRecord(directory, gate);
 
-    const paths: unknown = treePaths();
-    const record: GateRecord = {
+    // One report, so the record's coarse tree and both maps describe the same tree the run proved:
+    // the paths and content of every tracked change and every untracked file the run saw.
+    const report = treeReport();
+    const record: GateRecord = initialGateRecord({
         gate,
         ticket,
-        exit: undefined,
         startedAt: new Date().toISOString(),
-        finishedAt: undefined,
-        durationMs: undefined,
-        duration: undefined,
         head: readGit(),
-        // Identifies the working tree the run proved: the paths and the content of every tracked
-        // change (staged and unstaged) and of every untracked file the run saw.
-        tree: treeFingerprint(),
-        // The audit's per-path check: every tracked path's content, so a drifted record can name the
-        // file that moved without the untracked `icons/` churn reddening it.
-        treePaths: isTreePathMap(paths) ? paths : {},
-    };
+        report,
+    });
 
     // Nothing is written until the fingerprint exists: a failed git call must leave no directory, no
     // empty log and no record, because a degraded tree value would prove nothing.
@@ -240,7 +239,7 @@ const startGate = (gate: string, ticket: string): void => {
         log.end();
         writeFileSync(gateRecordFile(directory, gate), `${JSON.stringify(record, undefined, 4)}\n`);
         // No-op for a run whose lock a recovery already replaced.
-        releaseGateLock(GATE_LOCK);
+        releaseGateLock(lockPath);
         console.log(
             `\nGATE ${gate} EXIT=${String(record.exit)} tree=${record.tree} -> ${gateRecordPath(ticket, gate)}`
         );

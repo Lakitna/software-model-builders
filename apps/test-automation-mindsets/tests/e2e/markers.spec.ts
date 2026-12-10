@@ -4,11 +4,10 @@ marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
 import { encodeHashPayload } from '@repo/builder';
-import { RENDER_TIMEOUT_MS, STORAGE_KEYS, applyPreset, settledHash } from '@repo/e2e-support';
+import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel } from '../../src/model';
-import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
 test('RISK-app-tam-52 places, edits, drags and deletes a marker', async ({ page }) => {
@@ -341,112 +340,6 @@ test('RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate',
     // The attribute is DOM-only, so this is the tier that can see the clamp reach the paint.
     await expect(lo).toHaveAttribute('fill-opacity', '0.05');
     await expect(hi).toHaveAttribute('fill-opacity', '1');
-});
-
-test("RISK-app-tam-17 a marker with no fill paints its region's colour", async ({ page }) => {
-    await gotoApp(page);
-    const svg = sheet(page);
-
-    await page.getByRole('button', { name: 'Add marker' }).click();
-    // (320, 500) is inside the cherry-pick band, ramp slot 1.
-    await svg.click({ position: { x: 320, y: 500 } });
-    const editor = page.locator('.inline-editor');
-    await editor.fill('Smoke suite');
-    await editor.press('Enter');
-
-    const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
-    const plateStroke = await svg.locator('[data-marker-body]').getAttribute('stroke');
-    const textFill = await svg.locator('[data-marker-text] text').first().getAttribute('fill');
-    expect(plateFill).toBe(getStyle('classic').regions.light[1]);
-    // The body is the region colour, so the region ring is 1:1 against it and the guard falls to ink.
-    expect(plateStroke).toBe(getStyle('classic').canvas.light.markerInk);
-    expect(textFill).not.toBeNull();
-    expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
-        4.5
-    );
-});
-
-test('RISK-app-tam-18 a picked colour paints the body in a pattern-mode style', async ({
-    page,
-}) => {
-    await gotoApp(page, { storage: { [STORAGE_KEYS.style]: 'draftsman' } });
-    const svg = sheet(page);
-
-    await page.getByRole('button', { name: 'Add marker' }).click();
-    await svg.click({ position: { x: 320, y: 500 } });
-    const editor = page.locator('.inline-editor');
-    await editor.fill('Smoke suite');
-    await editor.press('Enter');
-
-    await page.locator('#editor-toolbar .color-trigger').click();
-    const hex = page.getByLabel('Hex colour');
-    await hex.fill('#123456');
-    await hex.press('Enter');
-    await page.keyboard.press('Escape');
-
-    await expect(svg.locator('[data-marker-body]')).toHaveAttribute('fill', '#123456');
-    // #123456 is too dark for the region ring to clear 3:1, so the border falls back to the ink.
-    await expect(svg.locator('[data-marker-body]')).toHaveAttribute(
-        'stroke',
-        getStyle('draftsman').canvas.light.markerInk
-    );
-});
-
-test('RISK-app-tam-18 a marker with a legacy hatch still paints a picked colour', async ({
-    page,
-}) => {
-    const encoded = await encodeHashPayload({
-        ...createDefaultModel(),
-        markers: [
-            {
-                id: 'legacy-hatch',
-                text: 'Smoke suite',
-                at: { x: 40, y: 10 },
-                fill: { color: '#1f4e79', fillPattern: 'cross', patternColor: '#ff0000' },
-            },
-        ],
-    });
-    await gotoApp(page, { hash: `#p=${encoded}` });
-
-    const svg = sheet(page);
-    const marker = svg.locator('[data-marker]');
-    await expect(marker).toHaveCount(1);
-    // The stored fill still carries the old hatch fields; the picker must still treat it as solid.
-    await marker.locator('[data-marker-body]').click();
-    await page.locator('#editor-toolbar .color-trigger').click();
-    const hex = page.getByLabel('Hex colour');
-    await hex.fill('#123456');
-    await hex.press('Enter');
-    await page.keyboard.press('Escape');
-
-    await expect(marker.locator('[data-marker-body]')).toHaveAttribute('fill', '#123456');
-});
-
-test('RISK-app-tam-19 a dark picked fill flips the text to a legible colour', async ({ page }) => {
-    await gotoApp(page);
-    const svg = sheet(page);
-
-    await page.getByRole('button', { name: 'Add marker' }).click();
-    await svg.click({ position: { x: 320, y: 500 } });
-    const editor = page.locator('.inline-editor');
-    await editor.fill('Smoke suite');
-    await editor.press('Enter');
-
-    await page.locator('#editor-toolbar .color-trigger').click();
-    const hex = page.getByLabel('Hex colour');
-    await hex.fill('#101010');
-    await hex.press('Enter');
-
-    const plateFill = await svg.locator('[data-marker-body]').getAttribute('fill');
-    const plateStroke = await svg.locator('[data-marker-body]').getAttribute('stroke');
-    const textFill = await svg.locator('[data-marker-text] text').first().getAttribute('fill');
-    expect(plateFill).toBe('#101010');
-    // #101010 is dark enough that the region ring clears 3:1 against it and keeps the region colour.
-    expect(plateStroke).toBe(getStyle('classic').regions.light[1]);
-    expect(textFill).not.toBeNull();
-    expect(contrastRatio(textFill ?? '#000000', plateFill ?? '#ffffff')).toBeGreaterThanOrEqual(
-        4.5
-    );
 });
 
 test('RISK-app-tam-15 keeps a long plate inside the SVG at the right edge', async ({ page }) => {

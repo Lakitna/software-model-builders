@@ -64,8 +64,7 @@ Index and rules: `model-builders.md`.
   without `opacity`) is exactly `1` — every style's ramp paints as before. `appendRegions` writes it
   as the path's `fill-opacity` and leaves `stroke`/`stroke-width` alone. Pinned in `fills.spec.ts`
   by "a region paints at the alpha the picker stored" (the attribute on the selected path, and the
-  border unchanged) plus the `RISK-app-tam-12` unit case in `render.test.ts` for the resolution and
-  the `1` default; which tier proves what is `tests.md`'s rule, not a per-case note.
+  border unchanged); which tier proves what is `tests.md`'s rule, not a per-case note.
 - **A marker's alpha uses the same clamp (2026-12-03).** `render/paint.ts`'s `markerOpacity(marker)`
   returns `1` with no fill and `shapeOpacity(marker.fill, 1)` otherwise; `solidGroundOf` composites
   the solid plate at that alpha and `render/markers.ts` writes it as a gradient plate's
@@ -124,14 +123,11 @@ Index and rules: `model-builders.md`.
   belongs on the group (`shift-left-right`'s phase and event labels follow the same grab rule). The
   sheet's only `cursor` declarations are the editing caret, the region and region-label `pointer`
   rules and the plate's `grab`.
-- **A marker-only change moves five PNGs at most.** Both presets and every style baseline ship
+- **A marker-only change moves one PNG at most.** Both presets and every style baseline ship
   `markers: []`, so the preset and style captures can never hold a marker or a leader: only
-  `marker-light` / `marker-large` / `marker-gradient` / `marker-dark-fill` / `marker-selected-dark`
-  can move, and they capture a _selected_ marker — so a new selected-state affordance reseeds them.
-  `marker-dark-fill` is the exception: it presses `Escape` after the picker and is deselected, so a
-  selection affordance does not move it. `marker-selected-dark` is the only baseline that carries a
-  leader (pulled from the arrow control, see "Marker baselines"), so a change to the leader alone
-  reseeds it and nothing else.
+  `marker-selected-dark` can move, and it captures a _selected_ marker — so a new selected-state
+  affordance reseeds it. It is also the only baseline that carries a leader (pulled from the arrow
+  control, see "Marker baselines"), so a change to the leader alone reseeds it and nothing else.
 - **A selected marker shows its arrow affordances (2026-11-22).** `render/markers.ts`'s selected
   block draws `[data-marker-leader-grip]` (a circle on an existing leader's tip) and
   `[data-marker-arrow-arm]` (a disc plus glyph beside the plate); both are `pointer-events: none`
@@ -230,10 +226,13 @@ Index and rules: `model-builders.md`.
   clears `state.drag` and opens the inline editor instead of dragging. The mode gate keeps a band or
   leader-grip press inside the window the gesture it was — a drag still pulls or moves a leader
   (`REQ-app-tam-10`) — so no mode is recorded in `lastMarkerPress`; a stationary band press on a
-  selected marker still opens the field via `editor/drag.ts`'s `onPointerUp`. The `'arrow-arm'`
-  branch above it returns first, so a press on a selected marker's arrow control inside the window
-  starts a leader drag instead of typing (a release that never moved then arms the two-press
-  placement). It must run before the drag is created: the first press re-renders the sheet
+  selected marker still opens the field via `editor/drag.ts`'s `onPointerUp`. `markers.spec.ts`'s
+  "clicking a selected marker types on it again" rides that same `onPointerUp` click-to-type tail —
+  an already-selected marker opens on the pair's first release — so it stays green under the
+  `onPointerDown` double-press mutation and is evidence for `drag.ts`, not that branch. The
+  `'arrow-arm'` branch above it returns first, so a press on a selected marker's arrow control
+  inside the window starts a leader drag instead of typing (a release that never moved then arms the
+  two-press placement). It must run before the drag is created: the first press re-renders the sheet
   (replacing the plate) and selects the marker, so a second press that drifts a few px — above the 3
   px drag threshold, but a double-click — would otherwise start a body drag and nudge the plate by
   that drift. `markers.spec.ts`'s "a double-click on a marker opens its editor and does not nudge
@@ -280,25 +279,24 @@ Index and rules: `model-builders.md`.
   shown avoid zones (`Avoid zones`, only when both view toggles draw them) and then the test suites
   (`Test suites`, only when markers exist). Blank markers are dropped on commit; new typing caps at
   `MARKER_TEXT_MAX` 120, while old links are not rejected.
-- **Marker baselines:** `marker-light`, `marker-large`, `marker-gradient` / `marker-dark-fill`, both
-  engines, and `marker-selected-dark` (`visual.spec.ts`, "a selected marker in dark mode"): unicorn
-  in dark mode, seeded via storage, with a leader pulled from the arrow control so the painted shots
-  carry the selected marker's `[data-marker-arrow-arm]` and `[data-marker-leader-grip]`; the
-  control's disc is the engine-safe gesture the seed uses, not a replacement for the band. **The
-  painted border band is the hit band.** `markerHit` in `render/marker-layout.ts` tests the painted
-  bounds: `MarkerLayout.borderWidth` carries `style.stroke.markerRing` (`render/markers.ts` draws
-  the plate's `stroke-width` from that field), and the inside test is a rounded rect expanded by
-  `borderWidth / 2` with radius `box.rx + borderWidth / 2`. So the stroke's outer half pulls a
-  leader, the unpainted square outside a rounded corner does not, and `marker-layout.test.ts` pins
-  the painted edge as the boundary (`box.x - borderWidth / 2`) plus the corner as a miss. A press on
-  the painted outer border (`box.x + 1`) must hit the marker on both engines; Firefox truncates
-  `PointerEvent.clientX` to an integer, so a boundary read must allow for that. The five band
-  presses in `markers.spec.ts` keep `box.x + 4.5` (the middle of the 6 px `MARKER_BODY_INSET` band
-  once the stroke is accounted for, clear of the stroke edge and the body), so they test the gesture
-  rather than the stroke edge. Coverage includes the plate minimum, long-label ellipsis, leader
-  drag, arrow-key nudge, blank-marker drop, border-contrast fallback, gradient pad and dark-fill ink
-  flip. **Out of scope:** keyboard selection of markers (owner), pointer crosshair,
-  markers-on-a-shape.
+- **Marker baseline:** `marker-selected-dark` (`visual.spec.ts`, "a selected marker in dark mode"),
+  both engines: unicorn in dark mode, seeded via storage, with a leader pulled from the arrow
+  control so the painted shots carry the selected marker's `[data-marker-arrow-arm]` and
+  `[data-marker-leader-grip]`; the control's disc is the engine-safe gesture the seed uses, not a
+  replacement for the band. **The painted border band is the hit band.** `markerHit` in
+  `render/marker-layout.ts` tests the painted bounds: `MarkerLayout.borderWidth` carries
+  `style.stroke.markerRing` (`render/markers.ts` draws the plate's `stroke-width` from that field),
+  and the inside test is a rounded rect expanded by `borderWidth / 2` with radius
+  `box.rx + borderWidth / 2`. So the stroke's outer half pulls a leader, the unpainted square
+  outside a rounded corner does not, and `marker-layout.test.ts` pins the painted edge as the
+  boundary (`box.x - borderWidth / 2`) plus the corner as a miss. A press on the painted outer
+  border (`box.x + 1`) must hit the marker on both engines; Firefox truncates `PointerEvent.clientX`
+  to an integer, so a boundary read must allow for that. The five band presses in `markers.spec.ts`
+  keep `box.x + 4.5` (the middle of the 6 px `MARKER_BODY_INSET` band once the stroke is accounted
+  for, clear of the stroke edge and the body), so they test the gesture rather than the stroke edge.
+  Coverage includes the plate minimum, long-label ellipsis, leader drag, arrow-key nudge,
+  blank-marker drop, border-contrast fallback, gradient pad and dark-fill ink flip. **Out of
+  scope:** keyboard selection of markers (owner), pointer crosshair, markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block**: five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the detailed model; Simplified is
   allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves

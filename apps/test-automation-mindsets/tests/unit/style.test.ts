@@ -50,11 +50,7 @@ describe('style registry', () => {
         for (const style of STYLES) {
             expect(style.regions.light.length).toBeGreaterThanOrEqual(5);
             expect(style.regions.dark.length).toBeGreaterThanOrEqual(5);
-        }
-    });
-
-    it('cycles the ramp, so a sixth mindset still gets a colour', () => {
-        for (const style of STYLES) {
+            // Past the ramp length the colour cycles, so a sixth mindset still gets one.
             expect(regionColor(style, 5, false)).toBe(style.regions.light[0]);
             expect(regionColor(style, 6, true)).toBe(style.regions.dark[1]);
         }

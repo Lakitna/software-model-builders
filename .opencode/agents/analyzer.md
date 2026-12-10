@@ -50,14 +50,15 @@ merges, `todo` order and promotion.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
 - DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
 - **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
-- **Size every ticket you analyze with exactly one `size:*` label** in `labels` — `size:xs`,
-  `size:s`, `size:m`, `size:l` or `size:xl` — rated by developer effort: `xs` one file, a line or
-  two, a step or two; `s` a few files in one package or app, under about five `## Work` steps; `m`
-  one package or app across several files including `REQUIREMENTS` and test updates, the typical
-  single run; `l` several packages or apps, or a `## Work` list near the split threshold; `xl` past
-  one run, so split it (Analysis › Size the ticket, and split an `xl`). Assign it while the ticket
-  is still `to-analyze`, so the Planner reads a sized queue. Replace any existing `size:*` label — a
-  ticket never carries two. The chosen size goes on the move into `to-plan` (see §Size the ticket).
+- **Size every ticket you analyze with exactly one `size:*` label** in `labels`, **listed first** —
+  before every other label — `size:xs`, `size:s`, `size:m`, `size:l` or `size:xl` — rated by
+  developer effort: `xs` one file, a line or two, a step or two; `s` a few files in one package or
+  app, under about five `## Work` steps; `m` one package or app across several files including
+  `REQUIREMENTS` and test updates, the typical single run; `l` several packages or apps, or a
+  `## Work` list near the split threshold; `xl` past one run, so split it (Analysis › Size the
+  ticket, and split an `xl`). Assign it while the ticket is still `to-analyze`, so the Planner reads
+  a sized queue. Replace any existing `size:*` label — a ticket never carries two. The chosen size
+  goes on the move into `to-plan` (see §Size the ticket).
 
 ## Analysis
 
@@ -106,19 +107,20 @@ only `done` you may set; a ticket merely needing the owner's decision is not a w
 ### Size the ticket, and split an `xl`.
 
 Assign exactly one `size:*` label by the rubric in §Constraints with
-`pnpm board move <id> to-plan --labels <every existing label except any existing size:*>,<the chosen size:*>`
-— `--labels` **sets** the whole set, so pass every label the ticket already carries except a stale
-`size:*`, which must not survive beside the new one. The writer refuses `to-plan` without exactly
-one `size:*`; the move keeps the ticket's old `order`, so do not `place`. **Split** when it exceeds
-one developer run: more than one app or package, a `## Work` list past roughly ten steps, or a
-change needing its own baseline reseed. Rewrite the original as `Chunk 1/N — <title>` and create
-`Chunk 2/N …` siblings with `new --status to-analyze`, each with `Preconditions` naming the chunk
-before it, copying the parent's priority and every label except size, which each chunk rates on its
-own effort (an `xl` chunk is not yet a chunk). Shape each chunk with `kanban-write-ticket`; ids
-follow its scheme (`<slug>-<10-char md5 of the title>`), never reusing or renumbering the original.
-Since ids derive from titles, a same-title follow-up resolves to the same id — give it a genuinely
-different title. Each chunk is created and specced at `to-analyze`, then moved to `to-plan`; do not
-leave chunks in `to-analyze` "for the Planner".
+`pnpm board move <id> to-plan --labels <the chosen size:*>,<every existing label except any existing size:*>`
+— `--labels` **sets** the whole set, so pass the chosen `size:*` **first**, then every label the
+ticket already carries except a stale `size:*`, which must not survive beside the new one. The
+writer refuses `to-plan` without exactly one `size:*`; the move keeps the ticket's old `order`, so
+do not `place`. **Split** when it exceeds one developer run: more than one app or package, a
+`## Work` list past roughly ten steps, or a change needing its own baseline reseed. Rewrite the
+original as `Chunk 1/N — <title>` and create `Chunk 2/N …` siblings with `new --status to-analyze`,
+each with `Preconditions` naming the chunk before it, copying the parent's priority and every label
+except size, which each chunk rates on its own effort and lists first (an `xl` chunk is not yet a
+chunk). Shape each chunk with `kanban-write-ticket`; ids follow its scheme
+(`<slug>-<10-char md5 of the title>`), never reusing or renumbering the original. Since ids derive
+from titles, a same-title follow-up resolves to the same id — give it a genuinely different title.
+Each chunk is created and specced at `to-analyze`, then moved to `to-plan`; do not leave chunks in
+`to-analyze` "for the Planner".
 
 ### Write the spec.
 

@@ -34,7 +34,14 @@ Index and rules: `model-builders.md`.
   so the frame spans the 1126 px card whatever the layer count; a model wider than `SHEET_WIDTH`
   keeps its own width and the card scrolls. `layoutSheet` implements it as
   `isEditing ? Math.max(SHEET_WIDTH, contentWidth) : contentWidth`. Exports stay content-aware —
-  pinning the export width would break the legend option's narrowing (`REQ-app-pyr-07`).
+  pinning the export width would break the legend option's narrowing (`REQ-app-pyr-07`). **No
+  reachable model is wider than `SHEET_WIDTH`:** `parseWidths` clamps widths to 0–100, `unitFor` is
+  at most the style's `baseUnit` (6 for classic), and every preset's widest edge is ≤ 100, so the
+  `Math.max` arm is exercised only by a unit case with an injected out-of-range model; the card
+  SVG's `max-width: none` cannot be observed to scale a rendered sheet.
+- **`RISK-app-pyr-42`'s scale-to-column clause is retired (2026-12-10):** it described a CSS
+  downscale of a wider-than-column sheet, but the paragraph above makes such a sheet unreachable, so
+  no browser case can red it. The row keeps its clamp-to-`SHEET_WIDTH` clause and the unit case.
 - **CRITICAL:** `edgeGeometry` / `sketchGeometry` / `layerShapePaths` take an optional `bandsTop`
   (default = padding+titleSpace) and `renderPyramidSvg` MUST pass its content-aware value — paths
   and sheet need one top offset. A desync was the "model too high / labels shifted up" export bug.

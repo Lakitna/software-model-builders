@@ -3,7 +3,7 @@
 moved, unless the run carries the one intentional-reseed signal, `GATE_BASELINE_RESEED=1`.
 
 The decision is pure, so these cases pin both branches without moving a real baseline: a moved path
-reds on exit 1, and the same tree passes only under the exact flag value. RISK-tool-gate-11.
+reds on exit 1, and the same tree passes only under the exact flag value. RISK-tool-gate-03.
 */
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +12,7 @@ import { evaluateBaselineDrift, RESEED_VARIABLE } from '../../src/verify-baselin
 const MOVED =
     ' M apps/test-pyramid/tests/e2e/__screenshots__/firefox/visual.spec.ts/style-classic-dark.png\n';
 
-describe('evaluateBaselineDrift (RISK-tool-gate-11)', () => {
+describe('evaluateBaselineDrift (RISK-tool-gate-03)', () => {
     it('passes when no baseline moved', () => {
         expect(evaluateBaselineDrift('', {})).toStrictEqual({
             exitCode: 0,

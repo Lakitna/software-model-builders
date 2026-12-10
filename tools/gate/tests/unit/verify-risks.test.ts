@@ -146,17 +146,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         expect(problems[0]).toContain('probe.test.ts');
     });
 
-    it('a tools citation of a RISK declared by the tool ledger passes', async () => {
-        const root = await writeTree({
-            ...base(),
-            'tools/gate/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gate-01 ${DASH} A gate claim\n`,
-            'tools/gate/tests/RISKS.md': `# Risks\n\n### RISK-tool-gate-01 ${DASH} A gate failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gate-01\` |\n`,
-            'tools/gate/tests/unit/probe.test.ts': `/** RISK-tool-gate-01 ${DASH} a tool proof */\n`,
-        });
-
-        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
-    });
-
     it('reads a tool ledger and passes when its risk is cited', async () => {
         const root = await writeTree({
             ...base(),

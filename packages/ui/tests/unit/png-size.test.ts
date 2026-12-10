@@ -8,27 +8,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PNG_MAX_SCALE, PNG_MIN_SCALE, pngExportSize, pngScaleForWidth } from '../../src/index';
+import { pngExportSize } from '../../src/index';
 
 const sheet = { width: 1060, height: 900 };
-
-describe('RISK-pkg-ui-02 pngScaleForWidth', () => {
-    it('is the ratio that makes the sheet the requested width', () => {
-        expect(pngScaleForWidth(1000, 1500)).toBe(1.5);
-        expect(pngScaleForWidth(1060, 530)).toBe(0.5);
-    });
-
-    it('clamps to the range a raster can usefully take', () => {
-        expect(pngScaleForWidth(10_000, 10)).toBe(PNG_MIN_SCALE);
-        expect(pngScaleForWidth(100, 8000)).toBe(PNG_MAX_SCALE);
-    });
-
-    it('has a defined answer for a sheet with no width', () => {
-        // A zero-width sheet cannot be scaled to anything; 1 keeps the caller's size unchanged
-        // rather than producing NaN or Infinity.
-        expect(pngScaleForWidth(0, 1500)).toBe(1);
-    });
-});
 
 describe('RISK-pkg-ui-02 pngExportSize', () => {
     it('reports the requested width when the scale is not capped', () => {

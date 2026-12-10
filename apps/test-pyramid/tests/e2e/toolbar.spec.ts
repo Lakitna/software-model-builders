@@ -63,7 +63,6 @@ test.describe('RISK-app-pyr-32 presets', () => {
     const PRESETS: [string, number][] = [
         ['Original pyramid', 3],
         ['Average pyramid', 4],
-        ['Better pyramid', 5],
         ['Original trophy', 4],
         ['Original honeycomb', 3],
         ['Empty', 3],
@@ -91,6 +90,15 @@ test.describe('RISK-app-pyr-32 presets', () => {
             await expect(page.locator('#pyramid-container .selection-outline')).toHaveCount(0);
         });
     }
+
+    test('applying "Empty" replaces the previous widths', async ({ page }) => {
+        await gotoApp(page);
+        await applyPreset(page, 'Empty');
+
+        // Empty's widths are 100 for every layer, so a boot Better width left in place makes the
+        // top and bottom layers differ.
+        expect(await layerWidth(page, 0)).toBeCloseTo(await layerWidth(page, 2), 0);
+    });
 
     test('applying a preset clears the previous selection', async ({ page }) => {
         await gotoApp(page);

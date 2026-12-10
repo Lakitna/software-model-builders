@@ -3,7 +3,7 @@
 The tsdown factory that produces each app's shipped page: the bundle, the shared-then-app stylesheet
 order, the generated shell and the copy/minify hook. A wrong value here is a page a user opens.
 
-Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
+Medium+ totals: 8 tested · 0 partial · 0 gap · 1 stale · 0 suspect · 1 untestable.
 
 | Risk                   | Tier   | Kind           | Status     |
 | ---------------------- | ------ | -------------- | ---------- |
@@ -12,7 +12,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | `RISK-pkg-buildcfg-03` | medium | export         | tested     |
 | `RISK-pkg-buildcfg-04` | medium | test-integrity | tested     |
 | `RISK-pkg-buildcfg-05` | high   | export         | tested     |
-| `RISK-pkg-buildcfg-06` | medium | render         | tested     |
+| `RISK-pkg-buildcfg-06` | medium | render         | stale      |
 | `RISK-pkg-buildcfg-07` | medium | test-integrity | untestable |
 | `RISK-pkg-buildcfg-08` | high   | export         | tested     |
 | `RISK-pkg-buildcfg-09` | high   | export         | tested     |
@@ -30,7 +30,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-02`                                                                                                                                                                                     |
 | Red if       | A join of `['tokens', 'chrome']` with `app` does not put both shared sheets before `app`.                                                                                                                 |
 | Mutation     | In `joinSheets`, return `[appStyles, ...shared].join('\n')`.                                                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                          |
+| Verified     | read, 2026-12-09                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                    |
 
 **Tests**
@@ -50,7 +50,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-03`                                                                                                                                           |
 | Red if       | Rendering a template with an unknown `{{NOPE}}` resolves and contains the placeholder.                                                                          |
 | Mutation     | Delete the unreplaced-token check in `renderShell`.                                                                                                             |
-| Verified     | read, 2026-12-01                                                                                                                                                |
+| Verified     | read, 2026-12-09                                                                                                                                                |
 | Status       | tested                                                                                                                                                          |
 
 **Tests**
@@ -58,9 +58,6 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 - unit — `packages/build-config/tests/unit/shell-contract.test.ts` — "RISK-pkg-buildcfg-02 /
   RISK-pkg-buildcfg-03 the shell is generated, not copied > refuses to render a template whose token
   has no value"
-- unit — `packages/build-config/tests/unit/shell-contract.test.ts` — "RISK-pkg-buildcfg-02 /
-  RISK-pkg-buildcfg-03 the shell is generated, not copied > fills every placeholder of the shared
-  template"
 
 ### RISK-pkg-buildcfg-03 — A `$&` in a shell value becomes a replacement pattern
 
@@ -74,7 +71,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-03`                                                                                                                                                          |
 | Red if       | A title of `Cost $& <b>` does not appear literally in the rendered shell.                                                                                                      |
 | Mutation     | Replace the function replacement with `rendered.replaceAll('{{TITLE}}', value)`.                                                                                               |
-| Verified     | read, 2026-12-01                                                                                                                                                               |
+| Verified     | read, 2026-12-09                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                         |
 
 **Tests**
@@ -95,7 +92,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-07`                                                                                                                                                  |
 | Red if       | Any app's or the scaffold template's `dev` is not exactly its `build` plus ` -w`.                                                                                      |
 | Mutation     | Remove the trailing ` -w` from one app's `dev` script.                                                                                                                 |
-| Verified     | read, 2026-12-01                                                                                                                                                       |
+| Verified     | read, 2026-12-09                                                                                                                                                       |
 | Status       | tested                                                                                                                                                                 |
 
 **Tests**
@@ -127,18 +124,18 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 
 ### RISK-pkg-buildcfg-06 — Copied HTML and CSS ship unminified
 
-| Field        | Value                                                                                                                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                                                                      |
-| Failure      | The `build:done` hook skips or weakens `minifyStaticAssets`, so `dist/<app>/index.html` keeps its optional closing tags and `styles.css` keeps comments and line breaks; every page ships larger than the app was built to. |
-| Impact       | 3 (Moderate): every shipped page is larger and slower to fetch and parse, so a core page-load flow is slowed; a rebuild with the hook restores the minified copies.                                                         |
-| Likelihood   | 2 (Unlikely): only an edit to the hook or the minifier options reaches it.                                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                                                      |
-| Requirements | `REQ-pkg-buildcfg-04`                                                                                                                                                                                                       |
-| Red if       | A copied page carries `</body>` or `</html>`, or a copied stylesheet carries a `/*` comment or a line break.                                                                                                                |
-| Mutation     | Skip `minifyStaticAssets` in the `build:done` hook (`packages/build-config/src/tsdown.ts:302`); `verifyMinifiedAssets()` then reads the untouched copies.                                                                   |
-| Verified     | probe (node tools/build/dist/verify-build.js on a ./tmp copy, red), 2026-12-03                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                        |
+| Failure      | The `build:done` hook skips or weakens `minifyStaticAssets`, so `dist/<app>/index.html` keeps its optional closing tags and `styles.css` keeps comments and line breaks; every page ships larger than the app was built to.   |
+| Impact       | 3 (Moderate): every shipped page is larger and slower to fetch and parse, so a core page-load flow is slowed; a rebuild with the hook restores the minified copies.                                                           |
+| Likelihood   | 2 (Unlikely): only an edit to the hook or the minifier options reaches it.                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-buildcfg-04`                                                                                                                                                                                                         |
+| Red if       | A copied page carries `</body>` or `</html>`, or a copied stylesheet carries a `/*` comment or a line break.                                                                                                                  |
+| Mutation     | Weaken `minifyStaticAssets`: remove `removeOptionalTags: true` from the HTML minifier options (`packages/build-config/src/tsdown.ts:200`), so the written page keeps `</body>`/`</html>`; `verifyMinifiedAssets()` then reds. |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                              |
+| Status       | stale                                                                                                                                                                                                                         |
 
 **Tests**
 
@@ -175,7 +172,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-01`                                                                                                                                                                 |
 | Red if       | `defineWebBuild()` returns a format other than `esm`, a platform other than `browser`, or `minify` false.                                                                             |
 | Mutation     | Change `format: 'esm'` to `'cjs'` in `defineWebBuild`.                                                                                                                                |
-| Verified     | read, 2026-12-03                                                                                                                                                                      |
+| Verified     | read, 2026-12-09                                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                                |
 
 **Tests**
@@ -185,18 +182,18 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 
 ### RISK-pkg-buildcfg-09 — An app types the bundle name or template path itself
 
-| Field        | Value                                                                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                          |
-| Failure      | The shell helper stops deriving `BUNDLE` from `outName` or stops defaulting the shared template, so every app repeats the bundle-with-extension or a typo'd template path and the generated page loads nothing. |
-| Impact       | 4 (Major): the page's script or template is missing, so the app does not boot until the app or the helper is fixed; a rebuild recovers.                                                                         |
-| Likelihood   | 2 (Unlikely): only an edit to `createShellOptions` reaches it; every app calls it once.                                                                                                                         |
-| Tier         | high                                                                                                                                                                                                            |
-| Requirements | `REQ-pkg-buildcfg-06`                                                                                                                                                                                           |
-| Red if       | `createShellOptions({ outName: 'model-a', ... })` yields a `BUNDLE` other than `model-a.js`, or a template other than the shared default when none is passed.                                                   |
-| Mutation     | Change ``BUNDLE: `${input.outName}.js` `` to ``BUNDLE: `${input.outName}.mjs` `` in `createShellOptions`.                                                                                                       |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                                                                        |
+| Failure      | The shell helper stops deriving `BUNDLE` from `outName`, stops defaulting the shared template, or maps a camelCase value onto the wrong shell token, so an app repeats the bundle-with-extension, a typo'd template path loads nothing, or the page ships an id the app's script cannot find. |
+| Impact       | 4 (Major): the page's script, template or a referenced id is missing, so the app does not boot until the app or the helper is fixed; a rebuild recovers.                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): only an edit to `createShellOptions` reaches it; every app calls it once.                                                                                                                                                                                                       |
+| Tier         | high                                                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-buildcfg-06`                                                                                                                                                                                                                                                                         |
+| Red if       | `createShellOptions({ outName: 'model-a', ... })` yields a `BUNDLE` other than `model-a.js`, a template other than the shared default when none is passed, or assigns a camelCase value to a shell token other than its own.                                                                  |
+| Mutation     | Change ``BUNDLE: `${input.outName}.js` `` to ``BUNDLE: `${input.outName}.mjs` ``; or swap a `SHELL_VALUE_KEYS` mapping (e.g. `CANVAS_ID` takes `canvasLabel`), in `createShellOptions`.                                                                                                       |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -217,7 +214,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unte
 | Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Red if       | `defineNodeToolBuild({ entries: { gate: 'src/gate.ts', verify: 'src/verify.ts' } })` returns fewer than one config per entry, a config whose `entry` is not exactly its own key, a format other than `esm`, a platform other than `node`, a target other than `node22`, minify or dts true, `outputOptions.codeSplitting` not `false`, `clean` true after the first config, or `outExtensions()` not `{ js: '.js' }`. |
 | Mutation     | Change `format: 'esm'` to `'cjs'` in `defineNodeToolBuild`.                                                                                                                                                                                                                                                                                                                                                           |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Tests**

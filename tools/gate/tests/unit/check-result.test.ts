@@ -6,7 +6,7 @@ runs it first and treats its findings as the agenda, never the verdict.
 A valid Result passes; a missing or foreign record, ticket-path drift, a claimed-but-unchanged or
 unclaimed file, an unresolved `path:line`, an undeclared `RISK-*`/`REQ-*`, an unanswered checklist
 item, a docs-only claim beside a non-doc change, and a failing encoding/baseline log each block.
-Sibling drift in a shared tree is reported, not failed. RISK-tool-gate-15.
+Sibling drift in a shared tree is reported, not failed. RISK-tool-gate-05.
 */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { analyseResult, parseResult } from '../../src/check-result';
 import { LOG_TASKS } from '../../src/check-result/collect';
 import { gateLogName, parallelLogDirectory, taskLogName } from '../../src/gate-record';
-import { treeFingerprint, treePaths } from '@repo/workspace-state';
+import { treeReport } from '@repo/workspace-state';
 import { formatSummaryRow, taskExitOf } from '../../src/verify-summary';
 
 interface Finding {
@@ -129,7 +129,7 @@ const context = (overrides: Record<string, unknown> = {}) => ({
     changed: [...DEFAULT_CHANGED],
     actualTree: 'aaaa1111bbbb',
     fileMtimes: {},
-    declarations: { risks: new Set(['RISK-tool-gate-15']), requirements: new Set<string>() },
+    declarations: { risks: new Set(['RISK-tool-gate-05']), requirements: new Set<string>() },
     logs: [
         { name: 'verify:encoding', found: true, problem: undefined },
         { name: 'verify:baselines', found: true, problem: undefined },
@@ -141,7 +141,7 @@ const context = (overrides: Record<string, unknown> = {}) => ({
 const blocking = (report: Report) =>
     report.findings.filter((finding) => finding.severity === 'blocking');
 
-describe('check-result analysis (RISK-tool-gate-15)', () => {
+describe('check-result analysis (RISK-tool-gate-05)', () => {
     it('passes a Result its own record and working tree back', () => {
         expect(analyseResult(context())).toMatchObject({ blocking: 0 });
     });
@@ -282,6 +282,18 @@ describe('check-result analysis (RISK-tool-gate-15)', () => {
         );
 
         expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'unknown-risk' }));
+    });
+
+    it('blocks a REQ id no ledger declares', () => {
+        // Built from parts so the real requirement gate does not read the fixture as a citation.
+        const unknownRequirement = ['REQ', 'tool-gate', '99'].join('-');
+        const report = analyseResult(
+            context({ ticketBody: ticketBody({ extra: `This cites \`${unknownRequirement}\`.` }) })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'unknown-requirement' })
+        );
     });
 
     it('blocks an unanswered checklist item', () => {
@@ -437,7 +449,7 @@ describe('check-result analysis (RISK-tool-gate-15)', () => {
     });
 });
 
-describe('parseResult (RISK-tool-gate-15)', () => {
+describe('parseResult (RISK-tool-gate-05)', () => {
     it('reads the latest Result section and its subsections', () => {
         const result = parseResult(
             ['## Result — one', '### Changed', 'old', '## Result — two', '### Changed', 'new'].join(
@@ -485,7 +497,7 @@ const summaryLog = (rows: [string, number][]): string =>
         '',
     ].join('\n');
 
-describe('verify summary round-trip (RISK-tool-gate-15)', () => {
+describe('verify summary round-trip (RISK-tool-gate-05)', () => {
     it('parses an ok row and a FAILED row back to their exits', () => {
         const log = summaryLog([
             ['verify:encoding', 0],
@@ -540,7 +552,7 @@ describe('parallel task log names (RISK-tool-gate-17)', () => {
 
 /**
 The CLI half: the exit code and the named finding are what the Developer and Reviewer act on, so one
-throwaway git repository proves them against the real `treePaths`/`treeFingerprint` pair.
+throwaway git repository proves them against the real `treeReport()` tree and maps.
 */
 const fixture = { root: '' };
 
@@ -591,16 +603,21 @@ const writeTicket = async (id: string, body: string): Promise<void> => {
     await writeFile(path.join(fixture.root, '.devtool', 'features', `${id}.md`), body);
 };
 
-const writeRecord = async (id: string): Promise<void> => {
+const writeRecord = async (
+    id: string,
+    options: { readonly untracked?: boolean } = {}
+): Promise<void> => {
     const directory = path.join(fixture.root, 'tmp', 'gate', id);
     await mkdir(directory, { recursive: true });
+    const report = treeReport(fixture.root);
     const record = {
         gate: 'verify',
         ticket: id,
         exit: 0,
         startedAt: new Date().toISOString(),
-        tree: treeFingerprint(fixture.root),
-        treePaths: treePaths(fixture.root),
+        tree: report.tree,
+        treePaths: report.treePaths,
+        ...(options.untracked === true && { untracked: report.untracked }),
     };
     await writeFile(path.join(directory, 'verify.exit.json'), JSON.stringify(record));
 };
@@ -675,7 +692,7 @@ afterAll(async () => {
     await rm(fixture.root, { recursive: true, force: true });
 });
 
-describe('check-result CLI (RISK-tool-gate-15)', () => {
+describe('check-result CLI (RISK-tool-gate-05)', () => {
     it('exits 0 for a Result its record and working tree back', async () => {
         const id = 'valid-ticket';
         await writeFile(scriptPath(), 'valid\n');
@@ -735,18 +752,6 @@ describe('check-result CLI (RISK-tool-gate-15)', () => {
         expect(result.status).toBe(1);
         expect(result.stdout).toContain('log-finding');
         expect(result.stdout).toContain('verify:encoding');
-    });
-
-    it('exits 1 naming an unanswered checklist item', async () => {
-        const id = 'unanswered-ticket';
-        await writeFile(scriptPath(), 'unanswered\n');
-        await writeTicket(id, cliTicketBody({ checklist: ['- An unanswered item.'] }));
-        await writeRecord(id);
-
-        const result = run(id);
-
-        expect(result.status).toBe(1);
-        expect(result.stdout).toContain('An unanswered item.');
     });
 
     it('exits 1 naming a ticket path that moved after the record', async () => {
@@ -812,5 +817,39 @@ describe('check-result CLI (RISK-tool-gate-15)', () => {
 
         expect(result.status).toBe(1);
         expect(result.stdout).toContain('package.json:999');
+    });
+
+    // The tracked map cannot name a spec added after the gate; the untracked map can. The record is
+    // written from the gate's own producer, so only a live report notices the new file.
+    it('names an untracked file added after the record', async () => {
+        const id = 'untracked-drift-ticket';
+        const extra = path.join(fixture.root, 'scratch-untracked.txt');
+        await writeFile(scriptPath(), 'untracked-ok\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id, { untracked: true });
+        await writeFile(extra, 'after\n');
+
+        try {
+            const result = run(id);
+
+            // The added path is outside the ticket's write set, so it is reported, not blocking —
+            // but only the untracked map can name it; `treePaths` holds tracked paths only.
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('scratch-untracked.txt');
+            expect(result.stdout).toContain('sibling-drift');
+        } finally {
+            await rm(extra, { force: true });
+        }
+    });
+
+    it('stays green for a record without untracked', async () => {
+        const id = 'no-untracked-ticket';
+        await writeFile(scriptPath(), 'no-untracked\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
     });
 });

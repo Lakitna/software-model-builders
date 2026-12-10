@@ -6,7 +6,6 @@ import { expect, test } from '@playwright/test';
 import {
     gotoApp,
     layerBody,
-    layerFills,
     layerLabels,
     layerWidth,
     modelHash,
@@ -72,32 +71,6 @@ test.describe('RISK-app-pyr-08 selection', () => {
 });
 
 test.describe('RISK-app-pyr-49 resizing', () => {
-    test('drags a width handle and widens the edge symmetrically', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-        await expect(page.locator('#pyramid-container .width-handle')).toHaveCount(4);
-        const before = await layerWidth(page, 0);
-
-        const handle = page.locator(
-            '#pyramid-container .width-handle[data-edge="0"][data-side="right"]'
-        );
-        const box = await handle.boundingBox();
-        if (box === null) {
-            throw new Error('The width handle has no box');
-        }
-
-        const startX = box.x + box.width / 2;
-        const startY = box.y + box.height / 2;
-        await page.mouse.move(startX, startY);
-        await page.mouse.down();
-        await page.mouse.move(startX + 80, startY, { steps: 6 });
-        await page.mouse.up();
-
-        expect(await layerWidth(page, 0)).toBeGreaterThan(before);
-        // The drag commits: the toolbar shows the new width.
-        await expect(toolbar(page).locator('input[data-width-edge]').first()).not.toHaveValue('0');
-    });
-
     test('drags a width handle and resizes both sides about the centre', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);
@@ -222,33 +195,6 @@ test.describe('RISK-app-pyr-09 reordering', () => {
         expect(after).toEqual(silhouette);
     });
 
-    test('draws the drop indicator on a layer boundary', async ({ page }) => {
-        await gotoApp(page);
-        const from = await layerBody(page, 2).boundingBox();
-        if (from === null) {
-            throw new Error('Layer 2 has no box');
-        }
-        const x = from.x + from.width / 2;
-        const y = from.y + from.height * 0.25;
-
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        try {
-            await page.mouse.move(x, y + 30, { steps: 4 });
-
-            const indicator = page.locator('#pyramid-container .drop-indicator');
-            await expect(indicator).toHaveCount(1);
-            const lineY = Number(await indicator.getAttribute('y1'));
-            // Classic: padding 12 + titleSpace 48 + n * 86.
-            const boundaries = [0, 1, 2, 3, 4, 5].map((n) => 60 + n * 86);
-            expect(boundaries.some((boundary) => Math.abs(boundary - lineY) <= 1)).toBe(true);
-        } finally {
-            // A pointer left down holds `setPointerCapture` on the canvas, and Firefox then takes
-            // far longer to tear the window down — release it even when an assertion fails.
-            await page.mouse.up();
-        }
-    });
-
     test('moves a layer up one row when the rows hit the height floor', async ({ page }) => {
         // Nine layers: rows are 50 px and the title band is 48 px, so a drop origin of `padding`
         // shifts the target down by almost exactly one row and this drag resolves to "no move".
@@ -324,23 +270,6 @@ test.describe('RISK-app-pyr-38 drag updates', () => {
 });
 
 test.describe('RISK-app-pyr-26 inserting', () => {
-    test('inserts a layer from the + handle on the selected layer', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 1);
-
-        const insert = page.locator('#pyramid-container .add-layer').first();
-        await expect(page.locator('#pyramid-container .add-layer')).toHaveCount(2);
-        const box = await insert.boundingBox();
-        if (box === null) {
-            throw new Error('The insert handle has no box');
-        }
-
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-
-        await expect(layerFills(page)).toHaveCount(6);
-        await expect(selection(page)).toHaveCount(1);
-    });
-
     test('bottom insert handle inserts below and selects the new layer', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 1);

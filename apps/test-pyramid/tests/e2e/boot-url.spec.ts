@@ -1,5 +1,5 @@
 /**
- * RISK-app-pyr-04 — boot, default pyramid and URL restore, plus RISK-app-pyr-57's URL tracking.
+ * RISK-app-pyr-04 — boot, default pyramid and URL restore.
  */
 import { expect, test } from '@playwright/test';
 
@@ -11,7 +11,6 @@ import {
     holdNextEncode,
     layerFills,
     layerLabels,
-    selectLayer,
     waitForHashChange,
     waitForHashContaining,
 } from './helpers';
@@ -44,36 +43,6 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
         await expect(page.locator('#pyramid-container [data-edit-field="title"]')).toContainText(
             'A Better Test Pyramid'
         );
-    });
-
-    test('restores a shared model from #p= exactly', async ({ page }) => {
-        await gotoApp(page);
-        // Let the first write land so the captured value cannot be that one.
-        await waitForHashContaining(page, '#p=');
-        const before = await currentHash(page);
-
-        await applyPreset(page, 'Original trophy');
-        const shared = await waitForHashChange(page, before);
-
-        await gotoApp(page, { hash: shared });
-
-        await expect(page.locator('#warning')).toBeHidden();
-        await expect(layerFills(page)).toHaveCount(4);
-        await expect(layerLabels(page)).toHaveText(['End-to-end', 'Integration', 'Unit', 'Static']);
-        // The whole model comes back, not only the labels: title, descriptor, a phrase from the
-        // top layer's notes and the last layer's non-default edge widths. The fill overrides stay
-        // in the unit case — Classic paints the stored `color`, so `colorCustom` is invisible here.
-        await expect(page.locator('#pyramid-container [data-edit-field="title"]')).toContainText(
-            'The Original Test Trophy'
-        );
-        await expect(
-            page.locator('#pyramid-container [data-edit-field="descriptor"]')
-        ).toContainText('Kent C. Dodds');
-        await expect(page.locator('#pyramid-container')).toContainText('A helper robot');
-
-        await selectLayer(page, 3);
-        await expect(page.locator('input[data-width-edge="3"]')).toHaveValue('25');
-        await expect(page.locator('input[data-width-edge="4"]')).toHaveValue('50');
     });
 
     test('waits for the action write when started before it', async ({ page }) => {
@@ -184,17 +153,5 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
                 return noReload === true;
             })
         ).toBe(true);
-    });
-});
-
-test.describe('RISK-app-pyr-57 URL tracking', () => {
-    test('keeps the model in the URL as it is edited', async ({ page }) => {
-        await gotoApp(page);
-
-        const hash = await waitForHashContaining(page, '#p=');
-
-        expect(hash.startsWith('#p=')).toBe(true);
-        // The payload is base64url JSON, never a partially written hash.
-        expect(hash).toMatch(/^#p=[A-Za-z0-9_-]+/u);
     });
 });

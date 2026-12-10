@@ -7,22 +7,23 @@ settle wait (`REQ-pkg-e2e-09`), and the encode hold (`REQ-pkg-e2e-11`). The othe
 the apps' suites too, so a `gui` row below names the spec that carries it, in this package or an
 app's suite.
 
-Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 10 tested · 2 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind           | Status |
-| ----------------- | ------ | -------------- | ------ |
-| `RISK-pkg-e2e-01` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-02` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-03` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-04` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-05` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-06` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-07` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-08` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-09` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-10` | high   | test-integrity | tested |
-| `RISK-pkg-e2e-11` | medium | test-integrity | tested |
-| `RISK-pkg-e2e-12` | medium | test-integrity | tested |
+| Risk              | Tier   | Kind           | Status  |
+| ----------------- | ------ | -------------- | ------- |
+| `RISK-pkg-e2e-01` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-02` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-03` | high   | test-integrity | partial |
+| `RISK-pkg-e2e-04` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-05` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-06` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-07` | medium | test-integrity | partial |
+| `RISK-pkg-e2e-08` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-09` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-10` | high   | test-integrity | tested  |
+| `RISK-pkg-e2e-11` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-12` | medium | test-integrity | tested  |
+| `RISK-pkg-e2e-13` | medium | test-integrity | gap     |
 
 ### RISK-pkg-e2e-01 — A goto to the displayed URL boots nothing
 
@@ -36,7 +37,7 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-01`                                                                                                                                                                                                          |
 | Red if       | A second `gotoApp(page, { hash })` to the displayed origin/path leaves a page-local marker alive.                                                                                                                         |
 | Mutation     | Delete the `about:blank` pre-navigation block from `createGotoApp`.                                                                                                                                                       |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                          |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                                    |
 
 **Tests**
@@ -76,8 +77,8 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-09`, `REQ-pkg-e2e-10`                                                                                                                                                                                                 |
 | Red if       | `waitForSettled` resolves while the element's box is still changing, or while `document.fonts.status` is not `loaded`.                                                                                                             |
 | Mutation     | Replace the frame loop with `await document.fonts.ready; return;`.                                                                                                                                                                 |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                   |
+| Status       | partial                                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -96,7 +97,7 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-07`                                                                                                                                                                                                                   |
 | Red if       | Two images that differ by more than the channel threshold are reported as agreeing (`ratio: 0`), or differing dimensions are reported as matching.                                                                                 |
 | Mutation     | In `compareEngines`, always push `{ dimensionsMatch: true, ratio: 0 }` instead of reading the pixels.                                                                                                                              |
-| Verified     | read, 2026-12-02                                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                                             |
 
 **Tests**
@@ -106,18 +107,18 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-e2e-05 — A URL read resolves before the app says the write landed
 
-| Field        | Value                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                    |
-| Failure      | A hash helper returns a value the next write replaces, or reads before `data-url-state` is `current`, so a spec treats the previous document's URL as the app's answer and its green describes a model the page never settled on. |
-| Impact       | 3 (Moderate): a spec is flaky or asserts a stale URL; the model may be right while the hash is not, so a red or green is not evidence.                                                                                            |
-| Likelihood   | 2 (Unlikely): only an edit to a helper reaches it; every URL read goes through them.                                                                                                                                              |
-| Tier         | medium                                                                                                                                                                                                                            |
-| Requirements | `REQ-pkg-e2e-02`                                                                                                                                                                                                                  |
-| Red if       | A hash read resolves with the value from before an action, or before the app reports `data-url-state` as `current`.                                                                                                               |
-| Mutation     | Make `isUrlCurrent` return `true` (`packages/e2e-support/src/hash.ts:22-24`), so `waitForHashChange` returns the landed hash while the next write is still pending.                                                               |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                  |
+| Failure      | A hash helper returns a value the next write replaces, or reads before `data-url-state` is `current`, so a spec treats the previous document's URL as the app's answer and its green describes a model the page never settled on.                                                                                               |
+| Impact       | 3 (Moderate): a spec is flaky or asserts a stale URL; the model may be right while the hash is not, so a red or green is not evidence.                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): only an edit to a helper reaches it; every URL read goes through them.                                                                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-e2e-02`                                                                                                                                                                                                                                                                                                                |
+| Red if       | A hash read resolves with the value from before an action, or before the app reports `data-url-state` as `current`.                                                                                                                                                                                                             |
+| Mutation     | Make `isUrlCurrent` return `true` (`packages/e2e-support/src/hash.ts:22-24`), so `waitForHashChange` returns the landed hash while the next write is still pending. Second: delete the `hash === previous` term at `packages/e2e-support/src/hash.ts:94`, so a wait started before the action returns the value from before it. |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -138,7 +139,7 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-03`                                                                                                                                                                         |
 | Red if       | A copy the app made does not appear in the spy's writes, or the recorded text is not the link that reproduces the model.                                                                 |
 | Mutation     | Return `read` from `spyOnClipboardWrites` without installing the `navigator.clipboard.writeText` hook (`packages/e2e-support/src/boot.ts:74-93`), so no copy is ever recorded.           |
-| Verified     | read, 2026-12-03                                                                                                                                                                         |
+| Verified     | read, 2026-12-09                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                   |
 
 **Tests**
@@ -158,8 +159,8 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-04`                                                                                                                                                                                      |
 | Red if       | A 40px `dragElement` does not move the point by ~40, or a click helper moves the element without a real mouse button press.                                                                           |
 | Mutation     | Remove `page.mouse.down()`/`page.mouse.up()` from `mouseDrag` (`packages/e2e-support/src/pointer.ts:107-111`), so the pointer moves but no drag is ever started.                                      |
-| Verified     | read, 2026-12-03                                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                                |
+| Verified     | read, 2026-12-09                                                                                                                                                                                      |
+| Status       | partial                                                                                                                                                                                               |
 
 **Tests**
 
@@ -168,18 +169,18 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-e2e-08 — The colour picker's entry points drift from its contract
 
-| Field        | Value                                                                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                      |
-| Failure      | A colour-picker helper hardcodes a selector, the wrong commit key or a stale accessible label, so a spec opens another control or leaves the picker open and the colour it meant to commit never reaches the model. |
-| Impact       | 3 (Moderate): the picker flow's proof breaks or passes against the wrong surface; the app's colour behaviour is no longer tested by the call it names.                                                              |
-| Likelihood   | 2 (Unlikely): the picker's contract lives in `@repo/ui`; only an edit to a helper or a component rename reaches it.                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                              |
-| Requirements | `REQ-pkg-e2e-05`                                                                                                                                                                                                    |
-| Red if       | Committing a typed colour leaves the popover open, or the typed value does not reach the picked model.                                                                                                              |
-| Mutation     | Drop the Enter press in `commitColorPicker` (`packages/e2e-support/src/picker.ts:69`), so the popover never closes on the commit the helper names.                                                                  |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                |
+| Failure      | A colour-picker helper hardcodes a selector, the wrong commit key or a stale accessible label, so a spec opens another control or leaves the picker open and the colour it meant to commit never reaches the model.                                                                                           |
+| Impact       | 3 (Moderate): the picker flow's proof breaks or passes against the wrong surface; the app's colour behaviour is no longer tested by the call it names.                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): the picker's contract lives in `@repo/ui`; only an edit to a helper or a component rename reaches it.                                                                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-e2e-05`                                                                                                                                                                                                                                                                                              |
+| Red if       | Committing a typed colour leaves the popover open, or the typed value does not reach the picked model.                                                                                                                                                                                                        |
+| Mutation     | Drop the Enter press in `commitColorPicker` (`packages/e2e-support/src/picker.ts:69`), so the popover never closes on the commit the helper names. Second: leave the hex field stale at `packages/e2e-support/src/picker.ts:79` (drop the `fill(value)`), so the typed colour never reaches the picked model. |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -200,7 +201,7 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-e2e-08`                                                                                                                                                                                                    |
 | Red if       | Applying a named preset leaves the model and the selection unchanged.                                                                                                                                               |
 | Mutation     | Remove the `selectOption` call in `applyPreset` (`packages/e2e-support/src/toolbar.ts:23`), so the helper is a no-op.                                                                                               |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                              |
 
 **Tests**
@@ -239,7 +240,7 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                               |
 | Red if       | The page-only config returned by the shared helper is not the documented shape (page-only, no app server) or the e2e-support page-only spec boots an app.                                                          |
 | Mutation     | In `packages/test-config`’s `defineComponentTestConfig`, ignore the page-only flag and return the app config.                                                                                                      |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                             |
 
 **Tests**
@@ -266,3 +267,20 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `packages/e2e-support/tests/e2e/encode-hold.spec.ts` — "RISK-pkg-e2e-12 the encode hold
   widens the pending window once > holds the first async encode and lets the next one through"
+
+### RISK-pkg-e2e-13 — A shared suite factory can stop asserting
+
+| Field        | Value                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                            |
+| Failure      | `assertShellFrame` returns before its assertions, or `expectSettledScreenshot` drops its baseline comparison, so every builder's shell spec and every style-baseline case stays green while a shared-chrome or render regression reaches a shipped build. |
+| Impact       | 4 (Major): every builder's shell and baseline proof goes vacuous on one edit, so a shared-chrome or render regression ships and the release needs a fresh capture and repair.                                                                             |
+| Likelihood   | 1 (Remote): only a developer edit to the shared helper reaches it; no user path runs it, and no other guard reads the helper's assertions.                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-pkg-e2e-10`, `REQ-pkg-styles-12`                                                                                                                                                                                                                     |
+| Red if       | A page that violates the frame is reported as conforming, or a capture whose committed baseline is a different picture passes.                                                                                                                            |
+| Mutation     | Make `assertShellFrame` return before its assertions, or drop `expect(actual).toMatchSnapshot(name)` from `expectSettledScreenshot`; the package's page-only suite must red.                                                                              |
+| Verified     | read, 2026-12-10                                                                                                                                                                                                                                          |
+| Status       | gap                                                                                                                                                                                                                                                       |
+
+**Tests**

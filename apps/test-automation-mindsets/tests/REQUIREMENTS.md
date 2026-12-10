@@ -17,7 +17,8 @@ before the test that proves it.
 
 - `#p=` carries the whole model losslessly — title, description, regions, avoid zones, colour
   overrides, and markers with their leaders — and junk is rejected instead of half-applied
-  (`wire.test.ts`, `smoke.spec.ts`; the envelope is `REQ-pkg-ui-06`).
+  (`wire.test.ts`, `toolbar.spec.ts` "both toggles travel in the share link"; the envelope is
+  `REQ-pkg-ui-06`).
 
 ### REQ-app-tam-03 — Model validation
 
@@ -27,8 +28,9 @@ before the test that proves it.
 
 ### REQ-app-tam-04 — Export
 
-- The share menu's SVG and PNG dialogs download the sheet that is on screen, rendered fresh with no
-  editing overlay (`smoke.spec.ts`; the dialogs are `REQ-06`).
+- The share menu's SVG and PNG dialogs download the sheet that is on screen; the SVG is asserted
+  clean of the editing overlay, while the PNG's assertions cover only its size, colour mode and
+  transparency (`export-details.spec.ts`; the dialogs are `REQ-06`).
 
 ### REQ-app-tam-05 — Style ids are public API
 
@@ -215,7 +217,8 @@ before the test that proves it.
   character (`export-details.spec.ts`; `REQ-pkg-fonts-01`).
 - Every text node in it names its face, so a label in a file with no page to inherit from never
   falls back to the reader's serif (`export-details.spec.ts`; `REQ-pkg-svg-05`).
-- There is no third format and no legend toggle: the sheet has no legend axis (`smoke.spec.ts`).
+- There is no third format and no legend toggle: the sheet has no legend axis
+  (`export-details.spec.ts`).
 
 ### REQ-app-tam-17 — Keyboard and accessibility
 
@@ -245,7 +248,7 @@ before the test that proves it.
   the picker's alpha row arrives as `0.4` on that same `[data-region]` path while `stroke` and
   `stroke-width` stay the style's, so alpha never reaches the border (`fills.spec.ts`). The number
   itself resolves to `1` for a region with no override or an override without `opacity`, so no
-  style's ramp changes (`render.test.ts`).
+  style's ramp changes (`fills.spec.ts`).
 - A marker's stored fill opacity follows the same `0.05`–`1` bounds (`REQ-pkg-styles-03`): it is
   painted as the gradient plate's `fill-opacity` and as the solid plate's composite alpha
   (`render.test.ts`, `marker-layout.test.ts`, `markers.spec.ts`), so a stored or foreign `0` paints
@@ -263,7 +266,7 @@ before the test that proves it.
 - A marker's own body defaults to its region's colour — the ink inside an avoid zone — and a picked
   colour paints the plate in every fill mode, including a stored fill that still carries a legacy
   hatch. The ring is the region's colour when that clears 3:1 against the body, else the ink — on
-  the default plate (body = region colour) that is always the ink (`render.test.ts`,
+  the default plate (body = region colour) that is always the ink (`marker-layout.test.ts`,
   `markers.spec.ts`).
 
 ### REQ-app-tam-20 — Region icons
@@ -277,9 +280,9 @@ before the test that proves it.
   the plane in the plane's ink (`icons.spec.ts`, `style.test.ts`).
 - An **avoid** label keeps its icon unseated on the plane in the avoid ink, because `avoid` on the
   chip misses 3:1 in four dark styles; that pair reaches 3:1 against the background in both themes
-  and every style (`icons.spec.ts`, `style.test.ts`, `visual.spec.ts`).
+  and every style (`icons.spec.ts`, `style.test.ts`).
 - An icon name the app does not know draws a plain dot instead of throwing, so a model may carry a
-  mindset this build has never seen (`icons.spec.ts`).
+  mindset this build has never seen; no current case asserts this fallback.
 
 ### REQ-app-tam-21 — Editable region names
 
@@ -296,8 +299,8 @@ before the test that proves it.
   over the palettes rather than eyeballed (`style.test.ts`).
 - The words on an avoid zone's label reach 4.5:1 against the ground the label draws them on: the
   label ground's own ink (`chipText`) on a chip, plate or bubble, and `avoid` on a `plain-halo`
-  halo. Asserted over the palettes in `style.test.ts` and by a rendered fill comparison in
-  `visual.spec.ts`; the hatch and the unseated glyph keep `avoid` (`REQ-app-tam-20`).
+  halo. Asserted over the palettes in `style.test.ts`; the hatch and the unseated glyph keep `avoid`
+  (`REQ-app-tam-20`).
 
 ### REQ-app-tam-23 — Label-plate edge
 

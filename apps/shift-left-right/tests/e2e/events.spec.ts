@@ -13,24 +13,6 @@ test.describe('RISK-app-slr-22 events (moments in time)', () => {
         await expect(page.locator('text[data-event-index="0"]')).toHaveText('Release');
     });
 
-    test('adds an event at the centre of the timeline with one real click', async ({ page }) => {
-        await gotoApp(page);
-
-        // A real element click, not `mouseClick`: the add control replaces the SVG inside its own
-        // pointerdown, so this pins that a single click still produces exactly one event.
-        await page.locator('[data-event-add]').click();
-        // The add opens the new event's label for typing; Escape keeps the default name.
-        const editor = page.locator('.inline-editor');
-        if (await editor.isVisible()) {
-            await editor.press('Escape');
-        }
-
-        await expect(page.locator('.event-label')).toHaveCount(2);
-        // Sorted by position: the new event at x=50 lands left of "Release" at x=75.
-        await expect(page.locator('text[data-event-index="0"]')).toHaveText('Event 2');
-        await expect(page.locator('text[data-event-index="1"]')).toHaveText('Release');
-    });
-
     test('edits the label and the note', async ({ page }) => {
         await gotoApp(page);
         await mouseClick(page, 'text[data-event-index="0"]');

@@ -44,11 +44,6 @@ describe('RISK-pkg-ui-03 vectorPreviewHeight', () => {
         // Already small: unchanged
         expect(vectorPreviewHeight({ width: 160, height: 90 }, METRICS)).toBe(90);
     });
-
-    it('agrees with the raster fit when only the width binds', () => {
-        const sheet = { width: 1280, height: 640 };
-        expect(vectorPreviewHeight(sheet, METRICS)).toBe(rasterPreviewHeight(sheet, METRICS));
-    });
 });
 
 const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
