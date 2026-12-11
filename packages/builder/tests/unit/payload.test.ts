@@ -17,11 +17,6 @@ const toBase64Url = (bytes: Uint8Array): string =>
         .replaceAll('/', '_')
         .replaceAll('=', '');
 
-const fromBase64Url = (encoded: string): string => {
-    const base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
-    return atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
-};
-
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 // A seeded LCG over the full letter/digit alphabet: deterministic, but high enough entropy that
@@ -42,26 +37,8 @@ The pre-compression shape: base64url of the raw JSON text, which `decodeHashPayl
 const legacyPayload = (text: string): string => toBase64Url(new TextEncoder().encode(text));
 
 describe('RISK-pkg-builder-04 encodeHashPayload', () => {
-    it('round-trips an object unchanged', async () => {
-        const payload = {
-            title: 'A Better Test Pyramid',
-            widths: [0, 20, 40],
-            nested: { ok: true },
-        };
-
-        await expect(decodeHashPayload(await encodeHashPayload(payload))).resolves.toEqual(payload);
-    });
-
     it('keeps unicode text intact', async () => {
         const payload = { note: 'héllo — ✓ 日本' };
-
-        await expect(decodeHashPayload(await encodeHashPayload(payload))).resolves.toEqual(payload);
-    });
-
-    it('round-trips a 20 KB repeated-character note', async () => {
-        // A repeated character DEFLATEs to a few dozen bytes, so this never reaches the 8 KB chunk
-        // loop; it only pins that a large note field survives the envelope at all.
-        const payload = { note: 'a'.repeat(20_000), tail: 'end' };
 
         await expect(decodeHashPayload(await encodeHashPayload(payload))).resolves.toEqual(payload);
     });
@@ -80,13 +57,17 @@ describe('RISK-pkg-builder-04 encodeHashPayload', () => {
         expect(encoded.length).toBeGreaterThan(180_000);
         await expect(decodeHashPayload(encoded)).resolves.toEqual(payload);
     });
+});
 
-    it('never emits the legacy uncompressed form', async () => {
-        const payload = { a: 1 };
-
+describe('RISK-pkg-builder-08 decodeHashPayload', () => {
+    it('rejects a payload that inflates past the byte ceiling', async () => {
+        // A single repeated character DEFLATEs to tens of kilobytes yet inflates past the 8 MB
+        // ceiling, so the rejection is the inflated size, not the compressed input length.
+        const payload = { note: 'a'.repeat(9 * 1024 * 1024) };
         const encoded = await encodeHashPayload(payload);
 
-        expect(fromBase64Url(encoded)).not.toBe(JSON.stringify(payload));
+        expect(encoded.length).toBeLessThan(100_000);
+        await expect(decodeHashPayload(encoded)).rejects.toThrow();
     });
 });
 

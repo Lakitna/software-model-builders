@@ -11,7 +11,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-export interface ServeArguments {
+interface ServeArguments {
     readonly root: string;
     readonly port: number;
 }
@@ -21,10 +21,9 @@ const isPort = (value: string | undefined): value is string =>
 
 /**
  * The CLI's two arguments: a lone number is a port, not a directory; otherwise the first argument
- * (if any) is the root and the last is the port. Exported so the unit tier can exercise the branch
- * a gate run never does — every suite and `pnpm serve` either pass both arguments or none.
+ * (if any) is the root and the last is the port.
  */
-export function parseServeArguments(cliArguments: readonly string[]): ServeArguments {
+function parseServeArguments(cliArguments: readonly string[]): ServeArguments {
     const portArgument = cliArguments.at(-1);
     const hasPort = isPort(portArgument);
     const port = hasPort ? Number(portArgument) : 8080;
@@ -100,8 +99,8 @@ async function handleRequest(
     }
 }
 
-// A module import must not start listening: the unit tier imports `parseServeArguments`. The entry
-// file's name is what says this bundle is the server (tsdown emits a stable `serve.js`).
+// A module import must not start listening, so only the entry file's name says this bundle is the
+// server (tsdown emits a stable `serve.js`); any other entry — a test runner, an import — stays inert.
 const SERVE_ENTRIES = new Set(['serve.js', 'serve.ts']);
 const entry = process.argv.at(1);
 if (entry !== undefined && SERVE_ENTRIES.has(path.basename(entry))) {

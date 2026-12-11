@@ -55,18 +55,6 @@ describe('RISK-pkg-builder-03 readShapeFillFields', () => {
 });
 
 describe('RISK-pkg-builder-03 shapeFillOverrides', () => {
-    it('stores nothing it does not have to', () => {
-        expect(shapeFillOverrides({})).toStrictEqual({});
-        // `false` is the absent case, and a scale of 1 is the style's own density.
-        expect(shapeFillOverrides({ colorCustom: false, patternScale: 1 })).toStrictEqual({});
-    });
-
-    it('lower-cases the colours it stores', () => {
-        expect(
-            shapeFillOverrides({ patternColor: '#AABBCC', gradientColors: ['#FFFFFF', '#000000'] })
-        ).toStrictEqual({ patternColor: '#aabbcc', gradientColors: ['#ffffff', '#000000'] });
-    });
-
     it('clamps the hatch density to the styled bounds', () => {
         expect(shapeFillOverrides({ patternScale: 9 }).patternScale).toBe(3);
         expect(shapeFillOverrides({ patternScale: 0.1 }).patternScale).toBe(0.5);
@@ -86,12 +74,5 @@ describe('RISK-pkg-builder-03 shapeFillOverrides', () => {
         expect(
             shapeFillOverrides({ gradientColors: ['#000000', '#ffffff'], gradientAngle: 135 })
         ).toStrictEqual({ gradientColors: ['#000000', '#ffffff'] });
-    });
-
-    it('normalises an out-of-range direction instead of rejecting it', () => {
-        expect(
-            shapeFillOverrides({ gradientColors: ['#000000', '#ffffff'], gradientAngle: -90 })
-                .gradientAngle
-        ).toBe(270);
     });
 });

@@ -172,6 +172,39 @@ function toolMembers(): string[] {
 }
 
 /**
+ * Every `apps/<name>` and `packages/<name>` directory, whether or not it carries a wrapper or a
+ * `lint` script: a missing one is a finding, never a skip.
+ */
+function memberDirectories(): string[] {
+    const found: string[] = [];
+
+    for (const group of ['apps', 'packages']) {
+        const entries = readdirSync(path.join(ROOT, group), { withFileTypes: true });
+        for (const entry of entries) {
+            if (entry.isDirectory()) {
+                found.push(`${group}/${entry.name}`);
+            }
+        }
+    }
+
+    return found;
+}
+
+/**
+ * Whether `<member>/package.json` declares a `lint` script. A member with no readable manifest has
+ * no `lint` script, so the caller treats it as a finding.
+ */
+function hasLintScript(member: string): boolean {
+    const manifest: unknown = JSON.parse(read(`${member}/package.json`));
+
+    return (
+        isRecord(manifest) &&
+        isRecord(manifest.scripts) &&
+        typeof manifest.scripts.lint === 'string'
+    );
+}
+
+/**
  * The top-level properties of an object body, as trimmed `key` / `value` pairs.
  */
 function propertiesOf(body: string): { readonly key: string; readonly value: string }[] {
@@ -503,24 +536,24 @@ describe('RISK-pkg-eslintcfg-08 the tools tier is read by the contract tier', ()
     );
 });
 
-describe('RISK-pkg-eslintcfg-02 domain-hostile defaults stay off', () => {
-    it(
-        'keeps the documented off-list off in a package source file',
-        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
-        async () => {
-            const rules = await resolvedRules('packages/eslint-config', 'src/index.ts');
+describe('RISK-pkg-eslintcfg-11 every app and package carries a wrapper', () => {
+    /**
+     * `packages/typescript-config` is the one documented exception: it carries no wrapper and no
+     * `lint` script because `@repo/eslint-config` and `@repo/test-config` both dev-depend on it, so
+     * the reverse devDependency closes a workspace task cycle and `pnpm -r typecheck`/`lint` refuse
+     * to run (`agent_memory/monorepo.md`, "`@repo/typescript-config` owns the compiler options").
+     */
+    const allowed = new Set(['packages/typescript-config']);
 
-            for (const ruleId of [
-                'no-magic-numbers',
-                'sort-keys',
-                'one-var',
-                'no-ternary',
-                'max-statements',
-            ]) {
-                expect(severityOf(rules[ruleId]), `${ruleId} is not off`).toBe(0);
-            }
-        }
-    );
+    it('every app and package carries a wrapper and a lint script', () => {
+        const missing = memberDirectories().filter(
+            (member) =>
+                !allowed.has(member) &&
+                (!existsSync(path.join(ROOT, member, 'eslint.config.js')) || !hasLintScript(member))
+        );
+
+        expect(missing).toStrictEqual([]);
+    });
 });
 
 describe('RISK-pkg-eslintcfg-04 browser globals are declared for e2e callbacks', () => {

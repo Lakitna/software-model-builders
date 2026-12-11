@@ -19,9 +19,9 @@ Output goes to stdout only; the ticket is never edited.
 */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { GATES } from './gate-constants';
+import { isChangedScope, isFullScope } from './change-scope';
 import {
     gateDirectory,
     gateLogName,
@@ -31,6 +31,7 @@ import {
     type GateRecord,
 } from './gate-record';
 import { readGitExact } from '@repo/workspace-state';
+import { findFullTestBaseline, type FullTestBaseline } from './test-baseline';
 
 const USAGE = 'usage: pnpm scaffold-result <ticket-id> [paths…]';
 
@@ -110,6 +111,42 @@ const changedBlock = (changed: string | undefined): string => {
 };
 
 /**
+The `scope` a `test` record proved and, for a scoped record, the full baseline it descends from. A
+record with no `scope` (or a `kind: "full"` fallback) reads as full, so the reviewer never mistakes a
+pre-change record for a scoped one; a present-but-malformed scope is named as such rather than read as
+full. A scoped record lists the changed paths, member directories and root suites it ran, so the
+reviewer can check the selection against the delta without opening the raw record.
+*/
+const scopeDetails = (record: GateRecord, baseline: FullTestBaseline | undefined): string[] => {
+    const { scope } = record;
+    if (isFullScope(scope)) {
+        return ['scope `full`'];
+    }
+    if (!isChangedScope(scope)) {
+        return ['scope `malformed`'];
+    }
+    const { changed, members, suites } = scope;
+    const memberList =
+        members.length === 0
+            ? 'none'
+            : members
+                  .map(
+                      (member) =>
+                          `${member.directory}${member.hasDependents ? ' (with dependents)' : ''}`
+                  )
+                  .join(', ');
+    return [
+        'scope `changed`',
+        `changed paths: ${changed.length === 0 ? 'none' : changed.join(', ')}`,
+        `members: ${memberList}`,
+        `suites: ${suites.length === 0 ? 'none' : suites.join(', ')}`,
+        baseline === undefined
+            ? 'baseline `none`'
+            : `baseline \`${String(baseline.record.head)}\` (\`${gateRecordPath(baseline.ticket, 'test')}\`)`,
+    ];
+};
+
+/**
 Render the Result scaffold. `records` are the gate records in `GATES` order, `testTotals` is
 `parseTestTotals()`'s result (or `undefined` when the log could not be read), and `changed` is the
 `git status --short -- <paths>` text (`undefined` when no paths were supplied). Pure, so a test can
@@ -121,12 +158,14 @@ export const renderScaffold = ({
     records,
     testTotals,
     changed,
+    baseline,
 }: {
     readonly ticket: string;
     readonly stamp: string;
     readonly records: readonly GateRecord[];
     readonly testTotals: TestTotals | undefined;
     readonly changed: string | undefined;
+    readonly baseline?: FullTestBaseline;
 }): string => {
     const commands = records.map((record) => {
         const details = [
@@ -135,11 +174,11 @@ export const renderScaffold = ({
             `duration \`${record.duration}\``,
         ];
         if (record.gate === 'test') {
-            details.push(
+            const totals =
                 testTotals === undefined
                     ? `test counts not parsed from \`${gateLogName('test')}\``
-                    : `passed \`${String(testTotals.passed)}\`, failed \`${String(testTotals.failed)}\``
-            );
+                    : `passed \`${String(testTotals.passed)}\`, failed \`${String(testTotals.failed)}\``;
+            details.push(totals, ...scopeDetails(record, baseline));
         }
         return `- ${record.gate} — ${details.join(', ')} — \`${gateRecordPath(ticket, record.gate)}\``;
     });
@@ -191,6 +230,11 @@ const main = (): void => {
         ? parseTestTotals(readFileSync(logPath, 'utf8'))
         : undefined;
     const changed = paths.length === 0 ? undefined : readChanged(paths);
+    const testRecord = records.find((record) => record.gate === 'test');
+    const baseline =
+        testRecord?.scope?.kind === 'changed'
+            ? findFullTestBaseline(path.dirname(directory), testRecord)
+            : undefined;
 
     console.log(
         renderScaffold({
@@ -199,6 +243,7 @@ const main = (): void => {
             records,
             testTotals,
             changed,
+            baseline,
         })
     );
 
@@ -207,8 +252,12 @@ const main = (): void => {
     }
 };
 
-// A module import must not read the filesystem or print a scaffold; only the entry point runs.
+// A module import must not read the filesystem or print a scaffold; only the entry point runs. The
+// tree inspector imports `parseTestTotals` from this module, and a self-contained build inlines it
+// into `gate-tree.js`, where `import.meta.url` equals that entry — so the guard names the entry file,
+// the shape `verify-risks.ts` uses.
+const ENTRY_NAMES = new Set(['scaffold-result.js', 'scaffold-result.ts']);
 const entry = process.argv.at(1);
-if (entry !== undefined && pathToFileURL(entry).href === import.meta.url) {
+if (entry !== undefined && ENTRY_NAMES.has(path.basename(entry))) {
     main();
 }

@@ -56,6 +56,55 @@ describe('initialGateRecord', () => {
         expect(read.treePaths).toStrictEqual({ 'source.ts': 'aaaaaaaaaaaa' });
         expect(read.untracked).toStrictEqual({ 'spec.ts': 'bbbbbbbbbbbb' });
     });
+
+    // RISK-tool-gate-22: a scoped run writes the selection it applied, so the reviewer can check the
+    // delta against the scope without re-running the suite.
+    it('writes the scope a changed run applied', async () => {
+        const directory = await temporaryDirectory();
+        const record = initialGateRecord({
+            gate: 'test',
+            ticket: 'gate-record-fixture',
+            startedAt: '2026-12-11T00:00:00.000Z',
+            head: 'abc1234',
+            report: { tree: 'tree12345678', treePaths: {}, untracked: {} },
+            scope: {
+                kind: 'changed',
+                changed: ['packages/theme/tests/unit/theme.test.ts'],
+                members: [{ directory: 'packages/theme', hasDependents: false }],
+                suites: [],
+                reason: 'changed scope: 1 member, 0 root suites',
+            },
+        });
+        await writeFile(
+            gateRecordFile(directory, 'test'),
+            JSON.stringify({ ...record, exit: 0, duration: '1s' })
+        );
+
+        const read = readGateRecord(directory, 'test');
+
+        expect(read.scope).toStrictEqual({
+            kind: 'changed',
+            changed: ['packages/theme/tests/unit/theme.test.ts'],
+            members: [{ directory: 'packages/theme', hasDependents: false }],
+            suites: [],
+            reason: 'changed scope: 1 member, 0 root suites',
+        });
+    });
+
+    // RISK-tool-gate-22: a full run omits the field, so a record written before `scope` existed and
+    // a full record read alike.
+    it('omits the scope on a full run', () => {
+        const record = initialGateRecord({
+            gate: 'test',
+            ticket: 'gate-record-fixture',
+            startedAt: '2026-12-11T00:00:00.000Z',
+            head: 'abc1234',
+            report: { tree: 'tree12345678', treePaths: {}, untracked: {} },
+        });
+
+        expect(record.scope).toBeUndefined();
+        expect('scope' in record).toBe(false);
+    });
 });
 
 describe('readGateRecord', () => {

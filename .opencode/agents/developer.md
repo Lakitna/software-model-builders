@@ -97,8 +97,12 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    `skipped — docs-only change`) from the same directory's `<gate>.log`, and the `verify:encoding` /
    `verify:baselines` task results in `tmp/gate/<id>/verify-parallel/*.log`. An intentional baseline
    reseed is signalled only by `GATE_BASELINE_RESEED=1` on the gate run; the drift task then lists
-   the moved paths and passes. Quote the output — a claim the reviewer cannot reproduce from the
-   diff is Blocking — and state any gap plainly. Mechanics: [Running the gate](#running-the-gate).
+   the moved paths and passes. A scoped `pnpm gate test --changed` is allowed only for a delta the
+   selection predicate maps and when a full `test` record proves the same `head`; the plan-boundary
+   full regression stays required, and `pnpm check-result` blocks a scoped `test` record whose scope
+   does not cover the delta against that full baseline. Quote the output — a claim the reviewer
+   cannot reproduce from the diff is Blocking — and state any gap plainly. Mechanics:
+   [Running the gate](#running-the-gate).
 8. **Write the Result section.** Start from `pnpm scaffold-result <ticket-id> <paths…>`: it fills
    `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and leaves
    every section for the Developer to answer. A missing gate record prints `MISSING`, exits 1, and

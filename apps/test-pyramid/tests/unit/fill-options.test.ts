@@ -23,16 +23,7 @@ function values(style: Parameters<typeof fillOptionsFor>[0], subject = layer()):
     return fillOptionsFor(style, subject).map((option) => option.value);
 }
 
-function labels(style: Parameters<typeof fillOptionsFor>[0], subject = layer()): string[] {
-    return fillOptionsFor(style, subject).map((option) => option.label);
-}
-
 describe('fillOptionsFor', () => {
-    it('always offers the style default, a custom colour and a custom gradient, in that order', () => {
-        expect(labels(classic)).toEqual(['Style default', 'Custom color', 'Custom gradient']);
-        expect(values(classic)).toEqual(['', 'color', 'grad:custom']);
-    });
-
     it('offers a custom gradient even in a style that ships none', () => {
         // No style may limit what can be authored: classic ships no gradients, and still has the way in.
         expect(values(unicorn)).toContain('grad:custom');

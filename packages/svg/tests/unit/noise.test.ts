@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mulberry32, smoothNoise } from '../../src/index';
 
-describe('RISK-pkg-svg-07 mulberry32', () => {
+describe('mulberry32', () => {
     it('is deterministic for the same seed', () => {
         const a = mulberry32(42);
         const b = mulberry32(42);
@@ -29,6 +29,10 @@ describe('RISK-pkg-svg-07 mulberry32', () => {
             expect(value).toBeLessThan(1);
         }
     });
+
+    it('pins the first sample for seed 1', () => {
+        expect(mulberry32(1)()).toBe(0.6270739405881613);
+    });
 });
 
 describe('RISK-pkg-svg-07 smoothNoise', () => {
@@ -50,5 +54,9 @@ describe('RISK-pkg-svg-07 smoothNoise', () => {
             seen.add(noise(t));
         }
         expect(seen.size).toBeGreaterThan(1);
+    });
+
+    it('pins the value at t = 1 for seed 99', () => {
+        expect(smoothNoise(99)(1)).toBeCloseTo(-0.3869709494884674, 12);
     });
 });

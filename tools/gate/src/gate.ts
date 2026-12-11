@@ -1,12 +1,18 @@
 /**
 Run one gate and leave a durable record of what it proved.
 
-Usage: pnpm gate <verify|test> --ticket <board-ticket-id>
+Usage: pnpm gate <verify|test> --ticket <board-ticket-id> [--changed]
 
 A gate runs long enough that an agent's turn can end while it is still going, and an interrupted
 terminal loses the exit code — so the record on disk, not the scrollback, is the evidence.
 `tmp/gate/<ticket>/<gate>.log` holds the full output; `tmp/gate/<ticket>/<gate>.exit.json` holds
-`{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`.
+`{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`
+and, for a scoped test run, `scope`.
+
+`--changed` is test-only: it maps the changed set to the test work with `selectTestScope()` and
+spawns that command instead of `pnpm test`, storing the selection on the record. A delta the
+predicate cannot map falls back to the full `pnpm test`; a delta only ledger/docs/config paths touch
+runs no suite and records why. With no flag the full `pnpm test` runs exactly as before.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong
@@ -21,13 +27,13 @@ on disk proves nothing about the current code: re-run it. A fingerprint that can
 missing, or a `git diff`/`ls-files` that fails) refuses the run — no gate is spawned and no record is
 written, because a degraded value would prove nothing either.
 */
-import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { GATES, TICKET } from './gate-constants';
 import { acquireGateLock, releaseGateLock, type AcquireResult } from './gate-lock';
+import { defaultSpawner, planTestRun, type StartGateSeams } from './gate-plan';
 import {
     formatDuration,
     gateDirectory,
@@ -51,48 +57,54 @@ const readGit = (): string => {
 
 const fail = (message: string): void => {
     console.error(message);
-    console.error(`usage: pnpm gate <${GATES.join('|')}> --ticket <board-ticket-id>`);
+    console.error(`usage: pnpm gate <${GATES.join('|')}> --ticket <board-ticket-id> [--changed]`);
     console.error(
         '       `owner` is for runs that belong to no ticket; an agent always passes its ticket id.'
     );
+    console.error('       `--changed` is test-only: run only the suites the changed set reaches.');
     process.exitCode = 2;
 };
 
-interface TicketArguments {
+interface GateArguments {
     readonly ticket?: string;
+    readonly isChanged: boolean;
     readonly error?: string;
 }
 
 /**
-Read `--ticket <id>` / `--ticket=<id>` from the arguments after the gate name, or explain why not.
+Read `--ticket <id>` / `--ticket=<id>` and the test-only `--changed` flag from the arguments after
+the gate name, or explain why not.
 */
-const parseTicket = (arguments_: readonly string[]): TicketArguments => {
+const parseArguments = (arguments_: readonly string[]): GateArguments => {
     const values: string[] = [];
+    let isChanged = false;
     for (let index = 0; index < arguments_.length; index += 1) {
         const argument = arguments_[index];
         if (argument === '--ticket') {
             const value = arguments_.at(index + 1);
             if (value === undefined || value.startsWith('--')) {
-                return { error: 'error: --ticket needs a value' };
+                return { isChanged, error: 'error: --ticket needs a value' };
             }
             values.push(value);
             index += 1;
         } else if (argument.startsWith('--ticket=')) {
             values.push(argument.slice('--ticket='.length));
+        } else if (argument === '--changed') {
+            isChanged = true;
         } else {
-            return { error: `error: unknown argument: ${argument}` };
+            return { isChanged, error: `error: unknown argument: ${argument}` };
         }
     }
     if (values.length === 0) {
-        return { error: 'error: --ticket is required' };
+        return { isChanged, error: 'error: --ticket is required' };
     }
     if (values.length > 1) {
-        return { error: 'error: --ticket may only be given once' };
+        return { isChanged, error: 'error: --ticket may only be given once' };
     }
     const [ticket] = values;
     return TICKET.test(ticket)
-        ? { ticket }
-        : { error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
+        ? { ticket, isChanged }
+        : { isChanged, error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
 };
 
 // ---------------------------------------------------------------- one gate per checkout
@@ -165,7 +177,8 @@ export const runGate = (
     gate: string,
     ticket: string,
     lockPath: string = GATE_LOCK,
-    start: (gate: string, ticket: string, lockPath: string) => void = startGate
+    start: (gate: string, ticket: string, lockPath: string, isChanged: boolean) => void = startGate,
+    isChanged = false
 ): void => {
     const lock = acquireGateLock(lockPath, ticket);
     if (!lock.acquired) {
@@ -179,7 +192,7 @@ export const runGate = (
     }
 
     try {
-        start(gate, ticket, lockPath);
+        start(gate, ticket, lockPath, isChanged);
     } catch (error) {
         releaseGateLock(lockPath);
         throw error;
@@ -194,7 +207,18 @@ export const clearGateRecord = (directory: string, gate: string): void => {
     rmSync(gateRecordFile(directory, gate), { force: true });
 };
 
-const startGate = (gate: string, ticket: string, lockPath: string = GATE_LOCK): void => {
+/**
+Run one gate: fingerprint the tree, write the opening record, spawn the plan's command and close the
+record when it exits. A run that selects no suite (a ledger/docs-only delta) closes green without
+spawning, and the record's `scope` states why — never a vacuous `0 passed` from an empty selector.
+*/
+export const startGate = (
+    gate: string,
+    ticket: string,
+    lockPath: string = GATE_LOCK,
+    isChanged = false,
+    seams: StartGateSeams = {}
+): void => {
     // A record describes the run that wrote it, so starting a new run removes the stale one rather
     // than leaving it for a wait to accept.
     const directory = gateDirectory(ticket);
@@ -203,34 +227,23 @@ const startGate = (gate: string, ticket: string, lockPath: string = GATE_LOCK): 
     // One report, so the record's coarse tree and both maps describe the same tree the run proved:
     // the paths and content of every tracked change and every untracked file the run saw.
     const report = treeReport();
+    const plan = planTestRun(gate, isChanged, seams);
     const record: GateRecord = initialGateRecord({
         gate,
         ticket,
         startedAt: new Date().toISOString(),
         head: readGit(),
         report,
+        scope: plan.scope,
     });
 
     // Nothing is written until the fingerprint exists: a failed git call must leave no directory, no
     // empty log and no record, because a degraded tree value would prove nothing.
     mkdirSync(directory, { recursive: true });
     const log = createWriteStream(path.join(directory, gateLogName(gate)));
-
-    const child = spawn(`pnpm ${gate}`, {
-        shell: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, GATE_TICKET: ticket },
-    });
     const startedMs = Date.now();
 
-    for (const stream of [child.stdout, child.stderr]) {
-        stream.on('data', (chunk: Buffer) => {
-            process.stdout.write(chunk);
-            log.write(chunk);
-        });
-    }
-
-    child.on('close', (code = 1) => {
+    const close = (code: number): void => {
         const elapsedMs = Date.now() - startedMs;
         record.exit = code;
         record.finishedAt = new Date().toISOString();
@@ -244,6 +257,30 @@ const startGate = (gate: string, ticket: string, lockPath: string = GATE_LOCK): 
             `\nGATE ${gate} EXIT=${String(record.exit)} tree=${record.tree} -> ${gateRecordPath(ticket, gate)}`
         );
         process.exitCode = record.exit;
+    };
+
+    if (plan.command === undefined) {
+        const reason =
+            plan.scope?.kind === 'changed' ? plan.scope.reason : 'no test suite selected';
+        log.write(`no test suite runs: ${reason}\n`);
+        close(0);
+        return;
+    }
+
+    if (plan.fallback === true) {
+        log.write(`scope refused: ${plan.scope?.reason ?? 'unmappable delta'}\n`);
+    }
+
+    const child = (seams.spawner ?? defaultSpawner)(plan.command, ticket);
+    for (const stream of [child.stdout, child.stderr]) {
+        stream.on('data', (chunk: Buffer) => {
+            process.stdout.write(chunk);
+            log.write(chunk);
+        });
+    }
+
+    child.on('close', (code) => {
+        close(code);
     });
 };
 
@@ -253,13 +290,17 @@ const main = (): void => {
         fail(`error: unknown gate "${String(gate)}"`);
         return;
     }
-    const { ticket, error } = parseTicket(process.argv.slice(3));
+    const { ticket, isChanged, error } = parseArguments(process.argv.slice(3));
     if (error !== undefined || ticket === undefined) {
         fail(error ?? 'error: --ticket is required');
         return;
     }
+    if (isChanged && gate !== 'test') {
+        fail('error: --changed is only valid for the test gate');
+        return;
+    }
     try {
-        runGate(gate, ticket);
+        runGate(gate, ticket, GATE_LOCK, startGate, isChanged);
     } catch (error_) {
         // A fingerprint that cannot be built must not become a record: no gate was spawned, and a
         // degraded value would prove nothing. A missing record is the honest state.
@@ -269,9 +310,9 @@ const main = (): void => {
 };
 
 // `main()` parses arguments and spawns a gate, so a module import must not execute it; only the
-// entry point runs a gate. The tests import `clearGateRecord`, not this path. Each entry is its own
-// self-contained bundle (`defineNodeToolBuild` builds one config per entry), so the entry file is
-// the module the URL names and identity is the guard again.
+// entry point runs a gate. The tests import `runGate`, `startGate` and `clearGateRecord` and never
+// execute `main()`. Each entry is its own self-contained bundle (`defineNodeToolBuild` builds one
+// config per entry), so the entry file is the module the URL names and identity is the guard again.
 const entry = process.argv.at(1);
 if (entry !== undefined && pathToFileURL(entry).href === import.meta.url) {
     main();

@@ -176,6 +176,37 @@ describe('pnpm board lint-commands (RISK-51)', () => {
         expect(output).toContain('Clean');
     });
 
+    it('flags a root vitest run of a member spec in Work', async () => {
+        // RISK-51: the root project collects tests/workspace only, so a member spec runs nothing.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                work: '1. Run `pnpm exec vitest run tools/board/tests/unit/model.test.ts`.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-commands');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('pnpm exec vitest run <member path>');
+    });
+
+    it('passes the same line in Evidence', async () => {
+        // RISK-51: Evidence may quote the broken form as its reproduction, and the corrected
+        // `pnpm --filter … exec vitest` form in Work is not a finding.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                work: '1. Run `pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`.',
+                evidence: '- `pnpm exec vitest run tools/board/tests/unit/model.test.ts` — exit 1.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-commands');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
     it('still reads Work after a fenced heading', async () => {
         // RISK-51: a fenced `## ` is an example, not the end of the section.
         const work = [

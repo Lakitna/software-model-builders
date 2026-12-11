@@ -135,6 +135,14 @@ Index and rules: `model-builders.md`.
   plate at the plot's bottom (`y: 1` → 636 px) in a 660-high sheet so the unclamped bottom is 668,
   past the 656 limit, then asserts `box.y` equals `bounds.height - box.height - 4` and the plate's
   centre moved up from 636. Removing `clampBox` from `measureMarker` reds it at `668 ≤ 656`.
+- **A PRNG or wave-constant edit is pinned by a sample, not by determinism (2026-12-11).**
+  `packages/svg/tests/unit/noise.test.ts`'s `mulberry32 > pins the first sample for seed 1`
+  (`mulberry32(1)()` → `0.6270739405881613`) and
+  `RISK-pkg-svg-07 smoothNoise > pins the value at t = 1 for seed 99` (`smoothNoise(99)(1)` ≈
+  `-0.3869709494884674`, `toBeCloseTo(…, 12)`) pin the stream: the increment change
+  (`packages/svg/src/noise.ts` `0x6d_2b_79_f5`) reds both pins, while a wave `f` base change reds
+  only the `smoothNoise` pin, because `mulberry32` does not read the wave constants. The
+  determinism, seed-difference and range cases all stay green under either edit.
 - **A fixed-value test needs an input that differs in the term it guards (2026-12-04).**
   `apps/test-automation-mindsets/tests/unit/render.test.ts`'s
   `layoutSheet > is a fixed drawing: a six-region model does not widen the sheet` prepends
@@ -181,6 +189,18 @@ Index and rules: `model-builders.md`.
   it. Preference order **unit → package component e2e → app e2e**; run tests only when code changed,
   only the affected project while working, and ONE full regression per feature or plan — never gate
   twice.
+- **A scoped test record can be closure evidence (owner, 2026-12-11).** A `test` record that proved
+  a changed scope counts as the ticket's evidence when it convinces the reviewer that the logic for
+  which tests are run is sound: the record names the scope it proved, its selection predicate is
+  tested and readable, and a full `test` record is the baseline for the tree the scoped run descends
+  from. The baseline must prove the same `head` and differ from the scoped tree only on paths in the
+  scoped `scope.changed`; a path it cannot prove fails closed. Where the selection cannot be shown
+  sound, the plan-boundary full regression is still required. The gate that writes the scope is
+  `gate-a-changed-scope-6f0f6c9dcf` (chunk 1/2); the closure check is
+  `chunk-22-gate-a-scop-f294789c04` (chunk 2/2), where `pnpm check-result` blocks a scoped record
+  whose scope does not cover the delta, whose baseline tree differs outside `scope.changed`, or that
+  descends from no full baseline at the same `head`; a malformed `scope` blocks rather than reading
+  as full.
 - **Load the value procedures before judging a test or a risk (2026-12-09).** `useful_tests.md`
   (default delete; per-case; a keep needs a named medium+ failure and the cheapest guard) and
   `useful_risks.md` (default retire; retirement needs an evidence clause; never retire a real
@@ -194,6 +214,21 @@ Index and rules: `model-builders.md`.
   inert rather than a red suite. To run one, rename it to `*.spec.ts` for the run and rename it back
   in the same pass. A probe owes no committed baselines, so it may compare at `maxDiffPixels: 0`. It
   is a naming rule, not a clean-tree gate — nothing here reads `git status`.
+- **A Vitest probe runs from its own `tmp/` root (2026-12-11).** A copy pair under
+  `tmp/probe-<name>/` — a source `.ts` beside a `*.test.ts` spec importing it by relative path —
+  runs with `pnpm exec vitest run --root tmp/probe-<name>`: with no config under that root Vitest's
+  default include collects the spec, and a workspace package such as `@repo/styles` still resolves
+  through the repo-root `node_modules`. Used to prove `RISK-pkg-builder-06` (replace
+  `decodeHashPayload`'s legacy fallback with `return undefined`) and `-07` (return `undefined` from
+  `readShapeFillFields`) red their cited cases without touching a tracked file.
+- **A recursive read of `tests/e2e` must filter `Dirent.isFile()` (2026-12-10).** A baseline folder
+  is named after the spec that owns it — `__screenshots__/<engine>/visual.spec.ts/` is a
+  **directory** whose name ends in `.spec.ts` — so
+  `readdirSync(dir, { recursive: true, encoding: 'utf8' })` returns it beside the real files and
+  `readFileSync` throws `EISDIR`. Use `{ recursive: true, withFileTypes: true }` and keep
+  `entry.isFile()` (or `statSync().isFile()`) before reading; `project-coverage.test.ts`'s
+  `testDeclaringFiles` does this to scan every `tests/e2e` file's text for a Playwright `test(`, so
+  a spec renamed off `*.spec.ts` reds the suffix case.
 - **A probe that removes the only use of an import must keep it referenced in type position
   (2026-11-30).** In `apps/test-pyramid/src/editor/pointer.ts`, `onDragMove` resolving `clampWidth`
   to the raw signed product left the import unused, so the e2e webServer's build (`tsdown` +
@@ -372,7 +407,7 @@ Index and rules: `model-builders.md`.
   `Response.arrayBuffer` override; the helper itself is proven page-only by
   `packages/e2e-support/tests/e2e/encode-hold.spec.ts` (`RISK-pkg-e2e-12`). Proven by
   `apps/shift-left-right/tests/e2e/boot-url.spec.ts`'s
-  `RISK-app-slr-45 returns only once the URL is current`.
+  `RISK-pkg-e2e-02 returns only once the URL is current`.
 - **A flush-awaiting unit case holds its write open past a microtask turn (2026-12-04).** A
   single-microtask write cannot distinguish `flush()` awaiting `runWrite()` awaiting
   `options.write()` from not awaiting: the continuation runs after the flush has already settled.
@@ -429,6 +464,16 @@ Index and rules: `model-builders.md`.
   s budget, a second and weaker copy of the wait that just succeeded. The tolerance is
   `expect.toMatchSnapshot.maxDiffPixels`, which `@repo/test-config` sets from the single
   `BASELINE_PIXEL_TOLERANCE` constant.
+- **The shared shell check and the settled capture carry their own page-only guards (2026-12-10,
+  `RISK-pkg-e2e-13`).** `packages/e2e-support/tests/e2e/shell-frame.spec.ts` demands
+  `assertShellFrame` reject a bare `about:blank` page (`/body has no reset/u`); if it returns before
+  its assertions the `rejects` case reds with "Received promise resolved instead of rejected".
+  `packages/e2e-support/tests/e2e/visual.spec.ts` captures a fixed 20×20 solid canvas and compares
+  it with a committed deliberately-white fixture at Playwright's default path
+  (`tests/e2e/visual.spec.ts-snapshots/mismatched-chromium-win32.png`; the component config sets no
+  `snapshotPathTemplate`, and `toMatchSnapshot('mismatched.png')` uses the stem plus suffix);
+  dropping the `toMatchSnapshot` line leaves the call resolving and reds the same `rejects` shape.
+  Both boot no app.
 - **The change that moves pixels reseeds them (owner, 2026-11-14).** The decision is
   `model-builders.md`'s "Settled by the shared-package refactor"; this bullet is the procedure. A
   ticket that intentionally alters rendering runs `npm run test:e2e:update` (or the app's
@@ -540,15 +585,15 @@ Index and rules: `model-builders.md`.
   tool suites serially; a red in this file is a real fingerprint failure only after that budget. The
   budget is per-file, never the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
-  (2026-12-03).** The seven `async` cases in
+  (2026-12-03).** The six `async` cases in
   `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
   fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
   presets — 2.86 s solo and 7.4 s under the `test` gate's load (2026-12-02), where the 5 s default
   reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`) between title
   and callback; the nineteen text-only cases in the same file keep the default, because
   `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst, matching
-  `tests/workspace/root-ignores.test.ts:18`. A red in one of these seven is a real config failure
-  only after that budget; a file- or tier-level `testTimeout` is never the fix.
+  `tests/workspace/root-ignores.test.ts:18`. A red in one of these six is a real config failure only
+  after that budget; a file- or tier-level `testTimeout` is never the fix.
 - **A factory option override is proved from the factory source, not the resolved config
   (2026-12-05).** `packages/eslint-config/tests/unit/config-contract.test.ts`'s
   `RISK-pkg-eslintcfg-07 the factory hand-tunes no rule options` reads
@@ -562,8 +607,11 @@ Index and rules: `model-builders.md`.
   and the severity loop in `packages/eslint-config/tests/unit/config-contract.test.ts` walk `apps`,
   `packages` and `tools`; the only sanctioned tool override is the exact `files: ['src/**/*.ts']` /
   `rules: { 'no-console': 'off' }` block, and a `tools/<name>` directory with no wrapper is a
-  finding (`toolMembers()`), never a skip. The inline-disable half is the "inline-disable reason
-  scan" bullet.
+  finding (`toolMembers()`), never a skip. `memberDirectories()` makes the app and package tiers
+  fail-closed too: an `apps/<name>` or `packages/<name>` with no `eslint.config.js` or no `lint`
+  script is listed by `RISK-pkg-eslintcfg-11`, with only `packages/typescript-config` allowed as the
+  documented `agent_memory/monorepo.md` cycle exception. The inline-disable half is the
+  "inline-disable reason scan" bullet.
 - **Another behavioural test is the scanner's fixture contract.** `tests/workspace/helpers.test.ts`
   runs no gate: it pins `visualStyleIds`' read-or-refuse shapes against four committed fixtures
   (`tests/workspace/fixtures/styles-{spread,empty,literal,call}.txt`) — a spread or a call is
@@ -680,8 +728,9 @@ Index and rules: `model-builders.md`.
   tsdown's default `clean` empties `dist/web` (`defineWebBuild()` in
   `packages/build-config/src/tsdown.ts:290`). Nothing in the workspace runs `git checkout`,
   `git restore` or `git clean`, the single `child_process` use is a read-only `git` query, and the
-  only test that deletes anything does so inside an `mkdtemp` directory
-  (`packages/build-config/tests/unit/shell-contract.test.ts:117-124`). So do not hunt for a script
+  only test that deletes anything does so inside an `mkdtemp` directory (the
+  `refuses to render a template whose token has no value` case,
+  `packages/build-config/tests/unit/shell-contract.test.ts:109-116`). So do not hunt for a script
   that removed one: no repository command deletes a tracked source file.
 - **A manual checklist item is either a test or a `subjective` judgement.** The definition is
   `model-builders.md` §"A `subjective` item is a falsifiable claim, not an excuse"; the authoring
@@ -706,16 +755,24 @@ Index and rules: `model-builders.md`.
 - **`pnpm board lint-commands` and `lint-read-first` are the spec's command and Read-first halves
   (2026-12-06).** `lint-commands` scans `## Work`, `## Read first` and `## Evidence` of live tickets
   for the one `COMMAND_TRAPS` table (`rg`, the arg-dropping `pnpm --filter … -- ` form,
-  `Get-Date -Format '…Z'`, a `*>`/`>` capture and `Get-Content`/`Set-Content`) and reports
-  `{ id, section, line, pattern, suggestion }`. `lint-read-first` compares the backticked Work paths
-  and symbols with `## Read first`, passes a symbol in a step that names a file Read first gives,
-  and exempts a test path only when the same step names a non-test file Read first gives; it ignores
-  `RISK-*`/`REQ-*` ids, glob characters and prose words, reporting `{ id, work, missing }`. Both are
-  own reports (the same filter and `--include-archive` refusals as `lint-checklist`, `--json`
-  allowed), exit 1 on a finding and never write; the reviewer still judges the spec. A fenced `## `
-  inside a section is an example, not the section end, so the lint reads the lines after it. Cases
-  are in `tools/board/tests/unit/kanban-lint.test.ts`; the archived-done half is in
-  `kanban-audit.test.ts`.
+  `Get-Date -Format '…Z'`, a `*>`/`>` capture and `Get-Content`/`Set-Content`, plus a root
+  `pnpm exec vitest run <member path>` restricted by `CommandTrap.sections` to Work and Read first)
+  and reports `{ id, section, line, pattern, suggestion }`. `lint-read-first` compares the
+  backticked Work paths and symbols with `## Read first`, passes a symbol in a step that names a
+  file Read first gives, and exempts a test path only when the same step names a non-test file Read
+  first gives; it ignores `RISK-*`/`REQ-*` ids, glob characters and prose words, reporting
+  `{ id, work, missing }`. Both are own reports (the same filter and `--include-archive` refusals as
+  `lint-checklist`, `--json` allowed), exit 1 on a finding and never write; the reviewer still
+  judges the spec. A fenced `## ` inside a section is an example, not the section end, so the lint
+  reads the lines after it. Cases are in `tools/board/tests/unit/kanban-lint.test.ts`; the
+  archived-done half is in `kanban-audit.test.ts`.
+- **A member spec runs through the package filter, never the repo root (2026-12-11).** The root
+  Vitest project's `include` is `tests/workspace/**/*.test.ts` (`vitest.config.ts`), so
+  `pnpm exec vitest run tools/board/tests/unit/model.test.ts` from the repo root exits 1 with
+  `No test files found` and runs no assertion, while
+  `pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts` exits 0 on the same
+  spec. `lint-commands` now flags the root form in `## Work`/`## Read first` and leaves
+  `## Evidence` free to quote it as a reproduction.
 - **The pyramid records a 1024-char URL ceiling for its note-heavy worst case (2026-11-30).** The
   case `RISK-app-pyr-20 records a serviceable URL ceiling for a note-heavy model` in
   `apps/test-pyramid/tests/unit/wire.test.ts` builds `modelWithLayers(MAX_LAYERS)` with a paragraph

@@ -56,17 +56,6 @@ afterEach(() => {
 });
 
 describe('RISK-pkg-theme-01 / RISK-pkg-theme-02 booting the theme', () => {
-    it('applies a stored choice, whichever way it goes', () => {
-        const dark = applyGlobals({ stored: 'dark', systemDark: false });
-        initTheme();
-        expect(dark.dataset.theme).toBe('dark');
-
-        const light = applyGlobals({ stored: 'light', systemDark: true });
-        initTheme();
-        // The stored choice beats the system preference in both directions.
-        expect(light.dataset.theme).toBe('light');
-    });
-
     it('follows the system preference when nothing is stored', () => {
         const darkSystem = applyGlobals({ systemDark: true });
         initTheme();
@@ -101,6 +90,17 @@ describe('RISK-pkg-theme-01 / RISK-pkg-theme-02 booting the theme', () => {
             initTheme();
         }).not.toThrow();
         expect(fixture.dataset.theme).toBe('dark');
+    });
+});
+
+describe('stored theme choice over the system preference', () => {
+    it('applies a stored light choice over a dark system preference', () => {
+        const fixture = applyGlobals({ stored: 'light', systemDark: true });
+
+        initTheme();
+
+        // The stored choice beats the system preference: a dark OS must not override 'light'.
+        expect(fixture.dataset.theme).toBe('light');
     });
 });
 

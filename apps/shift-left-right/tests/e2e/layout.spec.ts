@@ -1,7 +1,7 @@
 /**
  * RISK-app-slr-39 — canvas sizing. A WYSIWYG editor shows the sheet at its own size; the frame scrolls
  * instead of shrinking it, so on-screen text and rules match what the exports produce. The column's
- * one fixed width per app is `RISK-app-slr-40`; this spec proves the half of the rule a baseline
+ * one fixed width per app is `RISK-app-pyr-55`; this spec proves the half of the rule a baseline
  * cannot: at a window narrower than the column, the drawing keeps its intrinsic width.
  */
 import { expect, test } from '@playwright/test';

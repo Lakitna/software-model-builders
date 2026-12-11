@@ -2,8 +2,7 @@
  * The fill-kind vocabulary: the three tabs the picker can offer, and the pure rules that say which
  * tab a fill implies and which chip stands for it.
  *
- * It is data and lookups only — no DOM, no app access — so the tab rules stay cheap to pin in node
- * (`tests/unit/fill-tab.test.ts`) and the panel that shows them stays a view.
+ * It is data and lookups only — no DOM, no app access.
  */
 
 import type { FillChip } from '@repo/styles';
@@ -78,8 +77,6 @@ export function hatchChipFor(fills: ColorPickerFills, value: string): FillChip |
 
 /**
 The tab a style-default shape should open on: the kind the **style** paints.
-Exported for the node tier (`tests/unit/fill-tab.test.ts`), which pins all three kinds; the browser
-tier only has one fixture, so it checks the wiring instead.
 */
 export function firstFillTab(fills: ColorPickerFills): FillTab {
     if (fills.value.startsWith('pat:')) {

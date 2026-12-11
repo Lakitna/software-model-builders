@@ -97,5 +97,8 @@ describe('RISK-tool-scaffold-03 the scaffolder refuses a bad input', () => {
         expect(exit).not.toBe(0);
         expect(output).toContain('insertion marker');
         expect(readFileSync(path.join(root, 'site', 'index.html'), 'utf8')).toBe(index);
+        // The landing-card guard runs before any template write, so a missing marker leaves no
+        // half-written app the retry would then refuse as "already exists".
+        expect(existsSync(path.join(root, 'apps', 'alpha'))).toBe(false);
     });
 });

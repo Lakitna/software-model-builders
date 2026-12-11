@@ -70,6 +70,30 @@ function allSpecFiles(app: string): string[] {
 }
 
 /**
+Every file under an app's `tests/e2e` whose text declares a Playwright `test(`, relative to
+`tests/e2e` with forward slashes.
+
+The file name is not trusted: a spec renamed off `*.spec.ts` still declares tests, and a name-only
+read would not see that the matcher now drops it. Every `.ts` file is read instead, so the suffix
+scan rests on the content and the matcher together.
+*/
+function testDeclaringFiles(app: string): string[] {
+    const directory = path.join(ROOT, 'apps', app, 'tests', 'e2e');
+
+    return readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+            path
+                .relative(directory, path.join(entry.parentPath, entry.name))
+                .split(path.sep)
+                .join('/')
+        )
+        .filter((name) => name.endsWith('.ts'))
+        .filter((name) => /\btest\s*\(/u.test(readFileSync(path.join(directory, name), 'utf8')))
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
 A config's `testMatch` (or another list-valued option) as plain glob strings.
 */
 function globs(value: string | RegExp | (string | RegExp)[] | undefined): string[] {
@@ -156,6 +180,18 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
         ).toEqual([]);
     });
 
+    it.each(APP_NAMES)('%s collects every e2e file that declares a test', (app) => {
+        const files = testDeclaringFiles(app);
+        expect(files.length, `${app} has no tests/e2e file declaring a test(`).toBeGreaterThan(0);
+
+        for (const file of files) {
+            expect(
+                doesCollect(chromiumMatch, file),
+                `${app}/tests/e2e/${file} declares a Playwright test but is not collected by the Chromium project`
+            ).toBe(true);
+        }
+    });
+
     it.each(APP_NAMES)('%s crossEngineSpecs names only specs that exist', (app) => {
         const specs = specFiles(app);
 
@@ -172,6 +208,25 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
             doesCollect(crossEngineSpecs('shift-left-right'), 'export.spec.ts'),
             "shift-left-right's crossEngineSpecs must name export.spec.ts: it reads the exported bytes through captureDownloads, so it never waits on Firefox's dropped download event"
         ).toBe(true);
+    });
+
+    it('RISK-pkg-testcfg-06 the Firefox project follows crossEngineSpecs', () => {
+        const custom = defineBrowserTestConfig({
+            port: 1,
+            crossEngineSpecs: ['**/export.spec.ts'],
+        });
+        const match = globs(
+            custom.projects?.find((project) => project.name === 'firefox')?.testMatch
+        );
+
+        expect(
+            doesCollect(match, 'export.spec.ts'),
+            'the Firefox project must collect a spec the app named in crossEngineSpecs'
+        ).toBe(true);
+        expect(
+            doesCollect(match, 'visual.spec.ts'),
+            'the Firefox project must not fall back to the default visual matcher when crossEngineSpecs is set'
+        ).toBe(false);
     });
 
     it('keeps test-pyramid downloads and visual on both engines', () => {

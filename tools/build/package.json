@@ -7,11 +7,9 @@
   "scripts": {
     "build": "tsdown",
     "lint": "eslint .",
-    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config",
     "typecheck:src": "tsc --noEmit",
-    "typecheck:config": "tsc -p tsconfig.node.json",
-    "typecheck:tests": "tsc -p tests/tsconfig.json",
-    "test": "vitest run"
+    "typecheck:config": "tsc -p tsconfig.node.json"
   },
   "dependencies": {
     "purgecss": "catalog:"
@@ -19,12 +17,10 @@
   "devDependencies": {
     "@repo/build-config": "workspace:*",
     "@repo/eslint-config": "workspace:*",
-    "@repo/test-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

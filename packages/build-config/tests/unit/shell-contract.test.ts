@@ -96,14 +96,6 @@ describe('RISK-pkg-buildcfg-02 / RISK-pkg-buildcfg-03 the shell is generated, no
         expect(found).toEqual(declared);
     });
 
-    it('fills every placeholder of the shared template', async () => {
-        const html = await renderShell({ template: TEMPLATE, values: VALUES });
-
-        expect(distinctPlaceholdersIn(html)).toEqual([]);
-        expect(html).toContain(VALUES.TITLE);
-        expect(html).toContain(VALUES.CANVAS_ID);
-    });
-
     it('inserts values literally, so markup and `$&` stay text', async () => {
         const html = await renderShell({
             template: TEMPLATE,

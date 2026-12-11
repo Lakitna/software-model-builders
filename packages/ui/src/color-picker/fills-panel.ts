@@ -23,7 +23,7 @@ import {
 import { createFillStops, renderChipRow } from './fill-stops';
 import type { ColorPickerFills } from './index';
 
-export { firstFillTab, hatchChipFor } from './fill-kind';
+export { hatchChipFor } from './fill-kind';
 
 /**
 The fill panel's own state. The active stop is here (not in the colour model) because the app's

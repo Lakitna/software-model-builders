@@ -123,6 +123,10 @@ async function scaffold(appName: string, isDryRun: boolean): Promise<void> {
         return;
     }
 
+    // Validate the landing-card slot before the first write: a missing page or marker must fail
+    // here, before any template lands, or a retry would refuse the half-written `apps/<name>/`.
+    await readLandingCardSlot(appName);
+
     for (const file of rendered) {
         await mkdir(path.dirname(file.target), { recursive: true });
         await writeFile(file.target, file.content);
@@ -224,21 +228,17 @@ function toTitle(appName: string): string {
 }
 
 async function addLandingCard(appName: string, title: string): Promise<void> {
-    const html = await readFile(SITE_INDEX, 'utf8');
-    if (html.includes(`./${appName}/`)) {
+    const slot = await readLandingCardSlot(appName);
+    if (slot === undefined) {
         return;
     }
     // Replace the marker *line*, indentation included, so the card lands at the markup's own
     // nesting instead of drifting one level right on every scaffold.
-    const lines = html.split('\n');
-    const markerIndex = lines.findIndex((line) => line.includes(CARD_MARKER));
-    if (markerIndex === -1) {
-        throw new Error(`${SITE_INDEX} is missing the ${CARD_MARKER} insertion marker`);
-    }
-    const markerLine = lines[markerIndex];
+    const lines = slot.html.split('\n');
+    const markerLine = lines[slot.markerIndex];
     const indent = markerLine.slice(0, markerLine.indexOf(CARD_MARKER));
     lines.splice(
-        markerIndex,
+        slot.markerIndex,
         1,
         `${indent}<a class="card" href="./${appName}/">`,
         `${indent}    <h2>${title}</h2>`,
@@ -249,6 +249,26 @@ async function addLandingCard(appName: string, title: string): Promise<void> {
     );
     await writeFile(SITE_INDEX, lines.join('\n'));
     console.log(`  + ${SITE_INDEX}: landing card for ./${appName}/`);
+}
+
+/**
+Read `site/index.html` and locate its landing-card slot. Returns `undefined` when the card for
+`appName` is already present, so both callers skip silently. Throws when the page lacks the
+`<!-- builders:end -->` marker. The scaffold calls it before the write loop and `addLandingCard`
+reuses it, so one implementation owns the read and the guard.
+*/
+async function readLandingCardSlot(
+    appName: string
+): Promise<{ html: string; markerIndex: number } | undefined> {
+    const html = await readFile(SITE_INDEX, 'utf8');
+    if (html.includes(`./${appName}/`)) {
+        return undefined;
+    }
+    const markerIndex = html.split('\n').findIndex((line) => line.includes(CARD_MARKER));
+    if (markerIndex === -1) {
+        throw new Error(`${SITE_INDEX} is missing the ${CARD_MARKER} insertion marker`);
+    }
+    return { html, markerIndex };
 }
 
 async function writeAgentMemory(appName: string, title: string, port: number): Promise<void> {

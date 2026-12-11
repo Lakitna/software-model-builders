@@ -107,6 +107,12 @@ correct the tickets the change invalidated, and file a ticket for every defect y
       claims, the record's `ticket`/`tree`/`treePaths` and the working tree; re-read each Blocking
       finding against the diff, because a finding is a hypothesis the code confirms or refutes,
       never the verdict.
+    - **A scoped `test` record is closure evidence only when its scope is sound.** Read step 0's
+      `pnpm check-result` run: it blocks a scoped `test` record whose `scope` does not cover the
+      current delta, or that descends from no green full `test` record at the same `head`. The
+      scaffold quotes the record's `scope` and the full baseline it descends from, so the selection
+      predicate and its own cases are what you judge; where the selection cannot be shown sound, the
+      plan-boundary full regression is still required.
     - **Baselines:** read the `verify:baselines` task result in `tmp/gate/<id>/verify-parallel/` and
       the run's `tmp/gate/<id>/verify.exit.json`; the task must be green and name the moved paths
       only when the ticket seeds them (`GATE_BASELINE_RESEED=1`). A behaviour-preserving change that

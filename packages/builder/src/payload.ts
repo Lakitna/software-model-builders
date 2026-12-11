@@ -66,6 +66,65 @@ async function pipeBytes(
 }
 
 /**
+ * The largest inflated `#p=` payload a link may carry: the shipped models are far below it. A
+ * crafted link compresses a tiny DEFLATE stream that inflates to gigabytes, so the ceiling is
+ * checked as the stream is read rather than after an `arrayBuffer()` has materialised it.
+ */
+const MAX_INFLATED_BYTES = 8 * 1024 * 1024;
+
+/**
+ * A compressed payload that inflates past `MAX_INFLATED_BYTES`. Distinct so `decodeHashPayload`
+ * rethrows it instead of treating the breach as "not the compressed form" and retrying the raw
+ * bytes as legacy JSON.
+ */
+class PayloadTooLargeError extends Error {}
+
+/**
+ * Decompress `bytes` in chunks, refusing to accumulate more than `MAX_INFLATED_BYTES`.
+ *
+ * The reader is cancelled the moment the total passes the ceiling, so a bomb is never held past
+ * the cap. Reading the stream rather than `arrayBuffer()` is the whole point: the latter already
+ * materialises the full inflated payload.
+ */
+async function inflateCapped(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+    const source = new Response(bytes).body;
+    if (source === null) {
+        throw new Error('Response body stream is unavailable');
+    }
+    const reader = source.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) {
+                break;
+            }
+            total += value.byteLength;
+            if (total > MAX_INFLATED_BYTES) {
+                throw new PayloadTooLargeError(
+                    `Inflated payload exceeds ${MAX_INFLATED_BYTES} bytes`
+                );
+            }
+            chunks.push(value);
+        }
+    } finally {
+        try {
+            await reader.cancel();
+        } catch {
+            // The stream is already errored when a read failed; cancellation is best-effort.
+        }
+    }
+    const inflated = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        inflated.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return inflated;
+}
+
+/**
 Encode a JSON-serialisable payload as URL-safe base64 of its DEFLATE'd UTF-8 JSON.
 */
 export async function encodeHashPayload(payload: unknown): Promise<string> {
@@ -86,9 +145,13 @@ validators. Both encodings live here so a builder never reimplements the fallbac
 export async function decodeHashPayload(encoded: string): Promise<unknown> {
     const decoded = fromBase64Url(encoded);
     try {
-        const inflated = await pipeBytes(decoded, new DecompressionStream('deflate-raw'));
+        const inflated = await inflateCapped(decoded);
         return JSON.parse(new TextDecoder().decode(inflated)) as unknown;
-    } catch {
+    } catch (error) {
+        if (error instanceof PayloadTooLargeError) {
+            // A real breach must reject, not be retried as legacy JSON below.
+            throw error;
+        }
         // Not the compressed form — try the pre-compression payload below.
     }
     return JSON.parse(new TextDecoder().decode(decoded)) as unknown;

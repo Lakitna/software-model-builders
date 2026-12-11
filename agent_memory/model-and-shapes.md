@@ -15,6 +15,12 @@ Index and rules: `model-builders.md`.
 - **The `#p=` codec is shared:** URL-safe base64 of DEFLATE'd JSON (`encodeHashPayload` /
   `decodeHashPayload` in `@repo/builder`); compression is a stream, so both are async — always
   `await`.
+- **The `#p=` decoder caps inflated output at 8 MiB.** `inflateCapped` in
+  `packages/builder/src/payload.ts` reads the decompressed stream in chunks and cancels it once the
+  total passes `MAX_INFLATED_BYTES`, so a small crafted link that DEFLATEs to gigabytes rejects
+  instead of exhausting the tab; `decodeHashPayload` rethrows that breach rather than retrying the
+  raw bytes as legacy JSON. Pinned by `RISK-pkg-builder-08` in
+  `packages/builder/tests/unit/payload.test.ts`.
 - **The shape fill wire vocabulary is one codec too** (`readShapeFillFields` / `shapeFillOverrides`,
   unit-tested): an absent field stays absent, one malformed field rejects the shape, and the encoder
   lower-cases colours, clamps a density and elides 1, writing a gradient direction only when stops

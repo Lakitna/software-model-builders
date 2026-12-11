@@ -12,7 +12,7 @@ the gate's; the former root primitive rows now live here.
 `RISK-pkg-workspace-state-10` restates `RISK-pkg-workspace-state-04`; it keeps its row, `tested` on
 the same four cases, only until `tree-state.test.ts` stops citing the id, then it is deleted.
 
-Medium+ totals: 12 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -20,7 +20,7 @@ Medium+ totals: 12 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-workspace-state-03` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-04` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-05` | high   | test-integrity | tested   |
-| `RISK-pkg-workspace-state-06` | high   | test-integrity | partial  |
+| `RISK-pkg-workspace-state-06` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-07` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-08` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-09` | low    | test-integrity | low_risk |
@@ -28,7 +28,7 @@ Medium+ totals: 12 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-workspace-state-11` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-12` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-13` | high   | test-integrity | tested   |
-| `RISK-pkg-workspace-state-14` | medium | test-integrity | gap      |
+| `RISK-pkg-workspace-state-14` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-15` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-16` | high   | test-integrity | tested   |
 
@@ -139,8 +139,8 @@ The comparison's second route to `[]`, a stored value that is not a digest, is
 | Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                  |
 | Red if       | `changedFiles()` omits a dirty tracked file or an untracked, non-ignored file, or names an ignored one.                                                                                                       |
 | Mutation     | Make `changedFiles` build its set from the untracked list only, dropping the `git diff --name-only -z HEAD` result; or drop `--exclude-standard` from its untracked read, so an ignored file enters the set.  |
-| Verified     | read, 2026-12-10                                                                                                                                                                                              |
-| Status       | partial                                                                                                                                                                                                       |
+| Verified     | probe (drop `--exclude-standard` from `changedFiles`' untracked read, red; drop the tracked-diff read, red), 2026-12-11                                                                                       |
+| Status       | tested                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -310,20 +310,23 @@ four cases.
 
 ### RISK-pkg-workspace-state-14 — A malformed map value hides a genuinely drifted path
 
-| Field        | Value                                                                                                                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                       |
-| Failure      | A stored map carries a value that is neither a digest nor `null` beside a path whose bytes changed, and the drift comparison returns no path at all, so the audit reads the drifted record as clean instead of reporting the drift or refusing the record as unverifiable.           |
-| Impact       | 4 (Major): a ticket closes on a record whose evidence proves nothing; the reviewer only recovers by hand-reconciling the record and re-running the gate.                                                                                                                             |
-| Likelihood   | 1 (Remote): the package's own writer stores only a digest or `null`, so the state needs a hand-edited or corrupt record.                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                                               |
-| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                                         |
-| Red if       | A map with one non-digest value and one path whose bytes changed yields an empty drift list instead of naming the changed path, or the record is refused as unverifiable.                                                                                                            |
-| Mutation     | Remove the `hasInvalidDigest` short-circuit in `treePathDrift` (`packages/workspace-state/src/tree-state.ts`) so a non-digest value no longer hides a drifted path; no case reds today, and "ignores a map carrying a value that is not a digest" pins the short-circuit as correct. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                             |
+| Failure      | A stored map carries a value that is neither a digest nor `null` beside a path whose bytes changed, and the drift comparison returns no path at all, so the audit reads the drifted record as clean instead of reporting the drift or refusing the record as unverifiable. |
+| Impact       | 4 (Major): a ticket closes on a record whose evidence proves nothing; the reviewer only recovers by hand-reconciling the record and re-running the gate.                                                                                                                   |
+| Likelihood   | 1 (Remote): the package's own writer stores only a digest or `null`, so the state needs a hand-edited or corrupt record.                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                               |
+| Red if       | A map with one non-digest value and one path whose bytes changed yields an empty drift list instead of naming the changed path, or the record is refused as unverifiable.                                                                                                  |
+| Mutation     | Restore the `hasInvalidDigest` short-circuit in `treePathDrift` (`packages/workspace-state/src/tree-state.ts`) so `{ 'tracked.txt': 42, 'gone.txt': 'fbedef475f63' }` yields `[]`.                                                                                         |
+| Verified     | probe (short-circuit restored, red), 2026-12-11                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                     |
 
 **Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "skips a malformed value without
+  hiding another path’s drift"
 
 ### RISK-pkg-workspace-state-15 — The exact git read's output cap is below a realistic dirty tree
 

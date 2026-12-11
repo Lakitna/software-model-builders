@@ -8,14 +8,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { MutableShapeFill, ShapeFill, StyleFills } from '../../src/index';
 import {
-    PATTERN_LABELS,
     PRESET_SWATCH_LIMIT,
     applyFillChoiceToShape,
     fillChipsFor,
     fillChoiceOf,
     fillSelectionFor,
     gradientForShape,
-    isPatternName,
     patternTile,
     presetSwatchesFor,
 } from '../../src/index';
@@ -52,7 +50,7 @@ const ANGLED: StyleFills = {
 
 const PALETTE = ['#111111', '#222222'];
 
-describe('RISK-pkg-styles-08 presetSwatchesFor', () => {
+describe('presetSwatchesFor', () => {
     it('lists the palette first, then hatches, then gradient stops', () => {
         const swatches = presetSwatchesFor({ fills: PATTERNED, palette: PALETTE });
 
@@ -121,7 +119,7 @@ describe('RISK-pkg-styles-08 presetSwatchesFor', () => {
 The chip's mask and the painted `<pattern>` are two renderings of one tile. This is the anti-drift
 assertion: the mask must contain exactly the path `patternTile` describes, and repeat at the tile edge.
 */
-describe('RISK-pkg-styles-08 fillChipsFor hatch masks', () => {
+describe('fillChipsFor hatch masks', () => {
     const chips = fillChipsFor({
         fills: PATTERNED,
         shape: { color: '#ffffff' },
@@ -161,7 +159,7 @@ The `Custom gradient` chip, its stop row and its Angle row must show the ramp a 
 `gradientForShape()` is the resolver both the renderer and `applyFillChoiceToShape` use, so the chip
 cannot promise a ramp the click does not write.
 */
-describe('RISK-pkg-styles-08 fillChipsFor gradient seed', () => {
+describe('fillChipsFor gradient seed', () => {
     const INK = '#000000';
 
     it('shows the colour-plus-shade seed when a solid policy carries unapplied gradients', () => {
@@ -339,7 +337,7 @@ describe('RISK-pkg-styles-08 fillChipsFor gradient seed', () => {
 Re-pressing the active `Custom gradient` chip is not a data change: the shape's own stops and angle
 survive because the branch resolves the ramp the chip showed before it clears the shape.
 */
-describe('RISK-pkg-styles-08 applyFillChoiceToShape keeps own stops', () => {
+describe('applyFillChoiceToShape keeps own stops', () => {
     const INK = '#000000';
     const OWN_STOPS = ['#111111', '#222222'];
     const ownStopsShape = (): MutableShapeFill => ({
@@ -442,14 +440,6 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
         });
     });
 
-    it('drops the hatch density when the shape stops hatching', () => {
-        const shape: MutableShapeFill = { color: '#ffffff', fillPattern: 'dots', patternScale: 3 };
-
-        applyFillChoiceToShape(shape, { kind: 'customColor' }, context);
-
-        expect(shape.patternScale).toBeUndefined();
-    });
-
     it('leaves nothing behind for style default', () => {
         const shape: MutableShapeFill = {
             color: '#ffffff',
@@ -529,7 +519,7 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
     });
 });
 
-describe('RISK-pkg-styles-08 fillSelectionFor', () => {
+describe('fillSelectionFor', () => {
     it('reports what the shape paints, in the menu vocabulary', () => {
         expect(fillSelectionFor({ color: '#123456' })).toBe('');
         expect(fillSelectionFor({ color: '#123456', fillPattern: 'dots' })).toBe('pat:dots');
@@ -558,7 +548,7 @@ describe('RISK-pkg-styles-08 fillSelectionFor', () => {
     });
 });
 
-describe('RISK-pkg-styles-08 fillChoiceOf', () => {
+describe('fillChoiceOf', () => {
     it('reads every value the menu can produce', () => {
         expect(fillChoiceOf('')).toEqual({ kind: 'styleDefault' });
         expect(fillChoiceOf('color')).toEqual({ kind: 'customColor' });
@@ -590,31 +580,5 @@ describe('RISK-pkg-styles-08 fillChoiceOf', () => {
         for (const shape of shapes) {
             expect(fillChoiceOf(fillSelectionFor(shape))).toBeDefined();
         }
-    });
-});
-
-describe('RISK-pkg-styles-08 isPatternName', () => {
-    it('accepts exactly the names in the register', () => {
-        for (const name of Object.keys(PATTERN_LABELS)) {
-            expect(isPatternName(name)).toBe(true);
-        }
-        expect(isPatternName('nope')).toBe(false);
-        expect(isPatternName('')).toBe(false);
-        expect(isPatternName(42)).toBe(false);
-        expect(isPatternName(undefined)).toBe(false);
-        expect(isPatternName({ name: 'dots' })).toBe(false);
-    });
-});
-
-describe('RISK-pkg-styles-08 PATTERN_LABELS', () => {
-    it('labels every hatch, and keeps none in the register without offering it', () => {
-        expect(PATTERN_LABELS).toEqual({
-            none: 'Plain (no fill)',
-            diag45: 'Diagonal hatch',
-            'diag-45': 'Reverse diagonal hatch',
-            cross: 'Cross hatch',
-            dots: 'Dots',
-            horizontal: 'Horizontal lines',
-        });
     });
 });

@@ -158,7 +158,7 @@ Medium+ totals: 10 tested · 2 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                |
 | Requirements | `REQ-pkg-e2e-04`                                                                                                                                                                                      |
 | Red if       | A 40px `dragElement` does not move the point by ~40, or a click helper moves the element without a real mouse button press.                                                                           |
-| Mutation     | Remove `page.mouse.down()`/`page.mouse.up()` from `mouseDrag` (`packages/e2e-support/src/pointer.ts:107-111`), so the pointer moves but no drag is ever started.                                      |
+| Mutation     | Remove `page.mouse.down()`/`page.mouse.up()` from `mouseDrag` (`packages/e2e-support/src/pointer.ts:86-90`), so the pointer moves but no drag is ever started.                                        |
 | Verified     | read, 2026-12-09                                                                                                                                                                                      |
 | Status       | partial                                                                                                                                                                                               |
 

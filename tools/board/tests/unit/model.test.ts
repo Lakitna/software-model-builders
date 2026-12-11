@@ -8,11 +8,22 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { readTicket, serialize } from '../../src/model/frontmatter.ts';
-import { compareOrder } from '../../src/model/order.ts';
+import { readTicket, serialize, type BoardTicket } from '../../src/model/frontmatter.ts';
+import { compareOrder, insertionIndex } from '../../src/model/order.ts';
 import { closingRefusal, hasClosingSection } from '../../src/model/policy.ts';
 
 const fixture = { roots: [] as string[] };
+
+function boardTicket(id: string): BoardTicket {
+    return {
+        fields: new Map([
+            ['id', id],
+            ['order', id],
+        ]),
+        body: '',
+        filePath: `${id}.md`,
+    };
+}
 
 async function writeTicket(name: string, content: string): Promise<string> {
     const root = await mkdtemp(path.join(tmpdir(), 'board-model-'));
@@ -83,6 +94,21 @@ describe('the board order comparator', () => {
 
     it('sorts a missing key last', () => {
         expect(compareOrder(undefined, 'a0')).toBeGreaterThan(0);
+    });
+
+    it('resolves each place form to its index and refuses a missing anchor (RISK-tool-board-09)', () => {
+        const others = [boardTicket('a'), boardTicket('b'), boardTicket('c')];
+
+        expect(insertionIndex(others, { top: true }, undefined)).toBe(0);
+        expect(insertionIndex(others, { bottom: true }, undefined)).toBe(others.length);
+        expect(insertionIndex(others, { before: 'b' }, 'b')).toBe(1);
+        expect(insertionIndex(others, { after: 'b' }, 'b')).toBe(2);
+        expect(() => insertionIndex(others, { before: 'zzz' }, 'zzz')).toThrow(
+            'No ticket "zzz" in that column'
+        );
+        expect(() => insertionIndex(others, {}, undefined)).toThrow(
+            'place needs --top, --bottom, --before <id> or --after <id>'
+        );
     });
 });
 

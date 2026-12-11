@@ -13,12 +13,12 @@ import { gotoApp } from './helpers';
 describeShellFrame({ gotoApp });
 
 /**
- * RISK-app-slr-40 — one fixed canvas column width per app.
+ * RISK-app-pyr-55 — one fixed canvas column width per app.
  *
  * The card hugs the drawing: a 1060 px sheet plus 12 px padding and a 1 px border each side. A
  * window narrower than the column scrolls instead of shrinking the sheet (`RISK-app-slr-39`).
  */
-test('RISK-app-slr-40 the canvas column matches the drawing width', async ({ page }) => {
+test('RISK-app-pyr-55 the canvas column matches the drawing width', async ({ page }) => {
     await gotoApp(page);
     const maxWidth = await page
         .locator('.canvas-column')

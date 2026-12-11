@@ -103,6 +103,23 @@ Index and rules: `model-builders.md`. Site-wide.
   `pnpm test` is separate (unit + e2e + site). **There is no CI workflow** (removed 2026-11-14), so
   `verify` is the only gate: a new step belongs in `tools/gate/src/verify.ts` plus `package.json`,
   and it must be green before a ticket leaves the developer.
+- **A scoped `test` gate runs one reviewable selection (2026-12-11).** `pnpm gate test --changed`
+  maps `changedFiles()` to the test work with `selectTestScope` in `tools/gate/src/change-scope.ts`:
+  the member list is the committed baseline (`git ls-tree HEAD`), so a newly added or deleted member
+  is unmappable and fails closed; a code change runs the member and its dependents through
+  `pnpm -r --filter "...{<dir>}"` with `--filter "!<root>"`, so the root's full `test` chain never
+  runs there; an app change adds `test:site`; a non-test `packages/` change adds `test:packages` and
+  `test:site`; a test-only change runs its member alone, except `packages/{ui,svg,e2e-support}` add
+  `test:packages`, and a `tools/scaffold` change adds its `packages/typescript-config` reader. A
+  selection whose every member lacks a runnable `test` script, with no root suite selected, fails
+  closed. A ledger/docs/config-only delta runs no suite and records why. The root `package.json`,
+  `pnpm-workspace.yaml`, `pnpm-lock.yaml`, root `playwright.config.ts`/`vitest.config.ts`,
+  `packages/test-config`, `packages/build-config`, `tools/build`, `tools/gate`, `site/` and
+  `tests/site` fail closed to the full `pnpm test`, as does an empty delta or a path under a
+  workspace tier that names no member. A scoped record carries `scope` on `GateRecord`; an unflagged
+  full run omits it, and a `--changed` run that falls back records `scope: {kind: "full", reason}`.
+  A record written before the field reads as full. The full `pnpm gate test` remains the
+  plan-boundary regression; `pnpm verify` is unscoped.
 - **A tool entry is its own self-contained bundle, so a main guard can compare module identity only
   where nothing imports the entry (2026-12-07).** `defineNodeToolBuild()` builds one config per
   entry with `codeSplitting: false`, so `main()` lands in the entry file. `tools/gate/src/gate.ts`
@@ -241,10 +258,17 @@ Index and rules: `model-builders.md`. Site-wide.
   is not read as a `path:line`. It also blocks a missing or foreign record, a claimed-but-unchanged
   or unclaimed file, an unresolved citation, an undeclared id, an unanswered checklist item, a
   docs-only mismatch and a task log whose `verify summary` row in `verify.log` exited non-zero (a
-  passing task may print). The Developer runs it after writing the Result (`developer.md` step 8),
-  the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on
-  Blocking. It runs no gate, test or build and writes nothing
-  (`tools/gate/tests/unit/check-result.test.ts`, RISK-tool-gate-05).
+  passing task may print). A scoped `test` record is closure evidence only when a green full `test`
+  record proves the same `head`, its tree differs from the scoped record only on paths in the scoped
+  `scope.changed`, and the recorded `scope` covers the current delta; `scopeFindings`
+  (`tools/gate/src/check-result/scope.ts`) recomputes the selection with `selectTestScope` and
+  `isFullTestBaseline`/`findFullTestBaseline` (`tools/gate/src/test-baseline.ts`) finds the
+  baseline, blocking with a finding that names the full `pnpm gate test`. A record with no `scope`
+  reads as full, but a present-but-malformed `scope` blocks rather than reading as full or throwing.
+  The Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
+  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
+  gate, test or build and writes nothing (`tools/gate/tests/unit/check-result.test.ts`,
+  RISK-tool-gate-05).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`tools/gate/src/verify.ts`,
@@ -280,10 +304,30 @@ Index and rules: `model-builders.md`. Site-wide.
   `.opencode/agents/developer.md` step 7; "Read the record after the process exits" still says what
   the record must show. `pnpm gate:tree` is the read-only companion beside `pnpm gate` and
   `pnpm gate:wait`: with no arguments it prints the current `tree`, the tracked and untracked counts
-  and the unstaged `git diff` byte length, and with `--ticket <id>` it names the tracked and
-  untracked paths the ticket's `verify`/`test` records and `tmp/review/<id>/verified.json` no longer
-  match, then prints the current `{ tree, treePaths, untracked }` as JSON a reviewer pastes into the
-  snapshot. It writes nothing and takes no lock, and it is not a `GATES` name.
+  and the unstaged `git diff` byte length, and with `--ticket <id>` it adds one block per artifact
+  naming its tree, time, drift count and each tracked or untracked path the ticket's `verify`/`test`
+  records and `tmp/review/<id>/verified.json` no longer match. The default output is summary-first
+  and never prints the full `treePaths` map; `--verbose` appends the current
+  `{ tree, treePaths, untracked }` maps, and `--json` prints only that object — the shape a reviewer
+  pastes into the snapshot — with the two flags mutually exclusive. With `--ticket`, each drifted
+  path is followed by an `attribution:` line naming `ticket-path`, `sibling-pre-record` or
+  `sibling-post-record` against the artifact's own reference time (`startedAt`, falling back to
+  `finishedAt`, for a record; `verdictTime` for the snapshot), with its mtime inline; a non-ticket
+  path with no reference time reads `unknown`, and a missing path prints `mtime: absent` and no
+  class. Its exit code separates the states: `0` clean or a `--ticket`-less report, `1` a drift
+  finding (which outranks everything), `4` an artifact that exists but could not be read (which
+  outranks an absent snapshot), `3` a first review with no snapshot yet and no drift, and `2` a
+  usage error; the output format never changes the code, so `--json --ticket <id>` exits on the same
+  mapping as the human report. An absent snapshot prints `no snapshot yet — first review`, distinct
+  from a missing gate record's `absent`. With `--ticket`, a content block follows the three artifact
+  blocks: `renderContentBlock` in `tools/gate/src/gate-tree-content.ts` prints `verify: exit <n>`
+  and one `formatSummaryRow` line per `verify summary` task, a red task's `reason:` taken from its
+  parallel log's first `path:line` line (so `firstFillTab` wins over the `Unused exports (1)`
+  header), and `test: exit <n>` with the summed `passed:`/`failed:` totals from `test.log` plus a
+  `failure:` line per `FAIL <title>`; an absent or unreadable record, log or totals block is stamped
+  `absent`/`unreadable`/`not parsed`, never guessed, and the content never changes the exit code.
+  `--json` still prints only `{ tree, treePaths, untracked }`. It writes nothing and takes no lock,
+  and it is not a `GATES` name.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
   as a whole still needs a matching `tree` to prove it, but a **particular file** can be adjudicated
   by comparing its mtime with the record's `startedAt`.
@@ -357,7 +401,11 @@ Index and rules: `model-builders.md`. Site-wide.
   rows: `-06` carries the ledger's `gate — pnpm verify:dist — "<what it rejects>"` `**Tests**`
   bullet, while `-07` is `untestable` (a watch session copies `src/` only, so a shared-sheet or
   template edit needs a restart) and its `**Tests**` section is empty
-  (`packages/build-config/tests/RISKS.md`), not a `REQ` exemption or citation.
+  (`packages/build-config/tests/RISKS.md`), not a `REQ` exemption or citation. Re-probe by copying
+  the built `tools/build/dist/verify-build.js` to `tmp/<id>/tools/build/dist/` (its `root` is three
+  directories above itself) and the assembled `dist/` to `tmp/<id>/dist/`; restoring
+  `</body>`/`</html>` in one copied page, CSS left minified, reds only the optional-closing-tag
+  clause in `verifyMinifiedAssets` (`tools/build/src/verify-build.ts:165`, 2026-12-11).
 - **A scaffold's `styles.css` holds only canvas/editor rules.** The frame's ownership and the
   `shell-drift.test.ts` rule are `chrome-ui.md`'s "Shell frame is fully shared"; the template sheet
   keeps `.canvas-column` (stacking is per builder) and the canvas card.

@@ -72,6 +72,7 @@ export interface CommandTrap {
     readonly label: string;
     readonly pattern: RegExp;
     readonly suggestion: string;
+    readonly sections?: readonly string[];
 }
 
 /**
@@ -103,6 +104,15 @@ export const COMMAND_TRAPS: readonly CommandTrap[] = [
         pattern: /(?:^|\s)\*?>\s*(?:\$null|[^\s]*[/\\][^\s]*|[^\s]+\.\w+)(?:\s|$)/u,
         suggestion:
             'Avoid `*>`/`>` capture; write the gate record with `pnpm gate`, or redirect with `Out-File -Width 5000`.',
+    },
+    {
+        label: 'pnpm exec vitest run <member path>',
+        // A root `pnpm exec vitest run` resolves the root project (`tests/workspace/**/*.test.ts`),
+        // so a member spec under tools/, packages/ or apps/ collects no test and exits 1. A
+        // `--config`/`--root` intent would name its own config, so only a bare member path matches.
+        pattern: /\bpnpm\s+exec\s+vitest\s+run\s+(?:\.\/)?(?:tools|packages|apps)\//u,
+        suggestion: 'Use pnpm --filter <pkg> exec vitest run tests/unit/<file>.test.ts.',
+        sections: ['Work', 'Read first'],
     },
     {
         label: 'Get-Content/Set-Content',

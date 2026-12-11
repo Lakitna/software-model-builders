@@ -139,14 +139,18 @@ at `to-analyze` naming the failure and spec path for the coverage reviewer's ris
 machine-checkable fact to the owner. An `agent_memory/` prose item is `verified` by the Code
 Reviewer's read, never `subjective`. Respect the developer's gates: `REQ-*` ids in the owning
 `tests/REQUIREMENTS.md`; tests cite a `RISK-*`, never a `REQ-*`; no baseline reseed unless this
-ticket seeds it; quote gate evidence in the Result. **Where a ticket cites a `file:line`, name the
-symbol or anchor beside it** (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the
-`file:line`"). **Before writing or rewriting a ticket, search `to-analyze`, `to-plan`, `todo` and
-`done/` for the same symbol or `file:line`** (`code-reviewer.md` step 9); amend an existing record
-instead of minting a second. If already developer-ready, say so and change only its `size:*` label.
-Move the finished ticket to `to-plan`; Analysis never moves it to `todo`. A parked ticket gains
-`## Options for owner` in the shape of `agent_memory/model-builders.md` §"A question is a board
-state, not a chat message", with its hand-back line.
+ticket seeds it; quote gate evidence in the Result. **A member spec is run through its package
+filter, never the repo root**: name `pnpm --filter <pkg> exec vitest run tests/unit/<file>.test.ts`
+in `## Work`, because a root `pnpm exec vitest run <member path>` collects no test
+(`tests/workspace/**/*.test.ts` is the root include) and `pnpm board lint-commands` flags it there.
+**Where a ticket cites a `file:line`, name the symbol or anchor beside it**
+(`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"). **Before
+writing or rewriting a ticket, search `to-analyze`, `to-plan`, `todo` and `done/` for the same
+symbol or `file:line`** (`code-reviewer.md` step 9); amend an existing record instead of minting a
+second. If already developer-ready, say so and change only its `size:*` label. Move the finished
+ticket to `to-plan`; Analysis never moves it to `todo`. A parked ticket gains `## Options for owner`
+in the shape of `agent_memory/model-builders.md` §"A question is a board state, not a chat message",
+with its hand-back line.
 
 ### Record durable facts.
 

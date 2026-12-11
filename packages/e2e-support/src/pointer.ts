@@ -51,27 +51,6 @@ export async function clickRevealedBadge(
 }
 
 /**
- * Drag a track (a range input, or anything with a horizontal extent) from one fraction of its width
- * to another. Fractions, not pixels, because every slider in the suites is laid out differently.
- */
-export async function dragRange(
-    page: Page,
-    locator: Locator,
-    from: number,
-    to: number
-): Promise<void> {
-    const box = await locator.boundingBox();
-    if (box === null) {
-        throw new Error('dragRange: the track has no bounding box');
-    }
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * from, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * to, y, { steps: 4 });
-    await page.mouse.up();
-}
-
-/**
  * Fail if a point is outside the viewport.
  *
  * Raw mouse input cannot reach past an edge: a drag that ends outside the viewport makes Firefox

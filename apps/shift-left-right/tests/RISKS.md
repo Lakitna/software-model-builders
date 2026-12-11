@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 48 tested · 4 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -48,7 +48,7 @@ Medium+ totals: 48 tested · 4 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-38` | medium | editor         | tested   |
 | `RISK-app-slr-39` | medium | render         | tested   |
 | `RISK-app-slr-40` | medium | render         | tested   |
-| `RISK-app-slr-41` | high   | storage        | partial  |
+| `RISK-app-slr-41` | high   | storage        | tested   |
 | `RISK-app-slr-42` | medium | editor         | tested   |
 | `RISK-app-slr-43` | medium | render         | tested   |
 | `RISK-app-slr-44` | medium | model          | partial  |
@@ -952,10 +952,12 @@ citation moves.
 | Red if       | After an edit the URL's `#p=` still carries the previous model, or a copied link reopens the previous model.                                                                                                           |
 | Mutation     | In `packages/ui/src/builder-app.ts`, make `replaceModel`/`onCommit` call `editor.render()` instead of `render()`, so a preset edit repaints the canvas but never schedules the URL write (the boot write still lands). |
 | Verified     | read, 2026-12-09                                                                                                                                                                                                       |
-| Status       | partial                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                 |
 
 **Tests**
 
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "tracks the model in the URL as it is
+  edited"
 - gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "copy link reproduces the current
   model"
 

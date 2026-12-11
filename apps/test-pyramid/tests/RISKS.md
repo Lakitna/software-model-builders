@@ -4,7 +4,7 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 61 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -56,7 +56,7 @@ Medium+ totals: 61 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-55` | medium | render         | tested   |
 | `RISK-app-pyr-56` | medium | storage        | tested   |
 | `RISK-app-pyr-57` | high   | storage        | tested   |
-| `RISK-app-pyr-58` | medium | editor         | tested   |
+| `RISK-app-pyr-58` | medium | editor         | partial  |
 | `RISK-app-pyr-59` | medium | editor         | tested   |
 | `RISK-app-pyr-60` | medium | render         | tested   |
 | `RISK-app-pyr-61` | medium | model          | tested   |
@@ -1075,18 +1075,18 @@ Medium+ totals: 61 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-58 — Escape closes the wrong layer or a shortcut fires while typing
 
-| Field        | Value                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                         |
-| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target. |
-| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                            |
-| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                  |
-| Tier         | medium                                                                                                                                                         |
-| Requirements | `REQ-04`                                                                                                                                                       |
-| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                 |
-| Mutation     | Remove the typing/dialog guard from the app keymap so the shortcut fires in a field.                                                                           |
-| Verified     | read, 2026-12-03                                                                                                                                               |
-| Status       | tested                                                                                                                                                         |
+| Field        | Value                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                    |
+| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target.                                                                                                                            |
+| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                                                                                       |
+| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-04`                                                                                                                                                                                                                                                                                  |
+| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                                                                                                                                            |
+| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`packages/ui/src/builder-app.ts:238`, `:249`) and `isTypingTarget` in `bindKeymap` (`packages/ui/src/keymap.ts:41`), so the shortcut fires while typing or a dialog is open. |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -1135,6 +1135,8 @@ Medium+ totals: 61 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style classic in light and dark"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "repaints the sheet ground with the
+  theme"
 
 ### RISK-app-pyr-61 — The seven-style menu loses an id, its order or a swatch
 

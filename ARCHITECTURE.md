@@ -50,9 +50,9 @@ the git and working-tree primitives, exported through `@repo/workspace-state`; `
 by path. Each bundling tool is transpiled by `defineNodeToolBuild()` and typechecked separately by
 its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project over its
 `*.config.ts`, and the `tests` project where it has one - then linted and format-checked; the
-package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/build`, `tools/gate` and
-`tools/board` each carry a `tests/unit` tier that `pnpm -r test` runs, while the scaffolder's render
-test stays in `packages/typescript-config`. Every app, package and tool carries
+package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/gate` and `tools/board` each
+carry a `tests/unit` tier that `pnpm -r test` runs, `tools/build` has no test tier, and the
+scaffolder's render test stays in `packages/typescript-config`. Every app, package and tool carries
 `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one fails `verify:risks`.
 
 Boundaries:
@@ -160,15 +160,16 @@ frame selector rule is drift (`shell-drift.test.ts`).
 
 ## 6. Tests and public contract
 
-Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`, `tools/*/tests/unit`), GUI
-(`packages/{ui,svg,e2e-support}/tests/e2e`, `apps/*/tests/e2e`), site (`tests/site`), and workspace
-conformance (`tests/workspace`). Tool unit tests run through `pnpm -r test` like any package.
-`e2e-support` owns the shared suite: `createGotoApp`, `describeShellFrame`,
+Four tiers: unit (`packages/*/tests/unit`, `apps/*/tests/unit`, `tools/{gate,board}/tests/unit`),
+GUI (`packages/{ui,svg,e2e-support}/tests/e2e`, `apps/*/tests/e2e`), site (`tests/site`), and
+workspace conformance (`tests/workspace`). Tool unit tests run through `pnpm -r test` like any
+package. `e2e-support` owns the shared suite: `createGotoApp`, `describeShellFrame`,
 `describeStyleBaselines`, `expectSettledScreenshot`, and `holdNextEncode`; its own page-only suite
 (`webServer: false`, one Chromium page at `about:blank`) proves the page-only config shape
 (`page-only.spec.ts`), the comparator's fixed-fixture proof (`engines.spec.ts`), the settle proof
-(`settle.spec.ts`), the raw-pointer proof (`pointer.spec.ts`), and the encode-hold proof
-(`encode-hold.spec.ts`). Only `tests/` may import it.
+(`settle.spec.ts`), the raw-pointer proof (`pointer.spec.ts`), the encode-hold proof
+(`encode-hold.spec.ts`), the shell-frame assertion proof (`shell-frame.spec.ts`), and the
+settled-capture comparison proof (`visual.spec.ts`). Only `tests/` may import it.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, `REQ-tool-<tag>-NN`, declared once in
 the root `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer

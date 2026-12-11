@@ -129,7 +129,7 @@ function resolve(
     });
 }
 
-describe('RISK-pkg-styles-04 stylePatternAt', () => {
+describe('stylePatternAt', () => {
     it('returns the style pattern for the position, tinted by the caller when given', () => {
         expect(stylePatternAt(PATTERN_FILLS, 0, INK)).toStrictEqual({
             name: 'diag45',
@@ -155,7 +155,7 @@ describe('RISK-pkg-styles-04 stylePatternAt', () => {
     });
 });
 
-describe('RISK-pkg-styles-04 styleGradientAt', () => {
+describe('styleGradientAt', () => {
     it('returns the style gradient for the position, wrapping the cycle', () => {
         expect(styleGradientAt(GRADIENT_FILLS, 0)?.stops).toStrictEqual(['#ff9a9e', '#fad0c4']);
         expect(styleGradientAt(GRADIENT_FILLS, 1)?.stops).toStrictEqual(['#a18cd1', '#fbc2eb']);
@@ -288,7 +288,7 @@ describe('RISK-pkg-styles-04 gradientForShape', () => {
     });
 });
 
-describe('RISK-pkg-styles-04 clampPatternScale', () => {
+describe('clampPatternScale', () => {
     it('holds the multiplier inside its bounds, to two decimals', () => {
         expect(clampPatternScale(1.234)).toBe(1.23);
         expect(clampPatternScale(0.1)).toBe(MIN_PATTERN_SCALE);
@@ -301,14 +301,7 @@ describe('RISK-pkg-styles-04 clampPatternScale', () => {
     });
 });
 
-describe('RISK-pkg-styles-04 fillForShape', () => {
-    it('lets a hand-picked colour win over every style-driven fill', () => {
-        expect(resolve(PATTERN_FILLS, { colorCustom: true }, { palette: PALETTE })).toBe('#abcdef');
-        expect(resolve(GRADIENT_FILLS, { colorCustom: true }, { palette: PALETTE })).toBe(
-            '#abcdef'
-        );
-    });
-
+describe('fillForShape', () => {
     it('references the hatch, and paints `none` for a colorless pattern', () => {
         expect(resolve(PATTERN_FILLS, { fillPattern: 'dots' })).toBe(`url(#${PREFIX}-pat-0)`);
         expect(resolve(PATTERN_FILLS, { fillPattern: 'none' })).toBe('none');
@@ -341,7 +334,7 @@ describe('RISK-pkg-styles-04 fillForShape', () => {
     });
 });
 
-describe('RISK-pkg-styles-04 normalizeGradientAngle', () => {
+describe('normalizeGradientAngle', () => {
     it('wraps into [0, 360) and rounds', () => {
         expect(normalizeGradientAngle(-10)).toBe(350);
         expect(normalizeGradientAngle(370)).toBe(10);

@@ -6,7 +6,9 @@ tree. No reads here, so a test can pin each branch without a gate.
 import { GATES } from '../gate-constants';
 import { gateRecordPath } from '../gate-record';
 import { isRequirementId, isRiskId } from '../ids';
+import type { WorkspaceMember } from '../workspace-members';
 import type { GateRecordEntry, ParsedResult } from './parse';
+import { scopeFindings } from './scope';
 import {
     checklistItems,
     claimPathsOf,
@@ -49,6 +51,8 @@ export interface CheckContext {
     readonly ticketId: string;
     readonly ticketBody: string;
     readonly records?: readonly GateRecordEntry[];
+    readonly baseline?: GateRecordEntry;
+    readonly members?: readonly WorkspaceMember[];
     readonly drift?: readonly string[];
     readonly changed: readonly string[];
     readonly actualTree?: string;
@@ -375,6 +379,7 @@ export const analyseResult = (context: CheckContext): Report => {
                   },
               ]),
         ...recordFindings(context, records),
+        ...scopeFindings(context),
         ...driftFindings(context, ticketPaths, tracked),
         ...claimFindings(context, result, claimPaths),
         ...identifierFindings(result, context.declarations),

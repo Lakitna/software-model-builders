@@ -22,7 +22,7 @@ const STYLE_NAMES = [
     'Bartosz',
 ];
 
-test.describe('RISK-app-slr-43 light/dark theme', () => {
+test.describe('RISK-app-pyr-60 light/dark theme', () => {
     test('toggles between light and dark', async ({ page }) => {
         await gotoApp(page);
         const root = page.locator('html');

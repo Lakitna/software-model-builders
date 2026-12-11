@@ -56,7 +56,6 @@ export {
 export {
     clickRevealedBadge,
     dragElement,
-    dragRange,
     elementCentre,
     mouseClick,
     mouseDrag,

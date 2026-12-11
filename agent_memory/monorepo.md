@@ -83,6 +83,13 @@ Index and rules: `model-builders.md`. Site-wide.
   still uses the `pnpm` script. `tools/build` carries the site build family's CLI entries
   (`assemble-site`, `serve`, `verify-build`, `audit-css`), `tools/gate` the gate family's, and
   `tools/scaffold` the scaffolder (`create-builder`) beside its `template-builder/` runtime asset.
+- **`tools/build` has no unit tier (2026-12-10).** `RISK-tool-build-03` is `low_risk` and the seven
+  cases in `serve-arguments.test.ts` and `serve-scripts.test.ts` were deleted, so `tools/build`
+  carries no `test` script, no `vitest.config.ts` or `tests/tsconfig.json`, and its `typecheck` is
+  `typecheck:src && typecheck:config`. `pnpm -r test` skips it; `pnpm -r typecheck`/`lint` still
+  cover it. `parseServeArguments` and its `ServeArguments` interface stay module-private: the
+  function's only caller is `startServer` and the type appears only as its return, so no export is
+  offered for a tier that no longer exists.
 - **A primitive two tools share lives in `packages/`, never in one of them (2026-12-08).** A tool
   has no `exports`/`main` and no tool may import another (`no-tool-to-tool`), so a git/working-tree
   primitive both `tools/gate` and `tools/board` need cannot live in either tool. It is

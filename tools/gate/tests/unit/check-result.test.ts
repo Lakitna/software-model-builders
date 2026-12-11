@@ -449,6 +449,283 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
     });
 });
 
+/**
+The scoped-record closure check: a `test` record that proved a changed scope is the ticket's evidence
+only when a full `test` record proves the same `head` and the recorded `scope` covers the delta the
+selection predicate maps. RISK-tool-gate-22.
+*/
+const MEMBERS = [{ directory: 'apps/x', hasManifest: true, hasTestScript: true }];
+
+const changedScope = () => ({
+    kind: 'changed',
+    changed: ['apps/x/src/a.ts'],
+    members: [{ directory: 'apps/x', hasDependents: true }],
+    suites: ['test:site'],
+    reason: 'changed scope: 1 member, 1 root suite',
+});
+
+const scopedTestRecord = () => ({
+    gate: 'test',
+    path: `tmp/gate/${TICKET}/test.exit.json`,
+    record: {
+        gate: 'test',
+        ticket: TICKET,
+        exit: 0,
+        head: 'abc123',
+        tree: 'cccc2222dddd',
+        startedAt: STAMP,
+        treePaths: { 'apps/x/src/a.ts': 'aaa' },
+        scope: changedScope(),
+    },
+});
+
+const fullBaseline = {
+    gate: 'test',
+    path: 'tmp/gate/baseline-ticket/test.exit.json',
+    record: {
+        gate: 'test',
+        ticket: 'baseline-ticket',
+        exit: 0,
+        head: 'abc123',
+        tree: 'base1111',
+        duration: '1m 0s',
+        treePaths: {},
+    },
+};
+
+const scopedContext = (overrides: Record<string, unknown> = {}) =>
+    context({
+        ticketBody: ticketBody({
+            changed: ['apps/x/src/a.ts'],
+            work: ['1. Add `apps/x/src/a.ts`.'],
+        }),
+        changed: ['apps/x/src/a.ts'],
+        records: [scopedTestRecord()],
+        members: MEMBERS,
+        baseline: fullBaseline,
+        ...overrides,
+    });
+
+describe('scoped test record closure (RISK-tool-gate-22)', () => {
+    it('passes a scoped record whose scope covers the delta against a full baseline', () => {
+        const report = analyseResult(scopedContext());
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    it('blocks a changed path outside the recorded scope', () => {
+        const report = analyseResult(
+            scopedContext({
+                ticketBody: ticketBody({
+                    changed: ['apps/x/src/a.ts', 'apps/x/src/b.ts'],
+                    work: ['1. Add `apps/x/src/a.ts` and `apps/x/src/b.ts`.'],
+                }),
+                changed: ['apps/x/src/a.ts', 'apps/x/src/b.ts'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-under-selects' })
+        );
+        expect(
+            blocking(report)
+                .map((entry) => entry.message)
+                .join(' ')
+        ).toContain('pnpm gate test');
+    });
+
+    it('blocks a scoped record with no full baseline', () => {
+        const report = analyseResult(scopedContext({ baseline: undefined }));
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+        expect(
+            blocking(report)
+                .map((entry) => entry.message)
+                .join(' ')
+        ).toContain('pnpm gate test');
+    });
+
+    it('blocks a same-head baseline whose record is not green', () => {
+        const report = analyseResult(
+            scopedContext({
+                baseline: { ...fullBaseline, record: { ...fullBaseline.record, exit: 1 } },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks a same-head baseline that is itself scoped', () => {
+        const report = analyseResult(
+            scopedContext({
+                baseline: {
+                    ...fullBaseline,
+                    record: { ...fullBaseline.record, scope: changedScope() },
+                },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks a same-head baseline with a null scope rather than throwing', () => {
+        const report = analyseResult(
+            scopedContext({
+                // eslint-disable-next-line unicorn/no-null -- a malformed record is the case under test.
+                baseline: { ...fullBaseline, record: { ...fullBaseline.record, scope: null } },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks a baseline for a different head', () => {
+        const report = analyseResult(
+            scopedContext({
+                baseline: { ...fullBaseline, record: { ...fullBaseline.record, head: 'other' } },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks a same-head baseline whose tree differs outside the recorded scope', () => {
+        const report = analyseResult(
+            scopedContext({
+                baseline: {
+                    ...fullBaseline,
+                    record: {
+                        ...fullBaseline.record,
+                        treePaths: { 'apps/x/src/reverted.ts': 'old' },
+                    },
+                },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks when the workspace membership could not be read', () => {
+        const report = analyseResult(scopedContext({ members: undefined }));
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-unmappable' })
+        );
+    });
+
+    it('blocks when the current delta cannot be mapped by the selection predicate', () => {
+        const report = analyseResult(
+            scopedContext({
+                ticketBody: ticketBody({
+                    changed: ['package.json'],
+                    work: ['1. Touch `package.json`.'],
+                }),
+                changed: ['package.json'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-unmappable' })
+        );
+    });
+
+    it('blocks a recorded scope that omits a selected member', () => {
+        const record = scopedTestRecord();
+        const report = analyseResult(
+            scopedContext({
+                records: [
+                    {
+                        ...record,
+                        record: {
+                            ...record.record,
+                            scope: { ...changedScope(), members: [] },
+                        },
+                    },
+                ],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-under-selects' })
+        );
+        expect(
+            blocking(report)
+                .map((entry) => entry.message)
+                .join(' ')
+        ).toContain('apps/x');
+    });
+
+    it('blocks a recorded scope that omits a selected root suite', () => {
+        const record = scopedTestRecord();
+        const report = analyseResult(
+            scopedContext({
+                records: [
+                    {
+                        ...record,
+                        record: {
+                            ...record.record,
+                            scope: { ...changedScope(), suites: [] },
+                        },
+                    },
+                ],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-under-selects' })
+        );
+        expect(
+            blocking(report)
+                .map((entry) => entry.message)
+                .join(' ')
+        ).toContain('test:site');
+    });
+
+    it.each([
+        // eslint-disable-next-line unicorn/no-null -- a null scope is a malformed-record case.
+        ['a null scope', null],
+        ['a scope with an unknown kind', { kind: 'garbage' }],
+        ['a changed scope missing its fields', { kind: 'changed' }],
+        ['a string scope', 'changed'],
+    ])('blocks a record with %s instead of reading it as full', (_label, scope) => {
+        const record = scopedTestRecord();
+        const report = analyseResult(
+            scopedContext({
+                records: [{ ...record, record: { ...record.record, scope } }],
+                baseline: undefined,
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-malformed' })
+        );
+    });
+
+    it('reads a record with no scope as full', () => {
+        const record = scopedTestRecord();
+        const report = analyseResult(
+            scopedContext({
+                records: [{ ...record, record: { ...record.record, scope: undefined } }],
+                baseline: undefined,
+            })
+        );
+
+        expect(blocking(report)).toEqual([]);
+    });
+});
+
 describe('parseResult (RISK-tool-gate-05)', () => {
     it('reads the latest Result section and its subsections', () => {
         const result = parseResult(
@@ -626,6 +903,71 @@ const writeRecord = async (
 The runner's `verify summary` block, which `check-result` reads to learn each task's exit. The rows
 come from the producer's formatter, so the fixture cannot drift from a real `verify.log`.
 */
+const gitCommitFixture = (message: string): void => {
+    git(['add', '-A']);
+    git([
+        '-c',
+        'user.name=fixture',
+        '-c',
+        'user.email=fixture@example.com',
+        'commit',
+        '--quiet',
+        '--allow-empty',
+        '-m',
+        message,
+    ]);
+};
+
+/**
+A scoped `test` record: the tree report proves the checkout, and `scope` stores the selection the run
+applied. `head` must match the full baseline the closure check looks for.
+*/
+const writeScopedTestRecord = async (id: string, scope: unknown, head: string): Promise<void> => {
+    const directory = path.join(fixture.root, 'tmp', 'gate', id);
+    await mkdir(directory, { recursive: true });
+    const report = treeReport(fixture.root);
+    await writeFile(
+        path.join(directory, 'test.exit.json'),
+        JSON.stringify({
+            gate: 'test',
+            ticket: id,
+            exit: 0,
+            startedAt: new Date().toISOString(),
+            head,
+            tree: report.tree,
+            treePaths: report.treePaths,
+            untracked: report.untracked,
+            scope,
+        })
+    );
+};
+
+/**
+A green full `test` record in a sibling ticket directory, the baseline a scoped record descends from.
+It proves the same working tree the scoped record was taken on (the scenario where the full gate ran
+on the dirty tree, then a scoped run followed), so only the selection's coverage is under test here;
+the reverted-path tree mismatch is a unit case.
+*/
+const writeFullBaseline = async (head: string): Promise<void> => {
+    const directory = path.join(fixture.root, 'tmp', 'gate', 'baseline-ticket');
+    await mkdir(directory, { recursive: true });
+    const report = treeReport(fixture.root);
+    await writeFile(
+        path.join(directory, 'test.exit.json'),
+        JSON.stringify({
+            gate: 'test',
+            ticket: 'baseline-ticket',
+            exit: 0,
+            startedAt: new Date().toISOString(),
+            head,
+            tree: 'base-tree',
+            duration: '1m 0s',
+            treePaths: report.treePaths,
+            untracked: report.untracked,
+        })
+    );
+};
+
 const writeVerifyLog = async (
     id: string,
     rows: { name: string; exit: number }[]
@@ -673,6 +1015,17 @@ beforeAll(async () => {
     git(['config', 'core.autocrlf', 'false']);
     await mkdir(path.join(fixture.root, 'tools', 'gate', 'src'), { recursive: true });
     await mkdir(path.join(fixture.root, '.devtool', 'features'), { recursive: true });
+    // A committed workspace so the scoped-record cases can recompute the selection and find a
+    // full baseline; the non-scoped cases never read these.
+    await mkdir(path.join(fixture.root, 'apps', 'x', 'src'), { recursive: true });
+    await writeFile(
+        path.join(fixture.root, 'pnpm-workspace.yaml'),
+        "packages:\n    - 'apps/*'\n    - 'packages/*'\n    - 'tools/*'\n"
+    );
+    await writeFile(
+        path.join(fixture.root, 'apps', 'x', 'package.json'),
+        JSON.stringify({ name: 'x', scripts: { test: 'vitest run' } })
+    );
     await writeFile(path.join(fixture.root, '.gitignore'), 'tmp/\n.devtool/\n');
     await writeFile(scriptPath(), 'first\n');
     git(['add', '.']);
@@ -851,5 +1204,59 @@ describe('check-result CLI (RISK-tool-gate-05)', () => {
         const result = run(id);
 
         expect(result.status).toBe(0);
+    });
+
+    it('accepts a scoped record whose scope covers the delta against a full baseline', async () => {
+        const id = 'scoped-inside-ticket';
+        const appSource = 'apps/x/src/a.ts';
+        gitCommitFixture('clean for a scoped record');
+        await writeFile(path.join(fixture.root, 'apps', 'x', 'src', 'a.ts'), 'inside\n');
+        await writeTicket(id, cliTicketBody({ changed: [appSource] }));
+        const head = git(['rev-parse', 'HEAD']).trim();
+        await writeFullBaseline(head);
+        await writeScopedTestRecord(
+            id,
+            {
+                kind: 'changed',
+                changed: [appSource],
+                members: [{ directory: 'apps/x', hasDependents: true }],
+                suites: ['test:site'],
+                reason: 'changed scope: 1 member, 1 root suite',
+            },
+            head
+        );
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+    });
+
+    it('blocks a scoped record whose scope omits a changed path', async () => {
+        const id = 'scoped-outside-ticket';
+        const first = 'apps/x/src/a.ts';
+        const second = 'apps/x/src/b.ts';
+        gitCommitFixture('clean for the outside-scope record');
+        await writeFile(path.join(fixture.root, 'apps', 'x', 'src', 'a.ts'), 'outside-a\n');
+        await writeFile(path.join(fixture.root, 'apps', 'x', 'src', 'b.ts'), 'outside-b\n');
+        await writeTicket(id, cliTicketBody({ changed: [first, second] }));
+        const head = git(['rev-parse', 'HEAD']).trim();
+        await writeFullBaseline(head);
+        await writeScopedTestRecord(
+            id,
+            {
+                kind: 'changed',
+                changed: [first],
+                members: [{ directory: 'apps/x', hasDependents: true }],
+                suites: ['test:site'],
+                reason: 'changed scope: 1 member, 1 root suite',
+            },
+            head
+        );
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('scope-under-selects');
+        expect(result.stdout).toContain('pnpm gate test');
     });
 });

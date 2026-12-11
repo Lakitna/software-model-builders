@@ -1,0 +1,109 @@
+/**
+The closure check for a scoped `test` record.
+
+A scoped record is a ticket's `test` evidence only when it can convince the reviewer that the
+selection it ran covers the delta. The record stores the `scope` it applied; the predicate
+(`selectTestScope`) recomputes the selection the current delta needs, and a full `test` record at the
+same `head` proves the unchanged remainder. Fail closed: no baseline, an unmappable current delta, or
+work and changed paths outside the recorded scope are Blocking and name the full `pnpm gate test`.
+
+Pure: the caller supplies the records, the changed set, the workspace members and the baseline; this
+module reads nothing and writes nothing.
+*/
+import { isChangedScope, isFullScope, selectTestScope } from '../change-scope';
+import { isFullTestBaseline } from '../test-baseline';
+import type { CheckContext, Finding } from './analyse';
+
+const FULL_GATE = 'pnpm gate test';
+
+const finding = (code: string, message: string): Finding => ({
+    severity: 'blocking',
+    code,
+    message,
+});
+
+/**
+Every finding the scoped `test` record raises. A record with no `scope`, or `kind: "full"`, reads as
+full and raises none; a present-but-malformed scope fails closed; a scoped record is checked against
+the delta and its full baseline.
+*/
+export const scopeFindings = (context: CheckContext): Finding[] => {
+    const scopedEntry = (context.records ?? []).find(({ record }) => record.gate === 'test');
+    if (scopedEntry === undefined) {
+        return [];
+    }
+    const { scope } = scopedEntry.record;
+    if (isFullScope(scope)) {
+        return [];
+    }
+    if (!isChangedScope(scope)) {
+        return [
+            finding(
+                'scope-malformed',
+                `the \`test\` record's \`scope\` is malformed, so it cannot be shown to cover the delta; run the full \`${FULL_GATE}\``
+            ),
+        ];
+    }
+    if (!isFullTestBaseline(context.baseline?.record, scopedEntry.record)) {
+        return [
+            finding(
+                'scope-no-baseline',
+                `the scoped test record descends from head "${scopedEntry.record.head ?? ''}" with no green full \`test\` record for that head; run the full \`${FULL_GATE}\``
+            ),
+        ];
+    }
+    if (context.members === undefined) {
+        return [
+            finding(
+                'scope-unmappable',
+                `the workspace membership could not be read, so the scoped test record cannot be shown to cover the delta; run the full \`${FULL_GATE}\``
+            ),
+        ];
+    }
+    const selection = selectTestScope(context.changed, context.members);
+    if (selection.kind === 'unmappable') {
+        return [
+            finding(
+                'scope-unmappable',
+                `the current delta cannot be mapped by the selection predicate (${selection.reason}); run the full \`${FULL_GATE}\``
+            ),
+        ];
+    }
+    const { scope: current } = selection;
+    const recordedMembers = new Set(scope.members.map((member) => member.directory));
+    const recordedSuites = new Set(scope.suites);
+    const recordedChanged = new Set(scope.changed);
+    const missingMembers = current.members
+        .filter((member) => !recordedMembers.has(member.directory))
+        .map((member) => member.directory);
+    const missingSuites = current.suites.filter((suite) => !recordedSuites.has(suite));
+    // A changed path under a selected member is work the scoped run had to prove; a path outside
+    // every selected member is a no-test path (docs, ledger, config) the run need not cover.
+    const selectedDirectories = current.members.map((member) => member.directory);
+    const outsidePaths = current.changed.filter(
+        (road) =>
+            !recordedChanged.has(road) &&
+            selectedDirectories.some(
+                (directory) => road === directory || road.startsWith(`${directory}/`)
+            )
+    );
+    if (missingMembers.length === 0 && missingSuites.length === 0 && outsidePaths.length === 0) {
+        return [];
+    }
+    const parts: string[] = [];
+    if (missingMembers.length > 0) {
+        parts.push(`members ${missingMembers.join(', ')}`);
+    }
+    if (missingSuites.length > 0) {
+        parts.push(`root suites ${missingSuites.join(', ')}`);
+    }
+    if (outsidePaths.length > 0) {
+        parts.push(`changed paths ${outsidePaths.join(', ')}`);
+    }
+    return [
+        finding(
+            'scope-under-selects',
+            `the scoped test record does not cover the current delta (${parts.join('; ')}); run the full \`${FULL_GATE}\``
+        ),
+    ];
+};

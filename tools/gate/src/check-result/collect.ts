@@ -23,6 +23,9 @@ import {
 } from '@repo/workspace-state';
 import { collectRequirements, collectRisks } from '../verify-risks';
 import { taskExitOf } from '../verify-summary';
+import { findFullTestBaseline } from '../test-baseline';
+import { workspaceMembers } from '../workspace-members';
+import type { WorkspaceMember } from '../workspace-members';
 import type { CitationResolution, CheckContext, TaskLog } from './analyse';
 import type { GateRecordEntry } from './parse';
 import { extractCitations, linesOf, parseResult, trackedPathsOf } from './parse';
@@ -37,7 +40,7 @@ derived from the task name through `taskLogName`, the same mapping `verify.ts` w
 */
 export const LOG_TASKS: readonly string[] = ['verify:encoding', 'verify:baselines'];
 
-const findTicketFile = (root: string, ticketId: string): string | undefined => {
+export const findTicketFile = (root: string, ticketId: string): string | undefined => {
     for (const directory of BOARD) {
         const relative = `${directory}/${ticketId}.md`;
         try {
@@ -57,7 +60,14 @@ const readOptional = (root: string, relative: string): string | undefined => {
     }
 };
 
-const logEntry = (
+const PATH_LINE = /[A-Za-z0-9_.-]+\.[A-Za-z][A-Za-z0-9]*:\d+(?::\d+)?/u;
+
+/**
+A failing task's one-line reason. The first line that names a `path:line` wins, so a bare section
+header (`Unused exports (1)`) above the real failure does not hide it; otherwise the first meaningful
+line (the pre-existing rule) is the answer. A missing log is `found: false`, never a reason.
+*/
+export const logEntry = (
     root: string,
     ticketId: string,
     name: string,
@@ -72,9 +82,10 @@ const logEntry = (
     if (exit === 0) {
         return { name, found: true, problem: undefined };
     }
-    const first = linesOf(text)
+    const meaningful = linesOf(text)
         .map((line) => line.trim())
-        .find((line) => line !== '' && !line.startsWith('$ '));
+        .filter((line) => line !== '' && !line.startsWith('$ '));
+    const first = meaningful.find((line) => PATH_LINE.test(line)) ?? meaningful.at(0);
     const problem = exit === undefined ? first : (first ?? `task exited ${String(exit)}`);
     return { name, found: true, problem };
 };
@@ -155,11 +166,40 @@ export const collectResult = async ({
         root,
         path.join(gateDirectory(ticketId, root), gateLogName('verify'))
     );
+    // A scoped `test` record needs the workspace membership to recompute the selection and a full
+    // record at the same `head` as its baseline. Read them only when a scoped record exists, so an
+    // older or full record does not depend on the workspace files.
+    const scopedTest = records.find(
+        ({ record }) => record.gate === 'test' && record.scope?.kind === 'changed'
+    );
+    let members: readonly WorkspaceMember[] | undefined;
+    let baseline: GateRecordEntry | undefined;
+    if (scopedTest !== undefined) {
+        try {
+            members = workspaceMembers(root);
+        } catch {
+            // An unreadable workspace cannot prove coverage; the check fails closed.
+        }
+        const found = findFullTestBaseline(
+            path.dirname(gateDirectory(ticketId, root)),
+            scopedTest.record
+        );
+        baseline =
+            found === undefined
+                ? undefined
+                : {
+                      gate: 'test',
+                      path: gateRecordPath(found.ticket, 'test'),
+                      record: found.record,
+                  };
+    }
     return {
         ticketId,
         ticketFile,
         ticketBody,
         records,
+        baseline,
+        members,
         drift,
         changed,
         actualTree: report.tree,

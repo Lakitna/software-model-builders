@@ -41,6 +41,11 @@ If you cannot finish it, you do not have a reason to keep the test. You have a h
   `toBeVisible()`. Guard the probe to the value the case edits — `picker.close()` behind
   `curve.gradientAngle === 90` for the angle shift — and quote the assertion it reds; if no guard
   leaves setup green, the case is a gap.
+- **A risk id in a `describe` title is a citation too.** A helper group that never calls the guarded
+  function still reads as evidence when it carries the risk prefix; retitle it to the helper's own
+  name (`packages/svg/tests/unit/text.test.ts` — the `round2`/`fontSpec` groups were retitled off
+  `RISK-pkg-svg-02` on 2026-12-11 and then deleted as decoration the same day) and keep the prefix
+  only on the describe that holds the entry's survivor.
 - **A case's title is not its fixture.** Read the body before accepting a title as proof: a CLI case
   titled "when no summary row names its exit" wrote no `verify.log` at all (observed in
   `tools/gate/tests/unit/check-result.test.ts`, 2026-12-10), so it proved the no-log branch and left
@@ -52,6 +57,45 @@ If you cannot finish it, you do not have a reason to keep the test. You have a h
   purpose. Removing only the shell's guard reds `does nothing while typing in a field` (the undo
   rerenders the toolbar, dropping focus) but leaves `does nothing while an export dialog is open`
   green, because the dialog autofocuses `#png-filename` and the keymap guard still declines the key.
+- **A bundled entry is `partial` for its `Mutation` row, not its cases (2026-12-11).** Every cited
+  case of `RISK-pkg-builder-02` reds its own clause mutation in
+  `packages/builder/tests/unit/guards.test.ts` — widening `COLOR_PATTERN` reds `#abc`, dropping
+  `A-F` reds `#AABBCC`, `typeof value === 'number'` reds `NaN`, dropping the two `length` checks
+  reds the one-/nine-stop assertions, dropping `.every` reds `not-a-colour`, dropping the
+  `Array.isArray` or `typeof value === 'string'` short-circuit throws on `null`,
+  `value.trim() !== ''` → `value !== ''` reds `' '`, and accepting `null` in `isOptionalString` reds
+  `null`. The entry cannot be `tested` because one mutation cannot name nine boundaries; split the
+  ledger entry per boundary — a case-level re-probe finds nothing green.
+- **`RISK-pkg-builder-03`'s four clauses each red their own mutation (2026-12-11).** Probed against
+  `packages/builder/src/shape-fields.ts` at `isMalformed` and `shapeFillOverrides`, with the cases
+  in `packages/builder/tests/unit/shape-fields.test.ts`: removing the `patternScale` type check reds
+  `rejects the whole shape when one present field is malformed` at `{ patternScale: '2' }`; dropping
+  the `clampPatternScale` call reds `clamps the hatch density to the styled bounds` at `9` and
+  `0.1`; dropping the `gradientAngle !== DEFAULT_GRADIENT_ANGLE` guard reds
+  `elides the default diagonal` with a stored `135`; moving the `gradientAngle` block outside the
+  `gradientColors` block reds `writes a direction only when stops exist` at `{ gradientAngle: 90 }`.
+  No cited case stayed green. The four cases are proven, but the entry stays `partial`:
+  `packages/builder/tests/RISKS.md` bundles all four clauses in one `Failure`/`Red if`, so the
+  coverage reviewer must split it into one entry per clause before it can be `tested`.
+- **`RISK-pkg-eslintcfg-02` is proven by its severity loop alone (2026-12-11).**
+  `every rule resolved for a package source file is off or error` reds the entry's
+  `'@typescript-eslint/max-params'` `error` → `warn` mutation in
+  `packages/eslint-config/tests/unit/config-contract.test.ts`. The deleted sibling
+  `keeps the documented off-list off in a package source file` asserted `no-magic-numbers`,
+  `sort-keys`, `one-var`, `no-ternary` and `max-statements` resolved to `0`; none is the mutated
+  rule, so it stayed green, and the failure it guarded (a documented `off` rule re-enabled) is loud
+  and low. Its `describe` hosted no other case.
+- **The theme stored-choice boot case was decoration for `RISK-pkg-theme-01`, but its mirror was the
+  only guard, kept as its own case (2026-12-11).** Its fixture left storage enabled, so removing the
+  `try`/`catch` around `localStorage.getItem` in `initTheme` left both assertions of
+  `applies a stored choice, whichever way it goes` (`packages/theme/tests/unit/theme.test.ts`)
+  green, so that case was not evidence for `RISK-pkg-theme-01` and its dark-over-light direction was
+  deleted. Its second assertion — `stored: 'light'` over `systemDark: true` painting `light` — was
+  the only guard for the mirror (a light-clause mutation, `stored === 'dark' || isSystemDark`),
+  which `RISK-43`'s gui case `tests/site/site.spec.ts` "the theme choice carries across every
+  builder" does not exercise: it boots light, so it proves stored-dark-over-light only. That mirror
+  assertion was kept as `applies a stored light choice over a dark system preference`, for the
+  coverage reviewer to cite.
 
 ---
 
@@ -93,6 +137,20 @@ Deleting the last failing-capable case of a medium-or-worse failure is **not a c
 entry becomes a **gap**. Record the gap; do not let the deletion read as "coverage preserved." If
 you cannot tell whether a lone case is failing-capable, it is **Suspect**, not a keeper — probe it,
 or record the gap.
+
+**A case can be cited by another member's ledger, and `verify:risks` cannot see a dangling
+citation.** Before deleting a case, search every `tests/RISKS.md`, not only its own package's: one
+case can be cited by two entries (`RISK-pkg-styles-02` and `RISK-app-pyr-54` both cite the pyramid
+`validate.test.ts` case "reports no issues for the current palettes"). `verify:risks` proves only
+that each `RISK-*` a test cites is declared; it never reads a ledger's `**Tests**` list, so a delete
+it approves can leave a medium entry naming a case that no longer exists.
+
+**Deleting a test can orphan a test-only re-export.** When the deleted case was the sole importer of
+a re-exported name, `knip` reports that name as an unused export and reds the `deadcode` gate.
+Remove the name from the `export { … } from` line — not the function, and not an internal import the
+source still uses: `packages/ui/src/color-picker/fills-panel.ts:26` dropped `firstFillTab` from
+`export { firstFillTab, hatchChipFor } from './fill-kind'` when `fill-tab.test.ts` went, while the
+import at `:20` and the `applyFillTab(firstFillTab(fills))` call at `:380` stayed.
 
 ---
 

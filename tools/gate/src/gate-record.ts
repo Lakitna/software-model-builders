@@ -13,6 +13,8 @@ throw.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import type { GateScope } from './change-scope';
+
 export interface GateRecord {
     readonly gate: string;
     readonly ticket?: string;
@@ -25,6 +27,12 @@ export interface GateRecord {
     readonly tree?: string;
     readonly treePaths?: Record<string, string | null>;
     readonly untracked?: Record<string, string | null>;
+    /**
+     * The test work the run proved. Absent on an unflagged full run (and on every record written
+     * before the field), which the reader treats as full; a `--changed` run stores either the
+     * `changed` selection it applied or `full` when it fell back.
+     */
+    readonly scope?: GateScope;
 }
 
 /**
@@ -40,9 +48,11 @@ export interface GateTreeReport {
 /**
 The record a run starts with, before its exit and duration close it.
 
-Extracted from `startGate` so the written shape — including `untracked` — is unit-testable without
-spawning a gate. `startGate` still writes every field this returns; `exit`, `finishedAt`,
-`durationMs` and `duration` are present as `undefined` so the JSON gains them when the run closes.
+Extracted from `startGate` so the written shape — including `untracked` and a scoped run's `scope`
+— is unit-testable without spawning a gate. `startGate` still writes every field this returns;
+`exit`, `finishedAt`, `durationMs` and `duration` are present as `undefined` so the JSON gains them
+when the run closes, and `scope` is omitted for an unflagged full run (a `--changed` run that fell
+back passes a `full` scope).
 */
 export const initialGateRecord = ({
     gate,
@@ -50,25 +60,32 @@ export const initialGateRecord = ({
     startedAt,
     head,
     report,
+    scope,
 }: {
     readonly gate: string;
     readonly ticket: string;
     readonly startedAt: string;
     readonly head: string;
     readonly report: GateTreeReport;
-}): GateRecord => ({
-    gate,
-    ticket,
-    exit: undefined,
-    startedAt,
-    finishedAt: undefined,
-    durationMs: undefined,
-    duration: undefined,
-    head,
-    tree: report.tree,
-    treePaths: report.treePaths,
-    untracked: report.untracked,
-});
+    readonly scope?: GateScope;
+}): GateRecord => {
+    const record: GateRecord = {
+        gate,
+        ticket,
+        exit: undefined,
+        startedAt,
+        finishedAt: undefined,
+        durationMs: undefined,
+        duration: undefined,
+        head,
+        tree: report.tree,
+        treePaths: report.treePaths,
+        untracked: report.untracked,
+    };
+    // Absent on an unflagged full run, so a record written before `scope` existed and a full run
+    // read alike.
+    return scope === undefined ? record : { ...record, scope };
+};
 
 /**
 The record file's name inside a directory. A watcher compares the changed filename against it.

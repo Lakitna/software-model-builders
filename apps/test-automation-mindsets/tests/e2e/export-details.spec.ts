@@ -1,5 +1,5 @@
 /**
-RISK-app-tam-21 / RISK-app-tam-42 — the downloaded SVG is standalone and carries no editing overlay.
+RISK-app-tam-21 — the downloaded SVG is standalone and carries no editing overlay.
 *
  * The file is read from Playwright's download, which is Chromium-only here (`crossEngineSpecs` is the
  * visual suite); Firefox drops that event often enough that the graph's suite captures downloads a
@@ -13,9 +13,7 @@ import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@re
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
-test('RISK-app-tam-21 / RISK-app-tam-42 the SVG export is standalone with no editing overlay', async ({
-    page,
-}) => {
+test('RISK-app-tam-21 the SVG export is standalone with no editing overlay', async ({ page }) => {
     await gotoApp(page);
 
     // Select a region, so the live sheet carries an overlay the export must not.

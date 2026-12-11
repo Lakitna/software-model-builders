@@ -35,3 +35,29 @@ wrong answer here is a gate record that certifies a tree it did not prove.
   unresolved citation, an undeclared id, an unanswered checklist item) and the check-result CLI
   exits on it; `renderScaffold` quotes a red record as non-zero, never fabricates a total or a
   section, and names every missing record.
+
+### REQ-tool-gate-06 — The `test` gate can run a changed scope it can prove
+
+- `selectTestScope` maps a changed set to the workspace members and root suites the test tier runs
+  (a code change fans out to dependents, a test-only change runs its member alone, a
+  ledger/docs-only change runs nothing and records why), refuses an unmappable path by naming the
+  full `pnpm gate test`, and `gate test --changed` spawns the selected command and stores the
+  selection on the record's `scope` while an unflagged run keeps the full `pnpm test`.
+
+### REQ-tool-gate-07 — A scoped `test` record is closure evidence only when its scope covers the delta
+
+- `analyseResult` accepts a scoped `test` record only when a green full `test` record proves the
+  same `head`, its tree differs from the scoped record only on paths in the scoped `scope.changed`,
+  and the recorded `scope` covers the current delta (the selected members and root suites plus the
+  changed paths under them); otherwise it blocks with a finding naming the full `pnpm gate test`. A
+  record with no `scope` (or `kind: "full"`) reads as full, while a present-but-malformed `scope`
+  blocks rather than reading as full. `scaffold-result` quotes the record's `scope` (changed paths,
+  member directories and suites) and the full baseline it descends from.
+
+### REQ-tool-gate-08 — The tree inspector reports content from the record and logs, never a guess
+
+- `renderContentBlock` in `tools/gate/src/gate-tree-content.ts` prints each `verify summary` task's
+  name and exit from `verify.log`, a red task's first `path:line` line from its parallel log, and
+  the `test` gate's summed totals and `FAIL <title>` lines from `test.log`; an absent or unreadable
+  record, log or totals block is named `absent`/`unreadable`/`not parsed`, never invented, and the
+  block never changes the inspector's exit code.

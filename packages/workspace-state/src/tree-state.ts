@@ -175,23 +175,20 @@ The paths a stored per-path map no longer matches, or `[]`.
 Only `treePaths` is compared, never the coarse `tree`: that hash includes the untracked list, so the
 root `icons/` directory a live outside process writes would redden every record for a reason
 unrelated to the code. A record without the map (everything written before it existed), a `null`
-map, or any other shape is treated as having no paths and is not a finding. Each path is re-hashed
-from `root`, and a path whose digest differs from the stored value — including a file now missing or
-unreadable where a digest was stored — is reported.
+map, or any other shape is treated as having no paths and is not a finding. A value that is neither
+a digest nor `null` is skipped on its own, so one malformed entry cannot hide a drift beside it.
+Each remaining path is re-hashed from `root`, and a path whose digest differs from the stored value
+— including a file now missing or unreadable where a digest was stored — is reported.
 */
 export const treePathDrift = (stored: unknown, root: string = process.cwd()): string[] => {
     if (!isPathMap(stored)) {
         return [];
     }
     const entries = Object.entries(stored);
-    const hasInvalidDigest = entries.some(
-        ([, digest]) => typeof digest !== 'string' && digest !== null
-    );
-    return hasInvalidDigest
-        ? []
-        : entries
-              .filter(([file, digest]) => fileDigest(file, root) !== digest)
-              .map(([file]) => file);
+    return entries
+        .filter(([, digest]) => typeof digest === 'string' || digest === null)
+        .filter(([file, digest]) => fileDigest(file, root) !== digest)
+        .map(([file]) => file);
 };
 
 /**

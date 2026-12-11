@@ -24,9 +24,8 @@
 
 ### REQ-pkg-e2e-04 — Pointer helpers use real input
 
-- `elementCentre`, `mouseClick`, `mouseDrag`, `dragRange`, `dragElement` and `clickRevealedBadge`
-  drive the real mouse: a test that synthesises events would hide exactly the defects these suites
-  exist to catch.
+- `elementCentre`, `mouseClick`, `mouseDrag`, `dragElement` and `clickRevealedBadge` drive the real
+  mouse: a test that synthesises events would hide exactly the defects these suites exist to catch.
 
 ### REQ-pkg-e2e-05 — The colour picker's entry points
 

@@ -410,8 +410,7 @@ test.describe('RISK-pkg-ui-10 fill tabs', () => {
     test('opens on the tab the style paints, before anything is picked', async () => {
         const popover = await openPicker();
 
-        // The harness's style hatches, so Pattern is already selected. The rule for the other two
-        // kinds is pinned at the node tier (`tests/unit/fill-tab.test.ts`), where each style is cheap.
+        // The harness's style hatches, so Pattern is already selected.
         await expect(popover.getByRole('tab', { name: 'Pattern' })).toHaveAttribute(
             'aria-selected',
             'true'

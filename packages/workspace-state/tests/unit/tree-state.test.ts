@@ -43,6 +43,44 @@ const write = async (relativePath: string, content: string): Promise<void> =>
 const remove = async (relativePath: string): Promise<void> =>
     rm(path.join(fixture.directory, relativePath), { force: true });
 
+/**
+A second throwaway repository, built outside the fixture with its own content, so a
+root-parameterised case can pass a `root` whose answer differs from the fixture `cwd`: a reader that
+ignored `root` would return the fixture's paths and red there instead of passing on two equal maps.
+`tracked` paths are committed; the rest stay untracked for the `changedFiles` case.
+*/
+const createSecondRepository = async (
+    files: Record<string, string>,
+    tracked: string[] = []
+): Promise<string> => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'tree-state-second-'));
+    execFileSync('git', ['init', '--quiet'], { cwd: directory });
+    // No line-ending rewriting, so the committed content is byte-identical on every machine.
+    execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: directory });
+    for (const [file, content] of Object.entries(files)) {
+        await writeFile(path.join(directory, file), content);
+    }
+    if (tracked.length > 0) {
+        execFileSync('git', ['add', ...tracked], { cwd: directory });
+    }
+    execFileSync(
+        'git',
+        [
+            '-c',
+            'user.name=fixture',
+            '-c',
+            'user.email=fixture@example.com',
+            'commit',
+            '--quiet',
+            '--allow-empty',
+            '-m',
+            'init',
+        ],
+        { cwd: directory }
+    );
+    return directory;
+};
+
 beforeAll(async () => {
     fixture.previous = process.cwd();
     fixture.directory = await mkdtemp(path.join(tmpdir(), 'tree-state-'));
@@ -159,17 +197,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         await remove('café.txt');
     });
 
-    it('moves when the staged/unstaged split changes', () => {
-        const before = treeFingerprint();
-
-        git(['add', 'tracked.txt']);
-        expect(treeFingerprint()).not.toBe(before);
-
-        git(['reset', '--quiet']);
-        expect(treeFingerprint()).toBe(before);
-    });
-
-    // RISK-pkg-workspace-state-10: `readGitExact` throws on a failed git call, so the caller refuses the run with exit 2
+    // RISK-pkg-workspace-state-04: `readGitExact` throws on a failed git call, so the caller refuses the run with exit 2
     // and no record. A fixture that stayed inside a repository would never exercise that reader: this
     // case must `chdir` somewhere git refuses, or it proves nothing. The assertion names the `status`
     // read, so swapping it for a swallowing reader reds here instead of passing on the next read's
@@ -188,7 +216,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-pkg-workspace-state-10, unstaged read: `git status --porcelain` still succeeds, but `GIT_EXTERNAL_DIFF` names a
+    // RISK-pkg-workspace-state-04, unstaged read: `git status --porcelain` still succeeds, but `GIT_EXTERNAL_DIFF` names a
     // command that does not exist, so `git diff` exits non-zero and `readGitExact` must throw with the
     // `diff` call's own message. The fixture's `tracked.txt` is already dirty, which is what gives the
     // external driver a change to hand off.
@@ -208,7 +236,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-pkg-workspace-state-10, staged read: staging `tracked.txt` makes the worktree equal the index, so the unstaged
+    // RISK-pkg-workspace-state-04, staged read: staging `tracked.txt` makes the worktree equal the index, so the unstaged
     // `git diff` has nothing to hand the external driver and only `git diff --cached` reaches it. The
     // assertion names `--cached`, so a variable that never reached the staged read would show up as
     // "did not throw", not a false pass.
@@ -230,7 +258,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         }
     });
 
-    // RISK-pkg-workspace-state-10, untracked read: a shape proof, not a behavioural one. `git ls-files --others` shares the
+    // RISK-pkg-workspace-state-04, untracked read: a shape proof, not a behavioural one. `git ls-files --others` shares the
     // index and repository with `status` and both diffs, so no fixture can fail it while they succeed;
     // the one way left to pin the site is the source. The module has no swallowing reader, and every
     // read goes through `readGitExact`.
@@ -335,8 +363,21 @@ describe('treePaths', { timeout: 20_000 }, () => {
     });
 
     // Root-parameterised: a caller can read a fixture without changing the process working directory.
-    it('reads the root it is given', () => {
-        expect(treePaths(fixture.directory)).toStrictEqual(treePaths());
+    // The second repository tracks a different file, so a reader that ignored `root` would name this
+    // fixture's `tracked.txt` and miss `other.txt`, instead of passing on two equal maps.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository({ 'other.txt': 'second repo\n' }, [
+            'other.txt',
+        ]);
+        try {
+            const paths = treePaths(second);
+
+            expect(Object.keys(paths)).toContain('other.txt');
+            expect(Object.keys(paths)).not.toContain('tracked.txt');
+            expect(paths).not.toStrictEqual(treePaths());
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
     });
 });
 
@@ -429,8 +470,8 @@ describe('untrackedDrift', () => {
 });
 
 /**
-The audit's comparison: a stored map's paths whose bytes no longer match, and the two absences that
-must never become a finding — no map at all, and a value that is not a digest.
+The audit's comparison: a stored map's paths whose bytes no longer match. No map at all is not a
+finding, and a single value that is not a digest is skipped rather than hiding another path's drift.
 */
 describe('treePathDrift', { timeout: 20_000 }, () => {
     it('returns no drift for a matching map', () => {
@@ -448,6 +489,14 @@ describe('treePathDrift', { timeout: 20_000 }, () => {
     it('ignores a map carrying a value that is not a digest', () => {
         expect(treePathDrift({ 'tracked.txt': 42 })).toStrictEqual([]);
         expect(treePathDrift({ 'tracked.txt': false })).toStrictEqual([]);
+    });
+
+    // RISK-pkg-workspace-state-14: a malformed value must not short-circuit the whole comparison, so
+    // a drift beside it is still named instead of the corrupt record reading as clean.
+    it('skips a malformed value without hiding another path’s drift', () => {
+        expect(treePathDrift({ 'tracked.txt': 42, 'gone.txt': 'fbedef475f63' })).toStrictEqual([
+            'gone.txt',
+        ]);
     });
 
     it('names a tracked path whose content drifted after the map was stored', async () => {
@@ -472,8 +521,15 @@ files. An ignored file is not the gate's business — `tmp/` scratch must not be
 */
 describe('changedFiles', { timeout: 20_000 }, () => {
     it('names a dirty tracked file and an untracked file, and skips an ignored one', async () => {
-        expect(changedFiles()).toContain('tracked.txt');
-        expect(changedFiles()).not.toContain('ignored.txt');
+        // The ignored file must exist for the assertion to mean anything: an absent path is trivially
+        // outside every listing, so writing it is what proves `--exclude-standard` keeps it out.
+        await write('ignored.txt', 'a');
+        try {
+            expect(changedFiles()).toContain('tracked.txt');
+            expect(changedFiles()).not.toContain('ignored.txt');
+        } finally {
+            await remove('ignored.txt');
+        }
 
         await write('untracked.txt', 'a');
         try {
@@ -494,8 +550,18 @@ describe('changedFiles', { timeout: 20_000 }, () => {
         }
     });
 
-    it('reads the root it is given', () => {
-        expect(changedFiles(fixture.directory)).toContain('tracked.txt');
+    // Root-parameterised: the second repository's dirty file differs, so a reader that ignored `root`
+    // would name this fixture's `tracked.txt` and miss `other-dirty.txt`.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository({ 'other-dirty.txt': 'a\n' });
+        try {
+            const changed = changedFiles(second);
+
+            expect(changed).toContain('other-dirty.txt');
+            expect(changed).not.toContain('tracked.txt');
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
     });
 });
 

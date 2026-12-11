@@ -76,6 +76,69 @@ describe('renderScaffold (RISK-tool-gate-05)', () => {
     });
 });
 
+describe('scoped test record rendering (RISK-tool-gate-22)', () => {
+    const scopedTest = {
+        gate: 'test',
+        exit: 0,
+        head: 'abc123',
+        tree: 'cccc2222dddd',
+        duration: '1m 2s',
+        scope: {
+            kind: 'changed' as const,
+            changed: ['apps/x/src/a.ts'],
+            members: [{ directory: 'apps/x', hasDependents: true }],
+            suites: ['test:site' as const],
+            reason: 'changed scope: 1 member, 1 root suite',
+        },
+    };
+
+    it('quotes a scoped record scope and the full baseline it descends from', () => {
+        const result = renderScaffold({
+            ticket: TICKET,
+            stamp: STAMP,
+            records: [greenVerify, scopedTest],
+            testTotals: { passed: 1, failed: 0 },
+            changed: '',
+            baseline: {
+                ticket: 'baseline-ticket',
+                record: { gate: 'test', exit: 0, head: 'abc123', tree: 'base', duration: '1m 0s' },
+            },
+        });
+
+        expect(result).toContain('scope `changed`');
+        expect(result).toContain('changed paths: apps/x/src/a.ts');
+        expect(result).toContain('members: apps/x (with dependents)');
+        expect(result).toContain('suites: test:site');
+        expect(result).toContain('baseline `abc123`');
+        expect(result).toContain('tmp/gate/baseline-ticket/test.exit.json');
+    });
+
+    it('renders a scoped record with no baseline as none', () => {
+        const result = renderScaffold({
+            ticket: TICKET,
+            stamp: STAMP,
+            records: [greenVerify, scopedTest],
+            testTotals: { passed: 1, failed: 0 },
+            changed: '',
+        });
+
+        expect(result).toContain('baseline `none`');
+    });
+
+    it('renders a record with no scope as full', () => {
+        const result = renderScaffold({
+            ticket: TICKET,
+            stamp: STAMP,
+            records: [greenVerify, greenTest],
+            testTotals: { passed: 1, failed: 0 },
+            changed: '',
+        });
+
+        expect(result).toContain('scope `full`');
+        expect(result).not.toContain('baseline `none`');
+    });
+});
+
 describe('parseTestTotals (RISK-tool-gate-05)', () => {
     it('sums every suite summary line and ignores the Test Files count', () => {
         const log = [
@@ -138,6 +201,66 @@ describe('findMissingRecords (RISK-tool-gate-05)', () => {
             expect(result.stdout).toContain('MISSING test: tmp/gate/docs-only/test.exit.json');
             expect(result.stdout).not.toContain('MISSING verify:');
             expect(result.stdout).toContain('verify — exit `0`');
+        } finally {
+            await rm(cwd, { recursive: true, force: true });
+        }
+    });
+
+    it('finds a sibling full test record for the scoped head and quotes it', async () => {
+        const cwd = await mkdtemp(path.join(tmpdir(), 'scaffold-result-baseline-'));
+        try {
+            const scopedDirectory = path.join(cwd, 'tmp', 'gate', 'scoped-ticket');
+            const baselineDirectory = path.join(cwd, 'tmp', 'gate', 'baseline-ticket');
+            await mkdir(scopedDirectory, { recursive: true });
+            await mkdir(baselineDirectory, { recursive: true });
+            const head = 'abc123';
+            await writeFile(
+                path.join(scopedDirectory, 'verify.exit.json'),
+                JSON.stringify({ gate: 'verify', exit: 0, tree: 'aaaa1111bbbb', duration: '51s' })
+            );
+            await writeFile(
+                path.join(scopedDirectory, 'test.exit.json'),
+                JSON.stringify({
+                    gate: 'test',
+                    ticket: 'scoped-ticket',
+                    exit: 0,
+                    head,
+                    tree: 'cccc2222dddd',
+                    duration: '1m 2s',
+                    treePaths: {},
+                    untracked: {},
+                    scope: {
+                        kind: 'changed',
+                        changed: ['apps/x/src/a.ts'],
+                        members: [{ directory: 'apps/x', hasDependents: false }],
+                        suites: [],
+                        reason: 'changed scope: 1 member, 0 root suites',
+                    },
+                })
+            );
+            await writeFile(
+                path.join(baselineDirectory, 'test.exit.json'),
+                JSON.stringify({
+                    gate: 'test',
+                    ticket: 'baseline-ticket',
+                    exit: 0,
+                    head,
+                    tree: 'base',
+                    duration: '1m 0s',
+                    treePaths: {},
+                    untracked: {},
+                })
+            );
+
+            const result = spawnSync(process.execPath, [SCRIPT, 'scoped-ticket'], {
+                cwd,
+                encoding: 'utf8',
+            });
+
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('baseline `abc123`');
+            expect(result.stdout).toContain('tmp/gate/baseline-ticket/test.exit.json');
+            expect(result.stdout).toContain('members: apps/x');
         } finally {
             await rm(cwd, { recursive: true, force: true });
         }

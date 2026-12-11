@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { channelLuminance, contrastRatio, relativeLuminance } from '../../src/index';
 
-describe('RISK-pkg-styles-02 contrast maths', () => {
+describe('contrast maths', () => {
     it('maps 8-bit channels through the sRGB curve', () => {
         expect(channelLuminance(0)).toBeCloseTo(0, 5);
         expect(channelLuminance(255)).toBeCloseTo(1, 5);

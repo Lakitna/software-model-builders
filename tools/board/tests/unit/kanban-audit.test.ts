@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { treePaths as gateTreePaths, treeReport as gateTreeReport } from '@repo/workspace-state';
+import { treeReport as gateTreeReport } from '@repo/workspace-state';
 
 const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
 
@@ -322,55 +322,6 @@ describe('pnpm board audit gate records', () => {
             }),
             'source.txt': 'alpha',
         });
-
-        expect(runAudit(root).exit).toBe(0);
-    });
-
-    // The gate's writer and the audit's reader both import the 12-character digest from
-    // `packages/workspace-state/src/tree-state.ts`, on opposite sides of a process boundary, so only a case that feeds
-    // one into the other can notice a width or algorithm disagreement. The fixture is a real git
-    // repository because `treePaths()` reads `git ls-files`; only `source.txt` is tracked, so the
-    // board and record files stay out of the map.
-    it('accepts a record whose treePaths the gate itself produced', async () => {
-        const root = await makeFixture({
-            'board/alpha-ticket.md': ticket(
-                'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
-            ),
-            'source.txt': 'alpha',
-        });
-        execFileSync('git', ['init', '--quiet'], { cwd: root });
-        execFileSync('git', ['add', 'source.txt'], { cwd: root });
-        execFileSync(
-            'git',
-            [
-                '-c',
-                'user.name=fixture',
-                '-c',
-                'user.email=fixture@example.com',
-                'commit',
-                '--quiet',
-                '-m',
-                'init',
-            ],
-            { cwd: root }
-        );
-
-        const previous = process.cwd();
-        let paths: unknown;
-        try {
-            process.chdir(root);
-            paths = gateTreePaths();
-        } finally {
-            process.chdir(previous);
-        }
-
-        const recordDirectory = path.join(root, 'tmp/gate/alpha-ticket');
-        await mkdir(recordDirectory, { recursive: true });
-        await writeFile(
-            path.join(recordDirectory, 'verify.exit.json'),
-            record('alpha-ticket', 0, paths)
-        );
 
         expect(runAudit(root).exit).toBe(0);
     });

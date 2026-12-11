@@ -21,7 +21,8 @@ const USAGE = `Usage:
 
   Fail when Work, Read first or Evidence names a known shell trap (rg,
   pnpm --filter ... --, Get-Date -Format '...Z', *>/>,
-  Get-Content/Set-Content). Advisory; prints, never writes.
+  Get-Content/Set-Content, a root pnpm exec vitest run of a member
+  spec). Advisory; prints, never writes.
   Exit 1 on a finding, 0 otherwise.
 
   <dir>       Features directory (default: $KANBAN_FEATURES_DIR or .devtool/features)
@@ -112,6 +113,9 @@ function commandFindings(
     const findings: CommandFinding[] = [];
     for (const line of lines) {
         for (const trap of COMMAND_TRAPS) {
+            if (trap.sections !== undefined && !trap.sections.includes(section.title)) {
+                continue;
+            }
             if (trap.pattern.test(line.text)) {
                 findings.push({
                     id: ticket.id,
