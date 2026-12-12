@@ -191,11 +191,20 @@ function memberDirectories(): string[] {
 }
 
 /**
- * Whether `<member>/package.json` declares a `lint` script. A member with no readable manifest has
- * no `lint` script, so the caller treats it as a finding.
+ * Whether `<member>/package.json` declares a `lint` script. A missing or unparseable manifest has
+ * no `lint` script, so the caller lists the directory as a finding rather than throwing.
  */
 function hasLintScript(member: string): boolean {
-    const manifest: unknown = JSON.parse(read(`${member}/package.json`));
+    if (!existsSync(path.join(ROOT, member, 'package.json'))) {
+        return false;
+    }
+
+    let manifest: unknown;
+    try {
+        manifest = JSON.parse(read(`${member}/package.json`));
+    } catch {
+        return false;
+    }
 
     return (
         isRecord(manifest) &&
@@ -505,12 +514,25 @@ describe('RISK-pkg-eslintcfg-02 no enabled rule resolves to warn', () => {
             expect(severityOf(rules['no-console'])).toBe(2);
         }
     );
+
+    it(
+        'keeps a type-checked rule for an app source file',
+        { timeout: ESLINT_RESOLVE_TIMEOUT_MS },
+        async () => {
+            // A type-checked rule resolves only through the `src/**/*.ts` block's
+            // `tseslint.configs.all` extends; the severity loop above iterates only the rules that
+            // still resolve, so it stays green when that extends is deleted.
+            const rules = await resolvedRules('apps/test-pyramid', 'src/builder.ts');
+            expect(severityOf(rules['@typescript-eslint/no-floating-promises'])).toBe(2);
+        }
+    );
 });
 
 describe('RISK-pkg-eslintcfg-08 the tools tier is read by the contract tier', () => {
     it('every tool directory carries a wrapper', () => {
         const missing = toolMembers().filter(
-            (member) => !existsSync(path.join(ROOT, member, 'eslint.config.js'))
+            (member) =>
+                !existsSync(path.join(ROOT, member, 'eslint.config.js')) || !hasLintScript(member)
         );
 
         expect(missing).toStrictEqual([]);

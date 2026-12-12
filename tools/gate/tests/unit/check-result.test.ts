@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { analyseResult, parseResult } from '../../src/check-result';
 import { LOG_TASKS } from '../../src/check-result/collect';
+import { extractPathTokens } from '../../src/check-result/parse';
 import { gateLogName, parallelLogDirectory, taskLogName } from '../../src/gate-record';
 import { treeReport } from '@repo/workspace-state';
 import { formatSummaryRow, taskExitOf } from '../../src/verify-summary';
@@ -54,6 +55,7 @@ the Result under test.
 const ticketBody = (
     options: {
         changed?: string[];
+        changedBullets?: string[];
         checklist?: string[];
         ticketChecklist?: string[];
         work?: string[];
@@ -63,6 +65,7 @@ const ticketBody = (
 ): string => {
     const {
         changed = DEFAULT_CHANGED,
+        changedBullets = [],
         checklist = DEFAULT_CHECKLIST,
         ticketChecklist = DEFAULT_TICKET_CHECKLIST,
         work = [`1. Add \`${SOURCE}\` and \`${SPEC}\`.`],
@@ -89,6 +92,8 @@ const ticketBody = (
         '',
         '### Changed',
         '',
+        ...changedBullets,
+        ...(changedBullets.length > 0 ? [''] : []),
         '```text',
         ...changed.map((file) => ` M ${file}`),
         '```',
@@ -233,6 +238,73 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
         ).toContain('package.json');
     });
 
+    it('reads a nested package.json as the whole path in ### Changed and ## Work', () => {
+        const nested = 'apps/shift-left-right/package.json';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    work: [`1. Touch \`${nested}\`.`],
+                    changed: [SOURCE, SPEC, nested],
+                    changedBullets: [`- \`${nested}\` — one row`],
+                }),
+                changed: [SOURCE, SPEC, nested],
+                records: [
+                    verifyRecord({
+                        treePaths: {
+                            [SOURCE]: 'aaa',
+                            [SPEC]: 'bbb',
+                            [nested]: 'ccc',
+                        },
+                    }),
+                ],
+            })
+        );
+
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'claimed-unchanged' })
+        );
+        expect(extractPathTokens(`Touch \`${nested}\`.`)).toEqual(new Set([nested]));
+    });
+
+    it('does not count a Work git-show or path:line read as a claim', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    work: [
+                        '1. Quote `git show ee871fc^:packages/e2e-support/src/pointer.ts` and read `packages/e2e-support/src/pointer.ts:107-111` against the current `packages/e2e-support/src/pointer.ts:107-111`.',
+                    ],
+                }),
+                changed: [...DEFAULT_CHANGED, 'packages/e2e-support/src/pointer.ts'],
+            })
+        );
+
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'unclaimed-change' })
+        );
+    });
+
+    it('does not count a Work HEAD:root-file read as a claim', () => {
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    work: [
+                        '1. Quote `git show HEAD:package.json` and `git show HEAD:README.md`, then read `git show HEAD:packages/e2e-support/src/pointer.ts`.',
+                    ],
+                }),
+                changed: [
+                    ...DEFAULT_CHANGED,
+                    'package.json',
+                    'README.md',
+                    'packages/e2e-support/src/pointer.ts',
+                ],
+            })
+        );
+
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'unclaimed-change' })
+        );
+    });
+
     it('blocks an added file written after the record started', () => {
         const report = analyseResult(
             context({
@@ -242,6 +314,26 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
         );
 
         expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'added-drift' }));
+    });
+
+    it('blocks a changed untracked ticket path', () => {
+        const untrackedPath = 'tools/gate/tests/unit/added-after-gate.test.ts';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({ changed: [SOURCE, untrackedPath] }),
+                changed: [SOURCE, untrackedPath],
+                records: [verifyRecord({ treePaths: { [SOURCE]: 'aaa', [SPEC]: 'bbb' } })],
+                drift: [untrackedPath],
+                fileMtimes: {},
+            })
+        );
+
+        const named = blocking(report).filter((finding) => finding.message.includes(untrackedPath));
+        expect(named).toHaveLength(1);
+        expect(named[0]).toMatchObject({ code: 'ticket-drift' });
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'added-drift' })
+        );
     });
 
     it('blocks a claimed file git status does not list and an unclaimed changed file', () => {
@@ -259,6 +351,42 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
 
         expect(messages).toContain('tools/gate/src/ghost.ts');
         expect(messages).toContain(SPEC);
+    });
+
+    it('does not mint a bare RISKS.md from a full path in ### Changed', () => {
+        const fullPath = 'tools/gate/tests/RISKS.md';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: [fullPath],
+                    changedBullets: [`- \`${fullPath}\` — one row`],
+                }),
+                changed: [fullPath],
+                records: [verifyRecord({ treePaths: { [fullPath]: 'ccc' } })],
+            })
+        );
+
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'claimed-unchanged' })
+        );
+
+        const bare = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: DEFAULT_CHANGED,
+                    changedBullets: ['- `RISKS.md` — one row'],
+                }),
+            })
+        );
+
+        expect(blocking(bare)).toContainEqual(
+            expect.objectContaining({ code: 'claimed-unchanged' })
+        );
+        expect(
+            blocking(bare)
+                .map((finding) => finding.message)
+                .join(' ')
+        ).toContain('RISKS.md');
     });
 
     it('blocks an unresolved path:line citation', () => {
@@ -882,7 +1010,7 @@ const writeTicket = async (id: string, body: string): Promise<void> => {
 
 const writeRecord = async (
     id: string,
-    options: { readonly untracked?: boolean } = {}
+    options: { readonly untracked?: boolean; readonly startedAt?: string } = {}
 ): Promise<void> => {
     const directory = path.join(fixture.root, 'tmp', 'gate', id);
     await mkdir(directory, { recursive: true });
@@ -891,7 +1019,7 @@ const writeRecord = async (
         gate: 'verify',
         ticket: id,
         exit: 0,
-        startedAt: new Date().toISOString(),
+        startedAt: options.startedAt ?? new Date().toISOString(),
         tree: report.tree,
         treePaths: report.treePaths,
         ...(options.untracked === true && { untracked: report.untracked }),
@@ -1192,6 +1320,37 @@ describe('check-result CLI (RISK-tool-gate-05)', () => {
             expect(result.stdout).toContain('sibling-drift');
         } finally {
             await rm(extra, { force: true });
+        }
+    });
+
+    // A post-gate fix adds a ticket spec and lists it in `### Changed`; the mtime branch owns the
+    // write, so the untracked map's drift for that same path is not named a second time.
+    it('reports a ticket file added after the record once', async () => {
+        const id = 'added-after-gate-ticket';
+        const untrackedPath = 'tools/gate/tests/unit/added-after-gate.test.ts';
+        const addedFile = path.join(fixture.root, untrackedPath);
+        await writeFile(scriptPath(), 'added-once\n');
+        await writeTicket(id, cliTicketBody({ changed: [SOURCE, untrackedPath] }));
+        await writeRecord(id, { untracked: true, startedAt: '2026-12-01T00:00:00.000Z' });
+
+        try {
+            await mkdir(path.dirname(addedFile), { recursive: true });
+            await writeFile(addedFile, 'after\n');
+
+            const result = run(id, ['--json']);
+            const parsed: unknown = JSON.parse(result.stdout);
+            if (!isReport(parsed)) {
+                throw new Error('the CLI did not emit a report');
+            }
+            const named = parsed.findings.filter(
+                (finding) =>
+                    finding.severity === 'blocking' && finding.message.includes(untrackedPath)
+            );
+
+            expect(result.status).toBe(1);
+            expect(named.map((finding) => finding.code)).toEqual(['added-drift']);
+        } finally {
+            await rm(addedFile, { force: true });
         }
     });
 

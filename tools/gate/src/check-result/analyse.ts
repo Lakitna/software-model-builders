@@ -120,7 +120,19 @@ const driftFindings = (
     const latest = latestRecord(context.records ?? []);
     const changedPaths = new Set(context.changed.map((value) => normalizePath(value)));
     const driftPaths = (context.drift ?? []).map((value) => normalizePath(value));
-    for (const drifted of driftPaths) {
+    const startedAt = latest?.record.startedAt;
+    const added = new Set(
+        [...ticketPaths].filter(
+            (file) =>
+                startedAt !== undefined &&
+                changedPaths.has(file) &&
+                !tracked.has(file) &&
+                (context.fileMtimes?.[file] ?? '') > startedAt
+        )
+    );
+    // `added-drift` names these writes below, so they are not also `ticket-drift`.
+    const remainingDrift = driftPaths.filter((path) => !added.has(path));
+    for (const drifted of remainingDrift) {
         if (ticketPaths.has(drifted)) {
             findings.push({
                 severity: 'blocking',
@@ -136,22 +148,12 @@ const driftFindings = (
         }
     }
     if (latest !== undefined) {
-        for (const file of ticketPaths) {
-            if (!changedPaths.has(file) || tracked.has(file)) {
-                continue;
-            }
-            const mtime = context.fileMtimes?.[file];
-            if (
-                mtime !== undefined &&
-                latest.record.startedAt !== undefined &&
-                mtime > latest.record.startedAt
-            ) {
-                findings.push({
-                    severity: 'blocking',
-                    code: 'added-drift',
-                    message: `${file} was written at ${mtime}, after ${String(latest.path)} started at ${latest.record.startedAt}; re-run the gate`,
-                });
-            }
+        for (const file of added) {
+            findings.push({
+                severity: 'blocking',
+                code: 'added-drift',
+                message: `${file} was written at ${String(context.fileMtimes?.[file])}, after ${String(latest.path)} started at ${latest.record.startedAt}; re-run the gate`,
+            });
         }
         if (
             context.actualTree !== undefined &&

@@ -60,15 +60,15 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 
 ## Layout
 
-- `apps/test-pyramid/`, `apps/shift-left-right/`, `apps/test-automation-mindsets/` — the three
-  builders (tests, visual baselines and all). Inside each app, the three big concerns are directory
-  modules with a barrel, so `./model`, `./render` and `./editor` are imported unchanged: `model/`
-  (wire format, parsing, operations), `render/` (geometry + SVG assembly) and `editor/` (toolbar,
-  pointer gestures, inline editing). The wiring is one `builder.ts` manifest (descriptor, style
-  handle, editor factory and keymap, sheet exporter, `?validate-styles` audit) that `index.ts` boots
-  in four lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its
-  seeds. **Size budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines,
-  `editor.ts` within **120** where an app ships one (a fresh scaffold has only the inline view).
+- `apps/test-pyramid/`, `apps/shift-left-right/`, `apps/test-automation-mindsets/` — the builders
+  (tests, visual baselines and all). Inside each app, the three big concerns are directory modules
+  with a barrel, so `./model`, `./render` and `./editor` are imported unchanged: `model/` (wire
+  format, parsing, operations), `render/` (geometry + SVG assembly) and `editor/` (toolbar, pointer
+  gestures, inline editing). The wiring is one `builder.ts` manifest (descriptor, style handle,
+  editor factory and keymap, sheet exporter, `?validate-styles` audit) that `index.ts` boots in four
+  lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its seeds. **Size
+  budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines, `editor.ts`
+  within **120** where an app ships one (a fresh scaffold has only the inline view).
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
 - `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).

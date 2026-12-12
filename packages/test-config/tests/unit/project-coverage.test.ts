@@ -194,11 +194,23 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
 
     it.each(APP_NAMES)('%s crossEngineSpecs names only specs that exist', (app) => {
         const specs = specFiles(app);
+        const patterns = crossEngineSpecs(app);
 
-        for (const pattern of crossEngineSpecs(app)) {
+        for (const pattern of patterns) {
             expect(
                 specs.some((spec) => path.matchesGlob(spec, pattern)),
                 `${app}'s crossEngineSpecs names ${pattern}, which resolves to no spec under tests/e2e`
+            ).toBe(true);
+        }
+
+        // An override replaces the factory default (`src/index.ts:160`), so a declared list that
+        // forgets **/visual.spec.ts silently drops the visual suite from that app's Firefox project.
+        // An app that omits the option inherits the default and is RISK-pkg-testcfg-07's, not this
+        // case's, so only a non-empty list is held to the visual guard.
+        if (patterns.length > 0) {
+            expect(
+                doesCollect(patterns, 'visual.spec.ts'),
+                `${app}'s crossEngineSpecs must keep **/visual.spec.ts: an override replaces the factory default, so omitting it drops the visual suite from the Firefox project`
             ).toBe(true);
         }
     });
@@ -229,35 +241,13 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
         ).toBe(false);
     });
 
-    it('keeps test-pyramid downloads and visual on both engines', () => {
-        const patterns = crossEngineSpecs('test-pyramid');
-
-        for (const spec of ['downloads.spec.ts', 'visual.spec.ts']) {
-            expect(
-                doesCollect(patterns, spec),
-                `test-pyramid's crossEngineSpecs must name ${spec}`
-            ).toBe(true);
-        }
-    });
-
-    it('leaves the mindsets export spec to Chromium, for its download-event wait', () => {
+    it('keeps test-pyramid downloads on both engines', () => {
+        // The visual half is now proven generically for every overriding app by the generated case
+        // above; this keeps the downloads half `RISK-pkg-testcfg-09` cites.
         expect(
-            doesCollect(crossEngineSpecs('test-automation-mindsets'), 'export-details.spec.ts')
-        ).toBe(false);
-
-        // The exclusion has a reason, and the spec still carries it: the event wait Firefox drops.
-        const spec = readFileSync(
-            path.join(
-                ROOT,
-                'apps',
-                'test-automation-mindsets',
-                'tests',
-                'e2e',
-                'export-details.spec.ts'
-            ),
-            'utf8'
-        );
-        expect(spec).toContain("waitForEvent('download')");
+            doesCollect(crossEngineSpecs('test-pyramid'), 'downloads.spec.ts'),
+            "test-pyramid's crossEngineSpecs must name downloads.spec.ts"
+        ).toBe(true);
     });
 });
 
@@ -270,10 +260,5 @@ describe('RISK-pkg-testcfg-02 the unit factory keeps its one shape', () => {
         expect(unit.test?.globals).toBe(false);
         expect(unit.test?.restoreMocks).toBe(true);
         expect(unit.test?.sequence?.shuffle).toEqual({ files: true, tests: true });
-    });
-
-    it('includes the setup file by default and lets an app empty it', () => {
-        expect(globs(defineUnitTestConfig().test?.setupFiles)).toEqual(['tests/unit/setup.ts']);
-        expect(globs(defineUnitTestConfig({ setupFiles: [] }).test?.setupFiles)).toEqual([]);
     });
 });

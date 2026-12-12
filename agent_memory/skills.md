@@ -22,9 +22,10 @@ fact.
 exits 1 on a finding; an empty scan is a finding too, so a wrong root cannot report clean. A step is
 checked only against a target that still numbers its steps, so a file that changed to bullets is
 left alone; an anchor resolves a heading path (`§ Analysis › Write the spec`) or a bold lead-in
-paragraph (`**Name.**`), which is how `agent_memory/` marks a section it does not give a `##`. An
-unquoted anchor may drop trailing prose words from its final segment only, never an earlier `›`
-segment. Run the check before trusting a pointer in an agent or skill definition.
+paragraph or list item (`**Name.**`, `- **Name.**`, the closing `**` may wrap to a later line),
+which is how `agent_memory/` marks a section it does not give a `##`. An unquoted anchor may drop
+trailing prose words from its final segment only, never an earlier `›` segment. Run the check before
+trusting a pointer in an agent or skill definition.
 
 A `§` pointer inside a skill must keep its file qualifier on the same line: `verify:references`
 resolves a qualifier-less `§` in the scanned file itself, and Prettier's `proseWrap: always` will

@@ -10,7 +10,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -53,6 +53,8 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-57` | low    | model          | low_risk |
 | `RISK-60` | medium | test-integrity | tested   |
 | `RISK-63` | medium | test-integrity | tested   |
+| `RISK-64` | medium | test-integrity | tested   |
+| `RISK-65` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -284,7 +286,7 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Red if       | `ESLint.isPathIgnored('tmp/probe.mjs')` is false, `getFileInfo(tmp/probe.mjs, { ignorePath: ['.prettierignore'] }).ignored` is false, or a nested `apps/test-pyramid/tmp/probe.mjs` is ignored by the explicit `.prettierignore`; and the suite is green.                                                                                                                                                          |
 | Mutation     | Remove `'tmp/**'` from the root `eslint.config.js` ignores, remove `/tmp/` from `.prettierignore`, or replace `/tmp/` with an unanchored `tmp/` so a nested `tmp` path is ignored; each reds its case.                                                                                                                                                                                                             |
-| Verified     | probe (npx vitest run tests/workspace/root-ignores.test.ts -t "hand-maintained", red), 2026-12-09                                                                                                                                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
@@ -729,22 +731,24 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-43 — A theme chosen in one builder does not carry to the next
 
-| Field        | Value                                                                                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                                                                                            |
-| Failure      | A theme toggled in one builder is not read by the next builder's boot, so the visitor's light/dark choice resets at every cross-builder navigation; the package test proves the toggle writes the key, but not that the other app's boot reads it. |
-| Impact       | 3 (Moderate): every builder after the first opens in the wrong palette; re-toggling per builder recovers.                                                                                                                                          |
-| Likelihood   | 3 (Possible): every cross-builder navigation reads the same key, and a boot edit that stops reading it reaches all of them.                                                                                                                        |
-| Tier         | medium                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                  |
-| Red if       | A theme chosen in one builder is not the theme on another builder's page.                                                                                                                                                                          |
-| Mutation     | Add `stored = undefined;` after the `catch` in `initTheme` (`packages/theme/src/theme.ts:31`), so each builder boots from the system preference and the second page reds `data-theme` at `tests/site/site.spec.ts:169`.                            |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                                                                                                                                                  |
+| Failure      | A theme toggled in one builder is not read by the next builder's boot, so the visitor's light/dark choice resets at every cross-builder navigation; the package test proves the toggle writes the key, but not that the other app's boot reads it.                       |
+| Impact       | 3 (Moderate): every builder after the first opens in the wrong palette; re-toggling per builder recovers.                                                                                                                                                                |
+| Likelihood   | 3 (Possible): every cross-builder navigation reads the same key, and a boot edit that stops reading it reaches all of them.                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                                        |
+| Red if       | A theme chosen in one builder is not the theme on another builder's page.                                                                                                                                                                                                |
+| Mutation     | Add `stored = undefined;` after the `catch` in `initTheme` (`packages/theme/src/theme.ts:31`), so each builder boots from the system preference : the cross-builder site case reds `data-theme`, and the stored-light-over-dark-system mirror case reds `dataset.theme`. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                   |
 
 **Tests**
 
 - gui — `tests/site/site.spec.ts` — "the theme choice carries across every builder"
+- unit — `packages/theme/tests/unit/theme.test.ts` — "stored theme choice over the system
+  preference > applies a stored light choice over a dark system preference"
 
 ### RISK-44 — A style chosen in one builder does not carry to the next
 
@@ -922,29 +926,10 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Red if       | A superseded member is counted as delivered or in the review histogram, or a fenced `## Superseded`/`## Dev lead review` example retires a ticket or adds a round, or a fenced `Merged into` example is counted as the umbrella instead of the real trailing close (two members into one umbrella report two); the `size:s` mean is 1500 (record-average) instead of 2250 (mean of per-ticket totals); a missing record is a zero sample instead of a gap; a review heading is not counted; a merge member not named as retired; the three-row ledger reports its cells (fifteen rows) or a distinct count the ledger does not back; or `--json` omits the figures. |
 | Mutation     | Flatten the ledger rows back into their cells (the three-row ledger reports fifteen rows), count a heading inside a fence as a section (the fenced cases red), read the merge umbrella from the raw body (the fenced-fake merge case reds), or count a missing record as a zero-duration sample (the gap case reds).                                                                                                                                                                                                                                                                                                                                                |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Tests**
-
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > counts a
-  known fixture ticket size and its records, excluding superseded members (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > counts the
-  review headings of delivered tickets as a histogram (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > ignores a
-  review heading quoted in a fenced example (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > keeps a
-  delivered ticket that quotes the merge close in a fence (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > reads the
-  umbrella from the real merge close, not a fenced example (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > counts the
-  flake ledger rows and the distinct test x engine pairs (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > reports a
-  missing record as a gap, not a zero-duration sample (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > prints the
-  known size, review and duration numbers for a human (RISK-55)" → remove
-- unit — `tools/board/tests/unit/kanban-stats.test.ts` — "pnpm board stats (RISK-55) > refuses a
-  combining flag in the same shape as the other own reports (RISK-55)" → remove
 
 ### RISK-57 — A deep-import rule exempts a tool or app named like a package
 
@@ -962,19 +947,6 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                                                                                                                                                               |
 
 **Tests**
-
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches a tool
-  named like a package importing that package internals (RISK-57)" → remove
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches an app
-  named like a package importing that package internals (RISK-57)" → remove
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > catches a
-  cross-named tool importing package internals (RISK-57)" → remove
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps a
-  package importing its own sibling allowed (RISK-57)" → remove
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps a
-  cross-package deep import a violation (RISK-57)" → remove
-- unit — `tests/workspace/deep-imports.test.ts` — "deep-import boundaries (RISK-57) > keeps an app
-  or tool importing a package entry point allowed (RISK-57)" → remove
 
 ### RISK-60 — The Planner definition loses the owner's no-backlog rule
 
@@ -1020,3 +992,47 @@ Medium+ totals: 34 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   through .prettierignore"
 - unit — `tests/workspace/root-ignores.test.ts` — ".github holds zero tracked files, so the broad
   ignore hides no source"
+
+### RISK-64 — The scoped test-record rule disappears from the agent definitions
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | A future edit to `developer.md` or `code-reviewer.md` drops the scoped `test` record rule — that a scoped record is closure evidence only when its selection logic is sound and a full record at the same `head` is the baseline — and no code path enforces it, so a scoped record is admitted as closure evidence without the full regression. |
+| Impact       | 3 (Moderate): a ticket closes on a scoped record whose selection was never validated against the full baseline; a regression outside the selection ships unproven, and re-running the full baseline recovers.                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): the rule is prose in two definition files; a deliberate edit that removes it reaches it, and no ordinary user path writes those files.                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | `developer.md` step 7 no longer states the scoped-run rule and the full baseline at the same `head`, or `code-reviewer.md` step 7 no longer admits a scoped record only with its scope and full baseline, and the suite is green.                                                                                                                |
+| Mutation     | Delete the scoped-record bullet from `.opencode/agents/developer.md` (or the matching sentence from `code-reviewer.md`), so `scoped-test-policy.test.ts`'s `toContain` reds.                                                                                                                                                                     |
+| Verified     | read, 2026-12-12                                                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/scoped-test-policy.test.ts` — "a scoped test record is closure evidence
+  only when its selection is sound > developer.md allows a scoped run and keeps the plan-boundary
+  full regression"
+- unit — `tests/workspace/scoped-test-policy.test.ts` — "a scoped test record is closure evidence
+  only when its selection is sound > code-reviewer.md admits a scoped record only with its scope and
+  full baseline"
+
+### RISK-65 — The ticket skill loses the board-snapshot rule
+
+| Field        | Value                                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                 |
+| Failure      | An edit to `.agents/skills/kanban-write-ticket/SKILL.md` drops the board-state rule or its pointer to `agent_memory/model-builders.md` § "A board snapshot is not a ticket premise", so ticket bodies paste board counts as premises and the ticket's reasoning goes stale as the board moves. |
+| Impact       | 3 (Moderate): a ticket is built on a snapshot that is stale on arrival; the analysis done against it can pursue work the board no longer holds, and re-reading the board recovers.                                                                                                             |
+| Likelihood   | 2 (Unlikely): a deliberate skill edit reaches it; no ordinary path writes the skill.                                                                                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                              |
+| Red if       | The `## Point, don't paste` section no longer states the board-state rule or its `agent_memory/model-builders.md` pointer, and the suite is green.                                                                                                                                             |
+| Mutation     | Delete the "Board state is transient too" bullet from the skill, so `ticket-skill-policy.test.ts`'s `toContain` reds.                                                                                                                                                                          |
+| Verified     | read, 2026-12-12                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tests/workspace/ticket-skill-policy.test.ts` — "the ticket skill keeps board state out of
+  the body > states the board-snapshot rule in ## Point, don't paste"

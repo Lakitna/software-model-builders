@@ -1,7 +1,9 @@
 /**
- * Contract tests for the shared text/geometry helpers (backs the apps' label-wrapping and
- * sparkle behavior; the visual result is guarded by the apps' screenshot baselines). The
- * canvas-less stub in `setup.ts` makes every width exactly `text.length * 8`.
+ * Contract tests for `wrapToWidth` (backs the apps' label wrapping; the visual result is
+ * guarded by the apps' screenshot baselines). The five cases pin word wrap by measured
+ * width, blank lines kept as vertical space, overlong-word hard breaks and the
+ * non-positive-width no-wrap branch. The canvas-less stub in `setup.ts` makes every width
+ * exactly `text.length * 8`.
  */
 import { describe, expect, it } from 'vitest';
 

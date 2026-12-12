@@ -267,6 +267,100 @@ describe('lint-references § anchors (RISK-tool-gate-04)', () => {
 
         expect(exit).toBe(0);
     });
+
+    it('resolves a bold lead-in in a list item', async () => {
+        const root = await makeFixture({
+            'agent_memory/tests.md': [
+                '# tests',
+                '',
+                "- **A gate probe copies the gate's target and configuration (2026-12-12).** body",
+                '',
+                'text',
+            ].join('\n'),
+            '.opencode/agents/developer.md': [
+                '# Developer',
+                '',
+                '1. Read `agent_memory/tests.md` §"A gate probe copies the gate\'s target and',
+                '   configuration".',
+            ].join('\n'),
+        });
+
+        const { exit } = run(root);
+
+        expect(exit).toBe(0);
+    });
+
+    it('resolves a list-item bold lead-in whose name wraps onto a later line', async () => {
+        const root = await makeFixture({
+            'agent_memory/tests.md': [
+                '# tests',
+                '',
+                "- **A gate probe copies the gate's target and configuration, and the gate must reject",
+                '   the mutation (2026-12-12).** body',
+                '',
+                'text',
+            ].join('\n'),
+            '.opencode/agents/developer.md': [
+                '# Developer',
+                '',
+                '1. Read `agent_memory/tests.md` §"A gate probe copies the gate\'s target and',
+                '   configuration".',
+            ].join('\n'),
+        });
+
+        const { exit, output } = run(root);
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('flags a stale anchor against a renamed list-item lead-in', async () => {
+        const root = await makeFixture({
+            'agent_memory/tests.md': [
+                '# tests',
+                '',
+                "- **A gate probe copies the gate's target and setup (2026-12-12).** body",
+                '',
+                'text',
+            ].join('\n'),
+            '.opencode/agents/developer.md': [
+                '# Developer',
+                '',
+                '1. Read `agent_memory/tests.md` §"A gate probe copies the gate\'s target and',
+                '   configuration".',
+            ].join('\n'),
+        });
+
+        const { exit, output } = run(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('anchor "A gate probe copies the gate\'s target and');
+        expect(output).toContain('not found in agent_memory/tests.md');
+    });
+
+    it('does not treat an indented continuation emphasis as a heading', async () => {
+        const root = await makeFixture({
+            'agent_memory/tests.md': [
+                '# tests',
+                '',
+                '- item',
+                '  **the continuation phrase**',
+                '',
+                'text',
+            ].join('\n'),
+            '.opencode/agents/developer.md': [
+                '# Developer',
+                '',
+                '1. Read `agent_memory/tests.md` §"the continuation phrase".',
+            ].join('\n'),
+        });
+
+        const { exit, output } = run(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('anchor "the continuation phrase"');
+        expect(output).toContain('not found in agent_memory/tests.md');
+    });
 });
 
 describe('lint-references path:line pointers (RISK-tool-gate-04)', () => {

@@ -60,7 +60,11 @@ const readOptional = (root: string, relative: string): string | undefined => {
     }
 };
 
-const PATH_LINE = /[A-Za-z0-9_.-]+\.[A-Za-z][A-Za-z0-9]*:\d+(?::\d+)?/u;
+// A log reason names a repo source/doc path, so a dotted host with a port (`example.com:3000`) is not
+// a match: require the `references/parse.ts` extension allowlist and boundary, with an optional
+// directory path so a bare `file.ts:12` still reads.
+const PATH_LINE =
+    /(?<![\w./\\-])(?:[\w.-]+\/)*[\w.-]+\.(?:md|mjs|cjs|js|jsx|ts|tsx|json|jsonc|ya?ml|css|html|txt):\d+(?::\d+)?/u;
 
 /**
 A failing task's one-line reason. The first line that names a `path:line` wins, so a bare section

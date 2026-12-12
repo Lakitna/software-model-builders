@@ -16,7 +16,9 @@ import {
     isRecord,
 } from '../../src/index';
 
-describe('RISK-pkg-builder-02 isRecord', () => {
+const bounds = { min: 2, max: 8 };
+
+describe('RISK-pkg-builder-23 isRecord', () => {
     it('rejects arrays, null and primitives', () => {
         for (const value of [null, undefined, [], [{}], 'text', 0, true]) {
             expect(isRecord(value)).toBe(false);
@@ -24,13 +26,15 @@ describe('RISK-pkg-builder-02 isRecord', () => {
     });
 });
 
-describe('RISK-pkg-builder-02 isHexColor', () => {
+describe('RISK-pkg-builder-10 isHexColor', () => {
     it('accepts #rrggbb in either case', () => {
         for (const value of ['#000000', '#ffffff', '#AABBCC', '#a1B2c3']) {
             expect(isHexColor(value)).toBe(true);
         }
     });
+});
 
+describe('RISK-pkg-builder-09 isHexColor', () => {
     it('rejects every other notation', () => {
         for (const value of ['#abc', '#abcdeff', '#88888888', 'aabbcc', '#gggggg', '', 0, null]) {
             expect(isHexColor(value)).toBe(false);
@@ -38,9 +42,7 @@ describe('RISK-pkg-builder-02 isHexColor', () => {
     });
 });
 
-describe('RISK-pkg-builder-02 isHexColorList', () => {
-    const bounds = { min: 2, max: 8 };
-
+describe('RISK-pkg-builder-12 isHexColorList', () => {
     it('rejects lists outside the bounds', () => {
         expect(isHexColorList(['#000000'], bounds)).toBe(false);
         expect(
@@ -50,11 +52,15 @@ describe('RISK-pkg-builder-02 isHexColorList', () => {
             )
         ).toBe(false);
     });
+});
 
+describe('RISK-pkg-builder-13 isHexColorList', () => {
     it('rejects a list with one bad entry', () => {
         expect(isHexColorList(['#000000', 'not-a-colour'], bounds)).toBe(false);
     });
+});
 
+describe('RISK-pkg-builder-14 isHexColorList', () => {
     it('rejects non-arrays', () => {
         for (const value of [null, undefined, '#000000', 0]) {
             expect(isHexColorList(value, bounds)).toBe(false);
@@ -62,7 +68,7 @@ describe('RISK-pkg-builder-02 isHexColorList', () => {
     });
 });
 
-describe('RISK-pkg-builder-02 isFiniteNumber', () => {
+describe('RISK-pkg-builder-11 isFiniteNumber', () => {
     it('accepts finite numbers and rejects everything else', () => {
         expect(isFiniteNumber(0)).toBe(true);
         expect(isFiniteNumber(-12.5)).toBe(true);
@@ -72,13 +78,15 @@ describe('RISK-pkg-builder-02 isFiniteNumber', () => {
     });
 });
 
-describe('RISK-pkg-builder-02 isNonEmptyString', () => {
+describe('RISK-pkg-builder-15 isNonEmptyString', () => {
     it('rejects an empty or whitespace-only string', () => {
         for (const value of ['', ' '.repeat(3), '\t\n']) {
             expect(isNonEmptyString(value)).toBe(false);
         }
     });
+});
 
+describe('RISK-pkg-builder-16 isNonEmptyString', () => {
     it('rejects non-strings', () => {
         for (const value of [null, undefined, 0, {}, []]) {
             expect(isNonEmptyString(value)).toBe(false);
@@ -86,7 +94,7 @@ describe('RISK-pkg-builder-02 isNonEmptyString', () => {
     });
 });
 
-describe('RISK-pkg-builder-02 isOptionalString', () => {
+describe('RISK-pkg-builder-17 isOptionalString', () => {
     it('rejects null and non-strings', () => {
         for (const value of [null, 0, false, {}, []]) {
             expect(isOptionalString(value)).toBe(false);

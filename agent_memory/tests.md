@@ -221,6 +221,12 @@ Index and rules: `model-builders.md`.
   through the repo-root `node_modules`. Used to prove `RISK-pkg-builder-06` (replace
   `decodeHashPayload`'s legacy fallback with `return undefined`) and `-07` (return `undefined` from
   `readShapeFillFields`) red their cited cases without touching a tracked file.
+- **A gate probe copies the gate's target and configuration, and the gate must reject the mutation
+  (2026-12-12).** The runner never executes a gate, so the `*.probe.ts` pair above does not carry
+  it: copy the gate's target and configuration to `./tmp/`, apply the `Mutation` to the copy, and
+  run the gate — it must reject it, red at the assertion the mutation is meant to break, not at
+  setup or compile. A gate cited without a red probe against its own target is a `suspect`, not
+  evidence. The worked example is `agent_memory/build.md`'s `verify:dist` re-probe.
 - **A recursive read of `tests/e2e` must filter `Dirent.isFile()` (2026-12-10).** A baseline folder
   is named after the spec that owns it — `__screenshots__/<engine>/visual.spec.ts/` is a
   **directory** whose name ends in `.spec.ts` — so
@@ -585,15 +591,15 @@ Index and rules: `model-builders.md`.
   tool suites serially; a red in this file is a real fingerprint failure only after that budget. The
   budget is per-file, never the tier default.
 - **The config-contract tier's ESLint-resolving cases each carry a 30 s per-case budget
-  (2026-12-03).** The six `async` cases in
+  (2026-12-03).** The seven `async` cases in
   `packages/eslint-config/tests/unit/config-contract.test.ts` that reach `resolvedConfig` build a
   fresh `new ESLint({ cwd })` and call `calculateConfigForFile` over the factory graph and its typed
   presets — 2.86 s solo and 7.4 s under the `test` gate's load (2026-12-02), where the 5 s default
   reds a correct tree. They pass `{ timeout: ESLINT_RESOLVE_TIMEOUT_MS }` (`30_000`) between title
-  and callback; the nineteen text-only cases in the same file keep the default, because
+  and callback; the text-only cases in the same file keep the default, because
   `agent_memory/tests.md` puts the budget on the work that pays it. Sized ~4× the worst, matching
-  `tests/workspace/root-ignores.test.ts:18`. A red in one of these six is a real config failure only
-  after that budget; a file- or tier-level `testTimeout` is never the fix.
+  `tests/workspace/root-ignores.test.ts:18`. A red in one of these seven is a real config failure
+  only after that budget; a file- or tier-level `testTimeout` is never the fix.
 - **A factory option override is proved from the factory source, not the resolved config
   (2026-12-05).** `packages/eslint-config/tests/unit/config-contract.test.ts`'s
   `RISK-pkg-eslintcfg-07 the factory hand-tunes no rule options` reads

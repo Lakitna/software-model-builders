@@ -3,112 +3,374 @@
 The scaffolder's template asset and the `create-builder` script. There is no
 `tools/scaffold/tests/unit` tier: the template is covered by
 `packages/typescript-config/tests/unit/app-template.test.ts` (which also owns `RISK-pkg-tscfg-07`
-and `RISK-pkg-tscfg-09`), so this ledger is thin and heavily cites a package spec. The script's own
-guards are covered by `packages/typescript-config/tests/unit/create-builder.test.ts`.
+and `RISK-pkg-tscfg-09`) and the script's guards by
+`packages/typescript-config/tests/unit/create-builder.test.ts`, so this ledger cites a package spec
+throughout. Every row is one claim with one `Mutation` and the case or gate that reds it; the four
+bundled rows from the 2026-12-09 seed were split per `agent_memory/tests.md`, and
+`RISK-tool-scaffold-04` flipped from `gap` to `tested` when the 2026-12-10 landing-card fix and its
+case landed.
 
-Medium+ totals: 3 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 16 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
 | `RISK-tool-scaffold-01` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-02` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-03` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-04` | medium | test-integrity | gap    |
+| `RISK-tool-scaffold-04` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-05` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-06` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-07` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-08` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-09` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-10` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-11` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-12` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-13` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-14` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-15` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-16` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-17` | medium | test-integrity | gap    |
 
-### RISK-tool-scaffold-01 — The template falls behind the current app pattern
+### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Failure      | The template stops extending the shared tsconfig preset, drops the `describeShellFrame(` registration, loses `src/app-meta.ts` or the `createBuilderEntry` boot, bypasses the style vocabulary/factory, or ships a module the manifest replaced, so a freshly scaffolded builder is born broken or off-pattern.                                                                                                                                                                                                                                   |
-| Impact       | 3 (Moderate): the next builder starts broken and the scaffold's promises are false; a manual repair or a template edit and re-scaffold recovers.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the template test reads the templates directly and two prior drifts are recorded.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Red if       | `tsconfig.json.tmpl` re-inlines `compilerOptions` or stops extending the preset, `shell.spec.ts.tmpl` is missing or does not call `describeShellFrame(`, `app-meta.ts.tmpl` is missing or `builder.ts.tmpl` stops declaring `APP_META`/`defineBuilderManifest`, `index.ts.tmpl` drops `createBuilderEntry` or `tsdown.config.ts.tmpl` drops `APP_META.canvasId`, an `export-panels` module returns, the style template stops seeding through `defineStyle(` or assembles itself, or an obsolete `export`/`url-state`/`validate` module reappears. |
-| Mutation     | Re-inline `compilerOptions` in `tools/scaffold/template-builder/tsconfig.json.tmpl`; remove `describeShellFrame(` from `tests/e2e/shell.spec.ts.tmpl`; drop `APP_META`/`defineBuilderManifest` from `src/builder.ts.tmpl` or delete `src/app-meta.ts.tmpl`; seed through `assembleStyle` instead of `defineStyle(` in `src/style.ts.tmpl` (the case's `CanvasTokens` check is satisfied by a comment in that template, so the factory proof rests on `defineStyle(`/`assembleStyle`); or re-add `src/url-state.ts.tmpl`.                          |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                    |
+| Failure      | The root or tests tsconfig template stops extending `@repo/typescript-config/browser-app.json` or re-inlines `compilerOptions`, so a freshly scaffolded builder is checked under different rules than every other app and fails the shared chain. |
+| Impact       | 3 (Moderate): the next builder starts off-chain and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the template test reads the files directly; a template edit is the only path in.                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                            |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                            |
+| Red if       | `tsconfig.json.tmpl` or `tests/tsconfig.json.tmpl` stops extending the preset, or declares `compilerOptions` beyond the pinned `types: ['node']`.                                                                                                 |
+| Mutation     | Re-inline `compilerOptions` in `tools/scaffold/template-builder/tsconfig.json.tmpl` (reds the case's `root.compilerOptions` `toBeUndefined()`; dropping either `extends` reds its `toBe(PRESET)`).                                                |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                            |
 
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
   scaffold follows the current app pattern > emits the shared tsconfig chain"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > registers the shared shell suite"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > declares identity in app-meta and boots through the
-  shared entry"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > states the visual language in a vocabulary and seeds
-  through the factory"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > ships no module the manifest replaced"
 
-### RISK-tool-scaffold-02 — A template renders with a leftover or unknown token
+### RISK-tool-scaffold-02 — A template gains a token `create-builder` does not substitute
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                          |
-| Failure      | A template gains an unknown `__TOKEN__`, keeps a placeholder after substitution, a rendered test template cites a `REQ` marker, or the rendered `tests/RISKS.md` no longer declares six risks mapping to the generated requirements, so a freshly scaffolded builder ships a literal token or a ledger that cannot pass `verify:risks`. |
-| Impact       | 3 (Moderate): the next builder starts with a visible placeholder or a ledger that no longer maps its requirements; a manual repair or a re-scaffold recovers.                                                                                                                                                                           |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run. Its `SUBSTITUTIONS` is a hand copy of the script's map, so a script-side rename or removal is invisible to these cases and is caught only by the scaffold-time `collectProblems` guard.                                                 |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                  |
-| Requirements | `REQ-tool-scaffold-02`                                                                                                                                                                                                                                                                                                                  |
-| Red if       | A raw template uses a token `create-builder` does not substitute, so the rendered output still matches `__[A-Z][A-Z\d_]*__`, the rendered `tests/RISKS.md` does not declare `RISK-app-<name>-01..06` with the matching requirements, or a rendered `.ts` test template cites a `REQ` marker.                                            |
-| Mutation     | Add an unknown `__TOKEN__` to a template; add a `REQ` marker to a rendered `.ts` test template; or drop `RISK-app-__APP_NAME__-04` from `tools/scaffold/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                          |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                     |
+| Failure      | A template gains an unknown `__TOKEN__`, so the scaffold either ships a literal placeholder into a fresh builder or refuses every run until the template is fixed. |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder, or the new-builder flow is blocked; a template edit recovers.                                    |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in, and the case scans every raw template on each run.                                                              |
+| Tier         | medium                                                                                                                                                             |
+| Requirements | `REQ-tool-scaffold-02`                                                                                                                                             |
+| Red if       | A raw template uses a token outside the `SUBSTITUTIONS` map, so the allowlist case lists it.                                                                       |
+| Mutation     | Add `__FOO__` to a file under `tools/scaffold/template-builder/` (reds the case's `expect(unknown).toEqual([])`).                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                   |
+| Status       | tested                                                                                                                                                             |
 
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
   scaffold templates render cleanly > uses only the placeholders create-builder substitutes"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
-  scaffold templates render cleanly > renders the risks ledger with six risks mapped to the
-  generated requirements"
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
-  scaffold templates render cleanly > renders the test templates without a requirement marker"
 
-### RISK-tool-scaffold-03 — The scaffolder writes a bad app it should have refused
+### RISK-tool-scaffold-03 — The scaffolder accepts a name it must refuse
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                            |
-| Failure      | `create-builder` accepts a name outside `[a-z][a-z\d-]*`, writes over an existing `apps/<name>/`, writes files before a render problem is reported, splices the landing card when the `<!-- builders:end -->` marker is missing, or leaves a partial app after a failed render, so a malformed app or a corrupted landing page lands in the tracked tree. |
-| Impact       | 3 (Moderate): the new-builder flow writes a broken app or corrupts the landing page; deleting the directory or restoring the page recovers, and `apps/` and `site/` are tracked so git recovers the overwrite.                                                                                                                                            |
-| Likelihood   | 2 (Unlikely): the guards are present today; the trigger is an edit that drops the name regex, the `hasPath` refusal, the render-before-write check or the marker check.                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                    |
-| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                                                                    |
-| Red if       | `pnpm run create builder Bad_Name` writes files or exits 0, an existing `apps/<name>/` is overwritten, a template with an unknown token is written, or the `markerIndex === -1` guard is dropped so a missing `<!-- builders:end -->` marker splices the wrong line.                                                                                      |
-| Mutation     | Drop the name regex or the `hasPath(appDirectory)` refusal from `tools/scaffold/src/create-builder.ts`, return before the `problems.length > 0` check, or drop the `markerIndex === -1` throw in `addLandingCard`.                                                                                                                                        |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                           |
+| Failure      | `create-builder` accepts a name outside `[a-z][a-z\d-]*`, so a malformed `apps/<name>/` lands in the tracked tree and the landing card links to it.                      |
+| Impact       | 3 (Moderate): the new-builder flow writes a broken app; deleting the directory and restoring the page recovers, and `apps/` and `site/` are tracked so git recovers too. |
+| Likelihood   | 2 (Unlikely): the regex guards today; an edit that drops it is the trigger.                                                                                              |
+| Tier         | medium                                                                                                                                                                   |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                   |
+| Red if       | `pnpm run create builder Bad_Name` writes files or exits 0, or its stderr drops the usage line.                                                                          |
+| Mutation     | Drop the `/^[a-z][a-z\d-]*$/u` test at `tools/scaffold/src/create-builder.ts:40`.                                                                                        |
+| Verified     | read, 2026-12-11                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                   |
 
 **Tests**
 
 - unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
   scaffolder refuses a bad input > refuses a name outside the lowercase-dash pattern"
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > refuses an existing app directory"
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > writes nothing when a template does not render"
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
 
 ### RISK-tool-scaffold-04 — A landing-card failure leaves a half-written app the next run refuses to replace
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                           |
-| Failure      | Every template is written into `apps/<name>/` before the landing card is inserted. If `site/index.html` is missing or lacks the `<!-- builders:end -->` marker, the throw fires after the write, leaving a full app directory with no landing card and no `agent_memory/<name>.md`; the retry then refuses because the directory exists. |
-| Impact       | 3 (Moderate): the developer must delete the half-written directory and repair or restore the landing page by hand before retrying; nothing shipped is lost.                                                                                                                                                                              |
-| Likelihood   | 2 (Unlikely): `site/index.html:166` carries the marker today; an edit that drops it, or a missing page, is the reaching state.                                                                                                                                                                                                           |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                   |
-| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                                                   |
-| Red if       | After a marker-missing (or `site/index.html`-missing) run, `apps/<name>/` exists.                                                                                                                                                                                                                                                        |
-| Mutation     | The current order: the template write loop (`tools/scaffold/src/create-builder.ts:126-130`) runs before `addLandingCard` (`:132`), so a marker throw at `:235-237` leaves the app written. Validate the card insert before the write loop (or stage the writes) and a case must red on today's order.                                    |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                         |
-| Status       | gap                                                                                                                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                      |
+| Failure      | If the template write loop ever runs before the landing-card slot is validated, a marker-missing (or `site/index.html`-missing) run writes every template and throws after, leaving a full app directory with no landing card and no `agent_memory/<name>.md`; the retry then refuses because the directory exists. |
+| Impact       | 3 (Moderate): the developer must delete the half-written directory and repair or restore the landing page by hand before retrying; nothing shipped is lost.                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): `readLandingCardSlot` runs before the write loop today (`create-builder.ts:126-128`); an edit that restores the old order is the reaching state.                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                              |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                              |
+| Red if       | After a marker-missing (or `site/index.html`-missing) run, `apps/<name>/` exists.                                                                                                                                                                                                                                   |
+| Mutation     | Move the `await readLandingCardSlot(appName)` call at `tools/scaffold/src/create-builder.ts:126-128` back below the write loop (`:130-134`).                                                                                                                                                                        |
+| Verified     | probe (node tmp/probe-scaffold/order/create-builder.ts builder alpha, red), 2026-12-11                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
+  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
+
+### RISK-tool-scaffold-05 — The template's shell spec drops the shared suite
+
+| Field        | Value                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                      |
+| Failure      | `tests/e2e/shell.spec.ts.tmpl` is missing or stops calling `describeShellFrame(`, so a freshly scaffolded builder ships without the shared frame check and fails the app gate late. |
+| Impact       | 3 (Moderate): the next builder starts off-pattern and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                 |
+| Likelihood   | 2 (Unlikely): the template test reads the spec directly and two prior drifts are recorded.                                                                                          |
+| Tier         | medium                                                                                                                                                                              |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                              |
+| Red if       | The shell spec template is missing or does not contain `describeShellFrame(`.                                                                                                       |
+| Mutation     | Remove `describeShellFrame(` from `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                   |
+| Verified     | read, 2026-12-11                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > registers the shared shell suite"
+
+### RISK-tool-scaffold-06 — The template loses the app identity declaration
+
+| Field        | Value                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                       |
+| Failure      | `src/app-meta.ts.tmpl` goes missing or `src/builder.ts.tmpl` stops declaring `APP_META`/`defineBuilderManifest`, so a freshly scaffolded builder has no identity the build and the manifest read.    |
+| Impact       | 3 (Moderate): the next builder starts broken; a template edit and a re-scaffold recover.                                                                                                             |
+| Likelihood   | 2 (Unlikely): the template test reads both files directly; a template edit is the only path in.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                               |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                               |
+| Red if       | `src/app-meta.ts.tmpl` is missing, or `src/builder.ts.tmpl` drops `APP_META`/`defineBuilderManifest`.                                                                                                |
+| Mutation     | Delete `tools/scaffold/template-builder/src/app-meta.ts.tmpl` (reds the case's `existsSync` `toBe(true)`; stripping `APP_META`/`defineBuilderManifest` from `builder.ts.tmpl` reds its `toContain`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > declares identity in app-meta and boots through the
+  shared entry"
+
+### RISK-tool-scaffold-07 — The template drops the shared boot
+
+| Field        | Value                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                    |
+| Failure      | `src/index.ts.tmpl` drops `createBuilderEntry` or `tsdown.config.ts.tmpl` drops `APP_META.canvasId`, so a freshly scaffolded builder boots without the shared entry or builds without its canvas id.                                              |
+| Impact       | 3 (Moderate): the next builder starts broken; a template edit and a re-scaffold recover.                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): the template test reads both files directly; a template edit is the only path in.                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                            |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                            |
+| Red if       | The rendered `index.ts` does not call `createBuilderEntry`, or the rendered tsdown config does not read `APP_META.canvasId`.                                                                                                                      |
+| Mutation     | Remove `createBuilderEntry(manifest)` from `tools/scaffold/template-builder/src/index.ts.tmpl` (reds the case's `toContain('createBuilderEntry')`; dropping `canvasId: APP_META.canvasId` from `tsdown.config.ts.tmpl` reds its own `toContain`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > declares identity in app-meta and boots through the
+  shared entry"
+
+### RISK-tool-scaffold-08 — A module the manifest replaced returns to the template
+
+| Field        | Value                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                 |
+| Failure      | An `export-panels` module reappears under `src/`, so a freshly scaffolded builder ships a module the shared manifest replaced and the template is off-pattern. |
+| Impact       | 3 (Moderate): the next builder starts off-pattern; a template edit and a re-scaffold recover.                                                                  |
+| Likelihood   | 2 (Unlikely): the template test reads the directory directly; a template edit is the only path in.                                                             |
+| Tier         | medium                                                                                                                                                         |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                         |
+| Red if       | `src/export-panels.ts.tmpl` exists.                                                                                                                            |
+| Mutation     | Re-add `tools/scaffold/template-builder/src/export-panels.ts.tmpl` (reds the case's `existsSync` `toBe(false)`).                                               |
+| Verified     | read, 2026-12-11                                                                                                                                               |
+| Status       | tested                                                                                                                                                         |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > declares identity in app-meta and boots through the
+  shared entry"
+
+### RISK-tool-scaffold-09 — The template bypasses the style factory
+
+| Field        | Value                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                              |
+| Failure      | `src/style.ts.tmpl` seeds through `assembleStyle` or stops seeding through `defineStyle(`, so a freshly scaffolded builder bypasses the factory that owns the assembly order and the template is off-pattern.                                                                                               |
+| Impact       | 3 (Moderate): the next builder starts off-pattern; a template edit and a re-scaffold recover.                                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the template test reads the file directly; a template edit is the only path in.                                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                                                                      |
+| Red if       | The style template does not seed through `defineStyle(` or calls `assembleStyle`.                                                                                                                                                                                                                           |
+| Mutation     | Seed through `assembleStyle` instead of `defineStyle(` in `tools/scaffold/template-builder/src/style.ts.tmpl` (reds the case's `not.toContain('assembleStyle')`; the case's `CanvasTokens` check is satisfied by a comment in that template, so the factory proof rests on `defineStyle(`/`assembleStyle`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > states the visual language in a vocabulary and seeds
+  through the factory"
+
+### RISK-tool-scaffold-10 — An obsolete module reappears in the template
+
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                       |
+| Failure      | An obsolete `export`, `url-state` or `validate` module reappears under `src/`, so a freshly scaffolded builder ships a module the manifest replaced. |
+| Impact       | 3 (Moderate): the next builder starts off-pattern; a template edit and a re-scaffold recover.                                                        |
+| Likelihood   | 2 (Unlikely): the template test reads the directory directly; a template edit is the only path in.                                                   |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                               |
+| Red if       | `src/export.ts.tmpl`, `src/url-state.ts.tmpl` or `src/validate.ts.tmpl` exists.                                                                      |
+| Mutation     | Re-add `tools/scaffold/template-builder/src/url-state.ts.tmpl` (reds the case's obsolete-module loop).                                               |
+| Verified     | read, 2026-12-11                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > ships no module the manifest replaced"
+
+### RISK-tool-scaffold-11 — The substitution map loses a token its templates use
+
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                         |
+| Failure      | The script's `substitutions` map loses a token a template still uses; the unit cases' hand-copied `SUBSTITUTIONS` stay green, so only the script's own render loop refuses — without that guard a literal token ships. |
+| Impact       | 3 (Moderate): the new-builder flow is blocked until the map is fixed, or a literal token ships; a map edit recovers.                                                                                                   |
+| Likelihood   | 2 (Unlikely): a script-side rename or removal is the trigger, and the unit cases are blind to it by design.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                 |
+| Requirements | `REQ-tool-scaffold-02`                                                                                                                                                                                                 |
+| Red if       | A template token missing from the script's map is not refused before any write.                                                                                                                                        |
+| Mutation     | Remove `__DATE__` from the `substitutions` map in `tools/scaffold/src/create-builder.ts:59-67`.                                                                                                                        |
+| Verified     | probe (node tmp/probe-scaffold/map/create-builder.ts builder alpha, red), 2026-12-11                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                 |
+
+**Tests**
+
+- gate — the render loop's unknown-token push and `collectProblems` in
+  `tools/scaffold/src/create-builder.ts:81-89,199-213` — "rejects a template token the substitution
+  map no longer provides, before any write"
+
+### RISK-tool-scaffold-12 — The rendered risks ledger loses its requirement mapping
+
+| Field        | Value                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                    |
+| Failure      | The rendered `tests/RISKS.md` no longer declares six risks mapping to the generated requirements, so a freshly scaffolded builder ships a ledger that cannot pass `verify:risks`. |
+| Impact       | 3 (Moderate): the next builder starts with a ledger that no longer maps its requirements; a template edit and a re-scaffold recover.                                              |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders the template on each run.                                                                                     |
+| Tier         | medium                                                                                                                                                                            |
+| Requirements | `REQ-tool-scaffold-02`                                                                                                                                                            |
+| Red if       | The rendered ledger does not declare `RISK-app-<name>-01..06` with the matching requirements.                                                                                     |
+| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/scaffold/template-builder/tests/RISKS.md.tmpl` (reds the case's `expect(headings).toEqual([...six ids])`).                            |
+| Verified     | read, 2026-12-11                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > renders the risks ledger with six risks mapped to the
+  generated requirements"
+
+### RISK-tool-scaffold-13 — A rendered test template cites a REQ marker
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                     |
+| Failure      | A rendered `.ts` test template cites a `REQ` marker, so a freshly scaffolded builder's suite is a `verify:risks` error on arrival. |
+| Impact       | 3 (Moderate): the next builder's suite fails the gate before anyone edits it; a template edit and a re-scaffold recover.           |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders the test templates on each run.                                |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-tool-scaffold-02`                                                                                                             |
+| Red if       | A rendered `.test.ts.tmpl` or `.spec.ts.tmpl` matches `\bREQ-`.                                                                    |
+| Mutation     | Add a `REQ` marker to `tools/scaffold/template-builder/tests/unit/model.test.ts.tmpl` (reds the case's `not.toMatch`).             |
+| Verified     | read, 2026-12-11                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
+  scaffold templates render cleanly > renders the test templates without a requirement marker"
+
+### RISK-tool-scaffold-14 — The scaffolder overwrites an existing app
+
+| Field        | Value                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                         |
+| Failure      | `create-builder` writes over an existing `apps/<name>/`, destroying a tracked app's working files.     |
+| Impact       | 3 (Moderate): a developer loses an app's files; git recovers them, and the refusal is the normal path. |
+| Likelihood   | 2 (Unlikely): the `hasPath` refusal guards today; an edit that drops it is the trigger.                |
+| Tier         | medium                                                                                                 |
+| Requirements | `REQ-tool-scaffold-03`                                                                                 |
+| Red if       | An existing `apps/<name>/` is overwritten (its sentinel file changes), or the run exits 0.             |
+| Mutation     | Drop the `hasPath(appDirectory)` refusal at `tools/scaffold/src/create-builder.ts:51-55`.              |
+| Verified     | read, 2026-12-11                                                                                       |
+| Status       | tested                                                                                                 |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
+  scaffolder refuses a bad input > refuses an existing app directory"
+
+### RISK-tool-scaffold-15 — The scaffolder writes past a broken render
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | `create-builder` proceeds past the `problems.length > 0` check, so a template that does not render cleanly is written or the run exits 0.                                                                                                                                                                                                                                                             |
+| Impact       | 3 (Moderate): a broken app lands in the tracked tree with no refusal; deleting the directory recovers.                                                                                                                                                                                                                                                                                                |
+| Likelihood   | 2 (Unlikely): the render-before-write check guards today; an edit that skips it is the trigger.                                                                                                                                                                                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | A run whose templates do not render fails to print 'does not render cleanly' and exit non-zero, or writes files anyway.                                                                                                                                                                                                                                                                               |
+| Mutation     | Skip the `if (problems.length > 0)` check at `tools/scaffold/src/create-builder.ts:107-114`. Probe: the run then exits 1 only through the later missing-`site/index.html` ENOENT and prints no refusal, redding the case at its `toContain('does not render cleanly')`; the case's `existsSync` half stays green under this mutation because the fixture's missing site throws before the write loop. |
+| Verified     | probe (node tmp/probe-scaffold/render/create-builder.ts builder alpha, red), 2026-12-11                                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
+  scaffolder refuses a bad input > writes nothing when a template does not render"
+
+### RISK-tool-scaffold-16 — A missing marker splices the landing page
+
+| Field        | Value                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                            |
+| Failure      | The `markerIndex === -1` throw is dropped, so a missing `<!-- builders:end -->` marker splices the card at the wrong line and corrupts `site/index.html`. |
+| Impact       | 3 (Moderate): the landing page is corrupted; restoring it from git recovers.                                                                              |
+| Likelihood   | 2 (Unlikely): the throw guards today; an edit that drops it is the trigger.                                                                               |
+| Tier         | medium                                                                                                                                                    |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                    |
+| Red if       | A marker-missing run exits 0 or splices `site/index.html` at the wrong line.                                                                              |
+| Mutation     | Drop the `markerIndex === -1` throw in `readLandingCardSlot` (`tools/scaffold/src/create-builder.ts:268-270`), returning the slot with `markerIndex: -1`. |
+| Verified     | read, 2026-12-11                                                                                                                                          |
+| Status       | tested                                                                                                                                                    |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
+  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
+
+### RISK-tool-scaffold-17 — A dry run writes the app it should only preview
+
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                         |
+| Failure      | `--dry-run` writes `apps/<name>/`, inserts the landing card and writes `agent_memory/<name>.md` despite the preview flag, so the developer gets a real scaffold they asked to preview. |
+| Impact       | 3 (Moderate): the developer must delete the app directory, revert `site/index.html` and remove the memory file; git recovers the tracked files.                                        |
+| Likelihood   | 2 (Unlikely): the branch's `return` guards today; an edit that drops it is the trigger, and no test drives the flag.                                                                   |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                 |
+| Red if       | `pnpm run create builder <name> --dry-run` writes `apps/<name>/`, mutates `site/index.html`, or writes `agent_memory/<name>.md`.                                                       |
+| Mutation     | Delete the `return` at the end of the `isDryRun` branch (`tools/scaffold/src/create-builder.ts:116-124`), so the flow falls through to the write loop.                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                       |
+| Status       | gap                                                                                                                                                                                    |
 
 **Tests**

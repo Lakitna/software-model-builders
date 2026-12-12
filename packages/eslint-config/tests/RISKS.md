@@ -3,31 +3,39 @@
 The one strict flat-config factory every package, app and tool composes. A broken preset is usually
 a compile error or a red lint run, so this file records the silent failures: a wrapper that weakens
 a rule, a severity that stops the gate failing, an inline disable without a reason, a rule option
-that narrows a shared rule, a root tool config that loses its typed rules, and a member no config
-reaches at all. `tests/unit/config-contract.test.ts` pins the wrapper and severity failures by
-reading every consumer wrapper, including `tools/`, and resolving ESLint's config for a package and
-a tool source file; `the root appends no rules block` covers the root consumer
-(`RISK-pkg-eslintcfg-09`) and `no-console still gates an app source file` covers the factory's
-console exemption (`RISK-pkg-eslintcfg-10`). The inline-disable reason (`RISK-pkg-eslintcfg-06`) is
-read under `apps/`, `packages/` and `tools/`. No case asserts that every app and package carries a
-wrapper (`RISK-pkg-eslintcfg-11`), and the root tool config's typed-preset opt-in
-(`RISK-pkg-eslintcfg-03`) still has no test.
+that narrows a shared rule, a member no config reaches at all, and a factory edit that drops a
+preset layer. `tests/unit/config-contract.test.ts` pins the wrapper and severity failures by reading
+every consumer wrapper, including `tools/`, and resolving ESLint's config for a package and a tool
+source file; `the root appends no rules block` covers the root consumer (`RISK-pkg-eslintcfg-09`),
+`no-console still gates an app source file` covers the factory's console exemption
+(`RISK-pkg-eslintcfg-10`), and the fail-closed
+`every app and package carries a wrapper and a lint script` case pins the missing-wrapper failure
+(`RISK-pkg-eslintcfg-11`). The tools tier is read the same way: the four tool wrappers may carry
+only the documented `src/**/*.ts` console block (`RISK-pkg-eslintcfg-08`), a tool directory must
+carry a wrapper and a `lint` script (`RISK-pkg-eslintcfg-12`), and a tool's resolved rules stay
+off-or-error (`RISK-pkg-eslintcfg-13`). The inline-disable reason (`RISK-pkg-eslintcfg-06`) is read
+under `apps/`, `packages/` and `tools/`. No case asserts that a package source or test file keeps
+its type-checked rules (`RISK-pkg-eslintcfg-14`), and the root tool config's typed-preset opt-in
+(`RISK-pkg-eslintcfg-03`) is a recorded low risk with no guard.
 
-Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 11 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                    | Tier   | Kind           | Status |
-| ----------------------- | ------ | -------------- | ------ |
-| `RISK-pkg-eslintcfg-01` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-02` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-03` | low    | test-integrity | gap    |
-| `RISK-pkg-eslintcfg-04` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-05` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-06` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-07` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-08` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-09` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-10` | medium | test-integrity | tested |
-| `RISK-pkg-eslintcfg-11` | medium | test-integrity | gap    |
+| Risk                    | Tier   | Kind           | Status   |
+| ----------------------- | ------ | -------------- | -------- |
+| `RISK-pkg-eslintcfg-01` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-02` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-03` | low    | test-integrity | low_risk |
+| `RISK-pkg-eslintcfg-04` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-05` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-06` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-07` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-08` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-09` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-10` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-11` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-12` | medium | test-integrity | partial  |
+| `RISK-pkg-eslintcfg-13` | medium | test-integrity | tested   |
+| `RISK-pkg-eslintcfg-14` | medium | test-integrity | gap      |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
@@ -113,7 +121,7 @@ Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | A package with a root `*.config.ts` resolves fewer type-checked rules for that file than for its `src/**` files.                                                                                                                                                                        |
 | Mutation     | Remove `tsconfigNode: true` from `apps/test-pyramid/eslint.config.js`.                                                                                                                                                                                                                  |
 | Verified     | run (`pnpm --filter @repo/theme exec eslint --print-config vitest.config.ts`), 2026-12-01 — 11 type-checked rules for the config against 127 for `src/theme.ts`                                                                                                                         |
-| Status       | gap                                                                                                                                                                                                                                                                                     |
+| Status       | low_risk                                                                                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -171,8 +179,8 @@ Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 | Tier         | medium                                                                                                                                                                                                                                      |
 | Requirements | `REQ-pkg-eslintcfg-02`                                                                                                                                                                                                                      |
 | Red if       | A source or test file under `apps/`, `packages/` or `tools/` carries an inline ESLint disable with no reason on the same line or the line above it, and `eslint .` exits 0.                                                                 |
-| Mutation     | Remove the `-- a record stores JSON null for an absent path.` suffix from the disable comment at `packages/workspace-state/src/tree-state.ts:53`; the disable remains and `unexcusedDisables()` reports it.                                 |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                            |
+| Mutation     | Remove the `-- a record stores JSON null for an absent path.` suffix from the disable comment at `packages/workspace-state/src/tree-state.ts:71`; the disable remains and `unexcusedDisables()` reports it.                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                                                                      |
 
 **Tests**
@@ -201,20 +209,20 @@ Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-07 the
   factory hand-tunes no rule options > every array-valued rule is the documented max-params limit"
 
-### RISK-pkg-eslintcfg-08 — The contract tier misses a tool wrapper or a downgraded rule
+### RISK-pkg-eslintcfg-08 — A tool wrapper appends a rules block the scan does not sanction
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                           |
-| Failure      | A `tools/` wrapper appends a `rules` block the shared factory never declared, a tool's resolved config downgrades an enabled rule to `warn`, or a tool directory carries no wrapper; nothing catches it, so the tool lints under a weaker ruleset while `eslint .` stays green.                                                                                          |
-| Impact       | 3 (Moderate): a rule the factory enables stops guarding a tool's source; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                                                                                                |
-| Likelihood   | 2 (Unlikely): every tool wrapper is a one-line factory call plus a documented console block today; a new override or a preset bump is a deliberate edit.                                                                                                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                   |
-| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                           |
-| Red if       | A `tools/<name>` directory carries no `eslint.config.js`, a `tools/<name>/eslint.config.js` declares a `rules` block that is not the documented `src/**/*.ts` console exception, or a rule resolved for a `tools/<name>/src/**/*.ts` file is `warn`, and the contract suite is green.                                                                                    |
-| Mutation     | Add `{ rules: { 'max-lines': 'off' } }` to `tools/build/eslint.config.js` (the wrapper scan's `remaining` still matches `RULES_PROPERTY`); change the sanctioned console block to `rules: { 'no-console': ['warn'] }` in `tools/gate/eslint.config.js` (the severity loop resolves `1`); or add `tools/foo/` with no `eslint.config.js` (the fail-closed case lists it). |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                             |
+| Failure      | A `tools/<name>` wrapper appends a `rules` block beyond the documented `src/**/*.ts` console exception, so a rule the factory enables is off or downgraded for that tool; the wrapper scan sanctions only the exact console block, and the tool lints weaker while `eslint .` stays green. |
+| Impact       | 3 (Moderate): a rule the factory enables stops guarding a tool's source; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                  |
+| Likelihood   | 2 (Unlikely): every tool wrapper is a one-line factory call plus the documented console block today; a new override is a deliberate edit.                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                             |
+| Red if       | A `tools/<name>/eslint.config.js` declares a `rules` block that is not the exact `files: ['src/**/*.ts']` + `rules: { 'no-console': 'off' }` console exception, and the contract suite is green.                                                                                           |
+| Mutation     | Add `{ rules: { 'max-lines': 'off' } }` to `tools/build/eslint.config.js`; `withoutToolConsoleBlocks` removes only the sanctioned console block, so the scan's `remaining` still matches `RULES_PROPERTY` and the `tools/build` case reds.                                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -226,11 +234,6 @@ Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
   wrapper appends no rules block > tools/gate spreads the factory without appending rules"
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-01 the
   wrapper appends no rules block > tools/scaffold spreads the factory without appending rules"
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
-  tools tier is read by the contract tier > every tool directory carries a wrapper"
-- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
-  tools tier is read by the contract tier > every rule resolved for a tool source file is off or
-  error"
 
 ### RISK-pkg-eslintcfg-09 — The root config appends a rules block and the shell's own suites lint weaker
 
@@ -272,19 +275,80 @@ Medium+ totals: 9 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unte
 - unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
   enabled rule resolves to warn > no-console still gates an app source file"
 
-### RISK-pkg-eslintcfg-11 — An app or package with no wrapper is skipped by the contract scan
+### RISK-pkg-eslintcfg-11 — An app or package with no wrapper or lint script lints under no ruleset
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Failure      | A workspace app or package carries no `eslint.config.js` and no `lint` script; the wrapper scan only reads members that already have the file, the root `eslint .` ignores `apps/**` and `packages/**`, and `pnpm -r lint` skips a member with no script, so its source and tests are linted by no ruleset while the contract suite stays green. `packages/typescript-config` is in that state today, owning `vitest.config.ts` and `tests/unit/*.ts`. |
-| Impact       | 3 (Moderate): the member's source and tests run under no rules at all; the defect needs a code fix after review or a shipped regression.                                                                                                                                                                                                                                                                                                               |
-| Likelihood   | 3 (Possible): one member is already in that state, and a new package needs only to omit the wrapper.                                                                                                                                                                                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Requirements | `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Red if       | An `apps/<name>` or `packages/<name>` directory carries no `eslint.config.js` (or no `lint` script) and the contract suite is green.                                                                                                                                                                                                                                                                                                                   |
-| Mutation     | Add `packages/foo/` with no `eslint.config.js`; the fail-closed case must list it, and on today's tree the same case lists `packages/typescript-config`.                                                                                                                                                                                                                                                                                               |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Status       | gap                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | A workspace app or package carries no `eslint.config.js`, or a member's manifest carries no `lint` script; the root `eslint .` ignores `apps/**` and `packages/**`, and `pnpm -r lint` skips a member with no script, so that member's source and tests are linted by no ruleset. `packages/typescript-config` is the one documented exception, and a new package joins it by omission. |
+| Impact       | 3 (Moderate): the member's source and tests run under no rules at all; the defect needs a code fix after review or a shipped regression.                                                                                                                                                                                                                                                |
+| Likelihood   | 3 (Possible): one member is already in that state as the documented exception, and a new package needs only to omit the wrapper.                                                                                                                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                  |
+| Requirements | `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | An `apps/<name>` or `packages/<name>` directory outside the documented exception carries no `eslint.config.js` (or no `lint` script) and the contract suite is green.                                                                                                                                                                                                                   |
+| Mutation     | Add `packages/foo/` with no `eslint.config.js`; the fail-closed case lists it and reds.                                                                                                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-11 every
+  app and package carries a wrapper > every app and package carries a wrapper and a lint script"
+
+### RISK-pkg-eslintcfg-12 — A tool member escapes the lint run
+
+| Field        | Value                                                                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                    |
+| Failure      | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper carries no `lint` script; the root `eslint .` ignores `tools/**`, and `pnpm -r lint` skips a member with no script, so the tool's source and tests are linted by no ruleset while the contract suite stays green.              |
+| Impact       | 3 (Moderate): the tool's source runs under no rules while the gate stays green; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): all four tools carry a wrapper and a `lint` script today; a new tool needs a deliberate omission.                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                    |
+| Red if       | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper declares no `lint` script, and the contract suite is green.                                                                                                                                                                    |
+| Mutation     | Add `tools/foo/` with no `eslint.config.js` — `every tool directory carries a wrapper` lists it and reds (the proven half); add `tools/foo/eslint.config.js` with no `lint` script in `tools/foo/package.json` — the same case stays green, because `toolMembers()` checks only the wrapper (the uncovered half). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                  |
+| Status       | partial                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
+  tools tier is read by the contract tier > every tool directory carries a wrapper"
+
+### RISK-pkg-eslintcfg-13 — A tool's resolved config downgrades an enabled rule to warn
+
+| Field        | Value                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                     |
+| Failure      | A preset bump or a tool wrapper edit makes an enabled rule a warning instead of an error for a tool's source; `eslint .` prints the warning and exits 0, so a violation passes the tool's lint gate and ships with no failing run. |
+| Impact       | 3 (Moderate): a rule stops gating a tool's source with no failing run; the defect it would have caught reaches review or a shipped CLI.                                                                                            |
+| Likelihood   | 2 (Unlikely): the tool configs resolve error/off today, and a wrapper override or a preset version bump is a deliberate edit.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-02`                                                                                                                                                                                     |
+| Red if       | A rule resolved for a `tools/<name>/src/**/*.ts` file has severity `warn` (1) instead of `off` (0) or `error` (2).                                                                                                                 |
+| Mutation     | Change the sanctioned console block in `tools/gate/eslint.config.js` to `rules: { 'no-console': ['warn'] }`; the severity loop resolves `1` for `tools/gate/src/index.ts` and reds at the `[0, 2]` assertion.                      |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-08 the
+  tools tier is read by the contract tier > every rule resolved for a tool source file is off or
+  error"
+
+### RISK-pkg-eslintcfg-14 — The factory drops the typed preset for source and tests
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                           |
+| Failure      | The factory's `src/**/*.ts` and `tests/**/*.ts` block stops extending `tseslint.configs.all`, so every type-checked rule is off or absent for every member's source and tests; the severity loop checks only off-or-error and names no typed rule, so `eslint .` stays green while the whole typed layer stops guarding. |
+| Impact       | 3 (Moderate): every type-checked rule stops gating every member with no failing run; the defects they would have caught reach review or a shipped build, and the recovery is a code fix.                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the block extends the preset today; removing the `extends` is a deliberate factory edit.                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                                                                                                                   |
+| Red if       | A type-checked rule (`@typescript-eslint/no-floating-promises`, or any other rule that needs project information) resolves to `off` or absent for a member's `src/**` or `tests/**` file, and the contract suite is green.                                                                                               |
+| Mutation     | Delete `extends: [tseslint.configs.all],` from the `src/**/*.ts` block in `packages/eslint-config/src/index.ts`; every cited case stays green — the severity loop iterates only the rules that still resolve.                                                                                                            |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                         |
+| Status       | gap                                                                                                                                                                                                                                                                                                                      |
 
 **Tests**

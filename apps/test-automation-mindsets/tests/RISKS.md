@@ -4,88 +4,96 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 77 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status  |
-| ----------------- | ------ | ------- | ------- |
-| `RISK-app-tam-01` | medium | model   | tested  |
-| `RISK-app-tam-02` | medium | model   | tested  |
-| `RISK-app-tam-03` | medium | model   | tested  |
-| `RISK-app-tam-04` | medium | model   | tested  |
-| `RISK-app-tam-05` | high   | storage | tested  |
-| `RISK-app-tam-06` | medium | render  | tested  |
-| `RISK-app-tam-07` | medium | render  | tested  |
-| `RISK-app-tam-08` | medium | render  | tested  |
-| `RISK-app-tam-09` | medium | render  | tested  |
-| `RISK-app-tam-10` | medium | render  | tested  |
-| `RISK-app-tam-11` | medium | render  | tested  |
-| `RISK-app-tam-12` | medium | render  | tested  |
-| `RISK-app-tam-13` | medium | editor  | tested  |
-| `RISK-app-tam-14` | medium | editor  | tested  |
-| `RISK-app-tam-15` | medium | render  | tested  |
-| `RISK-app-tam-16` | medium | render  | tested  |
-| `RISK-app-tam-17` | medium | render  | tested  |
-| `RISK-app-tam-18` | medium | editor  | tested  |
-| `RISK-app-tam-19` | medium | a11y    | tested  |
-| `RISK-app-tam-20` | medium | a11y    | tested  |
-| `RISK-app-tam-21` | high   | export  | tested  |
-| `RISK-app-tam-22` | medium | export  | tested  |
-| `RISK-app-tam-23` | medium | export  | tested  |
-| `RISK-app-tam-24` | medium | export  | tested  |
-| `RISK-app-tam-25` | high   | export  | tested  |
-| `RISK-app-tam-26` | medium | export  | tested  |
-| `RISK-app-tam-27` | medium | export  | tested  |
-| `RISK-app-tam-28` | medium | editor  | tested  |
-| `RISK-app-tam-29` | medium | editor  | tested  |
-| `RISK-app-tam-30` | medium | editor  | tested  |
-| `RISK-app-tam-31` | medium | editor  | tested  |
-| `RISK-app-tam-32` | medium | editor  | tested  |
-| `RISK-app-tam-33` | medium | render  | tested  |
-| `RISK-app-tam-34` | medium | editor  | tested  |
-| `RISK-app-tam-35` | medium | model   | tested  |
-| `RISK-app-tam-36` | medium | export  | tested  |
-| `RISK-app-tam-37` | medium | render  | tested  |
-| `RISK-app-tam-38` | medium | editor  | tested  |
-| `RISK-app-tam-39` | high   | editor  | tested  |
-| `RISK-app-tam-40` | high   | editor  | tested  |
-| `RISK-app-tam-41` | medium | render  | tested  |
-| `RISK-app-tam-42` | high   | export  | tested  |
-| `RISK-app-tam-43` | medium | model   | tested  |
-| `RISK-app-tam-44` | medium | render  | tested  |
-| `RISK-app-tam-45` | medium | render  | tested  |
-| `RISK-app-tam-46` | medium | model   | tested  |
-| `RISK-app-tam-47` | medium | a11y    | tested  |
-| `RISK-app-tam-48` | medium | render  | tested  |
-| `RISK-app-tam-49` | medium | render  | tested  |
-| `RISK-app-tam-50` | medium | render  | tested  |
-| `RISK-app-tam-51` | medium | render  | tested  |
-| `RISK-app-tam-52` | medium | editor  | tested  |
-| `RISK-app-tam-53` | medium | editor  | tested  |
-| `RISK-app-tam-54` | medium | visual  | tested  |
-| `RISK-app-tam-55` | medium | render  | tested  |
-| `RISK-app-tam-56` | medium | editor  | partial |
-| `RISK-app-tam-57` | medium | model   | tested  |
-| `RISK-app-tam-58` | medium | render  | tested  |
-| `RISK-app-tam-59` | medium | render  | tested  |
-| `RISK-app-tam-60` | medium | render  | tested  |
-| `RISK-app-tam-61` | medium | render  | tested  |
-| `RISK-app-tam-62` | medium | render  | tested  |
-| `RISK-app-tam-63` | medium | render  | tested  |
-| `RISK-app-tam-64` | medium | render  | tested  |
-| `RISK-app-tam-65` | medium | render  | tested  |
-| `RISK-app-tam-66` | medium | render  | tested  |
-| `RISK-app-tam-67` | medium | render  | tested  |
-| `RISK-app-tam-68` | medium | render  | tested  |
-| `RISK-app-tam-69` | medium | render  | tested  |
-| `RISK-app-tam-70` | medium | a11y    | tested  |
-| `RISK-app-tam-71` | medium | a11y    | tested  |
-| `RISK-app-tam-72` | medium | editor  | tested  |
-| `RISK-app-tam-73` | medium | editor  | tested  |
-| `RISK-app-tam-74` | medium | editor  | tested  |
-| `RISK-app-tam-75` | medium | model   | tested  |
-| `RISK-app-tam-76` | medium | model   | tested  |
-| `RISK-app-tam-77` | medium | a11y    | tested  |
-| `RISK-app-tam-78` | medium | storage | tested  |
+| Risk              | Tier   | Kind    | Status |
+| ----------------- | ------ | ------- | ------ |
+| `RISK-app-tam-01` | medium | model   | tested |
+| `RISK-app-tam-02` | medium | model   | tested |
+| `RISK-app-tam-03` | medium | model   | tested |
+| `RISK-app-tam-04` | medium | model   | tested |
+| `RISK-app-tam-05` | high   | storage | tested |
+| `RISK-app-tam-06` | medium | render  | tested |
+| `RISK-app-tam-07` | medium | render  | tested |
+| `RISK-app-tam-08` | medium | render  | tested |
+| `RISK-app-tam-09` | medium | render  | tested |
+| `RISK-app-tam-10` | medium | render  | tested |
+| `RISK-app-tam-11` | medium | render  | tested |
+| `RISK-app-tam-12` | medium | render  | tested |
+| `RISK-app-tam-13` | medium | editor  | tested |
+| `RISK-app-tam-14` | medium | editor  | tested |
+| `RISK-app-tam-15` | medium | render  | tested |
+| `RISK-app-tam-16` | medium | render  | tested |
+| `RISK-app-tam-17` | medium | render  | tested |
+| `RISK-app-tam-18` | medium | editor  | tested |
+| `RISK-app-tam-19` | medium | a11y    | tested |
+| `RISK-app-tam-20` | medium | a11y    | tested |
+| `RISK-app-tam-21` | high   | export  | tested |
+| `RISK-app-tam-22` | medium | export  | tested |
+| `RISK-app-tam-23` | medium | export  | tested |
+| `RISK-app-tam-24` | medium | export  | tested |
+| `RISK-app-tam-25` | high   | export  | tested |
+| `RISK-app-tam-26` | medium | export  | tested |
+| `RISK-app-tam-27` | medium | export  | tested |
+| `RISK-app-tam-28` | medium | editor  | tested |
+| `RISK-app-tam-29` | medium | editor  | tested |
+| `RISK-app-tam-30` | medium | editor  | tested |
+| `RISK-app-tam-31` | medium | editor  | tested |
+| `RISK-app-tam-32` | medium | editor  | tested |
+| `RISK-app-tam-33` | medium | render  | tested |
+| `RISK-app-tam-34` | medium | editor  | tested |
+| `RISK-app-tam-35` | medium | model   | tested |
+| `RISK-app-tam-36` | medium | export  | tested |
+| `RISK-app-tam-37` | medium | render  | tested |
+| `RISK-app-tam-38` | medium | editor  | tested |
+| `RISK-app-tam-39` | high   | editor  | tested |
+| `RISK-app-tam-40` | high   | editor  | tested |
+| `RISK-app-tam-41` | medium | render  | tested |
+| `RISK-app-tam-43` | medium | model   | tested |
+| `RISK-app-tam-44` | medium | render  | tested |
+| `RISK-app-tam-45` | medium | render  | tested |
+| `RISK-app-tam-46` | medium | model   | tested |
+| `RISK-app-tam-47` | medium | a11y    | tested |
+| `RISK-app-tam-48` | medium | render  | tested |
+| `RISK-app-tam-49` | medium | render  | tested |
+| `RISK-app-tam-50` | medium | render  | tested |
+| `RISK-app-tam-51` | medium | render  | tested |
+| `RISK-app-tam-52` | medium | editor  | tested |
+| `RISK-app-tam-53` | medium | editor  | tested |
+| `RISK-app-tam-54` | medium | visual  | tested |
+| `RISK-app-tam-55` | medium | render  | tested |
+| `RISK-app-tam-56` | medium | editor  | tested |
+| `RISK-app-tam-57` | medium | model   | tested |
+| `RISK-app-tam-58` | medium | render  | tested |
+| `RISK-app-tam-59` | medium | render  | tested |
+| `RISK-app-tam-60` | medium | render  | tested |
+| `RISK-app-tam-61` | medium | render  | tested |
+| `RISK-app-tam-62` | medium | render  | tested |
+| `RISK-app-tam-63` | medium | render  | tested |
+| `RISK-app-tam-64` | medium | render  | tested |
+| `RISK-app-tam-65` | medium | render  | tested |
+| `RISK-app-tam-66` | medium | render  | tested |
+| `RISK-app-tam-67` | medium | render  | tested |
+| `RISK-app-tam-68` | medium | render  | tested |
+| `RISK-app-tam-69` | medium | render  | tested |
+| `RISK-app-tam-70` | medium | a11y    | tested |
+| `RISK-app-tam-71` | medium | a11y    | tested |
+| `RISK-app-tam-72` | medium | editor  | tested |
+| `RISK-app-tam-73` | medium | editor  | tested |
+| `RISK-app-tam-74` | medium | editor  | tested |
+| `RISK-app-tam-75` | medium | model   | tested |
+| `RISK-app-tam-76` | medium | model   | tested |
+| `RISK-app-tam-77` | medium | a11y    | tested |
+| `RISK-app-tam-78` | medium | storage | tested |
+| `RISK-app-tam-79` | medium | editor  | tested |
+| `RISK-app-tam-80` | medium | a11y    | tested |
+| `RISK-app-tam-81` | medium | a11y    | tested |
+| `RISK-app-tam-82` | medium | a11y    | tested |
+| `RISK-app-tam-83` | medium | a11y    | tested |
+| `RISK-app-tam-84` | medium | a11y    | tested |
+| `RISK-app-tam-85` | medium | visual  | tested |
+| `RISK-app-tam-86` | medium | render  | tested |
+| `RISK-app-tam-87` | medium | render  | tested |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -521,7 +529,7 @@ Medium+ totals: 77 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-21 / RISK-app-tam-42 the SVG export is standalone with no editing overlay`
+  `RISK-app-tam-21 the SVG export is standalone with no editing overlay`
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
   `RISK-app-tam-21 an exported SVG carries no marker affordances`
 
@@ -855,6 +863,8 @@ Medium+ totals: 77 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `clamps a marker’s stored fill opacity to the shared bounds (RISK-app-tam-37)`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `clamps a stored zero opacity before compositing the solid plate`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate`
 
 ### RISK-app-tam-38 — Deleting the selected marker while its colour picker is open leaves the picker on a dead target
 
@@ -935,33 +945,6 @@ Medium+ totals: 77 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` — "RISK-app-tam-41 boots and renders
   the sheet"
-
-### RISK-app-tam-42 — Editing chrome leaks into the exported SVG
-
-Merged into `RISK-app-tam-21`; this row is a citation anchor, kept because
-`apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` and
-`apps/test-automation-mindsets/tests/e2e/smoke.spec.ts` still cite the id. Delete it once the
-citation moves.
-
-| Field        | Value                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                               |
-| Failure      | The download renders or clones the live sheet with the editing state or the editing flags on, so the selection outline, arrow control, tip grip, `editable-text` class or editing hint lands in the downloaded file. |
-| Impact       | 4 (Major): The shared file contains editing UI the user cannot remove from the image; a fresh export is needed.                                                                                                      |
-| Likelihood   | 2 (Unlikely): the export path calls a fresh `renderSheet` with editing off; a leak needs the live selection or an editing flag to be passed through.                                                                 |
-| Tier         | high                                                                                                                                                                                                                 |
-| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                                                                                 |
-| Red if       | A downloaded SVG contains `data-selection`, `data-marker-arrow-arm`, `data-marker-leader-grip`, `class="editable-text` or an editing hint, or the standalone root is missing.                                        |
-| Mutation     | Pass `selected: state.selected` from the export path (or clone the live canvas instead of calling `renderSheet`), or add `isEditing: true` to the app's `exportSheet.render` call.                                   |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                               |
-
-**Tests**
-
-- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-21 / RISK-app-tam-42 the SVG export is standalone with no editing overlay`
-- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-21 an exported SVG carries no marker affordances`
 
 ### RISK-app-tam-43 — A shipped style id is renamed or reordered
 
@@ -1286,18 +1269,18 @@ citation moves.
 
 ### RISK-app-tam-56 — The toolbar controls are out of the documented order
 
-| Field        | Value                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | editor                                                                                                                                                 |
-| Failure      | The toolbar groups are reordered or a control is dropped, so undo/redo no longer leads and the author has to hunt for history on every edit.           |
-| Impact       | 3 (Moderate): The toolbar stops matching the documented order; the author adapts or reloads.                                                           |
-| Likelihood   | 2 (Unlikely): A toolbar layout edit reaches it; the order ships today.                                                                                 |
-| Tier         | medium                                                                                                                                                 |
-| Requirements | `REQ-app-tam-14`                                                                                                                                       |
-| Red if       | Undo/redo is not the first toolbar group, or one of the two is missing.                                                                                |
-| Mutation     | Move the preset picker before the history group in `packages/ui/src/toolbar.ts`, whose `element.append(controls.undo, controls.redo)` fixes the order. |
-| Verified     | read, 2026-12-10                                                                                                                                       |
-| Status       | partial                                                                                                                                                |
+| Field        | Value                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                          |
+| Failure      | The toolbar groups are reordered or a control is dropped, so undo/redo no longer leads and the author has to hunt for history on every edit.                                                    |
+| Impact       | 3 (Moderate): The toolbar stops matching the documented order; the author adapts or reloads.                                                                                                    |
+| Likelihood   | 2 (Unlikely): A toolbar layout edit reaches it; the order ships today.                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                          |
+| Requirements | `REQ-app-tam-14`                                                                                                                                                                                |
+| Red if       | Undo/redo is not the first toolbar group, or one of the two is missing.                                                                                                                         |
+| Mutation     | Two halves: in `packages/ui/src/toolbar.ts`, move the divider/preset append before `element.append(controls.undo, controls.redo)` (order), or drop `redo` from that append (a missing control). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                          |
 
 **Tests**
 
@@ -1747,3 +1730,189 @@ citation moves.
 
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
   `returns undefined for junk instead of throwing`
+
+### RISK-app-tam-79 — A style or theme switch reseeds over the author's in-flight draft
+
+| Field        | Value                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                          |
+| Failure      | With a colour typed but not yet committed, a style or theme switch reseeds the picker's draft from the new style's ramp, so the reopened picker shows a colour the author never picked and the next close writes that seed as an override, freezing the region. |
+| Impact       | 3 (Moderate): The picker disagrees with the sheet and a close writes the wrong override; re-picking or undo recovers.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): needs the picker open with an uncommitted fill when the style or theme is switched — an ordinary but uncommon sequence.                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                |
+| Red if       | After a style or theme switch with an authored draft in flight, the reopened picker does not show the colour the author typed.                                                                                                                                  |
+| Mutation     | In `syncChrome` (`src/editor/selection.ts`), remove the `if (isDraftDirty \|\| colorPicker.isOpen()) return;` guard, so the dirty in-flight draft is reseeded from the new style.                                                                               |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `RISK-app-tam-40 a style switch keeps an in-flight region draft`
+
+### RISK-app-tam-80 — The hidden inventory goes silent
+
+| Field        | Value                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                                                                                                   |
+| Failure      | The visually hidden inventory stops naming the suites, the regions or the shown avoid zones, so a screen-reader user can no longer read what the canvas draws and the sheet is one opaque image again. |
+| Impact       | 3 (Moderate): The sheet's content is unreachable for assistive technology; only a code fix recovers.                                                                                                   |
+| Likelihood   | 2 (Unlikely): needs an edit to the inventory builder; it lists all three today.                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-17`                                                                                                                                                                                       |
+| Red if       | The `[data-marker-summary]` inventory omits a suite, a region name, or the shown avoid zones.                                                                                                          |
+| Mutation     | Two halves: in `sheetInventory` (`src/editor/render.ts`), return before the `Test suites` block, or return the wrapper before the region/avoid lists.                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                 |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-47 every suite is listed beside the image`
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-47 the inventory names the regions and the shown avoid zones`
+
+### RISK-app-tam-81 — A toolbar control loses its role or name
+
+| Field        | Value                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                            |
+| Failure      | A toolbar control loses its accessible role or name, so a screen-reader user can no longer tell the tool apart or reach it, and one documented control silently drops out of the keyboard path. |
+| Impact       | 3 (Moderate): The tool is unreachable for assistive technology; a code fix recovers.                                                                                                            |
+| Likelihood   | 2 (Unlikely): needs an edit to the toolbar section or the shared control; every control carries a name today.                                                                                   |
+| Tier         | medium                                                                                                                                                                                          |
+| Requirements | `REQ-app-tam-17`                                                                                                                                                                                |
+| Red if       | Any toolbar control no longer exposes its role or its name.                                                                                                                                     |
+| Mutation     | In `createToolbarSection` (`src/editor/toolbar.ts`), drop the `label` from the placement or removal button's `makeElement` call (or the text from a view toggle).                               |
+| Verified     | read, 2026-12-11                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                          |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-47 every toolbar control has a role and a name`
+
+### RISK-app-tam-82 — A region label loses its drawn icon
+
+| Field        | Value                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                        |
+| Failure      | A region label stops drawing its vector icon (or an emoji character returns), or a `plain-halo` style draws the seat disc its treatment has no ground for, so the region loses its second, non-colour name. |
+| Impact       | 3 (Moderate): The region is identified by colour alone, or the draftsman look is wrong; a code fix recovers.                                                                                                |
+| Likelihood   | 2 (Unlikely): needs an edit to the label renderer or the icon set; every label draws one today.                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-20`                                                                                                                                                                                            |
+| Red if       | A region label has no drawn icon, or a `plain-halo` label draws a seat circle.                                                                                                                              |
+| Mutation     | Two halves: in `appendIconLabel` (`src/render/labels.ts`), skip the `appendIcon` calls, or draw the seat circle even when `seat === undefined`.                                                             |
+| Verified     | read, 2026-12-11                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                      |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
+  `RISK-app-tam-20 every region label carries a drawn icon`
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
+  `RISK-app-tam-20 draftsman keeps the icon on the plane`
+
+### RISK-app-tam-83 — The words on a region's chip fall below 4.5:1
+
+| Field        | Value                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                   |
+| Failure      | A style seed drops the region chip's text below 4.5:1 against its own ground in one theme, so the mindset name is hard to read on the shipped look.                    |
+| Impact       | 3 (Moderate): A low-vision reader cannot read the label on that style; a style or theme switch may dodge it, but the shipped look is wrong until the palette is fixed. |
+| Likelihood   | 2 (Unlikely): only a palette edit introduces it; every chip pair passes today.                                                                                         |
+| Tier         | medium                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-22`                                                                                                                                                       |
+| Red if       | A region label's `chipText`-on-`chip` ratio is below 4.5 in any style or theme.                                                                                        |
+| Mutation     | In `mindsetsCanvas` (`src/vocabulary.ts`), derive `chipText` from `seed.ink` unconditionally, so the styles whose ink misses on the chip fall below 4.5.               |
+| Verified     | read, 2026-12-11                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `keeps every region label legible on its chip, in both themes`
+
+### RISK-app-tam-84 — The avoid label's words or glyph fall below their contrast floor
+
+| Field        | Value                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                           |
+| Failure      | The words on an avoid label drop below 4.5:1 against the ground they are drawn on, or the unseated avoid glyph drops below 3:1 on the plane, so the warning reads poorly or its mark vanishes. |
+| Impact       | 3 (Moderate): The avoid zone's name or mark is unreadable for a low-vision reader; a style or theme switch may dodge it, but the shipped look is wrong.                                        |
+| Likelihood   | 2 (Unlikely): only a palette or label-colour edit introduces it; every pair passes today.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                         |
+| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                                                             |
+| Red if       | An avoid label's words are below 4.5:1 on their ground, or the unseated glyph is below 3:1 on the plane, in any style or theme.                                                                |
+| Mutation     | Two halves: in `avoidTextColor` (`src/render/labels.ts`), return `palette.avoid` for the boxed treatments, or set `avoid` to the background in `mindsetsCanvas` (`src/vocabulary.ts`).         |
+| Verified     | read, 2026-12-11                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `RISK-app-tam-20 keeps every avoid label legible on its ground, in both themes`
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `RISK-app-tam-20 keeps the unseated avoid icon visible on the plane`
+
+### RISK-app-tam-85 — The selected marker's affordances drift without a baseline move
+
+| Field        | Value                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | visual                                                                                                                                                                                       |
+| Failure      | The selected marker's arrow control or leader-tip handle changes its look while the committed capture stays green, so the affordances the owner judges legible drift unreviewed.             |
+| Impact       | 3 (Moderate): The affordances' look is wrong in a way only inspection catches; reseeding the baseline is the repair.                                                                         |
+| Likelihood   | 2 (Unlikely): needs an edit to the affordance drawing; the capture is the only selected-marker baseline.                                                                                     |
+| Tier         | medium                                                                                                                                                                                       |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                             |
+| Red if       | The selected marker's affordances render differently from the committed capture.                                                                                                             |
+| Mutation     | Change `MARKER_ARROW_BUTTON_RADIUS` in `src/render/marker-layout.ts` (painted as the control's `r` in `src/render/markers.ts`), or the grip circle's `r: 6`, without reseeding the baseline. |
+| Verified     | read, 2026-12-11                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                       |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/visual.spec.ts` —
+  `RISK-app-tam-54 a selected marker in dark mode`
+
+### RISK-app-tam-86 — A marker with a stored colour paints the fallback instead
+
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                           |
+| Failure      | A marker's stored fill colour is ignored and the plate paints the region's colour (or the ink), so every picked marker colour silently disappears from the sheet and the export. |
+| Impact       | 3 (Moderate): The plate is visibly wrong; the author can re-pick.                                                                                                                |
+| Likelihood   | 2 (Unlikely): needs an edit to the plate's paint rule; every stored fill passes through it.                                                                                      |
+| Tier         | medium                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                                               |
+| Red if       | A marker with `fill: { color: '#1f4e79', colorCustom: true }` paints any colour other than `#1f4e79`.                                                                            |
+| Mutation     | In `solidGroundOf` (`src/render/paint.ts`), use the `fallback` instead of `marker.fill?.color`, so a stored colour never reaches the plate.                                      |
+| Verified     | read, 2026-12-11                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `puts a solid marker on its own colour`
+
+### RISK-app-tam-87 — A stored legacy hatch paints the marker as a pattern
+
+| Field        | Value                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                               |
+| Failure      | A marker whose stored fill still carries a legacy `fillPattern` is treated as patterned, so the plate paints a hatch (or a pattern colour) instead of the solid colour the marker policy guarantees. |
+| Impact       | 3 (Moderate): The plate reads as noise or the wrong colour; the author can re-pick.                                                                                                                  |
+| Likelihood   | 2 (Unlikely): needs a stored or foreign fill that still carries a legacy hatch; the picker never writes one.                                                                                         |
+| Tier         | medium                                                                                                                                                                                               |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                                                                   |
+| Red if       | A marker with a stored `fillPattern` does not paint as the solid colour the policy guarantees.                                                                                                       |
+| Mutation     | In `isGradientMarker` (`src/render/paint.ts`), add `\|\| marker.fill?.fillPattern !== undefined`, so a stored hatch is treated as a gradient and the plate paints a ramp.                            |
+| Verified     | read, 2026-12-11                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
+  `treats a legacy hatch as a solid colour (Pattern is not offered)`

@@ -47,7 +47,7 @@ A full repo-relative path with a file extension the tickets cite. The leading-do
 first group allows `.` and the ticket's `.opencode/agents/...` is read as one path.
 */
 const PATH_TOKEN =
-    /(?<path>(?:\.{1,2}\/)?(?:[\w.-]+\/)+[\w.-]+\.(?:mjs|js|ts|tsx|md|json|css|ya?ml|html|txt))/gu;
+    /(?<path>(?:\.{1,2}\/)?(?:[\w.-]+\/)+[\w.-]+\.(?:json|tsx|mjs|ya?ml|html|css|txt|js|ts|md))/gu;
 const ROOT_FILE = /\b(?:package\.json|RISKS\.md|REQUIREMENTS\.md|tsconfig\.json)\b/gu;
 const BARE_FILE =
     /(?<![\w./-])(?<name>[\w-]+\.(?:mjs|js|ts|tsx|md|json|css|ya?ml|html|txt))(?![\w./-])/gu;
@@ -116,22 +116,39 @@ Every full path in a block of prose — the `## Work` edit targets, a Result cit
 */
 const extractPaths = (text: string): Set<string> => {
     const paths = new Set<string>();
+    const spans: { start: number; end: number }[] = [];
     for (const match of text.matchAll(PATH_TOKEN)) {
         addPath(paths, match.groups?.path ?? '');
+        spans.push({ start: match.index, end: match.index + match[0].length });
     }
     for (const match of text.matchAll(ROOT_FILE)) {
+        // A root name inside a full path is the same claim, not a second one, so only a standalone
+        // bare root name (`RISKS.md`) is added.
+        if (spans.some((span) => match.index >= span.start && match.index < span.end)) {
+            continue;
+        }
         addPath(paths, match[0]);
     }
     return paths;
 };
 
 /**
+A historical blob a `git show`/`git diff` names by `<rev>:<path>` — `HEAD`, `HEAD~1` or a hex
+abbreviation, optionally with `^`/`~` suffixes, at the repo root or nested. No Work step edits a
+committed blob, so this span is a read.
+*/
+const GIT_OBJECT = /\b(?:[0-9a-f]{7,40}|HEAD)(?:[\^~]\d*)*:(?:[.\w-]+\/)*[.\w-]+\.[a-z]+/gu;
+
+/**
 The `## Work` edit targets: full paths plus the bare file names the Work list writes
-(`developer.md`); a bare name is resolved against the tree later, because it can be ambiguous.
+(`developer.md`); a bare name is resolved against the tree later, because it can be ambiguous. A
+Work `path:line` citation or `<rev>:<path>` object reference names a file the step reads, not writes,
+so both spans are stripped first, as a Result citation already is in `claimPathsOf`.
 */
 export const extractPathTokens = (text: string): Set<string> => {
-    const tokens = extractPaths(text);
-    for (const match of text.matchAll(BARE_FILE)) {
+    const written = text.replaceAll(CITATION, ' ').replaceAll(GIT_OBJECT, ' ');
+    const tokens = extractPaths(written);
+    for (const match of written.matchAll(BARE_FILE)) {
         tokens.add(match.groups?.name ?? '');
     }
     return tokens;

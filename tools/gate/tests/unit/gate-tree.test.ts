@@ -838,6 +838,56 @@ describe('content block (RISK-tool-gate-21)', () => {
         expect(output).toContain('failure: tests/example.test.ts > suite > fails here');
     });
 
+    it('prefers a real path:line over a dotted host:port in a red task log', async () => {
+        const root = await createRepository();
+        const id = 'content-host-port-ticket';
+        const directory = await writeRecordFile(root, id, 'verify', 1);
+        await mkdir(path.join(directory, 'verify-parallel'), { recursive: true });
+        await writeFile(
+            path.join(directory, 'verify.log'),
+            ['verify summary', '  deadcode               7s  FAILED (exit 1)', ''].join('\n')
+        );
+        await writeFile(
+            path.join(directory, 'verify-parallel', 'deadcode.log'),
+            [
+                'Server listening on https://example.com:3000',
+                'firstFillTab  packages/ui/src/color-picker/fills-panel.ts:26:10',
+                '[ELIFECYCLE] Command failed with exit code 1.',
+            ].join('\n')
+        );
+
+        const output = renderTreeReport({ root, ticket: id });
+
+        expect(output).toContain(
+            'reason: firstFillTab  packages/ui/src/color-picker/fills-panel.ts:26:10'
+        );
+        expect(output).not.toContain('reason: Server listening on https://example.com:3000');
+    });
+
+    it('reads a bare file.ts:12 as a path:line reason', async () => {
+        const root = await createRepository();
+        const id = 'content-bare-path-ticket';
+        const directory = await writeRecordFile(root, id, 'verify', 1);
+        await mkdir(path.join(directory, 'verify-parallel'), { recursive: true });
+        await writeFile(
+            path.join(directory, 'verify.log'),
+            ['verify summary', '  deadcode               7s  FAILED (exit 1)', ''].join('\n')
+        );
+        await writeFile(
+            path.join(directory, 'verify-parallel', 'deadcode.log'),
+            [
+                'Unused exports (1)',
+                'file.ts:12',
+                '[ELIFECYCLE] Command failed with exit code 1.',
+            ].join('\n')
+        );
+
+        const output = renderTreeReport({ root, ticket: id });
+
+        expect(output).toContain('reason: file.ts:12');
+        expect(output).not.toContain('reason: Unused exports (1)');
+    });
+
     it('renders a red verify record and names an absent test record, keeping exit 3', async () => {
         const root = await createRepository();
         const id = 'content-no-test-ticket';

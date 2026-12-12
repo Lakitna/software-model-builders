@@ -31,8 +31,9 @@ Index and rules: `model-builders.md`.
   `parseHex`'s `#rgb` support is the picker's input path, not a payload notation.
 - **A model id is non-empty after `trim()`.** `isNonEmptyString` (`packages/builder/src/guards.ts`)
   rejects `''` and whitespace-only text as well as non-strings, which is why an empty or padded id
-  from a hand-edited payload never reaches the mindsets parser; its boundary is pinned by
-  `RISK-pkg-builder-02 isNonEmptyString` in `packages/builder/tests/unit/guards.test.ts`.
+  from a hand-edited payload never reaches the mindsets parser; its boundary is pinned by the
+  `RISK-pkg-builder-15`/`RISK-pkg-builder-16` describes in
+  `packages/builder/tests/unit/guards.test.ts`.
 - **Old links must keep opening.** `decodeHashPayload` owns the one _encoding_ fallback: compressed
   DEFLATE first, then the pre-DEFLATE base64url form. A pre-release _shape_ belongs to the app
   codec: the graph's `model/wire.ts` tells the compact wire from the explicit model by `phases`

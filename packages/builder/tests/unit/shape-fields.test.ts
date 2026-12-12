@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readShapeFillFields, shapeFillOverrides } from '../../src/index';
 
-describe('RISK-pkg-builder-03 readShapeFillFields', () => {
+describe('RISK-pkg-builder-07 readShapeFillFields', () => {
     it('accepts a shape with no fill overrides', () => {
         // `toEqual`, not `toStrictEqual`: the fields are present-but-undefined, which means the same
         // thing to a parser and keeps the encoder's `!== undefined` checks readable.
@@ -33,6 +33,13 @@ describe('RISK-pkg-builder-03 readShapeFillFields', () => {
         });
     });
 
+    it('ignores fields that belong to the builder, not the fill', () => {
+        // A layer adds `label`/`opacity`, a curve adds `points`; neither is this package's business.
+        expect(readShapeFillFields({ label: 'Apex', opacity: 0.5, points: [] })).toEqual({});
+    });
+});
+
+describe('RISK-pkg-builder-18 readShapeFillFields', () => {
     it('rejects the whole shape when one present field is malformed', () => {
         const malformed = [
             { colorCustom: 'yes' },
@@ -47,19 +54,16 @@ describe('RISK-pkg-builder-03 readShapeFillFields', () => {
             expect(readShapeFillFields(entry)).toBeUndefined();
         }
     });
-
-    it('ignores fields that belong to the builder, not the fill', () => {
-        // A layer adds `label`/`opacity`, a curve adds `points`; neither is this package's business.
-        expect(readShapeFillFields({ label: 'Apex', opacity: 0.5, points: [] })).toEqual({});
-    });
 });
 
-describe('RISK-pkg-builder-03 shapeFillOverrides', () => {
+describe('RISK-pkg-builder-19 shapeFillOverrides', () => {
     it('clamps the hatch density to the styled bounds', () => {
         expect(shapeFillOverrides({ patternScale: 9 }).patternScale).toBe(3);
         expect(shapeFillOverrides({ patternScale: 0.1 }).patternScale).toBe(0.5);
     });
+});
 
+describe('RISK-pkg-builder-21 shapeFillOverrides', () => {
     it('writes a direction only when stops exist', () => {
         expect(shapeFillOverrides({ gradientAngle: 90 })).toStrictEqual({});
         expect(
@@ -69,7 +73,9 @@ describe('RISK-pkg-builder-03 shapeFillOverrides', () => {
             gradientAngle: 90,
         });
     });
+});
 
+describe('RISK-pkg-builder-20 shapeFillOverrides', () => {
     it('elides the default diagonal, which is what an old model already means', () => {
         expect(
             shapeFillOverrides({ gradientColors: ['#000000', '#ffffff'], gradientAngle: 135 })

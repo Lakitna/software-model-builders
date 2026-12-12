@@ -101,7 +101,10 @@ export function parseDocument(text: string): Document {
             continue;
         }
         const heading = /^(?<marks>#{1,6})\s+(?<text>.+?)\s*$/u.exec(line);
-        const lead = heading === null ? /^\*\*(?<text>.+?)\*\*/u.exec(line) : undefined;
+        const lead =
+            heading === null ? /^(?:[-*+]\s+)?\*\*(?<text>.+?)\*\*/u.exec(line) : undefined;
+        const wrapped =
+            heading === null && lead === null ? wrappedBoldLead(lines, fenced, index) : undefined;
         if (heading !== null) {
             headings.push({
                 level: heading.groups?.marks.length ?? 0,
@@ -109,8 +112,11 @@ export function parseDocument(text: string): Document {
                 line: index + 1,
             });
         } else if (lead !== null && lead !== undefined) {
-            // A bold lead-in is how `agent_memory/` marks a section it does not give a `##`.
+            // A bold lead-in (paragraph or list item) is how `agent_memory/` marks a section it does not give a `##`.
             headings.push({ level: 7, text: lead.groups?.text ?? '', line: index + 1 });
+        } else if (wrapped !== undefined) {
+            // The same lead-in whose opening `**` closes on a later line: a long name wraps.
+            headings.push({ level: 7, text: wrapped, line: index + 1 });
         }
         const step = /^\s*(?<number>\d+)\.\s+\S/u.exec(line);
         if (step !== null) {
@@ -118,6 +124,46 @@ export function parseDocument(text: string): Document {
         }
     }
     return { headings, lines, steps, text };
+}
+
+// A bold lead-in opens with `**` at the line start, after at most a list marker. No leading `\s*`:
+// that would anchor an indented continuation line, which is not a section lead.
+const BOLD_LEAD_OPEN = /^(?:[-*+]\s+)?\*\*(?<text>[^\n]*)$/u;
+
+/**
+The text of a bold lead-in whose opening `**` has no closing `**` on its line, so the name wraps to
+a later line: read forward to the line that closes the bold and join the parts. A blank line or a
+fenced line ends it without a heading, and the indented continuation line the opener cannot match is
+never a lead.
+*/
+function wrappedBoldLead(
+    lines: readonly string[],
+    fenced: readonly boolean[],
+    index: number
+): string | undefined {
+    const start = BOLD_LEAD_OPEN.exec(lines[index] ?? '');
+    if (start === null) {
+        return undefined;
+    }
+    const rest = start.groups?.text ?? '';
+    if (rest.includes('**')) {
+        // The opening `**` is closed on its own line; the same-line match already holds it.
+        return undefined;
+    }
+    const parts = [rest];
+    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
+        const next = lines[cursor] ?? '';
+        if (fenced.at(cursor) === true || next.trim() === '') {
+            return undefined;
+        }
+        const closing = next.indexOf('**');
+        if (closing !== -1) {
+            parts.push(next.slice(0, closing));
+            return parts.join(' ').trim();
+        }
+        parts.push(next);
+    }
+    return undefined;
 }
 
 /**

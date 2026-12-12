@@ -96,6 +96,17 @@ If you cannot finish it, you do not have a reason to keep the test. You have a h
   builder" does not exercise: it boots light, so it proves stored-dark-over-light only. That mirror
   assertion was kept as `applies a stored light choice over a dark system preference`, for the
   coverage reviewer to cite.
+- **The two extra `hashNumbers` cases were dominated, and no caller passes an empty seed
+  (2026-12-12).** `packages/svg/tests/unit/hash.test.ts` dropped
+  `hashes the empty seed to the FNV offset basis` and `stays an unsigned 32-bit integer`: an
+  offset-basis or `FNV_PRIME` edit reds the cited `pins the seeded values both builders draw with`
+  (`hashNumbers([0])` replays `122_001_577` under `FNV_PRIME` `16_777_621`, against the pinned
+  `84_696_351`), while a dropped `>>> 0` or a dropped `Math.round` reds only the `RISK-pkg-svg-17`
+  case (`hashNumbers([-4, 12.6, 99])` becomes `-663_366_861` and `7_884_994`); every integral pin
+  stays green under both, which is why the range loop added no guard the fractional pin lacks. The
+  five shipped `hashNumbers` call sites all pass four or more seeds, so the offset basis is guarded
+  through `[0]`, and `RISK-pkg-svg-01`'s truncation clause is red by that `-17` case, not by
+  anything its own `**Tests**` list cites.
 
 ---
 
@@ -140,10 +151,11 @@ or record the gap.
 
 **A case can be cited by another member's ledger, and `verify:risks` cannot see a dangling
 citation.** Before deleting a case, search every `tests/RISKS.md`, not only its own package's: one
-case can be cited by two entries (`RISK-pkg-styles-02` and `RISK-app-pyr-54` both cite the pyramid
-`validate.test.ts` case "reports no issues for the current palettes"). `verify:risks` proves only
-that each `RISK-*` a test cites is declared; it never reads a ledger's `**Tests**` list, so a delete
-it approves can leave a medium entry naming a case that no longer exists.
+case can be cited by two entries (`RISK-pkg-styles-02` and `RISK-app-pyr-54` both cited the pyramid
+`validate.test.ts` case "reports no issues for the current palettes" when the deletion began;
+`RISK-pkg-styles-02` has since pruned its citation, and `RISK-app-pyr-54` kept it). `verify:risks`
+proves only that each `RISK-*` a test cites is declared; it never reads a ledger's `**Tests**` list,
+so a delete it approves can leave a medium entry naming a case that no longer exists.
 
 **Deleting a test can orphan a test-only re-export.** When the deleted case was the sole importer of
 a re-exported name, `knip` reports that name as an unused export and reds the `deadcode` gate.

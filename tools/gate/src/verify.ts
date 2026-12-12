@@ -51,6 +51,7 @@ import type { Readable } from 'node:stream';
 
 import { TICKET } from './gate-constants';
 import { formatDuration, parallelLogDirectory, taskLogName } from './gate-record';
+import { countFailures, exitCodeFor, runPhases, type TaskResult } from './verify-runner';
 import { formatSummaryRow } from './verify-summary';
 
 // The built entry lives in `tools/gate/dist/`; three levels up is the checkout root from either
@@ -72,12 +73,6 @@ interface Phase {
     readonly name: string;
     readonly parallel: boolean;
     readonly tasks: readonly Task[];
-}
-
-interface TaskResult {
-    readonly name: string;
-    readonly exit: number;
-    readonly durationMs: number;
 }
 
 interface VerifyOptions {
@@ -250,7 +245,6 @@ const runParallelPhase = async (
 
 const printSummary = (results: readonly TaskResult[], wallMs: number): number => {
     console.log('\nverify summary');
-    let failed = 0;
     for (const result of results) {
         console.log(
             formatSummaryRow(
@@ -260,10 +254,8 @@ const printSummary = (results: readonly TaskResult[], wallMs: number): number =>
                 result.exit
             )
         );
-        if (result.exit !== 0) {
-            failed += 1;
-        }
     }
+    const failed = countFailures(results);
     const taskMs = results.reduce((sum, result) => sum + result.durationMs, 0);
     console.log(
         `\n  ${String(results.length)} task(s): ${formatDuration(taskMs)} of task time, ${formatDuration(wallMs)} wall clock.`
@@ -287,30 +279,16 @@ console.log(
 );
 
 const startedMs = Date.now();
-const results: TaskResult[] = [];
-let stoppedAt: string | undefined;
-
-for (const phase of phases) {
-    const phaseResults = phase.parallel
-        ? await runParallelPhase(phase, options.concurrency)
-        : await runSerialPhase(phase);
-    for (const task of phase.tasks) {
-        const result = phaseResults.get(task.name);
-        if (result !== undefined) {
-            results.push(result);
-        }
-    }
-    let failureCount = 0;
-    for (const result of phaseResults.values()) {
-        if (result.exit !== 0) {
-            failureCount += 1;
-        }
-    }
-    if (failureCount > 0 && !options.keepGoing) {
-        stoppedAt = phase.name;
-        break;
-    }
-}
+const { results, stoppedAt } = await runPhases(
+    phases,
+    async (phase) => {
+        const phaseResults = phase.parallel
+            ? await runParallelPhase(phase, options.concurrency)
+            : await runSerialPhase(phase);
+        return phaseResults;
+    },
+    options.keepGoing
+);
 
 const failureCount = printSummary(results, Date.now() - startedMs);
 if (stoppedAt !== undefined) {
@@ -318,4 +296,4 @@ if (stoppedAt !== undefined) {
         `\nstopped after "${stoppedAt}" failed (--keep-going runs the remaining phases).`
     );
 }
-process.exitCode = failureCount > 0 ? 1 : 0;
+process.exitCode = exitCodeFor(failureCount);

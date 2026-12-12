@@ -60,3 +60,12 @@ describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
         expect(command).toContain('dist/e2e 4321');
     });
 });
+
+describe('RISK-pkg-testcfg-16 both GUI factories collect from tests/e2e', () => {
+    it('keeps testDir at tests/e2e', () => {
+        // A drift here moves every consumer suite's spec root, and Playwright's no-tests error only
+        // names it when the new directory holds no specs at all.
+        expect(defineBrowserTestConfig({ port: 1 }).testDir).toBe('./tests/e2e');
+        expect(defineComponentTestConfig({ port: 1 }).testDir).toBe('./tests/e2e');
+    });
+});

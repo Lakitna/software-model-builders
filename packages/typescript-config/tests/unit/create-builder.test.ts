@@ -40,8 +40,12 @@ async function makeRoot(files: Record<string, string>): Promise<string> {
     return root;
 }
 
-function run(root: string, argument: string): { exit: number | null; output: string } {
-    const result = spawnSync(process.execPath, [SCRIPT, 'builder', argument], {
+function run(
+    root: string,
+    argument: string,
+    ...flags: string[]
+): { exit: number | null; output: string } {
+    const result = spawnSync(process.execPath, [SCRIPT, 'builder', argument, ...flags], {
         cwd: root,
         encoding: 'utf8',
     });
@@ -100,5 +104,28 @@ describe('RISK-tool-scaffold-03 the scaffolder refuses a bad input', () => {
         // The landing-card guard runs before any template write, so a missing marker leaves no
         // half-written app the retry would then refuse as "already exists".
         expect(existsSync(path.join(root, 'apps', 'alpha'))).toBe(false);
+    });
+});
+
+describe('RISK-tool-scaffold-17 a dry run previews without writing', () => {
+    it('previews every file and writes nothing', async () => {
+        // A valid, marked landing page: the guard-intact run returns before reading it, and only the
+        // mutation's fall-through needs it so the write can be caught. `agent_memory/` exists so the
+        // fall-through reaches every write surface and exits 0 instead of throwing on a missing dir.
+        const index = '<!doctype html>\n<html><body>\n    <!-- builders:end -->\n</body></html>\n';
+        const root = await makeRoot({
+            'site/index.html': index,
+            'agent_memory/.keep': '',
+        });
+
+        const { exit, output } = run(root, 'alpha', '--dry-run');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Dry run: would scaffold apps/alpha');
+        expect(output).toContain(`= ${path.join('apps', 'alpha', 'package.json')}`);
+        expect(output).toContain('= agent_memory/alpha.md');
+        expect(existsSync(path.join(root, 'apps', 'alpha'))).toBe(false);
+        expect(existsSync(path.join(root, 'agent_memory', 'alpha.md'))).toBe(false);
+        expect(readFileSync(path.join(root, 'site', 'index.html'), 'utf8')).toBe(index);
     });
 });

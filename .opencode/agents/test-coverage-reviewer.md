@@ -239,9 +239,9 @@ one entry per claim or mark it `partial`, and cite a case for every `tested` cla
 (`agent_memory/tests.md`).
 
 **Gate.** A gate is a check the test runner does not execute: a lint rule, CI policy, type-level
-constraint, boundary check or runtime guard. It is `tested` under the same four conditions, with one
-probe difference: copy the gate's target and configuration to `./tmp/`, apply the `Mutation`, and
-the gate must reject it. A gate cited without a red probe is a `suspect`, not evidence.
+constraint, boundary check or runtime guard. It is `tested` under the same four conditions, with the
+gate-specific probe difference and the `suspect` verdict in `agent_memory/tests.md` §"A gate probe
+copies the gate's target and configuration".
 
 **Probe.** Run one whenever reading cannot settle an entry; the trigger is ambiguity, not tier.
 

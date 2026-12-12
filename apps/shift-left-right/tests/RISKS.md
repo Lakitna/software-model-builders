@@ -4,63 +4,59 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 46 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind           | Status   |
-| ----------------- | ------ | -------------- | -------- |
-| `RISK-app-slr-01` | high   | storage        | tested   |
-| `RISK-app-slr-02` | medium | storage        | tested   |
-| `RISK-app-slr-03` | medium | storage        | partial  |
-| `RISK-app-slr-04` | medium | render         | tested   |
-| `RISK-app-slr-05` | medium | render         | tested   |
-| `RISK-app-slr-06` | medium | render         | tested   |
-| `RISK-app-slr-07` | medium | render         | tested   |
-| `RISK-app-slr-08` | medium | editor         | tested   |
-| `RISK-app-slr-09` | medium | editor         | tested   |
-| `RISK-app-slr-10` | medium | editor         | tested   |
-| `RISK-app-slr-11` | medium | editor         | tested   |
-| `RISK-app-slr-12` | medium | editor         | tested   |
-| `RISK-app-slr-13` | medium | editor         | tested   |
-| `RISK-app-slr-14` | medium | editor         | tested   |
-| `RISK-app-slr-15` | medium | editor         | tested   |
-| `RISK-app-slr-16` | medium | editor         | tested   |
-| `RISK-app-slr-17` | medium | editor         | tested   |
-| `RISK-app-slr-18` | medium | editor         | tested   |
-| `RISK-app-slr-19` | medium | editor         | tested   |
-| `RISK-app-slr-20` | medium | editor         | partial  |
-| `RISK-app-slr-21` | medium | editor         | tested   |
-| `RISK-app-slr-22` | medium | editor         | tested   |
-| `RISK-app-slr-23` | medium | editor         | tested   |
-| `RISK-app-slr-24` | medium | render         | tested   |
-| `RISK-app-slr-25` | high   | export         | tested   |
-| `RISK-app-slr-26` | high   | export         | tested   |
-| `RISK-app-slr-27` | medium | export         | tested   |
-| `RISK-app-slr-28` | medium | export         | tested   |
-| `RISK-app-slr-29` | medium | export         | tested   |
-| `RISK-app-slr-30` | medium | export         | tested   |
-| `RISK-app-slr-31` | medium | render         | tested   |
-| `RISK-app-slr-32` | medium | editor         | tested   |
-| `RISK-app-slr-33` | medium | a11y           | tested   |
-| `RISK-app-slr-34` | medium | visual         | tested   |
-| `RISK-app-slr-35` | medium | export         | tested   |
-| `RISK-app-slr-36` | low    | editor         | low_risk |
-| `RISK-app-slr-37` | medium | a11y           | tested   |
-| `RISK-app-slr-38` | medium | editor         | tested   |
-| `RISK-app-slr-39` | medium | render         | tested   |
-| `RISK-app-slr-40` | medium | render         | tested   |
-| `RISK-app-slr-41` | high   | storage        | tested   |
-| `RISK-app-slr-42` | medium | editor         | tested   |
-| `RISK-app-slr-43` | medium | render         | tested   |
-| `RISK-app-slr-44` | medium | model          | partial  |
-| `RISK-app-slr-45` | medium | test-integrity | tested   |
-| `RISK-app-slr-46` | medium | model          | tested   |
-| `RISK-app-slr-47` | medium | render         | tested   |
-| `RISK-app-slr-48` | medium | render         | tested   |
-| `RISK-app-slr-49` | medium | render         | tested   |
-| `RISK-app-slr-50` | medium | render         | tested   |
-| `RISK-app-slr-51` | medium | render         | tested   |
-| `RISK-app-slr-52` | medium | render         | tested   |
-| `RISK-app-slr-53` | medium | render         | tested   |
+| Risk              | Tier   | Kind    | Status   |
+| ----------------- | ------ | ------- | -------- |
+| `RISK-app-slr-01` | high   | storage | tested   |
+| `RISK-app-slr-02` | medium | storage | tested   |
+| `RISK-app-slr-03` | medium | storage | partial  |
+| `RISK-app-slr-04` | medium | render  | tested   |
+| `RISK-app-slr-05` | medium | render  | tested   |
+| `RISK-app-slr-06` | medium | render  | tested   |
+| `RISK-app-slr-07` | medium | render  | tested   |
+| `RISK-app-slr-08` | medium | editor  | tested   |
+| `RISK-app-slr-09` | medium | editor  | tested   |
+| `RISK-app-slr-10` | medium | editor  | tested   |
+| `RISK-app-slr-11` | medium | editor  | tested   |
+| `RISK-app-slr-12` | medium | editor  | tested   |
+| `RISK-app-slr-13` | medium | editor  | tested   |
+| `RISK-app-slr-14` | medium | editor  | tested   |
+| `RISK-app-slr-15` | medium | editor  | tested   |
+| `RISK-app-slr-16` | medium | editor  | tested   |
+| `RISK-app-slr-17` | medium | editor  | tested   |
+| `RISK-app-slr-18` | medium | editor  | tested   |
+| `RISK-app-slr-19` | medium | editor  | tested   |
+| `RISK-app-slr-20` | medium | editor  | tested   |
+| `RISK-app-slr-21` | medium | editor  | tested   |
+| `RISK-app-slr-22` | medium | editor  | tested   |
+| `RISK-app-slr-23` | medium | editor  | tested   |
+| `RISK-app-slr-24` | medium | render  | tested   |
+| `RISK-app-slr-25` | high   | export  | tested   |
+| `RISK-app-slr-26` | high   | export  | tested   |
+| `RISK-app-slr-27` | medium | export  | tested   |
+| `RISK-app-slr-28` | medium | export  | tested   |
+| `RISK-app-slr-29` | medium | export  | tested   |
+| `RISK-app-slr-30` | medium | export  | tested   |
+| `RISK-app-slr-31` | medium | render  | tested   |
+| `RISK-app-slr-32` | medium | editor  | tested   |
+| `RISK-app-slr-33` | medium | a11y    | tested   |
+| `RISK-app-slr-34` | medium | visual  | tested   |
+| `RISK-app-slr-35` | medium | export  | tested   |
+| `RISK-app-slr-36` | low    | editor  | low_risk |
+| `RISK-app-slr-37` | medium | a11y    | tested   |
+| `RISK-app-slr-39` | medium | render  | tested   |
+| `RISK-app-slr-41` | high   | storage | tested   |
+| `RISK-app-slr-44` | medium | model   | tested   |
+| `RISK-app-slr-46` | medium | model   | tested   |
+| `RISK-app-slr-47` | medium | render  | tested   |
+| `RISK-app-slr-48` | medium | render  | tested   |
+| `RISK-app-slr-49` | medium | render  | tested   |
+| `RISK-app-slr-50` | medium | render  | tested   |
+| `RISK-app-slr-51` | medium | render  | partial  |
+| `RISK-app-slr-52` | medium | render  | tested   |
+| `RISK-app-slr-53` | medium | render  | tested   |
+| `RISK-app-slr-54` | medium | storage | tested   |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
 
@@ -113,6 +109,13 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-slr-03 — An unknown `#s=` breaks the load instead of falling back to Classic
 
+Merged into `RISK-pkg-styles-05` (the `getStyle` fallback) and `RISK-pkg-ui-04` (the shell's read
+guard); this row is a citation anchor, kept because
+`apps/shift-left-right/tests/unit/styles.test.ts` still cites the id. The owner won'tfixed the GUI
+half on 2026-12-09 (`slr-an-unknown-s-is-a5a35abfbb`): no single mutation reds a case into "no
+graph", because the read guard and the fallback are two independent guards. Delete it once the
+citation moves.
+
 | Field        | Value                                                                                                                                                                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kind         | storage                                                                                                                                                                                                        |
@@ -130,6 +133,8 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `apps/shift-left-right/tests/unit/styles.test.ts` —
   `getStyle resolves a known id and falls back to Classic otherwise`
+- unit — `packages/ui/tests/unit/hash-state.test.ts` — `drops a style id the registry does not know`
+  (the boot half's read guard)
 
 ### RISK-app-slr-04 — Phase ticks are not at the centre of each band
 
@@ -462,18 +467,18 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-slr-20 — A gradient stop or angle edit is lost or closes the popover
 
-| Field        | Value                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                               |
-| Failure      | Editing a gradient stop or direction updates the picker but not the painted curve, or re-renders the toolbar and closes the popover before the edit can be finished. |
-| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                                                                     |
-| Likelihood   | 2 (Unlikely): needs a gradient style and a stop/angle edit.                                                                                                          |
-| Tier         | medium                                                                                                                                                               |
-| Requirements | `REQ-app-slr-03`                                                                                                                                                     |
-| Red if       | A stop or angle edit disappears from the canvas or closes the popover.                                                                                               |
-| Mutation     | Make `fill-controls.ts`'s `stop` patch a no-op instead of writing the live stop node.                                                                                |
-| Verified     | read, 2026-12-09                                                                                                                                                     |
-| Status       | partial                                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                           |
+| Failure      | Editing a gradient stop or direction updates the picker but not the painted curve, or re-renders the toolbar and closes the popover before the edit can be finished.                             |
+| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                                                                                                 |
+| Likelihood   | 2 (Unlikely): needs a gradient style and a stop/angle edit.                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                           |
+| Requirements | `REQ-app-slr-03`                                                                                                                                                                                 |
+| Red if       | A stop or angle edit disappears from the canvas or closes the popover.                                                                                                                           |
+| Mutation     | Make `fill-controls.ts`'s `stop` patch a no-op instead of writing the live stop node; or close the picker from the live-edit repaint path (`toolbar.sync`/`onInput` in `src/editor/toolbar.ts`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                           |
 
 **Tests**
 
@@ -717,18 +722,18 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-slr-32 — An inline edit is not written or the editor anchors to the old node
 
-| Field        | Value                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                  |
-| Failure      | A committed title, curve label or legend note keeps the old value, or the editor opens on the pre-repaint node and parks at the canvas origin instead of over the text. |
-| Impact       | 3 (Moderate): The edit is lost or cannot be typed on the first click; the user retries and retypes.                                                                     |
-| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                                                                      |
-| Tier         | medium                                                                                                                                                                  |
-| Requirements | `REQ-app-slr-07`                                                                                                                                                        |
-| Red if       | A committed field remains old, or the editor is not centred on the text it repainted.                                                                                   |
-| Mutation     | Make `fieldBinding`'s `write` a no-op; pass the pre-repaint element to `inlineEditor.start`.                                                                            |
-| Verified     | read, 2026-12-01                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                  |
+| Failure      | A committed inline field — a title, curve label, event label or legend note — keeps the old value, or the editor opens on the pre-repaint node and parks at the canvas origin instead of over the text. |
+| Impact       | 3 (Moderate): The edit is lost or cannot be typed on the first click; the user retries and retypes.                                                                                                     |
+| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                  |
+| Requirements | `REQ-app-slr-07`                                                                                                                                                                                        |
+| Red if       | A committed field remains old, or the editor is not centred on the text it repainted.                                                                                                                   |
+| Mutation     | Make `fieldBinding`'s `write` a no-op; pass the pre-repaint element to `inlineEditor.start`.                                                                                                            |
+| Verified     | read, 2026-12-11                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -738,6 +743,7 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `edits a curve label, centred on the text it repainted`
 - gui — `apps/shift-left-right/tests/e2e/inline-edit.spec.ts` —
   `edits a curve note through its legend row`
+- gui — `apps/shift-left-right/tests/e2e/events.spec.ts` — `edits the label and the note`
 
 ### RISK-app-slr-33 — Dragging on the sheet paints a native text selection
 
@@ -866,32 +872,6 @@ Medium+ totals: 49 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
   `AA: every style reaches 4.5:1 on normal text and 3:1 on large text`
 
-### RISK-app-slr-38 — The shell's shortcut dispatcher fires while a field is focused
-
-Merged into `RISK-pkg-ui-08` and `RISK-app-pyr-58`; this row is a citation anchor, kept because
-`apps/shift-left-right/tests/e2e/keyboard.spec.ts` still cites the id. Delete it once the citation
-moves.
-
-| Field        | Value                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                          |
-| Failure      | `bindShortcuts` omits its typing or modal check, so Ctrl+Z, Ctrl+Y, Delete or Escape reaches the model while the user is typing in a field or a dialog is open. |
-| Impact       | 3 (Moderate): the selected object is deleted or nudged instead of the field being edited; undo recovers the model, but the typed text is lost.                  |
-| Likelihood   | 3 (Possible): every width field and every export dialog takes this path.                                                                                        |
-| Tier         | medium                                                                                                                                                          |
-| Requirements | `REQ-04`                                                                                                                                                        |
-| Red if       | Ctrl+Z or Delete while a width field is focused, or Delete while a dialog is open, changes the model.                                                           |
-| Mutation     | Delete the `isTyping` block (or the `isModalOpen` early return) from `bindShortcuts` in `builder-app.ts`.                                                       |
-| Verified     | read, 2026-12-10                                                                                                                                                |
-| Status       | tested                                                                                                                                                          |
-
-**Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
-  while typing in a field"
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
-  while an export dialog is open"
-
 ### RISK-app-slr-39 — The header band starts inside the window edge
 
 | Field        | Value                                                                                                                                                                                             |
@@ -903,41 +883,14 @@ moves.
 | Tier         | medium                                                                                                                                                                                            |
 | Requirements | `REQ-08`                                                                                                                                                                                          |
 | Red if       | The header's left edge is not the window's left edge when the page scrolls.                                                                                                                       |
-| Mutation     | Remove `scrollbar-gutter: stable both-edges` from the app frame (`src/styles.css`), so the header band starts inside the window edge.                                                             |
-| Verified     | read, 2026-12-09                                                                                                                                                                                  |
+| Mutation     | Add `scrollbar-gutter: stable both-edges` to the app frame (`src/styles.css` or the shared chrome), so the header band starts inside the window edge.                                             |
+| Verified     | read, 2026-12-11                                                                                                                                                                                  |
 | Status       | tested                                                                                                                                                                                            |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/layout.spec.ts` —
   `starts at the left edge and ends at the scrollbar`
-
-### RISK-app-slr-40 — The canvas column stops matching the drawing width
-
-Merged into `RISK-app-pyr-55` and `RISK-app-tam-51`; this row is a citation anchor, kept because
-`apps/shift-left-right/tests/e2e/shell.spec.ts` and
-`apps/shift-left-right/tests/unit/column-width.test.ts` still cite the id. Delete it once the
-citation moves.
-
-| Field        | Value                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                    |
-| Failure      | `--canvas-column-width` drifts from the sheet width plus the card chrome, so the card no longer hugs the drawing or the sheet is clipped. |
-| Impact       | 3 (Moderate): The frame floats inside the card or the drawing is cut off; a CSS edit repairs it.                                          |
-| Likelihood   | 2 (Unlikely): An edit to the drawing width or the card chrome reaches it.                                                                 |
-| Tier         | medium                                                                                                                                    |
-| Requirements | `REQ-pkg-styles-02`                                                                                                                       |
-| Red if       | The app column width is not `SHEET_WIDTH` plus 12 px padding and 1 px border on each side, or the canvas column rule is missing.          |
-| Mutation     | Set `--canvas-column-width: 1200px` in `apps/test-pyramid/src/styles.css`.                                                                |
-| Verified     | read, 2026-12-10                                                                                                                          |
-| Status       | tested                                                                                                                                    |
-
-**Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/shell.spec.ts` — "RISK-app-pyr-55 the canvas column matches the
-  drawing width"
-- unit — `apps/test-pyramid/tests/unit/column-width.test.ts` — "RISK-app-pyr-55 the canvas column
-  width"
 
 ### RISK-app-slr-41 — A copied share link reproduces the pre-edit model
 
@@ -961,67 +914,20 @@ citation moves.
 - gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "copy link reproduces the current
   model"
 
-### RISK-app-slr-42 — The history buttons do not reflect or step the history
-
-Merged into `RISK-app-pyr-59` and `RISK-pkg-ui-14`; this row is a citation anchor, kept because
-`apps/shift-left-right/tests/unit/history.test.ts` still cites the id. Delete it once the citation
-moves.
-
-| Field        | Value                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                         |
-| Failure      | Undo/redo stay enabled at an end or do not step the history, so the author cannot reverse an edit and the buttons lie about what is available. |
-| Impact       | 3 (Moderate): An edit cannot be reversed from the toolbar; reloading loses it.                                                                 |
-| Likelihood   | 3 (Possible): Every commit updates the buttons.                                                                                                |
-| Tier         | medium                                                                                                                                         |
-| Requirements | `REQ-03`                                                                                                                                       |
-| Red if       | After an edit undo is disabled, or at an end of the history a button stays enabled.                                                            |
-| Mutation     | Make the history controls always disable undo and redo.                                                                                        |
-| Verified     | read, 2026-12-10                                                                                                                               |
-| Status       | tested                                                                                                                                         |
-
-**Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-59 history > undo and redo
-  reflect availability"
-
-### RISK-app-slr-43 — The theme toggle changes the chrome but not the sheet
-
-Merged into `RISK-app-pyr-60`; this row is a citation anchor, kept because
-`apps/shift-left-right/tests/e2e/theme-style.spec.ts` still cites the id. Delete it once the
-citation moves.
-
-| Field        | Value                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                 |
-| Failure      | Flipping the theme updates the button but leaves the canvas on the light ground, so the sheet and the chrome disagree. |
-| Impact       | 3 (Moderate): The canvas is visibly wrong until the next repaint or reload.                                            |
-| Likelihood   | 2 (Unlikely): Only an edit to the theme callback reaches it.                                                           |
-| Tier         | medium                                                                                                                 |
-| Requirements | `REQ-01`                                                                                                               |
-| Red if       | After a toggle, `data-theme` is unchanged or the canvas ground still carries the old theme.                            |
-| Mutation     | Remove `editor.render()` from the theme toggle's `onChange` in `packages/ui/src/builder-app.ts`.                       |
-| Verified     | read, 2026-12-10                                                                                                       |
-| Status       | tested                                                                                                                 |
-
-**Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style classic in light and dark"
-
 ### RISK-app-slr-44 — The seven-style menu loses an id, its order or a swatch
 
-| Field        | Value                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                               |
-| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry. |
-| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                         |
-| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                          |
-| Tier         | medium                                                                                                                                              |
-| Requirements | `REQ-02`                                                                                                                                            |
-| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                         |
-| Mutation     | Reverse the app style registry array in `src/styles/index.ts`.                                                                                      |
-| Verified     | read, 2026-12-09                                                                                                                                    |
-| Status       | partial                                                                                                                                             |
+| Field        | Value                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                          |
+| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry.                            |
+| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                                                    |
+| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                                                     |
+| Tier         | medium                                                                                                                                                                         |
+| Requirements | `REQ-02`                                                                                                                                                                       |
+| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                                                    |
+| Mutation     | Reverse the app style registry array in `src/styles/index.ts` (ids/order); or skip the `.style-swatches` append in `renderMenuEntries` (`packages/ui/src/chrome.ts`) (swatch). |
+| Verified     | read, 2026-12-11                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                         |
 
 **Tests**
 
@@ -1029,30 +935,6 @@ citation moves.
   `offers all seven styles in the header menu`
 - unit — `apps/shift-left-right/tests/unit/styles.test.ts` —
   `keeps the seven public style ids in a stable order`
-
-### RISK-app-slr-45 — `gotoApp` resolves before the URL write lands
-
-Merged into `RISK-pkg-e2e-02`; this row is a citation anchor, kept because
-`apps/shift-left-right/tests/e2e/boot-url.spec.ts` still cites the id. Delete it once the citation
-moves.
-
-| Field        | Value                                                                                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                      |
-| Failure      | `createGotoApp` returns after the app is painted but before `document.documentElement.dataset.urlState` is `current`, so a spec that reads the hash immediately sees a pending or previous write and treats it as the app's answer. |
-| Impact       | 3 (Moderate): a spec is flaky or asserts a stale URL; the model may be correct while the hash is not, so a red/green is not evidence.                                                                                               |
-| Likelihood   | 2 (Unlikely): needs the boot write to be slower than the paint; the debounce and the async encode make that ordinary on a loaded machine.                                                                                           |
-| Tier         | medium                                                                                                                                                                                                                              |
-| Requirements | `REQ-pkg-e2e-01`                                                                                                                                                                                                                    |
-| Red if       | `gotoApp` resolves while `data-url-state` is `pending`, or a spec can read a hash the boot write later replaces.                                                                                                                    |
-| Mutation     | Remove `await waitForUrlCurrent(page)` from `createGotoApp`.                                                                                                                                                                        |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                                                                              |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "RISK-app-slr-45 returns only once the
-  URL is current"
 
 ### RISK-app-slr-46 — The model helpers stop clamping, copying or rejecting a bad payload
 
@@ -1171,13 +1053,15 @@ moves.
 | Requirements | `REQ-app-slr-05`                                                                                                                                                     |
 | Red if       | A model with no events still pushes the plot down for a callout band, or a model with an event does not.                                                             |
 | Mutation     | In `computeLayout` (`src/render/layout.ts`), set `eventBand` to `L.eventLabelGap + eventLabelLineH + L.eventBandPad` for every model, independent of `model.events`. |
-| Verified     | read, 2026-12-05                                                                                                                                                     |
-| Status       | tested                                                                                                                                                               |
+| Verified     | read, 2026-12-11                                                                                                                                                     |
+| Status       | partial                                                                                                                                                              |
 
 **Tests**
 
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
-  `reserves the event band only for events that exist`
+  `reserves the event band only for events that exist` — reds only the with-event half
+  (`withEvent.plotY0 > plain.plotY0`); the named mutation stays green, because no assertion pins
+  `plain.plotY0` at the no-band position.
 
 ### RISK-app-slr-52 — A long event note is not wrapped, so the callout overflows
 
@@ -1218,3 +1102,23 @@ moves.
 
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
   `sits on the drawn bezier, not on the chord, for a smooth curve`
+
+### RISK-app-slr-54 — A hash change does not reload the model
+
+| Field        | Value                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                                            |
+| Failure      | A back/forward navigation or a hand-edited hash leaves the canvas on the previous model while the URL names another, so the reader edits or exports a stale graph. |
+| Impact       | 3 (Moderate): the graph on screen is not the one the URL shows; loading the intended hash again recovers.                                                          |
+| Likelihood   | 2 (Unlikely): needs an edit to the shell's `hashchange` wiring.                                                                                                    |
+| Tier         | medium                                                                                                                                                             |
+| Requirements | `REQ-app-slr-01`                                                                                                                                                   |
+| Red if       | After the hash changes to a different model, the canvas still paints the previous model.                                                                           |
+| Mutation     | Remove `globalThis.addEventListener('hashchange', () => void loadFromHash())` from `packages/ui/src/builder-app.ts`.                                               |
+| Verified     | read, 2026-12-11                                                                                                                                                   |
+| Status       | tested                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
+  `reloads the model when the hash changes without a page reload`

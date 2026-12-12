@@ -4,11 +4,11 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 37 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind           | Status   |
 | ---------------- | ------ | -------------- | -------- |
-| `RISK-pkg-ui-01` | high   | storage        | tested   |
+| `RISK-pkg-ui-01` | medium | storage        | tested   |
 | `RISK-pkg-ui-02` | medium | export         | tested   |
 | `RISK-pkg-ui-03` | medium | export         | tested   |
 | `RISK-pkg-ui-04` | medium | storage        | tested   |
@@ -37,30 +37,41 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-27` | medium | storage        | tested   |
 | `RISK-pkg-ui-28` | medium | editor         | tested   |
 | `RISK-pkg-ui-29` | medium | editor         | tested   |
+| `RISK-pkg-ui-30` | high   | storage        | tested   |
+| `RISK-pkg-ui-31` | medium | render         | tested   |
+| `RISK-pkg-ui-32` | medium | editor         | tested   |
+| `RISK-pkg-ui-33` | medium | editor         | tested   |
+| `RISK-pkg-ui-34` | medium | editor         | gap      |
+| `RISK-pkg-ui-35` | medium | model          | tested   |
+| `RISK-pkg-ui-36` | medium | export         | gap      |
+| `RISK-pkg-ui-37` | high   | storage        | tested   |
+| `RISK-pkg-ui-38` | low    | storage        | low_risk |
+| `RISK-pkg-ui-39` | medium | storage        | tested   |
+| `RISK-pkg-ui-40` | medium | editor         | tested   |
+| `RISK-pkg-ui-41` | medium | model          | tested   |
+| `RISK-pkg-ui-42` | medium | editor         | tested   |
+| `RISK-pkg-ui-43` | medium | editor         | tested   |
+| `RISK-pkg-ui-44` | medium | editor         | tested   |
 
-### RISK-pkg-ui-01 — A corrupt stored export record breaks the settings dialog
+### RISK-pkg-ui-01 — A junk stored field replaces a valid one when the export dialog opens
 
-| Field        | Value                                                                                                                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | storage                                                                                                                                                                                                                                                      |
-| Failure      | A missing, partial, corrupt or foreign-version export record makes the settings store throw or hands a field back as live settings, so the dialog opens broken or on garbage instead of its defaults.                                                        |
-| Impact       | 4 (Major): the dialog reads the store on open, so the throw blocks export until storage is cleared by hand.                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): a corrupt record needs an interrupted write or a hand edit.                                                                                                                                                                                    |
-| Tier         | high                                                                                                                                                                                                                                                         |
-| Requirements | `REQ-pkg-ui-02`                                                                                                                                                                                                                                              |
-| Red if       | A junk field replaces a valid one, a corrupt JSON record or a non-object payload is handed back as live settings instead of the defaults, or the dialog throws instead of opening on its defaults.                                                           |
-| Mutation     | (1) In `validateExportSettings`, return `stored as Partial<ExportSettingsBase>` without the field guards; (2) in `readJson`, return the parsed value without the `isRecord` check; (3) remove the `try`/`catch` around `localStorage.getItem` in `readJson`. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                                                                                       |
+| Field        | Value                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                   |
+| Failure      | A junk stored field (a numeric file name, a foreign theme value) is handed back as live settings instead of its per-field default, so the dialog opens on garbage values. |
+| Impact       | 3 (Moderate): the dialog shows a wrong file name or mode and the next download carries it; re-setting the field recovers.                                                 |
+| Likelihood   | 2 (Unlikely): a corrupt record needs an interrupted write or a hand edit.                                                                                                 |
+| Tier         | medium                                                                                                                                                                    |
+| Requirements | `REQ-pkg-ui-02`                                                                                                                                                           |
+| Red if       | A junk stored field replaces the fallback value for that field.                                                                                                           |
+| Mutation     | In `validateExportSettings`, return `stored as Partial<ExportSettingsBase>` without the field guards.                                                                     |
+| Verified     | read, 2026-12-11                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                    |
 
 **Tests**
 
 - unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 validateExportSettings >
   replaces junk field by field, keeping the valid ones"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
-  survives corrupt JSON and non-object payloads"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
-  keeps working when storage throws"
 
 ### RISK-pkg-ui-02 — The PNG size hint promises a size the raster does not deliver
 
@@ -149,27 +160,25 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-05 createUrlSync pending signal >
   stays pending when a newer write is scheduled while one is in flight"
 
-### RISK-pkg-ui-06 — A link's style overwrites the stored preference
+### RISK-pkg-ui-06 — A link's style loses to the stored preference
 
-| Field        | Value                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                                        |
-| Failure      | `pickStyleId` prefers the stored style over the link, or a link's style is persisted, so opening a shared `#s=` link changes the viewer's own next visit (or ignores the link for that load). |
-| Impact       | 3 (Moderate): the wrong look opens, or the viewer's preference is silently replaced; picking the style again recovers.                                                                        |
-| Likelihood   | 2 (Unlikely): needs a shared link plus a stored preference.                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                        |
-| Requirements | `REQ-pkg-ui-05`                                                                                                                                                                               |
-| Red if       | A valid link style loses to the stored one, or a style applied from a link is written to `model-builders:style`.                                                                              |
-| Mutation     | (1) In `pickStyleId`, return `storedId ?? linkStyleId ?? defaultId`; (2) make `setActiveStyle(id, shouldPersist = true)` ignore the caller's flag.                                            |
-| Verified     | read, 2026-12-10                                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                        |
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                       |
+| Failure      | `pickStyleId` prefers the stored style over the link's, so opening a shared `#s=` link shows the viewer's own style instead of the shared one for that load. |
+| Impact       | 3 (Moderate): the wrong look opens; picking the style again recovers.                                                                                        |
+| Likelihood   | 2 (Unlikely): needs a shared link plus a stored preference.                                                                                                  |
+| Tier         | medium                                                                                                                                                       |
+| Requirements | `REQ-pkg-ui-05`                                                                                                                                              |
+| Red if       | A valid link style loses to the stored one.                                                                                                                  |
+| Mutation     | In `pickStyleId`, return `storedId ?? linkStyleId ?? defaultId`.                                                                                             |
+| Verified     | read, 2026-12-11                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
 
 **Tests**
 
 - unit — `packages/ui/tests/unit/style-state.test.ts` — "RISK-pkg-ui-06 pickStyleId > prefers the
   link over the stored preference and the default"
-- unit — `packages/ui/tests/unit/style-state.test.ts` — "RISK-pkg-ui-06 createStyleState > does not
-  persist a style that came from a link"
 
 ### RISK-pkg-ui-07 — A rejected clipboard write looks like success
 
@@ -183,28 +192,30 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-14`                                                                                                                                           |
 | Red if       | A rejected clipboard write or a rejected `prepare()` reports `Copied!`.                                                                                   |
 | Mutation     | In the `catch`, call `flashButton(copyButton, 'Copied!')` instead of `'Copy failed'`.                                                                     |
-| Verified     | read, 2026-12-10                                                                                                                                          |
+| Verified     | read, 2026-12-11                                                                                                                                          |
 | Status       | tested                                                                                                                                                    |
 
 **Tests**
 
 - gui — `packages/ui/tests/e2e/chrome.spec.ts` — "RISK-pkg-ui-07 chrome > a rejected clipboard write
   reads as a failure, never as success"
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "reports a failed copy when the URL
+  write rejects"
 
 ### RISK-pkg-ui-08 — The shell's shortcut dispatcher fires while a field is focused
 
-| Field        | Value                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                          |
-| Failure      | `bindShortcuts` omits its typing or modal check, so Ctrl+Z, Ctrl+Y, Delete or Escape reaches the model while the user is typing in a field or a dialog is open. |
-| Impact       | 3 (Moderate): the selected object is deleted or nudged instead of the field being edited; undo recovers the model, but the typed text is lost.                  |
-| Likelihood   | 3 (Possible): every width field and every export dialog takes this path.                                                                                        |
-| Tier         | medium                                                                                                                                                          |
-| Requirements | `REQ-04`                                                                                                                                                        |
-| Red if       | Ctrl+Z or Delete while a width field is focused, or Delete while a dialog is open, changes the model.                                                           |
-| Mutation     | Delete the `isTyping` block (or the `isModalOpen` early return) from `bindShortcuts` in `builder-app.ts`.                                                       |
-| Verified     | read, 2026-12-04                                                                                                                                                |
-| Status       | tested                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                       |
+| Failure      | `bindShortcuts` omits its typing or modal check, so Ctrl+Z, Ctrl+Y, Delete or Escape reaches the model while the user is typing in a field or a dialog is open.                              |
+| Impact       | 3 (Moderate): the selected object is deleted or nudged instead of the field being edited; undo recovers the model, but the typed text is lost.                                               |
+| Likelihood   | 3 (Possible): every width field and every export dialog takes this path.                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                       |
+| Requirements | `REQ-04`                                                                                                                                                                                     |
+| Red if       | Ctrl+Z or Delete while a width field is focused, or Delete while a dialog is open, changes the model.                                                                                        |
+| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`builder-app.ts`) and the `isTypingTarget` guard in `bindKeymap` (`keymap.ts`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                       |
 
 **Tests**
 
@@ -213,68 +224,65 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
   while an export dialog is open"
 
-> The separate `isTypingTarget` guard inside `bindKeymap` is not what these cases prove: the shell
-> returns before the keymap runs, so removing the keymap's clauses leaves them green. Its standalone
-> contract is recorded as `RISK-pkg-ui-16`.
+> The guard has two owners, so the entry's mutation removes both: deleting only the shell's early
+> returns reds the typing case (undo re-renders the toolbar and drops focus) but leaves the dialog
+> case green, because the dialog autofocuses `#png-filename` and the keymap's `isTypingTarget` still
+> declines the key. The keymap's standalone contract is recorded as `RISK-pkg-ui-16`.
 
 ### RISK-pkg-ui-09 — Escape commits an inline edit instead of cancelling
 
-| Field        | Value                                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                           |
-| Failure      | The inline editor treats `Escape` as a commit (or a blur as a drop), so the value the user meant to discard is written, or the value they typed is lost.         |
-| Impact       | 3 (Moderate): the model takes an unwanted edit or loses a wanted one; undo or retyping recovers.                                                                 |
-| Likelihood   | 3 (Possible): every Escape and every click-away.                                                                                                                 |
-| Tier         | medium                                                                                                                                                           |
-| Requirements | `REQ-pkg-ui-09`                                                                                                                                                  |
-| Red if       | Escape writes the field, or losing focus does not commit it.                                                                                                     |
-| Mutation     | (1) In `inline-text`'s keydown, call `finish(true)` for Escape instead of `finish(false)`; (2) make the blur handler call `finish(false)` instead of committing. |
-| Verified     | read, 2026-12-10                                                                                                                                                 |
-| Status       | tested                                                                                                                                                           |
+| Field        | Value                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                            |
+| Failure      | The inline editor treats `Escape` as a commit, so the value the user meant to discard is written. |
+| Impact       | 3 (Moderate): the model takes an unwanted edit; undo recovers.                                    |
+| Likelihood   | 3 (Possible): every Escape.                                                                       |
+| Tier         | medium                                                                                            |
+| Requirements | `REQ-pkg-ui-09`                                                                                   |
+| Red if       | Escape writes the field.                                                                          |
+| Mutation     | In `inline-text`'s keydown, call `finish(true)` for Escape instead of `finish(false)`.            |
+| Verified     | read, 2026-12-11                                                                                  |
+| Status       | tested                                                                                            |
 
 **Tests**
 
 - gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 finishing an edit > Escape
   cancels: no write, and the app is asked to repaint"
-- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 finishing an edit > losing
-  focus commits instead of dropping the edit"
 
-### RISK-pkg-ui-10 — An outside press commits the picker twice or destroys the editor it opens
+### RISK-pkg-ui-10 — An outside press on an editable target commits the picker and destroys the editor it opens
 
-| Field        | Value                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | editor                                                                                                                                                                                                                                           |
-| Failure      | The picker's dismissal commits synchronously, so a press on an editable target both commits the colour and re-renders the canvas under the inline editor that the same press is opening; the editor anchors to a detached node or commits twice. |
-| Impact       | 3 (Moderate): the inline edit is lost or the picker's colour is applied twice; clicking again and re-picking recovers.                                                                                                                           |
-| Likelihood   | 3 (Possible): every press from the picker onto a label or notes field.                                                                                                                                                                           |
-| Tier         | medium                                                                                                                                                                                                                                           |
-| Requirements | `REQ-pkg-ui-10`                                                                                                                                                                                                                                  |
-| Red if       | A press on an editable target fires `onChange`, or two `onChange`s fire for one outside press.                                                                                                                                                   |
-| Mutation     | (1) In `color-picker/index.ts`'s `dismiss`, call `options.onChange()` before the `isEditableTarget` early return instead of in the deferred `setTimeout`; (2) also call it synchronously for an outside press while keeping the deferred call.   |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                          |
+| Failure      | The picker's dismissal commits synchronously, so a press on an editable target both commits the colour and re-renders the canvas under the inline editor that the same press is opening; the editor anchors to a detached node. |
+| Impact       | 3 (Moderate): the inline edit is lost; clicking again and re-picking recovers.                                                                                                                                                  |
+| Likelihood   | 3 (Possible): every press from the picker onto a label or notes field.                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                                                                                                 |
+| Red if       | A press on an editable target fires `onChange`.                                                                                                                                                                                 |
+| Mutation     | In `color-picker/index.ts`'s `dismiss`, call `options.onChange()` before the `isEditableTarget` early return instead of in the deferred `setTimeout`.                                                                           |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
 
 **Tests**
 
 - gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 commits and dismissal > a
   press on an editable target closes it WITHOUT committing"
-- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 commits and dismissal > an
-  outside press commits exactly once"
 
-### RISK-pkg-ui-11 — Adding or removing a stop leaves the ramp outside its bounds
+### RISK-pkg-ui-11 — Adding a stop stores a one-stop black list
 
-| Field        | Value                                                                                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                    |
-| Failure      | The Gradient tab seeds an Add from `target.gradientColors ?? []` (or removes past the floor), so the first press on a style-default shape stores a one-stop black list or the row and the model disagree. |
-| Impact       | 3 (Moderate): the ramp does not deepen or disappears; re-picking the gradient recovers.                                                                                                                   |
-| Likelihood   | 2 (Unlikely): needs the style-default path the regression came from; every Add/Remove on a gradient shape takes it.                                                                                       |
-| Tier         | medium                                                                                                                                                                                                    |
-| Requirements | `REQ-pkg-ui-10`                                                                                                                                                                                           |
-| Red if       | Adding a stop to a shape with no stored stops stores `['#000000']`, or the stored list leaves 2–8.                                                                                                        |
-| Mutation     | Seed `addStop` from `target.gradientColors ?? []` instead of the shown ramp.                                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                           |
+| Failure      | The Gradient tab seeds an Add from `target.gradientColors ?? []`, so the first press on a style-default shape stores a one-stop black list the row never showed. |
+| Impact       | 3 (Moderate): the ramp does not deepen; re-picking the gradient recovers.                                                                                        |
+| Likelihood   | 2 (Unlikely): needs the style-default path the regression came from; every Add on a gradient shape takes it.                                                     |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                                  |
+| Red if       | Adding a stop to a shape with no stored stops stores `['#000000']`.                                                                                              |
+| Mutation     | Seed `addStop`'s base from `target.gradientColors ?? []` instead of the shown ramp.                                                                              |
+| Verified     | read, 2026-12-11                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
 
 **Tests**
 
@@ -282,6 +290,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   stores a placeholder black or a list outside the stop bounds when added twice"
 - unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > adds a
   stop to the ramp the row shows for a style-default shape"
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > seeds
+  the shown ramp for a one-stop list left by the bug"
 
 ### RISK-pkg-ui-12 — A typed file name keeps a path separator or loses its extension
 
@@ -300,11 +310,6 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/ui.test.ts` — "RISK-pkg-ui-12 normalizeFilename > strips path
-  separators and reserved characters" → remove
-- unit — `packages/ui/tests/unit/ui.test.ts` — "RISK-pkg-ui-12 normalizeFilename > keeps an
-  extension already present, case-insensitively" → remove
-
 ### RISK-pkg-ui-13 — Closing a dialog leaves the preview blob alive
 
 | Field        | Value                                                                                                                                                               |
@@ -322,30 +327,25 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `packages/ui/tests/e2e/export.spec.ts` — "RISK-pkg-ui-13 export dialog > a shown preview is
-  released when the dialog closes" → remove
+### RISK-pkg-ui-14 — Undo restores a rejected snapshot
 
-### RISK-pkg-ui-14 — Undo restores a rejected snapshot or keeps a stale redo branch
-
-| Field        | Value                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                   |
-| Failure      | `SnapshotHistory.step` moves the index before the parser revalidates a snapshot, or a new push keeps the redo tail, so undo installs a rejected state or redo offers a branch that no longer follows the current model. |
-| Impact       | 3 (Moderate): the model jumps to an invalid or abandoned state; another undo/redo or reload recovers.                                                                                                                   |
-| Likelihood   | 2 (Unlikely): needs a corrupt snapshot or an undo followed by a new edit.                                                                                                                                               |
-| Tier         | medium                                                                                                                                                                                                                  |
-| Requirements | `REQ-pkg-ui-01`                                                                                                                                                                                                         |
-| Red if       | A failed parse still moves `canRedo`/`canUndo`, or a push after undo leaves a redo step available.                                                                                                                      |
-| Mutation     | (1) Move `this.index = target` above the `this.parse(...)` call in `SnapshotHistory.step`; (2) remove the `this.snapshots.splice(this.index + 1)` call from `push`.                                                     |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                  |
+| Failure      | `SnapshotHistory.step` moves the index before the parser revalidates a snapshot, so a rejected step still moves the position and `canUndo`/`canRedo` report a state that is not there. |
+| Impact       | 3 (Moderate): the buttons offer a step that does nothing or skips; another undo or reload recovers.                                                                                    |
+| Likelihood   | 2 (Unlikely): needs a corrupt snapshot.                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-ui-01`                                                                                                                                                                        |
+| Red if       | A failed parse still moves `canRedo`/`canUndo`.                                                                                                                                        |
+| Mutation     | Move `this.index = target` above the `this.parse(...)` call in `SnapshotHistory.step`.                                                                                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                 |
 
 **Tests**
 
 - unit — `packages/ui/tests/unit/history.test.ts` — "RISK-pkg-ui-14 SnapshotHistory > leaves the
   position untouched when a snapshot fails to parse"
-- unit — `packages/ui/tests/unit/history.test.ts` — "RISK-pkg-ui-14 SnapshotHistory > drops the redo
-  tail when a new state is pushed"
 
 ### RISK-pkg-ui-15 — The restored model is installed after the repaint is requested
 
@@ -485,18 +485,18 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-ui-22 — A stored export option is ignored when the dialog opens
 
-| Field        | Value                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                        |
-| Failure      | The dialog restores every `data-export-option` box to its markup default instead of the stored choice, so a title the author unchecked comes back checked on the next open and the next download includes it. |
-| Impact       | 3 (Moderate): the exported file contains text the author removed; reopening and unchecking again, then exporting, recovers.                                                                                   |
-| Likelihood   | 3 (Possible): every reopen of a dialog whose option was changed hits it.                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                        |
-| Requirements | `REQ-pkg-ui-15`                                                                                                                                                                                               |
-| Red if       | An option stored as false opens checked on the next open.                                                                                                                                                     |
-| Mutation     | Replace `storedOption(settings, id) ?? input.defaultChecked` with `input.defaultChecked` in `show()`.                                                                                                         |
-| Verified     | read, 2026-12-03                                                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                        |
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                 |
+| Failure      | The dialog restores every `data-export-option` box to its markup default instead of the id-keyed stored choice, so a title the author unchecked comes back checked on the next open and the next download includes it. |
+| Impact       | 3 (Moderate): the exported file contains text the author removed; reopening and unchecking again, then exporting, recovers.                                                                                            |
+| Likelihood   | 3 (Possible): every reopen of a dialog whose option was changed hits it.                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-ui-15`                                                                                                                                                                                                        |
+| Red if       | An option stored as false in the id-keyed record opens checked on the next open.                                                                                                                                       |
+| Mutation     | Replace `storedOption(settings, id) ?? input.defaultChecked` with `input.defaultChecked` in `show()`.                                                                                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -505,29 +505,25 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `packages/ui/tests/e2e/export.spec.ts` — "RISK-pkg-ui-22 export options beyond the legend >
   restores a stored choice for an option id it does not know by name"
 
-### RISK-pkg-ui-23 — The debounce or flush contract is lost
+### RISK-pkg-ui-23 — The debounce writes once per window
 
-| Field        | Value                                                                                                                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                                                                                                                                         |
-| Failure      | A burst of edits writes to the URL once per change instead of once per debounce window, a flush is followed by the write it was meant to replace, or a copy-link reads the URL before an async write has updated it — so a drag sprays history-sized writes or a copied link is one edit stale. |
-| Impact       | 3 (Moderate): the URL is written repeatedly, or a copied link is one edit stale; a fresh copy or a later write recovers.                                                                                                                                                                        |
-| Likelihood   | 3 (Possible): copy-link is pressed while a write is pending — a normal but uncommon sequence; the same debounce window is what a drag reschedules.                                                                                                                                              |
-| Tier         | medium                                                                                                                                                                                                                                                                                          |
-| Requirements | `REQ-pkg-ui-07`                                                                                                                                                                                                                                                                                 |
-| Red if       | A burst of edits inside one debounce window writes to the URL more than once, a flush is followed by the write it was meant to replace, or a copy-link reads the URL before an async write settles.                                                                                             |
-| Mutation     | In `schedule`, drop the `cancel()` so each change queues its own write; in `flush`, drop the `cancel()` so the scheduled write still fires; in `runWrite`, change `await options.write()` to `void options.write()`.                                                                            |
-| Verified     | probe (throwaway runWrite no-await edit, pnpm --filter @repo/ui exec vitest run tests/unit/url-sync.test.ts, red; earlier debounce/flush probe), 2026-12-04                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                        |
+| Failure      | A burst of edits writes to the URL once per change instead of once per debounce window, so a drag sprays writes while it runs. |
+| Impact       | 3 (Moderate): the drag janks under a write per change; the URL still lands, and a later write recovers.                        |
+| Likelihood   | 2 (Unlikely): a regression in the replacement; every drag reschedules the write.                                               |
+| Tier         | medium                                                                                                                         |
+| Requirements | `REQ-pkg-ui-07`                                                                                                                |
+| Red if       | A burst of edits inside one debounce window writes to the URL more than once.                                                  |
+| Mutation     | In `schedule`, drop the `cancel()` so each change queues its own write.                                                        |
+| Verified     | read, 2026-12-11                                                                                                               |
+| Status       | tested                                                                                                                         |
 
 **Tests**
 
 - unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > replaces a
   pending write instead of queueing one per change"
-- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > writes
-  immediately on flush and cancels the pending write"
-- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > resolves the
-  flush only once an async write has finished"
 
 ### RISK-pkg-ui-24 — A superseded preview build replaces the newer image
 
@@ -589,27 +585,23 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-ui-27 — A dialog's write erases another dialog's stored export options
 
-| Field        | Value                                                                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | storage                                                                                                                                                                                                                        |
-| Failure      | A download from one builder overwrites the shared settings record without merging, so an option or legacy field the other builder stored is erased and its next export silently drops — or re-adds — a section the author set. |
-| Impact       | 3 (Moderate): the next export from the other dialog includes or omits a section the author had set; reopening and re-setting it recovers.                                                                                      |
-| Likelihood   | 3 (Possible): any download from the other builder after a customisation.                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                         |
-| Requirements | `REQ-pkg-ui-02`                                                                                                                                                                                                                |
-| Red if       | A write from one dialog drops an option id or legacy field another dialog stored, or carries a hand-edited non-record `optionValues` forward instead of replacing it.                                                          |
-| Mutation     | (1) In `write`, persist `{ ...settings }` instead of `{ ...existing, ...settings }`; (2) carry `existing.optionValues` through without the `storedBooleans` filter and the presence branch.                                    |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                                                         |
+| Field        | Value                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                           |
+| Failure      | A download from one builder overwrites the shared settings record without merging, so an option id or legacy field the other builder stored is erased and its next export silently drops — or re-adds — a section the author set. |
+| Impact       | 3 (Moderate): the next export from the other dialog includes or omits a section the author had set; reopening and re-setting it recovers.                                                                                         |
+| Likelihood   | 3 (Possible): any download from the other builder after a customisation.                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-ui-02`                                                                                                                                                                                                                   |
+| Red if       | A write from one dialog drops an option id or legacy field another dialog stored.                                                                                                                                                 |
+| Mutation     | In `write`, persist `{ ...settings }` instead of `{ ...existing, ...settings }`.                                                                                                                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
 
 **Tests**
 
 - unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
   merges the persisted record > keeps an option id and legacy field another dialog wrote"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
-  merges the persisted record > drops a stored non-boolean entry and overwrites a present id"
-- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
-  merges the persisted record > clears a stored non-record option field"
 
 ### RISK-pkg-ui-28 — The copy button stays disabled and mislabelled after a flash
 
@@ -641,14 +633,310 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): only a regression in the threshold check reaches it; every canvas press takes the path.                                                 |
 | Tier         | medium                                                                                                                                                |
 | Requirements | `REQ-pkg-ui-12`                                                                                                                                       |
-| Red if       | A move shorter than the threshold fires `onMove` or reports `hasMoved: true`, or a move before the threshold is reported as the start of the drag.    |
+| Red if       | A move shorter than the threshold fires `onMove` or reports `hasMoved: true`.                                                                         |
 | Mutation     | In `state`, set `isMoved = true` on every move instead of only once `Math.hypot(dx, dy) >= threshold`.                                                |
-| Verified     | read, 2026-12-10                                                                                                                                      |
+| Verified     | read, 2026-12-11                                                                                                                                      |
 | Status       | tested                                                                                                                                                |
 
 **Tests**
 
 - gui — `packages/ui/tests/e2e/gesture.spec.ts` — "RISK-pkg-ui-21 gestures > a move under the
   threshold is a click: no onMove, and onEnd reports hasMoved false"
+
+### RISK-pkg-ui-30 — An unreadable stored export record breaks the settings dialog
+
+| Field        | Value                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                    |
+| Failure      | A corrupt JSON record or a throwing storage makes the settings store throw instead of yielding its defaults, so the dialog fails to open until storage is cleared by hand. |
+| Impact       | 4 (Major): the dialog reads the store on open, so the throw blocks export until storage is cleared by hand.                                                                |
+| Likelihood   | 2 (Unlikely): a corrupt record needs an interrupted write or a hand edit.                                                                                                  |
+| Tier         | high                                                                                                                                                                       |
+| Requirements | `REQ-pkg-ui-02`                                                                                                                                                            |
+| Red if       | `read()` throws instead of returning the defaults for a corrupt JSON record or a throwing `localStorage`.                                                                  |
+| Mutation     | Remove the `try`/`catch` around the `readJson` body (the `localStorage.getItem` call and the `JSON.parse`).                                                                |
+| Verified     | read, 2026-12-11                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
+  survives corrupt JSON and non-object payloads"
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore >
+  keeps working when storage throws"
+
+### RISK-pkg-ui-31 — A style applied from a link overwrites the stored preference
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                      |
+| Failure      | `setActiveStyle` persists a style that came from a link, so opening a shared `#s=` link silently replaces the viewer's own stored style for the next visit. |
+| Impact       | 3 (Moderate): the viewer's preference is silently replaced; picking the style again recovers.                                                               |
+| Likelihood   | 2 (Unlikely): needs a shared link plus a stored preference.                                                                                                 |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | `REQ-pkg-ui-05`                                                                                                                                             |
+| Red if       | A style applied with `shouldPersist: false` is written to `model-builders:style`.                                                                           |
+| Mutation     | In `setActiveStyle`, ignore the caller's `shouldPersist` flag and persist unconditionally.                                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/style-state.test.ts` — "RISK-pkg-ui-06 createStyleState > does not
+  persist a style that came from a link"
+
+### RISK-pkg-ui-32 — Losing focus drops an inline edit instead of committing
+
+| Field        | Value                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                 |
+| Failure      | The inline editor treats a blur as a cancel, so the value the user typed before clicking away is lost. |
+| Impact       | 3 (Moderate): a wanted edit disappears; retyping recovers.                                             |
+| Likelihood   | 3 (Possible): every click-away.                                                                        |
+| Tier         | medium                                                                                                 |
+| Requirements | `REQ-pkg-ui-09`                                                                                        |
+| Red if       | Losing focus does not write the field's value.                                                         |
+| Mutation     | Make the blur handler in `inline-text.ts` call `finish(false)` instead of committing.                  |
+| Verified     | read, 2026-12-11                                                                                       |
+| Status       | tested                                                                                                 |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/inline-editor.spec.ts` — "RISK-pkg-ui-09 finishing an edit > losing
+  focus commits instead of dropping the edit"
+
+### RISK-pkg-ui-33 — An outside press commits the picker twice
+
+| Field        | Value                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                          |
+| Failure      | An outside press fires `onChange` twice (once synchronously, once deferred), so the app commits the pick twice and the colour is applied twice. |
+| Impact       | 3 (Moderate): the picker's colour is applied twice; undoing recovers.                                                                           |
+| Likelihood   | 3 (Possible): every outside press takes the path.                                                                                               |
+| Tier         | medium                                                                                                                                          |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                 |
+| Red if       | Two `onChange`s fire for one outside press.                                                                                                     |
+| Mutation     | In `color-picker/index.ts`'s `dismiss`, also call `options.onChange()` synchronously for an outside press while keeping the deferred call.      |
+| Verified     | read, 2026-12-11                                                                                                                                |
+| Status       | tested                                                                                                                                          |
+
+**Tests**
+
+- gui — `packages/ui/tests/e2e/color-picker.spec.ts` — "RISK-pkg-ui-10 commits and dismissal > an
+  outside press commits exactly once"
+
+### RISK-pkg-ui-34 — Removing a stop past the floor stores a list outside the stop bounds
+
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                 |
+| Failure      | The Gradient tab seeds a Remove from `target.gradientColors ?? []`, so removing a stop on a style-default shape stores an empty (or one-stop) list and the row and the model disagree. |
+| Impact       | 3 (Moderate): the ramp disappears while the row still shows it; re-picking the gradient recovers.                                                                                      |
+| Likelihood   | 2 (Unlikely): needs the style-default path a regression would reintroduce; every Remove on a gradient shape takes it.                                                                  |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                                                        |
+| Red if       | Removing a stop from a shape with no stored stops stores a list outside 2–8.                                                                                                           |
+| Mutation     | Seed `removeStop`'s base from `target.gradientColors ?? []` instead of the shown ramp.                                                                                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                       |
+| Status       | gap                                                                                                                                                                                    |
+
+**Tests**
+
+### RISK-pkg-ui-35 — A push after undo keeps the redo tail
+
+| Field        | Value                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                 |
+| Failure      | A new snapshot keeps the redo tail, so redo offers a branch that no longer follows the current model. |
+| Impact       | 3 (Moderate): redo jumps to an abandoned state; another undo recovers.                                |
+| Likelihood   | 2 (Unlikely): needs an undo followed by a new edit.                                                   |
+| Tier         | medium                                                                                                |
+| Requirements | `REQ-pkg-ui-01`                                                                                       |
+| Red if       | A push after undo leaves a redo step available.                                                       |
+| Mutation     | Remove the `this.snapshots.splice(this.index + 1)` call from `SnapshotHistory.push`.                  |
+| Verified     | read, 2026-12-11                                                                                      |
+| Status       | tested                                                                                                |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/history.test.ts` — "RISK-pkg-ui-14 SnapshotHistory > drops the redo
+  tail when a new state is pushed"
+
+### RISK-pkg-ui-36 — A legacy stored export option is ignored when the dialog opens
+
+| Field        | Value                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                            |
+| Failure      | The dialog restores the three legacy option fields from their markup default instead of the stored value, so a choice an old build persisted comes back checked on the next open. |
+| Impact       | 3 (Moderate): the exported file contains text the author removed; reopening and unchecking again recovers.                                                                        |
+| Likelihood   | 2 (Unlikely): needs a stored record written before the id-keyed record existed.                                                                                                   |
+| Tier         | medium                                                                                                                                                                            |
+| Requirements | `REQ-pkg-ui-15`                                                                                                                                                                   |
+| Red if       | A legacy field stored as false opens checked on the next open.                                                                                                                    |
+| Mutation     | In `storedOption`, return `undefined` instead of the `LEGACY_OPTION_SETTINGS` fallback when `optionValues` carries no id.                                                         |
+| Verified     | read, 2026-12-11                                                                                                                                                                  |
+| Status       | gap                                                                                                                                                                               |
+
+**Tests**
+
+### RISK-pkg-ui-37 — The flush resolves before the URL write lands
+
+| Field        | Value                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                            |
+| Failure      | `flush()` resolves while the async URL write is still running, so a copy-link reads `location.href` before the pending edit has landed and the clipboard holds the previous model. |
+| Impact       | 4 (Major): the share link is the save file; the copied URL is one edit behind, and a fresh copy after noticing recovers.                                                           |
+| Likelihood   | 2 (Unlikely): needs a copy pressed while a debounced write is still in flight.                                                                                                     |
+| Tier         | high                                                                                                                                                                               |
+| Requirements | `REQ-pkg-ui-07`                                                                                                                                                                    |
+| Red if       | `flush()` resolves before the async write it started has finished.                                                                                                                 |
+| Mutation     | In `runWrite`, change `await options.write()` to `void options.write()`.                                                                                                           |
+| Verified     | probe (throwaway runWrite no-await edit, pnpm --filter @repo/ui exec vitest run tests/unit/url-sync.test.ts, red; earlier debounce/flush probe), 2026-12-04                        |
+| Status       | tested                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > resolves the
+  flush only once an async write has finished"
+
+### RISK-pkg-ui-38 — A flush is followed by the write it was meant to replace
+
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                            |
+| Failure      | `flush()` writes immediately but leaves the scheduled write pending, so the same URL is written a second time after the copy-link already read it. |
+| Impact       | 2 (Minor): a redundant URL write; nothing visible is wrong and no work is lost.                                                                    |
+| Likelihood   | 2 (Unlikely): needs a flush while a debounced write is scheduled.                                                                                  |
+| Tier         | low                                                                                                                                                |
+| Requirements | `REQ-pkg-ui-07`                                                                                                                                    |
+| Red if       | A flush is followed by a second write for the same model.                                                                                          |
+| Mutation     | In `flush`, drop the `cancel()` so the scheduled write still fires.                                                                                |
+| Verified     | read, 2026-12-11                                                                                                                                   |
+| Status       | low_risk                                                                                                                                           |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > writes
+  immediately on flush and cancels the pending write" → remove
+
+### RISK-pkg-ui-39 — A hand-edited non-record optionValues is carried into the stored record
+
+| Field        | Value                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                         |
+| Failure      | A write carries a stored non-record `optionValues` (a string, array or null) forward instead of replacing it, so junk entries are re-persisted beside the dialog's own options. |
+| Impact       | 3 (Moderate): the stored record accumulates junk; reopening and re-setting recovers.                                                                                            |
+| Likelihood   | 2 (Unlikely): needs a hand-edited non-record `optionValues`.                                                                                                                    |
+| Tier         | medium                                                                                                                                                                          |
+| Requirements | `REQ-pkg-ui-02`                                                                                                                                                                 |
+| Red if       | A stored non-record `optionValues` is carried forward by a write instead of being replaced.                                                                                     |
+| Mutation     | In `write`, carry `existing.optionValues` through without the `storedBooleans` filter and the presence branch.                                                                  |
+| Verified     | read, 2026-12-11                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
+  merges the persisted record > drops a stored non-boolean entry and overwrites a present id"
+- unit — `packages/ui/tests/unit/settings.test.ts` — "RISK-pkg-ui-01 createExportSettingsStore
+  merges the persisted record > clears a stored non-record option field"
+
+### RISK-pkg-ui-40 — A drag past the threshold is reported as a click
+
+| Field        | Value                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                    |
+| Failure      | `startGesture` never marks the gesture moved, so a drag past the threshold reports `hasMoved: false` and the caller treats it as a click. |
+| Impact       | 3 (Moderate): a drag moves nothing or commits the wrong target; redoing recovers.                                                         |
+| Likelihood   | 2 (Unlikely): only a regression in the threshold check reaches it; every canvas drag takes the path.                                      |
+| Tier         | medium                                                                                                                                    |
+| Requirements | `REQ-pkg-ui-12`                                                                                                                           |
+| Red if       | A move past the threshold fires no `onMove` or reports `hasMoved: false`.                                                                 |
+| Mutation     | In `startGesture`'s `state`, stop setting `isMoved` once the threshold is crossed (drop the `Math.hypot` branch).                         |
+| Verified     | read, 2026-12-11                                                                                                                          |
+| Status       | tested                                                                                                                                    |
+
+**Tests**
+
 - gui — `packages/ui/tests/e2e/gesture.spec.ts` — "RISK-pkg-ui-21 gestures > crossing the threshold
   turns it into a drag, from the first move past it"
+
+### RISK-pkg-ui-41 — A rejected snapshot is installed or repainted at the app layer
+
+| Field        | Value                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                    |
+| Failure      | `createModelHistory.step` applies a snapshot the parser rejected, so undo/redo installs an invalid state or fires a repaint for nothing. |
+| Impact       | 3 (Moderate): the model jumps to an invalid state; another undo or reload recovers.                                                      |
+| Likelihood   | 2 (Unlikely): needs a corrupt snapshot.                                                                                                  |
+| Tier         | medium                                                                                                                                   |
+| Requirements | `REQ-pkg-ui-01`                                                                                                                          |
+| Red if       | A parser-rejected snapshot replaces the model or fires `onChange`.                                                                       |
+| Mutation     | In `createModelHistory`'s `step`, drop the `restored === undefined` early return and always install and notify.                          |
+| Verified     | read, 2026-12-11                                                                                                                         |
+| Status       | tested                                                                                                                                   |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/model-history.test.ts` — "RISK-pkg-ui-15 createModelHistory > a
+  snapshot the parser rejects changes nothing and fires no repaint"
+
+### RISK-pkg-ui-42 — Adding a stop extends the wrong style ramp
+
+| Field        | Value                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                        |
+| Failure      | The Gradient tab seeds an Add from the style's first ramp instead of the ramp at the shape's own index, so a shape at another index stores the wrong colours. |
+| Impact       | 3 (Moderate): the ramp deepens with colours the row did not show; re-picking the gradient recovers.                                                           |
+| Likelihood   | 2 (Unlikely): needs a shape at a non-zero fill index; every Add on such a shape takes it.                                                                     |
+| Tier         | medium                                                                                                                                                        |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                               |
+| Red if       | Adding a stop to a shape at index 1 stores the style's first ramp instead of its second.                                                                      |
+| Mutation     | In `fill-controls.ts`'s `chipsFor`, pass `index: 0` instead of `host.index()`.                                                                                |
+| Verified     | read, 2026-12-11                                                                                                                                              |
+| Status       | tested                                                                                                                                                        |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > extends
+  the ramp at the shape’s index, not the style’s first ramp"
+
+### RISK-pkg-ui-43 — Adding a stop discards a shape's own stops
+
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                               |
+| Failure      | The Gradient tab seeds an Add from the shown style ramp even when the shape carries its own stops, so a custom ramp is replaced instead of extended. |
+| Impact       | 3 (Moderate): the author's custom ramp disappears; re-picking recovers.                                                                              |
+| Likelihood   | 2 (Unlikely): needs a shape with its own stops; every Add on such a shape takes it.                                                                  |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                      |
+| Red if       | Adding a stop to a shape with its own stops reseeds the list from the style ramp, losing the shape's colours.                                        |
+| Mutation     | In `addStop`, seed from `chipsFor(target).gradientStops` unconditionally, ignoring the shape's stored list.                                          |
+| Verified     | read, 2026-12-11                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > edits a
+  shape that already carries its own stops, leaving the others in place"
+
+### RISK-pkg-ui-44 — Removing a stop drops the wrong stop
+
+| Field        | Value                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                     |
+| Failure      | The Gradient tab removes a stop other than the selected one, so the wrong colour disappears from the ramp. |
+| Impact       | 3 (Moderate): the ramp loses a colour the author kept; undoing recovers.                                   |
+| Likelihood   | 2 (Unlikely): needs a remove after a selection move; every Remove takes the path.                          |
+| Tier         | medium                                                                                                     |
+| Requirements | `REQ-pkg-ui-10`                                                                                            |
+| Red if       | Removing the selected stop leaves a different list than the ramp minus that stop.                          |
+| Mutation     | In `removeStop`, remove at index 0 regardless of the selected stop.                                        |
+| Verified     | read, 2026-12-11                                                                                           |
+| Status       | tested                                                                                                     |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > removes
+  a stop back to the ramp the shape showed"

@@ -8,8 +8,9 @@ Scans every file matching `.opencode/agents/<name>.md` and `.agents/skills/<name
 
 - `path:line` and `path:from-to` — the path must exist and the line must be inside it.
 - `§ Heading` and `§ Parent › Child` — the heading path must exist in the target file. A bold
-  lead-in paragraph (`**Name.**`) counts as a heading, because `agent_memory/` uses one where it
-  does not give a section a `##`. A reference without a file qualifier resolves in its own file;
+  lead-in paragraph or list item (`**Name.**`, `- **Name.**`) counts as a heading, because
+  `agent_memory/` uses one where it does not give a section a `##`. A reference without a file
+  qualifier resolves in its own file;
   `analyzer.md § Analysis › Write the spec` resolves in that file.
 - `step N` and `steps N-M` — the target file must still carry numbered steps and N (and M) must be
   one of them. A file without numbered steps is not a step target, so a reference to it is left

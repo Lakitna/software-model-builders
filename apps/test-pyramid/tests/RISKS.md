@@ -4,7 +4,7 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -73,6 +73,12 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-75` | high   | storage        | tested   |
 | `RISK-app-pyr-76` | medium | render         | tested   |
 | `RISK-app-pyr-77` | low    | test-integrity | low_risk |
+| `RISK-app-pyr-78` | medium | export         | tested   |
+| `RISK-app-pyr-80` | medium | a11y           | partial  |
+| `RISK-app-pyr-81` | medium | a11y           | partial  |
+| `RISK-app-pyr-82` | medium | model          | tested   |
+| `RISK-app-pyr-83` | medium | editor         | tested   |
+| `RISK-app-pyr-84` | medium | export         | tested   |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -97,23 +103,25 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-02 — An invalid `#p=` shows no banner or leaves a non-default model
 
-| Field        | Value                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                    |
-| Failure      | A hash that cannot be decoded opens the editor without the warning banner, or with the previously rendered model still in place.         |
-| Impact       | 3 (Moderate): The user believes the link loaded; the model on screen is not the one shared, and reloading or clearing the hash recovers. |
-| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path.                                                                 |
-| Tier         | medium                                                                                                                                   |
-| Requirements | `REQ-app-pyr-01`                                                                                                                         |
-| Red if       | An invalid `#p=` opens with no warning banner, or with anything other than the default pyramid.                                          |
-| Mutation     | Remove the manifest's `invalidHashMessage` (or the shell's warning branch) so an unreadable hash is silent.                              |
-| Verified     | read, 2026-11-30                                                                                                                         |
-| Status       | tested                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                 |
+| Failure      | A hash that cannot be decoded opens the editor without the warning banner, or with the previously rendered model still in place. A changed hash that does not reload the model leaves the editor on a model the hash no longer names. |
+| Impact       | 3 (Moderate): The user believes the link loaded; the model on screen is not the one shared, and reloading or clearing the hash recovers.                                                                                              |
+| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path; editing the hash in the address bar is the same family.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                |
+| Requirements | `REQ-app-pyr-01`                                                                                                                                                                                                                      |
+| Red if       | An invalid `#p=` opens with no warning banner, or with anything other than the default pyramid. Or a changed hash does not reload the model.                                                                                          |
+| Mutation     | Remove the manifest's `invalidHashMessage` (or the shell's warning branch) so an unreadable hash is silent. Second: remove the `hashchange` listener from `packages/ui/src/builder-app.ts:214`, so a changed hash is ignored.         |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > shows the banner and the default pyramid for an invalid hash"
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
+  URL restore > reloads the model when the hash changes, without a page reload"
 
 ### RISK-app-pyr-03 — A future model version is accepted as the current one
 
@@ -146,12 +154,11 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-01`                                                                                                                                |
 | Red if       | The no-hash boot paints a silhouette, layer count, labels or title that is not the documented Better pyramid.                                   |
 | Mutation     | Change `PRESETS[2].data.widths[1]` from `20` to `21`. Second: clone `PRESETS[1].data` in `createDefaultModel` so the boot picks another preset. |
-| Verified     | read, 2026-12-10                                                                                                                                |
+| Verified     | read, 2026-12-11                                                                                                                                |
 | Status       | tested                                                                                                                                          |
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style classic in light and dark"
 - gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
   URL restore > opens the Better pyramid with no hash"
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "boots on the Better pyramid preset
@@ -159,18 +166,18 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-05 — A layer mutation lets `widths` drift from `layers.length + 1`
 
-| Field        | Value                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                           |
-| Failure      | Insert, remove, move or reorder changes the layer list without the matching width entry, producing one layer with the wrong silhouette or an out-of-range read. |
-| Impact       | 3 (Moderate): The drawing is visibly wrong; undo or re-edit recovers it.                                                                                        |
-| Likelihood   | 3 (Possible): every insert, delete and drag-reorder takes this path.                                                                                            |
-| Tier         | medium                                                                                                                                                          |
-| Requirements | `REQ-app-pyr-03`                                                                                                                                                |
-| Red if       | Inserting or removing a layer leaves `widths.length !== layers.length + 1`, or leaves the new border at the wrong width.                                        |
-| Mutation     | Remove the `model.widths.splice(...)` call from `insertLayer`. Second: remove the matching `model.widths.splice(...)` call from `removeLayer`.                  |
-| Verified     | read, 2026-12-10                                                                                                                                                |
-| Status       | tested                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                  |
+| Failure      | Insert, remove, move or reorder changes the layer list without the matching width entry, producing one layer with the wrong silhouette or an out-of-range read.                                                                                        |
+| Impact       | 3 (Moderate): The drawing is visibly wrong; undo or re-edit recovers it.                                                                                                                                                                               |
+| Likelihood   | 3 (Possible): every insert, delete and drag-reorder takes this path.                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-app-pyr-03`                                                                                                                                                                                                                                       |
+| Red if       | Inserting or removing a layer leaves `widths.length !== layers.length + 1`, or leaves the new border at the wrong width.                                                                                                                               |
+| Mutation     | Remove the `model.widths.splice(...)` call from `insertLayer`. Second: remove the matching `model.widths.splice(...)` call from `removeLayer`. Third: change the `?? top` fallback in `insertLayer` to `?? 0`, so an end-insert gets a 0-width border. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -263,20 +270,20 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-09 reordering > moves a layer
   up one row when the rows hit the height floor"
 
-### RISK-app-pyr-10 — The inline editor anchors to the pre-repaint element
+### RISK-app-pyr-10 — The inline editor anchors to the pre-repaint element, or a double-click finds no editor
 
-| Field        | Value                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                       |
-| Failure      | A click that both selects a layer and opens its editor paints first, so the editor is positioned on the detached node: it parks at the canvas origin, is unfocused, and typing goes nowhere. |
-| Impact       | 3 (Moderate): The user has to click again; the edit cannot start on the first click.                                                                                                         |
-| Likelihood   | 3 (Possible): the first click on an unselected layer reaches it.                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                       |
-| Requirements | `REQ-app-pyr-04`                                                                                                                                                                             |
-| Red if       | One click on an unselected layer's label or notes opens an editor that is not centred on the text or not focused.                                                                            |
-| Mutation     | Pass the pointer press's matched `target` instead of re-resolving `layerFieldElement` after the repaint.                                                                                     |
-| Verified     | read, 2026-11-30                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                       |
+| Field        | Value                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                             |
+| Failure      | A click that both selects a layer and opens its editor paints first, so the editor is positioned on the detached node: it parks at the canvas origin, is unfocused, and typing goes nowhere. A double-click on an unlabelled layer that opens no editor strands the emptied label. |
+| Impact       | 3 (Moderate): The user has to click again; the edit cannot start on the first click.                                                                                                                                                                                               |
+| Likelihood   | 3 (Possible): the first click on an unselected layer reaches it.                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-app-pyr-04`                                                                                                                                                                                                                                                                   |
+| Red if       | One click on an unselected layer's label or notes opens an editor that is not centred on the text or not focused. Or a double-click on an unlabelled layer opens no editor.                                                                                                        |
+| Mutation     | Pass the pointer press's matched `target` instead of re-resolving `layerFieldElement` after the repaint. Second: remove the `dblclick` listener from `createPointerEvents` (`apps/test-pyramid/src/editor/pointer.ts:363`).                                                        |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -284,6 +291,8 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   click on a layer label opens a usable editor"
 - gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > dismissing it by
   pressing an editable label opens that editor"
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing >
+  double-clicking an unlabelled layer opens its label editor"
 
 ### RISK-app-pyr-14 — Unchecking "Include legend" leaves the legend in the export
 
@@ -341,15 +350,13 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                      |
 | Red if       | A downloaded SVG has a label with no `font-family`, or carries no `@font-face` data URI for a bundled face.                                   |
 | Mutation     | Drop the per-label `font-family` (or the `@font-face` data URI) from the export render.                                                       |
-| Verified     | read, 2026-11-30                                                                                                                              |
+| Verified     | read, 2026-12-11                                                                                                                              |
 | Status       | tested                                                                                                                                        |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > downloads a
   standalone SVG with the style fonts embedded"
-- unit — `apps/test-pyramid/tests/unit/fonts.test.ts` — "style fonts vs the bundled manifest >
-  resolves every face a style declares"
 
 ### RISK-app-pyr-19 — A selected layer's editing chrome leaks into the export
 
@@ -448,40 +455,44 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-49 resizing > pins the edge at
   0 when a width handle is dragged past the centre"
 
-### RISK-app-pyr-24 — The alpha row on a gradient layer does not write the layer opacity
+### RISK-app-pyr-24 — An alpha edit is not written to the layer or is lost on reload
 
-| Field        | Value                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                            |
-| Failure      | Editing alpha while the layer shows a gradient updates the picker but not the model's `opacity` (or drops it on the next stop edit), because gradient editing owns only one stop. |
-| Impact       | 3 (Moderate): The layer stays opaque when the user asked for translucency; the user notices and can switch fill kind.                                                             |
-| Likelihood   | 3 (Possible): needs a gradient style and an alpha edit.                                                                                                                           |
-| Tier         | medium                                                                                                                                                                            |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                                  |
-| Red if       | A gradient layer's alpha change leaves `fill-opacity` at 1, or loses it on reload.                                                                                                |
-| Mutation     | Make the gradient path drop the opacity on commit (`!isGradient` guard on the `shape.opacity` write).                                                                             |
-| Verified     | probe (`!isGradient` guard, red `0.4` → `1`), 2026-11-30                                                                                                                          |
-| Status       | tested                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                 |
+| Failure      | Editing alpha updates the picker but not the model's `opacity` — a gradient layer's alpha is dropped on commit, a solid layer's alpha never reaches `fill-opacity`, or the value is lost on the URL reload — so the picker and the canvas disagree.                    |
+| Impact       | 3 (Moderate): The layer stays opaque when the user asked for translucency; the user notices and can re-pick the alpha.                                                                                                                                                 |
+| Likelihood   | 3 (Possible): the alpha row is the only opacity control and every layer reaches it.                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                                       |
+| Red if       | A solid or gradient layer's alpha change leaves `fill-opacity` at 1, or loses it on reload.                                                                                                                                                                            |
+| Mutation     | Drop the `shape.opacity = clampOpacity(alpha, host.defaultOpacity)` write in `packages/ui/src/fill-controls.ts:280` (the solid and gradient halves share it). Second: guard that write with an `!isGradient` condition, so only a gradient layer's opacity is dropped. |
+| Verified     | read, 2026-12-11; the gradient half was probed (`!isGradient` guard, red `0.4` → `1`), 2026-11-30                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
+- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > makes the
+  layer translucent"
+- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > travels in
+  the URL and comes back on reload"
 - gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > a gradient
   layer keeps the alpha it is given"
 
 ### RISK-app-pyr-25 — Applying a preset reuses the static `PRESETS` object
 
-| Field        | Value                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                    |
-| Failure      | The preset picker inserts `PRESETS[index].data` instead of a clone, so the first edit mutates the shipped preset; applying it again returns the edited model for the rest of the session. |
-| Impact       | 3 (Moderate): The preset is visibly wrong until reload; the user notices and can reload.                                                                                                  |
-| Likelihood   | 2 (Unlikely): needs apply, edit, then reapply.                                                                                                                                            |
-| Tier         | medium                                                                                                                                                                                    |
-| Requirements | `REQ-app-pyr-02`                                                                                                                                                                          |
-| Red if       | Editing a layer after applying a preset changes what the next application of that preset paints.                                                                                          |
-| Mutation     | Replace `cloneModel(PRESETS[index].data)` with `PRESETS[index].data` in the picker.                                                                                                       |
-| Verified     | probe (`PRESETS[index].data` without `cloneModel`, red `#123456` for `#e63946`), 2026-11-30                                                                                               |
-| Status       | tested                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                       |
+| Failure      | The preset picker inserts `PRESETS[index].data` instead of a clone, or `cloneModel` stops deep-copying the layer list, so the first edit mutates the shipped preset; applying it again returns the edited model for the rest of the session. |
+| Impact       | 3 (Moderate): The preset is visibly wrong until reload; the user notices and can reload.                                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): needs apply, edit, then reapply.                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                       |
+| Requirements | `REQ-app-pyr-02`                                                                                                                                                                                                                             |
+| Red if       | Editing a layer after applying a preset changes what the next application of that preset paints.                                                                                                                                             |
+| Mutation     | Replace `cloneModel(PRESETS[index].data)` with `PRESETS[index].data` in the picker. Second: make `cloneModel` copy `layers` by reference (`layers: source.layers`), so the first edit mutates the preset data.                               |
+| Verified     | read, 2026-12-11; the picker half was probed (`PRESETS[index].data` without `cloneModel`, red `#123456` for `#e63946`), 2026-11-30                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                       |
 
 **Tests**
 
@@ -531,18 +542,18 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-29 — Sheet geometry leaves the style's layout bounds at extreme layer counts
 
-| Field        | Value                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                    |
-| Failure      | At one or twenty layers the layer height, width unit or edge centring leaves the style's bounds, so the drawing is clipped or off-centre. |
-| Impact       | 3 (Moderate): Every layer is drawn wrong until the model or style changes.                                                                |
-| Likelihood   | 2 (Unlikely): the default five-layer baselines do not exercise the 1- and 20-layer ends.                                                  |
-| Tier         | medium                                                                                                                                    |
-| Requirements | `REQ-app-pyr-03`, `REQ-app-pyr-08`                                                                                                        |
-| Red if       | A one- or twenty-layer model draws a layer height outside the style's min/max.                                                            |
-| Mutation     | Make `layerHeightFor` return the raw `heightAnchor / count` without the min/max clamp.                                                    |
-| Verified     | read, 2026-11-30                                                                                                                          |
-| Status       | tested                                                                                                                                    |
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                  |
+| Failure      | At one or twenty layers the layer height or the width unit leaves the style's bounds, so the drawing is clipped or its aspect drifts.                                   |
+| Impact       | 3 (Moderate): Every layer is drawn wrong until the model or style changes.                                                                                              |
+| Likelihood   | 2 (Unlikely): the default five-layer baselines do not exercise the 1- and 20-layer ends.                                                                                |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-app-pyr-03`, `REQ-app-pyr-08`                                                                                                                                      |
+| Red if       | A one- or twenty-layer model draws a layer height outside the style's min/max, or a width unit above the style's base or not shrunk for few layers.                     |
+| Mutation     | Make `layerHeightFor` return the raw `heightAnchor / count` without the min/max clamp (reds both the height and the unit case, since `unitFor` reads `layerHeightFor`). |
+| Verified     | read, 2026-12-11                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                  |
 
 **Tests**
 
@@ -551,20 +562,20 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > caps the width unit at the
   style base and shrinks it for few layers"
 
-### RISK-app-pyr-30 — A custom colour loses to the style's palette
+### RISK-app-pyr-30 — A custom colour loses to the style's palette, or the palette loses to a stored colour
 
-| Field        | Value                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | render                                                                                                                                                 |
-| Failure      | The renderer lets the style's palette or cycle override a layer's hand-picked colour, so the layer paints the style's colour instead of `colorCustom`. |
-| Impact       | 3 (Moderate): The layer is visibly wrong; the user can re-pick the colour.                                                                             |
-| Likelihood   | 3 (Possible): every style and fill combination passes through this resolution.                                                                         |
-| Tier         | medium                                                                                                                                                 |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                       |
-| Red if       | A layer with `colorCustom` paints the palette colour in a palette style.                                                                               |
-| Mutation     | Make `fillForShape` ignore `colorCustom`.                                                                                                              |
-| Verified     | read, 2026-11-30                                                                                                                                       |
-| Status       | tested                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                             |
+| Failure      | The renderer lets the style's palette or cycle override a layer's hand-picked colour, so the layer paints the style's colour instead of `colorCustom`; or the renderer paints a palette style's layer in its stored colour instead of the palette. |
+| Impact       | 3 (Moderate): The layer is visibly wrong; the user can re-pick the colour.                                                                                                                                                                         |
+| Likelihood   | 3 (Possible): every style and fill combination passes through this resolution.                                                                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                                                                             |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                   |
+| Red if       | A layer with `colorCustom` paints the palette colour in a palette style. Or a palette style paints a layer without `colorCustom` in its stored colour instead of the palette.                                                                      |
+| Mutation     | Make `fillForShape` ignore `colorCustom`. Second: in `fillForShape` (`@repo/styles`), return the shape's own colour before the style palette, so a stored colour beats the palette unconditionally.                                                |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -572,21 +583,23 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   beat the palette and every override"
 - gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a custom colour
   paints the layer and becomes data"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > bartosz
+  paints its brand purple instead of the stored layer colour"
 
 ### RISK-app-pyr-31 — A fill parameter edit is not applied or saved
 
-| Field        | Value                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                      |
-| Failure      | Editing a gradient stop or direction, or a hatch scale, updates the picker but not the painted layer, or is lost on the URL reload.                                                                         |
-| Impact       | 3 (Moderate): The chosen look is visibly not what the layer keeps; the user re-edits it.                                                                                                                    |
-| Likelihood   | 2 (Unlikely): needs a gradient or pattern style and a parameter edit.                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                      |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                            |
-| Red if       | A gradient stop or direction edit, or a hatch scale edit, disappears from the canvas or the reloaded model.                                                                                                 |
-| Mutation     | Stop writing `gradientColors` on commit while leaving the picker value in place. Second: stop writing `target.patternScale` in `setScale` (`packages/ui/src/fill-controls.ts:220`) on a hatch-scale commit. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | Editing a gradient stop or direction, a hatch scale, or a fill kind updates the picker but not the painted layer, or is lost on the URL reload.                                                                                                                                                                                                                                                                                                                                   |
+| Impact       | 3 (Moderate): The chosen look is visibly not what the layer keeps; the user re-edits it.                                                                                                                                                                                                                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): needs a gradient or pattern style and a parameter edit.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | A gradient stop or direction edit, a hatch scale edit, or a fill kind choice disappears from the canvas or the reloaded model.                                                                                                                                                                                                                                                                                                                                                    |
+| Mutation     | Stop writing `gradientColors` on commit while leaving the picker value in place. Second: stop writing `target.patternScale` in `setScale` (`packages/ui/src/fill-controls.ts:220`) on a hatch-scale commit. Third: skip the `stopElement?.setAttribute('stop-color', hex)` write in `patch.stop` (`apps/test-pyramid/src/editor/toolbar.ts:255`). Fourth: make the picker's `close()` skip applying the draft to the shape, so the commit renders the model without the override. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -594,6 +607,12 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   given more stops and a direction"
 - gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a hatch scale
   changes the tile size and travels in the URL"
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a gradient keeps
+  one swatch and is edited inside the popover"
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > choosing a hatch
+  leaves the popover open and applies on close"
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a fill tab always
+  leaves its own kind applied"
 
 ### RISK-app-pyr-32 — A preset application leaves the previous layer count
 
@@ -682,27 +701,27 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style \"classic\" structure > keeps its
   fill, label and frame signature"
 
-### RISK-app-pyr-36 — A committed inline edit is not written to the model or URL
+### RISK-app-pyr-36 — A committed inline edit is not written to the model or URL, or a multi-line value paints as one line
 
-| Field        | Value                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                            |
-| Failure      | `Enter`/`Ctrl`+`Enter` closes the editor but the label, title or notes keep the old value, or the URL is not updated, so a reload loses the edit. |
-| Impact       | 3 (Moderate): The edit is visibly lost or the share link is stale; the user retypes it.                                                           |
-| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                                                |
-| Tier         | medium                                                                                                                                            |
-| Requirements | `REQ-app-pyr-04`                                                                                                                                  |
-| Red if       | A committed inline edit leaves the old text in the model or omits it from the URL.                                                                |
-| Mutation     | Make the inline editor's `finish(true)` skip `field.write(value)`.                                                                                |
-| Verified     | read, 2026-11-30                                                                                                                                  |
-| Status       | tested                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                               |
+| Failure      | `Enter`/`Ctrl`+`Enter` closes the editor but the label, title or notes keep the old value, or the URL is not updated, so a reload loses the edit. An explicit newline that paints as a single line mangles the stored text on canvas and in exports. |
+| Impact       | 3 (Moderate): The edit is visibly lost or the share link is stale; the user retypes it.                                                                                                                                                              |
+| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                               |
+| Requirements | `REQ-app-pyr-04`                                                                                                                                                                                                                                     |
+| Red if       | A committed inline edit leaves the old text in the model or omits it from the URL. Or a multi-line value paints as a single line.                                                                                                                    |
+| Mutation     | Make the inline editor's `finish(true)` skip `field.write(value)`. Second: in `wrapToWidth` (`@repo/svg`), return the input unsplit, so explicit newlines collapse into one line.                                                                    |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                               |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing >
   commits on Enter and updates the URL"
-- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > edits
-  the title and the descriptor in place"
+- gui — `apps/test-pyramid/tests/e2e/inline-edit.spec.ts` — "RISK-app-pyr-10 inline editing > a
+  multi-line value renders one text line per line"
 
 ### RISK-app-pyr-37 — A live picker edit rebuilds the toolbar and destroys the open popover
 
@@ -793,35 +812,35 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-08`                                                                                                                                                                                                                                                                                                                                       |
 | Red if       | A model wider than the column is drawn at `SHEET_WIDTH` instead of its own width.                                                                                                                                                                                                                                                                      |
 | Mutation     | Clamp the editing branch to `SHEET_WIDTH` instead of taking the model's wider content.                                                                                                                                                                                                                                                                 |
-| Verified     | read, 2026-12-10; second clause retired 2026-12-10 — no reachable model exceeds the column: `parseWidths` clamps widths to 0–100 (`parse.ts:134`), `unitFor` caps at 6 (`geometry.ts:27`), presets are ≤ 100 (`presets.ts:107`, `:192`), and the card is exactly `SHEET_WIDTH` (`styles.css:13`); the unit case covers `layoutSheet`'s `Math.max` arm. |
+| Verified     | read, 2026-12-11; second clause retired 2026-12-10 — no reachable model exceeds the column: `parseWidths` clamps widths to 0–100 (`parse.ts:134`), `unitFor` caps at 6 (`geometry.ts:27`), presets are ≤ 100 (`presets.ts:107`, `:192`), and the card is exactly `SHEET_WIDTH` (`styles.css:13`); the unit case covers `layoutSheet`'s `Math.max` arm. |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/render.test.ts` — "RISK-app-pyr-42 the canvas sheet width >
   keeps a model wider than the column at its own width (the card scrolls)"
-- gui — `apps/test-pyramid/tests/e2e/layout.spec.ts` — "RISK-app-pyr-42 canvas sizing > shows the
-  sheet at its intrinsic size and scrolls instead of scaling"
 
 ### RISK-app-pyr-43 — The fill picker offers or marks a fill the renderer does not apply
 
-| Field        | Value                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                  |
-| Failure      | The picker offers a kind the layer cannot paint, marks the wrong current kind, or omits a style's own gradient or an inherited hatch, so the user edits the wrong fill. |
-| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state.                                                                                 |
-| Likelihood   | 3 (Possible): every style and fill combination passes through the picker.                                                                                               |
-| Tier         | medium                                                                                                                                                                  |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                        |
-| Red if       | The picker's current selection disagrees with the fill the renderer would apply.                                                                                        |
-| Mutation     | Reorder the precedence in `fillSelectionFor` so a hatch loses to gradient stops.                                                                                        |
-| Verified     | read, 2026-11-30                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                     |
+| Failure      | The picker offers a kind the layer cannot paint, marks the wrong current kind, or omits a style's own gradient or an inherited hatch, so the user edits the wrong fill.    |
+| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state.                                                                                    |
+| Likelihood   | 3 (Possible): every style and fill combination passes through the picker.                                                                                                  |
+| Tier         | medium                                                                                                                                                                     |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                           |
+| Red if       | The picker's current selection disagrees with the fill the renderer would apply. Or the picker omits a gradient the style ships.                                           |
+| Mutation     | Reorder the precedence in `fillSelectionFor` so a hatch loses to gradient stops. Second: in `fillOptionsForShape` (`@repo/styles`), drop the style's own gradient options. |
+| Verified     | read, 2026-12-11                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                     |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillSelectionFor > reports the
   strongest override the renderer would apply"
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > the gradient tab
+  offers the style's own gradients"
 
 ### RISK-app-pyr-44 — A colour tint on a hatched layer flattens the hatch
 
@@ -987,29 +1006,25 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > the
   downloaded file honours the transparent background"
 
-### RISK-app-pyr-54 — The sheet or its controls lose their accessible name, order or contrast
+### RISK-app-pyr-54 — The canvas loses its image role or accessible name
 
-| Field        | Value                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                                                 |
-| Failure      | The canvas loses its image role or name, a toolbar control loses its role or name, or the keyboard focus order and contrast claims regress, so a keyboard or screen-reader user cannot reach the sheet or its tools. |
-| Impact       | 3 (Moderate): The sheet is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                                                                      |
-| Likelihood   | 2 (Unlikely): Only a render or markup edit reaches it; the role and names ship today.                                                                                                                                |
-| Tier         | medium                                                                                                                                                                                                               |
-| Requirements | `REQ-07`                                                                                                                                                                                                             |
-| Red if       | The canvas has no image role or accessible name, a toolbar control has no role or name, or a documented contrast/focus pass turns red.                                                                               |
-| Mutation     | Remove the canvas `aria-label` from `src/render/index.ts`.                                                                                                                                                           |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                               |
+| Field        | Value                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                         |
+| Failure      | The rendered sheet loses its `role="img"` or its accessible name, so a screen reader announces nothing (or the wrong thing) for the drawing. |
+| Impact       | 3 (Moderate): The sheet is unreachable without a pointer; a code fix is needed, and reloading does not recover.                              |
+| Likelihood   | 2 (Unlikely): Only a render or markup edit reaches it; the role and name ship today.                                                         |
+| Tier         | medium                                                                                                                                       |
+| Requirements | `REQ-07`                                                                                                                                     |
+| Red if       | The canvas has no image role or accessible name.                                                                                             |
+| Mutation     | Remove the canvas `aria-label` from `createSvgRoot` (`apps/test-pyramid/src/render/index.ts:52`).                                            |
+| Verified     | probe (remove the canvas `aria-label`, red `Received: 0` on the named-image case), 2026-12-11                                                |
+| Status       | tested                                                                                                                                       |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
   exposes the canvas as a named image"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "WCAG maths > computes contrast ratios
-  symmetrically"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > reports no
-  issues for the current palettes"
 
 ### RISK-app-pyr-55 — The canvas column stops matching the drawing width
 
@@ -1075,18 +1090,18 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-58 — Escape closes the wrong layer or a shortcut fires while typing
 
-| Field        | Value                                                                                                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                                                    |
-| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target.                                                                                                                            |
-| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                                                                                       |
-| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                                                    |
-| Requirements | `REQ-04`                                                                                                                                                                                                                                                                                  |
-| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                                                                                                                                            |
-| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`packages/ui/src/builder-app.ts:238`, `:249`) and `isTypingTarget` in `bindKeymap` (`packages/ui/src/keymap.ts:41`), so the shortcut fires while typing or a dialog is open. |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                          |
-| Status       | partial                                                                                                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                 |
+| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target.                                                                                                                                                                                                                         |
+| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                                                                                                                                                                                    |
+| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                                                                                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-04`                                                                                                                                                                                                                                                                                                                                                                               |
+| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                                                                                                                                                                                                                                         |
+| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`packages/ui/src/builder-app.ts:238`, `:249`) and `isTypingTarget` in `bindKeymap` (`packages/ui/src/keymap.ts:41`), so the shortcut fires while typing or a dialog is open. The Escape clause carries no mutation of its own; the row stays `partial` until it is split. |
+| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                                                                                                                       |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -1097,25 +1112,27 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
   while an export dialog is open"
 
-### RISK-app-pyr-59 — The history buttons do not reflect or step the history
+### RISK-app-pyr-59 — The history buttons or shortcuts do not reflect or step the history
 
-| Field        | Value                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                         |
-| Failure      | Undo/redo stay enabled at an end or do not step the history, so the author cannot reverse an edit and the buttons lie about what is available. |
-| Impact       | 3 (Moderate): An edit cannot be reversed from the toolbar; reloading loses it.                                                                 |
-| Likelihood   | 3 (Possible): Every commit updates the buttons.                                                                                                |
-| Tier         | medium                                                                                                                                         |
-| Requirements | `REQ-03`                                                                                                                                       |
-| Red if       | After an edit undo is disabled, or at an end of the history a button stays enabled.                                                            |
-| Mutation     | Make the history controls always disable undo and redo.                                                                                        |
-| Verified     | read, 2026-12-03                                                                                                                               |
-| Status       | tested                                                                                                                                         |
+| Field        | Value                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                        |
+| Failure      | Undo/redo stay enabled at an end or do not step the history, so the author cannot reverse an edit and the buttons lie about what is available. The keyboard shortcuts can break the same way. |
+| Impact       | 3 (Moderate): An edit cannot be reversed from the toolbar; reloading loses it.                                                                                                                |
+| Likelihood   | 3 (Possible): Every commit updates the buttons.                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                        |
+| Requirements | `REQ-03`                                                                                                                                                                                      |
+| Red if       | After an edit undo is disabled, or at an end of the history a button stays enabled. Or the keyboard undo/redo shortcuts stop stepping the history.                                            |
+| Mutation     | Make the history controls always disable undo and redo. Second: remove the Ctrl+Z / Ctrl+Y branches from `bindShortcuts` (`packages/ui/src/builder-app.ts:253-265`).                          |
+| Verified     | read, 2026-12-11                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                        |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-59 history > undo and redo
   reflect availability"
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-33 history shortcuts > Ctrl+Z
+  undoes, Ctrl+Shift+Z and Ctrl+Y redo"
 
 ### RISK-app-pyr-60 — The theme toggle changes the chrome but not the sheet
 
@@ -1129,29 +1146,30 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-01`                                                                                                               |
 | Red if       | After a toggle, `data-theme` is unchanged or the canvas ground still carries the old theme.                            |
 | Mutation     | Remove `editor.render()` from the theme toggle's `onChange` in `packages/ui/src/builder-app.ts`.                       |
-| Verified     | read, 2026-12-04                                                                                                       |
+| Verified     | read, 2026-12-11                                                                                                       |
 | Status       | tested                                                                                                                 |
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/visual.spec.ts` — "style classic in light and dark"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > toggles between
+  light and dark"
 - gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "repaints the sheet ground with the
   theme"
 
-### RISK-app-pyr-61 — The seven-style menu loses an id, its order or a swatch
+### RISK-app-pyr-61 — The seven-style menu loses an id, its order, a swatch, or a chosen style does not apply
 
-| Field        | Value                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                               |
-| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry. |
-| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                         |
-| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                          |
-| Tier         | medium                                                                                                                                              |
-| Requirements | `REQ-02`                                                                                                                                            |
-| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                         |
-| Mutation     | Reverse the app style registry array in `src/styles/index.ts`.                                                                                      |
-| Verified     | read, 2026-12-03                                                                                                                                    |
-| Status       | tested                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                               |
+| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry. A chosen style that does not apply or does not write its `#s=` breaks the link. |
+| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                                                                                                         |
+| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                              |
+| Requirements | `REQ-02`                                                                                                                                                                                                                            |
+| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing. Or a chosen style does not apply or does not write its `#s=`.                                                                           |
+| Mutation     | Reverse the app style registry array in `src/styles/index.ts`. Second: make the style menu pick stop applying the style (`options.styles.apply(id, true)` in `packages/ui/src/builder-app.ts:160`).                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                              |
 
 **Tests**
 
@@ -1159,36 +1177,30 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   the seven styles in order and refreshes their swatches with the theme"
 - unit — `apps/test-pyramid/tests/unit/styles.test.ts` — "style registry > exposes the seven styles
   in their documented order"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > applies
+  a style from the menu"
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > every
+  style applies and keeps its structural signature"
 
-### RISK-app-pyr-62 — An export dialog loses its preview, settings or blob release
+### RISK-app-pyr-62 — A stored export setting is forgotten across a download or reopen
 
-| Field        | Value                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                   |
-| Failure      | An export dialog opens without its live preview, forgets the stored settings, leaks the preview blob after close or loses its half-width width row, so the download is missing or stale. |
-| Impact       | 3 (Moderate): The wrong output is downloaded or the page leaks a blob; reopening and re-downloading recovers.                                                                            |
-| Likelihood   | 2 (Unlikely): A dialog-state or layout edit reaches it.                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                   |
-| Requirements | `REQ-06`                                                                                                                                                                                 |
-| Red if       | A dialog opens without its preview or settings, leaks its preview blob after close, or forgets a setting across reopen.                                                                  |
-| Mutation     | Return the `defaults()` fallback from `read()` in `packages/ui/src/settings.ts`, so the dialog forgets the stored choice.                                                                |
-| Verified     | read, 2026-12-04                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                     |
+| Failure      | The export dialog forgets a stored setting when it reads its settings record, so a choice the user made is silently reset and the next download carries the wrong options. |
+| Impact       | 3 (Moderate): The wrong output is downloaded or the user re-picks every time; reopening and re-picking recovers.                                                           |
+| Likelihood   | 2 (Unlikely): A settings-read edit reaches it.                                                                                                                             |
+| Tier         | medium                                                                                                                                                                     |
+| Requirements | `REQ-06`                                                                                                                                                                   |
+| Red if       | A setting the user stored is reset to its default in a reopened dialog or download.                                                                                        |
+| Mutation     | Return the `defaults()` fallback from `read()` in `packages/ui/src/settings.ts`, so the dialog forgets the stored choice.                                                  |
+| Verified     | probe (make `read()` return `defaults()`, red the remembers case), 2026-12-11                                                                                              |
+| Status       | tested                                                                                                                                                                     |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > remembers the
   settings after a download, across reloads"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > opens with a
-  preview, the default settings and a size hint"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > releases the
-  preview blob when the dialog closes"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > draws the width
-  field as a half-width row with its px unit"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog > opens with a
-  preview and no raster-only fields"
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog > releases the
-  preview blob when its dialog closes"
 
 ### RISK-app-pyr-64 — A parsed link keeps an out-of-range or fractional width
 
@@ -1233,23 +1245,25 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-66 — A layer move moves the silhouette with it
 
-| Field        | Value                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                   |
-| Failure      | Moving a layer moves the edge widths alongside the layer contents, so the pyramid's outline changes when only the contents should move. |
-| Impact       | 3 (Moderate): The drawing's outline shifts with the moved layer; undo or another move recovers it.                                      |
-| Likelihood   | 3 (Possible): every move-up and move-down takes this path.                                                                              |
-| Tier         | medium                                                                                                                                  |
-| Requirements | `REQ-app-pyr-03`                                                                                                                        |
-| Red if       | Moving a layer changes an edge width instead of only swapping the layer contents.                                                       |
-| Mutation     | In `moveLayer` (`src/model/layers.ts`), also swap `model.widths[index]` and `model.widths[target]` alongside the layers.                |
-| Verified     | read, 2026-12-06                                                                                                                        |
-| Status       | tested                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                              |
+| Failure      | Moving or reordering a layer moves the edge widths alongside the layer contents, so the pyramid's outline changes when only the contents should move.                                                                              |
+| Impact       | 3 (Moderate): The drawing's outline shifts with the moved layer; undo or another move recovers it.                                                                                                                                 |
+| Likelihood   | 3 (Possible): every move-up, move-down and drag-reorder takes this path.                                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                             |
+| Requirements | `REQ-app-pyr-03`                                                                                                                                                                                                                   |
+| Red if       | Moving a layer changes an edge width instead of only swapping the layer contents. Or a drag reorder moves the silhouette with the layer.                                                                                           |
+| Mutation     | In `moveLayer` (`src/model/layers.ts`), also swap `model.widths[index]` and `model.widths[target]` alongside the layers. Second: in `reorderLayer` (`src/model/layers.ts`), also swap `model.widths[from]` and `model.widths[to]`. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                             |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "layer mutations keep the silhouette
   invariant > swaps layer contents and leaves the silhouette untouched"
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-09 reordering > drags a layer
+  down without moving the silhouette"
 
 ### RISK-app-pyr-67 — The content-aware export offset does not move the drawing
 
@@ -1344,13 +1358,10 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                 |
 | Red if       | An alpha drag on a solid layer leaves the painted layer at its old opacity until the commit.                                                                                                                                     |
 | Mutation     | In `patch.opacity` (`src/editor/toolbar.ts`), skip the `fill?.setAttribute('fill-opacity', String(value))` write, keeping `value` referenced so the mutation is not a type error.                                                |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                 |
 | Status       | low_risk                                                                                                                                                                                                                         |
 
 **Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/color-picker.spec.ts` — "colour picker > the alpha slider
-  writes the layer opacity" → remove
 
 ### RISK-app-pyr-74 — An unreadable share payload throws instead of decoding to nothing
 
@@ -1384,30 +1395,28 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-01`                                                                                                                                                                                              |
 | Red if       | A payload written in the older uncompressed encoding decodes to no model.                                                                                                                                     |
 | Mutation     | In `decodeHashPayload` (`packages/builder/src/payload.ts`), remove the final `return JSON.parse(new TextDecoder().decode(decoded))` (`:94`) and keep the `catch`, so a legacy payload decodes to `undefined`. |
-| Verified     | read, 2026-12-06                                                                                                                                                                                              |
+| Verified     | read, 2026-12-11                                                                                                                                                                                              |
 | Status       | tested                                                                                                                                                                                                        |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "legacy (uncompressed) links > still decodes
   a link written before the payload was compressed"
-- unit — `apps/test-pyramid/tests/unit/wire.test.ts` — "readHash > reads a legacy model from the
-  hash"
 
 ### RISK-app-pyr-76 — An edge is off-centre or spaced off the layer height
 
-| Field        | Value                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                                       |
-| Failure      | `edgeGeometry` centres an edge on its own width or spaces consecutive edges by anything but the layer height, so the pyramid's outline steps sideways or bunches instead of tapering evenly. |
-| Impact       | 3 (Moderate): The drawing is visibly skewed or stepped; no edit recovers it, and a reload does not help.                                                                                     |
-| Likelihood   | 2 (Unlikely): only a geometry edit reaches it.                                                                                                                                               |
-| Tier         | medium                                                                                                                                                                                       |
-| Requirements | `REQ-app-pyr-03`, `REQ-app-pyr-06`                                                                                                                                                           |
-| Red if       | An edge's centre differs from the top edge's, or consecutive edges are not one layer height apart.                                                                                           |
-| Mutation     | In `edgeGeometry` (`src/render/geometry.ts`), add `half` to `centerX`, so every edge centres on its own width instead of the model's.                                                        |
-| Verified     | read, 2026-12-06                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                       |
+| Field        | Value                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                           |
+| Failure      | `edgeGeometry` centres an edge on its own width or spaces consecutive edges by anything but the layer height, so the pyramid's outline steps sideways or bunches instead of tapering evenly.                                                                                     |
+| Impact       | 3 (Moderate): The drawing is visibly skewed or stepped; no edit recovers it, and a reload does not help.                                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): only a geometry edit reaches it.                                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-app-pyr-03`, `REQ-app-pyr-06`                                                                                                                                                                                                                                               |
+| Red if       | An edge's centre differs from the top edge's, or consecutive edges are not one layer height apart.                                                                                                                                                                               |
+| Mutation     | In `edgeGeometry` (`src/render/geometry.ts`), add `half` to `centerX`, so every edge centres on its own width instead of the model's. Second: change `y: bandsTop + edgeIndex * layerHeight` to `y: bandsTop + edgeIndex * (layerHeight + 1)`, so consecutive edges drift apart. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                           |
 
 **Tests**
 
@@ -1426,7 +1435,184 @@ Medium+ totals: 60 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-01`, `REQ-app-pyr-02`, `REQ-app-pyr-03`, `REQ-app-pyr-05`, `REQ-app-pyr-06`                                                                                                      |
 | Red if       | A listed case changes its pinned value or its duplicate entry's observable.                                                                                                                   |
 | Mutation     | Change one value a listed case pins.                                                                                                                                                          |
-| Verified     | read, 2026-12-07                                                                                                                                                                              |
+| Verified     | read, 2026-12-11                                                                                                                                                                              |
 | Status       | low_risk                                                                                                                                                                                      |
 
 **Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
+  URL restore > shows no banner when only a style is shared" → remove
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > shows the
+  selection-only controls only while a layer is selected" → remove
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-08 selection > highlights the
+  layer under the pointer" → remove
+- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-26 inserting > shows no insert
+  handles while nothing is selected" → remove
+- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > is opaque
+  by default and has no separate range control" → remove
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > colour mode is
+  independent of the app theme" → remove
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-16 export title and description
+  options > lists the four options in the owner order in both dialogs" → remove
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > draws the width
+  field as a half-width row with its px unit" → remove
+- gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "RISK-app-pyr-57 URL sharing > closes the
+  share menu on an outside click" → remove
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > never writes
+  the theme to the URL" → remove
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > leaves the
+  model payload untouched" → remove
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > a style
+  only changes how the pyramid looks, not what it is" → remove
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > omits
+  the style parameter for classic" → remove
+- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > remembers the
+  choice across reloads" → remove
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
+  rules > never upper-cases text and keeps tracking tight" → remove
+
+### RISK-app-pyr-78 — The export dialog opens without its live preview
+
+| Field        | Value                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                         |
+| Failure      | The dialog's preview image never receives a `src`, so the user downloads blind and notices a wrong file only after the fact.                                                   |
+| Impact       | 3 (Moderate): The wrong output is downloaded without a chance to check it; reopening and re-downloading recovers.                                                              |
+| Likelihood   | 2 (Unlikely): only a preview-wiring edit reaches it; every open paints the preview today.                                                                                      |
+| Tier         | medium                                                                                                                                                                         |
+| Requirements | `REQ-06`                                                                                                                                                                       |
+| Red if       | A dialog opens with its preview hidden or without a blob URL.                                                                                                                  |
+| Mutation     | In `createExportDialog` (`packages/ui/src/export-dialog.ts`), drop the preview refresh from `show()`, so the image keeps its `hidden` markup state and never receives a `src`. |
+| Verified     | read, 2026-12-11                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                         |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > opens with a
+  preview, the default settings and a size hint"
+- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog > opens with a
+  preview and no raster-only fields"
+
+### RISK-app-pyr-80 — The chrome loses an accessible name, role, focus order, target size, contrast or status role
+
+| Field        | Value                                                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                                                                                                                                                                                                               |
+| Failure      | A header or dialog control loses its name, role or association, keyboard focus lands on a non-interactive element, a control shrinks under the 24 px target, the chrome text drops below 4.5:1, or the async warning loses its `role="alert"`, so a keyboard or screen-reader user cannot reach or hear the shell. |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                                                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-07`                                                                                                                                                                                                                                                                                                           |
+| Red if       | A header control has no name, a disclosure loses its association, a dialog loses its name or labelled fields, Tab lands on a non-interactive element, a header control measures under 24 px, the chrome text or the px unit reads under 4.5:1, or the warning banner loses its alert role.                         |
+| Mutation     | One change per clause — e.g. remove the `aria-label` from one header control in `packages/ui/src/app-shell.html` reds the names case only. The seven cases each red their own clause; a single mutation cannot cover all seven, so the row stays `partial` until it is split.                                      |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                   |
+| Status       | partial                                                                                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
+  names every header control"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
+  links each disclosure button to a named popup"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
+  gives dialogs an accessible name and labelled fields"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
+  puts keyboard focus on a real interactive element"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
+  keeps the header controls at least 24px in both dimensions"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
+  rules > keeps chrome text and the dialog px unit at 4.5:1 in both themes"
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 known gaps >
+  announces asynchronous status messages"
+
+### RISK-app-pyr-81 — A shipped style's contrast claim drifts from its palette or its exemption
+
+| Field        | Value                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                                                 |
+| Failure      | The contrast style stops passing its AAA check, an outlined style loses its exemption, or a shipped palette drops below its claim while `validateAllStyles` stays silent, so a builder paints unreadable text or a boundary that is not there.       |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                                                                                                             |
+| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-styles-07`                                                                                                                                                                                                                                  |
+| Red if       | The contrast style fails its AAA check, an outlined style starts reporting issues, a shipped palette drops below its claim, or `validateAllStyles` reports an issue for the current seeds.                                                           |
+| Mutation     | One change per clause — e.g. set the contrast style's light `title` to the light background reds the AAA case only. The four cases each red their own clause; a single mutation cannot cover all four, so the row stays `partial` until it is split. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                     |
+| Status       | partial                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > passes the High
+  contrast style at AAA for text"
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > exempts styles
+  whose layer boundaries are drawn rather than filled"
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > reports no
+  issues for the current palettes"
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims >
+  validateAllStyles passes every registered style"
+
+### RISK-app-pyr-82 — The preset or shape menu loses an entry or its order
+
+| Field        | Value                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                     |
+| Failure      | A shipped preset or shape drops out of its menu, or the order changes, so an author cannot apply the model they picked and a shared recipe no longer matches the toolbar. |
+| Impact       | 3 (Moderate): The chosen preset or shape is unavailable; picking another recovers.                                                                                        |
+| Likelihood   | 2 (Unlikely): only a registry edit reaches it; all six presets and eight shapes ship today.                                                                               |
+| Tier         | medium                                                                                                                                                                    |
+| Requirements | `REQ-app-pyr-02`                                                                                                                                                          |
+| Red if       | The preset menu omits a preset or changes its order, or the shape menu omits a shape or changes its order.                                                                |
+| Mutation     | Drop one entry from `PRESETS` (`apps/test-pyramid/src/model/presets.ts`). Second: drop one entry from `SHAPES` (`apps/test-pyramid/src/model/shapes.ts`).                 |
+| Verified     | read, 2026-12-11                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > applies \"Empty\"
+  and resets the select"
+- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-06 shapes > lists every shape,
+  resets the select, and rewrites the edges"
+
+### RISK-app-pyr-83 — The fill picker refuses a kind or previews a colour the renderer does not paint
+
+| Field        | Value                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                |
+| Failure      | The picker refuses a fill kind the layer could paint, or its preview shows a colour the painted hatch does not get, so the user picks against a lie or cannot author what the style allows.                           |
+| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state; re-picking recovers.                                                                                                          |
+| Likelihood   | 3 (Possible): a fill choice on a restricted style is a normal but uncommon sequence.                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                      |
+| Red if       | A style that ships no gradients refuses the custom gradient, or the picker's shown colour disagrees with the hatch it paints.                                                                                         |
+| Mutation     | In `fillOptionsForShape` (`@repo/styles`), drop `grad:custom` for a style that ships no gradients. Second: seed the Pattern tab's colour from a different stop than the tile paints (`packages/ui/src/color-picker`). |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a style that
+  ships no gradients can still be given one"
+- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a hatch paints
+  the colour the picker showed"
+
+### RISK-app-pyr-84 — A PNG export comes out at a size other than the one requested or promised
+
+| Field        | Value                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                        |
+| Failure      | The exported PNG's raster size ignores the width the user typed or the size hint the dialog showed, so the downloaded file is the wrong size. |
+| Impact       | 3 (Moderate): The wrong output is noticed on inspection; a fresh export is needed.                                                            |
+| Likelihood   | 2 (Unlikely): only an export-wiring edit reaches it; the width flows through today.                                                           |
+| Tier         | medium                                                                                                                                        |
+| Requirements | `REQ-06`                                                                                                                                      |
+| Red if       | The produced PNG's width differs from the requested width or from the dialog's size hint.                                                     |
+| Mutation     | In `apps/test-pyramid/src/builder.ts`'s `exportSheet.render`, return a fixed `width` (e.g. 1500) instead of the sheet's own.                  |
+| Verified     | read, 2026-12-11                                                                                                                              |
+| Status       | tested                                                                                                                                        |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > downloads a
+  PNG at the requested width"
+- gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > the size hint
+  matches the produced PNG at a high width"

@@ -233,6 +233,13 @@ Index and rules: `model-builders.md`. Site-wide.
   imports the parser, and `tools/gate/tests/unit/check-result.test.ts` builds its `verify.log`
   fixture with the formatter plus a round-trip case (RISK-tool-gate-05), so a status-token or
   `FAILED` change reds rather than silently starving `taskExitOf`.
+- **The verify runner's stop/count/exit half lives in a sibling module (2026-12-12).**
+  `tools/gate/src/verify.ts` executes at import (it parses `process.argv`, creates the log directory
+  and runs the phases), so its failure accounting is in `tools/gate/src/verify-runner.ts`:
+  `runPhases` takes the injected phase runner and returns `{ results, stoppedAt }`, `countFailures`
+  feeds `printSummary` and `exitCodeFor` sets `process.exitCode`;
+  `tools/gate/tests/unit/verify-runner.test.ts` drives all three without spawning a suite
+  (RISK-tool-gate-23).
 - **The Result scaffold derives the mechanical half and never judges.**
   `tools/gate/src/scaffold-result.ts` (`renderScaffold`) quotes each gate record's `exit`, `tree`,
   `duration` and path, fills `Changed` from `git status --short -- <paths…>`, and leaves the manual
@@ -249,26 +256,34 @@ Index and rules: `model-builders.md`. Site-wide.
   each record's `treePaths` — never `git diff`/`HEAD` — so a drift in the ticket's write set
   (`## Work` edit targets ∪ `### Changed` claims ∪ Result `path:line` paths) is Blocking while a
   path outside it is reported; an added untracked file is judged by its mtime against the record's
-  `startedAt`. A Result `path:line` is a reference, not a write: only `## Work` ∪ `### Changed` is
-  the claim set an `unclaimed-change` or a docs-only mismatch is judged against. A bare file-name
+  `startedAt`. A ticket path written after the record is named once, by the mtime `added-drift`
+  branch — the same path's untracked-map drift is not also `ticket-drift` — while an unclaimed
+  untracked path stays `reported`. A Result `path:line` is a reference, not a write: only `## Work`
+  ∪ `### Changed` is the claim set an `unclaimed-change` or a docs-only mismatch is judged against.
+  A `## Work` `path:line` citation or `<rev>:<path>` object read (`git show`/`git diff`/`HEAD`/a hex
+  abbreviation, root or nested) is likewise a reference: `extractPathTokens` strips both spans
+  before extracting paths, so a quoted read never becomes an unclaimed change. A bare file-name
   token that exactly names a changed/tracked candidate resolves to that root path first (so a root
   `RISKS.md`/`package.json` is not dropped among nested namesakes); only then does the
-  unique-basename rule apply. An explicit `none` answers only a ticket with no checklist items (or
-  an item that is itself `none`); a real item needs `verified`/`subjective`, and a URL's `host:port`
-  is not read as a `path:line`. It also blocks a missing or foreign record, a claimed-but-unchanged
-  or unclaimed file, an unresolved citation, an undeclared id, an unanswered checklist item, a
-  docs-only mismatch and a task log whose `verify summary` row in `verify.log` exited non-zero (a
-  passing task may print). A scoped `test` record is closure evidence only when a green full `test`
-  record proves the same `head`, its tree differs from the scoped record only on paths in the scoped
-  `scope.changed`, and the recorded `scope` covers the current delta; `scopeFindings`
-  (`tools/gate/src/check-result/scope.ts`) recomputes the selection with `selectTestScope` and
-  `isFullTestBaseline`/`findFullTestBaseline` (`tools/gate/src/test-baseline.ts`) finds the
-  baseline, blocking with a finding that names the full `pnpm gate test`. A record with no `scope`
-  reads as full, but a present-but-malformed `scope` blocks rather than reading as full or throwing.
-  The Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
-  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
-  gate, test or build and writes nothing (`tools/gate/tests/unit/check-result.test.ts`,
-  RISK-tool-gate-05).
+  unique-basename rule apply. `PATH_TOKEN`'s extension alternation is longest-first (`json` before
+  `js`, `tsx` before `ts`), so a nested `apps/x/package.json` or `apps/x/tsconfig.json` reads as one
+  whole path rather than truncating to `…/package.js`/`…/tsconfig.js` and blocking
+  `claimed-unchanged` while dropping the Work claim. An explicit `none` answers only a ticket with
+  no checklist items (or an item that is itself `none`); a real item needs `verified`/`subjective`,
+  and a URL's `host:port` is not read as a `path:line`. It also blocks a missing or foreign record,
+  a claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared id, an unanswered
+  checklist item, a docs-only mismatch and a task log whose `verify summary` row in `verify.log`
+  exited non-zero (a passing task may print). A scoped `test` record is closure evidence only when a
+  green full `test` record proves the same `head`, its tree differs from the scoped record only on
+  paths in the scoped `scope.changed`, and the recorded `scope` covers the current delta;
+  `scopeFindings` (`tools/gate/src/check-result/scope.ts`) recomputes the selection with
+  `selectTestScope` and `isFullTestBaseline`/`findFullTestBaseline`
+  (`tools/gate/src/test-baseline.ts`) finds the baseline, blocking with a finding that names the
+  full `pnpm gate test`. A record with no `scope` reads as full, but a present-but-malformed `scope`
+  blocks rather than reading as full or throwing. The Developer runs it after writing the Result
+  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
+  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing
+  (`tools/gate/tests/unit/check-result.test.ts`, RISK-tool-gate-05).
 - **One gate at a time per checkout.** Every gate — `verify` and `test` — shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true` (`tools/gate/src/verify.ts`,
@@ -323,8 +338,11 @@ Index and rules: `model-builders.md`. Site-wide.
   blocks: `renderContentBlock` in `tools/gate/src/gate-tree-content.ts` prints `verify: exit <n>`
   and one `formatSummaryRow` line per `verify summary` task, a red task's `reason:` taken from its
   parallel log's first `path:line` line (so `firstFillTab` wins over the `Unused exports (1)`
-  header), and `test: exit <n>` with the summed `passed:`/`failed:` totals from `test.log` plus a
-  `failure:` line per `FAIL <title>`; an absent or unreadable record, log or totals block is stamped
+  header; the matcher in `tools/gate/src/check-result/collect.ts` takes an optional directory path
+  with a repo source/doc extension and a boundary, so both `packages/…/fills-panel.ts:26:10` and a
+  bare `file.ts:12` read while a dotted host with a port like `example.com:3000` is not a reason),
+  and `test: exit <n>` with the summed `passed:`/`failed:` totals from `test.log` plus a `failure:`
+  line per `FAIL <title>`; an absent or unreadable record, log or totals block is stamped
   `absent`/`unreadable`/`not parsed`, never guessed, and the content never changes the exit code.
   `--json` still prints only `{ tree, treePaths, untracked }`. It writes nothing and takes no lock,
   and it is not a `GATES` name.

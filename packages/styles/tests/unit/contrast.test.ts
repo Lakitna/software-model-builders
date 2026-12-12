@@ -1,5 +1,7 @@
 /**
- * Contract tests for the shared WCAG contrast maths (RISK-pkg-styles-02 contrast claims).
+ * Contract tests for the shared WCAG contrast maths: the sRGB channel curve, relative
+ * luminance for a hex colour (optional `#`, non-hex falling back to 0), and the contrast
+ * ratio's 21:1 maximum, symmetry and alpha handling.
  */
 import { describe, expect, it } from 'vitest';
 
