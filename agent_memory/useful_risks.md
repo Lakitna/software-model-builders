@@ -13,10 +13,10 @@ A growing ledger is a warning, not a sign of diligence.
 **The unit of value is the pair.** A test is worth keeping only because a risk is real; a risk is
 worth keeping only because a failure is real and worth guarding. Judge them together:
 
-|                                                       | Risk is real (medium+)                               | Risk is weak (low / unreal)                   |
-| ----------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
-| **Test is strong** (cheapest case, reds the mutation) | Keep the cheapest test; keep the risk                | Delete the test; retire or downgrade the risk |
-| **Test is weak** (dead, vacuous, overpriced)          | **Delete the test; keep the risk as `gap` + ticket** | Delete the test; retire the risk              |
+|                                                                                                           | Risk is real (medium+)                               | Risk is weak (low / unreal)                   |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| **Test is strong** (observes the failure's outcome; for a non-deterministic subject, an outcome gate)     | Keep the cheapest test; keep the risk                | Delete the test; retire or downgrade the risk |
+| **Test is weak** (dead, vacuous, overpriced, or asserts the instruction a non-deterministic system reads) | **Delete the test; keep the risk as `gap` + ticket** | Delete the test; retire the risk              |
 
 The top-right cell is the only place a test deletion is allowed to remove the last guard: the risk
 is still real, so the risk stays and the missing guard is a ticket. The bottom-left cell is the one
@@ -28,8 +28,9 @@ that must never be resolved by retiring the risk — that is the escape hatch.
 
 You can finish this sentence with a specific, named, medium-or-worse failure:
 
-> "If this entry were deleted, we would stop watching **\<who\>** hit **\<failure\>** at
-> **\<likelihood\>**; no other entry covers it; and this is the cheapest guard."
+> "If this entry were deleted, we would stop watching **\<who\>** hit **\<failure\>**, at the
+> outcome the user sees, at **\<likelihood\>**; no other entry covers it; and this is the cheapest
+> guard."
 
 If you cannot finish it, you do not have a reason to keep the entry. You have a habit. Retire it.
 
@@ -39,6 +40,10 @@ If you cannot finish it, you do not have a reason to keep the entry. You have a 
 
 - Name the **failure mode**, not the code. How it fails, who sees it, what reachable state gets
   there.
+- **Pin the outcome, not the cause.** State what the system does wrong and who sees it. "The
+  instruction disappears" is a cause; ask what the agent does wrong when it is gone. Guard that
+  outcome, or record `gap`. If the outcome is not gated, that is a `gap` and a gate ticket — never a
+  phrase test marked `tested`.
 - **Look for a duplicate or a broader entry first.** Two entries for one failure are one entry.
 - **Rate from the matrix, not from sentiment.** An inflated tier is a weak risk hiding behind a
   strong label.
@@ -59,7 +64,9 @@ Ask these in order. The first **retire** wins, except where step 5 explicitly fo
       `low_risk` (see below).
 4. **Has the path retired?** The code, preset, input, or browser is gone.
     - Yes → **retire**; the risk retired with the path.
-5. **Is there a guard?** A test or gate that reds the named failure.
+5. **Is there a guard?** A test or gate that reds the **outcome the user sees**. For a
+   non-deterministic subject, only an outcome-bounding gate counts; a phrase assertion on the
+   instruction is not a guard.
     - No → **gap**. Keep the risk and file a ticket. **Do not retire it to close the gap.**
 6. **Is it testable?** Can any test or gate prove it?
     - No → `untestable` only with the owner's reason and date. If the owner will not accept it,
@@ -93,6 +100,22 @@ retire the anchor, the test has nothing left to justify it, and the next pass de
 
 ---
 
+## Guarding a non-deterministic subject
+
+When the failure lives in an LLM agent, a model run or another non-deterministic process, the guard
+is a gate on the outcome, not an assertion on the input it reads:
+
+- The `Failure` is the wrong outcome — what the agent does and who sees it.
+- The `Red if` is the forbidden artifact or state (a board move, a closed ticket, a pasted count).
+- The `Mutation` is the change the gate must reject, or the gate-config change that stops enforcing
+  it; the gate reds under a probe like any test.
+- A prompt or definition sentence is not an input sample: the output is not a function of it, so a
+  phrase assertion is `suspect`, never a guard for the behavioral risk.
+
+A definition-text drift and the behavior it enables are two entries. The drift is `test-integrity`,
+`low` — the guidance is lost and the agent wastes rounds. The behavior is medium and `gap` until the
+outcome gate exists. Do not rate one at medium and prove it with the other's test.
+
 ## The cost you cannot see
 
 You do not experience the ledger. The owner does:
@@ -113,8 +136,8 @@ trophy.
 
 A keep is a sentence, not a feeling:
 
-> "Deleting this would stop watching \<who\> hit \<failure\> at \<likelihood\>; no other entry
-> covers it; this is the cheapest guard."
+> "Deleting this would stop watching \<who\> hit \<failure\>, at the outcome the user sees, at
+> \<likelihood\>; no other entry covers it; this is the cheapest guard."
 
 If the sentence contains "might," "just in case," "defense in depth," "someone could," "for
 completeness," or "we already wrote it," it is not a keep. Retire.
@@ -143,6 +166,8 @@ reason. If the reason is "it was inconvenient to guard," the answer is `gap`, no
 - Do not keep a stale risk after its path is gone.
 - Do not treat `low_risk` as a keep. It is a recorded low failure, not a guard and not a reason to
   keep its test.
+- Do not cite a phrase assertion as the guard for a non-deterministic behavioral risk. A reword reds
+  it with no behavior change; an unchanged sentence can still be disobeyed. Guard the outcome.
 - Do not reward a larger ledger. Reward a truer one.
 
 ---

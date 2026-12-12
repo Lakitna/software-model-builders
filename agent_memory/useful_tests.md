@@ -32,6 +32,9 @@ If you cannot finish it, you do not have a reason to keep the test. You have a h
 - A bullet must name a **specific case title**. If it names a `describe` block, a file, or a
   generated loop, you cannot verify it: it is **Suspect**, not evidence. Pin it to the case or
   delete it.
+- **Pin the surface, not just the case.** What does the assertion observe — the artifact the failure
+  produces, or the input before it? An input assertion is evidence only for an entry whose failure
+  _is_ that input's text. Against a behavioral risk it is not evidence; the outcome gate is.
 - **Collapse duplicates first.** A case cited twice is one case.
 - **One entry, one mutation.** The entry's named `Mutation` is the claim. Only a case that reds that
   mutation is evidence for that entry; a case that stays green under it is decoration.
@@ -122,7 +125,9 @@ passes."
     - low → **delete**. A low risk is not a reason to fund a test.
 3. **Would this case actually stop it?** Check failing-capable: the assertion names the observable,
    it is not vacuous, it is the cheapest tier that sees the failure — **and it reds the entry's
-   named `Mutation`**.
+   named `Mutation`**. The observable must be the failure's artifact, not the instruction that
+   causes it: a case that reds a textual mutation while the behavior is untouched is not evidence
+   for a behavioral risk.
     - It stays green under the mutation → it is not evidence for this entry. **Delete** it, or
       re-home it under the risk it actually guards.
     - It does not catch the named failure at all → **delete**. If the failure is real and uncovered,
@@ -132,7 +137,9 @@ passes."
     - The test costs more than the failure it prevents → **delete**; accept the risk, or move the
       guard somewhere cheaper.
 5. **Is there a cheaper case that catches the same failure?** A unit test where a gui test stands, a
-   gate where a suite stands, one case where five stand.
+   gate where a suite stands, one case where five stand. For a non-deterministic subject, only an
+   outcome-bounding gate qualifies; an input assertion is a different, weaker claim, not a cheaper
+   one.
     - Yes → **delete this one**; the cheaper case is the keeper. Narrow, merge, or fold.
 6. **Is the failure still reachable?** Has the code path, preset, input, or browser gone?
     - No → **delete**; the risk retired with the path.
@@ -165,6 +172,19 @@ source still uses: `packages/ui/src/color-picker/fills-panel.ts:26` dropped `fir
 import at `:20` and the `applyFillTab(firstFillTab(fills))` call at `:380` stayed.
 
 ---
+
+## Assert the outcome, not the instruction
+
+A test may assert an input only when the output is a deterministic function of it — a PRNG seed, a
+pure parser (`agent_memory/tests.md`: "A PRNG or wave-constant edit is pinned by a sample, not by
+determinism"). When the subject is non-deterministic — an LLM agent, a model run, a network — the
+prompt, definition or config is **not** a sample of the behavior: a reword reds the assertion with
+no behavior change, and an unchanged instruction can still be disobeyed.
+
+The only valid guard is a gate that bounds the outcome: a hard constraint, an invariant on the
+produced artifact, or a post-condition check. A phrase assertion is a **change-detector on the
+specification**, not a behavior test. If you keep it at all, it guards documentation drift
+(`test-integrity`, `low`), never a medium-or-worse behavioral risk.
 
 ## The cost you cannot see
 
@@ -209,6 +229,8 @@ it," or "it's in the same block as a good test," it is not a keep. Delete.
   must not grow.
 - Do not treat coverage, "tested" counts, or test count as a goal. They are costs.
 - Do not ask "can this test fail?" Ask "what breaks without it?"
+- Do not assert a prompt or definition sentence and call it behavior coverage. Guard the outcome, or
+  record a gap.
 - Do not let an entry-level "keep" hide a block of redundant or dead cases. Judge the cases.
 - Do not reward diligence. Reward quality: fewer tests, same named failures caught.
 
@@ -216,13 +238,13 @@ it," or "it's in the same block as a good test," it is not a keep. Delete.
 
 ## Verdict
 
-| Outcome     | When                                                                                                                                                             |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Delete**  | Any step above says so. This is the default. No justification is required to remove.                                                                             |
-| **Keep**    | The sentence is complete, this is the cheapest case, and it reds the entry's named mutation. Rare by design.                                                     |
-| **Suspect** | Reading cannot settle failing-capability (describe-block citation, unknown mutation, tolerance-dependent baseline). Not a keep: probe it, or record it as a gap. |
-| **Replace** | A real medium+ failure is uncovered and this case does not catch it. One out, one in. Net ≤ 0.                                                                   |
-| **Narrow**  | The entry survives with fewer cases. Delete the redundant and dead ones; report "kept-narrowed", not "kept".                                                     |
+| Outcome     | When                                                                                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Delete**  | Any step above says so. This is the default. No justification is required to remove.                                                                                                                                             |
+| **Keep**    | The sentence is complete, this is the cheapest case, and it reds the entry's named mutation. Rare by design.                                                                                                                     |
+| **Suspect** | Reading cannot settle failing-capability (describe-block citation, unknown mutation, tolerance-dependent baseline), or it asserts the instruction a non-deterministic system reads. Not a keep: probe it, or record it as a gap. |
+| **Replace** | A real medium+ failure is uncovered and this case does not catch it. One out, one in. Net ≤ 0.                                                                                                                                   |
+| **Narrow**  | The entry survives with fewer cases. Delete the redundant and dead ones; report "kept-narrowed", not "kept".                                                                                                                     |
 
 Report removals, not additions. A change that lowers the suite while preserving the named medium+
 failures is the win. A change that raises it must name the failure the new test bought and the test
