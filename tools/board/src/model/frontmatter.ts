@@ -117,9 +117,54 @@ export function format(field: string, value = ''): string {
 }
 
 export function splitLabels(value = ''): string[] {
-    return value
-        .replaceAll(/^\[|\]$/gu, '')
-        .split(',')
-        .map((label) => unquote(label.trim()))
+    return splitLabelElements(value.replaceAll(/^\[|\]$/gu, ''))
+        .map((label) => decodeLabel(label.trim()))
         .filter((label) => label.length > 0);
+}
+
+/**
+ * Splits the list body on commas that sit outside a double-quoted element, so `["a,b"]` stays one
+ * label: `format` JSON-quotes each label and a comma or quote inside it is data, not a separator.
+ */
+function splitLabelElements(body: string): string[] {
+    const elements: string[] = [];
+    let current = '';
+    let isQuoted = false;
+    let isEscaped = false;
+    for (const character of body) {
+        if (isEscaped) {
+            current += character;
+            isEscaped = false;
+        } else if (isQuoted && character === '\\') {
+            current += character;
+            isEscaped = true;
+        } else if (character === '"') {
+            current += character;
+            isQuoted = !isQuoted;
+        } else if (character === ',' && !isQuoted) {
+            elements.push(current);
+            current = '';
+        } else {
+            current += character;
+        }
+    }
+    elements.push(current);
+    return elements;
+}
+
+/**
+ * Decodes one trimmed element. `format` writes a JSON string, so a fully double-quoted element is
+ * parsed as one; every other form (including the legacy `[area:board, size:l]` list) keeps the
+ * strip-one-quote-layer behaviour. A malformed quoted element is not dropped.
+ */
+function decodeLabel(label: string): string {
+    if (label.length >= 2 && label.startsWith('"') && label.endsWith('"')) {
+        try {
+            const parsed: unknown = JSON.parse(label);
+            return typeof parsed === 'string' ? parsed : label;
+        } catch {
+            return unquote(label);
+        }
+    }
+    return unquote(label);
 }

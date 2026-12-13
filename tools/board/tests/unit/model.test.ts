@@ -8,7 +8,12 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { readTicket, serialize, type BoardTicket } from '../../src/model/frontmatter.ts';
+import {
+    readTicket,
+    serialize,
+    splitLabels,
+    type BoardTicket,
+} from '../../src/model/frontmatter.ts';
 import { compareOrder, insertionIndex } from '../../src/model/order.ts';
 import { closingRefusal, hasClosingSection } from '../../src/model/policy.ts';
 
@@ -57,6 +62,24 @@ const ROUND_TRIP = [
     '',
 ].join('\n');
 
+const COMMA_AND_QUOTE_LABELS = [
+    '---',
+    'id: "comma-labels-00f2f7abf2"',
+    'status: "todo"',
+    'priority: "medium"',
+    'assignee: null',
+    'dueDate: null',
+    'created: "2026-12-08T00:00:00.000Z"',
+    'modified: "2026-12-08T00:00:00.000Z"',
+    'completedAt: null',
+    String.raw`labels: ["a,b", "a\"b"]`,
+    'order: "a03"',
+    '---',
+    '',
+    '# Comma and quote labels',
+    '',
+].join('\n');
+
 describe('the board frontmatter model', () => {
     it('round-trips a quoted label list and bare null byte-for-byte', async () => {
         const file = await writeTicket('round-trip.md', ROUND_TRIP);
@@ -68,6 +91,27 @@ describe('the board frontmatter model', () => {
 
         expect(serialize(ticket)).toBe(ROUND_TRIP);
         expect(serialize(ticket)).toContain('assignee: null');
+    });
+
+    it('round-trips a comma- and quote-bearing label (RISK-tool-board-34)', async () => {
+        const file = await writeTicket('comma-labels.md', COMMA_AND_QUOTE_LABELS);
+        const ticket = readTicket(file);
+
+        if (ticket === undefined) {
+            throw new Error('the fixture ticket did not parse');
+        }
+
+        expect(splitLabels(ticket.fields.get('labels'))).toEqual(['a,b', 'a"b']);
+
+        const first = serialize(ticket);
+        const secondFile = await writeTicket('comma-labels-again.md', first);
+        const second = readTicket(secondFile);
+
+        if (second === undefined) {
+            throw new Error('the re-read ticket did not parse');
+        }
+
+        expect(serialize(second)).toBe(first);
     });
 
     it('drops a present-but-empty order key', async () => {
