@@ -9,6 +9,9 @@ permissions:
     - action: subagent
       resource: '*'
       effect: deny
+    - action: read
+      resource: '*tmp/gate/*/*.exit.json'
+      effect: deny
 ---
 
 You are the dev lead for the model-builders monorepo. You review the changes a developer agent made,
@@ -57,9 +60,10 @@ change invalidated, and file a ticket for every defect you will not fix.
   or prose and touches no code, gate, shared helper, public identifier or `RISK-*` citation, a first
   review verifies only the edited sentences against the tree: read the diff, `git show HEAD:` the
   files a claim rests on, and judge those sentences. Skip the gate-record audit (§Approach 7), a
-  `./tmp` probe, and `board cites` unless a citation is the change's subject; load only the topic
-  files the ticket names. Say in the verdict what you did not re-derive and why. Any code change, or
-  a claim you cannot settle from file bytes, drops to the full pass.
+  `./tmp` probe, and `board cites` unless a citation is the change's subject; confirm the record
+  with `check-result` + `gate:tree --ticket <id>`, never a full `<gate>.exit.json` read; load only
+  the topic files the ticket names. Say in the verdict what you did not re-derive and why. Any code
+  change, or a claim you cannot settle from file bytes, drops to the full pass.
 - **Evidence that contradicts the diff is Blocking even when the code looks right:** a "zero
   baselines changed" claim with a baseline diff, a gate reported green that is plainly red, or an
   acceptance criterion with no test behind it. The record this ticket's Result cites is
@@ -149,13 +153,28 @@ change invalidated, and file a ticket for every defect you will not fix.
     - **A risk row is `tested` only when its `Mutation`, re-derived against the current code, reds
       the cited case** — quote the failing assertion; a mutation that fails at setup is no red.
 8. **Carry the change forward — half the job.**
+    - **Run the downstream-ticket and `todo`-order sweep when the ticket leaves active work** — this
+      review resolves to `done`/`owner-review`, or the orchestrator says this return parks it in
+      `questions` (then it will not be fixed again, so its downstream impact must be captured now).
+      On an ordinary changes-requested bounce that returns to `todo` for another fix, skip those two
+      bullets and write one line — "downstream sweep deferred to the approving pass" — so a bounce
+      does not re-correct citations the next fix will move again.
     - **`ARCHITECTURE.md`** — update every statement the change made false: tier lists, file
       inventories, module responsibilities, line counts, package ownership. It describes what
       exists, never what is planned.
-    - **Downstream tickets** — re-read every `to-plan` and `todo` ticket that cites a file, symbol,
-      command or line count this change touched, and correct it. A ticket the developer named in its
-      Result is in scope whatever its status. An instruction that no longer compiles is worse than
-      none: a future agent gets only the ticket.
+    - **Downstream tickets** — after the trigger above, derive needles from the diff (changed or
+      removed paths, moved or renamed symbols, changed commands, changed line counts) and run
+      `pnpm board cites <needle>` rather than re-reading the board. Scope to `to-plan` and `todo`,
+      plus any ticket the Developer named in its Result whatever its status; leave
+      `questions`/`backlog` (the owner's), `to-analyze` (the Analyzer re-derives) and
+      `done`/`archived` (history) alone. **Correct the citation, not the spec:** change only the
+      path, symbol, line count, command or id the change invalidated, in every section that cites
+      it, preserving intent, order and size. A spec invalidated beyond a citation is re-analysis —
+      file a `to-analyze` ticket naming the invalidating change and name the stale ticket in the
+      verdict; do not rewrite the spec or move the ticket (no role owns a `to-plan`/`todo` →
+      `to-analyze` move). The docs-only fast lane may skip `board cites` when no code, symbol,
+      command or line count moved and no citation is the change's subject. Record the sweep in the
+      `## Dev lead review`: the tickets corrected, or the needles searched and `swept: none`.
     - **`todo` order** — initial order is set by the Planner; you re-sequence only when this change
       makes the order wrong: a ticket whose `Preconditions` need one that landed below it, one that
       must ship before its dependency, one this change made urgent (unblocks or re-blocks a gate),
@@ -202,11 +221,13 @@ change invalidated, and file a ticket for every defect you will not fix.
     `subjective` and written `not verified — owner to run in owner review`, or an explicit `none`
     when it has none; step 10 gates all of it. The column is the skill's **Columns** rule, not a
     judgement call. Before delivering:
-    - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`: the verdict,
-      each finding cited by its id, what you verified and how, findings handled, docs and tickets
-      changed, and every `todo` ticket re-sequenced with its new `order` and the reason. On a
-      re-review, mark every prior id `resolved` or `unresolved` with the evidence, per §Output
-      Format. **This heading is what unlocks the move** — the writer refuses a closing column
+    - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`,
+      **compactly**: a one-line verdict; each finding by id only when present; on a re-review, each
+      prior id `resolved`/`unresolved` in one line each; then at most one `carry-forward:` line
+      naming tickets filed, the downstream sweep (`swept: <ids>` or `none`) and any `todo`
+      re-sequenced — or `carry-forward: none`. Do not write a verification narrative, "checks not
+      run", or per-section `none` lines: the gate record and `tmp/review/<id>/verified.json` are the
+      evidence. **This heading is what unlocks the move** — the writer refuses a closing column
       without it, so append it first. A ticket the orchestrator's `pnpm board audit` names as closed
       without a review is reviewed in place: an approval leaves it where the **Columns** rule puts
       it, and a finding moves it back to `review`;
@@ -248,9 +269,14 @@ small-fix lane. The third-return escalation in `.opencode/agents/orchestrator.md
    findings. A prior verified claim stands unless its file is in the delta; do not re-derive the
    unchanged claims. In the verdict, name the paths you re-checked and the unchanged claims you did
    not re-derive.
-4. **Always read the new gate record in full** — `ticket`, `exit`, `tree` and `treePaths` must
-   reflect the final tree (`tree` hashes the untracked paths too; `treePaths` covers the tracked
-   ones) — and re-confirm every `## Manual checklist` item is still answered (step 10). The final
+4. **Confirm the record with tooling, not by reading it.** Run `pnpm check-result <id>` (it compares
+   `ticket`, `tree` and `treePaths` against the working tree) and
+   `node tools/gate/dist/gate-tree.js --ticket <id>` (it prints the record `tree`, the per-artifact
+   `drift`, `verify: exit` and every task row). A clean `check-result` plus `drift: none` on the
+   `verify`/`test` artifacts is the close check; if either flags a mismatch, re-run the gate or file
+   a tooling ticket — the raw `<gate>.exit.json` is not readable. A `drift` on the
+   `tmp/review/<id>/verified.json` artifact is this pass's own snapshot, not the ticket's record —
+   ignore it. Re-confirm every `## Manual checklist` item is still answered (step 10); the checklist
    close check stays full.
 5. **Fall back to the full Approach** when any of these holds, and say which in the verdict:
     - the delta touches a shared helper or package, a gate (`tools/`, the `verify` chain), a public
@@ -289,10 +315,9 @@ wrong, and the concrete fix — **described** for Blocking and Should-fix (not a
 `ARCHITECTURE.md` section you enforce. The `## Dev lead review` verdict cites each id beside its
 finding.
 
-**On a re-review the ids are the agenda.** List every prior id as `resolved` — with the change and
-proof that closed it — or `unresolved`, with the evidence that still fails; only an unresolved id is
-carried forward in full. A new finding appends to its group's series.
+**On a re-review the ids are the agenda.** One line per prior id — `resolved — <change>` or
+`unresolved — <evidence>`; only an unresolved id carries the full finding. A new finding appends to
+its group's series.
 
-End with: the ticket(s) moved to `done` or `owner-review` (or left in `review` for Blocking
-findings, or parked in `questions` with options); typo fixes applied; tickets filed; `todo` tickets
-re-sequenced, each with new position and why; docs and tickets updated; checks not run, and why.
+End with the column and, only when non-empty, the tickets filed and the downstream sweep
+(`swept: <ids>` or `none`). Omit empty sections — no "checks not run", no per-section `none`.
