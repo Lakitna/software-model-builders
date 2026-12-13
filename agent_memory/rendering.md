@@ -6,17 +6,14 @@ Index and rules: `model-builders.md`.
   `gradientForShape` over `ShapeFill`): `colorCustom` beats a gradient, a gradient beats an explicit
   hatch, an explicit hatch beats the style's own cycle; a style with no cycle means "skip the
   palette step", not "skip the fills". Opacity's bounds are one pair (`MIN_OPACITY` 0.05,
-  `MAX_OPACITY` 1); a stored or foreign value is clamped on read — the rule and the case that proves
-  it are `styles.md`'s `shapeOpacity` bullet. The ramp arithmetic is its own module —
-  `core/fill-gradient.ts` holds `FillGradient`, `DEFAULT_GRADIENT_ANGLE`, the stop bounds,
-  `normalizeGradientAngle`, `insertGradientStop`, `removeGradientStop` and the private
-  `midChannel`/`mixHex`; `core/fills.ts` imports `normalizeGradientAngle`, imports the
-  `FillGradient` type and re-exports every moved name, so no importer or `index.ts` changed.
+  `MAX_OPACITY` 1); a stored or foreign value is clamped on read (`shapeOpacity`, `styles.md`). The
+  ramp arithmetic lives in `core/fill-gradient.ts`; `core/fills.ts` re-exports it, so no importer
+  names the module.
 - Per-shape overrides (`patternColor`, `gradientColors`, `patternScale`, `gradientAngle`, `opacity`)
   are optional model fields (no version bump) that travel WITH the shape across styles; they are
   edited in the picker's fill tabs, never by a toolbar `<select>`.
 - **PRECEDENCE TRAP:** a shape's own `gradientColors` must beat an **inherited** hatch, not just an
-  explicit one — `patternForShape` returns `undefined` when `fillPattern` is unset and
+  explicit one: `patternForShape` returns `undefined` when `fillPattern` is unset and
   `gradientColors` is set, or a pattern style keeps painting its cycling hatch. An explicit
   `fillPattern` still wins over the stops.
 - **WYSIWYG fill choice:** `select(value, colour)` stores the colour the picker is showing as
@@ -27,7 +24,7 @@ Index and rules: `model-builders.md`.
   and `patternTile(name, spacing, stroke)` is the ONE tile geometry behind both the painted path and
   the chip mask (floors: tile ≥ 2, stroke ≥ 1; `PATTERN_TILE` 10, `PATTERN_STROKE` 2).
 - **The legend swatch uses the curve's real paint** (`effectiveCurveFill`), and a hatched band's
-  edge follows the hatch — ink where `stroke.curveOutline > 0`, else the fill's colour — so a tint
+  edge follows the hatch: ink where `stroke.curveOutline > 0`, else the fill's colour, so a tint
   must patch the def AND the edge (`updateCurvePattern`; the pyramid patches `#pyr-pat-<i> path`),
   because `onLive()` only syncs the URL. Defs are id-scoped per shape (`pyr-pat-{i}`/`pyr-grad-{i}`,
   `graph-pat-{i}`/`graph-grad-{i}`) so one shape can be patched alone.
