@@ -656,10 +656,10 @@ describe('pnpm board cites (RISK-26)', () => {
 /**
 `--stage todo --limit 1` is the queue head, read with the shared `compareOrder`, so a numeric key the
 extension can write and a fixed-width key with both cases are read the way the writer renumbers them.
-RISK-tool-board-06.
+RISK-tool-board-12 and RISK-tool-board-13.
 */
-describe('pnpm board list --stage todo --limit 1 orders keys like the queue (RISK-tool-board-06)', () => {
-    it('names order "2" before order "10" as the head (RISK-tool-board-06)', async () => {
+describe('pnpm board list --stage todo --limit 1 orders keys like the queue (RISK-tool-board-12 / RISK-tool-board-13)', () => {
+    it('names order "2" before order "10" as the head (RISK-tool-board-12)', async () => {
         const root = await makeFixture({
             'board/order-ten.md': candidate('order-ten', [], { status: 'todo', order: '10' }),
             'board/order-two.md': candidate('order-two', [], { status: 'todo', order: '2' }),
@@ -672,7 +672,7 @@ describe('pnpm board list --stage todo --limit 1 orders keys like the queue (RIS
         expect(output).not.toContain('order-ten');
     });
 
-    it('names order "a0A" before order "a0a" as the head (RISK-tool-board-06)', async () => {
+    it('names order "a0A" before order "a0a" as the head (RISK-tool-board-13)', async () => {
         const root = await makeFixture({
             'board/order-lower.md': candidate('order-lower', [], { status: 'todo', order: 'a0a' }),
             'board/order-upper.md': candidate('order-upper', [], { status: 'todo', order: 'a0A' }),

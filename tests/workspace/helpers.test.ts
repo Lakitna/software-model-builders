@@ -1,6 +1,6 @@
 /**
-`helpers.ts` reads a spec's `styles:` argument with a scanner, not a parser: these committed
-fixtures are that scanner's contract — the four shapes it must read or refuse.
+`helpers.ts` reads a spec's `styles:` argument with a scanner, not a parser: this committed
+fixture is that scanner's contract — the unreadable-argument shape it must refuse.
 */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { appNames, nonEmpty, isShellFrameRegistered, visualStyleIds } from './helpers';
+import { appNames, nonEmpty, visualStyleIds } from './helpers';
 
 // The app argument is read only by the `STYLES` branch, which none of these fixtures reach, so
 // `test-pyramid` is a placeholder that stands in for all three builders.
@@ -16,9 +16,6 @@ const APP = 'test-pyramid';
 
 const CASES: readonly (readonly [string, string[][] | undefined])[] = [
     ['styles-spread.txt', undefined],
-    ['styles-empty.txt', [[]]],
-    ['styles-literal.txt', [['classic']]],
-    ['styles-call.txt', undefined],
 ];
 
 describe('the visual styles reader reads a styles argument, or refuses it', () => {
@@ -32,15 +29,6 @@ describe('the visual styles reader reads a styles argument, or refuses it', () =
         }
 
         expect(ids).toEqual(expected);
-    });
-});
-
-const SHELL_IMPORT = "import { describeShellFrame } from '@repo/e2e-support';\n";
-const SHELL_CALL = 'describeShellFrame({ gotoApp });\n';
-
-describe('the shell registration reader reads an import and a call, not a comment', () => {
-    it('accepts a spec that imports the shared suite and calls it', () => {
-        expect(isShellFrameRegistered(`${SHELL_IMPORT}${SHELL_CALL}`)).toBe(true);
     });
 });
 

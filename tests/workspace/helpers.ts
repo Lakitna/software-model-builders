@@ -1,8 +1,9 @@
 /**
 Helpers for the workspace conformance gates. The gates take no fixture: they read the real apps, the
 way `packages/typescript-config/tests/unit/app-meta.test.ts` does, because a manifest cannot be
-imported under Node (it reaches browser code). The four fixtures under `tests/workspace/fixtures/`
-are the scanner's contract in `helpers.test.ts`, not a gate's.
+imported under Node (it reaches browser code). The one remaining fixture under
+`tests/workspace/fixtures/`, `styles-spread.txt`, is the scanner's contract in `helpers.test.ts`, not
+a gate's.
 */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

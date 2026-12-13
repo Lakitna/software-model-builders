@@ -571,11 +571,11 @@ describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
 
 /**
 A merged member is retired with `## Superseded` rather than a review verdict, so the audit must accept
-that close while still refusing a `done` ticket with no close section at all. RISK-tool-board-05.
+that close while still refusing a `done` ticket with no close section at all. RISK-tool-board-31.
 */
-describe('pnpm board audit accepts a Superseded close (RISK-tool-board-05)', () => {
+describe('pnpm board audit accepts a Superseded close (RISK-tool-board-31)', () => {
     it('accepts a done ticket with a Superseded heading', async () => {
-        // RISK-tool-board-05: `## Superseded` is the merge-retirement close, `done` only.
+        // RISK-tool-board-31: `## Superseded` is the merge-retirement close, `done` only.
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',

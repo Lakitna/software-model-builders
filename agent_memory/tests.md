@@ -70,6 +70,10 @@ Index and rules: `model-builders.md`.
   parses a `**Tests**` bullet, so a row whose `Failure` or `Red if` folds several claims is green on
   the one its `Mutation` reds. Split a bundled row or mark it `partial`; every `tested` claim cites
   the case that reds it.
+- **A split retires the bundled id when no test cites it.** `RISK-pkg-builder-02`/`-03` keep their
+  bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test citation, so
+  it was deleted and its clauses took `RISK-tool-board-10`–`RISK-tool-board-14`, continuing the
+  ascending id sequence (2026-12-13).
 
 ## Test design
 

@@ -8,86 +8,70 @@ citation moved to `-03` (`board-risk-tool-boar-f5f72c1a97`, done), so the duplic
 with this apply. The remaining rows are rebuilt to the 2026-12-11 bundled-row rule: a
 `Failure`/`Red if` that folds several claims across several mutations is lettered per clause and
 stays `partial` until it is split into one entry per clause (`agent_memory/tests.md`,
-`agent_memory/useful_tests.md` — `RISK-pkg-builder-02`/`-03` are the precedent). Every lettered
-clause already has a cited case that reds its own clause mutation — with one named exception:
-`RISK-tool-board-03` clause (b)'s `--help` half reds only the `commandSummaries()` drop in
-`globalUsage`, not the `COMMANDS` removal, because `lint-checklist` still contains `list`
-(re-derived 2026-12-11).
+`agent_memory/useful_tests.md` — `RISK-pkg-builder-02`/`-03` are the precedent).
+`RISK-tool-board-03`'s two clauses are split into `RISK-tool-board-15` (the unknown-command refusal)
+and `RISK-tool-board-16` (the registry's reachability and `--help` listing); the registry spec's
+citations moved to `-15` and `-16` first, so the bundled row is deleted. Both entries were probed
+red 2026-12-13 — clause (b)'s `--help` half reds only the `commandSummaries()` drop in
+`globalUsage`, not the `COMMANDS` removal, because `lint-checklist` still contains `list`.
+`RISK-tool-board-01`'s five bundled clauses are split per clause into
+`RISK-tool-board-10`–`RISK-tool-board-14`, each probed red 2026-12-13, so the bundled row is
+deleted. `RISK-tool-board-04`'s four bundled clauses are split per clause into
+`RISK-tool-board-17`–`RISK-tool-board-20`, each probed red 2026-12-13, so the bundled row is
+deleted. `RISK-tool-board-05`'s twelve bundled clauses are split per clause into
+`RISK-tool-board-21`–`RISK-tool-board-33`, each probed red 2026-12-13, so the bundled row is
+deleted; clause (i)'s board lock and validate-before-write order take two entries (`-29`, `-30`)
+because each needs its own mutation, and clause (e)'s only observable is the refusal message, so
+`-25` is honestly `low_risk`. `RISK-tool-board-06`'s comparator and empty-`order` clauses are
+already pinned by `RISK-tool-board-11`–`RISK-tool-board-14`, so its bundled row is deleted and its
+eleven CLI citations move to those entries (2026-12-13); no id is added.
 
-Medium+ totals: 0 tested · 7 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 24 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                 | Tier   | Kind           | Status  |
-| -------------------- | ------ | -------------- | ------- |
-| `RISK-tool-board-01` | high   | model          | partial |
-| `RISK-tool-board-03` | medium | test-integrity | partial |
-| `RISK-tool-board-04` | high   | test-integrity | partial |
-| `RISK-tool-board-05` | high   | model          | partial |
-| `RISK-tool-board-06` | high   | model          | partial |
-| `RISK-tool-board-07` | medium | model          | partial |
-| `RISK-tool-board-09` | medium | model          | partial |
+| Risk                 | Tier   | Kind           | Status   |
+| -------------------- | ------ | -------------- | -------- |
+| `RISK-tool-board-07` | medium | model          | partial  |
+| `RISK-tool-board-09` | medium | model          | partial  |
+| `RISK-tool-board-10` | medium | model          | tested   |
+| `RISK-tool-board-11` | high   | model          | tested   |
+| `RISK-tool-board-12` | high   | model          | tested   |
+| `RISK-tool-board-13` | high   | model          | tested   |
+| `RISK-tool-board-14` | high   | model          | tested   |
+| `RISK-tool-board-15` | medium | test-integrity | tested   |
+| `RISK-tool-board-16` | medium | test-integrity | tested   |
+| `RISK-tool-board-17` | high   | test-integrity | tested   |
+| `RISK-tool-board-18` | medium | test-integrity | tested   |
+| `RISK-tool-board-19` | medium | test-integrity | tested   |
+| `RISK-tool-board-20` | high   | test-integrity | tested   |
+| `RISK-tool-board-21` | high   | model          | tested   |
+| `RISK-tool-board-22` | medium | model          | tested   |
+| `RISK-tool-board-23` | high   | model          | tested   |
+| `RISK-tool-board-24` | high   | model          | tested   |
+| `RISK-tool-board-25` | low    | model          | low_risk |
+| `RISK-tool-board-26` | high   | model          | tested   |
+| `RISK-tool-board-27` | medium | model          | tested   |
+| `RISK-tool-board-28` | medium | model          | tested   |
+| `RISK-tool-board-29` | high   | model          | tested   |
+| `RISK-tool-board-30` | high   | model          | tested   |
+| `RISK-tool-board-31` | medium | model          | tested   |
+| `RISK-tool-board-32` | high   | model          | tested   |
+| `RISK-tool-board-33` | medium | model          | tested   |
+| `RISK-tool-board-34` | medium | model          | tested   |
 
-### RISK-tool-board-01 — The frontmatter model or the order comparator drifts
+### RISK-tool-board-17 — A closing move is admitted with no section recording the check
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Failure      | `readTicket`/`serialize` drops a field or revives a present-but-empty `order`, so a move rewrites a ticket's frontmatter or a ticket keeps a queue key the guard should have dropped; or `compareOrder` reads an all-digit, fixed-width or missing key by the wrong rule, so every writer and every read that shares the comparator agree on the same wrong queue.                                                        |
-| Impact       | 4 (Major): the board's queue or a ticket's stored fields are wrong and silent, and `.devtool/` is untracked so the lost value has no git recovery; a hand `place` or a re-file recovers.                                                                                                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the round-trip and the three comparator cases are small and pinned; a regression takes an edit to the `parseFrontmatter` guard, `serialize` or `compareOrder`.                                                                                                                                                                                                                                              |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Requirements | `REQ-tool-board-01`, `REQ-tool-board-02`                                                                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | (a) a quoted label list or bare `null` does not round-trip; (b) a present-but-empty `order:` is kept; (c) `compareOrder('2', '10')` is not less than 0; (d) `compareOrder('a0A', 'a0a')` is not less than 0; (e) a missing key does not sort last.                                                                                                                                                                        |
-| Mutation     | One per clause: (a) stop quoting the label list in `format` (`tools/board/src/model/frontmatter.ts`) so `serialize` emits `[area:board, size:l]`; (b) remove the `['', 'null', '~']` guard on `order` in `parseFrontmatter`; (c) use `localeCompare` in `compareOrder` (`tools/board/src/model/order.ts`); (d) reverse `compareStrings` (`return b < a ? -1 : 1`); (e) return 0 from `compareOrder`'s `undefined` branch. |
-| Verified     | read, 2026-12-11; clause (d) probed (`pnpm exec vitest run --root tmp/probe-board -t "precedes a lower-case"`, red at the comparator assertion)                                                                                                                                                                                                                                                                           |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                   |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/model.test.ts` — "round-trips a quoted label list and bare null
-  byte-for-byte"
-- unit — `tools/board/tests/unit/model.test.ts` — "drops a present-but-empty order key"
-- unit — `tools/board/tests/unit/model.test.ts` — "compares all-digit keys numerically"
-- unit — `tools/board/tests/unit/model.test.ts` — "precedes a lower-case key with an upper-case one"
-- unit — `tools/board/tests/unit/model.test.ts` — "sorts a missing key last"
-
-### RISK-tool-board-03 — The command registry cannot reach a registered command
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Failure      | `runCli` exits 0 on an unknown command, `--help` omits a registered command, or a command module the registry names is not reachable through the dispatcher, so `pnpm board <command>` exits 0 while doing nothing.                                                                                                                                                                                                                           |
-| Impact       | 3 (Moderate): an agent reads an empty or stale listing as the board's answer; the recovery is to notice the command never ran and re-run it.                                                                                                                                                                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the registry is a small table; the trigger is a missing entry or a removed refusal branch.                                                                                                                                                                                                                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Requirements | `REQ-tool-board-04`                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Red if       | (a) `pnpm board <unknown>` exits 0; (b) `--help` does not list a registered command, or a registered command's name resolves to no module.                                                                                                                                                                                                                                                                                                    |
-| Mutation     | One per clause: (a) return 0 from the unknown-command branch in `runCli` (`tools/board/src/cli.ts`); (b) remove `listCommand` from `COMMANDS` (`tools/board/src/registry.ts`; reds the dispatcher case) — the `--help` half reds only the `commandSummaries()` drop in `globalUsage` (`tools/board/src/cli.ts`): the `COMMANDS` removal alone leaves `lint-checklist` in the listing, so the `--help` case's `toContain('list')` stays green. |
-| Verified     | read, 2026-12-11; clause (b) re-derived 2026-12-11 — the `--help` case is failing-capable only against the `commandSummaries()` drop, not the `COMMANDS` removal.                                                                                                                                                                                                                                                                             |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/registry.test.ts` — "exits 2 and names the command it cannot
-  dispatch"
-- unit — `tools/board/tests/unit/registry.test.ts` — "exits 0 for --help and lists the registered
-  commands"
-- unit — `tools/board/tests/unit/registry.test.ts` — "reaches the list command through the
-  dispatcher"
-
-### RISK-tool-board-04 — The closing-column review rule is unenforced by any test
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Failure      | `closingRefusal` (shared by `pnpm board move` and `pnpm board audit`) accepts a ticket body with no `## Dev lead review` heading (and, for `done`, neither `## Wontfix` nor `## Superseded`), or accepts `## Wontfix`/`## Superseded` in `owner-review` where only a review section admits, so a ticket reaches `done/` or `owner-review` with nobody recorded as having checked it; the audit that exists to catch the writer's blind spot certifies the close. |
-| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                                                                                                                                                                     |
-| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `tools/board/src/model/policy.ts` or a closing column keyed on the wrong field.                                                                                                                                                                                                                                                                                                          |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Red if       | (a) `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and no `## Wontfix` or `## Superseded` for done), or `move`/`new --status done` accepts one; (b) `owner-review` admits a body whose only close is `## Wontfix`/`## Superseded`; (c) a legitimate `## Wontfix` close into `done` is refused; (d) a heading inside a fenced block counts as a close.                                                      |
-| Mutation     | One per clause: (a) make `closingRefusal` return `undefined` (or `bodyHasHeading` return `true`) regardless of the body; (b) drop the `status === 'done'` guard in `hasClosingSection`; (c) drop `## Wontfix` from `hasClosingSection`; (d) drop `stripFencedBlocks` from `bodyHasHeading` (`tools/board/src/model/policy.ts`).                                                                                                                                  |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `closingRefusal` returns `undefined` for a body with no recognized close, so `move` and `new --status` accept a ticket into `done` or `owner-review` and `pnpm board audit` exits 0 for one already there; a ticket reaches a closing column with nobody recorded as having checked it, and the audit that exists to catch the writer's blind spot certifies the close. |
+| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `closingRefusal` or a closing column keyed on the wrong field.                                                                                                                                                                                                                                  |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                                     |
+| Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and, for `done`, no `## Wontfix` or `## Superseded`), or `move`/`new --status` accepts one into a closing column.                                                                                                                                                  |
+| Mutation     | Make `closingRefusal` return `undefined` regardless of the body (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "no review section"`, six cited cases red at the audit exit and the direct `closingRefusal` assertions)                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -95,114 +79,76 @@ Medium+ totals: 0 tested · 7 partial · 0 gap · 0 stale · 0 suspect · 0 unte
   review section, naming the ticket"
 - unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails an owner-review ticket whose body
   has no review section, naming the ticket"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the only review heading sits
-  inside a fenced block"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a review ticket with no review
   section, leaving it in place"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "allows a Wontfix to move into done"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a Wontfix into owner-review, where
-  only a review section admits"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into done with no
   review section, writing nothing"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into owner-review
   with no review section, writing nothing"
 - unit — `tools/board/tests/unit/model.test.ts` — "refuses a done move with no review section"
+
+### RISK-tool-board-18 — `owner-review` admits a `## Wontfix` or `## Superseded` close
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                               |
+| Failure      | `hasClosingSection` accepts a `## Wontfix` or `## Superseded` section for `owner-review` after the `status === 'done'` guard is dropped, so `move` admits a ticket into `owner-review` with no `## Dev lead review` and the audit accepts one already there; the owner's admission column receives a ticket nobody reviewed. |
+| Impact       | 3 (Moderate): a ticket enters the owner's column with no review recorded, so the owner decides on an unchecked change or sends it back; the body shows the Wontfix, so the miss is visible and a review recovers it.                                                                                                         |
+| Likelihood   | 2 (Unlikely): the guard is correct today; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                       |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                          |
+| Red if       | `owner-review` admits a body whose only close is `## Wontfix` or `## Superseded`.                                                                                                                                                                                                                                            |
+| Mutation     | Drop the `status === 'done'` guard in `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:449` and `model.test.ts:124`)                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a Wontfix into owner-review, where
+  only a review section admits"
 - unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
+
+### RISK-tool-board-19 — A legitimate `## Wontfix` close into `done` is refused
+
+| Field        | Value                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                         |
+| Failure      | `hasClosingSection` stops accepting `## Wontfix` for `done` after the heading is dropped from the `done` branch, so `move` refuses a ticket carrying the Analyzer's `## Wontfix — <stamp>` reason and the audit flags a `done` ticket that carries one; a legitimate wontfix close cannot be recorded. |
+| Impact       | 3 (Moderate): a legitimate close is refused and the audit names a correct ticket; the caller sees the refusal and the body, and the policy or a review heading recovers it.                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the `done` branch is small and pinned; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                    |
+| Red if       | A `move` of a review ticket carrying `## Wontfix` into `done` is refused, or `hasClosingSection('done', '## Wontfix …')` is false.                                                                                                                                                                     |
+| Mutation     | Drop `bodyHasHeading(body, '## Wontfix')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                           |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:430` and `model.test.ts:123`)                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "allows a Wontfix to move into done"
+- unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
+
+### RISK-tool-board-20 — A heading inside a fenced block counts as a close
+
+| Field        | Value                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                  |
+| Failure      | `bodyHasHeading` stops dropping fenced lines, so a `## Dev lead review` or `## Wontfix` quoted inside a code fence is read as a real section; a `done` or `owner-review` ticket whose body only shows the heading as an example is accepted, and the audit certifies the close. |
+| Impact       | 4 (Major): an unreviewed ticket is admitted to a closing column because its body quotes the heading as an example; the board's evidence chain says it was checked, and a hand reopen and review is the repair.                                                                  |
+| Likelihood   | 2 (Unlikely): the fence strip is correct today; a regression takes one edit to `bodyHasHeading`.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                             |
+| Red if       | A `done` or `owner-review` ticket whose only close heading sits inside a fenced block is accepted (`--audit` exits 0, or `move` accepts it), or `hasClosingSection('done', fenced)` is true.                                                                                    |
+| Mutation     | Drop `stripFencedBlocks` from `bodyHasHeading` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                             |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "fenced block"`, red at `kanban-audit.test.ts:489` and `model.test.ts:130`)                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the only review heading sits
+  inside a fenced block"
 - unit — `tools/board/tests/unit/model.test.ts` — "does not read a heading inside a fenced block as
   a close"
-
-### RISK-tool-board-05 — A merge places the umbrella and retires a member in two steps
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Failure      | `mergeTickets()` moves the umbrella or commits a member before every member, label, Preconditions and relocation-target check has passed, or runs the placement outside `withBoardLock`; a refused merge then leaves the umbrella moved or a member already in `done/`, and a half-merge dispatches both the umbrella and the retired copy next round with no rollback because `.devtool/` is untracked. A stray or duplicate `done/<member>.md` that `readAll()` hides makes `commit()` refuse after `renumberColumn()` has written when the target path is not checked first.                                                                                                                                                                                                                            |
-| Impact       | 4 (Major): the board no longer reflects the merge the analyzer intended, and the duplicated work is hand-repaired; a member retired without the `## Superseded` heading would also fail the closing-column audit and keep the group split.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): the validate-before-write order and the single lock are the only guards, and the command is explicit and new.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Red if       | (a) a member with a status or size the merge must refuse is retired; (b) an umbrella without `size:m` merges; (c) a member named in another ticket's `## Preconditions` is retired; (d) a duplicate member retires twice; (e) the umbrella retires itself; (f) a member whose `done/` target exists is retired; (g) a member already at its own `done/` file is refused instead of retired in place; (h) a member named only in a fenced Preconditions example is refused; (i) a refused merge changes a `.md` file, or the placement runs outside the board lock; (j) `--audit` refuses a `done` ticket whose only close is `## Superseded`; (k) a successful merge leaves a member outside `done/` without the `## Superseded` heading and `superseded` label; (l) the umbrella's body or labels change. |
-| Mutation     | One per clause: (a) return early from `assertMergeMember` (dropping the member status/size check); (b) drop the size check in `assertMergeUmbrella`; (c) remove the `assertMembersUnblocked` call; (d) remove the duplicate-id check; (e) remove the self-member check; (f) remove the `assertMergeTargetsFree` call; (g) drop the `isSameFile` carve-out in `assertMergeTargetsFree`; (h) drop `stripFencedBlocks` from `preconditionBody`; (i) remove `withBoardLock`; (j) remove `bodyHasHeading(body, '## Superseded')` from the `done` branch of `hasClosingSection`; (k) remove the `supersedeMember` loop; (l) set a field on the umbrella before `renumberColumn` — all in `tools/board/src/commands/write/merge.ts` except (h) and (j), which live in `tools/board/src/model/policy.ts`.          |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > merges a group into its umbrella, retiring every member"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a member sized m, writing nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses an umbrella that is not size:m, writing nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a member named in another ticket's Preconditions, writing
-  nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a duplicate member, writing nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses the umbrella listed as its own member, writing nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a member whose done/ target already exists, writing
-  nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > merges a member already sitting at its own done/ file, writing it
-  in place"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > merges when a member is named only inside a fenced Preconditions
-  example"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > waits for a held lock before merging"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit accepts a Superseded
-  close (RISK-tool-board-05) > accepts a done ticket with a Superseded heading"
-
-### RISK-tool-board-06 — A writer renumber and the queue read order keys by different rules
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Failure      | `tools/board/src/model/order.ts` sorts `order` with `localeCompare` in `compareTicketOrder`/`compareOrder`, the `mergeTickets` anchor filter in `tools/board/src/commands/write/merge.ts` and `nextOrder`, while `tools/board/src/board/read.ts` reads through the shared `compareOrder` rule (all-digit keys numerically, a missing key last, everything else by code unit). A numeric key the extension can write or the fixed-width `keyOf` output with both cases is then renumbered one way and read another, so `place`/`merge` put a ticket at a position `--stage <column> --limit 1` does not call next, and `new` allocates after the wrong maximum. A present-but-empty `order:` / `order: null` / `order: ~` is dropped by the `['', 'null', '~']` guard in `parseFrontmatter` (`tools/board/src/model/frontmatter.ts`), which `readTicket()` calls and `loadTicket()` reads through, so removing the guard surfaces the literal `''`, `"null"` or `"~"` on both the write and the read path and moves the `place`/`merge` head and the `--stage <column> --limit 1` head apart. |
-| Impact       | 4 (Major): the queue order decides which ticket is worked next, and the disagreement is silent because both halves succeed; recovery is a hand `place` pass.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): a live column rarely holds a lowercase or numeric key, but `keyOf` emits `a0A`/`a0a` at 37 tickets and the extension can write a numeric key; one comparator edit reaches every site.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Requirements | `REQ-tool-board-01`, `REQ-tool-board-02`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Red if       | (a) a numeric pair (`2`, `10`) lands at a different position through a `place`/`merge` renumber or a `new` allocation than `compareOrder` says, or `--stage todo --limit 1` names the other ticket of the pair; (b) the same for a fixed-width pair (`a0A`, `a0a`); (c) a `new` allocation lands after the wrong numeric maximum; (d) a `new` allocation lands after the wrong fixed-width maximum; (e) a present-but-empty `order:` / `order: null` / `order: ~` renumbers or moves to a different head than `--stage <column> --limit 1` names, or a `move` of such a ticket serialises `order: "~"` where the guarded read drops the line.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Mutation     | One per clause, shared where the same function serves both: (a) restore `localeCompare` in `compareTicketOrder`/`compareOrder` (`tools/board/src/model/order.ts`; the numeric renumber, merged and listing cases red); (b) and (d) reverse `compareStrings` (`return b < a ? -1 : 1`; the fixed-width renumber, merged, listing and allocation cases red); (c) restore `localeCompare` in `nextOrder`'s sort (the numeric allocation case reds); (e) remove the `['', 'null', '~']` guard on `order` in `parseFrontmatter` (`tools/board/src/model/frontmatter.ts`; the present-but-empty cases red, a `move` re-serialising `order: "~"`).                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Verified     | read, 2026-12-11; the clause (b)/(d) mutation probed (`pnpm exec vitest run --root tmp/probe-board -t "precedes a lower-case"`, red at the comparator assertion — the renumber, merged, listing and allocation cases read the same `compareOrder` through the CLI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > renumbers a placed column with order "2" before order "10"
-  (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > renumbers a placed column with order "a0A" before order "a0a"
-  (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > allocates the key after the numeric maximum (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > allocates the key after the fixed-width maximum (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > places a merged umbrella with order "2" before order "10"
-  (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > places a merged umbrella with order "a0A" before order "a0a"
-  (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > renumbers a present-but-empty order "" last, where --stage --limit 1
-  names the head (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > renumbers a present-but-empty order "null" last, where --stage
-  --limit 1 names the head (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
-  queue (RISK-tool-board-06) > drops a present-but-empty order "~" on a move, where --stage --limit
-  1 names the head (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list --stage todo --limit 1
-  orders keys like the queue (RISK-tool-board-06) > names order "2" before order "10" as the head
-  (RISK-tool-board-06)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list --stage todo --limit 1
-  orders keys like the queue (RISK-tool-board-06) > names order "a0A" before order "a0a" as the head
-  (RISK-tool-board-06)"
 
 ### RISK-tool-board-07 — The archived-done audit mistakes a valid close for the pre-rule exception
 
@@ -251,3 +197,482 @@ Medium+ totals: 0 tested · 7 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
   a missing anchor (RISK-tool-board-09)"
+
+### RISK-tool-board-10 — A quoted label list does not round-trip
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | `format` stops quoting each label in the list, so `serialize` rewrites `labels: ["area:board", "size:l"]` as the unquoted `[area:board, size:l]`; the board's own reader parses that plain form back to the same labels, so the values survive, but the write is not byte-stable — a read/write cycle rewrites the canonical quoted line, so the stored file departs from the documented canonical form. |
+| Impact       | 3 (Moderate): a board write rewrites the canonical label line to an unquoted form, so the stored ticket visibly departs from the documented format and a byte-level check or diff reports churn; the labels still read back, and a hand edit restores the canonical form.                                                                                                                                |
+| Likelihood   | 2 (Unlikely): the round-trip is small and pinned; a regression takes an edit to `format`.                                                                                                                                                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-tool-board-01`                                                                                                                                                                                                                                                                                                                                                                                      |
+| Red if       | a quoted label list does not round-trip — `serialize` emits `[area:board, size:l]` rather than `["area:board", "size:l"]`.                                                                                                                                                                                                                                                                               |
+| Mutation     | Stop quoting the label list in `format` (`tools/board/src/model/frontmatter.ts`), so `serialize` emits `[area:board, size:l]`.                                                                                                                                                                                                                                                                           |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "round-trips a quoted label list"`, red at the round-trip assertion), 2026-12-13                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "round-trips a quoted label list and bare null
+  byte-for-byte"
+
+### RISK-tool-board-34 — A comma- or quote-bearing label does not round-trip
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | A write/read cycle turns a comma- or quote-bearing label into corrupted text: `format` JSON-quotes each label, but `splitLabels` splits on every comma and `unquote` strips one quote layer without decoding the escape, so `labels: ["a,b"]` reads back as two labels (`"a` and `b"`) and `["a\"b"]` keeps the raw backslash. Every list filter, merge group and `size:*` check then reads the wrong label set. |
+| Impact       | 3 (Moderate): a board write silently rewrites the ticket's label set; labels drive `list --labels`, merge grouping and the size guard, and `.devtool/` is untracked so the lost label has no git recovery; a hand edit recovers.                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the extension can write such a label but its UI rarely offers one; a regression takes an edit to `splitLabels`.                                                                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-01`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | a write/read cycle turns `labels: ["a,b"]` into two labels, or `["a\"b"]` into a label carrying the raw backslash.                                                                                                                                                                                                                                                                                               |
+| Mutation     | Restore `splitLabels`' plain `.split(',')` (`tools/board/src/model/frontmatter.ts`), so every comma splits and each piece keeps a quote layer.                                                                                                                                                                                                                                                                   |
+| Verified     | probed (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`, red at `toEqual(['a,b', 'a"b'])`), 2026-12-13                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "round-trips a comma- and quote-bearing label
+  (RISK-tool-board-34)"
+
+### RISK-tool-board-11 — A present-but-empty `order:` is kept instead of dropped
+
+| Field        | Value                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                          |
+| Failure      | `parseFrontmatter` stops dropping a present-but-empty `order:` (`:`, `null`, `~`), so `readTicket` surfaces `''`, `"null"` or `"~"` as the queue key; an empty key sorts before every real key, so the ticket becomes the queue head and every read agrees on the wrong order. |
+| Impact       | 4 (Major): the queue decides which ticket is worked next, the failure is silent, and `.devtool/` is untracked; a hand `place` recovers.                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): a live column rarely holds an empty key; a regression takes an edit to the guard.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-01`                                                                                                                                                                                                                                                            |
+| Red if       | a present-but-empty `order:` is kept — `readTicket` reports `fields.has('order') === true`.                                                                                                                                                                                    |
+| Mutation     | Remove the `['', 'null', '~']` guard on `order` in `parseFrontmatter` (`tools/board/src/model/frontmatter.ts`).                                                                                                                                                                |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "drops a present-but-empty order key"`, red at the `fields.has('order')` assertion), 2026-12-13                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "drops a present-but-empty order key"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a present-but-empty order "" last, where --stage --limit 1 names the head
+  (RISK-tool-board-11 / RISK-tool-board-14)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a present-but-empty order "null" last, where --stage --limit 1 names the head
+  (RISK-tool-board-11 / RISK-tool-board-14)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) > drops
+  a present-but-empty order "~" on a move, where --stage --limit 1 names the head
+  (RISK-tool-board-11)"
+
+### RISK-tool-board-12 — `compareOrder` reads an all-digit key lexically instead of numerically
+
+| Field        | Value                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                |
+| Failure      | `compareOrder` compares two all-digit keys by `localeCompare`, so `'2'` sorts after `'10'`; every path that shares the comparator — a `place`/merge renumber, a `new` allocation and the `--stage <column> --limit 1` read — names `'10'` before `'2'`, so the whole board agrees on the wrong head. |
+| Impact       | 4 (Major): the queue order decides which ticket is worked next, and the wrong order is silent because every path succeeds; a hand `place` pass recovers.                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): the writers emit fixed-width keys, so a numeric pair needs an extension-written or hand-edited key; a regression takes one comparator edit.                                                                                                                                            |
+| Tier         | high                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-tool-board-02`                                                                                                                                                                                                                                                                                  |
+| Red if       | `compareOrder('2', '10')` is not less than 0.                                                                                                                                                                                                                                                        |
+| Mutation     | Use `localeCompare` in `compareOrder` (`tools/board/src/model/order.ts`).                                                                                                                                                                                                                            |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "compares all-digit keys numerically"`, red at the comparator assertion), 2026-12-13                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "compares all-digit keys numerically"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a placed column with order "2" before order "10" (RISK-tool-board-12)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  allocates the key after the numeric maximum (RISK-tool-board-12)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) > places
+  a merged umbrella with order "2" before order "10" (RISK-tool-board-12)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list --stage todo --limit 1
+  orders keys like the queue (RISK-tool-board-12 / RISK-tool-board-13) > names order "2" before
+  order "10" as the head (RISK-tool-board-12)"
+
+### RISK-tool-board-13 — `compareOrder` orders a lower-case key before its upper-case twin
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `compareStrings` reverses the code-unit order, so `a0a` sorts before `a0A`; every path that shares the comparator names `a0a` before `a0A`, diverging from the extension's base-62 ASCII order (`.agents/skills/kanban-markdown/references/data-model.md`) and renumbering a live column that reaches that pair the other way. |
+| Impact       | 4 (Major): the queue decides which ticket is worked next, and a live column reaching the `a0A`/`a0a` keys is renumbered wrong silently; a hand `place` pass recovers.                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): `keyOf` emits the pair only past ten tickets in a column; a regression takes one comparator edit.                                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-02`                                                                                                                                                                                                                                                                                                            |
+| Red if       | `compareOrder('a0A', 'a0a')` is not less than 0.                                                                                                                                                                                                                                                                               |
+| Mutation     | Reverse `compareStrings` to `return a < b ? 1 : -1` (`tools/board/src/model/order.ts`).                                                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "precedes a lower-case key with an upper-case one"`, red at the comparator assertion), 2026-12-13                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "precedes a lower-case key with an upper-case one"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a placed column with order "a0A" before order "a0a" (RISK-tool-board-13)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  allocates the key after the fixed-width maximum (RISK-tool-board-13)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) > places
+  a merged umbrella with order "a0A" before order "a0a" (RISK-tool-board-13)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list --stage todo --limit 1
+  orders keys like the queue (RISK-tool-board-12 / RISK-tool-board-13) > names order "a0A" before
+  order "a0a" as the head (RISK-tool-board-13)"
+
+### RISK-tool-board-14 — A missing `order` key ties the queue instead of sorting last
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                       |
+| Failure      | `compareOrder`'s `undefined` branch returns 0 instead of sorting the missing key last, so a ticket with no `order` is never sorted last; the listing breaks the tie by ticket id while a `place` or merge keeps its read order, so the no-key ticket can sit anywhere — the head included — whichever tie the path applies. |
+| Impact       | 4 (Major): the queue order decides which ticket is worked next, and a no-key ticket can lead the queue or sit anywhere the path's tie-break leaves it, silently because every path succeeds; a hand `place` recovers.                                                                                                       |
+| Likelihood   | 2 (Unlikely): a missing key is a valid state after the guard drops an empty `order:`; a regression takes one comparator edit.                                                                                                                                                                                               |
+| Tier         | high                                                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-tool-board-02`                                                                                                                                                                                                                                                                                                         |
+| Red if       | `compareOrder(undefined, 'a0')` is not greater than 0.                                                                                                                                                                                                                                                                      |
+| Mutation     | Return 0 from `compareOrder`'s `undefined` branch (`tools/board/src/model/order.ts`).                                                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "sorts a missing key last"`, red at the comparator assertion), 2026-12-13                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "sorts a missing key last"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a present-but-empty order "" last, where --stage --limit 1 names the head
+  (RISK-tool-board-11 / RISK-tool-board-14)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board place orders keys like the
+  queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14) >
+  renumbers a present-but-empty order "null" last, where --stage --limit 1 names the head
+  (RISK-tool-board-11 / RISK-tool-board-14)"
+
+### RISK-tool-board-15 — `runCli` exits 0 on an unknown command
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | `runCli` returns 0 from the unknown-command branch instead of 2, so `pnpm board <unknown>` reports success while doing nothing; a caller that trusts the exit code treats a mistyped or removed command as having run.                                                                                                                               |
+| Impact       | 3 (Moderate): a caller that trusts only the exit code reads the zero as "the command ran", so a misspelled `move` or `merge` is treated as done while never dispatching; the branch still writes `error: Unknown command "<name>"` and the usage to stderr, so a reader of the output sees the failure, and re-running with the right name recovers. |
+| Likelihood   | 2 (Unlikely): the refusal branch is small and pinned; a regression takes an edit to `runCli`.                                                                                                                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-tool-board-04`                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | `pnpm board <unknown>` exits 0 — `runCli(['bogus'], io)` returns 0.                                                                                                                                                                                                                                                                                  |
+| Mutation     | Return 0 from the unknown-command branch in `runCli` (`tools/board/src/cli.ts`).                                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "exits 2 and names the command it cannot dispatch"`, red at the `exit` assertion), 2026-12-13                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/registry.test.ts` — "exits 2 and names the command it cannot
+  dispatch"
+
+### RISK-tool-board-16 — A registered command is not reachable through the registry's surface
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                               |
+| Failure      | A command module the registry names is not reachable through the dispatcher (an entry missing from `COMMANDS`), so `pnpm board <command>` exits 2 for a command the board ships; or `--help` omits a registered command (a dropped `commandSummaries()` line), so a shipped command is undiscoverable. Both observables are one claim: a registered command is not surfaced. |
+| Impact       | 3 (Moderate): a shipped command is unavailable or invisible — the dispatcher exits 2 and names a real command it cannot reach, so the caller sees the failure; or `--help` silently omits it, so the caller cannot discover it and gets no cue but the missing row; a registry or usage edit fixes it.                                                                       |
+| Likelihood   | 2 (Unlikely): the registry is a small table; the trigger is a missing entry or a dropped summary line.                                                                                                                                                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                       |
+| Requirements | `REQ-tool-board-04`                                                                                                                                                                                                                                                                                                                                                          |
+| Red if       | (a) a command module the registry names does not dispatch — `runCli(['list', …])` exits 2; (b) `--help` does not list a registered command — the output lacks `list` (the `--help` case reds only the `commandSummaries()` drop; under the `COMMANDS` removal it stays green because `lint-checklist` still contains `list`).                                                |
+| Mutation     | One per observable: (a) remove `listCommand` from `COMMANDS` (`tools/board/src/registry.ts`; reds the dispatcher case); (b) drop the `commandSummaries()` line from `globalUsage` (`tools/board/src/cli.ts`; reds the `--help` case).                                                                                                                                        |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "reaches the list command through the dispatcher"` and `-t "exits 0 for --help and lists the registered commands"`, red at the respective exit and listing assertions), 2026-12-13                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/registry.test.ts` — "exits 0 for --help and lists the registered
+  commands"
+- unit — `tools/board/tests/unit/registry.test.ts` — "reaches the list command through the
+  dispatcher"
+
+### RISK-tool-board-21 — A merge retires a member whose status or size it must refuse
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | `assertMergeMember` stops checking a member, so a member in `in-progress`, `review` or `to-analyze`, or one whose only `size:*` label is not `size:xs`/`size:s`, is retired into the umbrella as if it were a mergeable `to-plan`/`todo` member; the Developer's claimed ticket or an oversized ticket closes into `done/` with a `## Superseded` heading, and `.devtool/` is untracked. |
+| Impact       | 4 (Major): a ticket the Developer is holding, or one deliberately sized larger than the group, is closed into `done/` without a review of the merge, so that work stops without a person deciding; a hand reopen from `done/` and a re-plan recover.                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): the status and size checks are the merge's only member gate; a regression takes an early return in `assertMergeMember`.                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                        |
+| Red if       | A merge retires a member in `in-progress`, `review` or `to-analyze`, or one sized `size:m` — exit 0 and the member in `done/` with `## Superseded`.                                                                                                                                                                                                                                      |
+| Mutation     | Return early from `assertMergeMember` before its status and size checks (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses a member sized m"`, exit 0 at `kanban-write.test.ts:1074`; `-t "refuses a member that is in-progress"` red at `:932`)                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in-progress, writing
+  nothing (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in review, writing
+  nothing (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a to-analyze merge member (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member sized m, writing nothing"
+
+### RISK-tool-board-22 — An umbrella without `size:m` merges the group
+
+| Field        | Value                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                          |
+| Failure      | `assertMergeUmbrella` stops checking the `size:*` label, so an umbrella with no size label or one sized other than `size:m` merges the group; the group's surviving ticket is sized wrong for the work it now carries.         |
+| Impact       | 3 (Moderate): the umbrella that survives the merge is sized `size:s` or unlabeled, so Planning and the Developer work a group-scale ticket at a task size; the merge output names the umbrella and a hand label edit recovers. |
+| Likelihood   | 2 (Unlikely): the one-label rule is small and pinned; a regression takes an edit to `assertMergeUmbrella`.                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                              |
+| Red if       | An umbrella whose only `size:*` label is `size:s` merges — exit 0, the umbrella placed and both members in `done/`.                                                                                                            |
+| Mutation     | Drop the `sizes.length !== 1 \|\| sizes[0] !== 'size:m'` refusal in `assertMergeUmbrella` (`tools/board/src/commands/write/merge.ts`).                                                                                         |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses an umbrella that is not size:m"`, exit 0 at `kanban-write.test.ts:1101`)                  |
+| Status       | tested                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses an umbrella that is not size:m,
+  writing nothing"
+
+### RISK-tool-board-23 — A member another ticket is blocked on is retired
+
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                  |
+| Failure      | `assertMembersUnblocked` is not called, so a member named in another ticket's `## Preconditions` is retired into the umbrella; the blocked ticket's precondition now names a `done` ticket, so its work is stranded with no live ticket to satisfy it. |
+| Impact       | 4 (Major): a blocked ticket's declared dependency disappears into `done/`, and no ticket in the live board can satisfy the precondition; a hand reopen of the member or a rewrite of the blocker's Preconditions recovers.                             |
+| Likelihood   | 2 (Unlikely): the Preconditions scan is the only dependency guard; a regression takes one dropped call.                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                      |
+| Red if       | A merge retires a member named in another ticket's `## Preconditions` — exit 0 and the member in `done/`.                                                                                                                                              |
+| Mutation     | Remove the `assertMembersUnblocked` call in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses a member named in another ticket"`, exit 0 at `kanban-write.test.ts:1131`)                                        |
+| Status       | tested                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member named in another ticket's
+  Preconditions, writing nothing"
+
+### RISK-tool-board-24 — A duplicate member is retired before the command refuses
+
+| Field        | Value                                                                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                       |
+| Failure      | The duplicate-id check is dropped, so a member listed twice is placed and retired once, then the second retirement's `commit` refuses because the member's `done/` target now exists; the merge has already renumbered the column and retired the first copy, then exits 1. |
+| Impact       | 4 (Major): the command reports failure after the umbrella has moved and a member has closed, so the board holds half a merge with no rollback because `.devtool/` is untracked; a hand restore of the order and the member recovers.                                        |
+| Likelihood   | 2 (Unlikely): the duplicate check is one comparison; a regression takes its removal.                                                                                                                                                                                        |
+| Tier         | high                                                                                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                                                                                           |
+| Red if       | A merge with a repeated member exits 1 after the umbrella is renumbered, or retires the member twice.                                                                                                                                                                       |
+| Mutation     | Remove the `new Set(memberIds).size !== memberIds.length` refusal in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                            |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses a duplicate member"`, `Refusing: board/done/merge-member-one.md exists` at `kanban-write.test.ts:1152`)                                |
+| Status       | tested                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a duplicate member, writing nothing"
+
+### RISK-tool-board-25 — The self-member refusal names the member size rule
+
+| Field        | Value                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                     |
+| Failure      | The self-member check is dropped, so an umbrella listed among its own members is refused by `assertMergeMember`'s size rule instead of the self-reference rule; the caller is told to give the umbrella `size:xs`/`size:s`, the size `assertMergeUmbrella` has just required be `size:m`. |
+| Impact       | 2 (Minor): the refusal still happens and writes nothing; the message names the wrong rule, so the caller may try to resize the umbrella before re-reading the arguments; a hand look at the command recovers.                                                                             |
+| Likelihood   | 2 (Unlikely): the self-reference check is one comparison; a regression takes its removal.                                                                                                                                                                                                 |
+| Tier         | low                                                                                                                                                                                                                                                                                       |
+| Requirements | —                                                                                                                                                                                                                                                                                         |
+| Red if       | `merge <umbrella> <umbrella> <member>` is refused with the member size message rather than `cannot also be a member`.                                                                                                                                                                     |
+| Mutation     | Remove the `memberIds.includes(umbrellaId)` refusal in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                                        |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses the umbrella listed as its own member"`, the refusal names `size:xs or size:s` at `kanban-write.test.ts:1172`)                                       |
+| Status       | low_risk                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses the umbrella listed as its own
+  member, writing nothing"
+
+### RISK-tool-board-26 — A member whose `done/` target exists is retired before the refusal
+
+| Field        | Value                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                |
+| Failure      | The relocation-target check is not called, so a member whose `done/<id>.md` target exists is not refused before the first write; the merge renumbers the umbrella and retires the earlier members, then `commit` sees the target and refuses, leaving half a merge.  |
+| Impact       | 4 (Major): a stray `done/<member>.md` turns the merge into a half-applied command after the umbrella moved; the board has no rollback because `.devtool/` is untracked, and a hand restore recovers.                                                                 |
+| Likelihood   | 2 (Unlikely): the target check is one call; a regression takes its removal.                                                                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                                                                                                    |
+| Red if       | A merge whose member's `done/` target exists exits 1 after the umbrella is renumbered, or overwrites the stray file.                                                                                                                                                 |
+| Mutation     | Remove the `assertMergeTargetsFree` call in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                              |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses a member whose done/ target already exists"`, `Refusing: board/done/merge-member-two.md exists` at `kanban-write.test.ts:1195`) |
+| Status       | tested                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member whose done/ target already
+  exists, writing nothing"
+
+### RISK-tool-board-27 — A member already at its own `done/` file is refused
+
+| Field        | Value                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                               |
+| Failure      | The `isSameFile` carve-out is dropped, so a member already sitting at its own `done/<id>.md` — left by a crash between `commit`'s write and rename — is refused as a stray; `commit` would write that file in place, so the merge is blocked instead of completing. |
+| Impact       | 3 (Moderate): a recoverable half-written member blocks the whole merge and the group stays split; the refusal names the member's own file, and a hand move of the member back to the column recovers.                                                               |
+| Likelihood   | 2 (Unlikely): the carve-out is one path comparison; the state needs a crash between `commit`'s write and rename.                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                                                   |
+| Red if       | A merge refuses a member already at its own `done/` file — exit 1 instead of retiring it in place.                                                                                                                                                                  |
+| Mutation     | Drop the `!isSameFile &&` half of the target refusal in `assertMergeTargetsFree` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                       |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "merges a member already sitting at its own done/ file"`, exit 1 at `kanban-write.test.ts:1225`)                                        |
+| Status       | tested                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a member already sitting at its own
+  done/ file, writing it in place"
+
+### RISK-tool-board-28 — A member named only in a fenced Preconditions example is refused
+
+| Field        | Value                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                       |
+| Failure      | `preconditionBody` stops dropping fenced lines, so a member named only inside a fenced `## Preconditions` example is read as a dependency and refused; a correct merge is blocked by an example the blocker never declared. |
+| Impact       | 3 (Moderate): a legitimate merge is refused; the message names the blocker and the id, and editing the example or re-running recovers.                                                                                      |
+| Likelihood   | 2 (Unlikely): the fence strip is shared and pinned; a regression takes one dropped call.                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                                           |
+| Red if       | A merge refuses a member named only inside a fenced Preconditions example — exit 1.                                                                                                                                         |
+| Mutation     | Drop `stripFencedBlocks` from `preconditionBody` (`tools/board/src/model/policy.ts`).                                                                                                                                       |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "fenced Preconditions"`, exit 1 at `kanban-write.test.ts:1263`)                                 |
+| Status       | tested                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges when a member is named only inside a
+  fenced Preconditions example"
+
+### RISK-tool-board-29 — A merge runs outside the board lock
+
+| Field        | Value                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                   |
+| Failure      | `mergeTickets` runs outside `withBoardLock`, so the placement and every retirement interleave with another writer's read and renumber; a concurrent `place`, `move` or `new` can write between the umbrella renumber and a member retirement, and the two commands' renumberings disagree.              |
+| Impact       | 4 (Major): two writers apply half of each change, so the queue order and the member retirement can land in either order; no rollback exists because `.devtool/` is untracked, and a hand `place` and reopen recover.                                                                                    |
+| Likelihood   | 2 (Unlikely): the lock is the only concurrency guard; a regression takes its removal from the command.                                                                                                                                                                                                  |
+| Tier         | high                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                       |
+| Red if       | A merge does not wait for a held board lock — it proceeds while the lock file names a live pid and writes before the lock is released.                                                                                                                                                                  |
+| Mutation     | Run the `mergeTickets` body outside `withBoardLock` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "waits for a held lock before merging"`, the wait guard at `kanban-write.test.ts:158` throws `Timed out waiting for "waiting for the board lock held by pid"` from `:1279`) |
+| Status       | tested                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > waits for a held lock before merging"
+
+### RISK-tool-board-30 — A refused merge writes the renumber before the target check
+
+| Field        | Value                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                         |
+| Failure      | The relocation-target check runs after `renumberColumn`, so a refused merge has already written the umbrella's new order before it refuses; the command exits 1 with the column renumbered and `.devtool/` untracked.                         |
+| Impact       | 4 (Major): a refused merge leaves the umbrella at a new queue position while the members stay put, so the board matches neither the pre-merge nor the post-merge state; a hand `place` recovers.                                              |
+| Likelihood   | 2 (Unlikely): the check order is the guard; a regression takes moving the call below the write.                                                                                                                                               |
+| Tier         | high                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                             |
+| Red if       | A refused merge changes a `.md` file — the umbrella's `order` moves before the target refusal.                                                                                                                                                |
+| Mutation     | Move the `assertMergeTargetsFree` call after `renumberColumn` in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                  |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "refuses a member whose done/ target already exists"`, the board snapshot differs at `kanban-write.test.ts:1199`) |
+| Status       | tested                                                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member whose done/ target already
+  exists, writing nothing"
+
+### RISK-tool-board-31 — The audit refuses a ticket whose only close is `## Superseded`
+
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                  |
+| Failure      | `hasClosingSection` stops accepting `## Superseded` for `done`, so `--audit` flags a correctly retired member and a `move` of one into `done` is refused; the merge's own retirement close is read as no close.        |
+| Impact       | 3 (Moderate): every merged member is reported as a closing-column defect, so the audit that should certify the retirement instead names the whole merged group; the output names the ticket and a policy fix recovers. |
+| Likelihood   | 2 (Unlikely): the `done` branch is small and pinned; a regression takes one dropped heading.                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                 |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                    |
+| Red if       | `--audit` exits 1 for a `done` ticket whose only close is `## Superseded`.                                                                                                                                             |
+| Mutation     | Drop `bodyHasHeading(body, '## Superseded')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                        |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "accepts a done ticket with a Superseded heading"`, exit 1 at `kanban-audit.test.ts:590`)  |
+| Status       | tested                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit accepts a Superseded
+  close (RISK-tool-board-31) > accepts a done ticket with a Superseded heading"
+
+### RISK-tool-board-32 — A successful merge leaves every member unretired
+
+| Field        | Value                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                          |
+| Failure      | The `supersedeMember` loop is removed, so a successful merge leaves every member in its column with the old status and labels and no `## Superseded` close; the umbrella and each member both dispatch next round.                                             |
+| Impact       | 4 (Major): the group is not retired, so the members stay live beside the umbrella that now carries the group; the same work is dispatched twice and `.devtool/` has no record of the merge, and a hand retirement recovers.                                    |
+| Likelihood   | 2 (Unlikely): the loop is the merge's only retirement write; a regression takes its removal.                                                                                                                                                                   |
+| Tier         | high                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                            |
+| Red if       | A successful merge leaves a member outside `done/` without the `## Superseded` heading and `superseded` label.                                                                                                                                                 |
+| Mutation     | Remove the `supersedeMember` loop in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                                                               |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "merges a group into its umbrella, retiring every member"`, `ENOENT` for `done/merge-member-one.md` at `kanban-write.test.ts:888`) |
+| Status       | tested                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a group into its umbrella, retiring
+  every member"
+
+### RISK-tool-board-33 — A merge changes the umbrella's body or labels
+
+| Field        | Value                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                         |
+| Failure      | `mergeTickets` writes a field on the umbrella before `renumberColumn`, so the placement persists a changed body or label set; the Planner's umbrella loses the labels or body it was filed with.                                              |
+| Impact       | 3 (Moderate): the surviving umbrella carries wrong labels or body, so the group's risk and area metadata is lost while the members' copies are gone; a hand restore from the members or the history recovers.                                 |
+| Likelihood   | 2 (Unlikely): the placement writes only the order today; a regression takes an added field write.                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                                                             |
+| Red if       | A successful merge changes the umbrella's body or labels — the placed umbrella's label line differs from the filed one.                                                                                                                       |
+| Mutation     | Set a field on the umbrella before `renumberColumn` in `mergeTickets` (`tools/board/src/commands/write/merge.ts`).                                                                                                                            |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-write.test.ts -t "merges a group into its umbrella, retiring every member"`, the label line differs at `kanban-write.test.ts:883`) |
+| Status       | tested                                                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a group into its umbrella, retiring
+  every member"

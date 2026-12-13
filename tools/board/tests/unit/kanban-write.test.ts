@@ -767,7 +767,7 @@ describe('pnpm board new serialises order allocation through the board lock', ()
 
 /**
 A ticket the merge fixtures parameterise: status, order, labels (the `size:*` one included) and an
-optional body section such as a `Preconditions` list. RISK-tool-board-05.
+optional body section such as a `Preconditions` list. RISK-tool-board-21–RISK-tool-board-33.
 */
 function mergeFixtureTicket(
     id: string,
@@ -798,7 +798,7 @@ function mergeFixtureTicket(
 
 /**
 Every `.md` byte under `board/`, keyed by its relative path, so a refused merge can be proven to have
-written nothing at all. RISK-tool-board-05.
+written nothing at all. RISK-tool-board-30.
 */
 async function boardSnapshot(root: string): Promise<Record<string, string>> {
     const directory = path.join(root, 'board');
@@ -817,7 +817,7 @@ async function boardSnapshot(root: string): Promise<Record<string, string>> {
 }
 
 /**
-The body after the frontmatter, so a case can prove a command left it exactly as written. RISK-tool-board-05.
+The body after the frontmatter, so a case can prove a command left it exactly as written. RISK-tool-board-33.
 */
 function bodyOf(text: string): string {
     return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '');
@@ -825,9 +825,9 @@ function bodyOf(text: string): string {
 
 /**
 The Planner's merge, which must place the umbrella and retire every member in one lock and refuse
-before the first write when any member or the umbrella fails its check. RISK-tool-board-05.
+before the first write when any member or the umbrella fails its check. RISK-tool-board-21–RISK-tool-board-33.
 */
-describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05)', () => {
+describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32 / RISK-tool-board-33)', () => {
     const UMBRELLA = 'merge-umbrella';
     const MEMBER_ONE = 'merge-member-one';
     const MEMBER_TWO = 'merge-member-two';
@@ -855,7 +855,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     }
 
     it('merges a group into its umbrella, retiring every member', async () => {
-        // RISK-tool-board-05: the umbrella takes the earliest member's position and each member closes in done/.
+        // RISK-tool-board-32 / RISK-tool-board-33: the umbrella takes the earliest member's position and each member closes in done/.
         const root = await makeFixture(mergeBoard());
         const originalUmbrella = await readFile(
             path.join(root, 'board', 'merge-umbrella.md'),
@@ -908,7 +908,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses a member that is in-progress, writing nothing (RISK-28)', async () => {
-        // RISK-tool-board-05: a refusal happens before any file is written.
+        // RISK-tool-board-21: a refusal happens before any file is written.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'in-progress', 'a02', [
@@ -935,7 +935,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses a member that is in review, writing nothing (RISK-28)', async () => {
-        // RISK-tool-board-05: only to-plan and todo may be retired into the umbrella.
+        // RISK-tool-board-21: only to-plan and todo may be retired into the umbrella.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'review', 'a02', [
@@ -989,7 +989,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('merges a todo member that is not the head, retiring it (RISK-28)', async () => {
-        // RISK-tool-board-05: a non-head todo ticket merges; the head case is covered separately below.
+        // RISK-28: a non-head todo ticket merges; the head case is covered separately below.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'todo', 'a02', [
@@ -1050,7 +1050,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses a member sized m, writing nothing', async () => {
-        // RISK-tool-board-05: only size:xs or size:s may be retired into the umbrella.
+        // RISK-tool-board-21: only size:xs or size:s may be retired into the umbrella.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
@@ -1077,7 +1077,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses an umbrella that is not size:m, writing nothing', async () => {
-        // RISK-tool-board-05: an umbrella with any other size label is refused.
+        // RISK-tool-board-22: an umbrella with any other size label is refused.
         const root = await makeFixture(
             mergeBoard({
                 'board/merge-umbrella.md': mergeFixtureTicket(UMBRELLA, 'todo', 'a05', [
@@ -1104,7 +1104,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it("refuses a member named in another ticket's Preconditions, writing nothing", async () => {
-        // RISK-tool-board-05: merging a member another ticket is blocked on would strand that ticket.
+        // RISK-tool-board-23: merging a member another ticket is blocked on would strand that ticket.
         const root = await makeFixture(
             mergeBoard({
                 'board/blocker.md': mergeFixtureTicket(
@@ -1134,7 +1134,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses a duplicate member, writing nothing', async () => {
-        // RISK-tool-board-05: a repeated member would be retired twice.
+        // RISK-tool-board-24: a repeated member would be retired twice.
         const root = await makeFixture(mergeBoard());
         const before = await boardSnapshot(root);
 
@@ -1154,7 +1154,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses the umbrella listed as its own member, writing nothing', async () => {
-        // RISK-tool-board-05: the umbrella cannot retire itself.
+        // RISK-tool-board-25: the umbrella cannot retire itself.
         const root = await makeFixture(mergeBoard());
         const before = await boardSnapshot(root);
 
@@ -1174,8 +1174,8 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('refuses a member whose done/ target already exists, writing nothing', async () => {
-        // RISK-tool-board-05: a stray done/<member>.md that readAll() hides must be refused before the
-        // umbrella is renumbered, not by commit() after the first write.
+        // RISK-tool-board-26 / RISK-tool-board-30: a stray done/<member>.md that readAll() hides must be
+        // refused before the umbrella is renumbered, not by commit() after the first write.
         const root = await makeFixture(
             mergeBoard({ 'board/done/merge-member-two.md': STRAY_NOTE })
         );
@@ -1200,7 +1200,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('merges a member already sitting at its own done/ file, writing it in place', async () => {
-        // RISK-tool-board-05: a crash between commit()'s write and rename leaves a to-plan member in done/;
+        // RISK-tool-board-27: a crash between commit()'s write and rename leaves a to-plan member in done/;
         // commit() writes that member in place, so the merge must retire it rather than refuse.
         const board = mergeBoard();
         delete board['board/merge-member-two.md'];
@@ -1237,7 +1237,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('merges when a member is named only inside a fenced Preconditions example', async () => {
-        // RISK-tool-board-05: a fenced example is not a dependency, so it must not refuse the merge.
+        // RISK-tool-board-28: a fenced example is not a dependency, so it must not refuse the merge.
         const root = await makeFixture(
             mergeBoard({
                 'board/blocker.md': mergeFixtureTicket(
@@ -1269,7 +1269,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-05
     });
 
     it('waits for a held lock before merging', async () => {
-        // RISK-tool-board-05: the placement and every retirement run inside one withBoardLock.
+        // RISK-tool-board-29: the placement and every retirement run inside one withBoardLock.
         const root = await makeFixture(mergeBoard());
         const lock = path.join(root, 'board', '.write.lock');
         await writeFile(lock, heldLock(process.pid));
@@ -1421,12 +1421,13 @@ describe('pnpm board move guards the to-plan size (RISK-28)', () => {
 The writer sorts a column with the same `compareOrder` the query reads with, so a numeric key the
 extension can write and the fixed-width `keyOf` output with both cases land where `--stage todo
 --limit 1` says they are. A present-but-empty `order` (`''`, `null`, `~`) is dropped by both readers,
-so it sorts last; `~` needs a move read-back because it sorts last either way. RISK-tool-board-06.
+so it sorts last; `~` needs a move read-back because it sorts last either way. RISK-tool-board-11,
+RISK-tool-board-12, RISK-tool-board-13 and RISK-tool-board-14.
 */
-describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () => {
+describe('pnpm board place orders keys like the queue (RISK-tool-board-11 / RISK-tool-board-12 / RISK-tool-board-13 / RISK-tool-board-14)', () => {
     const ORDER_FIELDS = 'order';
 
-    it('renumbers a placed column with order "2" before order "10" (RISK-tool-board-06)', async () => {
+    it('renumbers a placed column with order "2" before order "10" (RISK-tool-board-12)', async () => {
         const root = await makeFixture({
             'board/order-six.md': ticketWith('order-six', '6'),
             'board/order-ten.md': ticketWith('order-ten', '10'),
@@ -1443,7 +1444,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         expect(fieldOf(ten, ORDER_FIELDS)).toBe('"a01"');
     });
 
-    it('renumbers a placed column with order "a0A" before order "a0a" (RISK-tool-board-06)', async () => {
+    it('renumbers a placed column with order "a0A" before order "a0a" (RISK-tool-board-13)', async () => {
         const root = await makeFixture({
             'board/order-upper.md': ticketWith('order-upper', 'a0A'),
             'board/order-middle.md': ticketWith('order-middle', 'a0B'),
@@ -1460,7 +1461,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         expect(fieldOf(lower, ORDER_FIELDS)).toBe('"a01"');
     });
 
-    it('allocates the key after the numeric maximum (RISK-tool-board-06)', async () => {
+    it('allocates the key after the numeric maximum (RISK-tool-board-12)', async () => {
         const root = await makeFixture({
             'board/order-two.md': ticketWith('order-two', '2'),
             'board/order-ten.md': ticketWith('order-ten', '10'),
@@ -1474,7 +1475,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         expect(fieldOf(text, ORDER_FIELDS)).toBe('"11"');
     });
 
-    it('allocates the key after the fixed-width maximum (RISK-tool-board-06)', async () => {
+    it('allocates the key after the fixed-width maximum (RISK-tool-board-13)', async () => {
         const root = await makeFixture({
             'board/order-upper.md': ticketWith('order-upper', 'a0A'),
             'board/order-lower.md': ticketWith('order-lower', 'a0a'),
@@ -1488,7 +1489,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         expect(fieldOf(text, ORDER_FIELDS)).toBe('"a0b"');
     });
 
-    it('places a merged umbrella with order "2" before order "10" (RISK-tool-board-06)', async () => {
+    it('places a merged umbrella with order "2" before order "10" (RISK-tool-board-12)', async () => {
         const root = await makeFixture({
             'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
             'board/member-one.md': mergeFixtureTicket('member-one', 'to-plan', 'a0C', ['size:s']),
@@ -1515,7 +1516,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         expect(fieldOf(ten, ORDER_FIELDS)).toBe('"a01"');
     });
 
-    it('places a merged umbrella with order "a0A" before order "a0a" (RISK-tool-board-06)', async () => {
+    it('places a merged umbrella with order "a0A" before order "a0a" (RISK-tool-board-13)', async () => {
         const root = await makeFixture({
             'board/umbrella.md': mergeFixtureTicket('umbrella', 'todo', 'a05', ['size:m']),
             'board/member-one.md': mergeFixtureTicket('member-one', 'to-plan', 'a0C', ['size:s']),
@@ -1543,7 +1544,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
     });
 
     it.each(['', 'null'])(
-        'renumbers a present-but-empty order %j last, where --stage --limit 1 names the head (RISK-tool-board-06)',
+        'renumbers a present-but-empty order %j last, where --stage --limit 1 names the head (RISK-tool-board-11 / RISK-tool-board-14)',
         async (orderLine) => {
             const root = await makeFixture({
                 'board/empty-order.md': ticketWith('empty-order', orderLine, 'todo', true),
@@ -1572,7 +1573,7 @@ describe('pnpm board place orders keys like the queue (RISK-tool-board-06)', () 
         }
     );
 
-    it('drops a present-but-empty order "~" on a move, where --stage --limit 1 names the head (RISK-tool-board-06)', async () => {
+    it('drops a present-but-empty order "~" on a move, where --stage --limit 1 names the head (RISK-tool-board-11)', async () => {
         const root = await makeFixture({
             'board/empty-order.md': ticketWith('empty-order', '~', 'todo', true),
             'board/normal-order.md': ticketWith('normal-order', 'z00', 'todo'),

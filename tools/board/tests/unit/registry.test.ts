@@ -1,6 +1,6 @@
 /**
  * The command registry: unknown commands exit 2, `--help` exits 0, and a registered command is
- * reachable through the dispatcher. RISK-tool-board-03.
+ * reachable through the dispatcher. RISK-tool-board-15 / RISK-tool-board-16.
  */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -67,7 +67,7 @@ const LISTED = [
     '',
 ].join('\n');
 
-describe('the board command registry (RISK-tool-board-03)', () => {
+describe('the board command registry (RISK-tool-board-15 / RISK-tool-board-16)', () => {
     it('exits 2 and names the command it cannot dispatch', () => {
         const { io, output } = capture();
 

@@ -57,6 +57,12 @@ report — you never implement, review or analyse. Each role owns its files; you
   never a file). Your own scratch has reddened `format:check` under a Developer (2026-11-20), and a
   Windows redirect writes UTF-16. Put a number in the report, not a file. `./tmp` belongs to the
   gate roles; do not write there.
+- **A question is answer-only — no tickets, ever.** When the owner asks a question (not an
+  instruction to implement, review or change the board), no subagent may file a ticket, edit a
+  tracked file, or move a board card. Dispatch it answer-only: tell the role to answer and stop, and
+  to report anything it already did. If the answer suggests work, **ask the owner whether to file
+  it**; never file on your own initiative. (2026-12-13: an Architect question was taken as a
+  findings pass and filed a ticket.)
 - **`questions` is the owner's column; re-raising it is nagging.** A ticket already in `questions`,
   or in `backlog` labelled `open_questions`, when the round started is closed: do not dispatch,
   re-option, move, count its age, or mention it — not as a risk, "still waiting", or a suggestion.
@@ -126,6 +132,10 @@ report — you never implement, review or analyse. Each role owns its files; you
 Only when the owner asks a design question — "audit the codebase", "is this the right shape",
 "should this be a package or a mechanism". Pass the question verbatim, the ticket id if it is about
 one, and nothing else: it loads the map, the record and the board itself.
+
+That prompt is a **question**, so the dispatch is **answer-only**: tell it to answer and stop, with
+no tickets, board moves, or `agent_memory/` / `ARCHITECTURE.md` edits. If it files or moves anything
+anyway, report it and ask the owner — do not keep it without consent.
 
 A **prune** pass is the one named exception: owner-invoked, **standalone** (never mid-round), it
 edits `agent_memory/` only and files a `to-analyze` ticket for anything it refuses to cut. Dispatch

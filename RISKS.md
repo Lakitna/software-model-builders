@@ -481,14 +481,17 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a member that is in-progress, writing nothing (RISK-28)"
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in-progress, writing
+  nothing (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > refuses a member that is in review, writing nothing (RISK-28)"
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in review, writing
+  nothing (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > merges a todo member that is not the head, retiring it (RISK-28)"
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is not the head,
+  retiring it (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-05) > merges a todo member that is the head of todo, retiring it
-  (RISK-28)"
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is the head of
+  todo, retiring it (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
   groups two sub-m todo tickets that share an area (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >

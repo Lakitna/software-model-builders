@@ -243,6 +243,13 @@ a file `readAll` filters out (no frontmatter `id`). Never add a second guard ins
 `find()` in that script `fail()`s on an absent id, so an existence probe uses
 `readAll(directory).find(...)`.
 
+**`labels` are JSON-quoted on write and parsed as such on read (2026-12-13).** `format` writes each
+label through `JSON.stringify`, so `splitLabels` in `tools/board/src/model/frontmatter.ts` splits
+the list body only on commas outside a double-quoted element and decodes each fully quoted element
+with `JSON.parse`; the legacy unquoted `[area:board, size:l]` form still parses. The
+`--labels <a,b>` CLI grammar is unchanged, so a comma-bearing label survives a board read/write but
+cannot be set through that flag.
+
 **`epic` is the board's legacy nullable field and the writer keeps it unset.** It is outside
 `FIELDS` in `tools/board/src/model/frontmatter.ts`, so `UNSET` carries it: `epic: null` and a legacy
 `epic: "null"` both re-serialize as bare `null`, and a file without the key never gains one. Every
