@@ -12,7 +12,7 @@ import path from 'node:path';
 
 import * as prettier from 'prettier';
 
-const TEMPLATE_DIR = path.resolve(import.meta.dirname, '../template-builder');
+const TEMPLATE_DIR = path.resolve(import.meta.dirname, '../scaffold/template-builder');
 const APPS_DIR = 'apps';
 const SITE_INDEX = path.join('site', 'index.html');
 const CARD_MARKER = '<!-- builders:end -->';

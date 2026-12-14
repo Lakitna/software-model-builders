@@ -22,11 +22,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PurgeCSS } from 'purgecss';
 
-// Both `src/` (typecheck) and `dist/` (the built bundle) are two directories under the repo root.
-const root = path.resolve(import.meta.dirname, '../../..');
-// The declarations stay beside the source of truth in the package root: `../` from either `src/`
-// or `dist/` is `tools/build/`, so the built bundle never carries a second copy.
-const DECLARATIONS = path.resolve(import.meta.dirname, '../audit-css-declarations.json');
+// The built bundle sits in `tools/dist/`, two directories under the repo root.
+const root = path.resolve(import.meta.dirname, '../..');
+// The declarations stay beside the source of truth in the package root: `../build/` from
+// `tools/dist/` is `tools/build/`, so the built bundle never carries a second copy.
+const DECLARATIONS = path.resolve(import.meta.dirname, '../build/audit-css-declarations.json');
 
 const SHARED_SHEETS = [
     'packages/theme/src/tokens.css',

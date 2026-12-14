@@ -3,23 +3,27 @@
 Index and rules: `model-builders.md`. Site-wide.
 
 - **`pnpm build`** = `build:tools` + `pnpm -r build` (each app's `typecheck:config` +
-  `typecheck:src` + `tsdown`) + the built `tools/build/dist/assemble-site.js`. tsdown does not
-  typecheck, hence the explicit `tsc`.
+  `typecheck:src` + `tsdown`) + the built `tools/dist/assemble-site.js`. tsdown does not typecheck,
+  hence the explicit `tsc`.
 - **`defineNodeToolBuild({ entries, outDir = 'dist' })` builds a `tools/*` CLI (2026-12-06).** It
   returns a `UserConfig[]` with one **self-contained** config per `entries` key: each emits one ESM
   bundle at `<outDir>/<key>.js` with `codeSplitting: false` (a module shared by two entries is
   copied into both, never a hashed chunk), `platform: 'node'`, `target: 'node22'`, `minify: false`,
   `dts: false`, and `outExtensions: () => ({ js: '.js' })`, so the entry name is **stable and
   unhashed** even in a `"type": "module"` package. That is what lets a built `gate` spawn `verify`
-  from the same `dist/` by name. tsdown runs the array as one build with one shared `cleanOutDir`,
-  so the clean happens once, up front. Rolldown rejects `codeSplitting: false` for more than one
-  input, hence one single-input config per entry. It does not typecheck; the `typecheck` chain stays
-  the typecheck. `pnpm build:tools` = `pnpm -r --filter "./tools/*" build`; every `pnpm` entry point
-  runs the project's **compiled** output —
-  `pnpm run build:tools && node tools/<tool>/dist/<entry>.js`. **Never run `.ts` source with `node`,
-  `tsx` or `ts-node`:** type stripping is not the project's build and never typechecks. `pnpm board`
-  (`node tools/board/src/cli.ts`) is the one remaining violation and is being converted in a
-  separate ticket. The tool tier itself is `monorepo.md`'s.
+  from the same folder by name. Every `tools/*` config passes the exported `TOOLS_OUT_DIR`
+  (`../../tools/dist`), so every bundling tool emits into the one shared `tools/dist/` folder
+  (gitignored by the bare `dist` entry; outside the package globs). Every config has `clean: false`:
+  a build overwrites its own files and never deletes another tool's entry or one a live process is
+  loading, so concurrent tool builds are safe. A stale file left by a removed entry is inert (no
+  script names it) and pruned by deleting `tools/dist/` while no gate or build runs. Rolldown
+  rejects `codeSplitting: false` for more than one input, hence one single-input config per entry.
+  It does not typecheck; the `typecheck` chain stays the typecheck. `pnpm build:tools` =
+  `pnpm -r --filter "./tools/*" build`; a single-tool script runs
+  `pnpm --filter @repo/tool-<tool> build && node tools/dist/<entry>.js`. **Never run `.ts` source
+  with `node`, `tsx` or `ts-node`:** type stripping is not the project's build and never typechecks.
+  `pnpm board` (`node tools/board/src/cli.ts`) is the one remaining violation and is being converted
+  in a separate ticket. The tool tier itself is `monorepo.md`'s.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css` from
   the ordered `chromeStyles` (`styles.md` owns the order), copies the bundled fonts, and renders the
@@ -67,20 +71,22 @@ Index and rules: `model-builders.md`. Site-wide.
   `.opencode/agents/*.md` included; the Developer's step 7 owns when it runs, and a file it touched
   that you did not edit is not yours to claim. While a sibling session is live, format only the
   paths you own with `pnpm exec prettier --write <paths>`.
-- **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with two legitimate suppressions
+- **Dead code and dead CSS are gates.** `pnpm deadcode` = `knip`, with three legitimate suppressions
   (`@fontsource/*` is resolved by path arithmetic in `packages/fonts/scripts/build-font.ts`;
-  root-only catalog entries are invisible because the root package is not a workspace glob). **knip
-  never sees CSS.** `pnpm deadcss` = the built `tools/build/dist/audit-css.js`, in `verify`: one
-  PurgeCSS call over every shared and app sheet against the **union** of every app's and package's
-  sources, with `tools/build/audit-css-declarations.json` holding **one** `declared` list, never a
-  safelist plus an accepted list, keyed by exact `file` + `selector` with a `reason`; an entry that
-  stops being unused **fails**. It matches selector **text** only, so a rule naming an attribute
-  that appears in a `querySelector` survives even when no element can hit-test it; a `cursor` rule
-  on a `pointer-events: none` node is dead CSS the gate cannot see, so that decision is written in
-  the app's memory instead. Traps that once went silently green: PurgeCSS treats `\` as a glob
-  escape (absolute Windows paths matched nothing, then reported "clean"), and an absolute
-  **content** glob hung the run, so content comes from `fs.globSync` as an explicit list, paths are
-  forward-slashed, and a short result list throws.
+  `purgecss` is imported by `tools/build`'s source but resolved at runtime from the root by
+  `tools/dist/audit-css.js`, so `knip.jsonc` ignores that root dependency; root-only catalog entries
+  are invisible because the root package is not a workspace glob). **knip never sees CSS.**
+  `pnpm deadcss` = the built `tools/dist/audit-css.js`, in `verify`: one PurgeCSS call over every
+  shared and app sheet against the **union** of every app's and package's sources, with
+  `tools/build/audit-css-declarations.json` holding **one** `declared` list, never a safelist plus
+  an accepted list, keyed by exact `file` + `selector` with a `reason`; an entry that stops being
+  unused **fails**. It matches selector **text** only, so a rule naming an attribute that appears in
+  a `querySelector` survives even when no element can hit-test it; a `cursor` rule on a
+  `pointer-events: none` node is dead CSS the gate cannot see, so that decision is written in the
+  app's memory instead. Traps that once went silently green: PurgeCSS treats `\` as a glob escape
+  (absolute Windows paths matched nothing, then reported "clean"), and an absolute **content** glob
+  hung the run, so content comes from `fs.globSync` as an explicit list, paths are forward-slashed,
+  and a short result list throws.
 - **`pnpm verify`** is the whole gate, run by the built `verify` tool as three phases:
   `format:check` alone (cheap, fail fast), then `typecheck`, `lint:root`, `lint:packages`,
   `deadcode`, `deadcss`, `verify:risks`, `verify:references`, `verify:encoding`, `verify:baselines`,
@@ -135,12 +141,12 @@ Index and rules: `model-builders.md`. Site-wide.
   only reseed signal, passed through `gate`'s whole-environment spawn, lists the moved paths and
   passes. The developer and reviewer read these task logs instead of running the checks by hand.
 - **`verify.ts` spawns the built risks/encoding/baseline entries, not their `pnpm` scripts
-  (2026-12-06).** Every root script that runs a built tool starts with `pnpm run build:tools`, and
-  `defineNodeToolBuild()`'s first config sets `clean: true`, so two `checks`-phase tasks calling
-  those scripts would each start a concurrent build that cleans and rewrites the shared
-  `tools/gate/dist` entry files, deleting the other's output. `pnpm verify` and `pnpm gate` build
-  once at the top; the tasks run `node tools/gate/dist/verify-risks.js`, `verify-references.js`,
-  `verify-encoding.js` and `verify-baseline-drift.js` directly.
+  (2026-12-06).** Every root script that runs a built tool starts with its own build, except
+  `gate:wait` (`package.json`, no build), so two `checks`-phase tasks calling those scripts would
+  each start a concurrent build racing the gate's output (the shared `tools/dist/` folder is no
+  longer cleaned, but a second build has no place in the gate). `pnpm verify` and `pnpm gate` build
+  once at the top; the tasks run `node tools/dist/verify-risks.js`, `verify-references.js`,
+  `verify-encoding.js`, `verify-baseline-drift.js` and `audit-css.js` directly.
 - **A gate record is per ticket:** `pnpm gate <verify|test> --ticket <id>` writes
   `tmp/gate/<id>/<gate>.{log,exit.json}`, and `pnpm verify` puts its per-task logs in
   `tmp/gate/<id>/verify-parallel/`; the id reaches it as `GATE_TICKET`, set by `gate`. Two runs'
@@ -228,43 +234,47 @@ Index and rules: `model-builders.md`. Site-wide.
   step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no gate, test or build and
   writes nothing (RISK-tool-gate-05).
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
-  `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
-  packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in
-  each suite's config launches the built `tools/build/dist/serve.js` (through `createServeCommand()`
-  in `@repo/test-config`) with `reuseExistingServer`: the run that **spawned** the server kills it
-  at teardown, and the run that **reused** it fails, reporting dozens of `ERR_CONNECTION_REFUSED` as
-  if every test broke. The lock holds (ticket, pid, startedAt), published whole, so no reader sees a
+  `tmp/gate/gate.lock`, because both build into the tree's single `dist/` (app/native output, not
+  the non-destructive `tools/dist/`) and typecheck against the packages' shared
+  `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in each suite's
+  config launches the built `tools/dist/serve.js` (through `createServeCommand()` in
+  `@repo/test-config`) with `reuseExistingServer`: the run that **spawned** the server kills it at
+  teardown, and the run that **reused** it fails, reporting dozens of `ERR_CONNECTION_REFUSED` as if
+  every test broke. The lock holds (ticket, pid, startedAt), published whole, so no reader sees a
   half-written lock. A second live gate **exits 2 and writes no record**, naming the holder. A lock
   whose pid is dead (killed run) or whose file is non-empty but unparseable is replaced rather than
   blocking the next gate; an empty lock is refused, never stolen
   (`tools/gate/tests/unit/gate-lock.test.ts`). A hand-run `playwright test` takes no lock, so it
   must still not overlap a gate. Parallelism is safe only when the partner never builds and never
   starts a server: it only reads, or runs a unit spec (an Analyzer, or a Reviewer reading a diff).
-- **A `tools/build/dist/serve.js` listen failure is one stderr line, not a stack.** The handler
-  names the requested port, the root and the error's code/message, sets exit code 1, and does not
-  re-throw; a taken port is the realistic case. Both `webServer` blocks built by
-  `createServeCommand()` pipe stderr and set `stdout: 'ignore'`
-  (`packages/test-config/src/index.ts`), so a refusal printed with `console.log` would be invisible
-  in `tmp/gate/<id>/test.log`.
+- **A `tools/dist/serve.js` listen failure is one stderr line, not a stack.** The handler names the
+  requested port, the root and the error's code/message, sets exit code 1, and does not re-throw; a
+  taken port is the realistic case. Both `webServer` blocks built by `createServeCommand()` pipe
+  stderr and set `stdout: 'ignore'` (`packages/test-config/src/index.ts`), so a refusal printed with
+  `console.log` would be invisible in `tmp/gate/<id>/test.log`.
 - **Read the record after the process exits.** Sampling `tmp/gate/<id>/verify.exit.json` mid-run
   quotes a previous run's `tree`.
 - **A gate's record is waited on, never slept through.** Start the gate in the background, then run
   `pnpm gate:wait <gate> --ticket <id>`, which watches `tmp/gate/<id>/` and exits the moment
-  `<gate>.exit.json` lands. `pnpm gate:wait` runs the compiled `tools/gate/dist/wait-for-gate.js`
-  and starts no build, so it never cleans or rewrites `dist/` beside a live gate; the gate's own
-  `build:tools` is the only build and produces that entry before the gate runs. It stops itself at
-  100 s and exits 3, below the shell's 120 s foreground default, so the same command is re-issued at
-  once; `--timeout 0` removes the deadline. `clearGateRecord` in `tools/gate/src/gate.ts` removes
-  the gate's previous record when a run starts, so a stale record is never accepted. The instruction
-  is `.opencode/agents/developer.md` step 7. `pnpm gate:tree` is the read-only companion beside
-  `pnpm gate` and `pnpm gate:wait`: with no arguments it prints the current `tree`, the tracked and
-  untracked counts and the unstaged `git diff` byte length; with `--ticket <id>` it adds one block
-  per artifact naming its tree, time, drift count and each drifted path, followed by an
-  `attribution:` line naming `ticket-path`, `sibling-pre-record` or `sibling-post-record` against
-  the artifact's own reference time. Its exit code separates the states: `0` clean or a
-  `--ticket`-less report, `1` a drift finding (which outranks everything), `4` an artifact that
-  exists but could not be read, `3` a first review with no snapshot yet and no drift, and `2` a
-  usage error; the output format never changes the code. An absent snapshot prints
+  `<gate>.exit.json` lands. `pnpm gate:wait` runs the compiled `tools/dist/wait-for-gate.js` and
+  starts no build, so it never cleans or rewrites `tools/dist/` beside a live gate; every tool
+  config has `clean: false`, so the gate's own build overwrites its entries without deleting the
+  waiter a live process is loading. On a checkout where `tools/dist/` was never built, a `gate:wait`
+  started before the gate's build emits the waiter still fails `MODULE_NOT_FOUND`: the documented
+  flow starts `pnpm gate` first, and the developer instruction re-issues the wait on that error.
+  That is a first-build ordering fact, not the deletion race the shared folder removes. It stops
+  itself at 100 s and exits 3, below the shell's 120 s foreground default, so the same command is
+  re-issued at once; `--timeout 0` removes the deadline. `clearGateRecord` in
+  `tools/gate/src/gate.ts` removes the gate's previous record when a run starts, so a stale record
+  is never accepted. The instruction is `.opencode/agents/developer.md` step 7. `pnpm gate:tree` is
+  the read-only companion beside `pnpm gate` and `pnpm gate:wait`: with no arguments it prints the
+  current `tree`, the tracked and untracked counts and the unstaged `git diff` byte length; with
+  `--ticket <id>` it adds one block per artifact naming its tree, time, drift count and each drifted
+  path, followed by an `attribution:` line naming `ticket-path`, `sibling-pre-record` or
+  `sibling-post-record` against the artifact's own reference time. Its exit code separates the
+  states: `0` clean or a `--ticket`-less report, `1` a drift finding (which outranks everything),
+  `4` an artifact that exists but could not be read, `3` a first review with no snapshot yet and no
+  drift, and `2` a usage error; the output format never changes the code. An absent snapshot prints
   `no snapshot yet — first review`, distinct from a missing gate record's `absent`. With `--ticket`,
   a content block follows: `renderContentBlock` in `tools/gate/src/gate-tree-content.ts` prints
   `verify: exit <n>` and one `formatSummaryRow` line per `verify summary` task, a red task's
@@ -345,11 +355,10 @@ Index and rules: `model-builders.md`. Site-wide.
   proven by `verify:dist`'s assertions that the copied CSS carries no comments or line breaks and
   the copied HTML no optional closing tags, and REQ-05 (the watch blind spot) is documentation; both
   are named by `RISK-pkg-buildcfg-06` and `-07`'s `Requirements` rows, and `-07` is `untestable`
-  with an empty `**Tests**` section. Re-probe by copying the built
-  `tools/build/dist/verify-build.js` to `tmp/<id>/tools/build/dist/` (its `root` is three
-  directories above itself) and the assembled `dist/` to `tmp/<id>/dist/`; restoring
-  `</body>`/`</html>` in one copied page, CSS left minified, reds only the optional-closing-tag
-  clause in `verifyMinifiedAssets` (`tools/build/src/verify-build.ts`).
+  with an empty `**Tests**` section. Re-probe by copying the built `tools/dist/verify-build.js` to
+  `tmp/<id>/tools/dist/` (its `root` is two directories above itself) and the assembled `dist/` to
+  `tmp/<id>/dist/`; restoring `</body>`/`</html>` in one copied page, CSS left minified, reds only
+  the optional-closing-tag clause in `verifyMinifiedAssets` (`tools/build/src/verify-build.ts`).
 - **A scaffold's `styles.css` holds only canvas/editor rules.** The frame's ownership and the
   `shell-drift.test.ts` rule are `chrome-ui.md`'s "Shell frame is fully shared"; the template sheet
   keeps `.canvas-column` (stacking is per builder) and the canvas card.

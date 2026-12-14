@@ -20,11 +20,13 @@ import { fileURLToPath } from 'node:url';
 
 import { isRequirementId, MARKER } from './ids';
 
-const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+// The built entry runs from `tools/dist/`, two levels under the checkout root; the same folder
+// holds `check-result.js` when tsdown inlines this module into it.
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // Every group is a required ledger tier: an app, a package and a tool each carry their two
-// `tests/` documents, and a missing one is a problem.
+// `tests/` documents. `dist` is the shared compiled output, not a member.
 const GROUPS = ['apps', 'packages', 'tools'];
-const SKIPPED = new Set(['__screenshots__']);
+const SKIPPED = new Set(['__screenshots__', 'dist']);
 // The root `tests/` tiers are citation surfaces too, but this one file deliberately holds `REQ`
 // fixture strings, so it is excluded by resolved path rather than exempting the whole workspace tier.
 // The file moved to the tools tier with the gate; the exclusion moved with it.
@@ -42,7 +44,9 @@ const RISK_HEADING = /^### RISK-[a-z0-9-]+ — /u;
 const subdirectories = async (directory: string): Promise<string[]> => {
     try {
         const entries = await readdir(directory, { withFileTypes: true });
-        return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+        return entries
+            .filter((entry) => entry.isDirectory() && !SKIPPED.has(entry.name))
+            .map((entry) => entry.name);
     } catch {
         return [];
     }

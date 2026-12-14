@@ -310,6 +310,14 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
 }
 
 /**
+ * The one shared output folder for every `tools/*` CLI bundle, as a path relative to a
+ * `tools/<tool>/` package cwd — tsdown resolves `outDir` against the package cwd. Every tool config
+ * passes this to {@link defineNodeToolBuild}; `tools/dist/` is gitignored and outside the workspace
+ * package globs.
+ */
+export const TOOLS_OUT_DIR = '../../tools/dist';
+
+/**
  * Options for {@link defineNodeToolBuild}.
  */
 export interface NodeToolBuildOptions {
@@ -319,7 +327,8 @@ export interface NodeToolBuildOptions {
      */
     readonly entries: Readonly<Record<string, string>>;
     /**
-     * Tool-relative output directory. Defaults to `dist`.
+     * Tool-relative output directory. Defaults to `dist`; every `tools/*` config passes
+     * {@link TOOLS_OUT_DIR}.
      */
     readonly outDir?: string;
 }
@@ -328,20 +337,21 @@ export interface NodeToolBuildOptions {
  * Node CLI tool bundle: one self-contained ESM bundle per `entries` key at `<outDir>/<key>.js`,
  * with no content hash in the entry name.
  *
- * The stable name is what lets a built tool spawn a sibling by name — `gate` runs the `verify`
- * bundle from the same `dist/` rather than guessing a hashed file. `tsdown` does not typecheck;
- * `tsc --noEmit` stays the typecheck, the same split the apps use.
+ * Stable names let a built tool spawn a sibling by name — `gate` runs the `verify` bundle from the
+ * same folder rather than guessing a hashed file — and let concurrent tool builds share one folder
+ * safely: every config has `clean: false`, so a build overwrites only its own files and never
+ * deletes another tool's entry or one a live process is loading. The cost is a stale file left by a
+ * removed entry; it is inert (no script names it) and pruned by deleting `tools/dist/` while no gate
+ * or build runs. `tsdown` does not typecheck; `tsc --noEmit` stays the typecheck, the same split the
+ * apps use.
  *
  * Returns one tsdown config per entry. Rolldown rejects `codeSplitting: false` for more than one
  * input, and a shared chunk would leave `main()` outside the entry file, so each entry is built on
- * its own and copies the modules it shares. tsdown runs the array as one build — every config
- * through `Promise.all` after a single `cleanOutDir` over the shared `outDir` — so the clean is up
- * front and once: the first config declares `clean: true` and the rest `clean: false`, a later
- * `true` being deduplicated rather than deleting the earlier entries. Each tool wraps the array in
- * tsdown's own `defineConfig` so the documented entry shape stays visible at the call site.
+ * its own and copies the modules it shares. Each tool wraps the array in tsdown's own `defineConfig`
+ * so the documented entry shape stays visible at the call site.
  */
 export function defineNodeToolBuild(options: NodeToolBuildOptions): UserConfig[] {
-    return Object.entries(options.entries).map(([key, sourceFile], index) => ({
+    return Object.entries(options.entries).map(([key, sourceFile]) => ({
         entry: { [key]: sourceFile },
         format: 'esm',
         outDir: options.outDir ?? 'dist',
@@ -349,11 +359,11 @@ export function defineNodeToolBuild(options: NodeToolBuildOptions): UserConfig[]
         target: 'node22',
         minify: false,
         dts: false,
-        clean: index === 0,
+        clean: false,
         // Rolldown's only splitting switch; rejected for multiple inputs, hence one config per key.
         outputOptions: { codeSplitting: false },
         // Stable `.js` entry files even in a `"type": "module"` package: a sibling spawns
-        // `dist/<entry>.js` by name, so the extension cannot depend on the package type.
+        // `tools/dist/<entry>.js` by name, so the extension cannot depend on the package type.
         outExtensions: () => ({ js: '.js' }),
     }));
 }

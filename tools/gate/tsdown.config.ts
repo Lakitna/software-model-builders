@@ -1,13 +1,14 @@
-import { defineNodeToolBuild } from '@repo/build-config';
+import { defineNodeToolBuild, TOOLS_OUT_DIR } from '@repo/build-config';
 import { defineConfig } from 'tsdown';
 
 /**
- * The gate's CLI entries, one ESM bundle per sibling at a stable `dist/<name>.js`: a built `gate`
- * spawns `pnpm verify` / `pnpm test` by script name, and the docs invoke each entry through its
- * `pnpm` script. The table-driven `entries` keeps the real CLI list in one place.
+ * The gate's CLI entries, one ESM bundle per sibling at a stable `tools/dist/<name>.js`: a built
+ * `gate` spawns `pnpm verify` / `pnpm test` by script name, and the docs invoke each entry through
+ * its `pnpm` script. The table-driven `entries` keeps the real CLI list in one place.
  */
 export default defineConfig(
     defineNodeToolBuild({
+        outDir: TOOLS_OUT_DIR,
         entries: {
             gate: 'src/gate.ts',
             'gate-tree': 'src/gate-tree.ts',

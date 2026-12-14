@@ -63,16 +63,17 @@ Index and rules: `model-builders.md`. Site-wide.
   no app or package may import one. Each has the repo's guards (`tsconfig.json` extending
   `node-tooling.json`, `tsconfig.node.json` and an `eslint.config.js` with `tsconfigNode: true`); a
   tool with a test tier also carries a `vitest.config.ts` using
-  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three bundling tools and
-  `pnpm -r build` also builds them; `tools/board` is **build-free and source-run**
+  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three bundling tools
+  into the shared, non-destructive `tools/dist/` folder (`TOOLS_OUT_DIR`, `clean: false` on every
+  config) and `pnpm -r build` also builds them; `tools/board` is **build-free and source-run**
   (`"board": "node tools/board/src/cli.ts"`), so `build:tools` skips it, its relative imports carry
   `.ts`, and its `tsconfig.json` sets `allowImportingTsExtensions`. A built tool's CLI entry is a
-  `pnpm` script, and a caller uses that script, never a `node tools/*/dist/*.js` path.
-  `tools/board`'s `src/model/` owns the frontmatter/order/closing-policy model, `src/board/read.ts`
-  is its one read path, `src/board/{lock,write}.ts` hold the per-board writer lock and the shared
-  write helpers, `src/commands/write/` holds `move`/`new`/`place`/`merge`/`normalize`, and
-  `src/command.ts` with `src/registry.ts` form the command extension point the `src/cli.ts`
-  dispatcher resolves `pnpm board <command>` through.
+  `pnpm` script, and a caller uses that script, never a `node tools/dist/*.js` path. `tools/board`'s
+  `src/model/` owns the frontmatter/order/closing-policy model, `src/board/read.ts` is its one read
+  path, `src/board/{lock,write}.ts` hold the per-board writer lock and the shared write helpers,
+  `src/commands/write/` holds `move`/`new`/`place`/`merge`/`normalize`, and `src/command.ts` with
+  `src/registry.ts` form the command extension point the `src/cli.ts` dispatcher resolves
+  `pnpm board <command>` through.
 - **`tools/build` has no unit tier (2026-12-10).** `RISK-tool-build-03` is `low_risk` and its seven
   cases were deleted, so `tools/build` carries no `test` script, no `vitest.config.ts` or
   `tests/tsconfig.json`, and its `typecheck` is `typecheck:src && typecheck:config`. `pnpm -r test`
@@ -95,16 +96,16 @@ Index and rules: `model-builders.md`. Site-wide.
   both rules. Rules see only resolvable imports. `no-circular` is not type-aware
   (`tsPreCompilationDeps` is off), so an `import type` edge is not followed: two modules may
   reference each other through types only while the value edge runs one way. The `exclude` is
-  nested-anchored, so a derived bundle under `tools/*/dist` or `packages/fonts/scripts/dist` is not
+  nested-anchored, so a derived bundle under `tools/dist/` or `packages/fonts/scripts/dist` is not
   cruised.
 - **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command
   (2026-12-06).** Both GUI factories and the root `playwright.config.ts` call it, and it builds
-  `"<build> && node \"<abs>/tools/build/dist/serve.js\" <root> <port>"` with the built entry
-  resolved from `import.meta.url` and forward-slashed so Windows and POSIX get one string.
-  Dependency-cruiser reads imports, not command strings, so renaming `tools/build/dist/serve.js`
-  breaks six suites at runtime while `pnpm boundaries` stays green; change the one helper. The three
-  app `serve:web` scripts and `tools/scaffold/template-builder/package.json.tmpl` spell the same
-  built path, so a rename moves them too.
+  `"<build> && node \"<abs>/tools/dist/serve.js\" <root> <port>"` with the built entry resolved from
+  `import.meta.url` and forward-slashed so Windows and POSIX get one string. Dependency-cruiser
+  reads imports, not command strings, so renaming `tools/dist/serve.js` breaks six suites at runtime
+  while `pnpm boundaries` stays green; change the one helper. The three app `serve:web` scripts and
+  `tools/scaffold/template-builder/package.json.tmpl` spell the same built path, so a rename moves
+  them too.
 - **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
   generic over it (`builder-manifest.ts` uses `import type`), so the edge is erased at build time
   and `no-circular` never sees it. A runtime import from `@repo/ui` into `@repo/builder` would be a

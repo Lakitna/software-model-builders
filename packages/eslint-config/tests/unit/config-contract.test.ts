@@ -162,12 +162,17 @@ function wrappers(): { readonly name: string; readonly file: string }[] {
 }
 
 /**
- * Every `tools/<name>` directory, whether or not it carries a wrapper: a missing wrapper is a
- * finding, never a skip.
+ * Every `tools/<name>` workspace member directory (a `package.json` marks a member), whether or not
+ * it carries a wrapper: a missing wrapper is a finding, never a skip. `tools/dist/` is compiled
+ * output, not a member.
  */
 function toolMembers(): string[] {
     return readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
+        .filter(
+            (entry) =>
+                entry.isDirectory() &&
+                existsSync(path.join(ROOT, 'tools', entry.name, 'package.json'))
+        )
         .map((entry) => `tools/${entry.name}`);
 }
 

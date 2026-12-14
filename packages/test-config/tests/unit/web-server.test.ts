@@ -42,7 +42,7 @@ describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
         // The ` && ` is the boundary: `npm run build` is a prefix of `npm run build:e2e`, so a
         // plain substring would accept the component factory's command in the app slot.
         expect(stepIndex(command, 'npm run build && ')).toBeLessThan(
-            stepIndex(command, 'tools/build/dist/serve.js')
+            stepIndex(command, 'tools/dist/serve.js')
         );
         // The tail pins the literal port this factory interpolated here. It does not prove the
         // `port` option is read: a hardcoded `4321`, or `port || 4321` with a truthy port, would
@@ -55,7 +55,7 @@ describe('RISK-pkg-testcfg-03 the web server builds before it serves', () => {
         const command = webServerCommand(defineComponentTestConfig({ port: 4321 }));
 
         expect(stepIndex(command, 'npm run build:e2e && ')).toBeLessThan(
-            stepIndex(command, 'tools/build/dist/serve.js')
+            stepIndex(command, 'tools/dist/serve.js')
         );
         expect(command).toContain('dist/e2e 4321');
     });

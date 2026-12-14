@@ -18,14 +18,13 @@ import { defineConfig } from 'vitest/config';
 // ---------------------------------------------------------------- the serve path
 
 /**
- * The built `serve` entry, resolved once from this module. Both `src/` (loaded by the config
- * loaders) and `dist/` would sit two directories under the package root, so the tool bundle is
- * three levels up. Forward slashes make the string identical on Windows and POSIX; `JSON.stringify`
- * quotes it for the shell because a checkout path may contain spaces. No package imports `tools/`:
- * this is a command string, not an import edge.
+ * The built `serve` entry, resolved once from this module in the shared `tools/dist/` folder three
+ * levels up from `packages/test-config/src/`. Forward slashes make the string identical on Windows
+ * and POSIX; `JSON.stringify` quotes it for the shell because a checkout path may contain spaces.
+ * No package imports `tools/`: this is a command string, not an import edge.
  */
 const SERVE_ENTRY = fileURLToPath(
-    new URL('../../../tools/build/dist/serve.js', import.meta.url)
+    new URL('../../../tools/dist/serve.js', import.meta.url)
 ).replaceAll('\\', '/');
 
 /**

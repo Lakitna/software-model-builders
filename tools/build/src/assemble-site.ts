@@ -15,8 +15,8 @@ Usage: `pnpm build` — after `pnpm -r build`.
 import { access, cp, mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
-// Both `src/` (typecheck) and `dist/` (the built bundle) are two directories under the repo root.
-const root = path.resolve(import.meta.dirname, '../../..');
+// The built bundle sits in `tools/dist/`, two directories under the repo root.
+const root = path.resolve(import.meta.dirname, '../..');
 const outputDirectory = path.join(root, 'dist');
 // Discovered, not hardcoded: a scaffolded builder deploys without editing this script.
 const APPS = await discoverApps();

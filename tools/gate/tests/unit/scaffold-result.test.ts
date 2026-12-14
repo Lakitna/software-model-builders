@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseTestTotals, renderScaffold } from '../../src/scaffold-result';
 
-const SCRIPT = fileURLToPath(new URL('../../dist/scaffold-result.js', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../../dist/scaffold-result.js', import.meta.url));
 
 const TICKET = 'scaffold-the-ticket-56984423aa';
 const STAMP = '2026-12-05T00:00:00.000Z';

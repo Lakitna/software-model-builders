@@ -9,7 +9,7 @@ import type { OutExtensionContext, UserConfig } from 'tsdown';
 
 import { describe, expect, it } from 'vitest';
 
-import { defineNodeToolBuild } from '../../src/tsdown';
+import { defineNodeToolBuild, TOOLS_OUT_DIR } from '../../src/tsdown';
 
 // The factory ignores its context; a real shape keeps the call type-safe instead of casting.
 const OUT_EXTENSION_CONTEXT: OutExtensionContext = { options: {}, format: 'es' };
@@ -32,11 +32,24 @@ describe('RISK-pkg-buildcfg-10 a tool build emits stable Node ESM bundles', () =
         const [config] = configs;
         expect(config.entry).toEqual({ gate: 'src/gate.ts' });
         expect(config.outDir).toBe('dist');
-        expect(config.clean).toBe(true);
+        expect(config.clean).toBe(false);
         expectSelfContainedConfig(config);
     });
 
-    it('emits one self-contained config per entry, only the first cleaning', () => {
+    it('passes the shared tools/dist output folder to every config', () => {
+        const configs = defineNodeToolBuild({
+            entries: { gate: 'src/gate.ts', verify: 'src/verify.ts' },
+            outDir: TOOLS_OUT_DIR,
+        });
+
+        expect(TOOLS_OUT_DIR).toBe('../../tools/dist');
+        for (const config of configs) {
+            expect(config.outDir).toBe(TOOLS_OUT_DIR);
+            expectSelfContainedConfig(config);
+        }
+    });
+
+    it('never cleans a shared output', () => {
         const configs = defineNodeToolBuild({
             entries: { gate: 'src/gate.ts', verify: 'src/verify.ts' },
             outDir: 'out',
@@ -47,7 +60,7 @@ describe('RISK-pkg-buildcfg-10 a tool build emits stable Node ESM bundles', () =
             { gate: 'src/gate.ts' },
             { verify: 'src/verify.ts' },
         ]);
-        expect(configs.map((config) => config.clean)).toEqual([true, false]);
+        expect(configs.map((config) => config.clean)).toEqual([false, false]);
 
         for (const config of configs) {
             expect(config.outDir).toBe('out');

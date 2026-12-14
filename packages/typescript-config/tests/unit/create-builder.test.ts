@@ -2,11 +2,12 @@
  * RISK-tool-scaffold-03 — the scaffolder refuses what it must not write.
  *
  * `tools/scaffold/src/create-builder.ts` parses `process.argv` and scaffolds on import, so this
- * spec spawns it instead of importing it. Each case runs against a throwaway fixture root holding
- * `apps/` and `site/index.html`, because the script reads and writes those relative to `cwd`; the
- * template directory itself resolves from the script's own location, so the real template is read.
- * The assertion is on the guard's own stderr, not only the exit code, so a module-resolution or
- * type-strip crash cannot masquerade as a refusal.
+ * spec spawns its compiled entry instead of importing it; `pnpm test` runs `build:tools` first.
+ * Each case runs against a throwaway fixture root holding `apps/` and `site/index.html`, because
+ * the script reads and writes those relative to `cwd`; the template directory resolves from the
+ * compiled entry in `tools/dist/`, so the real template is read. The assertion is on the guard's
+ * own stderr, not only the exit code, so a module-resolution or type crash cannot masquerade as a
+ * refusal.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,9 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(
-    new URL('../../../../tools/scaffold/src/create-builder.ts', import.meta.url)
-);
+const SCRIPT = fileURLToPath(new URL('../../../../tools/dist/create-builder.js', import.meta.url));
 
 /**
  * Fixture roots are removed after each test; an object keeps the hook's writes out of module state.

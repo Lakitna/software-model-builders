@@ -36,7 +36,7 @@ interface Report {
     reported: number;
 }
 
-const SCRIPT = fileURLToPath(new URL('../../dist/check-result.js', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../../dist/check-result.js', import.meta.url));
 const TICKET = 'check-result-ticket';
 const STAMP = '2026-12-06T18:00:00.000Z';
 const SOURCE = 'tools/gate/src/check-result.ts';

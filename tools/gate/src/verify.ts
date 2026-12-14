@@ -54,9 +54,8 @@ import { formatDuration, parallelLogDirectory, taskLogName } from './gate-record
 import { countFailures, exitCodeFor, runPhases, type TaskResult } from './verify-runner';
 import { formatSummaryRow } from './verify-summary';
 
-// The built entry lives in `tools/gate/dist/`; three levels up is the checkout root from either
-// `src/` or `dist/`.
-const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+// The built entry lives in `tools/dist/`; two levels up is the checkout root.
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const ticket = process.env.GATE_TICKET ?? 'owner';
 if (!TICKET.test(ticket)) {
     throw new Error(`GATE_TICKET must be a path-safe ticket id, got: ${ticket}`);
@@ -101,16 +100,13 @@ const PHASES: readonly Phase[] = [
             { name: 'lint:root', command: 'pnpm exec eslint .' },
             { name: 'lint:packages', command: 'pnpm -r --parallel lint' },
             { name: 'deadcode', command: 'pnpm deadcode' },
-            // The root script starts with `build:tools`, and tsdown's `clean: true` would delete the
-            // gate chunks the sibling checks are reading; run the entry the top-level build produced.
-            { name: 'deadcss', command: 'node tools/build/dist/audit-css.js' },
-            { name: 'verify:risks', command: 'node tools/gate/dist/verify-risks.js' },
-            { name: 'verify:references', command: 'node tools/gate/dist/verify-references.js' },
-            // Run the entries the top-level `build:tools` already produced. The root scripts each
-            // start their own `build:tools`, and two `tsdown` runs share one `clean: true` dist: one
-            // would delete the chunk the other is reading. `pnpm verify`/`pnpm gate` build first.
-            { name: 'verify:encoding', command: 'node tools/gate/dist/verify-encoding.js' },
-            { name: 'verify:baselines', command: 'node tools/gate/dist/verify-baseline-drift.js' },
+            // Run the entries the top-level `build:tools` already produced: the root scripts each
+            // start their own build, and a second build would race the gate's output.
+            { name: 'deadcss', command: 'node tools/dist/audit-css.js' },
+            { name: 'verify:risks', command: 'node tools/dist/verify-risks.js' },
+            { name: 'verify:references', command: 'node tools/dist/verify-references.js' },
+            { name: 'verify:encoding', command: 'node tools/dist/verify-encoding.js' },
+            { name: 'verify:baselines', command: 'node tools/dist/verify-baseline-drift.js' },
             { name: 'boundaries', command: 'pnpm boundaries' },
             { name: 'verify:workspace', command: 'pnpm verify:workspace' },
         ],

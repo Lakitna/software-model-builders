@@ -15,8 +15,8 @@ wrong answer here is a gate record that certifies a tree it did not prove.
 - `waitForRecord` resolves when the record lands, accepts a record already on disk, settles
   `{ ready: false }` at the deadline, and accepts only a record whose `ticket` matches;
   `clearGateRecord` removes an earlier run's record, and the default deadline stays under the shell
-  tool's foreground limit. `pnpm gate:wait` runs the compiled `tools/gate/dist/wait-for-gate.js` and
-  starts no tool build, so it never cleans a `dist/` entry another process is rebuilding.
+  tool's foreground limit. `pnpm gate:wait` runs the compiled `tools/dist/wait-for-gate.js` and
+  starts no tool build, so it never cleans a shared entry another process is rebuilding.
 
 ### REQ-tool-gate-03 — The parallel verification checks read what they claim
 

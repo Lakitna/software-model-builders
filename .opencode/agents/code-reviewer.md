@@ -271,7 +271,7 @@ small-fix lane. The third-return escalation in `.opencode/agents/orchestrator.md
    not re-derive.
 4. **Confirm the record with tooling, not by reading it.** Run `pnpm check-result <id>` (it compares
    `ticket`, `tree` and `treePaths` against the working tree) and
-   `node tools/gate/dist/gate-tree.js --ticket <id>` (it prints the record `tree`, the per-artifact
+   `node tools/dist/gate-tree.js --ticket <id>` (it prints the record `tree`, the per-artifact
    `drift`, `verify: exit` and every task row). A clean `check-result` plus `drift: none` on the
    `verify`/`test` artifacts is the close check; if either flags a mismatch, re-run the gate or file
    a tooling ticket — the raw `<gate>.exit.json` is not readable. A `drift` on the

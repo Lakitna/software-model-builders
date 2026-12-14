@@ -179,7 +179,11 @@ const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined>
 
 const toolDirectories = (): string[] =>
     readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
+        .filter(
+            (entry) =>
+                entry.isDirectory() &&
+                existsSync(path.join(ROOT, 'tools', entry.name, 'package.json'))
+        )
         .map((entry) => entry.name)
         .toSorted((left, right) => left.localeCompare(right));
 

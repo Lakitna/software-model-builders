@@ -12,9 +12,10 @@ re-issued; `--timeout 0` removes the deadline. Nothing here polls or sleeps.
 belongs to the current run; its `gate` and `ticket` are validated again anyway.
 
 The waiter is a compiled tool like every other root script: `pnpm gate:wait` runs
-`tools/gate/dist/wait-for-gate.js`, which the gate's `build:tools` produced, and it starts no build of
-its own. It therefore never cleans or rewrites `dist/`, so it cannot delete the entry a live gate is
-about to load. Never run it from `.ts` source through Node's type stripping.
+`tools/dist/wait-for-gate.js`, which the gate's `build:tools` produced in the shared, non-destructive
+folder, and it starts no build of its own. It therefore never cleans or rewrites `tools/dist/`, so it
+cannot delete the entry a live gate is about to load. Never run it from `.ts` source through Node's
+type stripping.
 */
 import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { clearTimeout, setTimeout } from 'node:timers';

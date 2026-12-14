@@ -33,20 +33,21 @@ Tooling: `build-config` (build, shell, minify; it does not host test config), `t
 
 The tool surface is four private CLI packages under `tools/` - `@repo/tool-build`,
 `@repo/tool-gate`, `@repo/tool-scaffold` and `@repo/tool-board` - workspace-tier machinery, not
-product members. The three bundling tools' entries are TypeScript built by `defineNodeToolBuild()`:
-the build family (`assemble-site`, `serve`, `verify-build`, `audit-css`) into `tools/build/dist/`;
-`gate`, `wait-for-gate`, `gate-tree`, `verify`, `verify-encoding`, `verify-baseline-drift`,
-`verify-risks`, `verify-references`, `check-result` and `scaffold-result` into `tools/gate/dist/`;
-and `create-builder` into `tools/scaffold/dist/`. `@repo/tool-board` is build-free and source-run:
-`pnpm board` is `node tools/board/src/cli.ts`, it has no `dist/`, and `pnpm build:tools` skips it.
-`pnpm build:tools` is the pre-step of every root script that runs a built tool, so a caller's entry
-point is the `pnpm` script, never a `node tools/*/dist/*.js` path; `pnpm gate:wait` (its compiled
-waiter beside a live gate, no build), the gate's own tasks, the app `serve:web` scripts and
-`createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
-`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and `dist/`,
-never copied into `dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of the git
-and working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and
-`tools/board` import that package entry directly (the board's audit imports `treePathDrift` from
+product members. The three bundling tools' entries are TypeScript built by `defineNodeToolBuild()`
+into one shared, non-destructive `tools/dist/` folder (`TOOLS_OUT_DIR`, every config
+`clean: false`), flat unique-named `<entry>.js` files: the build family (`assemble-site`, `serve`,
+`verify-build`, `audit-css`), the gate entries (`gate`, `wait-for-gate`, `gate-tree`, `verify`,
+`verify-encoding`, `verify-baseline-drift`, `verify-risks`, `verify-references`, `check-result` and
+`scaffold-result`) and `create-builder`. `@repo/tool-board` is build-free and source-run:
+`pnpm board` is `node tools/board/src/cli.ts`, emits nothing, and `pnpm build:tools` skips it. A
+root script builds the tool it runs (`build`, `test` and `verify` run `pnpm build:tools`), so a
+caller's entry point is the `pnpm` script, never a `node tools/dist/*.js` path; `pnpm gate:wait`
+(its compiled waiter beside a live gate, no build), the gate's own tasks, the app `serve:web`
+scripts and `createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
+`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/`, never copied
+into `tools/dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of the git and
+working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and `tools/board`
+import that package entry directly (the board's audit imports `treePathDrift` from
 `@repo/workspace-state`, never `tools/gate`), while `packages/workspace-state/tests/unit` imports it
 by path. Each bundling tool is transpiled by `defineNodeToolBuild()` and typechecked separately by
 its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project over its
@@ -131,15 +132,14 @@ custom properties, never in the payload.
 
 ## 5. Build and CSS
 
-- `pnpm build` runs `typecheck` and `tsdown` per app, then the built
-  `tools/build/dist/assemble-site.js`. `defineWebBuild` owns the ESM build, minify, and `build:done`
-  (compose `styles.css`, copy fonts, render shell, minify). `createShellOptions` owns template and
-  bundle name.
+- `pnpm build` runs `typecheck` and `tsdown` per app, then the built `tools/dist/assemble-site.js`.
+  `defineWebBuild` owns the ESM build, minify, and `build:done` (compose `styles.css`, copy fonts,
+  render shell, minify). `createShellOptions` owns template and bundle name.
 - `styles.css` and `fonts/` have one owner: the hook. Never use tsdown `copy`.
 - The only shared-package outputs are the gitignored `ui` and `svg` `dist/e2e` harness bundles, the
   generated font files and manifest, and the built font generator under
-  `packages/fonts/scripts/dist/`; each bundling `tools/*` CLI emits its own `dist/`, while
-  `tools/board` is source-run and emits none.
+  `packages/fonts/scripts/dist/`; the three bundling `tools/*` CLIs emit their entries into the one
+  shared `tools/dist/` folder (`clean: false`), while `tools/board` is source-run and emits none.
 - `app-meta.ts` and `export-options.ts` have no imports, so `tsdown.config.ts` loads them in Node
   with `.ts`; the app and `ui` configs read `CHROME_SHEETS` from the self-contained
   `@repo/styles/chrome-sheets` subpath because the styles barrel's extensionless re-exports are not

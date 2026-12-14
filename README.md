@@ -37,7 +37,7 @@ pnpm dev              # typecheck once, then tsdown watch for every app
 `/shift-left-right/` and `/test-automation-mindsets/`. To view a single builder on its own port
 during e2e-style work, use its `serve:web` script (`pnpm --filter @repo/app-test-pyramid serve:web`
 → `dist/web` on 8080); the shared server (`pnpm serve [rootDir] [port]`, the built
-`tools/build/dist/serve.js`) resolves `rootDir` relative to the CWD.
+`tools/dist/serve.js`) resolves `rootDir` relative to the CWD.
 
 ## Deploying
 

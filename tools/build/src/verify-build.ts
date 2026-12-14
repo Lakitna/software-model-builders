@@ -20,8 +20,8 @@ import type { Dirent } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-// Both `src/` (typecheck) and `dist/` (the built bundle) are two directories under the repo root.
-const root = path.resolve(import.meta.dirname, '../../..');
+// The built bundle sits in `tools/dist/`, two directories under the repo root.
+const root = path.resolve(import.meta.dirname, '../..');
 const outputDirectory = path.join(root, 'dist');
 // Every deployed builder is a directory under dist/ — discovered, not hardcoded, so a scaffolded
 // builder is verified without editing this script.
@@ -62,7 +62,7 @@ async function verifyLandingPage(): Promise<void> {
     const landing = await readIfExists(path.join(outputDirectory, 'index.html'));
     if (landing === undefined) {
         fail(
-            'dist/index.html is missing — run `pnpm build` (it runs tools/build/dist/assemble-site.js).'
+            'dist/index.html is missing — run `pnpm build` (it runs tools/dist/assemble-site.js).'
         );
         return;
     }
