@@ -1,18 +1,23 @@
 /**
 Run one gate and leave a durable record of what it proved.
 
-Usage: pnpm gate <verify|test> --ticket <board-ticket-id> [--changed]
+Usage: pnpm gate <verify|test> --ticket <board-ticket-id> [--full]
 
 A gate runs long enough that an agent's turn can end while it is still going, and an interrupted
 terminal loses the exit code — so the record on disk, not the scrollback, is the evidence.
 `tmp/gate/<ticket>/<gate>.log` holds the full output; `tmp/gate/<ticket>/<gate>.exit.json` holds
 `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`
-and, for a scoped test run, `scope`.
+and, for a default test run, `scope`.
 
-`--changed` is test-only: it maps the changed set to the test work with `selectTestScope()` and
-spawns that command instead of `pnpm test`, storing the selection on the record. A delta the
-predicate cannot map falls back to the full `pnpm test`; a delta only ledger/docs/config paths touch
-runs no suite and records why. With no flag the full `pnpm test` runs exactly as before.
+The `test` gate runs the changed selection by default: it maps the changed set to the test work with
+`selectTestScope()` and spawns that command instead of `pnpm test`, storing the selection on the
+record. Before spawning a changed selection, `startGate` checks for a green full `test` record at the
+same committed head that covers the tree (`findFullTestBaseline`); without one it runs the full
+`pnpm test` in the same invocation and records `scope: {kind: "full", reason}`, rather than writing a
+scoped record `check-result` would bounce. A delta the predicate cannot map falls back to the full
+`pnpm test`; a delta only ledger/docs/config paths touch runs no suite and records why. `--full` runs
+the whole `pnpm test` suite and omits `scope`; `--changed` is accepted as a redundant alias for the
+default. Both flags are test-only.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong
@@ -33,7 +38,7 @@ import { pathToFileURL } from 'node:url';
 
 import { GATES, TICKET } from './gate-constants';
 import { acquireGateLock, releaseGateLock, type AcquireResult } from './gate-lock';
-import { defaultSpawner, planTestRun, type StartGateSeams } from './gate-plan';
+import { defaultSpawner, planTestRun, type StartGateSeams, type TestPlan } from './gate-plan';
 import {
     formatDuration,
     gateDirectory,
@@ -42,7 +47,9 @@ import {
     gateRecordPath,
     initialGateRecord,
     type GateRecord,
+    type GateTreeReport,
 } from './gate-record';
+import { findFullTestBaseline } from './test-baseline';
 import { readGitExact, treeReport } from '@repo/workspace-state';
 
 const readGit = (): string => {
@@ -57,54 +64,69 @@ const readGit = (): string => {
 
 const fail = (message: string): void => {
     console.error(message);
-    console.error(`usage: pnpm gate <${GATES.join('|')}> --ticket <board-ticket-id> [--changed]`);
+    console.error(`usage: pnpm gate <${GATES.join('|')}> --ticket <board-ticket-id> [--full]`);
     console.error(
         '       `owner` is for runs that belong to no ticket; an agent always passes its ticket id.'
     );
-    console.error('       `--changed` is test-only: run only the suites the changed set reaches.');
+    console.error(
+        '       `--full` (test only) runs the whole `pnpm test`; `--changed` is an accepted alias for the default.'
+    );
     process.exitCode = 2;
 };
 
 interface GateArguments {
     readonly ticket?: string;
-    readonly isChanged: boolean;
+    readonly isFull: boolean;
     readonly error?: string;
 }
 
 /**
-Read `--ticket <id>` / `--ticket=<id>` and the test-only `--changed` flag from the arguments after
-the gate name, or explain why not.
+Read `--ticket <id>` / `--ticket=<id>` and the test-only `--full` / `--changed` flags from the
+arguments after the gate name, or explain why not. `--full` runs the whole suite; `--changed` is a
+redundant alias for the changed default the gate already runs, and giving both is an error.
 */
-const parseArguments = (arguments_: readonly string[]): GateArguments => {
+export const parseArguments = (gate: string, arguments_: readonly string[]): GateArguments => {
     const values: string[] = [];
+    let isFull = false;
     let isChanged = false;
     for (let index = 0; index < arguments_.length; index += 1) {
         const argument = arguments_[index];
         if (argument === '--ticket') {
             const value = arguments_.at(index + 1);
             if (value === undefined || value.startsWith('--')) {
-                return { isChanged, error: 'error: --ticket needs a value' };
+                return { isFull, error: 'error: --ticket needs a value' };
             }
             values.push(value);
             index += 1;
         } else if (argument.startsWith('--ticket=')) {
             values.push(argument.slice('--ticket='.length));
+        } else if (argument === '--full') {
+            isFull = true;
         } else if (argument === '--changed') {
             isChanged = true;
         } else {
-            return { isChanged, error: `error: unknown argument: ${argument}` };
+            return { isFull, error: `error: unknown argument: ${argument}` };
         }
     }
     if (values.length === 0) {
-        return { isChanged, error: 'error: --ticket is required' };
+        return { isFull, error: 'error: --ticket is required' };
     }
     if (values.length > 1) {
-        return { isChanged, error: 'error: --ticket may only be given once' };
+        return { isFull, error: 'error: --ticket may only be given once' };
+    }
+    if (isFull && isChanged) {
+        return { isFull, error: 'error: --full and --changed cannot be given together' };
+    }
+    if (gate !== 'test' && (isFull || isChanged)) {
+        return {
+            isFull,
+            error: `error: ${isFull ? '--full' : '--changed'} is only valid for the test gate`,
+        };
     }
     const [ticket] = values;
     return TICKET.test(ticket)
-        ? { ticket, isChanged }
-        : { isChanged, error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
+        ? { ticket, isFull }
+        : { isFull, error: `error: --ticket must be a path-safe ticket id, got "${ticket}"` };
 };
 
 // ---------------------------------------------------------------- one gate per checkout
@@ -177,8 +199,8 @@ export const runGate = (
     gate: string,
     ticket: string,
     lockPath: string = GATE_LOCK,
-    start: (gate: string, ticket: string, lockPath: string, isChanged: boolean) => void = startGate,
-    isChanged = false
+    start: (gate: string, ticket: string, lockPath: string, isFull: boolean) => void = startGate,
+    isFull = false
 ): void => {
     const lock = acquireGateLock(lockPath, ticket);
     if (!lock.acquired) {
@@ -192,7 +214,7 @@ export const runGate = (
     }
 
     try {
-        start(gate, ticket, lockPath, isChanged);
+        start(gate, ticket, lockPath, isFull);
     } catch (error) {
         releaseGateLock(lockPath);
         throw error;
@@ -208,6 +230,43 @@ export const clearGateRecord = (directory: string, gate: string): void => {
 };
 
 /**
+The plan to spawn: the changed plan unless no green full `test` record at this committed head covers
+its tree. `check-result` would block such a scoped record with `scope-no-baseline`, so the run pays
+the full suite in this invocation instead and records `{kind: "full", reason}`. `clearGateRecord`
+already removed this ticket's previous record, so it cannot be its own baseline. `gateRoot` holds
+the sibling ticket directories and defaults to the parent of this ticket's directory.
+*/
+const withBaselineFallback = (
+    gate: string,
+    plan: TestPlan,
+    head: string,
+    report: GateTreeReport,
+    gateRoot: string
+): TestPlan => {
+    if (gate !== 'test' || plan.command === undefined || plan.scope?.kind !== 'changed') {
+        return plan;
+    }
+    const partial: Partial<GateRecord> = {
+        gate: 'test',
+        head,
+        treePaths: report.treePaths,
+        untracked: report.untracked,
+        scope: plan.scope,
+    };
+    if (findFullTestBaseline(gateRoot, partial) !== undefined) {
+        return plan;
+    }
+    return {
+        command: 'pnpm test',
+        fallback: true,
+        scope: {
+            kind: 'full',
+            reason: 'no green full test record at this head covers the delta, so the full test gate ran',
+        },
+    };
+};
+
+/**
 Run one gate: fingerprint the tree, write the opening record, spawn the plan's command and close the
 record when it exits. A run that selects no suite (a ledger/docs-only delta) closes green without
 spawning, and the record's `scope` states why — never a vacuous `0 passed` from an empty selector.
@@ -216,7 +275,7 @@ export const startGate = (
     gate: string,
     ticket: string,
     lockPath: string = GATE_LOCK,
-    isChanged = false,
+    isFull = false,
     seams: StartGateSeams = {}
 ): void => {
     // A record describes the run that wrote it, so starting a new run removes the stale one rather
@@ -226,13 +285,20 @@ export const startGate = (
 
     // One report, so the record's coarse tree and both maps describe the same tree the run proved:
     // the paths and content of every tracked change and every untracked file the run saw.
-    const report = treeReport();
-    const plan = planTestRun(gate, isChanged, seams);
+    const report = seams.report ?? treeReport();
+    const head = seams.head ?? readGit();
+    const plan = withBaselineFallback(
+        gate,
+        planTestRun(gate, isFull, seams),
+        head,
+        report,
+        seams.gateRoot ?? path.dirname(directory)
+    );
     const record: GateRecord = initialGateRecord({
         gate,
         ticket,
         startedAt: new Date().toISOString(),
-        head: readGit(),
+        head,
         report,
         scope: plan.scope,
     });
@@ -290,17 +356,13 @@ const main = (): void => {
         fail(`error: unknown gate "${String(gate)}"`);
         return;
     }
-    const { ticket, isChanged, error } = parseArguments(process.argv.slice(3));
+    const { ticket, isFull, error } = parseArguments(gate, process.argv.slice(3));
     if (error !== undefined || ticket === undefined) {
         fail(error ?? 'error: --ticket is required');
         return;
     }
-    if (isChanged && gate !== 'test') {
-        fail('error: --changed is only valid for the test gate');
-        return;
-    }
     try {
-        runGate(gate, ticket, GATE_LOCK, startGate, isChanged);
+        runGate(gate, ticket, GATE_LOCK, startGate, isFull);
     } catch (error_) {
         // A fingerprint that cannot be built must not become a record: no gate was spawned, and a
         // degraded value would prove nothing. A missing record is the honest state.

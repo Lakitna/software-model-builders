@@ -40,11 +40,12 @@ the build family (`assemble-site`, `serve`, `verify-build`, `audit-css`) into `t
 and `create-builder` into `tools/scaffold/dist/`. `@repo/tool-board` is build-free and source-run:
 `pnpm board` is `node tools/board/src/cli.ts`, it has no `dist/`, and `pnpm build:tools` skips it.
 `pnpm build:tools` is the pre-step of every root script that runs a built tool, so a caller's entry
-point is the `pnpm` script, never a `node tools/*/dist/*.js` path; the gate's own tasks, the app
-`serve:web` scripts and `createServeCommand()`'s Playwright `webServer` are the exceptions
-(build.md). `tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and
-`dist/`, never copied into `dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of
-the git and working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and
+point is the `pnpm` script, never a `node tools/*/dist/*.js` path; `pnpm gate:wait` (its compiled
+waiter beside a live gate, no build), the gate's own tasks, the app `serve:web` scripts and
+`createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
+`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/` and `dist/`,
+never copied into `dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of the git
+and working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and
 `tools/board` import that package entry directly (the board's audit imports `treePathDrift` from
 `@repo/workspace-state`, never `tools/gate`), while `packages/workspace-state/tests/unit` imports it
 by path. Each bundling tool is transpiled by `defineNodeToolBuild()` and typechecked separately by

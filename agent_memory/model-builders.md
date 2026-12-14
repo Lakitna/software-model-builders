@@ -461,5 +461,7 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   `STYLE_MENU` as the only style-id list. The size budget — **400** lines per source file, app
   (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts`), with
   no exceptions, and **120** for the `editor.ts` entry where an app ships one (a scaffold weighs
-  only its 400s) — is a gate (`tests/workspace/file-size.test.ts`), not a guideline.
+  only its 400s) — is a gate (`tests/workspace/file-size.test.ts`), not a guideline. Its
+  `lineCount()` is `read().split('\n').length`, so a file at the `<=400` budget holds 399 content
+  lines plus the trailing newline and has no headroom.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

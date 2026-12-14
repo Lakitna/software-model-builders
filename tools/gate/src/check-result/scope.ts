@@ -5,7 +5,8 @@ A scoped record is a ticket's `test` evidence only when it can convince the revi
 selection it ran covers the delta. The record stores the `scope` it applied; the predicate
 (`selectTestScope`) recomputes the selection the current delta needs, and a full `test` record at the
 same `head` proves the unchanged remainder. Fail closed: no baseline, an unmappable current delta, or
-work and changed paths outside the recorded scope are Blocking and name the full `pnpm gate test`.
+work and changed paths outside the recorded scope are Blocking and name the full
+`pnpm gate test --full`.
 
 Pure: the caller supplies the records, the changed set, the workspace members and the baseline; this
 module reads nothing and writes nothing.
@@ -14,7 +15,7 @@ import { isChangedScope, isFullScope, selectTestScope } from '../change-scope';
 import { isFullTestBaseline } from '../test-baseline';
 import type { CheckContext, Finding } from './analyse';
 
-const FULL_GATE = 'pnpm gate test';
+const FULL_GATE = 'pnpm gate test --full';
 
 const finding = (code: string, message: string): Finding => ({
     severity: 'blocking',

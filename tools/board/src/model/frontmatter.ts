@@ -110,10 +110,18 @@ export function serialize(ticket: BoardTicket): string {
 
 export function format(field: string, value = ''): string {
     if (field === 'labels') {
-        const labels = splitLabels(value);
-        return `[${labels.map((label) => JSON.stringify(label)).join(', ')}]`;
+        return formatLabels(splitLabels(value));
     }
     return value === '' && UNSET.has(field) ? 'null' : JSON.stringify(value);
+}
+
+/**
+ * The canonical label list, JSON-quoted element by element so a comma or quote inside a label is
+ * data: `format` writes it, and any writer that builds the raw field reuses it rather than a plain
+ * join, which `splitLabels` would read back as extra labels.
+ */
+export function formatLabels(labels: readonly string[]): string {
+    return `[${labels.map((label) => JSON.stringify(label)).join(', ')}]`;
 }
 
 export function splitLabels(value = ''): string[] {

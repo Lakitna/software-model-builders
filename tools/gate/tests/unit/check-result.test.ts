@@ -659,9 +659,11 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
             blocking(report)
                 .map((entry) => entry.message)
                 .join(' ')
-        ).toContain('pnpm gate test');
+        ).toContain('pnpm gate test --full');
     });
 
+    // The post-run guard: `startGate` now pre-empts the pre-run known case by running the full suite,
+    // so this case is a record written when a baseline existed whose baseline is now gone.
     it('blocks a scoped record with no full baseline', () => {
         const report = analyseResult(scopedContext({ baseline: undefined }));
 
@@ -672,7 +674,7 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
             blocking(report)
                 .map((entry) => entry.message)
                 .join(' ')
-        ).toContain('pnpm gate test');
+        ).toContain('pnpm gate test --full');
     });
 
     it('blocks a same-head baseline whose record is not green', () => {
@@ -1416,6 +1418,6 @@ describe('check-result CLI (RISK-tool-gate-05)', () => {
 
         expect(result.status).toBe(1);
         expect(result.stdout).toContain('scope-under-selects');
-        expect(result.stdout).toContain('pnpm gate test');
+        expect(result.stdout).toContain('pnpm gate test --full');
     });
 });

@@ -15,7 +15,8 @@ wrong answer here is a gate record that certifies a tree it did not prove.
 - `waitForRecord` resolves when the record lands, accepts a record already on disk, settles
   `{ ready: false }` at the deadline, and accepts only a record whose `ticket` matches;
   `clearGateRecord` removes an earlier run's record, and the default deadline stays under the shell
-  tool's foreground limit.
+  tool's foreground limit. `pnpm gate:wait` runs the compiled `tools/gate/dist/wait-for-gate.js` and
+  starts no tool build, so it never cleans a `dist/` entry another process is rebuilding.
 
 ### REQ-tool-gate-03 — The parallel verification checks read what they claim
 
@@ -36,23 +37,28 @@ wrong answer here is a gate record that certifies a tree it did not prove.
   exits on it; `renderScaffold` quotes a red record as non-zero, never fabricates a total or a
   section, and names every missing record.
 
-### REQ-tool-gate-06 — The `test` gate can run a changed scope it can prove
+### REQ-tool-gate-06 — The `test` gate runs a changed scope it can prove, or the full suite with `--full`
 
 - `selectTestScope` maps a changed set to the workspace members and root suites the test tier runs
   (a code change fans out to dependents, a test-only change runs its member alone, a
   ledger/docs-only change runs nothing and records why), refuses an unmappable path by naming the
-  full `pnpm gate test`, and `gate test --changed` spawns the selected command and stores the
-  selection on the record's `scope` while an unflagged run keeps the full `pnpm test`.
+  full `pnpm gate test --full`, and the default `gate test` spawns the selected command and stores
+  the selection on the record's `scope`; `--full` runs the full `pnpm test` and writes no `scope`,
+  while `--changed` remains an accepted alias for the default. A default changed run with no green
+  full `test` record at the same `head` covering the delta runs `pnpm test` in the same invocation
+  and records `scope: {kind: "full", reason}`; `check-result` keeps `scope-no-baseline` for a
+  baseline removed or a path moved after the run.
 
 ### REQ-tool-gate-07 — A scoped `test` record is closure evidence only when its scope covers the delta
 
 - `analyseResult` accepts a scoped `test` record only when a green full `test` record proves the
   same `head`, its tree differs from the scoped record only on paths in the scoped `scope.changed`,
   and the recorded `scope` covers the current delta (the selected members and root suites plus the
-  changed paths under them); otherwise it blocks with a finding naming the full `pnpm gate test`. A
-  record with no `scope` (or `kind: "full"`) reads as full, while a present-but-malformed `scope`
-  blocks rather than reading as full. `scaffold-result` quotes the record's `scope` (changed paths,
-  member directories and suites) and the full baseline it descends from.
+  changed paths under them); otherwise it blocks with a finding naming the full
+  `pnpm gate test --full`. A record with no `scope` (or `kind: "full"`) reads as full, while a
+  present-but-malformed `scope` blocks rather than reading as full. `scaffold-result` quotes the
+  record's `scope` (changed paths, member directories and suites) and the full baseline it descends
+  from.
 
 ### REQ-tool-gate-08 — The tree inspector reports content from the record and logs, never a guess
 

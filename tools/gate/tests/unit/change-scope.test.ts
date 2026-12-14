@@ -227,7 +227,7 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
             'playwright.config.ts',
             'pnpm-lock.yaml',
         ]);
-        expect(refusal.reason).toContain('pnpm gate test');
+        expect(refusal.reason).toContain('pnpm gate test --full');
     });
 
     // RISK-tool-gate-22: the shared test/build configs, the build family, the assembled site and the
@@ -266,12 +266,13 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         expect(refusalOf(['Makefile']).paths).toStrictEqual(['Makefile']);
     });
 
-    // RISK-tool-gate-22: an empty delta proves nothing, so `--changed` fails closed to the full gate.
+    // RISK-tool-gate-22: an empty delta proves nothing, so a default changed run fails closed to the
+    // full gate.
     it('refuses an empty changed set', () => {
         const refusal = refusalOf([]);
 
         expect(refusal.paths).toStrictEqual([]);
-        expect(refusal.reason).toContain('pnpm gate test');
+        expect(refusal.reason).toContain('pnpm gate test --full');
     });
 });
 

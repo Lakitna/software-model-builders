@@ -231,6 +231,13 @@ before the Developer is dispatched. Running it before the Developer keeps the bo
 start of the round, and it is why the head of `todo` may merge: the Developer has not claimed it
 yet. The `in-progress`/`review` refusal is the remaining race guard.
 
+**Every Planner dispatch includes merging.** Tell it, in the prompt, to run
+`pnpm board merge-candidates` and merge every compatible group under the Planner rules (same
+package, no shared symbol, no unlanded Precondition, sub-`m`, no public-identifier change, no
+baseline reseed), then promote and order. Never instruct "no merge": merging is the core reason the
+Planner exists, and skipping it leaves compatible work split and invites a second planner to write
+the board concurrently. Only an explicit owner "do nothing else" scoping may omit it.
+
 ### 4. Dispatch the parallel pair, in one call
 
 - **Developer** — every dispatch names exactly one ticket: the lowest `order` in `todo`, or the one

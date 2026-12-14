@@ -97,12 +97,12 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    `skipped — docs-only change`) from the same directory's `<gate>.log`, and the `verify:encoding` /
    `verify:baselines` task results in `tmp/gate/<id>/verify-parallel/*.log`. An intentional baseline
    reseed is signalled only by `GATE_BASELINE_RESEED=1` on the gate run; the drift task then lists
-   the moved paths and passes. **Prefer the scoped gate:** a scoped `pnpm gate test --changed` is
-   the default whenever the selection predicate maps the delta and a full `test` record proves the
-   same `head`; the plan-boundary full regression stays required, and `pnpm check-result` blocks a
-   scoped `test` record whose scope does not cover the delta against that full baseline. Quote the
-   output — a claim the reviewer cannot reproduce from the diff is Blocking — and state any gap
-   plainly. Mechanics: [Running the gate](#running-the-gate).
+   the moved paths and passes. **A scoped `pnpm gate test` is the default:** it runs the changed
+   selection whenever the selection predicate maps the delta and a full `test` record proves the
+   same `head`; `pnpm gate test --full` is the plan-boundary full regression, and
+   `pnpm check-result` blocks a scoped `test` record whose scope does not cover the delta against
+   that full baseline. Quote the output — a claim the reviewer cannot reproduce from the diff is
+   Blocking — and state any gap plainly. Mechanics: [Running the gate](#running-the-gate).
 8. **Write the Result section.** Start from `pnpm scaffold-result <ticket-id> <paths…>`: it fills
    `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and leaves
    every section for the Developer to answer. A missing gate record prints `MISSING`, exits 1, and
@@ -151,11 +151,16 @@ Run each gate through `pnpm gate` with this ticket's id:
 pnpm gate verify --ticket <this-ticket-id>
 # -> tmp/gate/<id>/verify.log + verify.exit.json
 pnpm gate test --ticket <this-ticket-id>
-# -> tmp/gate/<id>/test.log   + test.exit.json
-# member-local delta: prefer `pnpm gate test --changed --ticket <id>`
+# -> tmp/gate/<id>/test.log + test.exit.json; runs the changed selection by default
+# plan-boundary full regression: `pnpm gate test --full --ticket <id>`
 ```
 
-- **Wait for the record, never sleep.** Start the gate **in the background** — the record outlives
+- **The changed default runs the full suite itself when it has no baseline.** A default
+  `pnpm gate test` that finds no green full `test` record at the same head covering its delta runs
+  the full `pnpm test` in the same invocation and records `scope: {kind: "full", reason}`. Do not
+  add a manual `--full` run for that case, and do not expect a `scope-no-baseline` bounce — that
+  finding now catches only a baseline deleted or a path moved after the run.
+- **Wait for the record, never sleep.** Start the gate **in the background** - the record outlives
   the terminal — then run `pnpm gate:wait <gate> --ticket <this-ticket-id>`. The script watches
   `tmp/gate/<id>/` and exits the moment `<gate>.exit.json` is written, with no sleep or polling. It
   stops at 100 s and exits 3 — **re-issue immediately**, as needed; the run ends when the record

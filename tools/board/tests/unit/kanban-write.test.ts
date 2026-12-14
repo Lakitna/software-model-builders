@@ -907,6 +907,37 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
         expect(fieldOf(memberTwo, 'labels')).toContain('area');
     });
 
+    it('keeps a comma-bearing label when it retires the member (RISK-tool-board-34)', async () => {
+        // RISK-tool-board-34: the retirement's label write stays canonical, so `["a,b"]` survives.
+        const root = await makeFixture(
+            mergeBoard({
+                'board/merge-member-one.md': mergeFixtureTicket(MEMBER_ONE, 'to-plan', 'a01', [
+                    'area:board',
+                    'a,b',
+                    'size:xs',
+                ]),
+            })
+        );
+
+        const { exit } = runWrite(
+            root,
+            'merge',
+            UMBRELLA,
+            MEMBER_ONE,
+            MEMBER_TWO,
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const retired = await readFile(
+            path.join(root, 'board', 'done', `${MEMBER_ONE}.md`),
+            'utf8'
+        );
+        expect(fieldOf(retired, 'labels')).toBe('["area:board", "a,b", "size:xs", "superseded"]');
+        expect(fieldOf(retired, 'labels')).toContain('"a,b"');
+    });
+
     it('refuses a member that is in-progress, writing nothing (RISK-28)', async () => {
         // RISK-tool-board-21: a refusal happens before any file is written.
         const root = await makeFixture(

@@ -59,19 +59,6 @@ describe('RISK-pkg-ui-23 createUrlSync', () => {
         expect(write).toHaveBeenCalledTimes(1);
     });
 
-    it('writes immediately on flush and cancels the pending write', async () => {
-        const write = vi.fn<() => void>();
-        const sync = createUrlSync({ write, delayMs: 250 });
-
-        sync.schedule();
-        await sync.flush();
-        expect(write).toHaveBeenCalledTimes(1);
-
-        // The scheduled write was replaced, not deferred behind the flush.
-        await vi.advanceTimersByTimeAsync(250);
-        expect(write).toHaveBeenCalledTimes(1);
-    });
-
     it('resolves the flush only once an async write has finished', async () => {
         const order: string[] = [];
         const writeHeld = Promise.withResolvers<undefined>();

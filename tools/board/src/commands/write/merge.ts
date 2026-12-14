@@ -11,7 +11,7 @@ import { DONE } from '../../board/constants.ts';
 import { withBoardLock } from '../../board/lock.ts';
 import { commit, find, parseFlags, readAll } from '../../board/write.ts';
 import { BoardError, now, relative } from '../../board/utility.ts';
-import { splitLabels, type BoardTicket } from '../../model/frontmatter.ts';
+import { formatLabels, splitLabels, type BoardTicket } from '../../model/frontmatter.ts';
 import { compareOrder, compareTicketOrder, renumberColumn } from '../../model/order.ts';
 import { preconditionBody } from '../../model/policy.ts';
 
@@ -187,7 +187,7 @@ function supersedeMember(
     if (!labels.includes('superseded')) {
         labels.push('superseded');
     }
-    member.fields.set('labels', labels.join(','));
+    member.fields.set('labels', formatLabels(labels));
     member.fields.set('status', DONE);
     member.fields.set('modified', stamp);
     member.fields.set('completedAt', stamp);

@@ -28,9 +28,9 @@ export interface GateRecord {
     readonly treePaths?: Record<string, string | null>;
     readonly untracked?: Record<string, string | null>;
     /**
-     * The test work the run proved. Absent on an unflagged full run (and on every record written
-     * before the field), which the reader treats as full; a `--changed` run stores either the
-     * `changed` selection it applied or `full` when it fell back.
+     * The test work the run proved. Absent on a `--full` run (and on every record written before the
+     * field), which the reader treats as full; a default changed run stores either the `changed`
+     * selection it applied or `full` when it fell back.
      */
     readonly scope?: GateScope;
 }
@@ -48,11 +48,11 @@ export interface GateTreeReport {
 /**
 The record a run starts with, before its exit and duration close it.
 
-Extracted from `startGate` so the written shape — including `untracked` and a scoped run's `scope`
+Extracted from `startGate` so the written shape — including `untracked` and a changed run's `scope`
 — is unit-testable without spawning a gate. `startGate` still writes every field this returns;
 `exit`, `finishedAt`, `durationMs` and `duration` are present as `undefined` so the JSON gains them
-when the run closes, and `scope` is omitted for an unflagged full run (a `--changed` run that fell
-back passes a `full` scope).
+when the run closes, and `scope` is omitted for a `--full` run (a changed run that fell back passes a
+`full` scope).
 */
 export const initialGateRecord = ({
     gate,
@@ -82,8 +82,7 @@ export const initialGateRecord = ({
         treePaths: report.treePaths,
         untracked: report.untracked,
     };
-    // Absent on an unflagged full run, so a record written before `scope` existed and a full run
-    // read alike.
+    // Absent on a `--full` run, so a record written before `scope` existed and a full run read alike.
     return scope === undefined ? record : { ...record, scope };
 };
 

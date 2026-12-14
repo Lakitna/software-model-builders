@@ -1,16 +1,17 @@
 /**
 Map a changed-file set to the test work the `test` gate can prove, or refuse a delta it cannot map.
 
-`pnpm gate test` runs every tier, which is the wall-clock cost the sprint surveys name. A changed
-scope lets the same gate run only the workspace members the delta reaches (and, through pnpm's own
-`...{<dir>}` filter, every dependent), plus the root suites the delta reaches. The mapping is one
-predicate so a reviewer can read it and its cases and decide the logic is sound; the record stores
-the selection it applied (`GateRecord.scope`).
+`pnpm gate test --full` runs every tier, which is the wall-clock cost the sprint surveys name. The
+default `pnpm gate test` runs a changed scope, so the same gate runs only the workspace members the
+delta reaches (and, through pnpm's own `...{<dir>}` filter, every dependent), plus the root suites the
+delta reaches. The mapping is one predicate so a reviewer can read it and its cases and decide the
+logic is sound; the record stores the selection it applied (`GateRecord.scope`).
 
 Soundness is the point: over-selection is cheap, under-selection is a false green. A delta the tier
 reads but this predicate cannot map — the root manifest, the lockfile, the root test configs, the
 shared test/build config, the build family, the assembled site, the gate itself, or a new/deleted
-member — refuses and names the full `pnpm gate test`; `gate.ts` then fails closed to the full suite.
+member — refuses and names the full `pnpm gate test --full`; `gate.ts` then fails closed to the full
+suite.
 A path no suite in the tier reads (a ledger, `agent_memory/`, a lint/knip/depcruise config) selects
 nothing and records why.
 
@@ -34,7 +35,7 @@ The root suite scripts the scoped run adds after the member tests.
 export type TestSuite = 'test:packages' | 'test:site';
 
 /**
-The selection a scoped `test` run applied; stored on the gate record as `scope`.
+The selection a default `test` run applied; stored on the gate record as `scope`.
 */
 export interface ChangedScope {
     readonly kind: 'changed';
@@ -97,7 +98,7 @@ export type ScopeSelection =
     | { readonly kind: 'selected'; readonly scope: ChangedScope }
     | { readonly kind: 'unmappable'; readonly paths: readonly string[]; readonly reason: string };
 
-const FULL_GATE = 'pnpm gate test';
+const FULL_GATE = 'pnpm gate test --full';
 
 /**
 Root paths the test tier reads through a mechanism the predicate cannot map.
