@@ -10,7 +10,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -53,7 +53,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-57` | low    | model          | low_risk |
 | `RISK-60` | medium | test-integrity | tested   |
 | `RISK-63` | medium | test-integrity | tested   |
-| `RISK-64` | medium | test-integrity | tested   |
+| `RISK-64` | low    | test-integrity | low_risk |
 | `RISK-65` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
@@ -798,7 +798,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                                                       |
 | Requirements | —                                                                                                                                                                                                                                                                                                            |
 | Red if       | A builder page requests none of its bundled faces from the shared `/fonts/` folder.                                                                                                                                                                                                                          |
-| Mutation     | Change the `url` prefix in the generator at `packages/fonts/scripts/build-font.ts:54` from `../fonts/` to `./fonts/`, regenerate with `pnpm --filter @repo/fonts build:fonts`, so the draftsman page requests `/test-pyramid/fonts/…` and the `some('/fonts/')` assertion reds.                              |
+| Mutation     | Change the `url:` literal in the `face` literal in the generator at `packages/fonts/scripts/build-font.ts:56` from `../fonts/` to `./fonts/`, regenerate with `pnpm --filter @repo/fonts build:fonts`, so the draftsman page requests `/test-pyramid/fonts/…` and the `some('/fonts/')` assertion reds.      |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                                                                                                       |
 
@@ -994,27 +994,20 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-64 — The scoped test-record rule disappears from the agent definitions
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                   |
-| Failure      | A future edit to `developer.md` or `code-reviewer.md` drops the scoped `test` record rule — that a scoped record is closure evidence only when its selection logic is sound and a full record at the same `head` is the baseline — and no code path enforces it, so a scoped record is admitted as closure evidence without the full regression. |
-| Impact       | 3 (Moderate): a ticket closes on a scoped record whose selection was never validated against the full baseline; a regression outside the selection ships unproven, and re-running the full baseline recovers.                                                                                                                                    |
-| Likelihood   | 2 (Unlikely): the rule is prose in two definition files; a deliberate edit that removes it reaches it, and no ordinary user path writes those files.                                                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                           |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                |
-| Red if       | `developer.md` step 7 no longer states the scoped-run rule and the full baseline at the same `head`, or `code-reviewer.md` step 7 no longer admits a scoped record only with its scope and full baseline, and the suite is green.                                                                                                                |
-| Mutation     | Delete the scoped-record bullet from `.opencode/agents/developer.md` (or the matching sentence from `code-reviewer.md`), so `scoped-test-policy.test.ts`'s `toContain` reds.                                                                                                                                                                     |
-| Verified     | read, 2026-12-12                                                                                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Failure      | A future edit to `developer.md` or `code-reviewer.md` drops the scoped `test` record rule — that a scoped record is closure evidence only when its selection logic is sound and a full record at the same `head` is the baseline — so the agent loses the guidance and wastes rounds re-deriving it or re-running a bounced record; the closure-evidence outcome itself is gated separately (`RISK-tool-gate-22`). |
+| Impact       | 2 (Minor): the agent re-reads the rule or re-runs the gate; no task is blocked and no closure ships unproven.                                                                                                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): the rule is prose in two definition files; a deliberate edit that removes it reaches it, and no ordinary user path writes those files.                                                                                                                                                                                                                                                               |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | `developer.md` step 7 no longer states the scoped-run rule and the full baseline at the same `head`, or `code-reviewer.md` step 7 no longer admits a scoped record only with its scope and full baseline, and nothing reds.                                                                                                                                                                                        |
+| Mutation     | Delete the scoped-record sentences from `.opencode/agents/developer.md` step 7 (or the matching paragraph from `code-reviewer.md` step 7); no case reds, and the closure check still blocks a scoped record with no full baseline.                                                                                                                                                                                 |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **Tests**
-
-- unit — `tests/workspace/scoped-test-policy.test.ts` — "a scoped test record is closure evidence
-  only when its selection is sound > developer.md allows a scoped run and keeps the plan-boundary
-  full regression"
-- unit — `tests/workspace/scoped-test-policy.test.ts` — "a scoped test record is closure evidence
-  only when its selection is sound > code-reviewer.md admits a scoped record only with its scope and
-  full baseline"
 
 ### RISK-65 — The ticket skill loses the board-snapshot rule
 

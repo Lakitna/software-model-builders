@@ -151,8 +151,8 @@ test('RISK-app-tam-13 the dismissing press commits to the region it opened on', 
     );
 
     // The share link stores only the colour the author picked. The dismissal commit must not write
-    // the newly selected region's own ramp as an override: `regionShape` (`render/paint.ts:48`)
-    // prefers any override through its `??` (`:55`), so a value equal to the ramp still freezes that
+    // the newly selected region's own ramp as an override: `regionShape` (`render/paint.ts:47`)
+    // prefers any override through its `??` (`:54`), so a value equal to the ramp still freezes that
     // region across a later style switch.
     const link = await settledHash(page);
     const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';

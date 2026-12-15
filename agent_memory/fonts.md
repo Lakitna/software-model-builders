@@ -13,7 +13,13 @@ Index and rules: `model-builders.md`.
 - **Regenerate with `pnpm --filter @repo/fonts build:fonts`:** it bundles `scripts/build-font.ts`
   with `defineNodeToolBuild()` to `scripts/dist/`, then runs the bundle, which copies the latin
   faces from `@fontsource` into `src/fonts/` under content-hashed names and rewrites
-  `src/fonts.generated.ts`. Commit both (19 faces, ~310 KB).
+  `src/fonts.generated.ts`. Commit both (19 faces, ~310 KB). For quote-free values regeneration is
+  `format:check`-clean without a follow-up Prettier pass: `formatFace()` in `scripts/format-face.ts`
+  reproduces Prettier's entry layout (one line at or under `printWidth` 100 on the escaped form,
+  otherwise the indented multiline object with trailing comma) via `quoteTsString()`, which escapes
+  `\`, `'` and line terminators as single-quoted TS string literals. A family or url containing `'`
+  emits `'O\'Reilly'`, which Prettier re-quotes to `"O'Reilly"`, so that entry still needs a
+  Prettier pass (formatting follow-up); keep it in step with `.prettierrc` and `FontFaceData`.
 - **ONE shared folder, one URL prefix:** the manifest's `url` is `../fonts/<name>.woff2`, because
   `tools/dist/assemble-site.js` drops each app's copy and ships `packages/fonts/src/fonts` once as
   `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`; from a lone `dist/web` at an

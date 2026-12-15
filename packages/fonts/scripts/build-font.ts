@@ -13,6 +13,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { formatFace } from './format-face';
+
 // The built entry lives at scripts/dist/build-font.js, so `import.meta.dirname` is `scripts/dist`
 // and the package root is two levels up.
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -58,11 +60,11 @@ for (const { pkg, family, weights } of MANIFEST) {
 }
 
 const totalKb = faces.reduce((sum, f) => sum + f.kb, 0);
-const entries = faces
-    .map(
-        (f) => `    { family: ${JSON.stringify(f.family)}, weight: ${f.weight}, url: '${f.url}' },`
-    )
-    .join('\n');
+// Entries are emitted as escaped single-quoted TS strings in Prettier's layout (`.prettierrc`:
+// singleQuote, printWidth 100, tabWidth 4, trailingComma es5), so a regeneration is format-check
+// clean for quote-free values; a family or url containing `'` emits an escaped literal that
+// Prettier would re-quote (formatting follow-up).
+const entries = faces.map((face) => formatFace(face)).join('\n');
 
 // The emitted comments are written in the repo's multiline JSDoc style so a regeneration stays
 // lint-clean under `unicorn/single-line-block-comment-style` without a follow-up format pass.

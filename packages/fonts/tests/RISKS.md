@@ -213,7 +213,7 @@ Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                      |
 | Requirements | `REQ-pkg-fonts-02`                                                                                                                                                                                          |
 | Red if       | A shipped bundle does not contain `../fonts/`.                                                                                                                                                              |
-| Mutation     | In `packages/fonts/scripts/build-font.ts:54`, change the emitted `url` prefix from `../fonts/` to `fonts/`.                                                                                                 |
+| Mutation     | In `packages/fonts/scripts/build-font.ts:56` (`url:` literal in the `face` literal), change the emitted `url` prefix from `../fonts/` to `fonts/`.                                                          |
 | Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "does not reference the shared ../fonts/ folder"), 2026-12-11                                                                                   |
 | Status       | tested                                                                                                                                                                                                      |
 
@@ -263,18 +263,18 @@ Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-fonts-15 — A stale content hash keeps cached users on the old face
 
-| Field        | Value                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                                  |
-| Failure      | A `.woff2`'s name carries a stale content hash (its bytes changed under the old name), so browsers keep serving the old cached face after an update, and the page paints an outdated typeface long after the fix ships. |
-| Impact       | 3 (Moderate): cached users keep the wrong typeface; renaming with a fresh hash recovers.                                                                                                                                |
-| Likelihood   | 2 (Unlikely): `build:fonts` hashes the file bytes; a hand edit replacing a file in place, or a generator regression, reaches it.                                                                                        |
-| Tier         | medium                                                                                                                                                                                                                  |
-| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                      |
-| Red if       | A declared face's file-name hash is not the first 10 hex characters of the file's SHA-256.                                                                                                                              |
-| Mutation     | In `packages/fonts/scripts/build-font.ts:51`, hash a constant instead of the file bytes — `createHash('sha256').update('stale')` — so every emitted name carries a hash that matches no file.                           |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                                                                   |
+| Failure      | A `.woff2`'s name carries a stale content hash (its bytes changed under the old name), so browsers keep serving the old cached face after an update, and the page paints an outdated typeface long after the fix ships.  |
+| Impact       | 3 (Moderate): cached users keep the wrong typeface; renaming with a fresh hash recovers.                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): `build:fonts` hashes the file bytes; a hand edit replacing a file in place, or a generator regression, reaches it.                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                   |
+| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                       |
+| Red if       | A declared face's file-name hash is not the first 10 hex characters of the file's SHA-256.                                                                                                                               |
+| Mutation     | In `packages/fonts/scripts/build-font.ts:53` (`hash` from `createHash`), hash a constant instead of the file bytes — `createHash('sha256').update('stale')` — so every emitted name carries a hash that matches no file. |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                   |
 
 **Tests**
 

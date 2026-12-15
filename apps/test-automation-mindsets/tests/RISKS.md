@@ -877,7 +877,7 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                    |
 | Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                          |
 | Red if       | After deleting the selected marker with its picker open, the marker is gone but the popover and the colour trigger remain.                                                                                                                                |
-| Mutation     | Remove the `syncDraft()` call from `deleteSelected` (`selection.ts:262`), so the deleted target keeps the in-flight draft and `syncToolbar` leaves the picker open.                                                                                       |
+| Mutation     | Remove the `syncDraft()` call from `deleteSelected` (`src/editor/selection.ts:172`), so the deleted target keeps the in-flight draft and `syncToolbar` leaves the picker open.                                                                            |
 | Verified     | read, 2026-12-03                                                                                                                                                                                                                                          |
 | Status       | tested                                                                                                                                                                                                                                                    |
 
@@ -917,7 +917,7 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                                                                                                                               |
 | Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                                                                                   |
 | Red if       | After selecting a no-override region and switching style or theme, the colour trigger or the opened picker still shows the previous ramp while the region paints the new one.                                                                                                                                                      |
-| Mutation     | Remove `selection.syncChrome();` from `editor.ts`'s `render`, so the pristine draft survives the style/theme switch and `syncToolbar` seeds the trigger from the old ramp.                                                                                                                                                         |
+| Mutation     | Remove `selection.syncChrome();` from `createEditor`'s `render` (`src/editor/compose.ts:24`, call at `:30`), so the pristine draft survives the style/theme switch and `syncToolbar` seeds the trigger from the old ramp.                                                                                                          |
 | Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                                                                                                                                             |
 
@@ -1371,18 +1371,18 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-61 — A region's label anchor falls outside its own polygon
 
-| Field        | Value                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                       |
-| Failure      | A preset's label anchor sits in another region or an avoid zone, so the mindset's name and icon are drawn in a region they do not belong to. |
-| Impact       | 3 (Moderate): The label is misplaced or the region appears unnamed; a reload does not move it, only a code fix does.                         |
-| Likelihood   | 2 (Unlikely): Needs a preset anchor or boundary edit; every anchor sits inside its polygon today.                                            |
-| Tier         | medium                                                                                                                                       |
-| Requirements | `REQ-app-tam-08`                                                                                                                             |
-| Red if       | A region's label anchor does not hit-test to that same region, for any region in either preset.                                              |
-| Mutation     | Move `cherry-pick`'s anchor to `point(30, 5)` (inside `everything`, clear of every avoid zone) in `FULL_REGIONS` (src/model/geometry.ts).    |
-| Verified     | read, 2026-12-05                                                                                                                             |
-| Status       | tested                                                                                                                                       |
+| Field        | Value                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                        |
+| Failure      | A preset's label anchor sits in another region or an avoid zone, so the mindset's name and icon are drawn in a region they do not belong to.  |
+| Impact       | 3 (Moderate): The label is misplaced or the region appears unnamed; a reload does not move it, only a code fix does.                          |
+| Likelihood   | 2 (Unlikely): Needs a preset anchor or boundary edit; every anchor sits inside its polygon today.                                             |
+| Tier         | medium                                                                                                                                        |
+| Requirements | `REQ-app-tam-08`                                                                                                                              |
+| Red if       | A region's label anchor does not hit-test to that same region, for any region in either preset.                                               |
+| Mutation     | Move `cherry-pick`'s anchor to `point(30, 5)` (inside `everything`, clear of every avoid zone) in `FULL_REGIONS` (`src/model/regions.ts:92`). |
+| Verified     | read, 2026-12-05                                                                                                                              |
+| Status       | tested                                                                                                                                        |
 
 **Tests**
 
@@ -1471,18 +1471,18 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-66 — A polygon coordinate is NaN or Infinity
 
-| Field        | Value                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                              |
-| Failure      | A preset boundary carries a non-finite coordinate, so `polygonPath` emits an invalid path and the region disappears from the canvas and the export. |
-| Impact       | 3 (Moderate): The region is missing or malformed in a visible output; a code fix is needed.                                                         |
-| Likelihood   | 2 (Unlikely): Needs a preset boundary edit; every shipped coordinate is finite today.                                                               |
-| Tier         | medium                                                                                                                                              |
-| Requirements | `REQ-app-tam-11`                                                                                                                                    |
-| Red if       | A region's or avoid zone's outline contains `NaN` or `Infinity` for either preset.                                                                  |
-| Mutation     | Set a `FULL_REGIONS` boundary coordinate to `Number.NaN` (e.g. `point(2, 1)` → `point(Number.NaN, 1)` in `cherry-pick`) in src/model/geometry.ts.   |
-| Verified     | read, 2026-12-05                                                                                                                                    |
-| Status       | tested                                                                                                                                              |
+| Field        | Value                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                 |
+| Failure      | A preset boundary carries a non-finite coordinate, so `polygonPath` emits an invalid path and the region disappears from the canvas and the export.                    |
+| Impact       | 3 (Moderate): The region is missing or malformed in a visible output; a code fix is needed.                                                                            |
+| Likelihood   | 2 (Unlikely): Needs a preset boundary edit; every shipped coordinate is finite today.                                                                                  |
+| Tier         | medium                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-11`                                                                                                                                                       |
+| Red if       | A region's or avoid zone's outline contains `NaN` or `Infinity` for either preset.                                                                                     |
+| Mutation     | Set a `FULL_REGIONS` boundary coordinate to `Number.NaN` (e.g. `point(2, 1)` → `point(Number.NaN, 1)` in `cherry-pick`) in `src/model/regions.ts:92` (`FULL_REGIONS`). |
+| Verified     | read, 2026-12-05                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                 |
 
 **Tests**
 
@@ -1600,7 +1600,7 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                     |
 | Requirements | `REQ-app-tam-10`                                                                                                                                                                           |
 | Red if       | An unselected marker still reports the arrow control's disc from its hit test.                                                                                                             |
-| Mutation     | In `markerHit` (`src/render/marker-layout.ts`), replace the arrow branch's `isSelected &&` with `!isSelected \|\|` so an unselected marker reports the disc too.                           |
+| Mutation     | In `markerHit` (`src/render/marker-hit.ts:41`), replace the arrow branch's `isSelected &&` (`:48`) with `!isSelected \|\|` so an unselected marker reports the disc too.                   |
 | Verified     | read, 2026-12-05                                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                                     |
 
@@ -1742,7 +1742,7 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                          |
 | Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                |
 | Red if       | After a style or theme switch with an authored draft in flight, the reopened picker does not show the colour the author typed.                                                                                                                                  |
-| Mutation     | In `syncChrome` (`src/editor/selection.ts`), remove the `if (isDraftDirty \|\| colorPicker.isOpen()) return;` guard, so the dirty in-flight draft is reseeded from the new style.                                                                               |
+| Mutation     | In `syncChrome` (`src/editor/draft.ts:78`, fed `colorPicker.isOpen()` by `src/editor/selection.ts:143-145`), remove the `if (isDraftDirty \|\| isPickerOpen) { return; }` guard (`:86`), so the dirty in-flight draft is reseeded from the new style.           |
 | Verified     | read, 2026-12-11                                                                                                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                                                                                                          |
 
