@@ -12,7 +12,13 @@
  * advances the selection to the new stop afterwards; the remove case repeats that pointer move so
  * "back to the stopped ramp" means removing the stop Add just added.
  */
-import { MAX_GRADIENT_STOPS, type MutableShapeFill, RECIPES, type StyleFills } from '@repo/styles';
+import {
+    MAX_GRADIENT_STOPS,
+    MIN_GRADIENT_STOPS,
+    type MutableShapeFill,
+    RECIPES,
+    type StyleFills,
+} from '@repo/styles';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type ShapeFillHost, createShapeFillControls } from '../../src/fill-controls';
@@ -136,5 +142,19 @@ describe('RISK-pkg-ui-11 fill stop edits', () => {
         expect(shape.gradientColors).toEqual(
             expect.arrayContaining([...UNICORN_SECOND, expect.any(String)])
         );
+    });
+});
+
+describe('RISK-pkg-ui-34 style-default remove', () => {
+    it('removes a stop from the shown ramp without storing an out-of-bounds list', () => {
+        const shape: MutableShapeFill = { color: '#3366cc' };
+        const { fills } = controlsFor(shape);
+
+        fills.selectStop(0);
+        fills.gradient?.removeStop();
+
+        expect(shape.gradientColors?.length).toBeGreaterThanOrEqual(MIN_GRADIENT_STOPS);
+        expect(shape.gradientColors?.length).toBeLessThanOrEqual(MAX_GRADIENT_STOPS);
+        expect(shape.gradientColors).toEqual(UNICORN_FIRST.slice(1));
     });
 });

@@ -13,8 +13,8 @@
 
 import { SVG_NS } from '@repo/svg';
 import { isDarkMode } from '@repo/theme';
+import type { EditorHandlers } from '@repo/ui';
 
-import type { EditorHost } from '../editor';
 import { type PyramidModel, canAddLayer } from '../model';
 import {
     edgeGeometry,
@@ -28,7 +28,7 @@ import type { EditorContext } from './state';
 
 export interface SelectionDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<PyramidModel>;
     readonly canvas: HTMLElement;
     readonly toolbar: HTMLElement;
     model(): PyramidModel;

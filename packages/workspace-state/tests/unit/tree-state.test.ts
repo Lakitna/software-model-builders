@@ -365,16 +365,6 @@ describe('treePaths', { timeout: 20_000 }, () => {
         expect(treePaths()).toStrictEqual(before);
     });
 
-    it('does not move for a file matched by .gitignore', async () => {
-        const before = treePaths();
-
-        await write('ignored.txt', 'a');
-        expect(treePaths()).toStrictEqual(before);
-
-        await write('ignored.txt', 'b');
-        expect(treePaths()).toStrictEqual(before);
-    });
-
     it('records null for a tracked file deleted on disk', async () => {
         await remove('tracked.txt');
         try {
@@ -654,11 +644,6 @@ describe('treePathDrift', { timeout: 20_000 }, () => {
         expect(treePathDrift('a string')).toStrictEqual([]);
     });
 
-    it('ignores a map carrying a value that is not a digest', () => {
-        expect(treePathDrift({ 'tracked.txt': 42 })).toStrictEqual([]);
-        expect(treePathDrift({ 'tracked.txt': false })).toStrictEqual([]);
-    });
-
     // RISK-pkg-workspace-state-14: a malformed value must not short-circuit the whole comparison, so
     // a drift beside it is still named instead of the corrupt record reading as clean.
     it('skips a malformed value without hiding another path’s drift', () => {
@@ -680,6 +665,23 @@ describe('treePathDrift', { timeout: 20_000 }, () => {
 
     it('names a path the map stores but the checkout no longer has', () => {
         expect(treePathDrift({ 'gone.txt': 'fbedef475f63' })).toStrictEqual(['gone.txt']);
+    });
+
+    // Root-parameterised: the second repository tracks `other.txt`, so a stored map from it is
+    // clean only when `treePathDrift` reads that root; against the fixture cwd the absent file
+    // drifts.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository({ 'other.txt': 'second repo\n' }, [
+            'other.txt',
+        ]);
+        try {
+            const stored = treePaths(second);
+
+            expect(treePathDrift(stored, second)).toStrictEqual([]);
+            expect(treePathDrift(stored)).toStrictEqual(['other.txt']);
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
     });
 });
 

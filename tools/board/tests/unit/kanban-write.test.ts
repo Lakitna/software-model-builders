@@ -4,7 +4,7 @@ The skip that keeps one stray file from blocking the board: `readAll()` in
 skips it, because the listing read already does. `createTicket`'s canonical-path `existsSync` check
 is still what refuses a title whose file that stray occupies.
 
-The writer is the build-free board CLI (`tools/board/src/cli.ts`), source-run by Node, so each case
+The writer is the compiled board CLI (`tools/dist/cli.js`), built by `build:cli`, so each case
 spawns it against a throwaway fixture root: a board directory holding the files under test. `readTicket`'s other filter (frontmatter without an `id`
 field) is pinned here too, so the two skips cannot be confused. A later describe pins the closing
 rule: both `move` and `new --status` refuse a close with no review section, and `## Wontfix` is
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../../../tools/dist/cli.js', import.meta.url));
 
 /**
  * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
@@ -43,12 +43,12 @@ async function makeFixture(files: Record<string, string>): Promise<string> {
 }
 
 /**
-A minimal backlog ticket the writer parses: an `id`, a live status and an `order` in that column.
+A minimal ticket the writer parses: an `id`, a live status and an `order` in that column.
  */
 const REAL_TICKET = [
     '---',
     'id: "real-ticket"',
-    'status: "backlog"',
+    'status: "to-analyze"',
     'priority: "medium"',
     'assignee: null',
     'dueDate: null',
@@ -478,6 +478,81 @@ describe('pnpm board move enforces the closing-column review rule', () => {
 });
 
 /**
+`backlog` is the owner's intent column: `move` refuses every exit from it with no CLI bypass, so a
+refused move leaves the ticket unchanged in place. Moves within other columns, and a move to
+`backlog` itself, stay allowed. RISK-60.
+*/
+describe('pnpm board move refuses every backlog exit', () => {
+    it('refuses a move from backlog to to-analyze and leaves the ticket in place (RISK-60)', async () => {
+        const root = await makeFixture({
+            'board/shelved.md': ticketWith('shelved', 'a0'),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'shelved', 'to-analyze', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('shelved');
+        expect(output).toContain('backlog');
+        expect(output).toContain('owner');
+        const text = await readFile(path.join(root, 'board', 'shelved.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"backlog"');
+        expect(fieldOf(text, 'modified')).toBe('"2026-11-26T00:00:00.000Z"');
+    });
+
+    it('refuses a move from backlog to todo, the Planner promotion path (RISK-60)', async () => {
+        const root = await makeFixture({
+            'board/shelved.md': ticketWith('shelved', 'a0'),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'shelved', 'todo', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('backlog');
+        const text = await readFile(path.join(root, 'board', 'shelved.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"backlog"');
+    });
+
+    it('refuses a move from backlog to done with a review heading (RISK-60)', async () => {
+        const root = await makeFixture({
+            'board/shelved.md': closeableTicket('shelved', 'backlog'),
+        });
+
+        const { exit, output } = runWrite(root, 'move', 'shelved', 'done', '--dir', 'board');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('backlog');
+        expect(output).not.toContain('no review section');
+        const text = await readFile(path.join(root, 'board', 'shelved.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"backlog"');
+        await expect(access(path.join(root, 'board', 'done', 'shelved.md'))).rejects.toThrow();
+    });
+
+    it('allows a move between non-owner columns (RISK-60)', async () => {
+        const root = await makeFixture({
+            'board/flowing.md': mergeFixtureTicket('flowing', 'to-analyze', 'a01', ['size:s']),
+        });
+
+        const { exit } = runWrite(root, 'move', 'flowing', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'flowing.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+    });
+
+    it('allows a move to backlog on a backlog ticket (RISK-60)', async () => {
+        const root = await makeFixture({
+            'board/shelved.md': ticketWith('shelved', 'a0'),
+        });
+
+        const { exit } = runWrite(root, 'move', 'shelved', 'backlog', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'shelved.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"backlog"');
+    });
+});
+
+/**
  * `normalize --apply` `rmSync`s every duplicate of an id but the keeper, so the keeper rule is the
  * only thing between a duplicate id and a permanently deleted body. Each case names the surviving
  * body, not only the file, and the folder case gives the wrong-folder copy the later `modified` so
@@ -649,7 +724,7 @@ describe('pnpm board new serialises order allocation through the board lock', ()
 
     it('does not undo a move made while a place waits for the lock', async () => {
         const root = await makeFixture({
-            'board/first-ticket.md': ticketWith('first-ticket', 'a0'),
+            'board/first-ticket.md': ticketWith('first-ticket', 'a0', 'todo'),
             'board/second-ticket.md': ticketWith('second-ticket', 'a1'),
         });
         const lock = path.join(root, 'board', '.write.lock');
@@ -665,7 +740,7 @@ describe('pnpm board new serialises order allocation through the board lock', ()
             await rm(lock);
             const result = await run.exited;
             expect(result.exit).toBe(0);
-            // The waited `place` must re-read the ticket; a pre-wait snapshot wrote `backlog` back.
+            // The waited `place` must re-read the ticket; a pre-wait snapshot wrote `todo` back.
             const placedFirst = await readFile(path.join(root, 'board', 'first-ticket.md'), 'utf8');
             expect(fieldOf(placedFirst, 'status')).toBe('"in-progress"');
         } finally {

@@ -80,7 +80,7 @@ Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): a factory edit; the command is one string, and a missing build is silent only while a stale `dist` exists.                                                    |
 | Tier         | high                                                                                                                                                                        |
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                        |
-| Red if       | The `webServer.command` of `defineBrowserTestConfig` does not run `npm run build` before `tools/build/dist/serve.js`.                                                       |
+| Red if       | The `webServer.command` of `defineBrowserTestConfig` does not run `npm run build` before `tools/dist/serve.js`.                                                             |
 | Mutation     | Pass `''` instead of `'npm run build'` as `createServeCommand`'s first argument in `defineBrowserTestConfig`'s `webServer.command`.                                         |
 | Verified     | read, 2026-12-11                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                      |
@@ -301,7 +301,7 @@ Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): a factory edit; the command is one string, and a missing build is silent only while a stale `dist/e2e` exists.                                   |
 | Tier         | high                                                                                                                                                           |
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                           |
-| Red if       | The `webServer.command` of `defineComponentTestConfig` does not run `npm run build:e2e` before `tools/build/dist/serve.js`.                                    |
+| Red if       | The `webServer.command` of `defineComponentTestConfig` does not run `npm run build:e2e` before `tools/dist/serve.js`.                                          |
 | Mutation     | Pass `''` instead of `'npm run build:e2e'` as `createServeCommand`'s first argument in `defineComponentTestConfig`'s `webServer.command`.                      |
 | Verified     | read, 2026-12-11                                                                                                                                               |
 | Status       | tested                                                                                                                                                         |

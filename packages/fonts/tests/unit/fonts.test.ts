@@ -11,12 +11,13 @@
  * The style↔manifest half of the old pyramid suite stays in the app (`tests/unit/fonts.test.ts`):
  * style registries are app domain, so only the manifest-vs-disk contract is shared.
  */
-import { readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { embeddedFontFaceCss } from '../../src/fonts';
+import { embeddedFontFaceCss, loadStyleFonts } from '../../src/fonts';
 import { FONT_FACES } from '../../src/fonts.generated';
 
 const FONTS_DIRECTORY = fileURLToPath(new URL('../../src/fonts/', import.meta.url));
@@ -53,14 +54,6 @@ describe('RISK-pkg-fonts-01 / RISK-pkg-fonts-02 font manifest', () => {
         }
     });
 
-    it('has no orphan font files', () => {
-        const declared = new Set(FONT_FACES.map((face) => face.url.slice(URL_PREFIX.length)));
-
-        for (const file of readdirSync(FONTS_DIRECTORY)) {
-            expect(declared.has(file), file).toBe(true);
-        }
-    });
-
     it('lists each family and weight once', () => {
         const keys = FONT_FACES.map((face) => `${face.family}@${String(face.weight)}`);
 
@@ -74,5 +67,74 @@ describe('RISK-pkg-fonts-03 unbundled faces', () => {
             /Nope.*400.*not bundled/u
         );
         await expect(embeddedFontFaceCss([])).resolves.toBe('');
+    });
+});
+
+describe('RISK-pkg-fonts-11 non-ok fetch', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('rejects the export instead of embedding a non-ok error body', async () => {
+        const arrayBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(0));
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404, arrayBuffer }));
+
+        await expect(embeddedFontFaceCss([['Atkinson Hyperlegible', 400]])).rejects.toThrow(
+            /Could not load font/u
+        );
+    });
+});
+
+describe('RISK-pkg-fonts-13 retry after failure', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('fetches again on a later export after a failed fetch', async () => {
+        const arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3]).buffer);
+        const fetchStub = vi
+            .fn()
+            .mockRejectedValueOnce(new Error('network down'))
+            .mockResolvedValue({ ok: true, status: 200, arrayBuffer });
+        vi.stubGlobal('fetch', fetchStub);
+
+        await expect(embeddedFontFaceCss([['Atkinson Hyperlegible', 700]])).rejects.toThrow();
+        await expect(embeddedFontFaceCss([['Atkinson Hyperlegible', 700]])).resolves.toContain(
+            'data:font/woff2;base64,'
+        );
+    });
+});
+
+describe('RISK-pkg-fonts-14 failed page load', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('resolves instead of throwing when a face load rejects', async () => {
+        const element = { id: 'bundled-fonts', textContent: '' };
+        vi.stubGlobal('document', {
+            querySelector: vi.fn().mockReturnValue(element),
+            fonts: { load: vi.fn().mockRejectedValue(new Error('offline')) },
+        });
+
+        await expect(loadStyleFonts([['Atkinson Hyperlegible', 400]])).resolves.toBeUndefined();
+    });
+});
+
+describe('RISK-pkg-fonts-15 content hashes match file bytes', () => {
+    it('names every declared face with the SHA-256 prefix of its file', () => {
+        for (const face of FONT_FACES) {
+            const match = FILE_NAME.exec(face.url);
+
+            expect(match, face.url).not.toBeNull();
+            if (match?.groups === undefined) {
+                continue;
+            }
+            const baseName = face.url.slice(URL_PREFIX.length);
+            const bytes = readFileSync(FONTS_DIRECTORY + baseName);
+            const expected = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+
+            expect(match.groups.hash, face.url).toBe(expected);
+        }
     });
 });

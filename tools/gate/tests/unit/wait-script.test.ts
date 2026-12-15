@@ -5,7 +5,9 @@ wait started beside a live gate never cleans or rewrites `tools/dist/` and canno
 the gate is about to load.
 
 Both cases read the manifests and the tool's single tsdown config; there is no wait-only build output.
-No `RISK-*` citation: no ledger row exists for this failure (the gap is recorded in the Result).
+
+Covers `RISK-tool-gate-25` (root `gate:wait` runs the compiled waiter from the shared folder) and
+`RISK-tool-gate-26` (the waiter starts no build and has no separate output).
 */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

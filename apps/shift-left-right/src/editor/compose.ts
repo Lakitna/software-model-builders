@@ -8,7 +8,7 @@
  */
 
 import { isDarkMode } from '@repo/theme';
-import type { ColorPickerAnchor } from '@repo/ui';
+import type { ColorPickerAnchor, EditorHandlers } from '@repo/ui';
 import type { GraphModel } from '../model';
 import { getActiveStyle } from '../style-state';
 import { createCurveFillControls } from './domain/fill-controls';
@@ -16,7 +16,7 @@ import { createLiveUpdates } from './domain/live-updates';
 import { createPainting } from './domain/painting';
 import { createSwatchPicker } from './domain/swatch-picker';
 import { createInlineEditor } from './editing';
-import type { EditorHost, GraphEditor } from './host';
+import type { GraphEditor } from './host';
 import { createPointerHandling } from './pointer';
 import { createSelection } from './selection';
 import type { EditorContext } from './state';
@@ -33,7 +33,7 @@ function accent(): string {
 export function createEditor(
     toolbarElement: HTMLElement,
     canvasElement: HTMLElement,
-    host: EditorHost
+    host: EditorHandlers<GraphModel>
 ): GraphEditor {
     /**
     The editor's mutable state, in one object. The extracted modules receive this same object, so a

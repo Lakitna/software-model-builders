@@ -5,8 +5,9 @@ cleans it. A destructive clean would delete another tool's entry — or one a li
 to load — so the workspace tier reads every `tools/<tool>/tsdown.config.ts` and pins the shared target,
 the non-destructive `clean: false`, unique entry names and every `tools/dist/<entry>.js` citation.
 
-No `RISK-*` citation: the ledger row is derived by the coverage reviewer (the gap is recorded in
-the ticket Result).
+Covers `RISK-pkg-buildcfg-24` (every tool emits into `tools/dist`), `RISK-pkg-buildcfg-25` (no
+config cleans the shared folder), `RISK-pkg-buildcfg-26` (entry names are unique across tools) and
+`RISK-pkg-buildcfg-27` (root scripts and tool tests name a declared entry).
 */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

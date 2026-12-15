@@ -228,3 +228,25 @@ test.describe('RISK-pkg-ui-22 export options beyond the legend', () => {
         await expect(page.locator('#png-opt-out')).not.toBeChecked();
     });
 });
+
+test.describe('RISK-pkg-ui-36 legacy option fields', () => {
+    test('restores a legacy stored option field when no optionValues record exists', async () => {
+        const page = harness();
+
+        await page.evaluate(() => {
+            localStorage.setItem(
+                'harness:png-export',
+                JSON.stringify({
+                    filename: 'sheet.png',
+                    width: 1500,
+                    isTransparent: false,
+                    theme: 'light',
+                    shouldIncludeTitle: false,
+                })
+            );
+        });
+
+        await openDialog();
+        await expect(page.locator('#png-title')).not.toBeChecked();
+    });
+});

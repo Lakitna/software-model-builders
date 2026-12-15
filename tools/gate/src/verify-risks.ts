@@ -29,6 +29,7 @@ import {
     collectRisks,
     subdirectories,
 } from './verify-risks-ledger';
+import { checkRiskLedgerSummaries } from './verify-risks-summary';
 
 export {
     checkEveryRequirementIsRisked,
@@ -37,6 +38,7 @@ export {
     collectRiskedRequirements,
     collectRisks,
 } from './verify-risks-ledger';
+export { checkRiskLedgerSummaries } from './verify-risks-summary';
 
 // The built entry runs from `tools/dist/`, two levels under the checkout root; the same folder
 // holds `check-result.js` when tsdown inlines this module into it.
@@ -131,6 +133,7 @@ const inspect = async (root: string): Promise<Report> => {
     problems.push(
         ...citations.problems,
         ...ledgerProblems,
+        ...(await checkRiskLedgerSummaries(root)),
         ...checkEveryRequirementIsRisked(requirements.declared, risked)
     );
     return {

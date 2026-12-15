@@ -12,7 +12,7 @@ the gate's; the former root primitive rows now live here.
 `RISK-pkg-workspace-state-10` restated `RISK-pkg-workspace-state-04`; its row is deleted because the
 spec's citations now carry `-04` and never `-10`, so the row's only reason to exist is gone.
 
-Medium+ totals: 31 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 32 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -48,6 +48,7 @@ Medium+ totals: 31 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-workspace-state-32` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-33` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-34` | medium | test-integrity | tested   |
+| `RISK-pkg-workspace-state-35` | medium | test-integrity | tested   |
 
 ### RISK-pkg-workspace-state-01 — The per-path drift comparison reports no path for a changed or vanished file
 
@@ -662,23 +663,23 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "does not move when an untracked
   file is created, edited or deleted"
 
-### RISK-pkg-workspace-state-32 — A git-reading primitive reads the calling directory instead of the root it was given
+### RISK-pkg-workspace-state-32 — A tree-reading primitive reads the calling directory instead of the root it was given
 
-| Field        | Value                                                                                                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                         |
-| Failure      | A git-reading primitive ignores the root it was given and reads the calling process's own directory, so a caller that passes a checkout's root records or compares the wrong tree.                                     |
-| Impact       | 4 (Major): the record or the drift comparison describes a tree the caller never named; every finding is void until the reader is fixed.                                                                                |
-| Likelihood   | 1 (Remote): the shipped CLIs pass the default root today, so the failure needs a foreign-root caller and a developer edit that drops the parameter.                                                                    |
-| Tier         | medium                                                                                                                                                                                                                 |
-| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                           |
-| Red if       | `treePaths()`, `changedFiles()`, `treeFingerprint()`, `treeReport()` or `fileMtime()` returns the calling directory's tree for the `root` it was given.                                                                |
-| Mutation     | Drop the `root` argument in `treePaths`, `changedFiles`, `treeFingerprint`, `treeReport` or `fileMtime` (read the calling directory instead) in `packages/workspace-state/src/tree-state.ts`; the five root cases red. |
-| Verified     | read, 2026-12-14                                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                    |
+| Failure      | A tree-reading primitive ignores the root it was given and reads the calling process's own directory, so a caller that passes a checkout's root records or compares the wrong tree.                                                                                               |
+| Impact       | 4 (Major): the record or the drift comparison describes a tree the caller never named; every finding is void until the reader is fixed.                                                                                                                                           |
+| Likelihood   | 1 (Remote): the shipped CLIs pass the default root today, so the failure needs a foreign-root caller and a developer edit that drops the parameter.                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                                      |
+| Red if       | `treePaths()`, `changedFiles()`, `treeFingerprint()`, `treeReport()`, `fileMtime()` or `treePathDrift()` returns the calling directory's tree for the `root` it was given.                                                                                                        |
+| Mutation     | Drop the `root` argument in `treePaths`, `changedFiles`, `treeFingerprint`, `treeReport`, `fileMtime` or `treePathDrift` (`fileDigest(file, root)` at `tree-state.ts:230`, read `process.cwd()` instead) in `packages/workspace-state/src/tree-state.ts`; the six root cases red. |
+| Verified     | read, 2026-12-14                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                            |
 
-The five primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`, `changedFiles` and
-`fileMtime` — are each pinned by their own "reads the root it is given" case.
+The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`, `changedFiles`,
+`fileMtime` and `treePathDrift` — are each pinned by their own "reads the root it is given" case.
 
 **Tests**
 
@@ -692,6 +693,8 @@ The five primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport
   (`changedFiles`)
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
   (`fileMtime`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
+  (`treePathDrift`)
 
 ### RISK-pkg-workspace-state-33 — A record without the map reads as drifted
 

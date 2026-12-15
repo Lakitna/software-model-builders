@@ -14,13 +14,14 @@ import { MAX_OPACITY, MIN_OPACITY, presetSwatchesFor } from '@repo/styles';
 import { isDarkMode } from '@repo/theme';
 import {
     type ColorPicker,
+    type EditorHandlers,
     createColorPicker,
     createPresetPicker,
     createShapeFillControls,
     createToolbar,
     createToolbarComposer,
 } from '@repo/ui';
-import type { EditorHost } from '../editor';
+
 import {
     DEFAULT_LAYER_OPACITY,
     type GeneratorLayer,
@@ -60,7 +61,7 @@ function paletteForPresets(style: PyramidStyle, isDark: boolean): readonly strin
 export interface EditorToolbarDependencies {
     readonly toolbarElement: HTMLElement;
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<PyramidModel>;
     readonly selection: Selection;
     model(): PyramidModel;
 }

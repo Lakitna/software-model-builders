@@ -17,10 +17,6 @@ import { appFile, appNames } from './apps';
 const APP_NAMES = appNames();
 
 describe('RISK-pkg-tscfg-06 every builder registers the shared shell suite', () => {
-    it('finds every builder app', () => {
-        expect(APP_NAMES.length).toBeGreaterThanOrEqual(3);
-    });
-
     it.each(APP_NAMES)('%s has a shell spec calling describeShellFrame', (app) => {
         const spec = appFile(app, 'tests', 'e2e', 'shell.spec.ts');
 

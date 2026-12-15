@@ -16,13 +16,14 @@ import { isDarkMode } from '@repo/theme';
 import {
     type ColorPicker,
     type ColorPickerAnchor,
+    type EditorHandlers,
     type ShapeFillControls,
     createColorPicker,
     createHistoryControls,
     createPresetPicker,
     createToolbarComposer,
 } from '@repo/ui';
-import type { EditorHost } from '../editor';
+
 import {
     type Curve,
     type GraphModel,
@@ -55,7 +56,7 @@ function presetsForStyle(): PresetSwatch[] {
 export interface GraphToolbarOptions {
     readonly element: HTMLElement;
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
     readonly shapeFill: ShapeFillControls;
     /**

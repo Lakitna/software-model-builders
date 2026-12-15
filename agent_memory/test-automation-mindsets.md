@@ -87,7 +87,7 @@ Index and rules: `model-builders.md`.
   style and a gradient-mode style keeps its ramps on the Gradient tab. `editor/domain/marker.ts`'s
   `markerDraft()` drops a legacy `fillPattern`/`patternColor`/`patternScale` the renderer never
   reads, while `toMutable()` stays the plain shared copy so a region override keeps its hatch.
-- **A placed marker keeps the press point (2026-11-16).** `editor/state.ts`'s `placementPointOf`
+- **A placed marker keeps the press point (2026-11-16).** `editor/geometry.ts`'s `placementPointOf`
   clamps the press to the **sheet**, not the plot, and `placeMarker` stores that point directly; a
   plate that must shift to stay on the sheet is shifted by `measureMarker`'s `clampBox`, never by
   rewriting `marker.at`. Placement, drag and nudge all keep that point: `editor/drag.ts`'s
@@ -141,16 +141,17 @@ Index and rules: `model-builders.md`.
   and the specs count and measure them through that group; the plate's words are read through
   `[data-marker-text] text`. Both `pointer-events: none` nodes cannot carry a CSS `cursor`, so
   `editor/drag.ts`'s `onPointerMove` (only when no drag is in progress) writes
-  `dom.canvas.style.cursor = 'pointer'` while `editor/state.ts`'s `selectedArrowAffordance` reports
-  either affordance, `onPointerDown` and `pointerleave` clear it, and `render/marker-layout.ts`'s
-  `arrowAffordanceAt` is the pure predicate (nothing unless selected, the button radius first, then
-  `MARKER_GRIP_RADIUS` of `leader.to`). The container's inline cursor is inherited by the `<svg>`,
-  so the plate's `grab` and region `pointer` rules still win nearer the pointer. The same two discs
-  are the leader's delete control: `pointer.ts`'s `onContextMenu` acts only when
-  `selectedArrowAffordance` names one, cancels the browser menu only there and commits once with
-  `marker.target` cleared, so the words, position, fill and `arrow` survive and one undo restores
-  the leader; a disc on a leader-less marker still cancels the menu and writes no history entry.
-- **The leader line stops at the arrowhead's base (2026-11-23).** `render/markers.ts`'s
+  `dom.canvas.style.cursor = 'pointer'` while `editor/geometry.ts`'s `selectedArrowAffordance`
+  reports either affordance, `onPointerDown` and `pointerleave` clear it, and
+  `render/marker-hit.ts`'s `arrowAffordanceAt` is the pure predicate (nothing unless selected, the
+  button radius first, then `MARKER_GRIP_RADIUS` of `leader.to`). The container's inline cursor is
+  inherited by the `<svg>`, so the plate's `grab` and region `pointer` rules still win nearer the
+  pointer. The same two discs are the leader's delete control: `pointer.ts`'s `onContextMenu` acts
+  only when `selectedArrowAffordance` names one, cancels the browser menu only there and commits
+  once with `marker.target` cleared, so the words, position, fill and `arrow` survive and one undo
+  restores the leader; a disc on a leader-less marker still cancels the menu and writes no history
+  entry.
+- **The leader line stops at the arrowhead's base (2026-11-23).** `render/marker-leader.ts`'s
   `leaderGeometry(from, to)` is the one geometry source: `hasHead = length >= ARROW_HEAD`, the two
   `line`s end at `end` (the head's base, `ARROW_HEAD` back from the tip) and the head's apex is
   `tip`, so the `stroke-linecap: round` cap and its casing sit inside the triangle instead of past
@@ -160,10 +161,10 @@ Index and rules: `model-builders.md`.
   stroked `palette.markerGround` at `LEADER_CASING` (2 px), the same halo the shaft's casing is
   built from, so the tip's border is as wide as the line's; the open `polyline` keeps
   `[data-marker-leader] path` at one. The leader's two widths are `vocabulary.ts`'s `STROKE.leader`
-  (6, casing at `+ 2`) and `markers.ts`'s `ARROW_HALF` (9), so the head's base spans 18 px while
-  `ARROW_HEAD` stays 11. `markers.spec.ts` pins the ink `stroke-width` 6 and the 18 px base, and
-  `export-details.spec.ts` asserts the exported file carries the `[data-marker-leader]` group, its
-  two `line`s and its `path`, because the affordance-absence checks cannot see a dropped leader.
+  (6, casing at `+ 2`) and `marker-leader.ts`'s `ARROW_HALF` (9), so the head's base spans 18 px
+  while `ARROW_HEAD` stays 11. `markers.spec.ts` pins the ink `stroke-width` 6 and the 18 px base,
+  and `export-details.spec.ts` asserts the exported file carries the `[data-marker-leader]` group,
+  its two `line`s and its `path`, because the affordance-absence checks cannot see a dropped leader.
 - **A double-click places a marker at the pointer (2026-11-16).** `pointer.ts`'s `onDoubleClick`
   runs `placeMarker` after its marker-editor branch, so a double-click on the free plane lands a
   marker where the armed control would put it: same clamp, `MAX_MARKERS` warning and
@@ -196,10 +197,10 @@ Index and rules: `model-builders.md`.
   returns when `isArmedTipFor(state, gesture.marker.id, timeStamp)` holds, and `onDoubleClick` calls
   `didConsumeArmedTip` and returns before `placeMarker`. The entry is deliberately not cleared on
   the pointer release, because `dblclick` arrives after it, and `onDoubleClick` clears it once read.
-  `DOUBLE_PRESS_MS`, `pressTargetOf` and those three armed-tip predicates live in `editor/state.ts`.
-  `markers.spec.ts` "a double-click with an armed arrow sets the tip and does not open the field" is
-  red before: the field opened, and without the `onDoubleClick` guard the same pair places a second
-  marker.
+  `DOUBLE_PRESS_MS` and those three armed-tip predicates live in `editor/state.ts`; `pressTargetOf`
+  lives in `editor/geometry.ts`. `markers.spec.ts` "a double-click with an armed arrow sets the tip
+  and does not open the field" is red before: the field opened, and without the `onDoubleClick`
+  guard the same pair places a second marker.
 - **The drag lifecycle is `editor/drag.ts` (2026-11-27).** `pointer.ts`'s `createPointer` builds
   `const drag = createDrag(dependencies)` once, and `attach()` binds thin `onPointerMove` /
   `onPointerUp` wrappers that call `drag.move` / `drag.up` (also for `pointercancel`); the wrappers
@@ -220,7 +221,7 @@ Index and rules: `model-builders.md`.
   both engines: unicorn in dark mode, seeded via storage, with a leader pulled from the arrow
   control so the painted shots carry the selected marker's `[data-marker-arrow-arm]` and
   `[data-marker-leader-grip]`; the control's disc is the engine-safe gesture the seed uses. **The
-  painted border band is the hit band.** `markerHit` in `render/marker-layout.ts` tests the painted
+  painted border band is the hit band.** `markerHit` in `render/marker-hit.ts` tests the painted
   bounds: `MarkerLayout.borderWidth` carries `style.stroke.markerRing`, and the inside test is a
   rounded rect expanded by `borderWidth / 2` with radius `box.rx + borderWidth / 2`. So the stroke's
   outer half pulls a leader, the unpainted square outside a rounded corner does not, and
@@ -234,8 +235,19 @@ Index and rules: `model-builders.md`.
   markers-on-a-shape.
 - **The Simplified preset differs only in that parameter block:** five rectangles and one avoid
   block on the same axes, drawn by the same renderer. Full is the detailed model; Simplified is
-  allowed to be crude, and refining it later is editing numbers. `compose()` turns the Full curves
-  into polygons once, at module load; nothing downstream sees a curve.
+  allowed to be crude, and refining it later is editing numbers. `model/regions.ts` holds the two
+  parameter blocks as closed polygons built once at module load; nothing downstream sees a curve.
+- **The source split's seams (2026-12-15).** `model/regions.ts` owns the preset parameter data,
+  `model/parse.ts` the payload parsers (`model/index.ts` re-exports `parseModel`),
+  `render/marker-hit.ts` the hit test, `render/paint-defs.ts` the `<defs>` emitters,
+  `render/marker-leader.ts` the leader geometry and head, `editor/geometry.ts` the pointer
+  geometry/hit-testing, `editor/draft.ts` the picker draft (`createDraft`), and `editor/compose.ts`
+  the `createEditor` wiring. `editor.ts` keeps the public names but cannot be a bare
+  `export { createEditor } from './editor/compose'`: knip then reads the re-exported
+  `EditorDom`/`Warn` as unused, while `unicorn/prefer-export-from` rejects a local `export type` of
+  imported names. It therefore annotates
+  `const createEditor: (handlers, dom, warn) => MindsetsEditor = composeEditor` and re-exports the
+  types with `export type … from './editor/host'`; both gates stay green.
 - **More mindsets later is a data edit.** Region ids are strings, the region list has no fixed
   length, the style ramp cycles, and an unknown icon name renders a dot.
 - **The six-region cases prove the list has no fixed length, in the model and in the render
@@ -280,10 +292,10 @@ Index and rules: `model-builders.md`.
   case pins the grounded branch on de-stijl dark, where `chipText` and `regionLabel` differ.
 - **A dismissing press stores no redundant override.** `createPopoverLifecycle`'s document-capture
   `pointerdown` (`packages/ui/src/color-picker/lifecycle.ts`) closes the picker before
-  `editor/pointer.ts`'s canvas bubble handler calls `select()`, so `editor/selection.ts`'s
-  `syncDraft` sees a closed picker and rebuilds the draft for the pressed region; the deferred
-  `onChange` must then not write that pristine draft as `fills[<pressed region>]`.
-  `createSelection`'s `isDraftDirty` records an author edit: set by `repaint` and the
+  `editor/pointer.ts`'s canvas bubble handler calls `select()`, so `editor/draft.ts`'s `syncDraft`
+  sees a closed picker and rebuilds the draft for the pressed region; the deferred `onChange` must
+  then not write that pristine draft as `fills[<pressed region>]`. `createDraft`'s `isDraftDirty`
+  records an author edit: set through `markDirty()` by `repaint` and the
   `opacity`/`stop`/`hatch`/`solid` `patch` callbacks, reset when `syncDraft` takes a new target, and
   checked by `writeDraft` (`!isDraftDirty || state.draft === undefined`), so the close-time
   `onChange` still persists an edited draft's default-`opacity` deletion but not a rebuilt ramp.
@@ -293,7 +305,7 @@ Index and rules: `model-builders.md`.
   prefers any override, so the region stops following the style across a switch.
 - **`syncDraft` rebuilds the draft on `Delete`/`Backspace`; there is no picker-open early return.**
   `editor/selection.ts`'s `createSelection` has one rebuild branch: `deleteSelected` filters the
-  marker out and calls `syncDraft`, so `state.draftTarget = {}`, `isDraftDirty = false` and
+  marker out and calls `draft.syncDraft()`, so `state.draftTarget = {}`, `isDraftDirty = false` and
   `state.draft = undefined` run, and `toolbar.ts`'s `syncToolbar` hides the trigger and closes the
   picker. Nothing misreads that as the dismissing-press guard, because the document-capture
   `pointerdown` already closed the picker before `select()`, and every other caller (`select`,
@@ -302,7 +314,7 @@ Index and rules: `model-builders.md`.
   `.color-popover` count 0 and the trigger hidden; remove the `syncDraft()` call from
   `deleteSelected` and the popover count stays 1.
 - **Undo rebuilds the picker draft through the model object's identity.**
-  `apps/test-automation-mindsets/src/editor.ts`'s `createEditor` holds
+  `apps/test-automation-mindsets/src/editor/compose.ts`'s `createEditor` holds
   `let renderedModel = model()`; its `render` compares `model()` with it and, on a different object,
   reassigns it, sets `state.draft = undefined`, calls `selection.syncDraft()`, then paints.
   `SnapshotHistory.step` returns a freshly parsed model and `packages/ui/src/model-history.ts`'s
@@ -323,17 +335,18 @@ Index and rules: `model-builders.md`.
   strip and caption geometry is `layout-and-export.md`'s "Content-aware export layout";
   `tests/unit/render.test.ts` pins the strip height and the caption's baseline.
 - **A style/theme switch resyncs a pristine draft, and an untouched picker commit writes no override
-  (2026-12-03).** `apps/test-automation-mindsets/src/editor/selection.ts`'s `createSelection`
-  records `renderedStyleId` (`style().id`) and `isRenderedDark` (`isDarkMode()`); `syncChrome()`
-  returns when both are unchanged, otherwise stores them and, when `isDraftDirty` is false and
-  `colorPicker.isOpen()` is false, calls `syncDraft()`. `editor.ts`'s `render` calls
-  `selection.syncChrome()` immediately before `renderer.render()`. A preset reports even when it
-  picks the shape's own seed (`packages/ui/src/color-picker/index.ts`'s `onPreset` -> `afterEdit` ->
-  live `onInput`), which would set `isDraftDirty` through `shapeFill`'s `patch.solid`;
-  `selection.ts`'s colour-picker `onInput` therefore returns when a pristine draft re-applies
-  `shapeFill.seed()` at `shapeFill.opacity()` (the untouched `Enter` is already suppressed by the
-  shared `applyText`), so `writeDraft`'s `!isDraftDirty` return keeps an untouched commit out of the
-  model. `tests/e2e/fills.spec.ts`'s
+  (2026-12-03).** `apps/test-automation-mindsets/src/editor/draft.ts`'s `createDraft` records
+  `renderedStyleId` (`style().id`) and `isRenderedDark` (`isDarkMode()`); `syncChrome(isPickerOpen)`
+  returns when both are unchanged, otherwise stores them and, when `isDraftDirty` is false and the
+  picker is closed, calls `syncDraft()`; `selection.ts`'s `syncChrome` passes
+  `colorPicker.isOpen()`. `editor/compose.ts`'s `render` calls `selection.syncChrome()` immediately
+  before `renderer.render()`. A preset reports even when it picks the shape's own seed
+  (`packages/ui/src/color-picker/index.ts`'s `onPreset` -> `afterEdit` -> live `onInput`), which
+  would set `isDraftDirty` through `shapeFill`'s `patch.solid`; `selection.ts`'s colour-picker
+  `onInput` therefore returns when a pristine draft re-applies `shapeFill.seed()` at
+  `shapeFill.opacity()` (the untouched `Enter` is already suppressed by the shared `applyText`), so
+  `writeDraft`'s `!isDraftDirty` return keeps an untouched commit out of the model.
+  `tests/e2e/fills.spec.ts`'s
   `RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft` reds without
   `syncChrome` at the trigger `--preview-color`, and
   `RISK-app-tam-40 a style switch keeps an in-flight region draft` pins the dirty guard. Reopening a

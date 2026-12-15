@@ -1,10 +1,9 @@
 /**
- * The mindsets selection: what is selected, the fill "draft" the colour picker edits, and the
- * selection commands (clear, delete, nudge).
+ * The mindsets selection: what is selected and the selection commands (clear, delete, nudge).
  *
- * The picker edits a live draft object separate from the model, so a press that dismisses it commits
- * the in-flight choice to whatever the draft was taken from — not to whatever is selected by then.
- * The overlay itself is drawn by `renderSheet`; this module owns what "selected" means.
+ * The picker edits a live draft object separate from the model (`./draft`), so a press that dismisses
+ * it commits the in-flight choice to whatever the draft was taken from — not to whatever is selected
+ * by then. The overlay itself is drawn by `renderSheet`; this module owns what "selected" means.
  */
 
 import { MAX_OPACITY, MIN_OPACITY, type MutableShapeFill } from '@repo/styles';
@@ -18,9 +17,9 @@ import {
 
 import type { MindsetsModel } from '../model';
 import { clampMarkerAt } from '../render/marker-layout';
-import { regionColor } from '../styles';
-import { markerDraft, markerFills, presetsForStyle, toMutable } from './domain/marker';
-import { markerDefault, sheetOf, style, type MindsetsState } from './state';
+import { markerFills, presetsForStyle } from './domain/marker';
+import { createDraft } from './draft';
+import { sheetOf, style, type MindsetsState } from './state';
 
 export interface SelectionDependencies {
     readonly state: MindsetsState;
@@ -44,104 +43,7 @@ export interface MindsetsSelection {
 
 export function createSelection(dependencies: SelectionDependencies): MindsetsSelection {
     const { state } = dependencies;
-
-    /**
-    Whether the current draft carries an edit the author made. A draft rebuilt for a new target is
-    pristine, and the dismissal commit that follows a press on another region must not persist it:
-    the picker's live `onInput` already saved the edit that was actually made.
-    */
-    let isDraftDirty = false;
-
-    /**
-    The chrome the current draft was seeded from. A style or theme switch repaints the sheet without
-    replacing the model, so the entry's identity check cannot see it; these two values let
-    `syncChrome` notice the change the undo path cannot.
-    */
-    let renderedStyleId = style().id;
-    let isRenderedDark = isDarkMode();
-
-    /**
-    The picker edits a live object; a region with no override starts from the colour the style would
-    have painted, so opening the picker never changes the sheet by itself.
-    */
-    function syncDraft(): void {
-        state.draftTarget = state.selected;
-        isDraftDirty = false;
-        const current = dependencies.model();
-        state.draft = undefined;
-        if (state.selected.marker !== undefined) {
-            const marker = current.markers.find((entry) => entry.id === state.selected.marker);
-            state.draft =
-                marker?.fill === undefined
-                    ? { color: markerDefault(current, marker) }
-                    : markerDraft(marker.fill);
-            return;
-        }
-        if (state.selected.region === undefined) {
-            return;
-        }
-        const index = current.regions.findIndex((entry) => entry.id === state.selected.region);
-        const region = current.regions.at(index);
-        if (region === undefined || index === -1) {
-            return;
-        }
-        const override = current.fills?.[region.id];
-        state.draft =
-            override === undefined
-                ? { color: regionColor(style(), index, isDarkMode()) }
-                : toMutable(override);
-    }
-
-    /**
-    Resync a pristine draft when the chrome that seeds it changes. A style or theme switch keeps the
-    model object, so it reaches `render` without tripping the entry's identity check; an in-flight
-    edit (or an open picker) is left alone and only the chrome signature is recorded.
-    */
-    function syncChrome(): void {
-        const styleId = style().id;
-        const isDark = isDarkMode();
-        if (styleId === renderedStyleId && isDark === isRenderedDark) {
-            return;
-        }
-        renderedStyleId = styleId;
-        isRenderedDark = isDark;
-        if (isDraftDirty || colorPicker.isOpen()) {
-            return;
-        }
-        syncDraft();
-    }
-
-    function writeDraft(): void {
-        if (!isDraftDirty || state.draft === undefined) {
-            return;
-        }
-        const current = dependencies.model();
-        // Written to the thing the draft was taken from, not to whatever is selected by the time the
-        // picker commits — a dismissing press may have changed the selection.
-        if (state.draftTarget.marker !== undefined) {
-            const marker = current.markers.find((entry) => entry.id === state.draftTarget.marker);
-            if (marker !== undefined) {
-                marker.fill = { ...state.draft };
-            }
-            return;
-        }
-        if (state.draftTarget.region !== undefined) {
-            current.fills = {
-                ...current.fills,
-                [state.draftTarget.region]: { ...state.draft },
-            };
-        }
-    }
-
-    function selectedIndex(): number {
-        const current = dependencies.model();
-        if (state.selected.marker !== undefined) {
-            return current.markers.findIndex((marker) => marker.id === state.selected.marker);
-        }
-        return state.selected.region === undefined
-            ? 0
-            : current.regions.findIndex((region) => region.id === state.selected.region);
-    }
+    const draft = createDraft(state, () => dependencies.model());
 
     function select(next: { marker?: string; region?: string }): void {
         // An armed arrow waits for the next press on the sheet, but it belongs to the selection it
@@ -152,20 +54,20 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             return;
         }
         state.selected = next;
-        syncDraft();
+        draft.syncDraft();
         dependencies.render();
     }
 
     const shapeFill = createShapeFillControls<MutableShapeFill>({
         shape: () => state.draft,
         fills: () => (state.draftTarget.marker === undefined ? style().fills : markerFills()),
-        index: () => selectedIndex(),
+        index: () => draft.selectedIndex(),
         ink: () => style().canvas[isDarkMode() ? 'dark' : 'light'].ink,
         repaint: () => {
             // The picker mutates the draft, so a canvas repaint has to write it first: rendering
             // from the model alone would keep painting the fill the author just replaced.
-            isDraftDirty = true;
-            writeDraft();
+            draft.markDirty();
+            draft.writeDraft();
             dependencies.render();
         },
         onLive: () => {
@@ -176,23 +78,23 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         solidLabel: 'Colour',
         patch: {
             opacity: () => {
-                isDraftDirty = true;
-                writeDraft();
+                draft.markDirty();
+                draft.writeDraft();
                 dependencies.render();
             },
             stop: () => {
-                isDraftDirty = true;
-                writeDraft();
+                draft.markDirty();
+                draft.writeDraft();
                 dependencies.render();
             },
             hatch: () => {
-                isDraftDirty = true;
-                writeDraft();
+                draft.markDirty();
+                draft.writeDraft();
                 dependencies.render();
             },
             solid: () => {
-                isDraftDirty = true;
-                writeDraft();
+                draft.markDirty();
+                draft.writeDraft();
                 dependencies.render();
             },
         },
@@ -215,7 +117,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
             // override, so it is ignored. The untouched `Enter` is already suppressed by the shared
             // `applyText`; this guard remains for `onPreset`.
             if (
-                !isDraftDirty &&
+                !draft.isDirty() &&
                 state.draft !== undefined &&
                 hex === shapeFill.seed() &&
                 alpha === shapeFill.opacity()
@@ -223,16 +125,24 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
                 return;
             }
             shapeFill.onInput(hex, alpha);
-            writeDraft();
+            draft.writeDraft();
             dependencies.render();
         },
         onChange: () => {
             shapeFill.onChange();
-            writeDraft();
+            draft.writeDraft();
             dependencies.onCommit();
         },
     });
     colorPicker.element.hidden = true;
+
+    function syncDraft(): void {
+        draft.syncDraft();
+    }
+
+    function syncChrome(): void {
+        draft.syncChrome(colorPicker.isOpen());
+    }
 
     function clearSelection(): void {
         if (state.selected.marker === undefined && state.selected.region === undefined) {
@@ -259,7 +169,7 @@ export function createSelection(dependencies: SelectionDependencies): MindsetsSe
         // deleted marker would otherwise commit a no-op on the next sheet press.
         state.armedLeader = undefined;
         state.selected = {};
-        syncDraft();
+        draft.syncDraft();
         dependencies.onCommit();
     }
 

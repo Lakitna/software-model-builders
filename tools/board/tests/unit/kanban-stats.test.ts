@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../../../tools/dist/cli.js', import.meta.url));
 
 function runStats(
     root: string,

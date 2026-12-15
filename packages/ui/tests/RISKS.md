@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 37 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind           | Status   |
 | ---------------- | ------ | -------------- | -------- |
@@ -41,9 +41,9 @@ Medium+ totals: 37 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-31` | medium | render         | tested   |
 | `RISK-pkg-ui-32` | medium | editor         | tested   |
 | `RISK-pkg-ui-33` | medium | editor         | tested   |
-| `RISK-pkg-ui-34` | medium | editor         | gap      |
+| `RISK-pkg-ui-34` | medium | editor         | tested   |
 | `RISK-pkg-ui-35` | medium | model          | tested   |
-| `RISK-pkg-ui-36` | medium | export         | gap      |
+| `RISK-pkg-ui-36` | medium | export         | tested   |
 | `RISK-pkg-ui-37` | high   | storage        | tested   |
 | `RISK-pkg-ui-38` | low    | storage        | low_risk |
 | `RISK-pkg-ui-39` | medium | storage        | tested   |
@@ -738,9 +738,12 @@ Medium+ totals: 37 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | Removing a stop from a shape with no stored stops stores a list outside 2–8.                                                                                                           |
 | Mutation     | Seed `removeStop`'s base from `target.gradientColors ?? []` instead of the shown ramp.                                                                                                 |
 | Verified     | read, 2026-12-11                                                                                                                                                                       |
-| Status       | gap                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                 |
 
 **Tests**
+
+- unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-34 style-default remove >
+  removes a stop from the shown ramp without storing an out-of-bounds list"
 
 ### RISK-pkg-ui-35 — A push after undo keeps the redo tail
 
@@ -775,9 +778,12 @@ Medium+ totals: 37 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | A legacy field stored as false opens checked on the next open.                                                                                                                    |
 | Mutation     | In `storedOption`, return `undefined` instead of the `LEGACY_OPTION_SETTINGS` fallback when `optionValues` carries no id.                                                         |
 | Verified     | read, 2026-12-11                                                                                                                                                                  |
-| Status       | gap                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                            |
 
 **Tests**
+
+- gui — `packages/ui/tests/e2e/export.spec.ts` — "RISK-pkg-ui-36 legacy option fields > restores a
+  legacy stored option field when no optionValues record exists"
 
 ### RISK-pkg-ui-37 — The flush resolves before the URL write lands
 

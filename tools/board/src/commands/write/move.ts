@@ -1,8 +1,8 @@
 /**
  * `move`: set a ticket's status, relocate it between the board root and `done/`, stamp `completedAt`
  * as it enters `done` (clear it as it leaves), and apply `--priority`/`--labels`. A closing column
- * refuses unless the body records the close, and `to-plan` refuses unless the ticket carries one
- * `size:*` label.
+ * refuses unless the body records the close, `to-plan` refuses unless the ticket carries one
+ * `size:*` label, and a `backlog` ticket cannot leave the owner's intent column.
  */
 import type { Command, CommandContext } from '../../command.ts';
 import { DONE, PRIORITIES, SIZES, STAGES } from '../../board/constants.ts';
@@ -54,11 +54,13 @@ function moveTicket(
     assertOneOf(status, STAGES, 'status');
 
     const ticket = find(directory, id);
-    assertReviewable(ticket, status);
     // `completedAt` means when the ticket was completed, not when it last entered `done/`: a
     // relocation inside `done` keeps its stamp, and only a status change stamps or clears it. The
     // folder can disagree with the status (a done ticket left in `archived/`), so read the field.
-    const wasDone = ticket.fields.get('status') === DONE;
+    const previousStatus = ticket.fields.get('status');
+    assertBacklogExit(ticket, previousStatus, status);
+    assertReviewable(ticket, status);
+    const wasDone = previousStatus === DONE;
     ticket.fields.set('status', status);
     ticket.fields.set('modified', now());
     if (status === DONE) {
@@ -80,6 +82,26 @@ function moveTicket(
     }
 
     commit(directory, ticket, out);
+}
+
+/**
+ * `backlog` is the owner's intent column: no CLI path moves a ticket out of it, with no flag or
+ * environment escape. The owner promotes a backlog ticket with the VS Code extension or a hand
+ * edit, both of which bypass this writer.
+ */
+function assertBacklogExit(
+    ticket: BoardTicket,
+    previousStatus: string | undefined,
+    status: string
+): void {
+    if (previousStatus !== 'backlog' || status === 'backlog') {
+        return;
+    }
+    const id = ticket.fields.get('id');
+    throw new BoardError(
+        `refusing to move ticket "${id}" out of backlog: backlog is the owner's intent column; ` +
+            'the owner moves a backlog ticket with the VS Code extension or a hand edit.'
+    );
 }
 
 /**

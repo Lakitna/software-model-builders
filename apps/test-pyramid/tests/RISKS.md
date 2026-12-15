@@ -4,7 +4,7 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind           | Status   |
 | ----------------- | ------ | -------------- | -------- |
@@ -56,7 +56,7 @@ Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-55` | medium | render         | tested   |
 | `RISK-app-pyr-56` | medium | storage        | tested   |
 | `RISK-app-pyr-57` | high   | storage        | tested   |
-| `RISK-app-pyr-58` | medium | editor         | partial  |
+| `RISK-app-pyr-58` | medium | editor         | tested   |
 | `RISK-app-pyr-59` | medium | editor         | tested   |
 | `RISK-app-pyr-60` | medium | render         | tested   |
 | `RISK-app-pyr-61` | medium | model          | tested   |
@@ -74,11 +74,21 @@ Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-pyr-76` | medium | render         | tested   |
 | `RISK-app-pyr-77` | low    | test-integrity | low_risk |
 | `RISK-app-pyr-78` | medium | export         | tested   |
-| `RISK-app-pyr-80` | medium | a11y           | partial  |
-| `RISK-app-pyr-81` | medium | a11y           | partial  |
+| `RISK-app-pyr-80` | medium | a11y           | tested   |
+| `RISK-app-pyr-81` | medium | a11y           | tested   |
 | `RISK-app-pyr-82` | medium | model          | tested   |
 | `RISK-app-pyr-83` | medium | editor         | tested   |
 | `RISK-app-pyr-84` | medium | export         | tested   |
+| `RISK-app-pyr-85` | medium | editor         | tested   |
+| `RISK-app-pyr-86` | medium | a11y           | tested   |
+| `RISK-app-pyr-87` | medium | a11y           | tested   |
+| `RISK-app-pyr-88` | medium | a11y           | tested   |
+| `RISK-app-pyr-89` | medium | a11y           | tested   |
+| `RISK-app-pyr-90` | medium | a11y           | tested   |
+| `RISK-app-pyr-91` | medium | a11y           | tested   |
+| `RISK-app-pyr-92` | medium | a11y           | tested   |
+| `RISK-app-pyr-93` | medium | a11y           | tested   |
+| `RISK-app-pyr-94` | medium | a11y           | tested   |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -1088,25 +1098,23 @@ Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "RISK-app-pyr-57 URL sharing > copies a
   link that reproduces the current pyramid"
 
-### RISK-app-pyr-58 — Escape closes the wrong layer or a shortcut fires while typing
+### RISK-app-pyr-58 — Delete or a shortcut fires while typing or an export dialog is open
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                 |
-| Failure      | Escape closes the selection before the open menu, or Delete/Backspace removes a layer while a field or dialog has focus, so the key lands on the wrong target.                                                                                                                                                                                                                         |
-| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                                                                                                                                                                                    |
-| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                                                                                                                                                                                                                                          |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                 |
-| Requirements | `REQ-04`                                                                                                                                                                                                                                                                                                                                                                               |
-| Red if       | Escape closes the style menu before the share menu and the selection, or a delete key removes a layer while a field has focus.                                                                                                                                                                                                                                                         |
-| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`packages/ui/src/builder-app.ts:238`, `:249`) and `isTypingTarget` in `bindKeymap` (`packages/ui/src/keymap.ts:41`), so the shortcut fires while typing or a dialog is open. The Escape clause carries no mutation of its own; the row stays `partial` until it is split. |
-| Verified     | read, 2026-12-03                                                                                                                                                                                                                                                                                                                                                                       |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                |
+| Field        | Value                                                                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                     |
+| Failure      | Delete/Backspace removes a layer or a shortcut fires while a field or an export dialog has focus, so the key lands on the wrong target.                                                                                                                                                                    |
+| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                                                                                                        |
+| Likelihood   | 3 (Possible): Delete, Backspace and Ctrl+Z are ordinary editing keys.                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-04`                                                                                                                                                                                                                                                                                                   |
+| Red if       | While a field or the open export dialog has focus, Delete/Backspace removes a layer or a history shortcut steps the history.                                                                                                                                                                               |
+| Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`packages/ui/src/builder-app.ts:238`, `:249`) and `isTypingTarget` in `bindKeymap` (`packages/ui/src/keymap.ts:41`), so Delete/Backspace and shortcuts fire while typing or a dialog is open. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
-- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 Escape precedence > closes
-  the style menu, then the share menu, then the selection"
 - gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
   while typing in a field"
 - gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 guards > does nothing
@@ -1493,63 +1501,45 @@ Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 SVG dialog > opens with a
   preview and no raster-only fields"
 
-### RISK-app-pyr-80 — The chrome loses an accessible name, role, focus order, target size, contrast or status role
+### RISK-app-pyr-80 — A header control loses its accessible name
 
-| Field        | Value                                                                                                                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | a11y                                                                                                                                                                                                                                                                                                               |
-| Failure      | A header or dialog control loses its name, role or association, keyboard focus lands on a non-interactive element, a control shrinks under the 24 px target, the chrome text drops below 4.5:1, or the async warning loses its `role="alert"`, so a keyboard or screen-reader user cannot reach or hear the shell. |
-| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                                                                                                                                                                    |
-| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                                                                             |
-| Requirements | `REQ-07`                                                                                                                                                                                                                                                                                                           |
-| Red if       | A header control has no name, a disclosure loses its association, a dialog loses its name or labelled fields, Tab lands on a non-interactive element, a header control measures under 24 px, the chrome text or the px unit reads under 4.5:1, or the warning banner loses its alert role.                         |
-| Mutation     | One change per clause — e.g. remove the `aria-label` from one header control in `packages/ui/src/app-shell.html` reds the names case only. The seven cases each red their own clause; a single mutation cannot cover all seven, so the row stays `partial` until it is split.                                      |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                   |
-| Status       | partial                                                                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                             |
+| Failure      | A header control has no accessible name, so a screen-reader user cannot tell what the control does.                              |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                  |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                           |
+| Tier         | medium                                                                                                                           |
+| Requirements | `REQ-07`                                                                                                                         |
+| Red if       | A header control exposes no accessible name.                                                                                     |
+| Mutation     | Remove the `aria-label` from `#btn-theme` in `packages/ui/src/app-shell.html:72`, so the theme button loses its accessible name. |
+| Verified     | read, 2026-12-15                                                                                                                 |
+| Status       | tested                                                                                                                           |
 
 **Tests**
 
 - gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
   names every header control"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
-  links each disclosure button to a named popup"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
-  gives dialogs an accessible name and labelled fields"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
-  puts keyboard focus on a real interactive element"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
-  keeps the header controls at least 24px in both dimensions"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
-  rules > keeps chrome text and the dialog px unit at 4.5:1 in both themes"
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 known gaps >
-  announces asynchronous status messages"
 
-### RISK-app-pyr-81 — A shipped style's contrast claim drifts from its palette or its exemption
+### RISK-app-pyr-81 — The High contrast style fails its AAA text check
 
-| Field        | Value                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                                                                                 |
-| Failure      | The contrast style stops passing its AAA check, an outlined style loses its exemption, or a shipped palette drops below its claim while `validateAllStyles` stays silent, so a builder paints unreadable text or a boundary that is not there.       |
-| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                                                                                                             |
-| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                                                               |
-| Requirements | `REQ-pkg-styles-07`                                                                                                                                                                                                                                  |
-| Red if       | The contrast style fails its AAA check, an outlined style starts reporting issues, a shipped palette drops below its claim, or `validateAllStyles` reports an issue for the current seeds.                                                           |
-| Mutation     | One change per clause — e.g. set the contrast style's light `title` to the light background reds the AAA case only. The four cases each red their own clause; a single mutation cannot cover all four, so the row stays `partial` until it is split. |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                     |
-| Status       | partial                                                                                                                                                                                                                                              |
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                             |
+| Failure      | The High contrast style's text drops below its AAA 7:1 claim in a theme, so a low-vision reader cannot read the pair.                                            |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                         |
+| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                                  |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-pkg-styles-07`                                                                                                                                              |
+| Red if       | The High contrast style's text pairs read under 7:1 in either theme.                                                                                             |
+| Mutation     | In `packages/styles/src/core/colors/contrast.ts`, set `canvas.light.title` (line 23) from `BLACK` to `WHITE`, the light background, so the title pair reads 1:1. |
+| Verified     | read, 2026-12-15                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > passes the High
   contrast style at AAA for text"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > exempts styles
-  whose layer boundaries are drawn rather than filled"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > reports no
-  issues for the current palettes"
-- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims >
-  validateAllStyles passes every registered style"
 
 ### RISK-app-pyr-82 — The preset or shape menu loses an entry or its order
 
@@ -1616,3 +1606,203 @@ Medium+ totals: 64 tested · 3 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   PNG at the requested width"
 - gui — `apps/test-pyramid/tests/e2e/downloads.spec.ts` — "RISK-app-pyr-18 downloads > the size hint
   matches the produced PNG at a high width"
+
+### RISK-app-pyr-85 — Escape clears the selection before closing the open menu
+
+| Field        | Value                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                                             |
+| Failure      | Escape closes the selection before the open menu, so pressing Escape to dismiss the style or share menu deletes the author's selected layer.                                                                       |
+| Impact       | 3 (Moderate): The author loses a selection or an edit; undo or re-editing recovers.                                                                                                                                |
+| Likelihood   | 3 (Possible): Escape and Backspace are ordinary editing keys.                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                             |
+| Requirements | `REQ-04`                                                                                                                                                                                                           |
+| Red if       | Escape with the style or share menu open clears the selection before it closes the menu.                                                                                                                           |
+| Mutation     | In `handleEscape` (`packages/ui/src/builder-app.ts:228`), call `editor.clearSelection()` before `closeMenus()` instead of only when no menu was open, so Escape clears the selection before closing the open menu. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/keyboard.spec.ts` — "RISK-app-pyr-58 Escape precedence > closes
+  the style menu, then the share menu, then the selection"
+
+### RISK-app-pyr-86 — A disclosure button loses its link to a named popup
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                             |
+| Failure      | A disclosure button loses its `aria-controls` link to its popup or its popup loses its accessible name, so a screen-reader user cannot tell which menu it opens. |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                  |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                           |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-07`                                                                                                                                                         |
+| Red if       | A disclosure button does not name its popup or its popup has no accessible name.                                                                                 |
+| Mutation     | Remove `aria-controls` from `#btn-style` in `packages/ui/src/app-shell.html:59`, so the disclosure button no longer links its popup.                             |
+| Verified     | read, 2026-12-15                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
+  links each disclosure button to a named popup"
+
+### RISK-app-pyr-87 — A dialog loses its accessible name or labelled fields
+
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                                                         |
+| Failure      | A dialog has no accessible name or its width and file-name fields are not labelled, so a screen-reader user cannot tell what the dialog is or what to enter. |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                              |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                       |
+| Tier         | medium                                                                                                                                                       |
+| Requirements | `REQ-07`                                                                                                                                                     |
+| Red if       | A dialog has no accessible name or a field in it has no label.                                                                                               |
+| Mutation     | Remove `aria-labelledby` from `#png-dialog` in `packages/ui/src/app-shell.html:127`, so the export dialog loses its accessible name.                         |
+| Verified     | read, 2026-12-15                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 accessible names >
+  gives dialogs an accessible name and labelled fields"
+
+### RISK-app-pyr-88 — Tab lands keyboard focus on a non-interactive element
+
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                    |
+| Failure      | The first Tab stop is not a real interactive element, so a keyboard user cannot operate the shell from the start.                                       |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                         |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                  |
+| Tier         | medium                                                                                                                                                  |
+| Requirements | `REQ-07`                                                                                                                                                |
+| Red if       | Tab lands on a non-interactive element rather than a link or control.                                                                                   |
+| Mutation     | In `packages/ui/src/app-shell.html`, replace the `.app-back` link (lines 13–29) with a `<span tabindex="0">`, so the first Tab stop is non-interactive. |
+| Verified     | read, 2026-12-15                                                                                                                                        |
+| Status       | tested                                                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
+  puts keyboard focus on a real interactive element"
+
+### RISK-app-pyr-89 — A header control measures under 24 px in a dimension
+
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                               |
+| Failure      | A header control shrinks below the 24 px target size in width or height, so a pointer or touch user cannot reliably hit it.                        |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                    |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                             |
+| Tier         | medium                                                                                                                                             |
+| Requirements | `REQ-07`                                                                                                                                           |
+| Red if       | A header control measures under 24 px in either dimension.                                                                                         |
+| Mutation     | Set the `button` rule's padding to `0` in `packages/styles/src/chrome/base.css:115`, so a header control measures under 24 px in width and height. |
+| Verified     | read, 2026-12-15                                                                                                                                   |
+| Status       | tested                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 keyboard and focus >
+  keeps the header controls at least 24px in both dimensions"
+
+### RISK-app-pyr-90 — Chrome text or the dialog px unit falls under 4.5:1
+
+| Field        | Value                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                     |
+| Failure      | The chrome text or the dialog's `px` unit drops below 4.5:1 against its ground in either theme, so low-vision readers cannot read the field.             |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                          |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                                                   |
+| Tier         | medium                                                                                                                                                   |
+| Requirements | `REQ-07`                                                                                                                                                 |
+| Red if       | The chrome text or the dialog px unit reads under 4.5:1 in either theme.                                                                                 |
+| Mutation     | Set `.field-unit`'s `color` to `var(--background)` in `packages/styles/src/chrome/base.css:377`, so the px unit is drawn in the control's ground colour. |
+| Verified     | read, 2026-12-15                                                                                                                                         |
+| Status       | tested                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
+  rules > keeps chrome text and the dialog px unit at 4.5:1 in both themes"
+
+### RISK-app-pyr-91 — An asynchronous status message is not announced
+
+| Field        | Value                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                      |
+| Failure      | The warning banner loses its `role="alert"`, so an asynchronous status message is not announced to a screen-reader user.  |
+| Impact       | 3 (Moderate): The shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.           |
+| Likelihood   | 2 (Unlikely): Only a markup or chrome edit reaches it; the roles and names ship today.                                    |
+| Tier         | medium                                                                                                                    |
+| Requirements | `REQ-07`                                                                                                                  |
+| Red if       | The warning banner has no alert role.                                                                                     |
+| Mutation     | Remove `role="alert"` from `#warning` in `packages/ui/src/app-shell.html:99`, so the status banner is no longer an alert. |
+| Verified     | read, 2026-12-15                                                                                                          |
+| Status       | tested                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 known gaps >
+  announces asynchronous status messages"
+
+### RISK-app-pyr-92 — An outlined style loses its drawn-boundary exemption
+
+| Field        | Value                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                           |
+| Failure      | An outlined style stops being exempt from the fill-vs-ground check and reports issues for fills whose boundary is drawn, so a valid style is rejected.                                         |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                                                       |
+| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                                                                |
+| Tier         | medium                                                                                                                                                                                         |
+| Requirements | `REQ-pkg-styles-07`                                                                                                                                                                            |
+| Red if       | `validateStyle` reports an issue for an outlined style whose boundaries are drawn.                                                                                                             |
+| Mutation     | In `fillList` (`apps/test-pyramid/src/vocabulary.ts:119`), drop the `hasUnoutlinedSolidFills(style.stroke.layerOutline, style.fills.mode)` check so outlined styles are validated against 3:1. |
+| Verified     | read, 2026-12-15                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > exempts styles
+  whose layer boundaries are drawn rather than filled"
+
+### RISK-app-pyr-93 — A shipped palette drops below its contrast claim
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                        |
+| Failure      | A shipped palette colour drops below its claim against the ground while the validator stays silent, so the style paints an unreadable band.                 |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                    |
+| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                             |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | `REQ-pkg-styles-07`                                                                                                                                         |
+| Red if       | A shipped palette colour reads under 3:1 against its ground.                                                                                                |
+| Mutation     | In `packages/styles/src/core/colors/bartosz.ts`'s `fills.light`, set the first fill from `purple` to `WHITE`, so it matches the white ground and reads 1:1. |
+| Verified     | read, 2026-12-15                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims > reports no
+  issues for the current palettes"
+
+### RISK-app-pyr-94 — validateAllStyles stops reporting every issue or fails a registered style
+
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                                                                    |
+| Failure      | `validateAllStyles` omits an issue from a registered style or reports a false issue against a passing style, so a shipped contrast regression goes unnoticed or a valid style is rejected.                                              |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.                                                                                                                |
+| Likelihood   | 2 (Unlikely): only a palette or validator edit introduces it; every shipped style passes today.                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                  |
+| Requirements | `REQ-pkg-styles-07`                                                                                                                                                                                                                     |
+| Red if       | `validateAllStyles` returns an issue for a registered style, or misses one.                                                                                                                                                             |
+| Mutation     | In `createValidator`'s `validateAllStyles` (`packages/styles/src/core/validate.ts:130`), pass `strictText: true` for every registered style instead of only the strict one, so the AAA check reports issues against the other palettes. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-pyramid/tests/unit/validate.test.ts` — "style contrast claims >
+  validateAllStyles passes every registered style"

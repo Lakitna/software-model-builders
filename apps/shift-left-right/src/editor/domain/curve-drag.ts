@@ -5,8 +5,8 @@
  * hit test already resolved, and runs the gesture through the shared `startGesture`.
  */
 
-import { startGesture } from '@repo/ui';
-import type { EditorHost } from '../../editor';
+import { type EditorHandlers, startGesture } from '@repo/ui';
+
 import { type GraphModel, clampCoord, didSetPoint, nearestPhaseX } from '../../model';
 import type { EditorContext } from '../state';
 import { itemAt } from '../utility';
@@ -14,7 +14,7 @@ import { svgPointToModel } from './coords';
 
 export interface CurveDragDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
     updateCurve(index: number): void;
     repositionHandles(): void;

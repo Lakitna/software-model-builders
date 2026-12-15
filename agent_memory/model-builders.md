@@ -328,6 +328,15 @@ write and rename) merges in place, the same `isSameFile` exception `commit()` us
 there is invisible to `normalize`, so the refusal names removing or renaming it. A member's appended
 `## Superseded` section is the only body write any board command makes.
 
+**A `backlog` exit has no CLI path (owner, 2026-12-15).** `moveTicket` in
+`tools/board/src/commands/write/move.ts` refuses every move whose current status is `backlog` and
+whose target is not `backlog`, with no `--owner` flag or environment escape; the owner promotes a
+backlog ticket with the VS Code extension or a hand edit, both of which bypass the writer; a backlog
+exit leaves no trace, so `pnpm board audit` cannot detect one (it remains the backstop for a close
+the writer never saw). `tests/workspace/planner-policy.test.ts` keeps the definition phrase test
+until the coverage reviewer splits `RISK-60`'s low definition-drift half from its medium behavioral
+guard.
+
 **`to-plan` is the analyzed queue (owner, 2026-12-08).** `to-analyze` is intake; Analysis moves a
 finished, sized ticket to `to-plan`, and the writer refuses `to-plan` without exactly one `size:*`.
 The board lints `to-plan` checklists and includes `to-plan` + `todo` in merge candidates. The
@@ -452,6 +461,9 @@ that owns it, so a re-export comment only disambiguates a name the export alone 
   wobble per side), graph geometry (Catmull-Rom, densify-then-jitter) and the mindsets' plane/region
   renderer share an idea, not a computation; only the _vocabulary_ (`@repo/styles`) and the shared
   controls (`@repo/ui`) are shared.
+- **The shell editor contract lives once in `@repo/ui`.** Each app's editor interface extends
+  `EditableApp` (`apps/<app>/src/editor/host.ts`) and its editor modules type the host as
+  `EditorHandlers<Model>`; no app declares a local `EditorHost`.
 - **`PALETTE` is not shared** — the arrays are seeded differently on purpose.
 - **Public identifiers never change:** style ids, `#s=`, `#p=`, `model-builders:*` storage keys,
   bundle names, `data-*` editor attributes and class names a test selects.

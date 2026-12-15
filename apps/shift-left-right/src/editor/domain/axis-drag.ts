@@ -6,8 +6,8 @@
  * element a hit test already resolved.
  */
 
-import { startGesture } from '@repo/ui';
-import type { EditorHost } from '../../editor';
+import { type EditorHandlers, startGesture } from '@repo/ui';
+
 import {
     type GraphModel,
     clampCoord,
@@ -23,7 +23,7 @@ import { svgPointToModel } from './coords';
 
 export interface AxisDragDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     readonly inlineEditor: InlineEditor;
     model(): GraphModel;
     render(): void;

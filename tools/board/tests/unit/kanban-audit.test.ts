@@ -22,7 +22,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { treeReport as gateTreeReport } from '@repo/workspace-state';
 
-const SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../../../tools/dist/cli.js', import.meta.url));
 
 /**
 Fixture roots are removed after each test; an object keeps the hook's writes out of module state.
@@ -529,7 +529,7 @@ describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
     });
 
     it('flags an archived done ticket carrying a Superseded close', async () => {
-        // RISK-tool-board-07: a merge retirement is a recognized close, so the ticket is stranded, not exempt.
+        // RISK-tool-board-36: a merge retirement is a recognized close, so the ticket is stranded, not exempt.
         const root = await makeFixture({
             'board/archived/alpha-ticket.md': ticket(
                 'alpha-ticket',

@@ -10,15 +10,15 @@
  * that a hit test already resolved.
  */
 
-import { startGesture } from '@repo/ui';
-import type { EditorHost } from '../../editor';
+import { type EditorHandlers, startGesture } from '@repo/ui';
+
 import { type GraphModel, didReorderCurve } from '../../model';
 import type { EditorContext } from '../state';
 import { afterMove, itemAt } from '../utility';
 
 export interface LegendDragOptions {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
 }
 

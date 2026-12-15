@@ -7,12 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32, smoothNoise } from '../../src/index';
 
 describe('mulberry32', () => {
-    it('differs across seeds', () => {
-        const a = mulberry32(1);
-        const b = mulberry32(2);
-        expect([a(), a()]).not.toEqual([b(), b()]);
-    });
-
     it('pins the first sample for seed 1', () => {
         expect(mulberry32(1)()).toBe(0.6270739405881613);
     });

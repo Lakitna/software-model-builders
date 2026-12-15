@@ -8,7 +8,8 @@
  * read or clear it.
  */
 
-import type { EditorHost } from '../editor';
+import type { EditorHandlers } from '@repo/ui';
+
 import {
     type GraphModel,
     canRemovePoint,
@@ -21,7 +22,7 @@ import { itemAt } from './utility';
 
 export interface SelectionDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
     render(): void;
 }

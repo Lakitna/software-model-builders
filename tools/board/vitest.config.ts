@@ -1,6 +1,22 @@
+import type { ViteUserConfig } from 'vitest/config';
+
 import { defineUnitTestConfig } from '@repo/test-config';
 
 /**
- * Unit tier for the board tool's own specs, run against `src/`.
+ * Unit tier for the board tool's own specs, run against `src/`. The global setup builds the compiled
+ * CLI once before any spec runs. Spec files run serially (`fileParallelism: false`), so
+ * `board-script.test.ts`'s `pnpm board` launch cases, which rebuild `tools/dist/cli.js` through the
+ * root `board` script, never write the entry while another spec spawns it.
  */
-export default defineUnitTestConfig({ setupFiles: [] });
+const base = defineUnitTestConfig({ setupFiles: [] });
+
+const config: ViteUserConfig = {
+    ...base,
+    test: {
+        ...base.test,
+        fileParallelism: false,
+        globalSetup: ['./tests/global-setup.ts'],
+    },
+};
+
+export default config;

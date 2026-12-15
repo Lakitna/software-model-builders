@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 46 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 47 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
@@ -53,7 +53,7 @@ Medium+ totals: 46 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-48` | medium | render  | tested   |
 | `RISK-app-slr-49` | medium | render  | tested   |
 | `RISK-app-slr-50` | medium | render  | tested   |
-| `RISK-app-slr-51` | medium | render  | partial  |
+| `RISK-app-slr-51` | medium | render  | tested   |
 | `RISK-app-slr-52` | medium | render  | tested   |
 | `RISK-app-slr-53` | medium | render  | tested   |
 | `RISK-app-slr-54` | medium | storage | tested   |
@@ -1053,15 +1053,15 @@ citation moves.
 | Requirements | `REQ-app-slr-05`                                                                                                                                                     |
 | Red if       | A model with no events still pushes the plot down for a callout band, or a model with an event does not.                                                             |
 | Mutation     | In `computeLayout` (`src/render/layout.ts`), set `eventBand` to `L.eventLabelGap + eventLabelLineH + L.eventBandPad` for every model, independent of `model.events`. |
-| Verified     | read, 2026-12-11                                                                                                                                                     |
-| Status       | partial                                                                                                                                                              |
+| Verified     | read, 2026-12-15                                                                                                                                                     |
+| Status       | tested                                                                                                                                                               |
 
 **Tests**
 
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
-  `reserves the event band only for events that exist` — reds only the with-event half
-  (`withEvent.plotY0 > plain.plotY0`); the named mutation stays green, because no assertion pins
-  `plain.plotY0` at the no-band position.
+  `reserves the event band only for events that exist` — reds both halves: the with-event band
+  (`withEvent.plotY0 > plain.plotY0`) and the no-event plot top (`plain.plotY0` at
+  `margin.top + titleSpace + titleGap`, no callout band reserved).
 
 ### RISK-app-slr-52 — A long event note is not wrapped, so the callout overflows
 

@@ -9,15 +9,9 @@
 import { isDarkMode } from '@repo/theme';
 
 import { clampMarkerAt } from '../render/marker-layout';
+import { placementPointOf, selectedArrowAffordance, toModelOf } from './geometry';
 import type { PointerDependencies } from './pointer';
-import {
-    isArmedTipFor,
-    placementPointOf,
-    selectedArrowAffordance,
-    sheetOf,
-    style,
-    toModelOf,
-} from './state';
+import { isArmedTipFor, sheetOf, style } from './state';
 
 /**
 The slice of the pointer's dependencies the drag lifecycle reads. `Pick` rather than a second

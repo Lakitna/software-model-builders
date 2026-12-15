@@ -8,7 +8,8 @@
  * Moved out of `editor.ts`; state arrives as `EditorContext` and helpers as `dependencies`.
  */
 
-import type { EditorHost } from '../../editor';
+import type { EditorHandlers } from '@repo/ui';
+
 import type { GraphModel } from '../../model';
 import { calloutAnchor, curveAreaPath, curveLinePath, pointPx } from '../../render';
 import type { EditorContext } from '../state';
@@ -26,7 +27,7 @@ interface CurvePaths {
 
 export interface LiveUpdateDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
     render(): void;
 }

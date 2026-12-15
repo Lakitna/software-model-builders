@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 53 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 54 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -53,7 +53,7 @@ Medium+ totals: 53 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-46` | medium | a11y           | tested |
 | `RISK-pkg-styles-47` | medium | model          | tested |
 | `RISK-pkg-styles-48` | medium | model          | tested |
-| `RISK-pkg-styles-49` | medium | model          | gap    |
+| `RISK-pkg-styles-49` | medium | model          | tested |
 | `RISK-pkg-styles-50` | medium | model          | tested |
 | `RISK-pkg-styles-51` | medium | render         | tested |
 | `RISK-pkg-styles-52` | medium | render         | tested |
@@ -1005,14 +1005,12 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 | Red if       | A seed's `roles` do not win over the vocabulary's.                                                                                                                                                       |
 | Mutation     | Drop `...seed.roles` from the roles merge in `createStyleFactory`.                                                                                                                                       |
 | Verified     | read, 2026-12-11                                                                                                                                                                                         |
-| Status       | gap                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                   |
 
-The only case that touches the roles merge, `style-factory.test.ts` "createStyleFactory > merges
-roles and stroke the same way", seeds `roles: { title }` with the very object the vocabulary already
-carries, so its roles assertion stays green when `...seed.roles` is dropped; only the stroke half
-reds. The canvas baselines would catch a lost override, but they pin pixels rather than the merge
-and are re-seeded on a deliberate change, so they are not the failing-capable guard this entry
-needs.
+**Tests**
+
+- unit — `packages/styles/tests/unit/style-factory.test.ts` — "createStyleFactory > merges roles and
+  stroke the same way"
 
 ### RISK-pkg-styles-50 — The style id list or its order drifts
 

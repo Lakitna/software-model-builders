@@ -1,5 +1,6 @@
 /**
-What every shape on the sheet is painted with, and the `<defs>` those paints need.
+What every shape on the sheet is painted with. The `<defs>` those paints reference are emitted by
+`./paint-defs`.
 
 The rule is shared (`@repo/styles`' `fillForShape`): hand-picked colour wins outright, then the
 shape's own hatch or the style's hatch cycle, then its gradient or the style's cycle, then the
@@ -15,11 +16,9 @@ import {
     fillForShape,
     gradientForShape,
     gradientReference,
-    patternForShape,
     shapeOpacity,
     type ShapeFill,
 } from '@repo/styles';
-import { gradientVector, patternElement, svgElement } from '@repo/svg';
 
 import { mindsetAt, type Marker, type MindsetsModel, type RegionSpec } from '../model';
 import { regionColor, type MindsetsStyle } from '../styles';
@@ -27,16 +26,16 @@ import { regionColor, type MindsetsStyle } from '../styles';
 /**
 Id prefix for this builder's defs. Every paint string must use the same one.
 */
-const PREFIX = 'tam';
+export const PREFIX = 'tam';
 
 /**
 Markers get their own index space so their defs cannot collide with a region's.
 */
-const MARKER_INDEX_BASE = 1000;
+export const MARKER_INDEX_BASE = 1000;
 
 export const HATCH_ID = `${PREFIX}-hatch`;
 
-const paletteOf = (style: MindsetsStyle, isDark: boolean) =>
+export const paletteOf = (style: MindsetsStyle, isDark: boolean) =>
     style.canvas[isDark ? 'dark' : 'light'];
 
 const rampOf = (style: MindsetsStyle, isDark: boolean): readonly string[] =>
@@ -45,7 +44,7 @@ const rampOf = (style: MindsetsStyle, isDark: boolean): readonly string[] =>
 /**
 The fill a region paints: the author's override, or the style's ramp at the region's index.
 */
-function regionShape(
+export function regionShape(
     model: MindsetsModel,
     style: MindsetsStyle,
     region: RegionSpec,
@@ -234,7 +233,7 @@ export function markerColors(
 The gradient def a marker needs, or `undefined` when it is solid. Only the author's own stops are
 used — the style's gradient cycle is the regions' business, not a marker's.
 */
-function markerGradient(
+export function markerGradient(
     style: MindsetsStyle,
     marker: Marker
 ): { stops: readonly string[]; angle: number } | undefined {
@@ -261,103 +260,4 @@ export function markerPaint(
     return isGradientMarker(marker)
         ? gradientReference(PREFIX, MARKER_INDEX_BASE + markerIndex)
         : solidGroundOf(style, marker, isDark, markerGroundColor(model, style, marker, isDark));
-}
-
-function appendGradient(
-    defs: SVGDefsElement,
-    id: string,
-    stops: readonly string[],
-    angle: number
-): void {
-    const vector = gradientVector(angle);
-    const gradient = svgElement('linearGradient', {
-        id,
-        x1: vector.x1,
-        y1: vector.y1,
-        x2: vector.x2,
-        y2: vector.y2,
-    });
-    const last = Math.max(1, stops.length - 1);
-    for (const [index, stop] of stops.entries()) {
-        gradient.append(
-            svgElement('stop', {
-                offset: `${String((index / last) * 100)}%`,
-                'stop-color': stop,
-            })
-        );
-    }
-    defs.append(gradient);
-}
-
-/**
-Emit the pattern or gradient a shape needs, under the id its paint string already references.
-*/
-function appendShapeDefs(
-    defs: SVGDefsElement,
-    style: MindsetsStyle,
-    shape: ShapeFill,
-    index: number,
-    isDark: boolean
-): void {
-    const { ink } = paletteOf(style, isDark);
-    const pattern = patternForShape(style.fills, shape, index, ink);
-    if (pattern !== undefined && pattern.name !== 'none') {
-        defs.append(
-            patternElement(
-                `${PREFIX}-pat-${String(index)}`,
-                pattern.name,
-                pattern.color,
-                style.fills,
-                pattern.scale
-            )
-        );
-        // One paint, one def: a shape either hatches or ramps, never both.
-        return;
-    }
-    const gradient = gradientForShape(style.fills, shape, index);
-    if (gradient !== undefined) {
-        appendGradient(defs, `${PREFIX}-grad-${String(index)}`, gradient.stops, gradient.angle);
-    }
-}
-
-/**
-Every def the sheet needs: one per region, one per marker that carries a fill of its own, and the
-avoid hatch.
-*/
-export function appendPaintDefs(
-    defs: SVGDefsElement,
-    model: MindsetsModel,
-    style: MindsetsStyle,
-    isDark: boolean
-): void {
-    for (const [index, region] of model.regions.entries()) {
-        appendShapeDefs(
-            defs,
-            style,
-            regionShape(model, style, region, index, isDark),
-            index,
-            isDark
-        );
-    }
-    for (const [index, marker] of model.markers.entries()) {
-        const gradient = markerGradient(style, marker);
-        if (gradient !== undefined) {
-            appendGradient(
-                defs,
-                `${PREFIX}-grad-${String(MARKER_INDEX_BASE + index)}`,
-                gradient.stops,
-                gradient.angle
-            );
-        }
-    }
-    defs.append(
-        patternElement(HATCH_ID, 'cross', paletteOf(style, isDark).avoid, {
-            ...style.fills,
-            // The avoid hatch is a hint, not a fill: wider tiles, a hairline stroke and low opacity
-            // keep the region colours readable underneath it.
-            patternSpacing: 14,
-            patternStroke: 1,
-            patternOpacity: Math.min(style.fills.patternOpacity, 0.4),
-        })
-    );
 }

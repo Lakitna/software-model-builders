@@ -117,12 +117,13 @@ describe('createStyleFactory', () => {
     });
 
     it('merges roles and stroke the same way', () => {
+        const seedTitle: TypographyRole = { ...title, size: 22 };
         const style = defineStyle({
             ...baseSeed,
-            roles: { title },
+            roles: { title: seedTitle },
             stroke: { separator: 5 },
         });
-        expect(style.typography.roles).toEqual({ title, label });
+        expect(style.typography.roles).toEqual({ title: seedTitle, label });
         expect(style.stroke).toEqual({ outline: 0, separator: 5 });
     });
 

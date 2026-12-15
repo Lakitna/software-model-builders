@@ -8,7 +8,8 @@
  * `EditorContext`; the selection chrome it moves is the `Selection` module's.
  */
 
-import type { EditorHost } from '../editor';
+import type { EditorHandlers } from '@repo/ui';
+
 import { type PyramidModel, canAddLayer, clampWidth, insertLayer, reorderLayer } from '../model';
 import { edgeGeometry, layerHeightFor, unitFor } from '../render';
 import { getActiveStyle } from '../style-state';
@@ -27,7 +28,7 @@ function layerIndexOf(target: Element): number | undefined {
 
 export interface PointerDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<PyramidModel>;
     readonly inlineEdit: InlineEdit;
     readonly canvas: HTMLElement;
     readonly selection: Selection;

@@ -4,11 +4,13 @@
  * Extracted verbatim from the editor because it is self-contained apart from the live
  * model, the repaint it triggers, and the host's live/commit notifications.
  */
+import type { EditorHandlers } from '@repo/ui';
+
 import { MAX_WIDTH, MIN_WIDTH, type PyramidModel, clampWidth } from '../../model';
 
 export interface WidthFieldDependencies {
     canvasEvents: { updateGeometryLive(): void };
-    host: { onLive(): void; onCommit(): void };
+    host: EditorHandlers<PyramidModel>;
 }
 
 export function createWidthField(

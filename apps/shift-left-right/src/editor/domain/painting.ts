@@ -9,8 +9,9 @@
  */
 
 import { isDarkMode } from '@repo/theme';
+import type { EditorHandlers } from '@repo/ui';
+
 import { addBadge, svgElement } from '../../dom';
-import type { EditorHost } from '../../editor';
 import type { GraphModel } from '../../model';
 import { canAddPhase } from '../../model';
 import { curveLinePath, pointPx, renderGraphSvg, segmentMidpoint } from '../../render';
@@ -20,7 +21,7 @@ import { itemAt } from '../utility';
 
 export interface PaintingDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     model(): GraphModel;
     buildOverlay(model: GraphModel): void;
     updateToolbar(): void;

@@ -7,14 +7,13 @@
  * by the `data-edit-field` / `data-layer-index` attributes the renderer already emits.
  */
 
-import type { InlineTextEditor, InlineTextField } from '@repo/ui';
+import type { EditorHandlers, InlineTextEditor, InlineTextField } from '@repo/ui';
 import { createInlineTextEditor } from '@repo/ui';
 
-import type { EditorHost } from '../editor';
 import type { PyramidModel } from '../model';
 
 export interface InlineEditDependencies {
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<PyramidModel>;
     model(): PyramidModel;
     render(): void;
     readonly canvas: HTMLElement;

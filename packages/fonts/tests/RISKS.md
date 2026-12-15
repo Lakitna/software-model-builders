@@ -3,7 +3,7 @@
 The font manifest, the files it names, and the two paths that read them: the page loader and the
 export embedder. A style's face list is app data; this file owns whether that list can be resolved.
 
-Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind   | Status   |
 | ------------------- | ------ | ------ | -------- |
@@ -15,11 +15,11 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-pkg-fonts-07` | medium | export | tested   |
 | `RISK-pkg-fonts-08` | high   | export | tested   |
 | `RISK-pkg-fonts-09` | medium | export | tested   |
-| `RISK-pkg-fonts-11` | high   | export | gap      |
+| `RISK-pkg-fonts-11` | high   | export | tested   |
 | `RISK-pkg-fonts-12` | medium | export | tested   |
-| `RISK-pkg-fonts-13` | medium | export | gap      |
-| `RISK-pkg-fonts-14` | high   | export | gap      |
-| `RISK-pkg-fonts-15` | medium | export | gap      |
+| `RISK-pkg-fonts-13` | medium | export | tested   |
+| `RISK-pkg-fonts-14` | high   | export | tested   |
+| `RISK-pkg-fonts-15` | medium | export | tested   |
 | `RISK-pkg-fonts-16` | medium | export | tested   |
 
 ### RISK-pkg-fonts-01 — A manifest entry names a file that is not on disk
@@ -195,9 +195,12 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | A non-ok fetch response is embedded as a data URI instead of rejecting the export.                                                                                                                                                               |
 | Mutation     | Drop the `!response.ok` throw in `fontDataUri` (`packages/fonts/src/fonts.ts:85-87`), so the error body is base64-embedded and the export resolves.                                                                                              |
 | Verified     | read, 2026-12-11                                                                                                                                                                                                                                 |
-| Status       | gap                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                           |
 
 **Tests**
+
+- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-11 non-ok fetch > rejects the
+  export instead of embedding a non-ok error body"
 
 ### RISK-pkg-fonts-12 — A shipped bundle stops referencing `../fonts/`
 
@@ -211,7 +214,7 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-fonts-02`                                                                                                                                                                                          |
 | Red if       | A shipped bundle does not contain `../fonts/`.                                                                                                                                                              |
 | Mutation     | In `packages/fonts/scripts/build-font.ts:54`, change the emitted `url` prefix from `../fonts/` to `fonts/`.                                                                                                 |
-| Verified     | probe (node tmp/probe-fonts/a/b/c/verify-build.ts, red "does not reference the shared ../fonts/ folder"), 2026-12-11                                                                                        |
+| Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "does not reference the shared ../fonts/ folder"), 2026-12-11                                                                                   |
 | Status       | tested                                                                                                                                                                                                      |
 
 **Tests**
@@ -231,9 +234,12 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | After one failed fetch, a second export with the fetch succeeding still rejects.                                                                                                     |
 | Mutation     | Remove `dataUriCache.delete(url)` from the `catch` in `fontDataUri` (`packages/fonts/src/fonts.ts:96`).                                                                              |
 | Verified     | read, 2026-12-11                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                               |
 
 **Tests**
+
+- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-13 retry after failure >
+  fetches again on a later export after a failed fetch"
 
 ### RISK-pkg-fonts-14 — A failed page load throws instead of painting the fallback
 
@@ -248,9 +254,12 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | A face load rejection propagates out of `loadStyleFonts`.                                                                                                                 |
 | Mutation     | Rethrow from the `catch` in `loadStyleFonts` (`packages/fonts/src/fonts.ts:138-140`).                                                                                     |
 | Verified     | read, 2026-12-11                                                                                                                                                          |
-| Status       | gap                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                    |
 
 **Tests**
+
+- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-14 failed page load > resolves
+  instead of throwing when a face load rejects"
 
 ### RISK-pkg-fonts-15 — A stale content hash keeps cached users on the old face
 
@@ -265,9 +274,12 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | A declared face's file-name hash is not the first 10 hex characters of the file's SHA-256.                                                                                                                              |
 | Mutation     | In `packages/fonts/scripts/build-font.ts:51`, hash a constant instead of the file bytes — `createHash('sha256').update('stale')` — so every emitted name carries a hash that matches no file.                           |
 | Verified     | read, 2026-12-11                                                                                                                                                                                                        |
-| Status       | gap                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                  |
 
 **Tests**
+
+- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-15 content hashes match file
+  bytes > names every declared face with the SHA-256 prefix of its file"
 
 ### RISK-pkg-fonts-16 — The assembled site ships no font folder
 
@@ -281,7 +293,7 @@ Medium+ totals: 9 tested · 0 partial · 4 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-pkg-fonts-02`                                                                                                                              |
 | Red if       | `dist/fonts/` is missing or empty.                                                                                                              |
 | Mutation     | Remove the `cp` of `packages/fonts/src/fonts` in `tools/build/src/assemble-site.ts:38-44`.                                                      |
-| Verified     | probe (node tmp/probe-fonts/a/b/c/verify-build.ts, red "dist/fonts/ is missing"), 2026-12-11                                                    |
+| Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "dist/fonts/ is missing"), 2026-12-11                                               |
 | Status       | tested                                                                                                                                          |
 
 **Tests**

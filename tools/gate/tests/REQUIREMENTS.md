@@ -28,7 +28,10 @@ wrong answer here is a gate record that certifies a tree it did not prove.
 
 - The reference lint flags a stale step, anchor or out-of-range `path:line` and fails an empty scan;
   `verify:risks` fails a declared `REQ` no risk names, an undeclared `RISK` citation and a stray
-  document; `MARKER` is the one id grammar, and it accepts a tool-namespaced id.
+  document; it reconciles each ledger's summary table and `Medium+ totals:` line with its sections
+  (table/heading id sets, each row's `Tier`/`Kind`/`Status`, and non-low totals by `Status`) and
+  fails a missing table or totals line; `MARKER` is the one id grammar, and it accepts a
+  tool-namespaced id.
 
 ### REQ-tool-gate-05 — The Result and Scaffold readers never invent evidence
 

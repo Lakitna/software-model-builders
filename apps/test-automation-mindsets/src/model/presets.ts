@@ -3,10 +3,10 @@ The two presets, both taken from the original model.
 
 A preset is a whole model, so choosing one replaces the title, the description, the mindset
 parameters and the markers in one undo step — the same contract the pyramid's presets have. They
-differ only in their parameter block (`./geometry`), which is what keeps the Simplified one to data
+differ only in their parameter block (`./regions`), which is what keeps the Simplified one to data
 instead of a second drawing path.
 */
-import { FULL, SIMPLIFIED, type RegionParameters } from './geometry';
+import { FULL, SIMPLIFIED, type RegionParameters } from './regions';
 import { MODEL_VERSION, type MindsetsModel } from './types';
 
 export interface Preset {

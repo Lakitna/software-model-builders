@@ -22,17 +22,120 @@ const fixture = { root: '' };
 
 const DASH = '—';
 
+const STATUSES = ['tested', 'partial', 'gap', 'stale', 'suspect', 'untestable'] as const;
+
+interface RiskEntry {
+    readonly id: string;
+    readonly tier?: string;
+    readonly kind?: string;
+    readonly status?: string;
+    readonly title?: string;
+    readonly requirements?: string;
+    readonly extraFields?: readonly string[];
+}
+
+// A minimal ledger in the real shape: derived summary table, Medium+ totals, and sections.
+const ledger = (
+    entries: readonly RiskEntry[],
+    options: { readonly withTable?: boolean; readonly withTotals?: boolean } = {}
+): string => {
+    const rows = entries.map((entry) => ({
+        tier: 'medium',
+        kind: 'model',
+        status: 'tested',
+        title: 'A failure',
+        requirements: DASH,
+        ...entry,
+    }));
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+        if (row.tier === 'low') {
+            continue;
+        }
+        counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+    }
+    const totals = STATUSES.map((status) => `${String(counts.get(status) ?? 0)} ${status}`).join(
+        ' · '
+    );
+    const table = [
+        '| Risk | Tier | Kind | Status |',
+        '| --- | --- | --- | --- |',
+        ...rows.map((row) => `| \`${row.id}\` | ${row.tier} | ${row.kind} | ${row.status} |`),
+    ].join('\n');
+    const sections = rows
+        .map((row) => {
+            const fields = [
+                `| Kind | ${row.kind} |`,
+                `| Requirements | ${row.requirements} |`,
+                `| Tier | ${row.tier} |`,
+                `| Status | ${row.status} |`,
+                ...(row.extraFields ?? []),
+            ].join('\n');
+            return `### ${row.id} ${DASH} ${row.title}\n\n| Field | Value |\n| --- | --- |\n${fields}\n`;
+        })
+        .join('\n');
+    const parts = ['# Risks', ''];
+    if (options.withTotals !== false) {
+        parts.push(`Medium+ totals: ${totals}.`, '');
+    }
+    if (options.withTable !== false) {
+        parts.push(table, '');
+    }
+    parts.push(sections);
+    return parts.join('\n');
+};
+
+const tableOf = (rows: readonly string[]): string =>
+    ['| Risk | Tier | Kind | Status |', '| --- | --- | --- | --- |', ...rows].join('\n');
+
+const riskSection = (
+    id: string,
+    fields: {
+        readonly title?: string;
+        readonly tier?: string;
+        readonly kind?: string;
+        readonly status?: string;
+        readonly requirements?: string;
+    } = {}
+): string => {
+    const tier = fields.tier ?? 'medium';
+    const kind = fields.kind ?? 'model';
+    const status = fields.status ?? 'tested';
+    return [
+        `### ${id} ${DASH} ${fields.title ?? 'A failure'}`,
+        '',
+        '| Field | Value |',
+        '| --- | --- |',
+        `| Kind | ${kind} |`,
+        `| Requirements | ${fields.requirements ?? DASH} |`,
+        `| Tier | ${tier} |`,
+        `| Status | ${status} |`,
+    ].join('\n');
+};
+
 const base = () => ({
     'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n`,
-    'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n`,
+    'RISKS.md': ledger([{ id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' }]),
     'apps/alpha/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-alpha-01 ${DASH} An alpha claim\n`,
-    'apps/alpha/tests/RISKS.md': `# Risks\n\n### RISK-app-alpha-01 ${DASH} An alpha failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-app-alpha-01\` |\n`,
+    'apps/alpha/tests/RISKS.md': ledger([
+        {
+            id: 'RISK-app-alpha-01',
+            title: 'An alpha failure',
+            requirements: '`REQ-app-alpha-01`',
+        },
+    ]),
     'apps/alpha/tests/unit/alpha.test.ts': `/** RISK-app-alpha-01 ${DASH} an alpha proof */\n`,
 });
 
 const betaLedgers = () => ({
     'apps/beta/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-beta-01 ${DASH} A beta claim\n`,
-    'apps/beta/tests/RISKS.md': `# Risks\n\n### RISK-app-beta-01 ${DASH} A beta failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-app-beta-01\` |\n`,
+    'apps/beta/tests/RISKS.md': ledger([
+        {
+            id: 'RISK-app-beta-01',
+            title: 'A beta failure',
+            requirements: '`REQ-app-beta-01`',
+        },
+    ]),
 });
 
 const writeTree = async (files: Record<string, string>) => {
@@ -73,7 +176,9 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} A risked claim\n`,
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\`, \`REQ-02\` |\n`,
+            'RISKS.md': ledger([
+                { id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`, `REQ-02`' },
+            ]),
         });
 
         await expect(checkRequirements(root)).resolves.toStrictEqual([]);
@@ -83,7 +188,10 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} A riskless claim\n`,
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n\n### RISK-10 ${DASH} A second shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | ${DASH} |\n`,
+            'RISKS.md': ledger([
+                { id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' },
+                { id: 'RISK-10', title: 'A second shell failure' },
+            ]),
         });
 
         const problems = await checkRequirements(root);
@@ -135,7 +243,13 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'tools/gate/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gate-01 ${DASH} A gate claim\n`,
-            'tools/gate/tests/RISKS.md': `# Risks\n\n### RISK-tool-gate-01 ${DASH} A gate failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gate-01\` |\n`,
+            'tools/gate/tests/RISKS.md': ledger([
+                {
+                    id: 'RISK-tool-gate-01',
+                    title: 'A gate failure',
+                    requirements: '`REQ-tool-gate-01`',
+                },
+            ]),
             'tools/gate/tests/unit/probe.test.ts': `/** RISK-99 ${DASH} a tool proof */\n`,
         });
 
@@ -150,7 +264,13 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
-            'tools/gamma/tests/RISKS.md': `# Risks\n\n### RISK-tool-gamma-01 ${DASH} A gamma failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gamma-01\` |\n`,
+            'tools/gamma/tests/RISKS.md': ledger([
+                {
+                    id: 'RISK-tool-gamma-01',
+                    title: 'A gamma failure',
+                    requirements: '`REQ-tool-gamma-01`',
+                },
+            ]),
             'tools/gamma/tests/unit/gamma.test.ts': `/** RISK-tool-gamma-01 ${DASH} a gamma proof */\n`,
         });
 
@@ -161,7 +281,13 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
-            'tools/gamma/tests/RISKS.md': `# Risks\n\n### RISK-tool-gamma-01 ${DASH} A gamma failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-tool-gamma-01\` |\n`,
+            'tools/gamma/tests/RISKS.md': ledger([
+                {
+                    id: 'RISK-tool-gamma-01',
+                    title: 'A gamma failure',
+                    requirements: '`REQ-tool-gamma-01`',
+                },
+            ]),
             'tools/gamma/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-02 ${DASH} A stray claim\n`,
             'tools/gamma/RISKS.md': `# Risks\n\n### RISK-tool-gamma-02 ${DASH} A stray failure\n`,
         });
@@ -212,7 +338,13 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('a tool with only a requirements document fails, naming the risks document', async () => {
         const root = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\`, \`REQ-tool-gamma-01\` |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01`, `REQ-tool-gamma-01`',
+                },
+            ]),
             'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
         });
 
@@ -246,7 +378,14 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('a declared risk with no citing test passes', async () => {
         const root = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A gap with no proving test\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Status | gap |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A gap with no proving test',
+                    status: 'gap',
+                    requirements: '`REQ-01`',
+                },
+            ]),
         });
 
         await expect(checkRequirements(root)).resolves.toStrictEqual([]);
@@ -255,8 +394,14 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('a REQ named only by a member ledger passes', async () => {
         const root = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure with no requirement\n\n| Field | Value |\n| --- | --- |\n| Requirements | ${DASH} |\n`,
-            'apps/alpha/tests/RISKS.md': `# Risks\n\n### RISK-app-alpha-01 ${DASH} An alpha failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-app-alpha-01\`, \`REQ-01\` |\n`,
+            'RISKS.md': ledger([{ id: 'RISK-01', title: 'A shell failure with no requirement' }]),
+            'apps/alpha/tests/RISKS.md': ledger([
+                {
+                    id: 'RISK-app-alpha-01',
+                    title: 'An alpha failure',
+                    requirements: '`REQ-app-alpha-01`, `REQ-01`',
+                },
+            ]),
         });
 
         await expect(checkRequirements(root)).resolves.toStrictEqual([]);
@@ -293,17 +438,31 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('an unescaped pipe in a field row fails, the escaped form passes', async () => {
         const split = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a || b here |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01`',
+                    extraFields: ['| Mutation | return a || b here |'],
+                },
+            ]),
         });
         const escaped = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\|\\| b here |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01`',
+                    extraFields: [String.raw`| Mutation | return a \|\| b here |`],
+                },
+            ]),
         });
 
         const problems = await checkRequirements(split);
 
         expect(problems).toHaveLength(1);
-        expect(problems[0]).toContain(`${rootFile(split, 'RISKS.md')}:8: RISK-01:`);
+        expect(problems[0]).toContain(`${rootFile(split, 'RISKS.md')}:17: RISK-01:`);
         expect(problems[0]).toContain('unescaped');
 
         await expect(checkRequirements(escaped)).resolves.toStrictEqual([]);
@@ -313,7 +472,13 @@ describe('verify:risks', { timeout: 20_000 }, () => {
         const root = await writeTree({
             ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} An escaped-pipe claim\n`,
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` \\| \`REQ-02\` |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01` \\| `REQ-02`',
+                },
+            ]),
         });
 
         await expect(checkRequirements(root)).resolves.toStrictEqual([]);
@@ -322,19 +487,291 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     it('an escaped backslash leaves the pipe a boundary, an escaped pipe does not', async () => {
         const evenBackslashes = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\\\| b here |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01`',
+                    extraFields: [String.raw`| Mutation | return a \\| b here |`],
+                },
+            ]),
         });
         const oddBackslashes = await writeTree({
             ...base(),
-            'RISKS.md': `# Risks\n\n### RISK-01 ${DASH} A shell failure\n\n| Field | Value |\n| --- | --- |\n| Requirements | \`REQ-01\` |\n| Mutation | return a \\\\\\| b here |\n`,
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    title: 'A shell failure',
+                    requirements: '`REQ-01`',
+                    extraFields: [String.raw`| Mutation | return a \\\| b here |`],
+                },
+            ]),
         });
 
         const problems = await checkRequirements(evenBackslashes);
 
         expect(problems).toHaveLength(1);
-        expect(problems[0]).toContain(`${rootFile(evenBackslashes, 'RISKS.md')}:8: RISK-01:`);
+        expect(problems[0]).toContain(`${rootFile(evenBackslashes, 'RISKS.md')}:17: RISK-01:`);
         expect(problems[0]).toContain('unescaped');
 
         await expect(checkRequirements(oddBackslashes)).resolves.toStrictEqual([]);
+    });
+
+    it('a heading with no summary-table row fails, naming the id', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | model | tested |']),
+                '',
+                riskSection('RISK-01', { requirements: '`REQ-01`' }),
+                '',
+                riskSection('RISK-02', { title: 'A hidden failure' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-02');
+        expect(problems[0]).toContain('summary-table row');
+    });
+
+    it('a summary-table row with no heading fails, naming the id', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf([
+                    '| `RISK-01` | medium | model | tested |',
+                    '| `RISK-02` | medium | model | tested |',
+                ]),
+                '',
+                riskSection('RISK-01', { requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-02');
+        expect(problems[0]).toContain('section heading');
+    });
+
+    it('a Tier mismatch between the table and its section fails, naming the field and id', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | high | model | tested |']),
+                '',
+                riskSection('RISK-01', { tier: 'medium', requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-01');
+        expect(problems[0]).toContain('Tier');
+    });
+
+    it('a Kind mismatch between the table and its section fails, naming the field and id', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | render | tested |']),
+                '',
+                riskSection('RISK-01', { kind: 'model', requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-01');
+        expect(problems[0]).toContain('Kind');
+    });
+
+    it('a Status mismatch between the table and its section fails, naming the field and id', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | model | tested |']),
+                '',
+                riskSection('RISK-01', { status: 'gap', requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-01');
+        expect(problems[0]).toContain('Status');
+    });
+
+    it('a Medium+ totals count that disagrees with the table fails, naming the field and file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 0 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | model | tested |']),
+                '',
+                riskSection('RISK-01', { requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('Medium+ totals');
+        expect(problems[0]).toContain('tested');
+    });
+
+    it('an overcounted Medium+ totals line fails, naming the field and file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | model | tested |']),
+                '',
+                riskSection('RISK-01', { requirements: '`REQ-01`' }),
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain(
+            "Medium+ totals line says 2 tested, but the table's non-low rows count 1"
+        );
+    });
+
+    it('a section missing a Status field row fails, naming the file, id and field', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': [
+                '# Risks',
+                '',
+                'Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.',
+                '',
+                tableOf(['| `RISK-01` | medium | model | tested |']),
+                '',
+                `### RISK-01 ${DASH} A shell failure`,
+                '',
+                '| Field | Value |',
+                '| --- | --- |',
+                '| Kind | model |',
+                '| Requirements | `REQ-01` |',
+                '| Tier | medium |',
+                '',
+            ].join('\n'),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('RISK-01');
+        expect(problems[0]).toContain('Status');
+    });
+
+    it('a ledger missing its summary table fails, naming the file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': ledger(
+                [{ id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' }],
+                { withTable: false }
+            ),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('summary table');
+    });
+
+    it('a ledger missing its Medium+ totals line fails, naming the file', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': ledger(
+                [{ id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' }],
+                { withTotals: false }
+            ),
+        });
+
+        const problems = await checkRequirements(root);
+
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toContain(rootFile(root, 'RISKS.md'));
+        expect(problems[0]).toContain('Medium+ totals');
+    });
+
+    it('a valid ledger with low, partial, tested and gap rows stays green', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': ledger([
+                { id: 'RISK-01', requirements: '`REQ-01`' },
+                { id: 'RISK-02', tier: 'high', status: 'partial' },
+                { id: 'RISK-03', status: 'gap' },
+                { id: 'RISK-04', tier: 'low', status: 'low_risk' },
+            ]),
+        });
+
+        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
+    });
+
+    it('the one-low-row zero-tested ledger shape stays green', async () => {
+        const root = await writeTree({
+            ...base(),
+            'RISKS.md': ledger([
+                {
+                    id: 'RISK-01',
+                    tier: 'low',
+                    status: 'low_risk',
+                    requirements: '`REQ-01`',
+                },
+            ]),
+        });
+
+        await expect(checkRequirements(root)).resolves.toStrictEqual([]);
     });
 });

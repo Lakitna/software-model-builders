@@ -27,6 +27,16 @@ Index and rules: `model-builders.md`. Site-wide.
   the project's build and never typechecks. `pnpm board` builds the board's own entry with its
   scoped `build:cli` into `tools/dist/cli.js` and runs that compiled file; its no-bare-`build`
   package keeps `build:tools` from targeting it. The tool tier itself is `monorepo.md`'s.
+- **The board unit harnesses spawn the compiled CLI (2026-12-15).** `tools/board/vitest.config.ts`
+  wires a `globalSetup` (`tools/board/tests/global-setup.ts`) that builds the board entry once
+  before any spec runs with `pnpm --filter @repo/tool-board run build:cli` (Windows-safe shell,
+  `status === 0` asserted); the `kanban-*.test.ts` specs under `tools/board/tests/unit/` then spawn
+  `tools/dist/cli.js` without building, while `board-script.test.ts`'s `pnpm board` launch cases
+  rebuild the entry through the root `board` script (which runs `build:cli`). `tools/board`'s
+  `vitest.config.ts` sets `fileParallelism: false`, so spec files run serially and no rebuild
+  overlaps another spec's spawn on `tools/dist/cli.js`. `pnpm -r test` stays runnable without a
+  prior `pnpm build:tools`, and the specs exercise the bundled entry rather than Node's type
+  stripping.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css` from
   the ordered `chromeStyles` (`styles.md` owns the order), copies the bundled fonts, and renders the

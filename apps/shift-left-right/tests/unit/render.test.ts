@@ -221,6 +221,10 @@ describe('computeLayout', () => {
         // The band pushes the plot down, so the plot still ends where the legend expects it.
         expect(withEvent.plotY0).toBeGreaterThan(plain.plotY0);
         expect(withEvent.eventLabelY).toBeLessThan(withEvent.plotY0);
+        // With no events the plot starts just below the title band, with no callout band reserved.
+        expect(plain.plotY0).toBe(
+            classic.layout.margin.top + classic.layout.titleSpace + classic.layout.titleGap
+        );
     });
 
     it('keeps the note lines of a wrapped callout inside the style limit', () => {

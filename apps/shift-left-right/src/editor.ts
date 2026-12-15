@@ -7,4 +7,4 @@
  */
 
 export { createEditor } from './editor/compose';
-export type { EditorHost, GraphEditor } from './editor/host';
+export type { GraphEditor } from './editor/host';

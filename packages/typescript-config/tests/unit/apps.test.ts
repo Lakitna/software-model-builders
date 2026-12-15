@@ -36,25 +36,6 @@ afterAll(() => {
 });
 
 describe('the app-name helper classifies a workspace member, not any directory', () => {
-    it('keeps the member with package.json and src, and skips a stray directory', () => {
-        const root = throwawayRoot((apps) => {
-            mkdirSync(path.join(apps, 'real'));
-            writeFileSync(path.join(apps, 'real', 'package.json'), '{}');
-            mkdirSync(path.join(apps, 'real', 'src'));
-            mkdirSync(path.join(apps, 'stray'));
-        });
-
-        expect(appNames(root)).toEqual(['real']);
-    });
-
-    it('leaves a root holding only a stray directory with no app at all', () => {
-        const root = throwawayRoot((apps) => {
-            mkdirSync(path.join(apps, 'stray'));
-        });
-
-        expect(appNames(root)).toEqual([]);
-    });
-
     it('names a member that has lost src instead of leaving it to a reader', () => {
         const root = throwawayRoot((apps) => {
             mkdirSync(path.join(apps, 'broken'));

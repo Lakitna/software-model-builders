@@ -6,7 +6,7 @@ brought the former root rows here; the rows that restated a failure already reco
 have now merged once their spec citations moved — `08` into `01`, `10` and `11` into `03`, `12` and
 `15` into `05`, `16` and `18` into `04`.
 
-Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status |
 | ------------------- | ------ | -------------- | ------ |
@@ -22,6 +22,8 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-gate-22` | high   | test-integrity | tested |
 | `RISK-tool-gate-23` | high   | test-integrity | tested |
 | `RISK-tool-gate-24` | high   | test-integrity | tested |
+| `RISK-tool-gate-25` | high   | test-integrity | tested |
+| `RISK-tool-gate-26` | high   | test-integrity | tested |
 
 ### RISK-tool-gate-01 — The checkout lock lets two gates share a tree or wedges the next gate
 
@@ -574,3 +576,42 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   falls back when the baseline tree differs outside the changed scope"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
   (RISK-tool-gate-22) > blocks a scoped record with no full baseline"
+
+### RISK-tool-gate-25 — Root `gate:wait` runs a source waiter or builds instead of the compiled shared entry
+
+| Field        | Value                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                        |
+| Failure      | Root `gate:wait` runs the waiter from `.ts` source or prefixes a build instead of the compiled `tools/dist/wait-for-gate.js`, so the wait needs a type-stripping runtime or rebuilds and cleans the shared folder beside a live gate. |
+| Impact       | 4 (Major): `pnpm gate:wait` fails to start or deletes the entry a live gate is loading; restoring the compiled shared entry recovers.                                                                                                 |
+| Likelihood   | 2 (Unlikely): only an edit to the root script reaches it; the script is one literal command.                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                  |
+| Requirements | `REQ-tool-gate-02`                                                                                                                                                                                                                    |
+| Red if       | Root `gate:wait` is not exactly `node tools/dist/wait-for-gate.js`, names `.ts`, or contains `build:tools`.                                                                                                                           |
+| Mutation     | Point root `gate:wait` at `node tools/gate/src/wait-for-gate.ts` (`package.json:17`); `tools/gate/tests/unit/wait-script.test.ts` "runs the compiled waiter from the shared folder" then reds.                                        |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/wait-script.test.ts` — "runs the compiled waiter from the shared
+  folder"
+
+### RISK-tool-gate-26 — The waiter gains a separate build output or `build:wait` script
+
+| Field        | Value                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                    |
+| Failure      | `tools/gate` adds a `build:wait` script or emits `wait-for-gate` into a separate `dist-wait` folder or entry, so a wait-only build cleans or shadows the shared entry another process is loading. |
+| Impact       | 3 (Moderate): a wait-only build can delete or shadow the shared entry a live gate loads and adds a build path to maintain; removing the script or extra output recovers.                          |
+| Likelihood   | 2 (Unlikely): only an edit to the tool manifest or its tsdown config reaches it.                                                                                                                  |
+| Tier         | high                                                                                                                                                                                              |
+| Requirements | `REQ-tool-gate-02`                                                                                                                                                                                |
+| Red if       | `tools/gate/package.json` declares `build:wait`, the tsdown config lacks the single `'wait-for-gate'` entry at `TOOLS_OUT_DIR`, or names `dist-wait`.                                             |
+| Mutation     | Add `"build:wait": "tsdown"` to `tools/gate/package.json`; `tools/gate/tests/unit/wait-script.test.ts` "starts no build and has no separate output" then reds.                                    |
+| Verified     | read, 2026-12-15                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/wait-script.test.ts` — "starts no build and has no separate output"

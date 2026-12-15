@@ -11,13 +11,13 @@
  *
  * `package tsconfigs` is the same contract for the other half of the workspace: every
  * `packages/<name>/tsconfig.json` extends one of the two presets and re-declares nothing except
- * `e2e-support`'s deliberate `types: ["node"]` and `workspace-state`'s source-only
- * `allowImportingTsExtensions`, and every `packages/<name>/tests/tsconfig.json` extends the package
+ * `e2e-support`'s deliberate `types: ["node"]` and `workspace-state`'s `allowImportingTsExtensions`
+ * (its `.ts` specifiers need it for `tsc` and `tsdown`), and every `packages/<name>/tests/tsconfig.json` extends the package
  * root and declares only that Node opt-in.
  *
  * `tool tsconfigs` covers the private `tools/` tier: every `tools/<name>/tsconfig.json` extends
- * `node-tooling.json` and re-declares nothing except `board`'s and `gate`'s source-only
- * `allowImportingTsExtensions`, and every tool `tests/tsconfig.json` extends the tool
+ * `node-tooling.json` and re-declares nothing except `board`'s and `gate`'s
+ * `allowImportingTsExtensions` (their `.ts` specifiers need it for `tsc` and `tsdown`), and every tool `tests/tsconfig.json` extends the tool
  * root and declares only `types: ["node"]`.
  *
  * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
@@ -167,10 +167,9 @@ const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
 const EXPECTED_TOOL_NAMES = ['board', 'build', 'gate', 'scaffold'];
 
 /**
- * The tools that re-declare a compiler option, and why. `board` is source-run by Node's type
- * stripping, so its relative imports carry `.ts` and the project needs
- * `allowImportingTsExtensions`; `gate` imports the same kind of package entry; every bundled tool
- * re-declares nothing.
+ * The tools that re-declare a compiler option, and why. `board` and `gate` compile into the shared
+ * `tools/dist/` bundles and import `.ts` specifiers, so `tsc` and `tsdown` need
+ * `allowImportingTsExtensions`; the other bundled tools (`build`, `scaffold`) re-declare nothing.
  */
 const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
     board: { allowImportingTsExtensions: true },

@@ -52,6 +52,15 @@ test.describe('RISK-pkg-svg-04 / RISK-pkg-svg-05 markup helpers', () => {
         );
         // `tagName` lowercases SVG element names in this engine, so compare the lowered form.
         expect(tags).toEqual(['pattern', 'lineargradient', 'lineargradient']);
+
+        const namespaces = await defs.evaluateAll((elements) =>
+            elements.map((element) => element.namespaceURI)
+        );
+        expect(namespaces).toEqual([
+            'http://www.w3.org/2000/svg',
+            'http://www.w3.org/2000/svg',
+            'http://www.w3.org/2000/svg',
+        ]);
     });
 
     test('derives the frame from the bounds it is given', async () => {
@@ -79,5 +88,14 @@ test.describe('RISK-pkg-svg-04 / RISK-pkg-svg-05 markup helpers', () => {
         expect(text).toContain('width="40"');
         expect(text).toContain('height="20"');
         expect(text).toContain('xmlns="http://www.w3.org/2000/svg"');
+
+        const rootSize = await harness().evaluate((serialized) => {
+            const parsed = new DOMParser().parseFromString(serialized, 'image/svg+xml');
+            return {
+                width: parsed.documentElement.getAttribute('width'),
+                height: parsed.documentElement.getAttribute('height'),
+            };
+        }, text);
+        expect(rootSize).toEqual({ width: '40', height: '20' });
     });
 });

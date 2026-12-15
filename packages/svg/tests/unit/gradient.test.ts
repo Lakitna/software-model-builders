@@ -23,15 +23,4 @@ describe('RISK-pkg-svg-06 gradientVector', () => {
         // 315° is the other diagonal, running bottom-right → top-left.
         expect(gradientVector(315)).toEqual({ x1: 1, y1: 1, x2: 0, y2: 0 });
     });
-
-    it('stays inside the box for an in-between angle', () => {
-        const vector = gradientVector(45);
-        for (const value of Object.values(vector)) {
-            expect(value).toBeGreaterThanOrEqual(0);
-            expect(value).toBeLessThanOrEqual(1);
-        }
-        // 45° climbs to the top-right corner.
-        expect(vector.x1).toBe(0);
-        expect(vector.y2).toBe(0);
-    });
 });

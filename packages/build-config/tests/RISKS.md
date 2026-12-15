@@ -3,7 +3,7 @@
 The tsdown factory that produces each app's shipped page: the bundle, the shared-then-app stylesheet
 order, the generated shell and the copy/minify hook. A wrong value here is a page a user opens.
 
-Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
+Medium+ totals: 26 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
 
 | Risk                   | Tier   | Kind           | Status     |
 | ---------------------- | ------ | -------------- | ---------- |
@@ -30,6 +30,10 @@ Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | `RISK-pkg-buildcfg-21` | high   | export         | tested     |
 | `RISK-pkg-buildcfg-22` | high   | export         | tested     |
 | `RISK-pkg-buildcfg-23` | high   | export         | tested     |
+| `RISK-pkg-buildcfg-24` | high   | export         | tested     |
+| `RISK-pkg-buildcfg-25` | high   | export         | tested     |
+| `RISK-pkg-buildcfg-26` | high   | export         | tested     |
+| `RISK-pkg-buildcfg-27` | high   | export         | tested     |
 
 ### RISK-pkg-buildcfg-01 — The shared chrome sheet loads after the app sheet
 
@@ -145,7 +149,7 @@ Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | Requirements | `REQ-pkg-buildcfg-04`                                                                                                                                |
 | Red if       | A copied page carries `</body>` or `</html>`.                                                                                                        |
 | Mutation     | Remove `removeOptionalTags: true` from the HTML minifier options (`packages/build-config/src/tsdown.ts:200`); `verifyMinifiedAssets()` then reds.    |
-| Verified     | probe (node tmp/probe-buildcfg/tools/build/dist/verify-build.js, red), 2026-12-11                                                                    |
+| Verified     | probe (node tmp/probe-buildcfg/tools/dist/verify-build.js, red), 2026-12-11                                                                          |
 | Status       | tested                                                                                                                                               |
 
 **Tests**
@@ -243,7 +247,7 @@ Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | Requirements | `REQ-pkg-buildcfg-04`                                                                                                                                                   |
 | Red if       | A copied stylesheet carries a `/*` comment or a line break.                                                                                                             |
 | Mutation     | Write the raw CSS instead of the minified result in `minifyStaticAssets` (`new CleanCSS({ level: 1 }).minify(css).styles` → `css`); `verifyMinifiedAssets()` then reds. |
-| Verified     | probe (node tmp/probe-buildcfg/tools/build/dist/verify-build.js, red), 2026-12-11                                                                                       |
+| Verified     | probe (node tmp/probe-buildcfg/tools/dist/verify-build.js, red), 2026-12-11                                                                                             |
 | Status       | tested                                                                                                                                                                  |
 
 **Tests**
@@ -472,8 +476,7 @@ Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 **Tests**
 
 - unit — `packages/build-config/tests/unit/node-tool-build.test.ts` — "RISK-pkg-buildcfg-10 a tool
-  build emits stable Node ESM bundles > emits one self-contained config per entry, only the first
-  cleaning"
+  build emits stable Node ESM bundles > never cleans a shared output"
 
 ### RISK-pkg-buildcfg-23 — A tool entry config points at the wrong source
 
@@ -493,5 +496,88 @@ Medium+ totals: 22 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 **Tests**
 
 - unit — `packages/build-config/tests/unit/node-tool-build.test.ts` — "RISK-pkg-buildcfg-10 a tool
-  build emits stable Node ESM bundles > emits one self-contained config per entry, only the first
-  cleaning"
+  build emits stable Node ESM bundles > never cleans a shared output"
+
+### RISK-pkg-buildcfg-24 — A tool config emits outside the shared tools/dist folder
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | A tool config omits `TOOLS_OUT_DIR` or the shared constant moves, so that tool emits into its own `dist/` instead of the shared `tools/dist/` and root scripts or sibling spawns cannot find `tools/dist/<entry>.js`.                                                                                                                                        |
+| Impact       | 4 (Major): the root command surface cannot run that tool and a sibling spawn fails; a config fix and rebuild recover.                                                                                                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): only a new tool config or an edit to the shared constant reaches it; every tool passes it once.                                                                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                         |
+| Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                                                                                                                                                                        |
+| Red if       | A tool config's resolved `outDir` is not `<root>/tools/dist`, or `TOOLS_OUT_DIR` is not `../../tools/dist`.                                                                                                                                                                                                                                                  |
+| Mutation     | Change `TOOLS_OUT_DIR = '../../tools/dist'` to `'../../tools/out'` in `defineNodeToolBuild`'s module (`packages/build-config/src/tsdown.ts:318`); `tests/workspace/tool-dist.test.ts` "the shared tools/dist folder > every tool emits into tools/dist" and `node-tool-build.test.ts` "passes the shared tools/dist output folder to every config" then red. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > every tool emits into
+  tools/dist"
+- unit — `packages/build-config/tests/unit/node-tool-build.test.ts` — "RISK-pkg-buildcfg-10 a tool
+  build emits stable Node ESM bundles > passes the shared tools/dist output folder to every config"
+
+### RISK-pkg-buildcfg-25 — A tool config cleans the shared folder
+
+| Field        | Value                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                                                                                                                                           |
+| Failure      | `defineNodeToolBuild` sets `clean: true` or a tool config overrides it, so building one tool deletes every other tool's emitted entry (or one a live process is loading) from the shared `tools/dist/` folder.                                                                                   |
+| Impact       | 4 (Major): the root command surface cannot run another tool until it is rebuilt, and a live process can lose the entry it is loading; a factory fix and rebuild recover.                                                                                                                         |
+| Likelihood   | 2 (Unlikely): only an edit to the shared build factory or a tool config reaches it; every tool shares the folder.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                                                                                                            |
+| Red if       | A returned config's `clean` is not `false`.                                                                                                                                                                                                                                                      |
+| Mutation     | Change `clean: false` to `clean: true` in `defineNodeToolBuild` (`packages/build-config/src/tsdown.ts:362`); `tests/workspace/tool-dist.test.ts` "the shared tools/dist folder > no tool config cleans the shared folder" and `node-tool-build.test.ts` "never cleans a shared output" then red. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > no tool config cleans
+  the shared folder"
+- unit — `packages/build-config/tests/unit/node-tool-build.test.ts` — "RISK-pkg-buildcfg-10 a tool
+  build emits stable Node ESM bundles > never cleans a shared output"
+
+### RISK-pkg-buildcfg-26 — Two tools declare the same entry key
+
+| Field        | Value                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                                                                                      |
+| Failure      | Two `tools/*/tsdown.config.ts` entry tables declare the same key, so both build into `tools/dist/<key>.js` and one overwrites the other's entry, so a script or sibling spawn runs the wrong tool.                                                                                                          |
+| Impact       | 4 (Major): a root script or sibling spawn loads the wrong tool's bundle; removing the duplicate entry and rebuilding recover.                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): only a new entry in any tool config can collide; the current entry names are unique.                                                                                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                                                                                                                       |
+| Red if       | The same entry key appears in more than one tool config.                                                                                                                                                                                                                                                    |
+| Mutation     | Add a duplicate entry key to one `tools/*/tsdown.config.ts` (e.g. add `serve: 'src/serve.ts'` to `tools/gate/tsdown.config.ts` while `tools/build` declares `serve`); `tests/workspace/tool-dist.test.ts` "the shared tools/dist folder > entry names are unique across tools" then reds naming both tools. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > entry names are
+  unique across tools"
+
+### RISK-pkg-buildcfg-27 — A root script or tool test cites an undeclared entry
+
+| Field        | Value                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                              |
+| Failure      | A root `package.json` script or a tool test names `tools/dist/<entry>.js` for an entry no `tools/*/tsdown.config.ts` declares, so the command fails at module lookup or the test asserts a stale entry path.        |
+| Impact       | 4 (Major): a root command surface or gate step fails to start; correcting the citation or declaring the entry recovers.                                                                                             |
+| Likelihood   | 2 (Unlikely): only a renamed or removed entry key leaves a citation behind; every built path is named once.                                                                                                         |
+| Tier         | high                                                                                                                                                                                                                |
+| Requirements | `REQ-pkg-buildcfg-08`                                                                                                                                                                                               |
+| Red if       | Any `tools/dist/<entry>.js` citation names an entry no tool config declares, or no citation is found.                                                                                                               |
+| Mutation     | Add `"missing": "node tools/dist/missing.js"` to the root `package.json` scripts; `tests/workspace/tool-dist.test.ts` "the shared tools/dist folder > root scripts and tool tests name a declared entry" then reds. |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > root scripts and tool
+  tests name a declared entry"

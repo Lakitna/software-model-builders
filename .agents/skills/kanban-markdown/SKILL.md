@@ -58,6 +58,7 @@ pnpm board merge-candidates                   # advisory to-plan/todo merge grou
 pnpm board lint-checklist                     # a Manual checklist item that proves nothing
 pnpm board lint-commands                      # a known shell trap in Work, Read first or Evidence
 pnpm board lint-read-first                    # a Work path or symbol missing from Read first
+pnpm board lint-premises                      # a board snapshot pasted as a ticket premise
 ```
 
 ## Write

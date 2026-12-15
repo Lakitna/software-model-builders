@@ -15,7 +15,7 @@ import { appendAxes, appendScaleBreaks } from './axes';
 import { appendAvoidLabels, appendRegionLabels } from './labels';
 import { layoutSheet } from './layout';
 import { appendMarkers } from './markers';
-import { appendPaintDefs } from './paint';
+import { appendPaintDefs } from './paint-defs';
 import { appendAvoidZones, appendRegions } from './regions';
 import { appendDescriptor, appendTitle } from './title';
 

@@ -3,7 +3,7 @@
 The domain-free SVG primitives every renderer and exporter calls: the seed hash, deterministic
 noise, text measurement and wrapping, gradient geometry, label drawing and the fill `<defs>`.
 
-Medium+ totals: 15 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind   | Status   |
 | ----------------- | ------ | ------ | -------- |
@@ -20,12 +20,12 @@ Medium+ totals: 15 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-svg-11` | medium | render | tested   |
 | `RISK-pkg-svg-12` | medium | export | tested   |
 | `RISK-pkg-svg-13` | medium | render | tested   |
-| `RISK-pkg-svg-14` | medium | export | gap      |
+| `RISK-pkg-svg-14` | medium | export | tested   |
 | `RISK-pkg-svg-15` | medium | render | tested   |
 | `RISK-pkg-svg-16` | medium | render | tested   |
 | `RISK-pkg-svg-17` | high   | render | tested   |
 | `RISK-pkg-svg-18` | low    | render | low_risk |
-| `RISK-pkg-svg-19` | medium | render | gap      |
+| `RISK-pkg-svg-19` | medium | render | tested   |
 
 ### RISK-pkg-svg-01 — The seed hash moves, so every drawing and baseline moves
 
@@ -304,9 +304,12 @@ Medium+ totals: 15 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | A serialised sheet whose `<svg>` carries a `viewBox` has no `width` / `height` derived from it.                                                                    |
 | Mutation     | Delete the viewBox width/height block in `serializeSvg`.                                                                                                           |
 | Verified     | read, 2026-12-11                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                |
+| Status       | tested                                                                                                                                                             |
 
 **Tests**
+
+- gui — `packages/svg/tests/e2e/markup.spec.ts` — "RISK-pkg-svg-04 / RISK-pkg-svg-05 markup
+  helpers > serialises an svg that lives in another realm"
 
 ### RISK-pkg-svg-15 — The label chip is sized off its text
 
@@ -400,6 +403,9 @@ Medium+ totals: 15 tested · 0 partial · 2 gap · 0 stale · 0 suspect · 0 unt
 | Red if       | An element built by `svgElement` reads a namespace other than `SVG_NS`, so it does not paint inside the sheet.                                                                       |
 | Mutation     | Replace `document.createElementNS(SVG_NS, tag)` with `document.createElement(tag)` in `svgElement`.                                                                                  |
 | Verified     | read, 2026-12-11                                                                                                                                                                     |
-| Status       | gap                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                               |
 
 **Tests**
+
+- gui — `packages/svg/tests/e2e/markup.spec.ts` — "RISK-pkg-svg-04 / RISK-pkg-svg-05 markup
+  helpers > emits exactly one def per shape that needs one, and none for `none`"

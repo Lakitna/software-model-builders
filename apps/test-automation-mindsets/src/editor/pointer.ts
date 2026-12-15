@@ -2,23 +2,26 @@
  * The mindsets pointer handling: placing markers, selecting a marker or region, and picking up the
  * drag a movement and release then follow in `editor/drag.ts`.
  *
- * Hit-testing lives here (`markerUnder`, region lookup by point); the geometry helpers come from
- * `editor/state.ts` and the colour/draft bookkeeping from `editor/selection.ts`.
+ * The hit-testing and pointer geometry helpers (`markerUnder`, region lookup by point) come from
+ * `editor/geometry.ts`, the drag state from `editor/state.ts` and the draft bookkeeping from
+ * `editor/draft.ts`.
  */
 
 import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel } from '../model';
 import { createDrag } from './drag';
 import type { InlineEditor } from './editing';
 import {
-    arrowControlDrag,
-    didConsumeArmedTip,
-    disarmStaleArmedTip,
-    DOUBLE_PRESS_MS,
     markerUnder,
     placementPointOf,
     pressTargetOf,
     selectedArrowAffordance,
     toModelOf,
+} from './geometry';
+import {
+    arrowControlDrag,
+    didConsumeArmedTip,
+    disarmStaleArmedTip,
+    DOUBLE_PRESS_MS,
     type MindsetsState,
 } from './state';
 

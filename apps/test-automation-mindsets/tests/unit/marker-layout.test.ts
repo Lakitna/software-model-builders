@@ -17,16 +17,14 @@ import { createDefaultModel, mindsetAt, type Marker } from '../../src/model';
 import {
     MARKER_ARROW_BUTTON_GAP,
     MARKER_ARROW_BUTTON_RADIUS,
-    MARKER_GRIP_RADIUS,
     MARKER_MAX_LINES,
     MARKER_MIN_HEIGHT,
     MARKER_MIN_WIDTH,
-    arrowAffordanceAt,
     arrowButtonOf,
     clampMarkerAt,
-    markerHit,
     measureMarker,
 } from '../../src/render/marker-layout';
+import { MARKER_GRIP_RADIUS, arrowAffordanceAt, markerHit } from '../../src/render/marker-hit';
 import { blendHex, isGradientMarker, markerColors, markerPaint } from '../../src/render/paint';
 import { STYLES, getStyle, regionColor } from '../../src/styles';
 

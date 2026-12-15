@@ -19,7 +19,9 @@ export const SKIPPED = new Set(['__screenshots__', 'dist']);
 // the file, never from that output, or the fonts ledger goes unread.
 const REQ_DECLARATION = /^### (?<id>REQ-[a-z0-9-]+) — /gmu;
 const RISK_DECLARATION = /^### (?<id>RISK-[a-z0-9-]+) — /gmu;
-const RISK_HEADING = /^### RISK-[a-z0-9-]+ — /u;
+// The one risk-heading grammar: the entry walk and the summary reconciliation both read an id off
+// this pattern.
+export const RISK_HEADING_ID = /^### (?<id>RISK-[a-z0-9-]+) — /u;
 
 export const subdirectories = async (directory: string): Promise<string[]> => {
     try {
@@ -37,7 +39,7 @@ interface NamedDocument {
     readonly isRequired: boolean;
 }
 // Each document's `isRequired` flag: root optional, every app/package/tool member required.
-const documentsNamed = async (root: string, fileName: string): Promise<NamedDocument[]> => {
+export const documentsNamed = async (root: string, fileName: string): Promise<NamedDocument[]> => {
     const documents = [{ path: path.join(root, fileName), isRequired: false }];
     for (const group of GROUPS) {
         const members = await subdirectories(path.join(root, group));
@@ -104,7 +106,7 @@ export const collectRisks = async (root: string): Promise<Declarations> =>
 // A table boundary is an unescaped `|`. An escaped `\|` is content (agent_memory/tests.md, "A
 // literal `|` in a ledger table cell must be escaped `\|`"), so a `|` preceded by an odd number of
 // backslashes does not close a cell. The escaped pipe stays in its cell's text.
-const splitCells = (line: string): string[] => {
+export const splitCells = (line: string): string[] => {
     const cells: string[] = [];
     let cell = '';
     let backslashes = 0;
@@ -162,8 +164,8 @@ export const collectRiskedRequirements = async (root: string): Promise<RiskedReq
         const lines = text.split('\n');
         for (const [index, line] of lines.entries()) {
             if (line.startsWith('### ')) {
-                isOpen = RISK_HEADING.test(line);
-                const heading = /^### (?<id>RISK-[a-z0-9-]+) — /u.exec(line);
+                const heading = RISK_HEADING_ID.exec(line);
+                isOpen = heading !== null;
                 riskId = heading?.groups?.id ?? 'RISK-…';
                 headerPipes = undefined;
                 hasRequirementsRow = false;

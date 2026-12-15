@@ -8,7 +8,8 @@
  * and the selected-curve commands in `editor/selection`.
  */
 
-import type { EditorHost } from '../editor';
+import type { EditorHandlers } from '@repo/ui';
+
 import {
     type GraphModel,
     addEvent,
@@ -30,7 +31,7 @@ import { afterRemove } from './utility';
 
 export interface PointerDependencies {
     readonly context: EditorContext;
-    readonly host: EditorHost;
+    readonly host: EditorHandlers<GraphModel>;
     readonly inlineEditor: InlineEditor;
     readonly swatchPicker: SwatchPicker;
     readonly selection: Selection;

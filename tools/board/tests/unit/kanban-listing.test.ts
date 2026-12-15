@@ -1,5 +1,5 @@
 /**
-`tools/board/src/cli.ts list` lists the live board, and `archived/` is history. A `done` ticket in `done/` and
+`tools/dist/cli.js list` (the compiled board CLI built by `build:cli`) lists the live board, and `archived/` is history. A `done` ticket in `done/` and
 an archived legacy close both carry `status: "done"`, so a status-only listing would present history
 as the done column. `done` is therefore a folder match: `--stage done` reads `done/` alone — never a
 root-level file that merely carries `status: "done"` — and skips `archived/` unless
@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it } from 'vitest';
  * The listing path runs the board tool's `list` command; the `cites`/`merge-candidates` half runs
  * the tool's own report commands.
  */
-const LIST_SCRIPT = fileURLToPath(new URL('../../src/cli.ts', import.meta.url));
+const LIST_SCRIPT = fileURLToPath(new URL('../../../../tools/dist/cli.js', import.meta.url));
 
 /**
  * Fixture roots are removed after each test; an object keeps the hook's writes out of module state.

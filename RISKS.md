@@ -366,7 +366,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                                                                              |
 | Requirements | —                                                                                                                                                                                                                                                                                 |
 | Red if       | A directory under `apps/` with no `package.json` is returned as an app, or a member with `package.json` and no `src/` is returned instead of throwing the named error.                                                                                                            |
-| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts` and in `packages/typescript-config/tests/unit/apps.ts`, so every directory is an app.                                                                                                    |
+| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts`, so every directory is an app.                                                                                                                                                           |
 | Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                  |
 | Status       | tested                                                                                                                                                                                                                                                                            |
 
@@ -378,10 +378,6 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   to a source walk"
 - unit — `tests/workspace/helpers.test.ts` — "leaves the empty-set floor to report a root with no
   app at all"
-- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "keeps the member with package.json
-  and src, and skips a stray directory"
-- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "leaves a root holding only a stray
-  directory with no app at all"
 - unit — `packages/typescript-config/tests/unit/apps.test.ts` — "names a member that has lost src
   instead of leaving it to a reader"
 

@@ -138,7 +138,7 @@ describe('pnpm board launch', () => {
         expect(help.status).toBe(0);
         expect(help.stdout).toContain('Commands:');
 
-        const root = await makeFixture('fixture-move', 'backlog');
+        const root = await makeFixture('fixture-move', 'to-analyze');
         const move = runBoard(['move', 'fixture-move', 'todo', '--dir', root]);
         expect(move.status).toBe(0);
         const moved = await readFile(path.join(root, 'fixture-move.md'), 'utf8');

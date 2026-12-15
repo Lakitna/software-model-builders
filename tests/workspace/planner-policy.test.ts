@@ -1,9 +1,10 @@
 /**
 The Planner never pulls a ticket out of `backlog` (owner, answer A, 2026-12-07): `backlog` is the
-owner's intent column, and only the owner moves a ticket from it into `to-analyze`. No code path
-enforces a Planner's choice, so the definition is the source of truth; this gate reads the real
-`.opencode/agents/planner.md` and reds if the rule or the `to-plan`/`todo` scope disappears. It reads
-the definition, never runs a Planner, so it carries no `RISK` id.
+owner's intent column, and only the owner moves a ticket from it into `to-analyze`. `moveTicket`
+enforces backlog exits (`assertBacklogExit` in `tools/board/src/commands/write/move.ts`); this phrase
+test still pins the definition, reading the real `.opencode/agents/planner.md` and redding if the
+rule or the `to-plan`/`todo` scope disappears. It reads the definition, never runs a Planner, so it
+carries no `RISK` id.
 */
 import { describe, expect, it } from 'vitest';
 

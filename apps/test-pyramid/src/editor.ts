@@ -6,15 +6,17 @@
  * behaviour lives in one of those modules — see `editor/` for the map.
  */
 
+import type { EditorHandlers } from '@repo/ui';
+
 import { createInlineEdit } from './editor/editing';
-import type { EditorHost, PyramidEditor } from './editor/host';
+import type { PyramidEditor } from './editor/host';
 import { createPointerEvents } from './editor/pointer';
 import { createSelection } from './editor/selection';
 import type { EditorContext } from './editor/state';
 import { createEditorToolbar } from './editor/toolbar';
 import type { PyramidModel } from './model';
 
-export type { EditorHost, PyramidEditor } from './editor/host';
+export type { PyramidEditor } from './editor/host';
 
 /**
  * The WYSIWYG editor: a formatting toolbar directly above the pyramid canvas, click-to-select
@@ -25,7 +27,7 @@ export type { EditorHost, PyramidEditor } from './editor/host';
 export function createEditor(
     toolbarElement: HTMLElement,
     canvasElement: HTMLElement,
-    host: EditorHost
+    host: EditorHandlers<PyramidModel>
 ): PyramidEditor {
     /**
     The editor's mutable state, in one object. The extracted modules receive this same object, so a

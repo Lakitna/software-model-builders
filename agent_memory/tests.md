@@ -42,8 +42,11 @@ Index and rules: `model-builders.md`.
   `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN`, no gaps. Retiring an id deletes
   its entry and tests. `pnpm verify:risks` checks declarations and citations (a cited `RISK` exists;
   every declared `REQ` is named by a risk's `Requirements` row; a `REQ` citation in a test is an
-  error) but not that the cited id is the one the file proves. A citation is not proof; read the
-  spec. A bare `REQ-NN` always means the root file.
+  error) but not that the cited id is the one the file proves. It also reconciles each ledger's
+  summary table and `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
+  `tools/gate/src/verify-risks-summary.ts`, which reads the risk-heading grammar exported from
+  `tools/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare `REQ-NN`
+  always means the root file.
 - **A risk id is an independent sequence, never a rename.** The `Requirements` row is the only `REQ`
   to `RISK` mapping. `RISK-pkg-buildcfg-04` names `REQ-pkg-buildcfg-07`. Read the row.
 - **`verify:risks` has no exemption list.** A requirement proven in another member's suite or by a
