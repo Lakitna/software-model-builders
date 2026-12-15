@@ -91,9 +91,9 @@ describe('initialGateRecord', () => {
         });
     });
 
-    // RISK-tool-gate-22: a full run omits the field, so a record written before `scope` existed and
-    // a full record read alike.
-    it('omits the scope on a full run', () => {
+    // RISK-tool-gate-22: a verify run (or a record written before `scope` existed) omits the field,
+    // so the two read alike.
+    it('omits the scope when a run has none', () => {
         const record = initialGateRecord({
             gate: 'test',
             ticket: 'gate-record-fixture',

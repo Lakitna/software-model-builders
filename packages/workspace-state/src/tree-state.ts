@@ -13,6 +13,13 @@ The digest is sha256 of a file's working-tree bytes, lowercase hex, first 12 cha
 path absent or unreadable on disk is `null`, so a deletion is still a state a comparison can notice.
 `treePaths` is built from `git ls-files` only (tracked paths), while `treeFingerprint` also hashes
 the sorted untracked list, so the untracked `icons/` churn can never redden the per-path map.
+
+`agent_memory/**` is deliberately outside the fingerprint: it is shared mutable memory written by
+many roles, not source, so one role's memory write must not stale another role's gate record. The
+accepted trade-off is that a genuinely broken verify inside `agent_memory/` may go unnoticed; do
+not "fix" this as an oversight or add a stored-map exemption. `changedFiles` still names it, and a
+consumer filtering paths against the exclusion (`check-result`'s added-path detection) uses
+`isFingerprintExcluded` rather than a second literal.
 */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -25,6 +32,25 @@ in `ENOBUFS` before a record can be written. 64 MiB is past any such tree for th
 exact read returns the same bytes it already hashes.
 */
 const MAX_GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+/**
+The one owner of the `agent_memory/**` exclusion: shared mutable memory, not source, so a memory
+write never moves the fingerprint or stales another role's gate record. Git pathspec form keeps the
+exclusion at the producer; no stored-map comparison needs a path exception.
+*/
+const MEMORY_DIRECTORY = 'agent_memory';
+const MEMORY_EXCLUSION = ['--', `:(exclude)${MEMORY_DIRECTORY}/**`];
+
+/**
+Whether a repo-relative path falls under the fingerprint's `agent_memory/**` exclusion. Beside the
+pathspec so a consumer that filters a path list still containing `agent_memory` (notably
+`check-result`'s added-path detection over `changedFiles`) agrees with the producer and needs no
+second literal.
+*/
+export const isFingerprintExcluded = (file: string): boolean => {
+    const normalized = file.replaceAll('\\', '/').replace(/^\.\//u, '');
+    return normalized.startsWith(`${MEMORY_DIRECTORY}/`);
+};
 
 /**
 Read a git command's stdout exactly as written, byte-preserving and untrimmed: a path list must not be
@@ -55,9 +81,15 @@ const sortedArguments = (arguments_: string): string[] =>
 /**
 The untracked, non-ignored paths, NUL-separated and sorted so the fingerprint's content lines and
 `treeReport`'s map come from one listing. A path git would quote is still the file on disk.
+`agent_memory/**` is excluded by the producer pathspec.
 */
 const untrackedPaths = (root: string): string[] =>
-    sortedArguments(readGitExact(['ls-files', '--others', '--exclude-standard', '-z'], root));
+    sortedArguments(
+        readGitExact(
+            ['ls-files', '--others', '--exclude-standard', '-z', ...MEMORY_EXCLUSION],
+            root
+        )
+    );
 
 const fullDigest = (bytes: Uint8Array | string): string =>
     createHash('sha256').update(bytes).digest('hex');
@@ -82,13 +114,15 @@ the staged/unstaged split), the unstaged tracked diff, the staged diff, and one 
 untracked file holding its path and the sha256 of its bytes, sorted so the input is order-independent.
 The untracked list is read NUL-separated (`-z`) and untrimmed, so a path git would quote or a name with
 leading/trailing spaces is still the file on disk. `tmp/` is gitignored, so the gate's own scratch
-never contributes.
+never contributes. `agent_memory/**` is deliberately outside the fingerprint — shared mutable
+memory, not source — so a memory write cannot stale another role's record; the accepted trade-off
+is that a broken verify inside `agent_memory/` may go unnoticed.
 */
 export const treeFingerprint = (root: string = process.cwd()): string => {
     const parts = [
-        readGitExact(['status', '--porcelain'], root),
-        readGitExact(['diff'], root),
-        readGitExact(['diff', '--cached'], root),
+        readGitExact(['status', '--porcelain', ...MEMORY_EXCLUSION], root),
+        readGitExact(['diff', ...MEMORY_EXCLUSION], root),
+        readGitExact(['diff', '--cached', ...MEMORY_EXCLUSION], root),
     ];
     const untracked = untrackedPaths(root);
     for (const file of untracked) {
@@ -99,8 +133,8 @@ export const treeFingerprint = (root: string = process.cwd()): string => {
 };
 
 /**
-The per-path companion to `treeFingerprint()`: a map from every tracked path to a digest of the
-working-tree bytes behind it.
+The per-path companion to `treeFingerprint()`: a map from every tracked path outside the
+`agent_memory/**` exclusion to a digest of the working-tree bytes behind it.
 
 `tree` is one coarse hash over status, both diffs and the untracked list; that makes it drift for
 reasons unrelated to the code — notably the root `icons/` directory a live outside process writes —
@@ -108,13 +142,16 @@ so the audit cannot compare it path by path. This map is built only from `git ls
 paths), so untracked and ignored files are absent by construction: `icons/` cannot contribute, and a
 path created untracked after the gate is not this map's business. A tracked path that is absent or
 unreadable on disk is recorded as `null`, so a deletion still reads as a state the audit can notice.
+`agent_memory/**` is deliberately outside the map — shared mutable memory, not source — so a
+memory write cannot stale another role's record; the accepted trade-off is that a broken verify
+inside `agent_memory/` may go unnoticed.
 
 The list is read NUL-separated (`-z`) and untrimmed, so a path git would quote is still the file on
 disk; keys are the POSIX paths git prints. `readGitExact` throws on a failed call, so the caller
 refuses the run rather than fingerprinting nothing.
 */
 export const treePaths = (root: string = process.cwd()): Record<string, string | null> => {
-    const tracked = sortedArguments(readGitExact(['ls-files', '-z'], root));
+    const tracked = sortedArguments(readGitExact(['ls-files', '-z', ...MEMORY_EXCLUSION], root));
     const paths: Record<string, string | null> = {};
     for (const file of tracked) {
         paths[file] = fileDigest(file, root);
@@ -129,8 +166,11 @@ untracked map the gate record also carries.
 `tree` and `treePaths` keep the meanings their own functions define. `untracked` is built from the
 same `git ls-files --others --exclude-standard -z` listing `treeFingerprint()` hashes, so a record can
 name an untracked deliverable (a spec added after the last commit) and its 12-character digest beside
-the tracked map. Ignored paths (`tmp/`, `.devtool/`) are absent by construction. `tools/gate` and
-`tools/board` consume this producer, so no caller re-implements the listing or the digest.
+the tracked map. Ignored paths (`tmp/`, `.devtool/`) are absent by construction. `agent_memory/**`
+is deliberately outside all three parts — shared mutable memory, not source — so a memory write
+never moves a record; the accepted trade-off is that a broken verify inside `agent_memory/` may go
+unnoticed. `tools/gate` and `tools/board` consume this producer, so no caller re-implements the
+listing or the digest.
 */
 export const treeReport = (
     root: string = process.cwd()

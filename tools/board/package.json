@@ -5,6 +5,7 @@
   "description": "Board tooling CLI: the board model, command registry and ticket commands.",
   "type": "module",
   "scripts": {
+    "build:cli": "tsdown",
     "lint": "eslint .",
     "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
     "typecheck:src": "tsc --noEmit",
@@ -13,12 +14,14 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@repo/build-config": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/test-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/workspace-state": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

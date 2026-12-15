@@ -164,10 +164,12 @@ change invalidated, and file a ticket for every defect you will not fix.
       exists, never what is planned.
     - **Downstream tickets** — after the trigger above, derive needles from the diff (changed or
       removed paths, moved or renamed symbols, changed commands, changed line counts) and run
-      `pnpm board cites <needle>` rather than re-reading the board. Scope to `to-plan` and `todo`,
-      plus any ticket the Developer named in its Result whatever its status; leave
-      `questions`/`backlog` (the owner's), `to-analyze` (the Analyzer re-derives) and
-      `done`/`archived` (history) alone. **Correct the citation, not the spec:** change only the
+      `pnpm board cites <needle>` rather than re-reading the board. Sweep **only tickets in
+      `to-plan` and `todo`** — ignore every other hit. **Never read or edit a `to-analyze` ticket
+      for the sweep**: it is not yet analyzed, and the Analyzer catches its references when it
+      refines the ticket; if the Developer named a `to-analyze` ticket in its Result, name it in the
+      verdict and leave it to the Analyzer. Leave `questions`/`backlog` (the owner's) and
+      `done`/`archived` (history) alone too. **Correct the citation, not the spec:** change only the
       path, symbol, line count, command or id the change invalidated, in every section that cites
       it, preserving intent, order and size. A spec invalidated beyond a citation is re-analysis —
       file a `to-analyze` ticket naming the invalidating change and name the stale ticket in the

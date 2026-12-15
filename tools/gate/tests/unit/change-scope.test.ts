@@ -227,7 +227,7 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
             'playwright.config.ts',
             'pnpm-lock.yaml',
         ]);
-        expect(refusal.reason).toContain('pnpm gate test --full');
+        expect(refusal.reason).toContain('the full test gate runs instead');
     });
 
     // RISK-tool-gate-22: the shared test/build configs, the build family, the assembled site and the
@@ -272,7 +272,7 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         const refusal = refusalOf([]);
 
         expect(refusal.paths).toStrictEqual([]);
-        expect(refusal.reason).toContain('pnpm gate test --full');
+        expect(refusal.reason).toContain('the full test gate runs instead');
     });
 });
 

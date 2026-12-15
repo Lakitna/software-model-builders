@@ -133,6 +133,14 @@ id or the policy instead, and put the snapshot in the run report (`Skipped: …`
 run's board state belongs. An Assumption is a decision with a one-line reason. `kanban-write-ticket`
 §Point, don't paste extends to the board: point at it, never paste it.
 
+**`pnpm board lint-premises` guards the rule on the ticket body** (`premisesLintCommand` in
+`tools/board/src/commands/lint/premises.ts`): it scans only the spec sections (`## Goal` through
+`## Assumptions`, skipping `## Evidence`, `## Manual checklist`, `## Result` and the review section)
+and reports each unfenced live-ticket line matching `BOARD_COUNT` (an N tickets/cards phrase) or
+`COLUMN_COUNT` (a board column with a nearby numeral); it skips a line naming a ticket id and
+`done/`/`archived/` tickets, emits `{ id, item, reason }` rows with `--json`, and exits 1 on a
+finding. The skill phrase test stays until `RISK-65` is re-pointed.
+
 ## Report only what the tooling can prove
 
 **A claim about a file's bytes must come from a tool that reads those bytes correctly.** A

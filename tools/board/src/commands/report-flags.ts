@@ -18,6 +18,7 @@ const REPORT_ORDER = [
     '--lint-checklist',
     '--lint-commands',
     '--lint-read-first',
+    '--lint-premises',
 ];
 
 /**
@@ -34,6 +35,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--stats',
         '--lint-commands',
         '--lint-read-first',
+        '--lint-premises',
     ],
     '--cites': [
         '--stage',
@@ -44,6 +46,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--stats',
         '--lint-commands',
         '--lint-read-first',
+        '--lint-premises',
     ],
     '--merge-candidates': [
         '--stage',
@@ -55,6 +58,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--cites',
         '--lint-commands',
         '--lint-read-first',
+        '--lint-premises',
     ],
     '--stats': [
         '--stage',
@@ -66,6 +70,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--lint-checklist',
         '--lint-commands',
         '--lint-read-first',
+        '--lint-premises',
         '--include-archive',
     ],
     '--lint-checklist': [
@@ -79,6 +84,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--include-archive',
         '--lint-commands',
         '--lint-read-first',
+        '--lint-premises',
     ],
     '--lint-commands': [
         '--stage',
@@ -90,6 +96,7 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--cites',
         '--lint-checklist',
         '--lint-read-first',
+        '--lint-premises',
         '--include-archive',
     ],
     '--lint-read-first': [
@@ -102,7 +109,21 @@ const REPORT_CONFLICTS: Readonly<Record<string, readonly string[]>> = {
         '--cites',
         '--lint-checklist',
         '--lint-commands',
+        '--lint-premises',
         '--include-archive',
+    ],
+    '--lint-premises': [
+        '--stage',
+        '--label',
+        '--limit',
+        '--audit',
+        '--merge-candidates',
+        '--stats',
+        '--cites',
+        '--lint-checklist',
+        '--include-archive',
+        '--lint-commands',
+        '--lint-read-first',
     ],
 };
 

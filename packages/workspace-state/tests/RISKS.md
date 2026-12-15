@@ -12,7 +12,7 @@ the gate's; the former root primitive rows now live here.
 `RISK-pkg-workspace-state-10` restated `RISK-pkg-workspace-state-04`; its row is deleted because the
 spec's citations now carry `-04` and never `-10`, so the row's only reason to exist is gone.
 
-Medium+ totals: 30 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 31 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -45,7 +45,7 @@ Medium+ totals: 30 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-workspace-state-29` | high   | test-integrity | tested   |
 | `RISK-pkg-workspace-state-30` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-31` | high   | test-integrity | tested   |
-| `RISK-pkg-workspace-state-32` | medium | test-integrity | partial  |
+| `RISK-pkg-workspace-state-32` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-33` | medium | test-integrity | tested   |
 | `RISK-pkg-workspace-state-34` | medium | test-integrity | tested   |
 
@@ -210,20 +210,20 @@ The non-ISO format and the absent-file route are `RISK-pkg-workspace-state-22` a
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "hashes the untracked content
   line at full sha256 width"
 
-### RISK-pkg-workspace-state-09 — The package entry grows past the eight primitives
+### RISK-pkg-workspace-state-09 — The package entry grows past the nine public exports
 
-| Field        | Value                                                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                              |
-| Failure      | An internal helper is re-exported from the package entry, or one of the eight primitives is dropped, so the package's public surface silently grows or a consumer's contract breaks.        |
-| Impact       | 2 (Minor): nothing a user runs changes; an added symbol lets a consumer couple to an internal that can move, and a dropped export fails `typecheck` and `build` before a record is written. |
-| Likelihood   | 2 (Unlikely): the entry is a hand-written export list; the trigger is an edit that adds a helper while tidying.                                                                             |
-| Tier         | low                                                                                                                                                                                         |
-| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                |
-| Red if       | `src/index.ts` exports a symbol outside the eight, and the suite is green.                                                                                                                  |
-| Mutation     | Add `fullDigest` to the export list in `packages/workspace-state/src/index.ts`; no case reds.                                                                                               |
-| Verified     | read, 2026-12-11                                                                                                                                                                            |
-| Status       | low_risk                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                  |
+| Failure      | An internal helper is re-exported from the package entry, or one of the eight primitives or `isFingerprintExcluded` is dropped, so the package's public surface silently grows or a consumer's contract breaks. |
+| Impact       | 2 (Minor): nothing a user runs changes; an added symbol lets a consumer couple to an internal that can move, and a dropped export fails `typecheck` and `build` before a record is written.                     |
+| Likelihood   | 2 (Unlikely): the entry is a hand-written export list; the trigger is an edit that adds a helper while tidying.                                                                                                 |
+| Tier         | low                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                    |
+| Red if       | `src/index.ts` exports a symbol outside the nine public exports, and the suite is green.                                                                                                                        |
+| Mutation     | Add `fullDigest` to the export list in `packages/workspace-state/src/index.ts`; no case reds.                                                                                                                   |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                |
+| Status       | low_risk                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -664,29 +664,34 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 ### RISK-pkg-workspace-state-32 — A git-reading primitive reads the calling directory instead of the root it was given
 
-| Field        | Value                                                                                                                                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                   |
-| Failure      | A git-reading primitive ignores the root it was given and reads the calling process's own directory, so a caller that passes a checkout's root records or compares the wrong tree.                                                                               |
-| Impact       | 4 (Major): the record or the drift comparison describes a tree the caller never named; every finding is void until the reader is fixed.                                                                                                                          |
-| Likelihood   | 1 (Remote): the shipped CLIs pass the default root today, so the failure needs a foreign-root caller and a developer edit that drops the parameter.                                                                                                              |
-| Tier         | medium                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                                                                     |
-| Red if       | `treePaths()` or `changedFiles()` returns the calling directory's tree for the `root` it was given, and `treeFingerprint`, `treeReport` and `fileMtime` would do the same.                                                                                       |
-| Mutation     | Drop the `root` argument in `treePaths` or `changedFiles` (read the calling directory instead) in `packages/workspace-state/src/tree-state.ts`; the two root cases red. `treeFingerprint`, `treeReport` and `fileMtime` have no case that passes a foreign root. |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                 |
-| Status       | partial                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                         |
+| Failure      | A git-reading primitive ignores the root it was given and reads the calling process's own directory, so a caller that passes a checkout's root records or compares the wrong tree.                                     |
+| Impact       | 4 (Major): the record or the drift comparison describes a tree the caller never named; every finding is void until the reader is fixed.                                                                                |
+| Likelihood   | 1 (Remote): the shipped CLIs pass the default root today, so the failure needs a foreign-root caller and a developer edit that drops the parameter.                                                                    |
+| Tier         | medium                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                                                                           |
+| Red if       | `treePaths()`, `changedFiles()`, `treeFingerprint()`, `treeReport()` or `fileMtime()` returns the calling directory's tree for the `root` it was given.                                                                |
+| Mutation     | Drop the `root` argument in `treePaths`, `changedFiles`, `treeFingerprint`, `treeReport` or `fileMtime` (read the calling directory instead) in `packages/workspace-state/src/tree-state.ts`; the five root cases red. |
+| Verified     | read, 2026-12-14                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                 |
 
-The `treePaths` and `changedFiles` halves are pinned by the two cited cases; `treeFingerprint`,
-`treeReport` and `fileMtime` take the same parameter with no failing-capable case, which is the
-ticket's subject.
+The five primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`, `changedFiles` and
+`fileMtime` — are each pinned by their own "reads the root it is given" case.
 
 **Tests**
 
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
+  (`treeFingerprint`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
   (`treePaths`)
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
+  (`treeReport`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
   (`changedFiles`)
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
+  (`fileMtime`)
 
 ### RISK-pkg-workspace-state-33 — A record without the map reads as drifted
 
@@ -727,3 +732,33 @@ ticket's subject.
 
 - unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "hashes the untracked content
   line at full sha256 width"
+
+### RISK-pkg-workspace-state-35 — An agent_memory write moves the working-tree fingerprint
+
+| Field        | Value                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                        |
+| Failure      | An `agent_memory` write moves the record's `tree`/`treePaths`/`untracked`, staling every live record and blocking another role's close.                               |
+| Impact       | 4 (Major): every live gate record goes stale on a memory write and another role's ticket cannot close until its gate is re-run; only restoring the pathspec recovers. |
+| Likelihood   | 2 (Unlikely): the producer pathspec excludes memory today; the trigger is an edit that drops it from one read.                                                        |
+| Tier         | medium                                                                                                                                                                |
+| Requirements | `REQ-pkg-workspace-state-01`                                                                                                                                          |
+| Red if       | A write, edit or staged change under `agent_memory/` moves `treeFingerprint()`, `treePaths()` or `treeReport()`.                                                      |
+| Mutation     | Remove the pathspec from `treePaths`' `ls-files` read in `packages/workspace-state/src/tree-state.ts`; the tracked memory cases red.                                  |
+| Verified     | read, 2026-12-14                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                |
+
+**Tests**
+
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "matches only paths under
+  agent_memory"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "ignores a tracked memory edit"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "ignores a staged memory edit"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "ignores an untracked memory
+  file"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "keeps agent_memory out of the
+  per-path map"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "returns no drift for a fresh
+  record after a memory write"
+- unit — `packages/workspace-state/tests/unit/tree-state.test.ts` — "still moves for a non-memory
+  tracked edit and an untracked file"

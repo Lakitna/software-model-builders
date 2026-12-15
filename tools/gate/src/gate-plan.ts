@@ -2,11 +2,11 @@
 Choose the command a gate run spawns and the scope its record carries.
 
 `gate.ts` owns the lock, the record and the child stream; this module owns the one decision about
-*what* to run. A `verify` run keeps its old command (`pnpm <gate>`), and a `--full` test run keeps
-`pnpm test`. A default test run maps the changed set with `selectTestScope()` and spawns the
-selection; an unmappable delta falls back to the full `pnpm test` (fail closed) and records why; a
-delta only ledger/docs paths touch spawns no suite and records why. The spawner is a seam so a unit
-case observes the command without starting a suite.
+*what* to run. A `verify` run keeps its old command (`pnpm <gate>`). A `test` run has no
+caller-chosen scope: it maps the changed set with `selectTestScope()` and spawns the selection; an
+unmappable delta falls back to the full `pnpm test` (fail closed) and records why; a delta only
+ledger/docs paths touch spawns no suite and records why. The spawner is a seam so a unit case
+observes the command without starting a suite.
 */
 import { spawn } from 'node:child_process';
 
@@ -53,16 +53,9 @@ export interface TestPlan {
 /**
 Choose the command a gate run spawns, and the scope its record carries.
 */
-export const planTestRun = (
-    gate: string,
-    isFull: boolean,
-    seams: StartGateSeams = {}
-): TestPlan => {
+export const planTestRun = (gate: string, seams: StartGateSeams = {}): TestPlan => {
     if (gate !== 'test') {
         return { command: `pnpm ${gate}` };
-    }
-    if (isFull) {
-        return { command: 'pnpm test' };
     }
     const selection = selectTestScope(
         seams.changes ?? changedFiles(),

@@ -1,7 +1,7 @@
 {
   "extends": "@repo/typescript-config/node-tooling.json",
   "compilerOptions": {
-    // The tool is run source-only by Node's type stripping, so relative imports carry `.ts`.
+    // The CLI is compiled by tsdown into the shared `tools/dist/`; tsdown and `tsc --noEmit` both resolve `.ts` imports.
     "allowImportingTsExtensions": true
   },
   "include": ["src"],

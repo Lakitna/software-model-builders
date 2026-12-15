@@ -5,8 +5,8 @@ A scoped record is a ticket's `test` evidence only when it can convince the revi
 selection it ran covers the delta. The record stores the `scope` it applied; the predicate
 (`selectTestScope`) recomputes the selection the current delta needs, and a full `test` record at the
 same `head` proves the unchanged remainder. Fail closed: no baseline, an unmappable current delta, or
-work and changed paths outside the recorded scope are Blocking and name the full
-`pnpm gate test --full`.
+work and changed paths outside the recorded scope are Blocking and tell the reader to re-run
+`pnpm gate test` for the ticket, which runs the full suite itself.
 
 Pure: the caller supplies the records, the changed set, the workspace members and the baseline; this
 module reads nothing and writes nothing.
@@ -15,7 +15,7 @@ import { isChangedScope, isFullScope, selectTestScope } from '../change-scope';
 import { isFullTestBaseline } from '../test-baseline';
 import type { CheckContext, Finding } from './analyse';
 
-const FULL_GATE = 'pnpm gate test --full';
+const RERUN_FULL = 're-run `pnpm gate test` for this ticket, which runs the full suite itself';
 
 const finding = (code: string, message: string): Finding => ({
     severity: 'blocking',
@@ -41,7 +41,7 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
         return [
             finding(
                 'scope-malformed',
-                `the \`test\` record's \`scope\` is malformed, so it cannot be shown to cover the delta; run the full \`${FULL_GATE}\``
+                `the \`test\` record's \`scope\` is malformed, so it cannot be shown to cover the delta; ${RERUN_FULL}`
             ),
         ];
     }
@@ -49,7 +49,7 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
         return [
             finding(
                 'scope-no-baseline',
-                `the scoped test record descends from head "${scopedEntry.record.head ?? ''}" with no green full \`test\` record for that head; run the full \`${FULL_GATE}\``
+                `the scoped test record descends from head "${scopedEntry.record.head ?? ''}" with no green full \`test\` record for that head; ${RERUN_FULL}`
             ),
         ];
     }
@@ -57,7 +57,7 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
         return [
             finding(
                 'scope-unmappable',
-                `the workspace membership could not be read, so the scoped test record cannot be shown to cover the delta; run the full \`${FULL_GATE}\``
+                `the workspace membership could not be read, so the scoped test record cannot be shown to cover the delta; ${RERUN_FULL}`
             ),
         ];
     }
@@ -66,7 +66,7 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
         return [
             finding(
                 'scope-unmappable',
-                `the current delta cannot be mapped by the selection predicate (${selection.reason}); run the full \`${FULL_GATE}\``
+                `the current delta cannot be mapped by the selection predicate (${selection.reason}); ${RERUN_FULL}`
             ),
         ];
     }
@@ -104,7 +104,7 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
     return [
         finding(
             'scope-under-selects',
-            `the scoped test record does not cover the current delta (${parts.join('; ')}); run the full \`${FULL_GATE}\``
+            `the scoped test record does not cover the current delta (${parts.join('; ')}); ${RERUN_FULL}`
         ),
     ];
 };

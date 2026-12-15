@@ -316,6 +316,43 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
         expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'added-drift' }));
     });
 
+    // RISK-tool-gate-05: `changedFiles()` still names agent_memory because scope and encoding read
+    // it, so a post-record memory write must be filtered out of added-path detection by the
+    // fingerprint exclusion predicate rather than block a record whose treePaths never held it.
+    it('does not block a memory write after the record started', () => {
+        const memoryPath = 'agent_memory/build.md';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: [...DEFAULT_CHANGED, memoryPath],
+                    work: [`1. Extend \`${memoryPath}\` and \`${SOURCE}\`.`],
+                }),
+                changed: [...DEFAULT_CHANGED, memoryPath],
+                records: [verifyRecord({ treePaths: { [SOURCE]: 'aaa', [SPEC]: 'bbb' } })],
+                fileMtimes: { [memoryPath]: '2026-12-06T18:01:00.000Z' },
+            })
+        );
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    it('still blocks a non-memory new file written after the record started', () => {
+        const addedPath = 'tools/gate/src/added-after-record.ts';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    changed: [...DEFAULT_CHANGED, addedPath],
+                    work: [`1. Add \`${addedPath}\` and \`${SOURCE}\`.`],
+                }),
+                changed: [...DEFAULT_CHANGED, addedPath],
+                records: [verifyRecord({ treePaths: { [SOURCE]: 'aaa', [SPEC]: 'bbb' } })],
+                fileMtimes: { [addedPath]: '2026-12-06T18:01:00.000Z' },
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(expect.objectContaining({ code: 'added-drift' }));
+    });
+
     it('blocks a changed untracked ticket path', () => {
         const untrackedPath = 'tools/gate/tests/unit/added-after-gate.test.ts';
         const report = analyseResult(
@@ -659,7 +696,7 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
             blocking(report)
                 .map((entry) => entry.message)
                 .join(' ')
-        ).toContain('pnpm gate test --full');
+        ).toContain('runs the full suite itself');
     });
 
     // The post-run guard: `startGate` now pre-empts the pre-run known case by running the full suite,
@@ -674,7 +711,7 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
             blocking(report)
                 .map((entry) => entry.message)
                 .join(' ')
-        ).toContain('pnpm gate test --full');
+        ).toContain('runs the full suite itself');
     });
 
     it('blocks a same-head baseline whose record is not green', () => {
@@ -1418,6 +1455,6 @@ describe('check-result CLI (RISK-tool-gate-05)', () => {
 
         expect(result.status).toBe(1);
         expect(result.stdout).toContain('scope-under-selects');
-        expect(result.stdout).toContain('pnpm gate test --full');
+        expect(result.stdout).toContain('runs the full suite itself');
     });
 });

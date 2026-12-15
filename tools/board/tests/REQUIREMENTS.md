@@ -1,8 +1,8 @@
 # Requirements — tool-board
 
-The source-run `@repo/tool-board` CLI (`pnpm board`, `node tools/board/src/cli.ts`). It is the only
-writer of `.devtool/features`, so its model, comparator and registry decide how a ticket is stored
-and which command runs.
+The compiled `@repo/tool-board` CLI (`pnpm board`, `node tools/dist/cli.js`). It is the only writer
+of `.devtool/features`, so its model, comparator and registry decide how a ticket is stored and
+which command runs.
 
 ### REQ-tool-board-01 — The frontmatter model round-trips a ticket
 
@@ -23,3 +23,5 @@ and which command runs.
 
 - `runCli` exits 2 and names an unknown command, exits 0 for `--help` listing the registered
   commands, and a registered command is reachable through the dispatcher.
+- The root `board` script builds the tool's own entry with tsdown into the shared `tools/dist/` and
+  runs it, carrying no `.ts` path and no `build:tools`.

@@ -18,9 +18,12 @@ Index and rules: `model-builders.md`. Site-wide.
   entry a Node config loader imports must be one self-contained module: Node's ESM resolver cannot
   follow an **extensionless** relative import in a JIT barrel, which is why `@repo/build-config`,
   `@repo/test-config` and `@repo/eslint-config` are single-file entries. The exception is an
-  explicit `./sibling.ts` specifier: Node's type stripping loads it once the package project and its
-  consumers set `allowImportingTsExtensions`, as `@repo/workspace-state`'s `src/index.ts` does for
-  `tools/gate` and `tools/board`. A JIT package can expose a self-contained **subpath** for that
+  explicit `./sibling.ts` specifier: it resolves once the package project and its consumers set
+  `allowImportingTsExtensions`, which is what `tsc` and `tsdown` need — `@repo/workspace-state`'s
+  `src/index.ts` imports `./tree-state.ts`, and `tsdown` inlines
+  `packages/workspace-state/src/tree-state.ts` into the compiled `tools/dist/cli.js` and
+  `tools/dist/gate.js` that `tools/board` and `tools/gate` run; neither tool runs `.ts` source under
+  Node's type stripping at runtime. A JIT package can expose a self-contained **subpath** for that
   loader instead of making its barrel loadable: `@repo/styles/chrome-sheets` resolves to
   `src/chrome/sheets.ts`, which imports nothing, so a `tsdown.config.ts` can read `CHROME_SHEETS`
   from it while the barrel stays consumer-only.
@@ -63,17 +66,21 @@ Index and rules: `model-builders.md`. Site-wide.
   no app or package may import one. Each has the repo's guards (`tsconfig.json` extending
   `node-tooling.json`, `tsconfig.node.json` and an `eslint.config.js` with `tsconfigNode: true`); a
   tool with a test tier also carries a `vitest.config.ts` using
-  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three bundling tools
-  into the shared, non-destructive `tools/dist/` folder (`TOOLS_OUT_DIR`, `clean: false` on every
-  config) and `pnpm -r build` also builds them; `tools/board` is **build-free and source-run**
-  (`"board": "node tools/board/src/cli.ts"`), so `build:tools` skips it, its relative imports carry
-  `.ts`, and its `tsconfig.json` sets `allowImportingTsExtensions`. A built tool's CLI entry is a
-  `pnpm` script, and a caller uses that script, never a `node tools/dist/*.js` path. `tools/board`'s
-  `src/model/` owns the frontmatter/order/closing-policy model, `src/board/read.ts` is its one read
-  path, `src/board/{lock,write}.ts` hold the per-board writer lock and the shared write helpers,
-  `src/commands/write/` holds `move`/`new`/`place`/`merge`/`normalize`, and `src/command.ts` with
-  `src/registry.ts` form the command extension point the `src/cli.ts` dispatcher resolves
-  `pnpm board <command>` through.
+  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three tools with a bare
+  `build` script (`build`, `gate`, `scaffold`) into the shared, non-destructive `tools/dist/` folder
+  (`TOOLS_OUT_DIR`, `clean: false` on every config) and `pnpm -r build` also builds them;
+  `tools/board` is a fourth tsdown bundling tool (`tools/board/tsdown.config.ts`) whose script is
+  `build:cli`, not a bare `build`, so `build:tools` skips it. The root `board` script runs its
+  scoped `build:cli` (tsdown) to build the board's one `cli` entry into `tools/dist/cli.js` and then
+  runs that compiled entry, so `pnpm board` needs no prior `build:tools` and never runs `.ts`
+  source. Its relative imports carry `.ts`, and its `tsconfig.json` sets
+  `allowImportingTsExtensions` (tsdown and `tsc --noEmit` both resolve them). A built tool's CLI
+  entry is a `pnpm` script, and a caller uses that script, never a `node tools/dist/*.js` path.
+  `tools/board`'s `src/model/` owns the frontmatter/order/closing-policy model, `src/board/read.ts`
+  is its one read path, `src/board/{lock,write}.ts` hold the per-board writer lock and the shared
+  write helpers, `src/commands/write/` holds `move`/`new`/`place`/`merge`/`normalize`, and
+  `src/command.ts` with `src/registry.ts` form the command extension point the `src/cli.ts`
+  dispatcher resolves `pnpm board <command>` through.
 - **`tools/build` has no unit tier (2026-12-10).** `RISK-tool-build-03` is `low_risk` and its seven
   cases were deleted, so `tools/build` carries no `test` script, no `vitest.config.ts` or
   `tests/tsconfig.json`, and its `typecheck` is `typecheck:src && typecheck:config`. `pnpm -r test`

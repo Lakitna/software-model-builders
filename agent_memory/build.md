@@ -20,10 +20,13 @@ Index and rules: `model-builders.md`. Site-wide.
   rejects `codeSplitting: false` for more than one input, hence one single-input config per entry.
   It does not typecheck; the `typecheck` chain stays the typecheck. `pnpm build:tools` =
   `pnpm -r --filter "./tools/*" build`; a single-tool script runs
-  `pnpm --filter @repo/tool-<tool> build && node tools/dist/<entry>.js`. **Never run `.ts` source
-  with `node`, `tsx` or `ts-node`:** type stripping is not the project's build and never typechecks.
-  `pnpm board` (`node tools/board/src/cli.ts`) is the one remaining violation and is being converted
-  in a separate ticket. The tool tier itself is `monorepo.md`'s.
+  `pnpm --filter @repo/tool-<tool> build && node tools/dist/<entry>.js`. A root script that runs a
+  built tool **usually** starts with `build:tools` (or its own tool build); `pnpm gate:wait` is the
+  compiled, build-free exception — it runs `node tools/dist/wait-for-gate.js` beside a live gate and
+  never rebuilds. **Never run `.ts` source with `node`, `tsx` or `ts-node`:** type stripping is not
+  the project's build and never typechecks. `pnpm board` builds the board's own entry with its
+  scoped `build:cli` into `tools/dist/cli.js` and runs that compiled file; its no-bare-`build`
+  package keeps `build:tools` from targeting it. The tool tier itself is `monorepo.md`'s.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the pipeline:
   ESM, browser, esnext, minify, and a `build:done` hook that **writes** `dist/web/styles.css` from
   the ordered `chromeStyles` (`styles.md` owns the order), copies the bundled fonts, and renders the
@@ -101,27 +104,28 @@ Index and rules: `model-builders.md`. Site-wide.
   site). **There is no CI workflow** (removed 2026-11-14), so `verify` is the only gate: a new step
   belongs in `tools/gate/src/verify.ts` plus `package.json`, and it must be green before a ticket
   leaves the developer.
-- **A scoped `test` gate runs one reviewable selection (2026-12-11).** `pnpm gate test` maps
-  `changedFiles()` to the test work with `selectTestScope` in `tools/gate/src/change-scope.ts`
-  (`--changed` is an accepted alias for this default): the member list is the committed baseline
-  (`git ls-tree HEAD`), so a newly added or deleted member is unmappable and fails closed; a code
-  change runs the member and its dependents through `pnpm -r --filter "...{<dir>}"` with
-  `--filter "!<root>"`, so the root's full `test` chain never runs there; an app change adds
-  `test:site`; a non-test `packages/` change adds `test:packages` and `test:site`; a test-only
-  change runs its member alone, except `packages/{ui,svg,e2e-support}` add `test:packages`, and a
-  `tools/scaffold` change adds its `packages/typescript-config` reader. A selection whose every
-  member lacks a runnable `test` script, with no root suite selected, fails closed. A
-  ledger/docs/config-only delta runs no suite and records why. The root `package.json`,
+- **A scoped `test` gate runs one reviewable selection (2026-12-11).**
+  `pnpm gate test --ticket <id>` is the only form and always decides its own scope: no scope flag is
+  accepted (passing one is an unknown-argument error, exit 2, no record). It maps `changedFiles()`
+  to the test work with `selectTestScope` in `tools/gate/src/change-scope.ts`: the member list is
+  the committed baseline (`git ls-tree HEAD`), so a newly added or deleted member is unmappable and
+  fails closed; a code change runs the member and its dependents through
+  `pnpm -r --filter "...{<dir>}"` with `--filter "!<root>"`, so the root's full `test` chain never
+  runs there; an app change adds `test:site`; a non-test `packages/` change adds `test:packages` and
+  `test:site`; a test-only change runs its member alone, except `packages/{ui,svg,e2e-support}` add
+  `test:packages`, and a `tools/scaffold` change adds its `packages/typescript-config` reader. A
+  selection whose every member lacks a runnable `test` script, with no root suite selected, fails
+  closed. A ledger/docs/config-only delta runs no suite and records why. The root `package.json`,
   `pnpm-workspace.yaml`, `pnpm-lock.yaml`, root `playwright.config.ts`/`vitest.config.ts`,
   `packages/test-config`, `packages/build-config`, `tools/build`, `tools/gate`, `site/` and
   `tests/site` fail closed to the full `pnpm test`, as does an empty delta or a path under a
   workspace tier that names no member. Before spawning a changed selection the run checks for a
   green full `test` record at the same `head` that covers the tree (`findFullTestBaseline`); without
   one it runs `pnpm test` and records `{kind: "full", reason}`, so `check-result`'s
-  `scope-no-baseline` now catches only a baseline deleted or a path moved after the run. A default
-  changed run carries `scope` on `GateRecord`; a `--full` run omits it, and a changed run that falls
-  back records `scope: {kind: "full", reason}`. A record written before the field reads as full.
-  `pnpm gate test --full` is the plan-boundary regression; `pnpm verify` is unscoped.
+  `scope-no-baseline` now catches only a baseline deleted or a path moved after the run. A `test`
+  record always carries `scope`: the changed selection (including the no-suite selection) or
+  `{kind: "full", reason}` for a fallback. Only a `verify` record or a record written before the
+  field omits `scope`, and that absent scope still reads as full. `pnpm verify` is unscoped.
 - **A tool entry is its own self-contained bundle, so a main guard can compare module identity only
   where nothing imports the entry (2026-12-07).** With `codeSplitting: false`, `main()` lands in the
   entry file, so `tools/gate/src/gate.ts` guards with
@@ -131,15 +135,24 @@ Index and rules: `model-builders.md`. Site-wide.
   `check-result/collect.ts` imports `collectRequirements, collectRisks` from `../verify-risks`, so
   `verify-risks` keeps its `path.basename(process.argv[1])`-in-`ENTRY_NAMES` guard, which is
   load-bearing, not redundant. Do the same entry-name guard for any CLI entry another entry imports.
+- **The gate's own modules stay under the 400-line budget by sibling seams (2026-12-14).**
+  `tools/gate/src/check-result/analyse.ts` keeps the types and `analyseResult`, importing record and
+  drift findings from `findings-record.ts` and the Result-shape findings from `findings-result.ts`;
+  `verify-risks.ts` keeps the citation check and CLI, importing ledger discovery/parse from
+  `verify-risks-ledger.ts` and re-exporting `collectRequirements, collectRisks` for `collect.ts`;
+  `change-scope.ts` keeps its types, `selectTestScope` and `testCommand`, importing path
+  classification from `change-scope-classify.ts`; `gate-tree.ts` keeps the report, exit code and
+  CLI, importing the artifact report helpers from `gate-tree-artifacts.ts`.
 - **`verify:encoding` and `verify:baselines` are the gate's encoding and baseline checks
   (2026-12-05).** Both are read-only `checks`-phase tasks. `verify-encoding.ts` scans the changed
-  set (tracked edits against `HEAD` plus untracked non-ignored files, the fingerprint's set) for a
-  U+FFFD replacement character or the cp1252 mojibake of an em dash, naming `path:line`; a file
-  whose bytes contain a NUL is treated as binary and skipped, because a PNG's compressed bytes
-  decode to U+FFFD and would red every intentional reseed. `verify-baseline-drift.ts` runs
-  `tests.md`'s one pathspec and exits 1 on a moved baseline, unless `GATE_BASELINE_RESEED=1`, the
-  only reseed signal, passed through `gate`'s whole-environment spawn, lists the moved paths and
-  passes. The developer and reviewer read these task logs instead of running the checks by hand.
+  set (`changedFiles()` — tracked edits against `HEAD` plus untracked non-ignored files, which still
+  names `agent_memory/**` even though the fingerprint excludes it) for a U+FFFD replacement
+  character or the cp1252 mojibake of an em dash, naming `path:line`; a file whose bytes contain a
+  NUL is treated as binary and skipped, because a PNG's compressed bytes decode to U+FFFD and would
+  red every intentional reseed. `verify-baseline-drift.ts` runs `tests.md`'s one pathspec and exits
+  1 on a moved baseline, unless `GATE_BASELINE_RESEED=1`, the only reseed signal, passed through
+  `gate`'s whole-environment spawn, lists the moved paths and passes. The developer and reviewer
+  read these task logs instead of running the checks by hand.
 - **`verify.ts` spawns the built risks/encoding/baseline entries, not their `pnpm` scripts
   (2026-12-06).** Every root script that runs a built tool starts with its own build, except
   `gate:wait` (`package.json`, no build), so two `checks`-phase tasks calling those scripts would
@@ -156,24 +169,36 @@ Index and rules: `model-builders.md`. Site-wide.
   `packages/workspace-state/src/tree-state.ts`), so a content edit inside an already-dirty file
   invalidates a record too. `treeReport()` is the one producer of `tree`, `treePaths` and
   `untracked`, so no consumer re-implements the listing or the digest. `treePaths` maps every
-  tracked path to a 12-character sha256 of its working-tree bytes (`null` when absent on disk) and
-  includes tracked paths only, so untracked `icons/` churn is absent by construction;
-  `untrackedDrift()` compares a stored `untracked` map to a current one. The map stays per-file, not
-  folder-aggregated (owner, 2026-12-03), because a per-file record verifies with no git state and
-  `icons/` immunity comes from building the map from `git ls-files`, not a path exception.
-  `packages/workspace-state/src/tree-state.ts` is the one owner of `treePaths()`, `changedFiles()`,
-  `treePathDrift()`, `treeReport()`, `untrackedDrift()`, `fileMtime()`, `treeFingerprint()` and
-  `readGitExact()`, and every other consumer imports `@repo/workspace-state`. `pnpm board audit`
-  compares a cited record's `treePaths` and `untracked` maps against the checkout (one
-  `treeReport()`) and reports the first drifted path as
-  `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse `tree`,
-  which would red on `icons/`, and a record without either map is not a finding. The comparison is
-  admission-time, not historical: a `done/` ticket's record drifts on the next commit that touches a
-  tracked path it names, and the audit reports it until the record is pruned. `tmp/gate/owner/` is
-  the non-ticket directory a direct run uses; an agent always passes its own id, and any other
-  non-ticket id handed to `gate` is a probe directory. The owner prunes `tmp/gate/<id>/` for a
-  `done/` ticket once it closes, so `pnpm board audit` reports `missing` only for an `owner-review`
-  ticket's own record, where admission happens. A probe directory stays until the owner deletes it.
+  tracked path outside the `agent_memory/**` exclusion to a 12-character sha256 of its working-tree
+  bytes (`null` when absent on disk) and includes non-excluded tracked paths only, so untracked
+  `icons/` churn is absent by construction; `untrackedDrift()` compares a stored `untracked` map to
+  a current one. The map stays per-file, not folder-aggregated (owner, 2026-12-03), because a
+  per-file record verifies with no git state and `icons/` immunity comes from building the map from
+  `git ls-files`, not a path exception. The producer deliberately excludes `agent_memory/**` via one
+  git pathspec in `packages/workspace-state/src/tree-state.ts` (`MEMORY_EXCLUSION`, spread into
+  `treeFingerprint`'s `status`/`diff`/`diff --cached` reads, `treePaths`' `ls-files`, and
+  `untrackedPaths`' `ls-files --others`): `agent_memory/` is shared mutable memory written by many
+  roles, not source, so a memory write must not stale another role's gate record or make a scoped
+  test baseline look uncovered. The accepted trade-off is that a genuinely broken verify inside
+  `agent_memory/` may go unnoticed; the one exclusion predicate `isFingerprintExcluded` is exported
+  beside the pathspec, and `check-result`'s added-path detection applies it because `changedFiles`
+  still names memory paths for scope and encoding, so a post-record memory write stays clean while a
+  non-memory new file still blocks. New records simply have no `agent_memory` keys; the stored-map
+  comparisons (`treePathDrift`, `untrackedDrift`, `isBaselineTreeCovered`) carry no permanent
+  exemption — do not "fix" this as an oversight. `packages/workspace-state/src/tree-state.ts` is the
+  one owner of `treePaths()`, `changedFiles()`, `treePathDrift()`, `treeReport()`,
+  `untrackedDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()`, and every other
+  consumer imports `@repo/workspace-state`. `pnpm board audit` compares a cited record's `treePaths`
+  and `untracked` maps against the checkout (one `treeReport()`) and reports the first drifted path
+  as `no longer matches the checkout at <path> … re-run the gate`; it never compares the coarse
+  `tree`, which would red on `icons/`, and a record without either map is not a finding. The
+  comparison is admission-time, not historical: a `done/` ticket's record drifts on the next commit
+  that touches a tracked path it names, and the audit reports it until the record is pruned.
+  `tmp/gate/owner/` is the non-ticket directory a direct run uses; an agent always passes its own
+  id, and any other non-ticket id handed to `gate` is a probe directory. The owner prunes
+  `tmp/gate/<id>/` for a `done/` ticket once it closes, so `pnpm board audit` reports `missing` only
+  for an `owner-review` ticket's own record, where admission happens. A probe directory stays until
+  the owner deletes it.
 - **The exit record carries no test counts.** `GateRecord` is
   `{ gate, ticket, exit, startedAt, finishedAt, durationMs, duration, head, tree, treePaths, untracked }`,
   owned with `gateDirectory`/`gateRecordPath`/`gateRecordFile` and the strict
@@ -228,11 +253,11 @@ Index and rules: `model-builders.md`. Site-wide.
   scoped record only on paths in the scoped `scope.changed`, and the recorded `scope` covers the
   current delta; `scopeFindings` (`check-result/scope.ts`) recomputes the selection and
   `findFullTestBaseline` (`tools/gate/src/test-baseline.ts`) finds the baseline, blocking with a
-  finding that names the full `pnpm gate test --full`. A record with no `scope` reads as full, but a
-  present-but-malformed `scope` blocks rather than reading as full or throwing. The Developer runs
-  it after writing the Result (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md`
-  step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no gate, test or build and
-  writes nothing (RISK-tool-gate-05).
+  finding telling the reader to re-run `pnpm gate test` for the ticket, which runs the full suite
+  itself. A record with no `scope` reads as full, but a present-but-malformed `scope` blocks rather
+  than reading as full or throwing. The Developer runs it after writing the Result (`developer.md`
+  step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking finding is a stop;
+  exit 1 on Blocking. It runs no gate, test or build and writes nothing (RISK-tool-gate-05).
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` (app/native output, not
   the non-destructive `tools/dist/`) and typecheck against the packages' shared

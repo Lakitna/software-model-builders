@@ -1,10 +1,10 @@
 /**
-`tools/gate/src/gate.ts`'s run planning: a `verify` run and a `--full` test run spawn their full
-command, a default test run spawns the changed selection, an unmappable delta falls back to the full
-`pnpm test`, and a ledger/docs-only delta spawns no suite and records why. A changed run with no
-covering full `test` record at its head also falls back to the full suite before spawning. The
-spawner is injected, so the command is observed without running a suite; `treeReport()` still
-fingerprints the real checkout.
+`tools/gate/src/gate.ts`'s run planning: a `verify` run spawns its full command, a `test` run spawns
+the changed selection when a green full record at its head covers the tree, an unmappable delta falls
+back to the full `pnpm test`, and a ledger/docs-only delta spawns no suite and records why. A changed
+run with no covering full `test` record at its head also falls back to the full suite before
+spawning. The spawner is injected, so the command is observed without running a suite; `treeReport()`
+still fingerprints the real checkout.
 
 RISK-tool-gate-22, RISK-tool-gate-24.
 */
@@ -128,15 +128,14 @@ afterEach(async () => {
 });
 
 describe('planTestRun (RISK-tool-gate-22)', () => {
-    // RISK-tool-gate-22: a verify run keeps its command and a `--full` test run runs `pnpm test`.
-    it('keeps the full command for a verify run and a full test run', () => {
-        expect(planTestRun('verify', false)).toStrictEqual({ command: 'pnpm verify' });
-        expect(planTestRun('test', true)).toStrictEqual({ command: 'pnpm test' });
+    // RISK-tool-gate-22: a verify run keeps its command.
+    it('keeps the full command for a verify run', () => {
+        expect(planTestRun('verify')).toStrictEqual({ command: 'pnpm verify' });
     });
 
-    // RISK-tool-gate-22: a default test run spawns the selected command and carries its scope.
+    // RISK-tool-gate-22: a test run spawns the selected command and carries its scope.
     it('spawns the selected command for a changed test run', () => {
-        const plan = planTestRun('test', false, {
+        const plan = planTestRun('test', {
             changes: ['apps/test-pyramid/src/index.ts'],
             members: MEMBERS,
             rootPackage: 'model-builders',
@@ -149,16 +148,16 @@ describe('planTestRun (RISK-tool-gate-22)', () => {
 
     // RISK-tool-gate-22: an unmappable delta fails closed to the full test gate and records why.
     it('falls back to the full test gate for an unmappable delta', () => {
-        const plan = planTestRun('test', false, { changes: ['package.json'], members: MEMBERS });
+        const plan = planTestRun('test', { changes: ['package.json'], members: MEMBERS });
 
         expect(plan.command).toBe('pnpm test');
         expect(plan.scope).toMatchObject({ kind: 'full' });
-        expect(JSON.stringify(plan.scope)).toContain('pnpm gate test --full');
+        expect(JSON.stringify(plan.scope)).toContain('the full test gate runs instead');
     });
 
     // RISK-tool-gate-22: a ledger/docs-only delta spawns nothing and carries the reason.
     it('plans no command for a ledger or docs-only delta', () => {
-        const plan = planTestRun('test', false, {
+        const plan = planTestRun('test', {
             changes: ['agent_memory/tests.md'],
             members: MEMBERS,
         });
@@ -169,28 +168,14 @@ describe('planTestRun (RISK-tool-gate-22)', () => {
 });
 
 describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
-    // RISK-tool-gate-22: a `--full` test run spawns `pnpm test` and writes a record with no scope.
-    it('spawns pnpm test for a full test run', () => {
-        const recorder = createRecorder();
-
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), true, {
-            spawner: recorder.spawner,
-        });
-        recorder.finish();
-
-        expect(recorder.commands).toStrictEqual(['pnpm test']);
-        const record = readGateRecord(gateDirectory(TICKET), 'test');
-        expect(record.scope).toBeUndefined();
-    });
-
-    // RISK-tool-gate-22: a default test run spawns the selected command and stores the scope it
+    // RISK-tool-gate-22: a test run spawns the selected command and stores the scope it
     // applied on the record once a covering full baseline exists at the head.
     it('spawns the scoped command and records the scope', () => {
         const recorder = createRecorder();
         const gateRoot = fixtureGateRoot();
         writeBaseline(gateRoot);
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['apps/test-pyramid/src/index.ts'],
             members: MEMBERS,
             rootPackage: 'model-builders',
@@ -215,11 +200,11 @@ describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
     });
 
     // RISK-tool-gate-22: an unmappable delta spawns the full gate and marks the record full with the
-    // reason, so a default run that fell back cannot be read as a narrow scope.
+    // reason, so a run that fell back cannot be read as a narrow scope.
     it('spawns the full gate and records a full scope on an unmappable delta', () => {
         const recorder = createRecorder();
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['package.json'],
             members: MEMBERS,
             spawner: recorder.spawner,
@@ -229,14 +214,14 @@ describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
         expect(recorder.commands).toStrictEqual(['pnpm test']);
         const record = readGateRecord(gateDirectory(TICKET), 'test');
         expect(record.scope).toMatchObject({ kind: 'full' });
-        expect(JSON.stringify(record.scope)).toContain('pnpm gate test --full');
+        expect(JSON.stringify(record.scope)).toContain('the full test gate runs instead');
     });
 
     // RISK-tool-gate-22: a ledger/docs-only delta spawns no suite, exits green and records why.
     it('spawns nothing and records the reason for a ledger-only delta', () => {
         const recorder = createRecorder();
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['agent_memory/tests.md'],
             members: MEMBERS,
             spawner: recorder.spawner,
@@ -257,7 +242,7 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
         const gateRoot = fixtureGateRoot();
         mkdirSync(gateRoot, { recursive: true });
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['apps/test-pyramid/src/index.ts'],
             members: MEMBERS,
             rootPackage: 'model-builders',
@@ -283,7 +268,7 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
         const gateRoot = fixtureGateRoot();
         writeBaseline(gateRoot);
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['apps/test-pyramid/src/index.ts'],
             members: MEMBERS,
             rootPackage: 'model-builders',
@@ -309,7 +294,7 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
             treePaths: { ...FIXTURE_REPORT.treePaths, 'packages/ui/src/other.ts': 'drifted' },
         });
 
-        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), false, {
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
             changes: ['apps/test-pyramid/src/index.ts'],
             members: MEMBERS,
             rootPackage: 'model-builders',
@@ -327,32 +312,20 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
 });
 
 describe('parseArguments (RISK-tool-gate-22)', () => {
-    it('sets isFull for --full', () => {
-        expect(parseArguments('test', ['--ticket', 'fixture', '--full'])).toStrictEqual({
-            ticket: 'fixture',
-            isFull: true,
-        });
+    it('parses the ticket with no scope choice', () => {
+        expect(parseArguments(['--ticket', 'fixture'])).toStrictEqual({ ticket: 'fixture' });
     });
 
-    it('leaves isFull false for the --changed alias', () => {
-        expect(parseArguments('test', ['--ticket', 'fixture', '--changed'])).toStrictEqual({
-            ticket: 'fixture',
-            isFull: false,
-        });
+    it('rejects --full as an unknown argument', () => {
+        const parsed = parseArguments(['--ticket', 'fixture', '--full']);
+
+        expect(parsed.error).toContain('unknown argument: --full');
     });
 
-    it('errors when both --full and --changed are given', () => {
-        const parsed = parseArguments('test', ['--ticket', 'fixture', '--full', '--changed']);
+    it('rejects --changed as an unknown argument', () => {
+        const parsed = parseArguments(['--ticket', 'fixture', '--changed']);
 
-        expect(parsed.isFull).toBe(true);
-        expect(parsed.error).toContain('--full and --changed');
-    });
-
-    it('refuses --full for a non-test gate', () => {
-        const parsed = parseArguments('verify', ['--ticket', 'fixture', '--full']);
-
-        expect(parsed.isFull).toBe(true);
-        expect(parsed.error).toContain('--full is only valid for the test gate');
+        expect(parsed.error).toContain('unknown argument: --changed');
     });
 });
 

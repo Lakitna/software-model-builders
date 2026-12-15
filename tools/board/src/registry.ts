@@ -6,6 +6,7 @@ import { auditCommand } from './commands/audit.ts';
 import { citesCommand } from './commands/cites.ts';
 import { checklistLintCommand } from './commands/lint/checklist.ts';
 import { commandsLintCommand } from './commands/lint/commands.ts';
+import { premisesLintCommand } from './commands/lint/premises.ts';
 import { readFirstLintCommand } from './commands/lint/read-first.ts';
 import { listCommand } from './commands/list.ts';
 import { mergeCandidatesCommand } from './commands/merge-candidates.ts';
@@ -30,6 +31,7 @@ const COMMANDS: readonly Command[] = [
     mergeCandidatesCommand,
     checklistLintCommand,
     commandsLintCommand,
+    premisesLintCommand,
     readFirstLintCommand,
 ];
 

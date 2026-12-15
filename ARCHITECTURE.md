@@ -33,29 +33,30 @@ Tooling: `build-config` (build, shell, minify; it does not host test config), `t
 
 The tool surface is four private CLI packages under `tools/` - `@repo/tool-build`,
 `@repo/tool-gate`, `@repo/tool-scaffold` and `@repo/tool-board` - workspace-tier machinery, not
-product members. The three bundling tools' entries are TypeScript built by `defineNodeToolBuild()`
+product members. The four bundling tools' entries are TypeScript built by `defineNodeToolBuild()`
 into one shared, non-destructive `tools/dist/` folder (`TOOLS_OUT_DIR`, every config
 `clean: false`), flat unique-named `<entry>.js` files: the build family (`assemble-site`, `serve`,
 `verify-build`, `audit-css`), the gate entries (`gate`, `wait-for-gate`, `gate-tree`, `verify`,
 `verify-encoding`, `verify-baseline-drift`, `verify-risks`, `verify-references`, `check-result` and
-`scaffold-result`) and `create-builder`. `@repo/tool-board` is build-free and source-run:
-`pnpm board` is `node tools/board/src/cli.ts`, emits nothing, and `pnpm build:tools` skips it. A
-root script builds the tool it runs (`build`, `test` and `verify` run `pnpm build:tools`), so a
-caller's entry point is the `pnpm` script, never a `node tools/dist/*.js` path; `pnpm gate:wait`
-(its compiled waiter beside a live gate, no build), the gate's own tasks, the app `serve:web`
-scripts and `createServeCommand()`'s Playwright `webServer` are the exceptions (build.md).
-`tools/scaffold/template-builder/` is the scaffolder's runtime asset beside `src/`, never copied
-into `tools/dist/`. `packages/workspace-state/src/tree-state.ts` is the one owner of the git and
-working-tree primitives, exported through `@repo/workspace-state`; `tools/gate` and `tools/board`
-import that package entry directly (the board's audit imports `treePathDrift` from
-`@repo/workspace-state`, never `tools/gate`), while `packages/workspace-state/tests/unit` imports it
-by path. Each bundling tool is transpiled by `defineNodeToolBuild()` and typechecked separately by
-its `typecheck` chain - `tsc --noEmit` over `src/`, the `tsconfig.node.json` project over its
-`*.config.ts`, and the `tests` project where it has one - then linted and format-checked; the
-package boundary rules cruise `apps/`, `packages/` and `tools/`. `tools/gate` and `tools/board` each
-carry a `tests/unit` tier that `pnpm -r test` runs, `tools/build` has no test tier, and the
-scaffolder's render test stays in `packages/typescript-config`. Every app, package and tool carries
-`tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one fails `verify:risks`.
+`scaffold-result`), `create-builder` and the board's `cli`. `@repo/tool-board` has no bare `build`
+script, so `pnpm build:tools` skips it; `pnpm board` runs its scoped `build:cli` and then
+`node tools/dist/cli.js`, never `.ts` source. A root script builds the tool it runs (`build`, `test`
+and `verify` run `pnpm build:tools`), so a caller's entry point is the `pnpm` script, never a
+`node tools/dist/*.js` path; `pnpm gate:wait` (its compiled waiter beside a live gate, no build),
+the gate's own tasks, the app `serve:web` scripts and `createServeCommand()`'s Playwright
+`webServer` are the exceptions (build.md). `tools/scaffold/template-builder/` is the scaffolder's
+runtime asset beside `src/`, never copied into `tools/dist/`.
+`packages/workspace-state/src/tree-state.ts` is the one owner of the git and working-tree
+primitives, exported through `@repo/workspace-state`; `tools/gate` and `tools/board` import that
+package entry directly (the board's audit imports `treePathDrift` from `@repo/workspace-state`,
+never `tools/gate`), while `packages/workspace-state/tests/unit` imports it by path. Each bundling
+tool is transpiled by `defineNodeToolBuild()` and typechecked separately by its `typecheck` chain -
+`tsc --noEmit` over `src/`, the `tsconfig.node.json` project over its `*.config.ts`, and the `tests`
+project where it has one - then linted and format-checked; the package boundary rules cruise
+`apps/`, `packages/` and `tools/`. `tools/gate` and `tools/board` each carry a `tests/unit` tier
+that `pnpm -r test` runs, `tools/build` has no test tier, and the scaffolder's render test stays in
+`packages/typescript-config`. Every app, package and tool carries `tests/REQUIREMENTS.md` and
+`tests/RISKS.md`; a missing one fails `verify:risks`.
 
 Boundaries:
 
@@ -138,8 +139,8 @@ custom properties, never in the payload.
 - `styles.css` and `fonts/` have one owner: the hook. Never use tsdown `copy`.
 - The only shared-package outputs are the gitignored `ui` and `svg` `dist/e2e` harness bundles, the
   generated font files and manifest, and the built font generator under
-  `packages/fonts/scripts/dist/`; the three bundling `tools/*` CLIs emit their entries into the one
-  shared `tools/dist/` folder (`clean: false`), while `tools/board` is source-run and emits none.
+  `packages/fonts/scripts/dist/`; the four bundling `tools/*` CLIs, `tools/board` included, emit
+  their entries into the one shared `tools/dist/` folder (`clean: false`).
 - `app-meta.ts` and `export-options.ts` have no imports, so `tsdown.config.ts` loads them in Node
   with `.ts`; the app and `ui` configs read `CHROME_SHEETS` from the self-contained
   `@repo/styles/chrome-sheets` subpath because the styles barrel's extensionless re-exports are not

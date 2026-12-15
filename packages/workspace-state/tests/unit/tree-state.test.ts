@@ -21,6 +21,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
     changedFiles,
     fileMtime,
+    isFingerprintExcluded,
     treeFingerprint,
     treePathDrift,
     treePaths,
@@ -99,10 +100,14 @@ beforeAll(async () => {
     // untracked parts of the coarse tree do not move. `write()` creates no parent, so `mkdir` first.
     await mkdir(path.join(fixture.directory, 'nested'));
     await write('nested/café.txt', 'a');
+    // A committed memory file: clean tracked content under `agent_memory/`, so the exclusion cases
+    // exercise tracked, staged and untracked memory writes without moving the clean fixture's value.
+    await mkdir(path.join(fixture.directory, 'agent_memory'));
+    await write('agent_memory/note.md', 'memory\n');
     // The real checkout ignores `tmp/`; the tracked `.gitignore` stays as it is so the `treeFingerprint`
     // literal case keeps its value, and `--exclude-standard` reads this exclude rule the same way.
     await write('.git/info/exclude', 'tmp/\n');
-    git(['add', 'tracked.txt', '.gitignore', 'nested/café.txt']);
+    git(['add', 'tracked.txt', '.gitignore', 'nested/café.txt', 'agent_memory/note.md']);
     git([
         '-c',
         'user.name=fixture',
@@ -128,6 +133,7 @@ afterEach(async () => {
     await remove('untracked.txt');
     await remove('café.txt');
     await remove('ignored.txt');
+    await remove('agent_memory/untracked-note.md');
 });
 
 // Sixteen `execFileSync` git spawns against a temp repository, and `verify:workspace` runs beside
@@ -208,7 +214,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         try {
             process.chdir(outside);
             expect(() => treeFingerprint()).toThrow(
-                /cannot fingerprint the working tree: git status --porcelain failed/u
+                /cannot fingerprint the working tree: git status --porcelain .* failed/u
             );
         } finally {
             process.chdir(previous);
@@ -225,7 +231,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         process.env.GIT_EXTERNAL_DIFF = 'tree-state-missing-diff';
         try {
             expect(() => treeFingerprint()).toThrow(
-                /cannot fingerprint the working tree: git diff failed/u
+                /cannot fingerprint the working tree: git diff .* failed/u
             );
         } finally {
             if (previous === undefined) {
@@ -246,7 +252,7 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         process.env.GIT_EXTERNAL_DIFF = 'tree-state-missing-diff';
         try {
             expect(() => treeFingerprint()).toThrow(
-                /cannot fingerprint the working tree: git diff --cached failed/u
+                /cannot fingerprint the working tree: git diff --cached .* failed/u
             );
         } finally {
             if (previous === undefined) {
@@ -279,13 +285,29 @@ describe('treeFingerprint', { timeout: 20_000 }, () => {
         await write('ignored.txt', 'b');
         expect(treeFingerprint()).toBe(before);
     });
+
+    // Root-parameterised: the second repository starts empty and gains a file, so a reader that
+    // ignored `root` would return this fixture's fingerprint both times instead of the second's.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository({});
+        try {
+            const before = treeFingerprint(second);
+
+            expect(before).not.toBe(treeFingerprint());
+
+            await writeFile(path.join(second, 'other.txt'), 'second repo\n');
+            expect(treeFingerprint(second)).not.toBe(before);
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
+    });
 });
 
 /**
-The per-path map the audit compares: every tracked path to its content digest. Unlike the coarse
-`tree`, it must ignore untracked and ignored files — the root `icons/` churn is what makes the coarse
-hash unusable for the audit — while still moving for a tracked file's content and recording a tracked
-file's absence as `null`.
+The per-path map the audit compares: every tracked path outside the `agent_memory/**` exclusion to
+its content digest. Unlike the coarse `tree`, it must ignore untracked and ignored files — the root
+`icons/` churn is what makes the coarse hash unusable for the audit — while still moving for a
+non-excluded tracked file's content and recording a tracked file's absence as `null`.
 */
 describe('treePaths', { timeout: 20_000 }, () => {
     it('matches itself while the tree is untouched', () => {
@@ -447,6 +469,152 @@ describe('treeReport', { timeout: 20_000 }, () => {
             await rm(path.join(fixture.directory, 'tmp'), { recursive: true, force: true });
         }
     });
+
+    // Root-parameterised: the second repository tracks a different file and has its own untracked
+    // one, so a reader that ignored `root` would name this fixture's paths instead.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository(
+            { 'other.txt': 'second repo\n', 'untracked.txt': 'second untracked\n' },
+            ['other.txt']
+        );
+        try {
+            const report = treeReport(second);
+
+            expect(Object.keys(report.treePaths)).toContain('other.txt');
+            expect(Object.keys(report.treePaths)).not.toContain('tracked.txt');
+            expect(Object.keys(report.untracked)).toStrictEqual(['untracked.txt']);
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
+    });
+});
+
+/**
+`agent_memory/**` is shared mutable memory written by many roles, not source, so the producer
+deliberately excludes it from `treeFingerprint`, `treePaths` and `untracked`: one role writing memory
+must not stale another role's gate record or make its scoped baseline look uncovered. The accepted
+trade-off is that a broken verify inside `agent_memory/` may go unnoticed; this is deliberate, not an
+oversight to "fix". The exclusion is owned by the producer predicate; a fresh record simply has no
+such keys, and consumers filtering a path list that still names memory (`check-result`'s added-path
+detection) use `isFingerprintExcluded`, while `changedFiles` still names memory paths for scope and
+encoding.
+*/
+// RISK-pkg-workspace-state-35: an `agent_memory` write must not move the record's tree, treePaths
+// or untracked, or every live record stales and another role's close blocks.
+describe('agent_memory exclusion', { timeout: 20_000 }, () => {
+    it('matches only paths under agent_memory', () => {
+        expect(isFingerprintExcluded('agent_memory/build.md')).toBe(true);
+        expect(isFingerprintExcluded('agent_memory')).toBe(false);
+        expect(isFingerprintExcluded(String.raw`C:\repo\agent_memory\build.md`)).toBe(false);
+        expect(isFingerprintExcluded(String.raw`.\agent_memory\build.md`)).toBe(true);
+        expect(isFingerprintExcluded('agent_memory-archive/build.md')).toBe(false);
+        expect(isFingerprintExcluded('tools/gate/src/tree-state.ts')).toBe(false);
+    });
+
+    it('ignores a tracked memory edit', async () => {
+        const before = {
+            fingerprint: treeFingerprint(),
+            paths: treePaths(),
+            report: treeReport(),
+        };
+
+        await write('agent_memory/note.md', 'memory changed\n');
+        try {
+            expect(treeFingerprint()).toBe(before.fingerprint);
+            expect(treePaths()).toStrictEqual(before.paths);
+            expect(treeReport()).toStrictEqual(before.report);
+        } finally {
+            await write('agent_memory/note.md', 'memory\n');
+        }
+    });
+
+    it('ignores a staged memory edit', async () => {
+        const before = {
+            fingerprint: treeFingerprint(),
+            paths: treePaths(),
+            report: treeReport(),
+        };
+
+        await write('agent_memory/note.md', 'memory staged\n');
+        git(['add', 'agent_memory/note.md']);
+        try {
+            expect(treeFingerprint()).toBe(before.fingerprint);
+            expect(treePaths()).toStrictEqual(before.paths);
+            expect(treeReport()).toStrictEqual(before.report);
+        } finally {
+            git(['reset', '--quiet']);
+            await write('agent_memory/note.md', 'memory\n');
+        }
+    });
+
+    it('ignores an untracked memory file', async () => {
+        const before = {
+            fingerprint: treeFingerprint(),
+            paths: treePaths(),
+            report: treeReport(),
+        };
+
+        await write('agent_memory/untracked-note.md', 'memory untracked\n');
+        try {
+            expect(treeFingerprint()).toBe(before.fingerprint);
+            expect(treePaths()).toStrictEqual(before.paths);
+            expect(treeReport()).toStrictEqual(before.report);
+        } finally {
+            await remove('agent_memory/untracked-note.md');
+        }
+    });
+
+    it('keeps agent_memory out of the per-path map', async () => {
+        const paths = Object.keys(treePaths());
+        expect(paths).not.toContain('agent_memory/note.md');
+        expect(paths.some((file) => file.startsWith('agent_memory/'))).toBe(false);
+
+        await write('agent_memory/untracked-note.md', 'memory untracked\n');
+        try {
+            const report = treeReport();
+            expect(
+                Object.keys(report.treePaths).some((file) => file.startsWith('agent_memory/'))
+            ).toBe(false);
+            expect(
+                Object.keys(report.untracked).some((file) => file.startsWith('agent_memory/'))
+            ).toBe(false);
+        } finally {
+            await remove('agent_memory/untracked-note.md');
+        }
+    });
+
+    it('returns no drift for a fresh record after a memory write', async () => {
+        await write('agent_memory/note.md', 'memory changed\n');
+        try {
+            const report = treeReport();
+            expect(treePathDrift(report.treePaths)).toStrictEqual([]);
+            expect(untrackedDrift(report.untracked, report.untracked)).toStrictEqual([]);
+        } finally {
+            await write('agent_memory/note.md', 'memory\n');
+        }
+    });
+
+    it('still moves for a non-memory tracked edit and an untracked file', async () => {
+        const before = treeReport();
+
+        await write('tracked.txt', 'one changed further\n');
+        try {
+            const edited = treeReport();
+            expect(edited.tree).not.toBe(before.tree);
+            expect(edited.treePaths).not.toStrictEqual(before.treePaths);
+        } finally {
+            await write('tracked.txt', 'one changed\n');
+        }
+
+        await write('untracked.txt', 'a');
+        try {
+            const untracked = treeReport();
+            expect(untracked.tree).not.toBe(before.tree);
+            expect(Object.keys(untracked.untracked)).toContain('untracked.txt');
+        } finally {
+            await remove('untracked.txt');
+        }
+    });
 });
 
 /**
@@ -578,5 +746,21 @@ describe('fileMtime', () => {
 
     it('returns null for an absent file', () => {
         expect(fileMtime('gone.txt')).toBeNull();
+    });
+
+    // Root-parameterised: `other.txt` exists only in the second repository, so a reader that ignored
+    // `root` would look in the fixture, find nothing and return `null`.
+    it('reads the root it is given', async () => {
+        const second = await createSecondRepository({ 'other.txt': 'second repo\n' }, [
+            'other.txt',
+        ]);
+        try {
+            const mtime = fileMtime('other.txt', second);
+
+            expect(String(mtime)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u);
+            expect(fileMtime('other.txt')).toBeNull();
+        } finally {
+            await rm(second, { recursive: true, force: true });
+        }
     });
 });

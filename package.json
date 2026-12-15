@@ -37,7 +37,7 @@
     "verify": "pnpm run build:tools && node tools/dist/verify.js",
     "verify:dist": "pnpm --filter @repo/tool-build build && node tools/dist/verify-build.js",
     "create": "pnpm --filter @repo/tool-scaffold build && node tools/dist/create-builder.js",
-    "board": "node tools/board/src/cli.ts"
+    "board": "pnpm --filter @repo/tool-board run build:cli && node tools/dist/cli.js"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

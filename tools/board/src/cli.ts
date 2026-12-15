@@ -1,7 +1,7 @@
 /**
- * The board CLI: `pnpm board <command> [<dir>] [options]`. Build-free and source-run — Node's type
- * stripping executes this file directly — because the board is the recovery path and must run when
- * the tool build is broken.
+ * The board CLI: `pnpm board <command> [<dir>] [options]`. `tsdown.config.ts` compiles this entry
+ * into `tools/dist/cli.js`; the root `board` script builds that entry with the scoped `build:cli`
+ * and runs it. The build is non-destructive, so the board stays callable beside a live gate.
  *
  * Exit codes are stable: 0 success, 1 a command's own refusal or a bad argument, 2 an unknown
  * command. JSON goes to stdout.

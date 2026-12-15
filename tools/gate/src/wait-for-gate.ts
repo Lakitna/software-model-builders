@@ -14,8 +14,10 @@ belongs to the current run; its `gate` and `ticket` are validated again anyway.
 The waiter is a compiled tool like every other root script: `pnpm gate:wait` runs
 `tools/dist/wait-for-gate.js`, which the gate's `build:tools` produced in the shared, non-destructive
 folder, and it starts no build of its own. It therefore never cleans or rewrites `tools/dist/`, so it
-cannot delete the entry a live gate is about to load. Never run it from `.ts` source through Node's
-type stripping.
+cannot delete the entry a live gate is about to load. On a fresh checkout with no `tools/dist/`, start
+the gate first: a wait launched before that build emits the entry exits with `MODULE_NOT_FOUND` and is
+re-issued once the entry exists (`.opencode/agents/developer.md` step 7). Never run it from `.ts`
+source through Node's type stripping.
 */
 import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { clearTimeout, setTimeout } from 'node:timers';

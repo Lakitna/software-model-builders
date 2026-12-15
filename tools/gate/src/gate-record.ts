@@ -28,9 +28,10 @@ export interface GateRecord {
     readonly treePaths?: Record<string, string | null>;
     readonly untracked?: Record<string, string | null>;
     /**
-     * The test work the run proved. Absent on a `--full` run (and on every record written before the
-     * field), which the reader treats as full; a default changed run stores either the `changed`
-     * selection it applied or `full` when it fell back.
+     * The test work the run proved. Absent on a `verify` run (and on every record written before the
+     * field), which the reader treats as full; a `test` run stores either the `changed` selection it
+     * applied (including the no-suite selection) or `{kind: "full", reason}` when the gate fell
+     * back.
      */
     readonly scope?: GateScope;
 }
@@ -48,11 +49,11 @@ export interface GateTreeReport {
 /**
 The record a run starts with, before its exit and duration close it.
 
-Extracted from `startGate` so the written shape — including `untracked` and a changed run's `scope`
-— is unit-testable without spawning a gate. `startGate` still writes every field this returns;
+Extracted from `startGate` so the written shape — including `untracked` and a test run's `scope` —
+is unit-testable without spawning a gate. `startGate` still writes every field this returns;
 `exit`, `finishedAt`, `durationMs` and `duration` are present as `undefined` so the JSON gains them
-when the run closes, and `scope` is omitted for a `--full` run (a changed run that fell back passes a
-`full` scope).
+when the run closes, and `scope` is absent on a verify run (a test run passes its `changed` or
+full-fallback scope).
 */
 export const initialGateRecord = ({
     gate,
@@ -82,7 +83,7 @@ export const initialGateRecord = ({
         treePaths: report.treePaths,
         untracked: report.untracked,
     };
-    // Absent on a `--full` run, so a record written before `scope` existed and a full run read alike.
+    // Absent on a verify run, so a verify record and a record written before `scope` existed read alike.
     return scope === undefined ? record : { ...record, scope };
 };
 

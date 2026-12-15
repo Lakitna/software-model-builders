@@ -33,7 +33,16 @@ case proves the lint's scope.
 */
 function ticket(
     id: string,
-    sections: { status?: string; readFirst?: string; work?: string; evidence?: string } = {}
+    sections: {
+        status?: string;
+        goal?: string;
+        readFirst?: string;
+        work?: string;
+        assumptions?: string;
+        evidence?: string;
+        result?: string;
+        review?: string;
+    } = {}
 ): string {
     const lines = [
         '---',
@@ -52,14 +61,26 @@ function ticket(
         `# ${id}`,
         '',
     ];
+    if (sections.goal !== undefined) {
+        lines.push('## Goal', '', sections.goal, '');
+    }
     if (sections.readFirst !== undefined) {
         lines.push('## Read first', '', sections.readFirst, '');
     }
     if (sections.work !== undefined) {
         lines.push('## Work', '', sections.work, '');
     }
+    if (sections.assumptions !== undefined) {
+        lines.push('## Assumptions', '', sections.assumptions, '');
+    }
     if (sections.evidence !== undefined) {
         lines.push('## Evidence', '', sections.evidence, '');
+    }
+    if (sections.result !== undefined) {
+        lines.push('## Result', '', sections.result, '');
+    }
+    if (sections.review !== undefined) {
+        lines.push('## Dev lead review', '', sections.review, '');
     }
     return lines.join('\n');
 }
@@ -95,6 +116,25 @@ function isCommandFinding(value: unknown): value is CommandFinding {
         typeof value.pattern === 'string' &&
         'suggestion' in value &&
         typeof value.suggestion === 'string'
+    );
+}
+
+interface PremiseFinding {
+    id: string;
+    item: string;
+    reason: string;
+}
+
+function isPremiseFinding(value: unknown): value is PremiseFinding {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'id' in value &&
+        typeof value.id === 'string' &&
+        'item' in value &&
+        typeof value.item === 'string' &&
+        'reason' in value &&
+        typeof value.reason === 'string'
     );
 }
 
@@ -443,5 +483,162 @@ describe('pnpm board lint-read-first (RISK-52)', () => {
         expect(commands.output).toContain('--audit does not combine with --lint-commands');
         expect(readFirst.exit).toBe(1);
         expect(readFirst.output).toContain('--lint-read-first does not combine with --stage');
+    });
+});
+
+describe('pnpm board lint-premises (RISK-65)', () => {
+    it('flags a pasted board count in Goal, naming the ticket and the line', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: '3 tickets in `to-plan` are waiting for review.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('3 tickets in `to-plan`');
+    });
+
+    it('emits { id, item, reason } as JSON and exits 1', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: '3 tickets in `to-plan` are waiting.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises', ['--json']);
+        const parsed: unknown = JSON.parse(output);
+        const rows = Array.isArray(parsed) ? parsed.filter(isPremiseFinding) : [];
+
+        expect(exit).toBe(1);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.id).toBe('alpha-ticket');
+        expect(rows[0]?.item).toContain('3 tickets in `to-plan`');
+        expect(rows[0]?.reason).not.toBe('');
+    });
+
+    it('passes a ticket that points at a ticket id and the policy', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: 'The premise is `board-a-ticket-body-18a0ae2ade` and `agent_memory/model-builders.md` § "A board snapshot is not a ticket premise".',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('ignores a done ticket carrying a count', async () => {
+        const root = await makeFixture({
+            'board/done/closed-ticket.md': ticket('closed-ticket', {
+                status: 'done',
+                goal: '3 tickets in `to-plan` were waiting.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('skips a count inside a fenced block', async () => {
+        const goal = ['See the example:', '', '```md', '3 tickets in `to-plan`', '```'].join('\n');
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', { goal }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('flags a column with a nearby numeral without a ticket count', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: 'The `todo` column holds 3 items.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('board column with a nearby numeral');
+    });
+
+    it('flags a ticket-count phrase without a board column', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: 'I counted 4 tickets.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('board-count phrase');
+    });
+
+    it('passes a ticket id pointer even when it carries a count', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: 'See `board-a-ticket-body-18a0ae2ade`: 3 tickets in `to-plan` were waiting.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('ignores an archived ticket carrying a count', async () => {
+        const root = await makeFixture({
+            'board/archived/old-ticket.md': ticket('old-ticket', {
+                status: 'done',
+                goal: '3 tickets in `to-plan` were waiting.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('leaves Result and review lines with counts or RISK ids clean', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', {
+                goal: 'The premise is `agent_memory/model-builders.md`.',
+                result: '`RISK-65` sits near `todo`; 3 tickets in `to-plan` were listed.',
+                review: '## Dev lead review — 2026-12-14T22:22:00.000Z\n\n- 5 cards in `review`.',
+            }),
+        });
+
+        const { exit, output } = run(root, '--lint-premises');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('Clean');
+    });
+
+    it('refuses a combining report flag in the shared matrix', async () => {
+        const root = await makeFixture({});
+
+        const checklist = run(root, '--lint-premises', ['--lint-checklist']);
+        const stage = run(root, '--lint-premises', ['--stage', 'todo']);
+
+        expect(checklist.exit).toBe(1);
+        expect(checklist.output).toContain(
+            '--lint-checklist does not combine with --lint-premises'
+        );
+        expect(stage.exit).toBe(1);
+        expect(stage.output).toContain('--lint-premises does not combine with --stage');
     });
 });

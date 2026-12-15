@@ -36,29 +36,33 @@ wrong answer here is a gate record that certifies a tree it did not prove.
   unresolved citation, an undeclared id, an unanswered checklist item) and the check-result CLI
   exits on it; `renderScaffold` quotes a red record as non-zero, never fabricates a total or a
   section, and names every missing record.
+- Added-path drift skips paths excluded by the fingerprint (`isFingerprintExcluded`), so a
+  post-record write under `agent_memory/**` stays clean while a non-memory new file still blocks;
+  `treePathDrift`, `untrackedDrift` and `isBaselineTreeCovered` keep no `agent_memory` special case.
 
-### REQ-tool-gate-06 — The `test` gate runs a changed scope it can prove, or the full suite with `--full`
+### REQ-tool-gate-06 — The `test` gate always decides its scope, falling back to the full suite
 
 - `selectTestScope` maps a changed set to the workspace members and root suites the test tier runs
   (a code change fans out to dependents, a test-only change runs its member alone, a
-  ledger/docs-only change runs nothing and records why), refuses an unmappable path by naming the
-  full `pnpm gate test --full`, and the default `gate test` spawns the selected command and stores
-  the selection on the record's `scope`; `--full` runs the full `pnpm test` and writes no `scope`,
-  while `--changed` remains an accepted alias for the default. A default changed run with no green
-  full `test` record at the same `head` covering the delta runs `pnpm test` in the same invocation
-  and records `scope: {kind: "full", reason}`; `check-result` keeps `scope-no-baseline` for a
-  baseline removed or a path moved after the run.
+  ledger/docs-only change runs nothing and records why), and refuses an unmappable path saying the
+  full test gate runs instead. The `test` gate accepts no scope flag: `pnpm gate test --ticket <id>`
+  spawns the selected command when `selectTestScope` maps the delta and stores the selection on the
+  record's `scope`; an unmappable delta runs the full `pnpm test` and records
+  `scope: {kind: "full", reason}`. A mapped delta with no green full `test` record at the same
+  `head` covering the delta also runs `pnpm test` in the same invocation and records
+  `scope: {kind: "full", reason}`; `check-result` keeps `scope-no-baseline` for a baseline removed
+  or a path moved after the run.
 
 ### REQ-tool-gate-07 — A scoped `test` record is closure evidence only when its scope covers the delta
 
 - `analyseResult` accepts a scoped `test` record only when a green full `test` record proves the
   same `head`, its tree differs from the scoped record only on paths in the scoped `scope.changed`,
   and the recorded `scope` covers the current delta (the selected members and root suites plus the
-  changed paths under them); otherwise it blocks with a finding naming the full
-  `pnpm gate test --full`. A record with no `scope` (or `kind: "full"`) reads as full, while a
-  present-but-malformed `scope` blocks rather than reading as full. `scaffold-result` quotes the
-  record's `scope` (changed paths, member directories and suites) and the full baseline it descends
-  from.
+  changed paths under them); otherwise it blocks with a finding telling the reader to re-run
+  `pnpm gate test` for this ticket, which runs the full suite itself. A record with no `scope` (or
+  `kind: "full"`) reads as full, while a present-but-malformed `scope` blocks rather than reading as
+  full. `scaffold-result` quotes the record's `scope` (changed paths, member directories and suites)
+  and the full baseline it descends from.
 
 ### REQ-tool-gate-08 — The tree inspector reports content from the record and logs, never a guess
 
