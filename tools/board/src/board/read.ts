@@ -59,14 +59,10 @@ export function readTickets(directory: string): Ticket[] {
 }
 
 /**
- * Every ticket plus the board's two stderr-only integrity warnings, so every report and the listing
- * surface a duplicate id or a misnamed file without changing stdout or the exit code.
+ * Every ticket in the board listing.
  */
 export function readBoard(directory: string): Ticket[] {
-    const tickets = readTickets(directory);
-    warnDuplicateIds(tickets);
-    warnMisnamedTickets(tickets);
-    return tickets;
+    return readTickets(directory);
 }
 
 const STAGE_COUNT = STAGES.length;
@@ -117,55 +113,6 @@ export function loadTicket(file: string): Ticket | undefined {
         path: toPosix(displayPath(file)),
         folder: path.basename(path.dirname(file)),
     };
-}
-
-/**
- * The board is one file per id. When two files carry the same `id`, print one `warning:` line per id
- * to stderr, leaving stdout (including `--json`) and the exit code untouched.
- */
-export function warnDuplicateIds(tickets: readonly Ticket[]): void {
-    const pathsById = new Map<string, string[]>();
-    for (const ticket of tickets) {
-        if (ticket.id === undefined || ticket.id === '') {
-            continue;
-        }
-        const paths = pathsById.get(ticket.id) ?? [];
-        paths.push(ticket.path);
-        pathsById.set(ticket.id, paths);
-    }
-
-    for (const [id, paths] of pathsById) {
-        if (paths.length > 1) {
-            console.error(`warning: ${id} is on disk twice: ${paths.join(', ')}`);
-        }
-    }
-}
-
-/**
- * A file is named after the id it carries. When it is that id's only file, a name that differs from
- * the id is a stray; print one `warning:` line per such file to stderr. The comparison is stem
- * against `id`, never a `-<n>.md` pattern.
- */
-export function warnMisnamedTickets(tickets: readonly Ticket[]): void {
-    const countById = new Map<string, number>();
-    for (const ticket of tickets) {
-        if (ticket.id === undefined || ticket.id === '') {
-            continue;
-        }
-        countById.set(ticket.id, (countById.get(ticket.id) ?? 0) + 1);
-    }
-
-    for (const ticket of tickets) {
-        if (ticket.id === undefined || ticket.id === '' || countById.get(ticket.id) !== 1) {
-            continue;
-        }
-        const stem = path.basename(ticket.path, '.md');
-        if (stem !== ticket.id) {
-            console.error(
-                `warning: ${ticket.path} is named ${stem}.md but carries id ${ticket.id}`
-            );
-        }
-    }
 }
 
 function firstHeading(text: string): string | undefined {

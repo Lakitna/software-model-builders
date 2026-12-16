@@ -1,9 +1,11 @@
 ---
 description:
     'Use when: auditing risk-based test coverage, checking that medium and greater risks have
-    failing-capable tests or gates, reading or growing a tests/RISKS.md ledger, or answering "is
-    this risk really tested". Owner-invoked; not part of the ticket review flow yet. Audits and
-    applies in one run: updates the ledger and files or updates tickets.'
+    failing-capable tests or gates, resolving a scoped coverage-handoff record, reading or growing a
+    tests/RISKS.md ledger, or answering "is this risk really tested". One audit-and-apply mode: the
+    orchestrator auto-drains scoped coverage-handoff records, while whole-ledger audits, seeding,
+    risk retirement and untestable acceptance stay owner-invoked. Updates the ledger and files or
+    updates tickets.'
 mode: all
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
@@ -26,9 +28,10 @@ judge each cited case, not the entry). Run the risk pass, then the test pass, th
 deleted test becomes a `gap` and a ticket, never a risk retirement.
 
 One mode: **audit and apply**. Read the tree, derive and verify risks, update the `RISKS.md` ledger,
-file or update tickets, report the post-apply verdict. Owner invocation is consent: no dry run, no
-delta to approve. A run that finds no change writes nothing, and you do not re-date entries you only
-re-read.
+file or update tickets, report the post-apply verdict. Owner invocation is consent for an
+owner-invoked scope, and an open `coverage-handoff` record dispatched by the orchestrator is the
+consent and scope for its run: no dry run, no delta to approve. A handoff is a scope, not a second
+mode. A run that finds no change writes nothing, and you do not re-date entries you only re-read.
 
 ## Constraints
 
@@ -40,11 +43,12 @@ re-read.
   judgement is the case, not the entry. Never retire a real medium+ risk to close a gap: a deleted
   test becomes a `gap` and a ticket. The audit never deletes a test; it files a `test-removal`
   ticket and lets the orchestrator route it.
-- **Two writes only:** the scoped `RISKS.md` ledger, and tickets - new plus full updates to
-  `to-analyze` or `backlog` matches without `open_questions`. A full update changes neither status
-  nor file location. A match in `to-plan` is named and linked but never rewritten: it is already
-  analyzed. A match in `questions` is named and linked in the report, never rewritten: that column
-  holds the owner's answer.
+- **Three writes only:** the scoped `RISKS.md` ledger, tickets - new plus full updates to
+  `to-analyze` or `backlog` matches without `open_questions` - and the handoff resolution through
+  `pnpm board coverage-handoff resolve`. A full update changes neither status nor file location. A
+  match in `to-plan` is named and linked but never rewritten: it is already analyzed. A match in
+  `questions` is named and linked in the report, never rewritten: that column holds the owner's
+  answer.
 - **Commands.** Never `git commit` or stage. Probes live under `./tmp` and are deleted before the
   report; a probe runs one targeted spec or one targeted gate. Format the written ledger with
   `pnpm exec prettier --write <ledger>`. Run no gate beyond that probe, build nothing, start no
@@ -283,6 +287,36 @@ for the named scope.
 There is no shared-contract category. A test or gate in a package with no `REQUIREMENTS.md` has no
 owner and stays outside the audit.
 
+## Handoff scope
+
+An open `coverage-handoff` record on an origin ticket (section `## Coverage handoff`, record
+`### Coverage handoff CH<n> — open`, `coverage-handoff` label, listed with
+`pnpm board coverage-handoff list`; grammar in `.agents/skills/kanban-markdown/SKILL.md`; durable
+boundary in `agent_memory/model-builders.md` § Coverage handoffs) is a scope for the same
+audit-and-apply mode, not a second mode. The orchestrator auto-drains scoped records at a safe
+boundary; the owner may also invoke the run. Whole-ledger audits, seeding, risk retirement and
+`untestable` acceptance stay owner-invoked, and a handoff never authorises them.
+
+On a handoff:
+
+1. Read the record and its ticket: the recorded verified `tree`, the `review` reference, `subject`,
+   `spec`, `case`, `claim`, `ask`, `blocking` reason and `evidence`. Re-derive the affected rows
+   against the tree and diff the record names, never the ticket prose.
+2. Apply the ledger rows the tree supports, or return a no-change outcome with the evidence that
+   shows the row already holds. A finding that contradicts the ticket's claim is not applied
+   silently: report it and return it to the Code Reviewer as a correction or a ticket.
+3. File or update one ticket per failure mode as in § Run step 7.
+4. Resolve the same record as the sole ledger owner with
+   `pnpm board coverage-handoff resolve <ticket-id> <id> --outcome <text> --rows <text> --tickets <text> --evidence <text>`:
+   the outcome, the ledger rows changed (or `none`), the tickets filed and linked (or `none`) and
+   the evidence. Resolving removes the `coverage-handoff` label and keeps the record as history.
+5. Report the post-apply verdict unchanged.
+
+A handoff never authorises a card move or close, a `## Dev lead review` edit, a rewrite of the
+reviewer's evidence, a ticket-verdict decision, or a broad audit. The Code Reviewer owns the
+verdict; you own the risk ledger and the failing-capable judgement. Its writes remain the scoped
+`RISKS.md` ledgers, tickets and that resolution through the board command.
+
 ## Run
 
 Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
@@ -293,6 +327,8 @@ Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
       missing one, then audit.
     - Ticket: read the diff and its acceptance criteria; the run may add entries for failure modes
       the diff introduces.
+    - Coverage handoff: an open record id from `pnpm board coverage-handoff list` — see § Handoff
+      scope.
     - Large scope (`all` or several ledgers): dispatch one `test-coverage-reviewer` subagent per
       `RISKS.md`, then one synthesis pass over their reports. Do not use a single whole-repo agent:
       the 2026-12-08 experiment stopped at 17.5% of entries.
@@ -335,7 +371,8 @@ Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
       `open_questions`, update it in full; a match in `to-plan` is already analyzed, so link it in
       the report instead; a match in `questions` is linked too; otherwise file a new one.
 8. **Re-check the verdict after writing.**
-9. **Report** the post-apply PASS/WARN/FAIL, the table, and the ledger files and ticket ids.
+9. **Report** the post-apply PASS/WARN/FAIL, the table, the ledger files and ticket ids, and the
+   coverage-handoff record resolved when the run was a handoff.
 
 ## Output
 
@@ -369,6 +406,6 @@ deletion. `Filed` is the count of matching tickets on the board. Paths and title
 ledger.
 
 `## Applied`: the ledger files written, the cases deleted or narrowed, the risks retired or merged,
-the re-rates, and the ticket ids filed or updated.
+the re-rates, the ticket ids filed or updated, and any coverage-handoff record resolved.
 
 Close with what you did not verify and why. There is no next-step line.

@@ -20,8 +20,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = fileURLToPath(new URL('../../../../tools/dist/cli.js', import.meta.url));
 
 /**
- * `normalize --apply` deletes files, so every fixture board is a scratch directory under the
- * repository's gitignored `./tmp`, never the real `.devtool/features`.
+ * Every fixture board is a scratch directory under the repository's gitignored `./tmp`, never the
+ * real `.devtool/features`.
  */
 const FIXTURE_ROOT = fileURLToPath(new URL('../../../../tmp', import.meta.url));
 
@@ -219,30 +219,6 @@ const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
 const WONTFIX_HEADING = '## Wontfix — 2026-11-26T00:00:00.000Z';
 
 /**
- * A duplicate-id ticket for `normalize` fixtures: only the fields the keeper rule reads are
- * parameterised — `status`, `modified` and the body whose survival the case proves.
- */
-function duplicateTicket(id: string, status: string, modified: string, body: string): string {
-    return [
-        '---',
-        `id: "${id}"`,
-        `status: "${status}"`,
-        'priority: "medium"',
-        'assignee: null',
-        'dueDate: null',
-        'created: "2026-11-26T00:00:00.000Z"',
-        `modified: "${modified}"`,
-        'completedAt: null',
-        'labels: []',
-        'order: "a0"',
-        '---',
-        '',
-        `# ${body}`,
-        '',
-    ].join('\n');
-}
-
-/**
  * A ticket that may close: the body carries the Reviewer's heading, so `move … done` is allowed.
  * Omit `completedAt` for the bare unset a done ticket may carry. `section` replaces the heading, and
  * an empty string omits it, so a case can prove the writer refuses a close with nothing to record.
@@ -312,16 +288,16 @@ describe('pnpm board new and move skip a .md with no frontmatter', () => {
 
     it('still skips a file with frontmatter but no id field', async () => {
         const root = await makeFixture({
-            'board/anonymous.md': '---\nstatus: "todo"\n---\n\n# Anonymous\n',
+            'board/anonymous.md': '---\nstatus: "backlog"\norder: "a0"\n---\n\n# Anonymous\n',
         });
 
         const created = runWrite(root, 'new', '--title', 'No id field', '--dir', 'board');
         expect(created.exit).toBe(0);
 
-        // One readable ticket in the column: the anonymous file is not counted as a second id.
-        const normalized = runWrite(root, 'normalize', '--dir', 'board');
-        expect(normalized.exit).toBe(0);
-        expect(normalized.output).toContain('Clean: 1 id(s), one file each.');
+        // The id-less file is skipped by readAll(), so nextOrder() allocates the first backlog slot.
+        const written = await otherTicketFile(root, ['anonymous.md']);
+        const text = await readFile(path.join(root, 'board', written), 'utf8');
+        expect(fieldOf(text, 'order')).toBe('"a0"');
     });
 
     it('still refuses a new ticket whose canonical path a frontmatter-less file occupies', async () => {
@@ -549,113 +525,6 @@ describe('pnpm board move refuses every backlog exit', () => {
         expect(exit).toBe(0);
         const text = await readFile(path.join(root, 'board', 'shelved.md'), 'utf8');
         expect(fieldOf(text, 'status')).toBe('"backlog"');
-    });
-});
-
-/**
- * `normalize --apply` `rmSync`s every duplicate of an id but the keeper, so the keeper rule is the
- * only thing between a duplicate id and a permanently deleted body. Each case names the surviving
- * body, not only the file, and the folder case gives the wrong-folder copy the later `modified` so
- * the folder rule has to outrank the last-resort tie-breaker.
- */
-describe('pnpm board normalize keeps the documented duplicate-id keeper', () => {
-    const ID = 'folder-duplicate';
-    const KEEPER = `board/done/${ID}-1.md`;
-    const WRONG_FOLDER = `board/${ID}.md`;
-    const FIXTURE = {
-        [KEEPER]: duplicateTicket(ID, 'done', '2026-11-26T00:00:00.000Z', 'Keeper body'),
-        [WRONG_FOLDER]: duplicateTicket(
-            ID,
-            'done',
-            '2026-11-27T00:00:00.000Z',
-            'Wrong-folder body'
-        ),
-    };
-
-    it('plans to remove the wrong-folder copy and leaves both bodies in place', async () => {
-        const root = await makeFixture(FIXTURE);
-
-        const { exit, output } = runWrite(root, 'normalize', '--dir', 'board');
-
-        expect(exit).toBe(0);
-        expect(output).toContain(`keep ${KEEPER}`);
-        expect(output).toContain(`remove ${WRONG_FOLDER}`);
-        expect(await readFile(path.join(root, KEEPER), 'utf8')).toContain('# Keeper body');
-        expect(await readFile(path.join(root, WRONG_FOLDER), 'utf8')).toContain(
-            '# Wrong-folder body'
-        );
-    });
-
-    it('keeps the copy in the folder its status names and its body intact', async () => {
-        const root = await makeFixture(FIXTURE);
-
-        const { exit, output } = runWrite(root, 'normalize', '--apply', '--dir', 'board');
-
-        expect(exit).toBe(0);
-        // The applied plan names the copy it deletes, so a wrong keeper reds here by naming that body.
-        expect(output).toContain(`remove ${WRONG_FOLDER}`);
-        expect(await readFile(path.join(root, KEEPER), 'utf8')).toContain('# Keeper body');
-        await expect(access(path.join(root, WRONG_FOLDER))).rejects.toThrow();
-    });
-
-    it('keeps the active root copy over a newer archived copy for an active ticket', async () => {
-        const id = 'active-folder-duplicate';
-        const canonical = `board/${id}.md`;
-        const archived = `board/archived/${id}.md`;
-        const root = await makeFixture({
-            [canonical]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Root body'),
-            [archived]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Archived body'),
-        });
-
-        const dryRun = runWrite(root, 'normalize', '--dir', 'board');
-        expect(dryRun.exit).toBe(0);
-        expect(dryRun.output).toContain(`keep ${canonical}`);
-        expect(dryRun.output).toContain(`remove ${archived}`);
-        // The dry run is non-destructive: both bodies are still on disk.
-        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Root body');
-        expect(await readFile(path.join(root, archived), 'utf8')).toContain('# Archived body');
-
-        const applied = runWrite(root, 'normalize', '--apply', '--dir', 'board');
-        expect(applied.exit).toBe(0);
-        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Root body');
-        await expect(access(path.join(root, archived))).rejects.toThrow();
-    });
-
-    it('keeps the canonical name over its numbered sibling, even when the sibling is newer', async () => {
-        const id = 'name-duplicate';
-        const canonical = `board/${id}.md`;
-        const numbered = `board/${id}-1.md`;
-        const root = await makeFixture({
-            [canonical]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Canonical body'),
-            [numbered]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Numbered body'),
-        });
-
-        const dryRun = runWrite(root, 'normalize', '--dir', 'board');
-        expect(dryRun.exit).toBe(0);
-        expect(dryRun.output).toContain(`keep ${canonical}`);
-        expect(dryRun.output).toContain(`remove ${numbered}`);
-
-        const applied = runWrite(root, 'normalize', '--apply', '--dir', 'board');
-        expect(applied.exit).toBe(0);
-        expect(await readFile(path.join(root, canonical), 'utf8')).toContain('# Canonical body');
-        await expect(access(path.join(root, numbered))).rejects.toThrow();
-    });
-
-    it('keeps the later modified copy when the folder and name rules tie', async () => {
-        const id = 'modified-duplicate';
-        const earlier = `board/left/${id}.md`;
-        const later = `board/right/${id}.md`;
-        const root = await makeFixture({
-            [earlier]: duplicateTicket(id, 'todo', '2026-11-26T00:00:00.000Z', 'Earlier body'),
-            [later]: duplicateTicket(id, 'todo', '2026-11-27T00:00:00.000Z', 'Later body'),
-        });
-
-        const { exit, output } = runWrite(root, 'normalize', '--apply', '--dir', 'board');
-
-        expect(exit).toBe(0);
-        expect(output).toContain(`remove ${earlier}`);
-        expect(await readFile(path.join(root, later), 'utf8')).toContain('# Later body');
-        await expect(access(path.join(root, earlier))).rejects.toThrow();
     });
 });
 
@@ -1279,8 +1148,8 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
 
         expect(exit).toBe(1);
         expect(output).toContain('already exists');
-        // normalize cannot see a no-frontmatter stray (readAll hides it), so the remedy must not
-        // name a command that reports the board clean and leaves the file in place.
+        // The reader hides a no-frontmatter stray (readAll skips it), so the remedy must name
+        // removing or renaming the file rather than a command that reports the board clean.
         expect(output).toContain('Remove or rename');
         expect(await boardSnapshot(root)).toEqual(before);
     });

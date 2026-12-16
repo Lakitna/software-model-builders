@@ -115,6 +115,25 @@ question:** decide it and record the choice in the Result. Parking is for a genu
 between sources, an owner-only trade-off (a public identifier, a visual intent the ticket does not
 state, a package boundary), or a missing artefact.
 
+## Coverage handoffs
+
+**A coverage handoff is a board record on its origin ticket, never a chat message, a second ledger
+or a sidecar inbox.** The Code Reviewer emits it with `pnpm board coverage-handoff open` under the
+ticket's `## Coverage handoff` section (`### Coverage handoff CH<n> — open`, `coverage-handoff`
+label) when its change touches a risk row, a cited spec or gate, an unrecorded failure mode or a
+coverage-filed ticket; it records the verified tree and review, and stays bounded: it never edits
+`RISKS.md`, proposes a tier or status, proposes a `Mutation`, dispatches the
+`test-coverage-reviewer` or waits for a non-blocking handoff. The `test-coverage-reviewer` resolves
+the same record as the sole ledger owner and returns the outcome, rows, tickets and evidence there,
+and never moves a card, writes a `## Dev lead review`, alters the reviewer's evidence or decides the
+verdict; the ledger rules stay in `agent_memory/tests.md`. Dispatch belongs to the orchestrator or
+the owner: the orchestrator auto-drains scoped `coverage-handoff` records at a safe boundary,
+whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay owner-invoked, a
+blocking record keeps its ticket in `review` until the coverage verdict returns, and a carry-forward
+record is processed after close as visible debt. The role steps live in
+`.opencode/agents/code-reviewer.md`, `.opencode/agents/test-coverage-reviewer.md` and
+`.opencode/agents/orchestrator.md`.
+
 ## A board snapshot is not a ticket premise
 
 **A count, a column, or "N tickets in `to-analyze`" is transient board state, never evidence in a

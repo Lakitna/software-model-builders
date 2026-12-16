@@ -77,8 +77,8 @@ Index and rules: `model-builders.md`. Site-wide.
   `node tools/dist/*.js` path. `tools/board`'s `src/model/` owns the frontmatter, order and
   closing-policy model, `src/board/read.ts` is its one read path, `src/board/{lock,write}.ts` hold
   the per-board writer lock and the shared write helpers, `src/commands/write/` holds `move`, `new`,
-  `place` and `merge`, and `src/command.ts` with `src/registry.ts` form the command
-  extension point that the `src/cli.ts` dispatcher resolves `pnpm board <command>` through.
+  `place` and `merge`, and `src/command.ts` with `src/registry.ts` form the command extension point
+  that the `src/cli.ts` dispatcher resolves `pnpm board <command>` through.
 - **`tools/build` has no unit tier.** `RISK-tool-build-03` is `low_risk` and its seven cases were
   deleted, so `tools/build` carries no `test` script, no `vitest.config.ts` or
   `tests/tsconfig.json`, and its `typecheck` is `typecheck:src && typecheck:config`. `pnpm -r test`

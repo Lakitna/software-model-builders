@@ -25,3 +25,17 @@ which command runs.
   commands, and a registered command is reachable through the dispatcher.
 - The root `board` script builds the tool's own entry with tsdown into the shared `tools/dist/` and
   runs it, carrying no `.ts` path and no `build:tools`.
+
+### REQ-tool-board-05 — A coverage handoff is recorded on its origin ticket
+
+- `pnpm board coverage-handoff open` appends a `### Coverage handoff <id> — open` record (`CH1`,
+  `CH2`, ...) with the required fields (`origin`, `created`, `tree`, `review`, `subject`, `spec`,
+  `case`, `claim`, `ask`, `blocking`, `evidence`) under the ticket's one `## Coverage handoff`
+  section and adds the `coverage-handoff` label once; `resolve` appends the outcome, rows, tickets,
+  evidence and resolution stamp, changes the heading to `resolved` and removes the label while
+  keeping the record as history.
+- One open handoff per origin ticket: a second `open`, an unknown ticket, a missing field, a
+  non-canonical origin ticket (refused before writing, so `open`/`resolve` never relocate the origin
+  ticket) or a resolution of a missing, malformed, already-resolved or unknown handoff is refused
+  with exit 1 and leaves the ticket bytes unchanged; headings and fields inside a fenced block are
+  examples, not records.

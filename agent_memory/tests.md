@@ -77,6 +77,9 @@ Index and rules: `model-builders.md`.
   their bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test
   citation, so it was deleted and its clauses took `RISK-tool-board-10` to `-14`, continuing the
   ascending id sequence.
+- **A ledger-owned handoff stays on its origin ticket.** The Code Reviewer emits a
+  `coverage-handoff` record and never edits the ledger; the `test-coverage-reviewer` resolves it as
+  the sole ledger owner. The boundary is `agent_memory/model-builders.md` § Coverage handoffs.
 
 ## Test design
 

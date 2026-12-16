@@ -21,8 +21,8 @@ is one origin. Each builder is a subpath, and a share link is the save file.
 Runtime, TS source, no build: `theme` (theme, preference, `tokens.css`), `fonts` (woff2, manifest,
 faces, export data-URIs), `styles` (`STYLE_MENU`, factory, registry, contrast, fills,
 `STYLE_COLORS`, `CHROME_BASE`, chrome sheets), `svg` (SVG primitives), `builder` (`Builder<TModel>`,
-`#p=`, guards, fill wire), and `ui` (shell, controls, picker, inline editor, export dialogs. No
-domain rendering).
+`#p=`, guards, fill wire), and `ui` (shell, controls, picker, inline editor, canvas pointer, export
+dialogs. No domain rendering).
 
 `styles` imports no `@repo/*`. `svg` and `builder` import `styles`. `ui` imports `builder` (type
 only), `styles`, `svg`, `theme`, and `fonts`. The graph is acyclic.
@@ -105,19 +105,24 @@ New builder: an `apps/<name>` package with both descriptors and its own model, r
 
 Two shapes: a shipped builder has `styles/index.ts` (seven-id registry) and `editor.ts`. A scaffold
 has one `classic` seed in `style.ts` and paints through its inline view in `builder.ts`, which calls
-the scaffold's own `renderSheet`. Gates understand both.
+the scaffold's own `renderSheet`. Every app dispatches canvas presses from `src/editor/pointer.ts`
+through the shared canvas-pointer kit; the scaffold emits that module wired with an empty candidate
+list and stays paint-only. Gates understand both.
 
 Public ids do not move: style ids, `#s=`, `#p=`, `model-builders:*` keys, bundle names, `data-*`,
 and classes tests select. List: `agent_memory/model-builders.md`.
 
 ## 4. Extension points
 
-Add the case to the existing point. A second mechanism is the repo's most common mistake.
+Add the case to the existing point. A second mechanism is the repo's most common mistake. A shared
+control takes only the part every adopting app agrees on; domain rules stay in the app.
 
 - Style: `vocabulary.ts` + `styles/<id>.ts` seed + `styles/index.ts`. `STYLE_MENU` is the id list.
 - Shape: `SHAPES` + `SHAPE_LABELS` + `shapeProfile`.
 - Preset, toolbar, key, field: `createPresetPicker`, `createToolbarComposer` or `createToolbar`,
   `defineKeymap` and `bindKeymap`, `createInlineTextEditor`.
+- Canvas press: `createCanvasPointer` with the app's ordered `{ match, consume }` candidates; hit
+  rules and drag math stay in the app.
 - Fill: `ShapeFill` + one fill rule. Picker in `ui`.
 - Export option: import-free `export-options.ts`.
 - Shell token: `app-shell.html` + `SHELL_VALUE_KEYS` + each app's `values`.
@@ -171,7 +176,9 @@ package. `e2e-support` owns the shared suite: `createGotoApp`, `describeShellFra
 (`page-only.spec.ts`), the comparator's fixed-fixture proof (`engines.spec.ts`), the settle proof
 (`settle.spec.ts`), the raw-pointer proof (`pointer.spec.ts`), the encode-hold proof
 (`encode-hold.spec.ts`), the shell-frame assertion proof (`shell-frame.spec.ts`), and the
-settled-capture comparison proof (`visual.spec.ts`). Only `tests/` may import it.
+settled-capture comparison proof (`visual.spec.ts`). Only `tests/` may import it. The workspace
+tier's `tests/workspace/canvas-pointer.test.ts` reds when an app declares a local editor-host
+contract or drops the `@repo/ui` canvas-pointer kit import or call in `src/editor/pointer.ts`.
 
 Ids: `REQ-NN` (shell), `REQ-app-<tag>-NN`, `REQ-pkg-<tag>-NN`, `REQ-tool-<tag>-NN`, declared once in
 the root `REQUIREMENTS.md` (shell) or a member's `tests/REQUIREMENTS.md`. The coverage reviewer

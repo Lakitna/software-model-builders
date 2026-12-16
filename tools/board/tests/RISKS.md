@@ -26,7 +26,7 @@ because each needs its own mutation, and clause (e)'s only observable is the ref
 already pinned by `RISK-tool-board-11`–`RISK-tool-board-14`, so its bundled row is deleted and its
 eleven CLI citations move to those entries (2026-12-13); no id is added.
 
-Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 37 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status   |
 | -------------------- | ------ | -------------- | -------- |
@@ -67,6 +67,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-board-42` | medium | test-integrity | tested   |
 | `RISK-tool-board-43` | high   | model          | tested   |
 | `RISK-tool-board-44` | high   | export         | tested   |
+| `RISK-tool-board-45` | medium | model          | tested   |
 
 ### RISK-tool-board-07 — The archived-done audit mistakes a valid close for the pre-rule exception
 
@@ -883,3 +884,25 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/board/tests/unit/board-script.test.ts` — "pnpm board launch > the board config
   targets tools/dist without a clean"
+
+### RISK-tool-board-45 — A second open coverage handoff is accepted on the origin ticket
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | `openCoverageHandoff` in `tools/board/src/commands/coverage-handoff.ts` drops the already-open refusal, so a second `open` on a ticket that already has an open `### Coverage handoff <id> — open` record or the `coverage-handoff` label exits 0 and appends a duplicate record, leaving one origin ticket with two open coverage handoffs. |
+| Impact       | 3 (Moderate): the ticket carries two open handoff records and one label, so a reader or resolver sees an ambiguous state; a hand edit removes the duplicate and retrying after a fix recovers.                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the open guard is one check in `openCoverageHandoff`; a regression removes it.                                                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                       |
+| Requirements | `REQ-tool-board-05`                                                                                                                                                                                                                                                                                                                          |
+| Red if       | a second open on a ticket with an open coverage handoff exits 0.                                                                                                                                                                                                                                                                             |
+| Mutation     | Drop the already-open refusal from `openCoverageHandoff` in `tools/board/src/commands/coverage-handoff.ts`.                                                                                                                                                                                                                                  |
+| Verified     | probed 2026-12-16 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-coverage-handoff.test.ts -t "refuses a second open coverage handoff"`, red at `expect(second.exit).toBe(1)` at `kanban-coverage-handoff.test.ts:204`, expected 1 received 0)                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-coverage-handoff.test.ts` — "refuses a second open coverage
+  handoff, a missing field and an unknown ticket (RISK-tool-board-45)"
+- unit — `tools/board/tests/unit/kanban-coverage-handoff.test.ts` — "leaves the origin ticket path
+  unchanged and refuses a non-canonical ticket without relocating it (RISK-tool-board-45)"

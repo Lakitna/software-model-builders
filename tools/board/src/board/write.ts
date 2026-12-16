@@ -79,7 +79,7 @@ export function commit(directory: string, ticket: BoardTicket, out: (line: strin
     );
     const isSameFile = path.resolve(target) === path.resolve(ticket.filePath);
     if (!isSameFile && existsSync(target)) {
-        throw new BoardError(`Refusing: ${relative(target)} exists. Run \`normalize\`.`);
+        throw new BoardError(`Refusing: ${relative(target)} exists.`);
     }
 
     mkdirSync(path.dirname(target), { recursive: true });

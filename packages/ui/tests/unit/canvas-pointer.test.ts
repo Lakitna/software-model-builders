@@ -80,17 +80,17 @@ function createFakeCanvas(): FakeCanvas {
 }
 
 function element(isInEditor = false): Element {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- FakeElement stands in for a DOM Element in this fake-surface unit test.
     return new FakeElement(isInEditor) as unknown as Element;
 }
 
 function asCanvas(canvas: FakeCanvas): HTMLElement {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- FakeCanvas carries the canvas methods the kit calls, not the full HTMLElement surface.
     return canvas as unknown as HTMLElement;
 }
 
 function pointerEvent(type: string, target?: Element, pointerId = 1): PointerEvent {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the object is a minimal PointerEvent stand-in for the dispatch contract.
     return { type, target, clientX: 0, clientY: 0, pointerId } as unknown as PointerEvent;
 }
 

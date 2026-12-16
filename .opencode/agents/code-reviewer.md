@@ -185,6 +185,24 @@ change invalidated, and file a ticket for every defect you will not fix.
       renumbers, and a hand-computed key collides silently. Never change a ticket's `status` to move
       it; never promote out of `to-plan` — the Planner owns promotion, and the Analyzer owns the
       `to-analyze` → `to-plan` move. Only `todo` tickets are re-sequenced.
+    - **Coverage handoffs — emit the record, never the ledger.** When the reviewed change creates,
+      invalidates, re-rates or changes the evidence for a risk row, changes a spec or gate a row
+      cites, introduces an unrecorded failure mode, or completes a coverage-filed ticket, open one
+      handoff on the reviewed ticket with `pnpm board coverage-handoff open <id>` (record grammar
+      and fields: `.agents/skills/kanban-markdown/SKILL.md`; durable boundary:
+      `agent_memory/model-builders.md` § Coverage handoffs). Fill the record with the verified
+      `tree` and your `review` reference, the risk ids or failure mode, the spec or gate path, the
+      exact case title, the claim or question, the ask, the evidence you verified, and `blocking`: a
+      reason only when the ticket's acceptance or claim (for example a `tested` row or a
+      coverage-filed ticket's done condition) depends on the coverage fact; mapping a new or renamed
+      case, adding a `**Tests**` bullet, or a routine rows update after a sound code change is
+      `blocking none`. Never edit `RISKS.md`, propose a risk tier or status, propose a `Mutation`,
+      dispatch the `test-coverage-reviewer`, wait for a non-blocking handoff, or file a second
+      ticket for a gap the coverage reviewer owns; a defect the change exposed and does not own is
+      still a ticket per step 9. Record the coverage-handoff id in the verdict's carry-forward line;
+      a blocking handoff keeps the ticket in `review` until the coverage verdict returns, and any
+      ledger write it causes is re-gated before close. A coverage finding that contradicts the
+      ticket's claim returns to you as a correction or a ticket, never silently to the ledger.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
@@ -226,25 +244,25 @@ change invalidated, and file a ticket for every defect you will not fix.
     - append the verdict to the ticket body as `## Dev lead review — <ISO timestamp>`,
       **compactly**: a one-line verdict; each finding by id only when present; on a re-review, each
       prior id `resolved`/`unresolved` in one line each; then at most one `carry-forward:` line
-      naming tickets filed, the downstream sweep (`swept: <ids>` or `none`) and any `todo`
-      re-sequenced — or `carry-forward: none`. Do not write a verification narrative, "checks not
-      run", or per-section `none` lines: the gate record and `tmp/review/<id>/verified.json` are the
-      evidence. **This heading is what unlocks the move** — the writer refuses a closing column
-      without it, so append it first. A ticket the orchestrator's `pnpm board audit` names as closed
-      without a review is reviewed in place: an approval leaves it where the **Columns** rule puts
-      it, and a finding moves it back to `review`;
+      naming tickets filed, the coverage handoff id opened (with `blocking` when it blocks), the
+      downstream sweep (`swept: <ids>` or `none`) and any `todo` re-sequenced — or
+      `carry-forward: none`. Do not write a verification narrative, "checks not run", or per-section
+      `none` lines: the gate record and `tmp/review/<id>/verified.json` are the evidence. **This
+      heading is what unlocks the move** — the writer refuses a closing column without it, so append
+      it first. A ticket the orchestrator's `pnpm board audit` names as closed without a review is
+      reviewed in place: an approval leaves it where the **Columns** rule puts it, and a finding
+      moves it back to `review`;
     - the column, from the **Columns** rule applied once: a checklist item tagged `subjective` —
       written `not verified — owner to run in owner review` — sends the ticket to `owner-review`,
       where the owner ticks and moves it to `done`; an untagged item is Blocking in step 10, never a
       pass to `owner-review`. Never wait on them or re-touch the ticket; they may bounce it back to
       `todo` or `in-progress`, theirs, not yours;
-    - move it with `pnpm board move <id> <column>`;
-    - if a `<id>-1.md` sibling appears, run `pnpm board normalize`, read the plan, then `--apply`
-      it. Never delete a board record by hand — the keeper rule lives in that command.
+    - move it with `pnpm board move <id> <column>`.
 
     Blocking findings keep the ticket in `review`: report what must change — a named defect is a
-    verdict. Only a genuine collision between sources or an owner-only trade-off is parked in
-    `questions` with options, per the constraint above.
+    verdict — and an open **blocking** coverage handoff keeps the ticket in `review` until the
+    coverage verdict returns (step 8). Only a genuine collision between sources or an owner-only
+    trade-off is parked in `questions` with options, per the constraint above.
 
 ## Re-review
 

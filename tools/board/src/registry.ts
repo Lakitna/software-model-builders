@@ -5,6 +5,7 @@
 import { auditCommand } from './commands/audit.ts';
 import { citesCommand } from './commands/cites.ts';
 import { checklistLintCommand } from './commands/lint/checklist.ts';
+import { coverageHandoffCommand } from './commands/coverage-handoff.ts';
 import { commandsLintCommand } from './commands/lint/commands.ts';
 import { premisesLintCommand } from './commands/lint/premises.ts';
 import { readFirstLintCommand } from './commands/lint/read-first.ts';
@@ -14,7 +15,6 @@ import { statsCommand } from './commands/stats.ts';
 import { mergeCommand } from './commands/write/merge.ts';
 import { moveCommand } from './commands/write/move.ts';
 import { newCommand } from './commands/write/new.ts';
-import { normalizeCommand } from './commands/write/normalize.ts';
 import { placeCommand } from './commands/write/place.ts';
 import type { Command } from './command.ts';
 
@@ -24,7 +24,7 @@ const COMMANDS: readonly Command[] = [
     newCommand,
     placeCommand,
     mergeCommand,
-    normalizeCommand,
+    coverageHandoffCommand,
     auditCommand,
     statsCommand,
     citesCommand,

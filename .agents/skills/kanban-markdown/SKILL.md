@@ -59,6 +59,7 @@ pnpm board lint-checklist                     # a Manual checklist item that pro
 pnpm board lint-commands                      # a known shell trap in Work, Read first or Evidence
 pnpm board lint-read-first                    # a Work path or symbol missing from Read first
 pnpm board lint-premises                      # a board snapshot pasted as a ticket premise
+pnpm board coverage-handoff list [--json] [--history] [--origin <id>]
 ```
 
 ## Write
@@ -70,7 +71,8 @@ pnpm board move <id> <status> [--priority <p>] [--labels <a,b>]
 pnpm board new --title "<title>" [--status <s>]
 pnpm board place <id> --top | --bottom | --before <id> | --after <id>
 pnpm board merge <umbrella-id> <member-id> <member-id>...
-pnpm board normalize [--apply]
+pnpm board coverage-handoff open <ticket-id> --tree <ref> --review <ref> --subject <text> --spec <path> --case <title> --claim <text> --ask <text> --blocking <reason|none> --evidence <text>
+pnpm board coverage-handoff resolve <ticket-id> <coverage-handoff-id> --outcome <text> --rows <text> --tickets <text> --evidence <text>
 ```
 
 - `move` stamps `modified`, relocates between `{dir}/` and `done/`, and takes the two fields anyone
@@ -92,7 +94,20 @@ pnpm board normalize [--apply]
   label, keeping its other labels; that heading is the merge-retirement close, `done` only, beside
   `## Wontfix`. The umbrella must already exist in `todo` with exactly one `size:m` label and takes
   at least two members; a member must be in `to-plan` or `todo` and `size:xs`/`size:s`.
-- `normalize` repairs an id with several files on disk, and changes nothing without `--apply`.
+- `coverage-handoff` records a coverage handoff from the Code Reviewer to the
+  `test-coverage-reviewer` on its origin ticket under a board-managed `## Coverage handoff` section:
+  `open` adds a `### Coverage handoff <id> — open` record (`CH1`, `CH2`, ... the smallest unused id
+  on that ticket) with `- <key>: <value>` lines for the required fields `origin`, `created`, `tree`,
+  `review`, `subject`, `spec`, `case`, `claim`, `ask`, `blocking` (a reason or `none`) and
+  `evidence`, and adds the `coverage-handoff` label once. `resolve` changes the heading to
+  `resolved`, appends `outcome`, `rows`, `tickets`, `resolution evidence` and `resolved`, and
+  removes the label while keeping the record as history. At most one handoff is open per origin
+  ticket; a missing or unknown ticket, a non-canonical origin ticket (such as an `archived/` one, so
+  no write relocates or closes a ticket), a missing field, a second open and a missing, malformed,
+  already-resolved or unknown resolution are refused and leave the ticket unchanged. A heading or
+  field inside a fenced block is an example, not a record. `coverage-handoff list` prints open
+  records (`<id>  <origin>  <status>  <subject>`), adding resolved history with `--history`,
+  filtering to one ticket with `--origin`, and emitting JSON rows for `--json`; it never writes.
 
 ## Order is the queue
 

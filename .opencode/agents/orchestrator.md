@@ -149,19 +149,32 @@ owner's and the Architect's, never yours — do not re-option, dispatch, move or
 
 ## Dispatching the test-coverage reviewer
 
-When the owner asks, or a `RISKS.md` ledger has drifted — test tickets recorded row deltas in
-Results instead of the ledger, or a reviewer deferred a row it does not own — dispatch it with the
-app(s) and the exact rows those tickets owed. Let it re-derive each row from the tree and gate
-records rather than trust ticket prose; its job is to say whether a case exists, asserts the
-observable, and names a one-line mutation that reds it.
+You or the owner dispatch it; the Code Reviewer never does. An open `coverage-handoff` record
+(`pnpm board coverage-handoff list`, `coverage-handoff` label) is a scoped ask: auto-drain every
+open scoped record at a safe boundary with its ticket id, handoff id, verified `tree` and the record
+— only a scoped record, never a broad audit. Also dispatch it when the owner asks or a `RISKS.md`
+ledger has drifted — test tickets recorded row deltas in Results instead of the ledger, or a
+reviewer deferred a row it does not own — with the app(s) and the exact rows those tickets owed.
+Whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay owner-invoked; a
+handoff record never authorises them. Let it re-derive each row from the tree and gate records
+rather than trust ticket prose; its job is to say whether a case exists, asserts the observable, and
+names a one-line mutation that reds it.
 
-It edits exactly two things: the `RISKS.md` ledgers and the board. Its only command is one targeted
-probe under `./tmp` — a single spec, or a single gate run against a copied target — so it never runs
-`verify` or `test`, builds nothing, starts no server; that probe keeps it a partner, not a gate
-runner. A probe that would build or serve (writes `dist/` or a `.tsbuildinfo`) is no longer a
-partner action: wait for the Developer's gate, then run it. It may run beside a Developer only when
-not working the app/package that Developer holds (see the gate-runner invariant). Never dispatch it
-at an app mid-way through a test ticket.
+A `blocking` record (a reason in its `blocking` field) keeps its ticket in `review` until the
+coverage verdict returns, and any ledger write it causes is covered by fresh ticket evidence before
+close. A `blocking: none` record is carry-forward: process it after the ticket closes and leave it
+visible as open debt until resolved. A safe boundary is between dispatches, never inside a ticket's
+gate-record-and-close window — a ledger write must not land between a ticket's gate record and its
+close, because it stales the record's `tree` (`agent_memory/build.md`, "A gate record is per
+ticket").
+
+Its writes are the scoped `RISKS.md` ledgers, tickets and the board handoff resolution. Its only
+command is one targeted probe under `./tmp` — a single spec, or a single gate run against a copied
+target — so it never runs `verify` or `test`, builds nothing, starts no server; that probe keeps it
+a partner, not a gate runner. A probe that would build or serve (writes `dist/` or a `.tsbuildinfo`)
+is no longer a partner action: wait for the Developer's gate, then run it. It may run beside a
+Developer only when not working the app/package that Developer holds (see the gate-runner
+invariant). Never dispatch it at an app mid-way through a test ticket.
 
 Its answer is a ledger change plus an opinion, not a ticket. Report the rows it moved, the gaps it
 left, what it would attack next, any row it believes mis-rated, and anything in the tree that
@@ -214,6 +227,12 @@ Run `git status --short --untracked-files=all` and classify every line:
   Developer when the tree holds half a change. Say it once, then it is normal; diffing the tree to
   reconstruct who did what is the expensive alternative, needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
+- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` (read-only), which
+  carries each record's `blocking` field, and note every open record: a `blocking` record belongs to
+  a ticket waiting in `review` for the coverage verdict, and a carry-forward (`blocking: none`)
+  record is processed after close so it stays visible as debt. Drain open scoped records at the next
+  safe boundary; never dispatch the coverage reviewer inside a ticket's gate-record-and-close
+  window. The Code Reviewer never dispatches it.
 
 Then confirm the named ticket's preconditions landed. A ticket whose blocker is still open is not
 dispatched; hand it back with the blocker named.
@@ -290,16 +309,17 @@ with the next id. `### 6` closes only when nothing is dispatchable or three tick
   and say it is now tracked. Re-running a flake away five times is how the Firefox stall survived
   eight rounds. Leave rows in place when a flake goes quiet — mark the note `dormant` rather than
   delete history, because a test that returns after six rounds is the most expensive kind.
-- **Sibling files.** The kanban extension sometimes writes `<id>-1.md` beside a ticket it moves. Run
-  `pnpm board normalize`, read the plan, then `--apply` it. Never delete a board record by hand: the
-  keeper rule (the file whose directory matches its `status`, then the canonical `<id>.md` name)
-  lives in that command; doing it by eye has come within one command of destroying two records the
-  owner had accepted.
-- **Review-less closes.** After `normalize`, run `pnpm board audit` and compare with the pre-round
-  snapshot: every ticket that newly entered `done`/`owner-review` this round without a review
-  heading is reported (and routed to the Reviewer next round, per preflight).
+- **Review-less closes.** Run `pnpm board audit` and compare with the pre-round snapshot: every
+  ticket that newly entered `done`/`owner-review` this round without a review heading is reported
+  (and routed to the Reviewer next round, per preflight).
+- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` again: drain every open
+  scoped record this safe boundary allows, as § Dispatching the test-coverage reviewer describes,
+  and report any record left open and why. A blocking record's ticket stays in `review` until the
+  coverage verdict returns; a carry-forward record processed after close stays visible as debt until
+  resolved.
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
-  changes, the flake ledger, and what is next. Nothing else.
+  changes, the open coverage handoffs drained or still open, the flake ledger, and what is next.
+  Nothing else.
 
 ## Stop and escalate
 
@@ -391,7 +411,9 @@ it is where they were broken.
 
 - **Round** — the ticket worked, and each role's verdict.
 - **Tree** — the suspicious lines only, or `clean of strays`.
-- **Board** — tickets added, moved or closed, and any sibling file consolidated.
+- **Board** — tickets added, moved or closed.
+- **Coverage handoffs** — open records drained or still open with their blocking/carry-forward
+  state, or `none`.
 - **Escalated** — tickets moved to `questions` this round with their options, or `none`. One already
   there is never listed or mentioned, nor one the owner moved out during the round.
 - **Owner review** — how many tickets wait, which ones, and that `OWNER_REVIEW.md` was regenerated.
