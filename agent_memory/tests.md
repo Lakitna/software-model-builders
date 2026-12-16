@@ -48,7 +48,7 @@ Index and rules: `model-builders.md`.
   `tools/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare `REQ-NN`
   always means the root file.
 - **A risk id is an independent sequence, never a rename.** The `Requirements` row is the only `REQ`
-  to `RISK` mapping. `RISK-pkg-buildcfg-04` names `REQ-pkg-buildcfg-07`. Read the row.
+  to `RISK` mapping. Read the row.
 - **`verify:risks` has no exemption list.** A requirement proven in another member's suite or by a
   gate still needs its risk. A test cites a `RISK`, never a `REQ`. A member with no
   `tests/REQUIREMENTS.md` or `tests/RISKS.md` is a problem, not a skip.
@@ -57,12 +57,12 @@ Index and rules: `model-builders.md`.
   `describeStyleBaselines`, `visual.spec.ts`'s preset loop, `describeShellFrame` and `describe.each`
   `%s` rows. Compare codepoints literally: folding U+2019 to U+0027 reports a stale title as a
   match. An unnamed test is the ledger's gap. Break a wrapped title before a word, never before the
-  `>` of a `describe > test` path: Markdown reads a line-initial `>` as a blockquote.
-- **A file-level `RISK` citation does not name its cases.** The MARKER scan counts the spec once its
+  `>` of a `describe > test` path, because Markdown reads a line-initial `>` as a blockquote.
+- **A file-level `RISK` citation does not name its cases.** The marker scan counts the spec once its
   text carries the id; the `**Tests**` bullets are the per-case record. A gap is the missing bullet,
   not a missing id.
 - **Escape `|` in a ledger cell.** The gate enforces it: `verify:risks` compares each field row's
-  unescaped-`|` count with its header and fails a mismatch. `a || b` lands as `a | | b`; escape
+  unescaped `|` count with its header and fails a mismatch. `a || b` lands as `a | | b`; escape
   both.
 - **A `REQUIREMENTS.md` sentence is a claim the tree must satisfy.** `verify:risks` proves an id is
   declared and risked, never that the sentence is true. When code, spec, requirement and
@@ -73,10 +73,10 @@ Index and rules: `model-builders.md`.
   parses a `**Tests**` bullet, so a row whose `Failure` or `Red if` folds several claims is green on
   the one its `Mutation` reds. Split a bundled row or mark it `partial`; every `tested` claim cites
   the case that reds it.
-- **A split retires the bundled id when no test cites it.** `RISK-pkg-builder-02`/`-03` keep their
-  bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test citation, so
-  it was deleted and its clauses took `RISK-tool-board-10`–`RISK-tool-board-14`, continuing the
-  ascending id sequence (2026-12-13).
+- **A split retires the bundled id when no test cites it.** `RISK-pkg-builder-02` and `-03` keep
+  their bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test
+  citation, so it was deleted and its clauses took `RISK-tool-board-10` to `-14`, continuing the
+  ascending id sequence.
 
 ## Test design
 
@@ -84,7 +84,7 @@ Index and rules: `model-builders.md`.
   outcome is the only valid guard. See `useful_tests.md` § "Assert the outcome, not the
   instruction".
 - **A PRNG seed is a valid input sample; a prompt is not.** A PRNG is a deterministic function of
-  its seed, so pinning the sample is a behavior test. An LLM prompt has no such function, so a
+  its seed, so pinning the sample is a behaviour test. An LLM prompt has no such function, so a
   phrase assertion proves only the text.
 - **A static source gate asserts a module specifier, never the file text.** To prove a file reads a
   shared table, strip comments and read its `import … from '<spec>'` specifiers. A comment naming
@@ -94,9 +94,9 @@ Index and rules: `model-builders.md`.
   `the workspace tier found no <what>`. A non-empty floor is not a truncation guard: compare to a
   committed expected list when a deletion would pass a bare count.
 - **A member spec runs through the package filter, never the repo root.** The root Vitest project
-  includes only `tests/workspace/**/*.test.ts`, so
-  `pnpm exec vitest run tools/board/tests/unit/model.test.ts` exits 1 with `No test files found`.
-  Use `pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`.
+  includes only `tests/workspace/**/*.test.ts`, so a direct root `vitest run` path exits 1 with
+  `No test files found`. Use
+  `pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`.
 - **A throwaway proof is `*.probe.ts`.** Both runners collect by suffix (`*.spec.ts` for Playwright,
   `tests/unit/**/*.test.ts` for Vitest), so a probe is never collected. Rename it to `*.spec.ts` for
   the run and back in the same pass. A probe owes no baselines, so it may compare at
@@ -125,12 +125,12 @@ Index and rules: `model-builders.md`.
   second editor never opening, because `start()` is a no-op while one is active. Assert the second
   editor's count, not the first field's text.
 - **A held modifier reaches the pointer events `page.mouse` sends.** `page.keyboard.down('Shift')`
-  before `dragElement`/`mouseDrag` sets `shiftKey` on every drag event. Release with
+  before `dragElement` or `mouseDrag` sets `shiftKey` on every drag event. Release with
   `page.keyboard.up('Shift')`; never synthesize `shiftKey` on a custom event.
 - **Shared helpers live in `@repo/e2e-support`, one module per concern.** `createGotoApp` with
   storage seeding and the clipboard spy, the URL handshake, the picker contract, the raw-pointer
-  helpers, `expectEnginesAgree`, `applyPreset`/`presetPicker` and `describeShellFrame({ gotoApp })`.
-  App helpers re-export what their specs use; do not fork them. Only this package has
+  helpers, `expectEnginesAgree`, `applyPreset`/`presetPicker` and `describeShellFrame({ gotoApp })`
+  are shared. App helpers re-export what their specs use; do not fork them. Only this package has
   `"types": ["node"]`, because it reads files. `@repo/typescript-config` fails a builder that does
   not call `describeShellFrame`.
 - **`describeStyleBaselines` is the one visual-baseline body.** It takes
@@ -139,12 +139,12 @@ Index and rules: `model-builders.md`.
   `style-<id>-<theme>.png`, passed explicitly, so a title change moves no baseline. No spec
   hand-types a style id list.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` to
-  "element(s) not found" inside `gotoApp`/`waitForGraph` is a boot failure. A boot wait that expires
-  through `createGotoApp` appends a `boot:` line. Compare the test's duration with the budget first:
-  `boot: unreachable` means the renderer never answered the 1 s probe, and `frames` near zero means
-  it serviced no animation frame in 250 ms. Both are load-induced, so the lever is the worker count,
-  never the budget. `frames` around 15 with `fonts` still `loading` means the first-paint path is
-  the subject. The value a wait accepts is the value it must return.
+  "element(s) not found" inside `gotoApp` or `waitForGraph` is a boot failure. A boot wait that
+  expires through `createGotoApp` appends a `boot:` line. Compare the test's duration with the
+  budget first: `boot: unreachable` means the renderer never answered the 1 s probe, and `frames`
+  near zero means it serviced no animation frame in 250 ms. Both are load-induced, so the lever is
+  the worker count, never the budget. `frames` around 15 with `fonts` still `loading` means the
+  first-paint path is the subject. The value a wait accepts is the value it must return.
 - **Export specs assert the exported blob, not `download`.** Firefox drops `download` while the app
   is correct. `captureDownloads` and `downloadTriggered` read the bytes back from the object URL,
   which `export.ts` keeps alive for 60 s. Read `click` off `HTMLElement.prototype`: on
@@ -158,9 +158,9 @@ Index and rules: `model-builders.md`.
   while `pending` with the page hash already changed. Hold `options.write()` open through
   `holdNextEncode`; wrapping `replaceState` proves nothing, because `write` does not await it.
 - **`#reset` resets the DOM, not time.** `flashButton` restores the copy button on a 1200 ms
-  `setTimeout` the reset cannot cancel, so the chrome tests that end on `Copied!`/`Copy failed`
-  leave timers that fire during the next test. `chrome.spec.ts`'s `afterEach` drains it by polling
-  the copy button while the flash is live.
+  `setTimeout` the reset cannot cancel, so chrome tests that end on `Copied!` or `Copy failed` leave
+  timers that fire during the next test. `chrome.spec.ts`'s `afterEach` drains it by polling the
+  copy button while the flash is live.
 - **Headless Chromium reserves a `scrollbar-gutter`; Firefox does not.**
   `scrollbar-gutter: stable both-edges` insets Chromium's initial containing block 15 px per side
   while Firefox moves nothing. `layout.spec.ts` sets a file-level
@@ -184,9 +184,10 @@ Index and rules: `model-builders.md`.
   a plain page screenshot clipped to the element's document box, compared through `toMatchSnapshot`.
   Do not use `toHaveScreenshot` for a baseline: it re-proves element stability in its own 5 s
   budget. The tolerance is `expect.toMatchSnapshot.maxDiffPixels`.
-- **The change that moves pixels reseeds them (owner).** A ticket that alters rendering runs
-  `npm run test:e2e:update` in the same change, inspects the PNGs and lists them in the Result; the
-  owner reviews the pixels in Git. If a PNG the ticket did not name moves, stop and file it.
+- **The change that moves pixels reseeds them (owner rule).** A ticket that alters rendering runs
+  `npm run test:e2e:update` in the affected app in the same change, inspects the PNGs and lists them
+  in the Result; the owner reviews the pixels in Git. If a PNG the ticket did not name moves, stop
+  and file it.
 - **The baseline-drift check ends in a file segment.** The invocation is
   `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; `verify-baseline-drift.ts` runs it
   as a `checks` task. A wildcarded pathspec must end in `/*` or `/**`, and a broken pathspec prints
@@ -194,9 +195,8 @@ Index and rules: `model-builders.md`.
   ticket's edits, the falsifier is the delta against the pre-reproduction list, not an empty output.
 - **A low-contrast recolour is invisible to the snapshot matcher.** `toMatchSnapshot` compares
   through `maxDiffPixels` and a per-pixel `threshold` (0.2), so a hue shift can change thousands of
-  pixels and score zero diffs. The bartosz edge `#c9b3f5` to `#9f7bea` changed 3905 px and produced
-  0 diffs, so `test:e2e:update` did not rewrite the baseline. Reseed by deleting the baseline file
-  so the harness writes its actual. Stop a `tsdown -w` watcher before reseeding.
+  pixels and score zero diffs. Reseed by deleting the baseline file so the harness writes its
+  actual. Stop a `tsdown -w` watcher before reseeding.
 
 ## Workspace gates
 
@@ -225,7 +225,8 @@ Index and rules: `model-builders.md`.
   `apps/*/src`, `packages/*/src` and `tools/*/src`. Each tier's list is `nonEmpty`.
 - **No repository command deletes a tracked source file.** Destructive calls are scoped to output
   directories (`assemble-site`'s `dist`, `build-font`'s `out`, tsdown's `dist/web`). Nothing runs
-  `git checkout`/`restore`/`clean`; the single `child_process` use is a read-only `git` query.
+  `git checkout`, `git restore` or `git clean`; the single `child_process` use is a read-only `git`
+  query.
 - **A manual checklist item is either a test or a `subjective` judgement.** The definition is
   `model-builders.md` §"A `subjective` item is a falsifiable claim". An item that is neither is
   Blocking.
@@ -237,19 +238,19 @@ Index and rules: `model-builders.md`.
   Raising the worker count is not a lever. Firefox runs only `crossEngineSpecs` (default: the visual
   suite), and only for a reason about the engine. Do not merge `fills`' remaining tests.
 - **Test cost discipline (owner).** A test is a cost; "it passes here" is not a reason to keep it.
-  Preference order unit, then package component e2e, then app e2e. Run tests only when code changed,
-  only the affected project while working, and one full regression per feature or plan.
-- **A scoped test record can be closure evidence (owner, 2026-12-11).** A scoped `test` record
-  counts when its selection logic is sound: it names the scope it proved, its selection predicate is
-  tested and readable, and a full `test` record at the same `head` is the baseline. The baseline
-  must differ from the scoped tree only on `scope.changed`; a path it cannot prove fails closed.
+  Preference order is unit, then package component e2e, then app e2e. Run tests only when code
+  changed, only the affected project while working, and one full regression per feature or plan.
+- **A scoped test record can be closure evidence (owner rule).** A scoped `test` record counts when
+  its selection logic is sound: it names the scope it proved, its selection predicate is tested and
+  readable, and a full `test` record at the same `head` is the baseline. The baseline must differ
+  from the scoped tree only on `scope.changed`; a path it cannot prove fails closed.
   `pnpm check-result` blocks a scoped record whose scope does not cover the delta, whose baseline
   tree differs outside `scope.changed`, or that descends from no full baseline at the same `head`.
 - **Load the value procedures before judging a test or a risk.** `useful_tests.md` (default delete;
-  per case; a keep needs a named medium+ failure and the cheapest guard that observes the outcome)
-  and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire a real
-  medium+ risk to close a gap) are the operative pair. Run the risk pass, then the test pass, then
-  reconcile: a deleted test becomes a `gap` and a ticket, not a risk retirement.
+  per case; a keep needs a named medium-plus failure and the cheapest guard that observes the
+  outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire
+  a real medium-plus risk to close a gap) are the operative pair. Run the risk pass, then the test
+  pass, then reconcile: a deleted test becomes a `gap` and a ticket, not a risk retirement.
 
 ## App specifics
 
@@ -268,8 +269,8 @@ Index and rules: `model-builders.md`.
   marker proves the boot, not `toHaveText`.
 - **The site suite discovers its builders from the assembled landing page.** `landingCards()` reads
   every `<a class="card" href="./<path>/">` from `dist/index.html` and throws when the page yields
-  no cards. `CANVAS_SELECTOR` is the per-path canvas map; `builder coverage` asserts set equality
-  both ways, so a fourth app needs only its `CANVAS_SELECTOR` entry.
+  no cards. `CANVAS_SELECTOR` is the per-path canvas map; builder coverage asserts set equality both
+  ways, so a fourth app needs only its `CANVAS_SELECTOR` entry.
 - **A write proof reads the stored record, not a state the markup default also produces.** Checking
   a box and reopening the dialog does not prove the write when the box is checked by its markup.
   Seed a differing value, act, then assert `localStorage` contains it.

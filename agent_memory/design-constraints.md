@@ -1,10 +1,12 @@
-# User / design constraints (owner has dyslexia)
+# User and design constraints (owner has dyslexia)
 
 Index and rules: `model-builders.md`.
 
-- NO all-caps anywhere (chips render label as typed, no text-transform; tracking ≤ 0.2px).
-- Avoid acid/neon yellow accents (contrast failures); accent = Klein blue #002fa7 light / #6c8cff
-  dark. Prefer mixed case, bold weight + colour blocks for emphasis.
-- The owner wants the SIMPLEST direct implementation; if a feature fits an existing extension point,
-  add the case — don't expand the architecture (the `SHAPES` mechanism in `model-and-shapes.md` is
-  that pattern).
+- Use no all-caps text anywhere. Chips render the label as typed with no `text-transform`, and
+  tracking stays at or under 0.2px.
+- Avoid acid and neon yellow accents because they fail contrast. The accent is Klein blue `#002fa7`
+  in light and `#6c8cff` in dark. Prefer mixed case, and use bold weight plus colour blocks for
+  emphasis.
+- Prefer the simplest direct implementation. If a feature fits an existing extension point, add the
+  case instead of expanding the architecture. The `SHAPES` mechanism in `model-and-shapes.md` is
+  that pattern.
