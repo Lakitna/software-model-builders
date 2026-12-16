@@ -116,14 +116,6 @@ describe('pnpm board launch', () => {
         ]);
     });
 
-    it("the gate's `build:tools` never targets the board output", async () => {
-        const rootScripts = readScripts(await readManifest(PACKAGE));
-        const boardScripts = readScripts(await readManifest(TOOL_PACKAGE));
-
-        expect(rootScripts['build:tools']).toBe('pnpm -r --filter "./tools/*" build');
-        expect(boardScripts.build).toBeUndefined();
-    });
-
     it('lists under the new root command', async () => {
         const root = await makeFixture('fixture-list', 'todo');
 

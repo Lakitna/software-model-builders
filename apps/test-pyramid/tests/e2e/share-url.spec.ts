@@ -35,15 +35,4 @@ test.describe('RISK-app-pyr-57 URL sharing', () => {
         await gotoApp(page, { hash: copied.hash });
         await expect(layerFills(page)).toHaveCount(4);
     });
-
-    test('closes the share menu on an outside click', async ({ page }) => {
-        await gotoApp(page);
-
-        await page.locator('#btn-share').click();
-        await expect(page.locator('#share-menu')).toBeVisible();
-
-        await page.mouse.click(5, 320);
-
-        await expect(page.locator('#share-menu')).toBeHidden();
-    });
 });

@@ -105,6 +105,13 @@ Index and rules: `model-builders.md`. Site-wide.
   reference each other through types only while the value edge runs one way. The `exclude` is
   nested-anchored, so a derived bundle under `tools/dist/` or `packages/fonts/scripts/dist` is not
   cruised.
+- **Package size is not itself a boundary defect (owner, 2026-12-16).** A large package is fine
+  while its scope is clear and its internal modules have clear boundaries; a new package needs a
+  distinct scope and dependency direction, not a line count. `@repo/ui`'s internal modules follow
+  the folder + `index.ts` boundary pattern (`src/color-picker/`).
+- **The canvas-pointer kit belongs in `@repo/ui` (owner, 2026-12-16).** It is a shared control
+  primitive beside `gesture.ts` and the inline editor, with no domain; do not create `@repo/editor`
+  for it unless editor-specific machinery becomes a distinct scope above the controls.
 - **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command
   (2026-12-06).** Both GUI factories and the root `playwright.config.ts` call it, and it builds
   `"<build> && node \"<abs>/tools/dist/serve.js\" <root> <port>"` with the built entry resolved from

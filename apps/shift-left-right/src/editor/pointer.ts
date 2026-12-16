@@ -1,14 +1,15 @@
 /**
  * Pointer handling: turning a click or drag on the canvas into an edit.
  *
- * `routePointer` maps a target element (a handle, a curve band, a phase label, an event gate, a
- * legend swatch, a draggable legend row, an editable label) to an interaction. Hit-testing happens
- * here and nowhere else, which is why the renderer's contract is data attributes rather than event
- * callbacks; the drag mechanics live in `editor/domain/` (`curve-drag`, `axis-drag`, `legend-drag`)
- * and the selected-curve commands in `editor/selection`.
+ * The `hit*` tests resolve a target element (a handle, a curve band, a phase label, an event gate, a
+ * legend swatch, a draggable legend row, an editable label) and `pressCandidate` pairs each with its
+ * `handle*` action, in priority order, for the canvas-pointer kit. Hit-testing happens here and
+ * nowhere else, which is why the renderer's contract is data attributes rather than event callbacks;
+ * the drag mechanics live in `editor/domain/` (`curve-drag`, `axis-drag`, `legend-drag`) and the
+ * selected-curve commands in `editor/selection`.
  */
 
-import type { EditorHandlers } from '@repo/ui';
+import { type EditorHandlers, type PointerCandidate, createCanvasPointer } from '@repo/ui';
 
 import {
     type GraphModel,
@@ -30,6 +31,7 @@ import type { EditorContext } from './state';
 import { afterRemove } from './utility';
 
 export interface PointerDependencies {
+    readonly canvas: HTMLElement;
     readonly context: EditorContext;
     readonly host: EditorHandlers<GraphModel>;
     readonly inlineEditor: InlineEditor;
@@ -43,7 +45,100 @@ export interface PointerDependencies {
 }
 
 export interface PointerHandling {
-    onPointerDown(event: PointerEvent): void;
+    attach(): void;
+}
+
+type ShapeControlHit =
+    | { readonly kind: 'handle'; readonly element: SVGElement }
+    | { readonly kind: 'curve-move'; readonly element: SVGElement }
+    | { readonly kind: 'insert'; readonly element: SVGElement };
+
+type ModelControlHit =
+    | { readonly kind: 'phase-remove' | 'event-remove'; readonly element: SVGElement }
+    | { readonly kind: 'phase-add' | 'event-add' | 'curve-add' };
+
+type LabelInteractionHit =
+    | { readonly kind: 'phase'; readonly element: SVGElement }
+    | { readonly kind: 'event'; readonly element: SVGElement };
+
+type LegendControlHit =
+    | { readonly kind: 'drag'; readonly element: SVGElement }
+    | { readonly kind: 'remove'; readonly element: SVGElement };
+
+function hitShapeControl(target: Element): ShapeControlHit | undefined {
+    const handle = target.closest<SVGElement>('[data-handle-index]');
+    if (handle !== null) {
+        return { kind: 'handle', element: handle };
+    }
+    const move = target.closest<SVGElement>('[data-curve-move]');
+    if (move !== null) {
+        return { kind: 'curve-move', element: move };
+    }
+    const insert = target.closest<SVGElement>('[data-insert-x]');
+    return insert === null ? undefined : { kind: 'insert', element: insert };
+}
+
+function hitModelControl(target: Element): ModelControlHit | undefined {
+    const phaseRemove = target.closest<SVGElement>('[data-phase-remove]');
+    if (phaseRemove !== null) {
+        return { kind: 'phase-remove', element: phaseRemove };
+    }
+    if (target.closest('[data-phase-add]') !== null) {
+        return { kind: 'phase-add' };
+    }
+    const eventRemove = target.closest<SVGElement>('[data-event-remove]');
+    if (eventRemove !== null) {
+        return { kind: 'event-remove', element: eventRemove };
+    }
+    if (target.closest('[data-event-add]') !== null) {
+        return { kind: 'event-add' };
+    }
+    return target.closest('[data-curve-add]') === null ? undefined : { kind: 'curve-add' };
+}
+
+function hitLabelInteraction(target: Element): LabelInteractionHit | undefined {
+    const phaseText = target.closest<SVGElement>('text[data-phase-index]');
+    if (phaseText !== null) {
+        return { kind: 'phase', element: phaseText };
+    }
+    const eventText = target.closest<SVGElement>('text[data-event-index]');
+    return eventText === null ? undefined : { kind: 'event', element: eventText };
+}
+
+function hitLegendControl(target: Element): LegendControlHit | undefined {
+    const drag = target.closest<SVGElement>('[data-curve-drag]');
+    if (drag !== null) {
+        return { kind: 'drag', element: drag };
+    }
+    const remove = target.closest<SVGElement>('[data-curve-remove]');
+    return remove === null ? undefined : { kind: 'remove', element: remove };
+}
+
+function hitFieldEdit(target: Element): SVGElement | undefined {
+    return target.closest<SVGElement>('[data-edit-field]') ?? undefined;
+}
+
+function hitCurve(target: Element): SVGElement | undefined {
+    return target.closest<SVGElement>('[data-curve-index]') ?? undefined;
+}
+
+/**
+Build a press candidate from one hit test and its action, so the selector list is owned only by
+`hit` and the candidate's `match` and `consume` can never disagree.
+*/
+function pressCandidate<Hit>(
+    hit: (target: Element) => Hit | undefined,
+    action: (matched: Hit, target: Element, event: PointerEvent) => void
+): PointerCandidate {
+    return {
+        match: (target) => hit(target) !== undefined,
+        consume: (target, event) => {
+            const matched = hit(target);
+            if (matched !== undefined) {
+                action(matched, target, event);
+            }
+        },
+    };
 }
 
 export function createPointerHandling(dependencies: PointerDependencies): PointerHandling {
@@ -81,190 +176,161 @@ export function createPointerHandling(dependencies: PointerDependencies): Pointe
         },
     });
 
-    function onPointerDown(event: PointerEvent): void {
-        if (inlineEditor.hasActive()) {
-            const eventTarget = event.target instanceof Element ? event.target : undefined;
-            // Clicks inside the open editor (caret placement, text selection) must not commit it.
-            if (eventTarget !== undefined && eventTarget.closest('.inline-editor') !== null) {
-                return;
-            }
-            inlineEditor.commitActive();
-            // Route the same click to whatever is now under the pointer (the DOM was re-rendered),
-            // so clicking another label while editing commits the first and opens the second.
-            const fresh = document.elementFromPoint(event.clientX, event.clientY);
-            if (fresh !== null) {
-                routePointer(fresh, event);
-            }
-            return;
-        }
-        if (event.target instanceof Element) {
-            routePointer(event.target, event);
-        }
-    }
-
     /**
-    Route a pointer press to the control under it. The groups run in priority order and each one
-    reports whether it consumed the press; nothing left over means "empty canvas".
+    The press candidates, in priority order: each delegates to the graph's hit handler and
+    consumes the press when it matched; nothing left over is the empty canvas. Hit tests stay
+    here; the kit owns only the press-dispatch skeleton.
     */
-    function routePointer(target: Element, event: PointerEvent): void {
-        const didConsume =
-            didHandleShapeControl(target, event) ||
-            didHandleModelControl(target) ||
-            didHandleLabelInteraction(target, event) ||
-            didHandleLegendControl(target, event) ||
-            didStartFieldEdit(target, event) ||
-            selection.didSelectCurve(target);
-        if (!didConsume) {
+    const candidates: readonly PointerCandidate[] = [
+        pressCandidate(hitShapeControl, (hit, _target, event) => {
+            handleShapeControl(hit, event);
+        }),
+        pressCandidate(hitModelControl, (hit) => {
+            handleModelControl(hit);
+        }),
+        pressCandidate(hitLabelInteraction, (hit, _target, event) => {
+            handleLabelInteraction(hit, event);
+        }),
+        pressCandidate(hitLegendControl, (hit, _target, event) => {
+            handleLegendControl(hit, event);
+        }),
+        pressCandidate(hitFieldEdit, (edit, target, event) => {
+            startFieldEdit(edit, target, event);
+        }),
+        pressCandidate(hitCurve, (curve) => {
+            selection.selectCurve(curve);
+        }),
+    ];
+
+    const pointer = createCanvasPointer({
+        canvas: dependencies.canvas,
+        editor: inlineEditor,
+        candidates,
+        resolveTarget: (event, isCommitted) => {
+            if (!isCommitted) {
+                return event.target instanceof Element ? event.target : undefined;
+            }
+            // The commit rebuilt the canvas, so re-resolve the element now under the pointer.
+            return document.elementFromPoint(event.clientX, event.clientY) ?? undefined;
+        },
+        onUnhandled: () => {
             selection.clear();
-        }
-    }
+        },
+    });
 
     /**
 Drag handles, curve move handles, and the "+" that inserts a control point.
 */
-    function didHandleShapeControl(target: Element, event: PointerEvent): boolean {
-        const handle = target.closest<SVGElement>('[data-handle-index]');
-        if (handle !== null) {
-            curveDrag.startPointDrag(Number(handle.dataset.handleIndex), event);
-            return true;
+    function handleShapeControl(hit: ShapeControlHit, event: PointerEvent): void {
+        if (hit.kind === 'handle') {
+            curveDrag.startPointDrag(Number(hit.element.dataset.handleIndex), event);
+            return;
         }
-
-        const moveHandle = target.closest<SVGElement>('[data-curve-move]');
-        if (moveHandle !== null) {
-            curveDrag.startMoveCurve(Number(moveHandle.dataset.curveMove), event);
-            return true;
+        if (hit.kind === 'curve-move') {
+            curveDrag.startMoveCurve(Number(hit.element.dataset.curveMove), event);
+            return;
         }
-
-        const insert = target.closest<SVGElement>('[data-insert-x]');
-        if (insert === null) {
-            return false;
-        }
+        const insert = hit.element;
         const curveIndex = Number(insert.dataset.curveIndex);
         const x = Number(insert.dataset.insertX);
         const yAttribute = insert.dataset.insertY;
         const y = yAttribute === undefined ? undefined : Number(yAttribute);
-        if (didInsertPoint(dependencies.model(), curveIndex, { x, y })) {
-            context.selectedCurve = curveIndex;
-            context.selectedPoint = undefined;
-            dependencies.host.onCommit();
+        if (!didInsertPoint(dependencies.model(), curveIndex, { x, y })) {
+            return;
         }
-        return true;
+        context.selectedCurve = curveIndex;
+        context.selectedPoint = undefined;
+        dependencies.host.onCommit();
     }
 
     /**
 Add/remove phases, events and curves: model edits that also commit to history.
 */
-    function didHandleModelControl(target: Element): boolean {
-        const phaseRemove = target.closest<SVGElement>('[data-phase-remove]');
-        if (phaseRemove !== null) {
+    function handleModelControl(hit: ModelControlHit): void {
+        if (hit.kind === 'phase-remove') {
             commitIfChanged(
-                didRemovePhase(dependencies.model(), Number(phaseRemove.dataset.phaseRemove))
+                didRemovePhase(dependencies.model(), Number(hit.element.dataset.phaseRemove))
             );
-            return true;
+            return;
         }
-
-        if (target.closest('[data-phase-add]') !== null) {
+        if (hit.kind === 'phase-add') {
             commitIfChanged(didAddPhase(dependencies.model()));
-            return true;
+            return;
         }
-
-        const eventRemove = target.closest<SVGElement>('[data-event-remove]');
-        if (eventRemove !== null) {
+        if (hit.kind === 'event-remove') {
             commitIfChanged(
-                didRemoveEvent(dependencies.model(), Number(eventRemove.dataset.eventRemove))
+                didRemoveEvent(dependencies.model(), Number(hit.element.dataset.eventRemove))
             );
-            return true;
+            return;
         }
-
         // "+" at the end of the event band: append an event and open its label for typing so the
         // new event is named right where it was added (mirrors "+ Add curve").
-        if (target.closest('[data-event-add]') !== null) {
+        if (hit.kind === 'event-add') {
             addEventAndEditLabel();
-            return true;
+            return;
         }
-
         // Legend "+ Add curve" row: append a curve, select it, and open its label for typing so
         // the new curve is named right where it was clicked.
-        if (target.closest('[data-curve-add]') !== null) {
-            addCurveAndEditLabel();
-            return true;
-        }
-
-        return false;
+        addCurveAndEditLabel();
     }
 
     /**
 Phase and event label text: click to edit, drag to reorder or delete.
 */
-    function didHandleLabelInteraction(target: Element, event: PointerEvent): boolean {
-        const phaseText = target.closest<SVGElement>('text[data-phase-index]');
-        if (phaseText !== null) {
+    function handleLabelInteraction(hit: LabelInteractionHit, event: PointerEvent): void {
+        if (hit.kind === 'phase') {
             // Phase labels carry three interactions on one element: a plain click edits the text,
             // a horizontal drag reorders the phase, and a drag below the label row deletes it.
-            axisDrag.startPhaseInteraction(Number(phaseText.dataset.phaseIndex), phaseText, event);
-            return true;
+            axisDrag.startPhaseInteraction(
+                Number(hit.element.dataset.phaseIndex),
+                hit.element,
+                event
+            );
+            return;
         }
-
-        const eventText = target.closest<SVGElement>('text[data-event-index]');
-        if (eventText !== null) {
-            // Event labels are click-to-edit AND drag-to-reposition (snap to the nearest phase
-            // boundary with Shift or the "Snap to phases" toggle).
-            axisDrag.startEventInteraction(Number(eventText.dataset.eventIndex), eventText, event);
-            return true;
-        }
-
-        return false;
+        // Event labels are click-to-edit AND drag-to-reposition (snap to the nearest phase
+        // boundary with Shift or the "Snap to phases" toggle).
+        axisDrag.startEventInteraction(Number(hit.element.dataset.eventIndex), hit.element, event);
     }
 
     /**
 Legend rows: the hover-reveal drag handle and the hover-reveal ✕.
 */
-    function didHandleLegendControl(target: Element, event: PointerEvent): boolean {
-        // Legend row hover-reveal drag handle: reorders the curve's paint layer.
-        const curveDragElement = target.closest<SVGElement>('[data-curve-drag]');
-        if (curveDragElement !== null) {
-            legendDrag.start(Number(curveDragElement.dataset.curveDrag), event);
-            return true;
+    function handleLegendControl(hit: LegendControlHit, event: PointerEvent): void {
+        if (hit.kind === 'drag') {
+            // Legend row hover-reveal drag handle: reorders the curve's paint layer.
+            legendDrag.start(Number(hit.element.dataset.curveDrag), event);
+            return;
         }
-
         // Legend row hover-reveal ✕: removes that curve (mirrors the phase-row ✕).
-        const curveRemove = target.closest<SVGElement>('[data-curve-remove]');
-        if (curveRemove === null) {
-            return false;
+        const index = Number(hit.element.dataset.curveRemove);
+        if (!didRemoveCurve(dependencies.model(), index)) {
+            return;
         }
-        const index = Number(curveRemove.dataset.curveRemove);
-        if (didRemoveCurve(dependencies.model(), index)) {
-            context.selectedCurve = afterRemove(context.selectedCurve, index);
-            if (context.selectedCurve === undefined) {
-                context.selectedPoint = undefined;
-            }
-            dependencies.host.onCommit();
+        context.selectedCurve = afterRemove(context.selectedCurve, index);
+        if (context.selectedCurve === undefined) {
+            context.selectedPoint = undefined;
         }
-        return true;
+        dependencies.host.onCommit();
     }
 
     /**
 Editable text: the legend swatch opens the colour picker, everything else the inline editor.
 */
-    function didStartFieldEdit(target: Element, event: PointerEvent): boolean {
-        const edit = target.closest<SVGElement>('[data-edit-field]');
-        if (edit === null) {
-            return false;
-        }
+    function startFieldEdit(edit: SVGElement, target: Element, event: PointerEvent): void {
         // The legend swatch is a color selector, not a text field.
         if (edit.dataset.editField === 'legend-block') {
             const swatch = target.closest<SVGElement>('[data-swatch-index]');
             if (swatch !== null) {
                 event.preventDefault();
                 dependencies.swatchPicker.open(Number(swatch.dataset.swatchIndex));
-                return true;
+                return;
             }
         }
         // Without preventDefault the browser's default focus handling blurs the freshly opened
         // editor, and its blur-commit closes it again in the same click.
         event.preventDefault();
         inlineEditor.start(edit);
-        return true;
     }
 
     function commitIfChanged(didChange: boolean): void {
@@ -304,5 +370,5 @@ Editable text: the legend swatch opens the colour picker, everything else the in
         }
     }
 
-    return { onPointerDown };
+    return pointer;
 }

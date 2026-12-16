@@ -10,7 +10,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -51,10 +51,16 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-52` | medium | test-integrity | tested   |
 | `RISK-55` | low    | model          | low_risk |
 | `RISK-57` | low    | model          | low_risk |
-| `RISK-60` | medium | test-integrity | tested   |
+| `RISK-60` | medium | model          | tested   |
 | `RISK-63` | medium | test-integrity | tested   |
 | `RISK-64` | low    | test-integrity | low_risk |
 | `RISK-65` | medium | test-integrity | tested   |
+| `RISK-66` | low    | test-integrity | low_risk |
+| `RISK-67` | low    | test-integrity | low_risk |
+| `RISK-68` | medium | model          | tested   |
+| `RISK-69` | medium | model          | tested   |
+| `RISK-70` | medium | model          | tested   |
+| `RISK-71` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -73,7 +79,7 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/baselines.test.ts` — "test-pyramid has a baseline for every id × theme ×
+- unit — `tests/workspace/baselines.test.ts` — "test-pyramid has a baseline for every id x theme x
   engine"
 
 ### RISK-04 — A source file over the 400-line budget ships
@@ -458,21 +464,29 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   not join a paragraph after a blank line into the last item (RISK-27)"
 - unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   exits 1 on a --json finding and 0 with [] when clean (RISK-27)"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+  fails a backticked subjective item with no artifact but a falsifier (RISK-27)"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+  fails a backticked subjective item with no falsifier (RISK-27)"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+  passes a backticked subjective item with an artifact and a falsifier (RISK-27)"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+  lints a to-plan ticket (RISK-27)"
 
-### RISK-28 — A merge accepts a non-mergeable member or races the Developer's pick
+### RISK-28 — A merge retires a member the Developer already holds
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Failure      | `isMergeCandidate` in `tools/board/src/commands/merge-candidates.ts` reports a ticket outside the live `to-plan`/`todo` columns (an `in-progress`, `review` or `done` member), so Planning is handed a group it must not merge; or `assertMergeMember` in `tools/board/src/commands/write/merge.ts` accepts a member whose status is not `to-plan`/`todo` and retires it. A `todo` member that is the head of the column is safe to merge because the Planner runs before the Developer is dispatched, so the head is unclaimed; the `in-progress`/`review` exclusion is the remaining race guard, and a member the Developer already holds must still be refused. |
-| Impact       | 4 (Major): retiring a member the Developer already holds pulls work out mid-flight; a reported non-mergeable member sends a live ticket into a merge it cannot survive.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check and the `in-progress`/`review` refusal only catches a claimed member, so this needs a status outside the two columns or a member the Developer already picked.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-plan` + `todo` pair, or lists an `in-progress` pair; or `merge` retires a member whose status is `in-progress` or `review`; or a `todo` member, head or not, is refused.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Mutation     | Narrow `isMergeCandidate` to `to-plan` so the `todo` and `to-plan` + `todo` pairs are no longer reported, or widen it to every status so the `in-progress` pair is reported; narrow `assertMergeMember` to `to-plan` so the `todo` merge is refused, or return early from it so an `in-progress`/`review` member is retired.                                                                                                                                                                                                                                                                                                                                       |
-| Verified     | probe (vitest kanban-write status and head-merge cases and kanban-listing merge-candidate cases, mutation red then restored green, 2026-12-06)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                             |
+| Failure      | `assertMergeMember` in `tools/board/src/commands/write/merge.ts` accepts a member whose status is not `to-plan`/`todo` and retires it, so an `in-progress`, `review` or `to-analyze` ticket the Developer already holds is pulled out mid-flight. |
+| Impact       | 4 (Major): retiring a member the Developer already holds pulls work out mid-flight; the merge succeeds and the board loses a live ticket.                                                                                                         |
+| Likelihood   | 2 (Unlikely): the status check is a small branch and only catches a member outside the two columns.                                                                                                                                               |
+| Tier         | high                                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                                 |
+| Red if       | `merge` retires a member whose status is `in-progress` or `review`, or accepts a `to-analyze` member.                                                                                                                                             |
+| Mutation     | Return early from `assertMergeMember` in `tools/board/src/commands/write/merge.ts`, so `refuses a member that is in-progress, writing nothing` reds.                                                                                              |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -483,17 +497,7 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in review, writing
   nothing (RISK-28)"
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is not the head,
-  retiring it (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is the head of
-  todo, retiring it (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  groups two sub-m todo tickets that share an area (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  groups a to-plan ticket with a todo ticket that share an area (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  does not report an in-progress pair (RISK-28)"
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a to-analyze merge member (RISK-28)"
 
 ### RISK-29 — The visual-baseline matrix drifts from the apps and pictures it governs
 
@@ -947,27 +951,29 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-### RISK-60 — The Planner definition loses the owner's no-backlog rule
+### RISK-60 — A backlog ticket leaves the owner's intent column
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                         |
-| Failure      | A future edit to `.opencode/agents/planner.md` drops the "Never move a `backlog` ticket" constraint or adds `backlog` to the `## Plan the board` scope, and no code path enforces the policy, so the Planner can move a ticket out of the owner's intent column; the owner's shelved work enters `to-analyze` and is analysed against explicit intent. |
-| Impact       | 3 (Moderate): the Planner's queue is wrong — work the owner parked is pulled into analysis; recovering means moving the tickets back to `backlog` and discarding the analysis done on them.                                                                                                                                                            |
-| Likelihood   | 2 (Unlikely): the rule is one bullet in a small definition file; a deliberate edit that removes it or widens the planning scope reaches it, and no ordinary user path writes `planner.md`.                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                 |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                      |
-| Red if       | The `## Constraints` section no longer states the no-backlog rule, or `## Plan the board` names `backlog` or `to-analyze`, or drops `to-plan`/`todo`, and the suite is green.                                                                                                                                                                          |
-| Mutation     | Delete the "Never move a `backlog` ticket." bullet from `.opencode/agents/planner.md`, so `planner-policy.test.ts`'s `toContain` reds; or add `backlog` to `## Plan the board`, so its `not.toContain` reds.                                                                                                                                           |
-| Verified     | read, 2026-12-08                                                                                                                                                                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                           |
+| Failure      | `moveTicket` in `tools/board/src/commands/write/move.ts` accepts a move of a ticket whose current status is `backlog` to another status, so an agent or Planner can pull the owner's shelved work into `to-analyze` and it is analysed against explicit intent. |
+| Impact       | 3 (Moderate): the Planner's queue is wrong — work the owner parked is pulled into analysis; recovering means moving the tickets back to `backlog` and discarding the analysis done on them.                                                                     |
+| Likelihood   | 2 (Unlikely): the move guard refuses every backlog exit today; the trigger is an edit that drops or bypasses `assertBacklogExit`.                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                               |
+| Red if       | A `move` of a ticket whose current status is `backlog` to any status other than `backlog` is accepted and the ticket leaves `backlog`.                                                                                                                          |
+| Mutation     | Remove the `assertBacklogExit(ticket, previousStatus, status)` call in `moveTicket` (`tools/board/src/commands/write/move.ts:61`), so a backlog ticket can be moved to another column.                                                                          |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                          |
 
 **Tests**
 
-- unit — `tests/workspace/planner-policy.test.ts` — "the Planner never pulls a backlog ticket >
-  states the no-backlog rule in ## Constraints"
-- unit — `tests/workspace/planner-policy.test.ts` — "the Planner never pulls a backlog ticket >
-  scopes `## Plan the board` to `to-plan` and `todo`, never `to-analyze` or `backlog`"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+  exit > refuses a move from backlog to to-analyze and leaves the ticket in place (RISK-60)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+  exit > refuses a move from backlog to todo, the Planner promotion path (RISK-60)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+  exit > refuses a move from backlog to done with a review heading (RISK-60)"
 
 ### RISK-63 — A root text gate reads the external `.github` runtime or hides its source
 
@@ -1009,22 +1015,191 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-### RISK-65 — The ticket skill loses the board-snapshot rule
+### RISK-65 — A ticket body pastes a board snapshot as a premise
 
-| Field        | Value                                                                                                                                                                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                 |
-| Failure      | An edit to `.agents/skills/kanban-write-ticket/SKILL.md` drops the board-state rule or its pointer to `agent_memory/model-builders.md` § "A board snapshot is not a ticket premise", so ticket bodies paste board counts as premises and the ticket's reasoning goes stale as the board moves. |
-| Impact       | 3 (Moderate): a ticket is built on a snapshot that is stale on arrival; the analysis done against it can pursue work the board no longer holds, and re-reading the board recovers.                                                                                                             |
-| Likelihood   | 2 (Unlikely): a deliberate skill edit reaches it; no ordinary path writes the skill.                                                                                                                                                                                                           |
-| Tier         | medium                                                                                                                                                                                                                                                                                         |
-| Requirements | —                                                                                                                                                                                                                                                                                              |
-| Red if       | The `## Point, don't paste` section no longer states the board-state rule or its `agent_memory/model-builders.md` pointer, and the suite is green.                                                                                                                                             |
-| Mutation     | Delete the "Board state is transient too" bullet from the skill, so `ticket-skill-policy.test.ts`'s `toContain` reds.                                                                                                                                                                          |
-| Verified     | read, 2026-12-12                                                                                                                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                                                                                                                         |
+| Field        | Value                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                           |
+| Failure      | A ticket body states a board count (`N tickets in to-plan`) or a board column with a nearby numeral as a premise, so the ticket's reasoning is stale as soon as the board moves and the analysis pursues work the board no longer holds. |
+| Impact       | 3 (Moderate): a ticket is built on a snapshot that is stale on arrival; the analysis done against it can pursue work the board no longer holds, and re-reading the board recovers.                                                       |
+| Likelihood   | 3 (Possible): writing a ticket body with a pasted count is an ordinary path, and the advisory lint catches it only when it is run.                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                        |
+| Red if       | A ticket body in `## Goal`–`## Assumptions` carries a board-count phrase, or a board column with a nearby numeral, and `pnpm board lint-premises` exits 0.                                                                               |
+| Mutation     | Return `undefined` from `premiseReason` in `tools/board/src/commands/lint/premises.ts`, so every pasted count is reported clean.                                                                                                         |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
+  a pasted board count in Goal, naming the ticket and the line"
+- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
+  a column with a nearby numeral without a ticket count"
+- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
+  a ticket-count phrase without a board column"
+- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > emits
+  { id, item, reason } as JSON and exits 1"
+
+### RISK-66 — The Planner definition loses the owner's no-backlog rule
+
+| Field        | Value                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                         |
+| Failure      | An edit to `.opencode/agents/planner.md` drops the "Never move a `backlog` ticket" constraint or widens `## Plan the board` to name `backlog` or `to-analyze`, so the Planner definition drifts from the owner's rule and a reader or agent loses the guidance; the move itself is gated by `RISK-60`. |
+| Impact       | 2 (Minor): the agent re-reads the definition or re-derives the rule and wastes a round; no task is blocked and the board guard still refuses a backlog exit.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): a deliberate edit to one bullet in a definition file; no ordinary path writes `planner.md`.                                                                                                                                                                                              |
+| Tier         | low                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                      |
+| Red if       | The `## Constraints` section no longer states the no-backlog rule, or `## Plan the board` names `backlog` or `to-analyze`, or drops `to-plan`/`todo`, and no case reds.                                                                                                                                |
+| Mutation     | Delete the "Never move a `backlog` ticket." bullet from `.opencode/agents/planner.md`, so `planner-policy.test.ts`'s `toContain` reds; or add `backlog` to `## Plan the board`, so its `not.toContain` reds.                                                                                           |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                       |
+| Status       | low_risk                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tests/workspace/planner-policy.test.ts` — "the Planner never pulls a backlog ticket >
+  states the no-backlog rule in ## Constraints" → remove
+- unit — `tests/workspace/planner-policy.test.ts` — "the Planner never pulls a backlog ticket >
+  scopes `## Plan the board` to `to-plan` and `todo`, never `to-analyze` or `backlog`" → remove
+
+### RISK-67 — The ticket skill loses the board-snapshot rule
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                       |
+| Failure      | An edit to `.agents/skills/kanban-write-ticket/SKILL.md` drops the board-state rule or its pointer to `agent_memory/model-builders.md` "A board snapshot is not a ticket premise", so the skill loses the guidance and ticket writers waste rounds re-deriving it; the pasted-premise outcome is gated by `RISK-65`. |
+| Impact       | 2 (Minor): the skill loses the guidance and the agent re-derives it; no ticket is wrong while `pnpm board lint-premises` reports the pasted premise.                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): a deliberate skill edit reaches it; no ordinary path writes the skill.                                                                                                                                                                                                                                 |
+| Tier         | low                                                                                                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                                                                                                    |
+| Red if       | The `## Point, don't paste` section no longer states the board-state rule or its `agent_memory/model-builders.md` pointer, and no case reds.                                                                                                                                                                         |
+| Mutation     | Delete the "Board state is transient too" bullet from the skill, so `ticket-skill-policy.test.ts`'s `toContain` reds.                                                                                                                                                                                                |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                     |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
 - unit — `tests/workspace/ticket-skill-policy.test.ts` — "the ticket skill keeps board state out of
-  the body > states the board-snapshot rule in ## Point, don't paste"
+  the body > states the board-snapshot rule in ## Point, don't paste" → remove
+
+### RISK-68 — The merge-candidate listing reports a non-mergeable member or misses a live pair
+
+| Field        | Value                                                                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                              |
+| Failure      | `isMergeCandidate` in `tools/board/src/commands/merge-candidates.ts` reports a ticket outside the live `to-plan`/`todo` columns (an `in-progress`, `review` or `done` member), or omits a `todo` or `to-plan` + `todo` pair, so Planning is handed a group it must not merge or misses one it can. |
+| Impact       | 3 (Moderate): Planning must refuse a reported group or misses a mergeable pair; re-running the advisory recovers.                                                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check.                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                                                                  |
+| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-plan` + `todo` pair, or lists an `in-progress` or `to-analyze` pair.                                                                                                                                                                     |
+| Mutation     | Narrow `isMergeCandidate` to `to-plan`, so `groups two sub-m todo tickets that share an area (RISK-28)` reds.                                                                                                                                                                                      |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  groups two sub-m todo tickets that share an area (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  groups a to-plan ticket with a todo ticket that share an area (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  does not report an in-progress pair (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  does not report a to-analyze pair (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  groups two sub-m tickets that share an area and lists the union risk and test-gap labels
+  (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  excludes a member sized m from the group (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  excludes a member named in another ticket’s Preconditions (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  does not report a lone sub-m ticket (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
+  lists the pair in the text report and omits the barred member (RISK-28)"
+
+### RISK-69 — A move or new into `to-plan` skips the one-size-label guard
+
+| Field        | Value                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                             |
+| Failure      | `assertPlanSized` is dropped from `moveTicket`/`createTicket` (`tools/board/src/commands/write/`), so a `move` or `new` into `to-plan` stores a ticket without exactly one `size:*` label, accepts two size labels, or re-checks the size when leaving `to-plan`. |
+| Impact       | 3 (Moderate): Planning receives an unsized or multiply sized ticket; a board edit and move recover.                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the guard is a small check on one transition.                                                                                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                                 |
+| Red if       | A `move`/`new` into `to-plan` without exactly one `size:*` label is accepted, a two-label `to-plan` move is accepted, or a move out of `to-plan` is refused for its size.                                                                                         |
+| Mutation     | Drop the `assertPlanSized` call from `moveTicket` in `tools/board/src/commands/write/`, so `refuses a move to to-plan without one size label (RISK-28)` reds.                                                                                                     |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > refuses a move to to-plan without one size label (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > moves to to-plan with one size label and keeps its order (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > refuses a move to to-plan with two size labels (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > refuses a new ticket in to-plan without one size label (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > creates a new ticket in to-plan with a size label (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+  (RISK-28) > moves out of to-plan without rechecking the size (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list lists the to-plan column
+  (RISK-28) > lists a to-plan ticket"
+
+### RISK-70 — Merging a `todo` member is refused while the column head is unclaimed
+
+| Field        | Value                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                 |
+| Failure      | `assertMergeMember` is narrowed to `to-plan`, so a `todo` member that is safe to merge is refused, including the head of the column that the Planner runs before the Developer is dispatched to pick. |
+| Impact       | 3 (Moderate): a mergeable group is refused and has to be merged again after a fix; no work is lost.                                                                                                   |
+| Likelihood   | 2 (Unlikely): the predicate is a small status check.                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                |
+| Requirements | —                                                                                                                                                                                                     |
+| Red if       | A `todo` member, head or not, is refused by `merge`.                                                                                                                                                  |
+| Mutation     | Narrow `assertMergeMember` to `to-plan` in `tools/board/src/commands/write/merge.ts`, so `merges a todo member that is not the head, retiring it (RISK-28)` reds.                                     |
+| Verified     | read, 2026-12-16                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is not the head,
+  retiring it (RISK-28)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is the head of
+  todo, retiring it (RISK-28)"
+
+### RISK-71 — An app drops the canvas-pointer kit or re-declares the editor-host contract
+
+| Field        | Value                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                   |
+| Failure      | An app source declares its own editor-host contract (`EditorHost` or a local copy of `EditorHandlers`/`EditableApp`), or its `src/editor/pointer.ts` drops the `@repo/ui` canvas-pointer kit import/call, so a second press-dispatch skeleton or host contract silently returns. |
+| Impact       | 3 (Moderate): one builder drifts from the shared editor chassis; the divergence is invisible until the editors are compared or a trap fixed in the kit misses that app.                                                                                                          |
+| Likelihood   | 2 (Unlikely): every app uses the kit today and the gate's negative cases keep the scanner failing; a manual editor edit is the path in.                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                |
+| Red if       | An app source declares `EditorHost` or a local `EditorHandlers`/`EditableApp`, or `src/editor/pointer.ts` lacks the `createCanvasPointer` import from `@repo/ui` or a kit call.                                                                                                  |
+| Mutation     | Delete the `createCanvasPointer` import from `apps/test-pyramid/src/editor/pointer.ts`, or comment out its call, so the pointer case reds.                                                                                                                                       |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/canvas-pointer.test.ts` — "RISK-71 every app dispatches presses through
+  the @repo/ui canvas-pointer kit > test-pyramid imports createCanvasPointer from @repo/ui in
+  src/editor/pointer.ts"
+- unit — `tests/workspace/canvas-pointer.test.ts` — "RISK-71 every app dispatches presses through
+  the @repo/ui canvas-pointer kit > apps/test-pyramid/src/editor/pointer.ts declares no local
+  editor-host contract"
+- unit — `tests/workspace/canvas-pointer.test.ts` — "RISK-71 every app dispatches presses through
+  the @repo/ui canvas-pointer kit > rejects a comment-only kit import and a deep import"
+- unit — `tests/workspace/canvas-pointer.test.ts` — "RISK-71 every app dispatches presses through
+  the @repo/ui canvas-pointer kit > rejects a hand-declared editor-host contract"

@@ -4,13 +4,12 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 47 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 47 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
 | `RISK-app-slr-01` | high   | storage | tested   |
 | `RISK-app-slr-02` | medium | storage | tested   |
-| `RISK-app-slr-03` | medium | storage | partial  |
 | `RISK-app-slr-04` | medium | render  | tested   |
 | `RISK-app-slr-05` | medium | render  | tested   |
 | `RISK-app-slr-06` | medium | render  | tested   |
@@ -106,35 +105,6 @@ Medium+ totals: 47 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `rejects a payload from a different model version`
 - unit — `apps/shift-left-right/tests/unit/wire.test.ts` —
   `rejects a payload that inflates but is not a valid model`
-
-### RISK-app-slr-03 — An unknown `#s=` breaks the load instead of falling back to Classic
-
-Merged into `RISK-pkg-styles-05` (the `getStyle` fallback) and `RISK-pkg-ui-04` (the shell's read
-guard); this row is a citation anchor, kept because
-`apps/shift-left-right/tests/unit/styles.test.ts` still cites the id. The owner won'tfixed the GUI
-half on 2026-12-09 (`slr-an-unknown-s-is-a5a35abfbb`): no single mutation reds a case into "no
-graph", because the read guard and the fallback are two independent guards. Delete it once the
-citation moves.
-
-| Field        | Value                                                                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                                                        |
-| Failure      | A boot with an unknown style id stops the model loading and shows no graph instead of falling back to Classic. The style-lookup half is owned by `RISK-pkg-styles-05`; the boot wiring is this app's residual. |
-| Impact       | 3 (Moderate): The link is unusable until `#s=` is cleared by hand.                                                                                                                                             |
-| Likelihood   | 2 (Unlikely): needs a stale or hand-edited style id.                                                                                                                                                           |
-| Tier         | medium                                                                                                                                                                                                         |
-| Requirements | `REQ-app-slr-01`, `REQ-app-slr-02`                                                                                                                                                                             |
-| Red if       | `getStyle('nope')` throws, or a boot with `#s=nope` shows no graph.                                                                                                                                            |
-| Mutation     | Make `getStyle` throw on an unregistered id instead of returning the default.                                                                                                                                  |
-| Verified     | read, 2026-12-09                                                                                                                                                                                               |
-| Status       | partial                                                                                                                                                                                                        |
-
-**Tests**
-
-- unit — `apps/shift-left-right/tests/unit/styles.test.ts` —
-  `getStyle resolves a known id and falls back to Classic otherwise`
-- unit — `packages/ui/tests/unit/hash-state.test.ts` — `drops a style id the registry does not know`
-  (the boot half's read guard)
 
 ### RISK-app-slr-04 — Phase ticks are not at the centre of each band
 

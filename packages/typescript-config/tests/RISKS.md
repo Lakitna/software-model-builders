@@ -7,7 +7,7 @@ config-contract tier is the package's own test tier; every medium row below is p
 low app-meta field row is the exception. The 2026-12-11 pass split the bundled rows: one `Mutation`
 and one `Red if` clause per entry, per `agent_memory/tests.md` ("A `tested` row proves one claim").
 
-Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status   |
 | ------------------- | ------ | -------------- | -------- |
@@ -47,6 +47,7 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-tscfg-34` | medium | test-integrity | tested   |
 | `RISK-pkg-tscfg-35` | medium | test-integrity | tested   |
 | `RISK-pkg-tscfg-36` | medium | test-integrity | tested   |
+| `RISK-pkg-tscfg-37` | medium | test-integrity | tested   |
 
 ### RISK-pkg-tscfg-01 — The base preset stops excluding Node types
 
@@ -770,3 +771,24 @@ Medium+ totals: 35 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
   scaffold follows the current app pattern > ships no module the manifest replaced"
+
+### RISK-pkg-tscfg-37 — The scaffold template drops the canvas-pointer kit wiring
+
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                  |
+| Failure      | The scaffold template stops importing `createCanvasPointer` from `@repo/ui` or calling it, so a freshly scaffolded builder ships a hand-built press-dispatch skeleton or no wired editor and the template's promises are false. |
+| Impact       | 3 (Moderate): the next builder starts without the shared press-dispatch entry point; a manual repair or a re-scaffold is needed.                                                                                                |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                                              |
+| Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
+| Mutation     | Remove the `createCanvasPointer` import from `tools/scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                                      |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > wires the canvas-pointer kit from @repo/ui into the
+  generated editor"

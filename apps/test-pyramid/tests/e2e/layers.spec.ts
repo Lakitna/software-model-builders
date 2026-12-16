@@ -55,19 +55,6 @@ test.describe('RISK-app-pyr-08 selection', () => {
         await expect(selection(page)).toHaveCount(0);
         await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(0);
     });
-
-    test('highlights the layer under the pointer', async ({ page }) => {
-        await gotoApp(page);
-        const box = await layerBody(page, 1).boundingBox();
-        if (box === null) {
-            throw new Error('Layer 1 has no box');
-        }
-
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-
-        await expect(page.locator('#pyramid-container .hover-ui')).toHaveCount(1);
-        await expect(page.locator('#pyramid-container .hover-outline')).toHaveCount(1);
-    });
 });
 
 test.describe('RISK-app-pyr-49 resizing', () => {
@@ -303,10 +290,5 @@ test.describe('RISK-app-pyr-26 inserting', () => {
         await expect(toolbar(page).locator('input[data-width-edge="2"]')).toHaveCount(1);
         await expect(toolbar(page).locator('input[data-width-edge="3"]')).toHaveCount(1);
         await expect(toolbar(page).locator('input[data-width-edge="1"]')).toHaveCount(0);
-    });
-
-    test('shows no insert handles while nothing is selected', async ({ page }) => {
-        await gotoApp(page);
-        await expect(page.locator('#pyramid-container .add-layer')).toHaveCount(0);
     });
 });

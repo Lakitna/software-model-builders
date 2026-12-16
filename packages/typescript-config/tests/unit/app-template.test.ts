@@ -16,6 +16,48 @@ const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../.
 const TEMPLATE = path.join(ROOT, 'tools', 'scaffold', 'template-builder');
 const PRESET = '@repo/typescript-config/browser-app.json';
 
+const commentStripped = (source: string): string =>
+    source.replaceAll(/\/\*[\s\S]*?\*\//gu, ' ').replaceAll(/(^|[^:])\/\/.*$/gmu, '$1');
+
+const IMPORT_STATEMENT =
+    /\bimport\s+(?:type\s+)?[\w*\s,{}]+?\s+from\s+['"](?<specifier>[^'"]+)['"]/gu;
+
+const isKitImport = (source: string): boolean => {
+    for (const statement of commentStripped(source).matchAll(IMPORT_STATEMENT)) {
+        if (statement.groups?.specifier !== '@repo/ui') {
+            continue;
+        }
+        const open = statement[0].indexOf('{');
+        const close = statement[0].lastIndexOf('}');
+        if (
+            open !== -1 &&
+            close > open &&
+            /\bcreateCanvasPointer\b/u.test(statement[0].slice(open + 1, close))
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+const hasHandBuiltPressDispatch = (source: string): boolean =>
+    /addEventListener\s*\(\s*['"]pointerdown['"]/u.test(commentStripped(source));
+
+const callsKitWithEmptyCandidates = (source: string): boolean => {
+    const code = commentStripped(source);
+    return code.includes('createCanvasPointer({') && code.includes('candidates: []');
+};
+
+const wiresScaffoldPointer = (source: string): boolean => {
+    const code = commentStripped(source);
+    return (
+        code.includes("from './editor/pointer'") &&
+        code.includes('createScaffoldPointer(') &&
+        code.includes('pointer.attach()')
+    );
+};
+
 const read = (relative: string): string => readFileSync(path.join(TEMPLATE, relative), 'utf8');
 
 const readJson = (relative: string): Record<string, unknown> => {
@@ -79,6 +121,45 @@ describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () =>
                 `src/${obsolete}.ts.tmpl should be gone`
             ).toBe(false);
         }
+    });
+
+    it('wires the canvas-pointer kit from @repo/ui into the generated editor', () => {
+        const pointerFile = 'src/editor/pointer.ts.tmpl';
+        const pointer = read(pointerFile);
+        const builder = read('src/builder.ts.tmpl');
+
+        expect(
+            isKitImport(pointer),
+            `${pointerFile} does not import createCanvasPointer from @repo/ui`
+        ).toBe(true);
+        expect(
+            callsKitWithEmptyCandidates(pointer),
+            `${pointerFile} does not call createCanvasPointer with an empty candidate list`
+        ).toBe(true);
+        expect(
+            hasHandBuiltPressDispatch(pointer),
+            `${pointerFile} hand-builds a pointerdown dispatch skeleton`
+        ).toBe(false);
+        expect(
+            wiresScaffoldPointer(builder),
+            'src/builder.ts.tmpl does not import createScaffoldPointer from ./editor/pointer and attach it'
+        ).toBe(true);
+    });
+
+    it('rejects commented kit wiring, imports and a hand-built dispatch skeleton', () => {
+        const commentedImport = `// import { createCanvasPointer } from '@repo/ui';\nimport { type EditableApp } from '@repo/ui';`;
+        const deepImport = `import { createCanvasPointer } from '@repo/ui/canvas-pointer';`;
+        const commentedCall = `// createCanvasPointer({ candidates: [] });\nexport function wire() {}`;
+        const commentedCandidates = `const pointer = createCanvasPointer({\n  // candidates: [],\n});`;
+        const commentedBuilder = `// import { createScaffoldPointer } from './editor/pointer';\n// createScaffoldPointer(canvas);\n// pointer.attach();`;
+        const skeleton = `export function wire(canvas: HTMLElement) { canvas.addEventListener('pointerdown', () => {}); }`;
+
+        expect(isKitImport(commentedImport)).toBe(false);
+        expect(isKitImport(deepImport)).toBe(false);
+        expect(callsKitWithEmptyCandidates(commentedCall)).toBe(false);
+        expect(callsKitWithEmptyCandidates(commentedCandidates)).toBe(false);
+        expect(wiresScaffoldPointer(commentedBuilder)).toBe(false);
+        expect(hasHandBuiltPressDispatch(skeleton)).toBe(true);
     });
 });
 

@@ -142,6 +142,7 @@ export function createEditor(
     });
 
     const pointer = createPointerHandling({
+        canvas: canvasElement,
         context,
         host,
         inlineEditor,
@@ -179,9 +180,7 @@ export function createEditor(
         canvas: canvasElement,
     });
 
-    canvasElement.addEventListener('pointerdown', (event) => {
-        pointer.onPointerDown(event);
-    });
+    pointer.attach();
 
     return {
         render,

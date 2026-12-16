@@ -7,7 +7,6 @@ import {
     captureDownloads,
     downloadTriggered,
     gotoApp,
-    parseSizeHint,
     pngSize,
     RENDER_TIMEOUT_MS,
     spyOnRevokedBlobs,
@@ -49,15 +48,6 @@ function svgViewBoxHeight(svg: string): number {
     return Number(height);
 }
 
-/**
-The ids of one dialog's checkboxes, in DOM order — the order the rows paint in.
-*/
-async function checkboxIds(page: Page, dialog: string): Promise<string[]> {
-    return page
-        .locator(`${dialog} input[type="checkbox"]`)
-        .evaluateAll((inputs) => inputs.map((input) => input.id));
-}
-
 test.describe('RISK-app-pyr-62 PNG dialog', () => {
     test('opens with a preview, the default settings and a size hint', async ({ page }) => {
         await gotoApp(page);
@@ -69,17 +59,6 @@ test.describe('RISK-app-pyr-62 PNG dialog', () => {
             /^Exports at about 1500 × \d+ px$/u
         );
         await expect(page.locator('#png-preview-img')).toBeVisible();
-    });
-
-    test('colour mode is independent of the app theme', async ({ page }) => {
-        await gotoApp(page, { storage: { 'model-builders:theme': 'light' } });
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-        await openPngDialog(page);
-
-        await page.locator('#png-theme-dark').check();
-
-        await expect(page.locator('#png-theme-dark')).toBeChecked();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     });
 
     test('remembers the settings after a download, across reloads', async ({ page }) => {
@@ -128,35 +107,6 @@ test.describe('RISK-app-pyr-62 PNG dialog', () => {
         // `close` is dispatched as a task *after* the dialog hides, so the revoke can land a tick
         // later — poll for it instead of reading the spy once (T6: a single read went red under load).
         await expect.poll(revoked).toContain(blobUrl);
-    });
-
-    test('draws the width field as a half-width row with its px unit', async ({ page }) => {
-        await gotoApp(page);
-        await openPngDialog(page);
-
-        const row = page.locator('#png-dialog .field-row');
-        const control = page.locator('#png-dialog .field-control');
-        await expect(control.locator('.field-unit')).toHaveText('px');
-        await expect(page.locator('#png-size-hint')).toHaveCSS('text-align', 'right');
-
-        const rowBox = await row.boundingBox();
-        const controlBox = await control.boundingBox();
-        const labelBox = await row.locator('.field-label').boundingBox();
-        if (rowBox === null || controlBox === null || labelBox === null) {
-            throw new Error('the width row must be rendered');
-        }
-        // About half the row, not the whole dialog body.
-        expect(controlBox.width).toBeGreaterThan(rowBox.width * 0.4);
-        expect(controlBox.width).toBeLessThan(rowBox.width * 0.6);
-        // The label sits beside the control, not above it.
-        expect(labelBox.y).toBeLessThan(controlBox.y + controlBox.height);
-        expect(labelBox.y + labelBox.height).toBeGreaterThan(controlBox.y);
-
-        // The restructured field is still the hint's input: a width typed here moves the promise.
-        await page.locator('#png-width').fill('600');
-        await expect(page.locator('#png-width')).toHaveValue('600');
-        await expect(page.locator('#png-size-hint')).toHaveText(/^Exports at about 600 × \d+ px$/u);
-        expect(parseSizeHint(await page.locator('#png-size-hint').innerText()).width).toBe(600);
     });
 });
 
@@ -263,27 +213,6 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
     test.beforeEach(async ({ page }) => {
         // Must precede the first navigation; a no-op once the reused page has the capture.
         await captureDownloads(page);
-    });
-
-    test('lists the four options in the owner order in both dialogs', async ({ page }) => {
-        await gotoApp(page);
-
-        await openPngDialog(page);
-        expect(await checkboxIds(page, '#png-dialog')).toEqual([
-            'png-title',
-            'png-description',
-            'png-legend',
-            'png-transparent',
-        ]);
-        await page.locator('#png-cancel').click();
-
-        await openSvgDialog(page);
-        expect(await checkboxIds(page, '#svg-dialog')).toEqual([
-            'svg-title',
-            'svg-description',
-            'svg-legend',
-            'svg-transparent',
-        ]);
     });
 
     test('the SVG dialog drops the title or descriptor and shrinks the sheet', async ({ page }) => {

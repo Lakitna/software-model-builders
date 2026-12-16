@@ -9,6 +9,7 @@ import { isDarkMode } from '@repo/theme';
 import { type EditableApp, defineBuilderManifest } from '@repo/ui';
 
 import { APP_META } from './app-meta';
+import { createScaffoldPointer } from './editor/pointer';
 import {
     type BuilderModel,
     cloneModel,
@@ -37,24 +38,30 @@ const manifest = defineBuilderManifest<BuilderModel, EditableApp>({
     styleState: { builderStyles, getActiveStyle },
     isValidStyleId,
     /**
-     * This scaffold has no editing surface yet: the "view" only paints the model. Give it a real
-     * editor when the builder needs direct manipulation — put it in `src/editor.ts`, the module the
-     * entry budget measures. The shell asks a view for exactly two things, `render()` and
-     * `clearSelection()`.
+     * The inline paint-only view, wired to the shared canvas-pointer kit imported from `@repo/ui`
+     * as its press-dispatch entry point. The kit owns press dispatch; the candidate list stays
+     * empty because this scaffold has no interactions yet. Give it real editing when the builder
+     * needs direct manipulation — put it in `src/editor.ts`, the module the entry budget measures.
+     * The shell asks a view for exactly two things, `render()` and `clearSelection()`.
      */
     editor: {
-        create: (handlers, dom) => ({
-            render() {
-                const { svg } = renderSheet(handlers.getModel(), {
-                    style: getActiveStyle(),
-                    isDark: isDarkMode(),
-                });
-                dom.canvas.replaceChildren(svg);
-            },
-            clearSelection() {
-                // Nothing selectable yet.
-            },
-        }),
+        create: (handlers, dom) => {
+            const pointer = createScaffoldPointer(dom.canvas);
+            pointer.attach();
+
+            return {
+                render() {
+                    const { svg } = renderSheet(handlers.getModel(), {
+                        style: getActiveStyle(),
+                        isDark: isDarkMode(),
+                    });
+                    dom.canvas.replaceChildren(svg);
+                },
+                clearSelection() {
+                    // Nothing selectable yet.
+                },
+            };
+        },
     },
     exportSheet: {
         subject: '__APP_TITLE_LOWER__',

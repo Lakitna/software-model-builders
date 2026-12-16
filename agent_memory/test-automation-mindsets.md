@@ -95,11 +95,12 @@ Index and rules: `model-builders.md`.
   plot-clamped `toModelOf`), and `clampMarkerAt` in `render/marker-layout.ts` returns `roundPoint`
   of the **clamped plate's centre**, so a marker may store a point outside the axes and a repeated
   nudge against the sheet's edge does not drift.
-- **A press commits the open inline editor before it repaints (2026-11-17).** `pointer.ts`'s
-  `onPointerDown` calls `inlineEditor.commitActive()` (skipping a press inside `.inline-editor`, so
-  caret placement does not commit) and then re-reads the press target with
-  `document.elementFromPoint`, because the commit replaced the canvas and the pressed node with it,
-  the same shape `shift-left-right` and `test-pyramid` use.
+- **A press commits the open inline editor before it repaints (2026-11-17).** `pointer.ts` routes
+  presses through `@repo/ui`'s `createCanvasPointer`, whose `didDeferPressToEditor` calls
+  `inlineEditor.commitActive()` (skipping a press inside `.inline-editor`, so caret placement does
+  not commit) before the candidates run; the mindsets' `resolveTarget` is `pressTargetOf`, which
+  re-reads the press target with `document.elementFromPoint`, because the commit replaced the canvas
+  and the pressed node with it, the same shape `shift-left-right` and `test-pyramid` use.
 - **A marker at the right margin has no horizontal travel left (2026-11-23).** On the classic sheet
   (1205 wide, plot edge 1157, plate 48) `clampBox`'s `maxX` is 1153, so after one `ArrowRight` the
   plate is pinned and any rightward drag is a no-op; every `x` assertion around it holds for a drag
@@ -190,7 +191,7 @@ Index and rules: `model-builders.md`.
   inside the double-click window still pulls a leader" pins the mode gate, and "a band press inside
   the double-click window pulls an existing leader again" pins the move-an-existing-target path.
 - **An armed tip's double-click writes the tip only (2026-11-27).** `editor/state.ts`'s
-  `MindsetsState.armedTip: { id, time }` is set by `pointer.ts`'s `didConsumeArmedPress` in the
+  `MindsetsState.armedTip: { id, time }` is set by `pointer.ts`'s `finishArmedLeader` in the
   `armedLeader` branch only when a tip was written; `onPointerDown` calls `disarmStaleArmedTip`,
   which drops it once `event.timeStamp - time > DOUBLE_PRESS_MS`. The second press of that pair
   therefore does not open the field: `editor/drag.ts`'s `onPointerUp` not-moved-and-selected tail

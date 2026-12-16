@@ -3,7 +3,7 @@
 The font manifest, the files it names, and the two paths that read them: the page loader and the
 export embedder. A style's face list is app data; this file owns whether that list can be resolved.
 
-Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind   | Status   |
 | ------------------- | ------ | ------ | -------- |
@@ -21,6 +21,7 @@ Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-fonts-14` | high   | export | tested   |
 | `RISK-pkg-fonts-15` | medium | export | tested   |
 | `RISK-pkg-fonts-16` | medium | export | tested   |
+| `RISK-pkg-fonts-17` | high   | export | tested   |
 
 ### RISK-pkg-fonts-01 — A manifest entry names a file that is not on disk
 
@@ -118,9 +119,6 @@ Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                         |
 
 **Tests**
-
-- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-01 / RISK-pkg-fonts-02 font
-  manifest > has no orphan font files" → remove
 
 ### RISK-pkg-fonts-07 — A declared face's URL no longer encodes its identity
 
@@ -299,3 +297,25 @@ Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - gate — `pnpm verify:dist` — "dist/fonts/ is missing or empty"
+
+### RISK-pkg-fonts-17 — A manifest family or URL with a quote or backslash emits invalid TypeScript
+
+| Field        | Value                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                                        |
+| Failure      | `formatFace` interpolates `family` and `url` raw between single quotes, so a `MANIFEST` entry containing `'` or `\` writes a syntactically invalid or wrongly quoted `src/fonts.generated.ts` while `build:fonts` exits 0; the next typecheck or build fails. |
+| Impact       | 4 (Major): the package build and every consumer of the generated manifest fail until the escaping is fixed; regenerating after the fix recovers.                                                                                                              |
+| Likelihood   | 2 (Unlikely): every current family and URL is quote-free and backslash-free; a future manifest entry introduces one.                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                             |
+| Red if       | A face whose `family` or `url` contains a quote or backslash emits a raw character inside the single-quoted literal instead of escaped text.                                                                                                                  |
+| Mutation     | In `quoteTsString` (`packages/fonts/scripts/format-face.ts`), return `'${value}'` without escaping.                                                                                                                                                           |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `packages/fonts/tests/unit/format-face.test.ts` — "quoteTsString > escapes apostrophes and
+  backslashes"
+- unit — `packages/fonts/tests/unit/format-face.test.ts` — "formatFace > escapes an apostrophe in
+  family and a quote and backslash in url"

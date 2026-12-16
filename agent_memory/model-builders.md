@@ -333,9 +333,7 @@ there is invisible to `normalize`, so the refusal names removing or renaming it.
 whose target is not `backlog`, with no `--owner` flag or environment escape; the owner promotes a
 backlog ticket with the VS Code extension or a hand edit, both of which bypass the writer; a backlog
 exit leaves no trace, so `pnpm board audit` cannot detect one (it remains the backstop for a close
-the writer never saw). `tests/workspace/planner-policy.test.ts` keeps the definition phrase test
-until the coverage reviewer splits `RISK-60`'s low definition-drift half from its medium behavioral
-guard.
+the writer never saw).
 
 **`to-plan` is the analyzed queue (owner, 2026-12-08).** `to-analyze` is intake; Analysis moves a
 finished, sized ticket to `to-plan`, and the writer refuses `to-plan` without exactly one `size:*`.

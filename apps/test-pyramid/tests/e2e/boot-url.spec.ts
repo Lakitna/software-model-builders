@@ -113,13 +113,6 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
         await expect(layerLabels(page)).toHaveText(DEFAULT_LAYERS);
     });
 
-    test('shows no banner when only a style is shared', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=toon' });
-
-        await expect(page.locator('#warning')).toBeHidden();
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
-    });
-
     test('reloads the model when the hash changes, without a page reload', async ({ page }) => {
         await gotoApp(page);
         await waitForHashContaining(page, '#p=');

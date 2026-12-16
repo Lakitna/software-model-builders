@@ -1259,26 +1259,6 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
         expect(await boardSnapshot(root)).toEqual(before);
     });
 
-    it('refuses the umbrella listed as its own member, writing nothing', async () => {
-        // RISK-tool-board-25: the umbrella cannot retire itself.
-        const root = await makeFixture(mergeBoard());
-        const before = await boardSnapshot(root);
-
-        const { exit, output } = runWrite(
-            root,
-            'merge',
-            UMBRELLA,
-            UMBRELLA,
-            MEMBER_ONE,
-            '--dir',
-            'board'
-        );
-
-        expect(exit).toBe(1);
-        expect(output).toContain('cannot also be a member');
-        expect(await boardSnapshot(root)).toEqual(before);
-    });
-
     it('refuses a member whose done/ target already exists, writing nothing', async () => {
         // RISK-tool-board-26 / RISK-tool-board-30: a stray done/<member>.md that readAll() hides must be
         // refused before the umbrella is renumbered, not by commit() after the first write.

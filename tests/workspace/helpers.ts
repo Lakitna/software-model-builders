@@ -268,7 +268,7 @@ same index in the source and a `styles:` that only appears in a comment is not t
 are tracked, so a `//` inside a string literal (a URL, a glob) survives; with `isBlankStrings` the
 string contents are blanked too, so a call quoted in a literal is not read as a call.
 */
-function withoutComments(source: string, isBlankStrings = false): string {
+export function withoutComments(source: string, isBlankStrings = false): string {
     const characters = source.split('');
     let index = 0;
 

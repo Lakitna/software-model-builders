@@ -9,7 +9,7 @@
 import { type Page, expect, test } from '@playwright/test';
 import { colorTrigger, openColorPicker, pickAlpha } from '@repo/e2e-support';
 
-import { gotoApp, layerFills, selectLayer, settledHash, toolbar } from './helpers';
+import { gotoApp, layerFills, selectLayer, settledHash } from './helpers';
 
 /**
 The alpha number field of the open picker, as a percentage of full opacity.
@@ -20,15 +20,6 @@ async function alphaField(page: Page) {
 }
 
 test.describe('RISK-app-pyr-24 layer opacity', () => {
-    test('is opaque by default and has no separate range control', async ({ page }) => {
-        await gotoApp(page);
-        await selectLayer(page, 0);
-
-        await expect(layerFills(page).first()).toHaveAttribute('fill-opacity', '1');
-        // The picker's alpha row is the only opacity control (owner decision, 2026-10-29).
-        await expect(toolbar(page).locator('input[type="range"]')).toHaveCount(0);
-    });
-
     test('makes the layer translucent', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

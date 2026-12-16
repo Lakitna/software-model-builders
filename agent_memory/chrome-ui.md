@@ -69,6 +69,18 @@ colour picker.
   vertical, with its width drag beside it) and the mindsets' marker/leader drags (3 px euclidean)
   do, because the drag state is also what a second press and a double-click read. A new gesture
   copies the shape it belongs to; it does not add a third.
+- **The canvas-pointer kit (`createCanvasPointer` in `packages/ui/src/canvas-pointer/index.ts`) owns
+  the shared press-dispatch skeleton.** It walks the app's ordered `{ match, consume }` candidates
+  (the first matched press stops the list; `onUnhandled` is the empty-canvas fallthrough), defers a
+  press inside `.inline-editor` to the browser and commits the active editor before any other press
+  (so `resolveTarget`'s `isCommitted` argument is true only when that commit ran; a deferred press
+  never reaches it), and gives a press the `startDrag` capture/move/up/cancel lifecycle that
+  detaches its listeners and commits once on pointerup (never on cancel). Hit rules, drag math,
+  model operations, selection chrome and app actions stay in the app; a resolved drag stays on
+  `startGesture` and the per-editor capture carve-out stands. The graph's `editor/pointer.ts` was
+  its first adopter; the pyramid's and mindsets' `editor/pointer.ts` route their ordered candidates
+  and inline-editor deferral through it too while keeping their per-editor capture loops (the
+  pyramid's width/layer drags and the mindsets' `editor/drag.ts`).
 - **Shell frame is fully shared.** The base design tokens (light + dark, default accent) are
   `@repo/theme`'s `tokens.css`, which the build concatenates first; the chrome sheets
   (`packages/styles/src/chrome/`: `base`, `color-picker`, `inline-editor`) own the page frame:

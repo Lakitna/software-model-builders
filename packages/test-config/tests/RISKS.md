@@ -7,28 +7,28 @@ defaults that decide which specs Firefox runs and whether a spec is collected at
 unit tier reads the returned configs directly, so a row with no test is a gap even where every
 consumer suite is green.
 
-Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                  | Tier   | Kind           | Status  |
-| --------------------- | ------ | -------------- | ------- |
-| `RISK-pkg-testcfg-01` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-02` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-03` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-05` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-06` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-07` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-08` | high   | test-integrity | partial |
-| `RISK-pkg-testcfg-09` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-10` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-11` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-12` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-13` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-14` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-15` | high   | test-integrity | tested  |
-| `RISK-pkg-testcfg-16` | medium | test-integrity | gap     |
-| `RISK-pkg-testcfg-17` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-18` | medium | test-integrity | tested  |
-| `RISK-pkg-testcfg-19` | medium | test-integrity | tested  |
+| Risk                  | Tier   | Kind           | Status |
+| --------------------- | ------ | -------------- | ------ |
+| `RISK-pkg-testcfg-01` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-02` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-03` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-05` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-06` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-07` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-08` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-09` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-10` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-11` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-12` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-13` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-14` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-15` | high   | test-integrity | tested |
+| `RISK-pkg-testcfg-16` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-17` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-18` | medium | test-integrity | tested |
+| `RISK-pkg-testcfg-19` | medium | test-integrity | tested |
 
 ### RISK-pkg-testcfg-01 — The shift-left-right export spec runs on both engines
 
@@ -162,14 +162,14 @@ Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                                                                                        |
 | Red if       | An app that passes `crossEngineSpecs` gets a Firefox project that does not collect its own `**/visual.spec.ts`.                                                                                                                                                                                             |
 | Mutation     | Remove `**/visual.spec.ts` from `apps/test-pyramid/playwright.config.ts`'s `crossEngineSpecs`.                                                                                                                                                                                                              |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                            |
-| Status       | partial                                                                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                                                      |
 
 **Tests**
 
 - unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "the GUI projects collect the
-  specs the tree ships > keeps test-pyramid downloads and visual on both engines" (proves the
-  `test-pyramid` instance only; `shift-left-right`'s visual membership has no guard)
+  specs the tree ships > %s crossEngineSpecs names only specs that exist" (generated for each app
+  that declares a crossEngineSpecs list)
 
 ### RISK-pkg-testcfg-09 — The pyramid's downloads spec runs on both engines
 
@@ -189,7 +189,7 @@ Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `packages/test-config/tests/unit/project-coverage.test.ts` — "the GUI projects collect the
-  specs the tree ships > keeps test-pyramid downloads and visual on both engines"
+  specs the tree ships > keeps test-pyramid downloads on both engines"
 
 ### RISK-pkg-testcfg-10 — A `crossEngineSpecs` pattern resolves to no spec
 
@@ -323,10 +323,13 @@ Medium+ totals: 16 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-testcfg-02`                                                                                                                                                                                                                               |
 | Red if       | Either GUI factory returns a config whose `testDir` is not `'./tests/e2e'`.                                                                                                                                                                        |
 | Mutation     | Change `defineBrowserTestConfig`'s `testDir` from `'./tests/e2e'` to `'./tests'`.                                                                                                                                                                  |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                   |
-| Status       | gap                                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                             |
 
 **Tests**
+
+- unit — `packages/test-config/tests/unit/web-server.test.ts` — "both GUI factories collect from
+  tests/e2e > keeps testDir at tests/e2e"
 
 ### RISK-pkg-testcfg-17 — A spec renamed off `.spec.ts` dies silently
 

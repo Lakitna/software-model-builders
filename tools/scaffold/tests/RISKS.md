@@ -10,7 +10,7 @@ bundled rows from the 2026-12-09 seed were split per `agent_memory/tests.md`, an
 `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the 2026-12-10 landing-card fix and its
 case landed.
 
-Medium+ totals: 16 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -30,7 +30,7 @@ Medium+ totals: 16 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-scaffold-14` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-15` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-16` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-17` | medium | test-integrity | gap    |
+| `RISK-tool-scaffold-17` | medium | test-integrity | tested |
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
@@ -365,12 +365,15 @@ Medium+ totals: 16 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | test-integrity                                                                                                                                                                         |
 | Failure      | `--dry-run` writes `apps/<name>/`, inserts the landing card and writes `agent_memory/<name>.md` despite the preview flag, so the developer gets a real scaffold they asked to preview. |
 | Impact       | 3 (Moderate): the developer must delete the app directory, revert `site/index.html` and remove the memory file; git recovers the tracked files.                                        |
-| Likelihood   | 2 (Unlikely): the branch's `return` guards today; an edit that drops it is the trigger, and no test drives the flag.                                                                   |
+| Likelihood   | 2 (Unlikely): the branch's `return` guards today; an edit that drops it is the trigger.                                                                                                |
 | Tier         | medium                                                                                                                                                                                 |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                 |
 | Red if       | `pnpm run create builder <name> --dry-run` writes `apps/<name>/`, mutates `site/index.html`, or writes `agent_memory/<name>.md`.                                                       |
 | Mutation     | Delete the `return` at the end of the `isDryRun` branch (`tools/scaffold/src/create-builder.ts:116-124`), so the flow falls through to the write loop.                                 |
-| Verified     | read, 2026-12-11                                                                                                                                                                       |
-| Status       | gap                                                                                                                                                                                    |
+| Verified     | read, 2026-12-15                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                 |
 
 **Tests**
+
+- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-17 a
+  dry run previews without writing > previews every file and writes nothing"

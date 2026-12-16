@@ -388,8 +388,6 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/svg/tests/unit/noise.test.ts` — "mulberry32 > differs across seeds" → remove
-
 ### RISK-pkg-svg-19 — The helpers stop drawing in the SVG namespace, so nothing they emit paints
 
 | Field        | Value                                                                                                                                                                                |

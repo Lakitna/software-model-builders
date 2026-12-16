@@ -26,7 +26,7 @@ because each needs its own mutation, and clause (e)'s only observable is the ref
 already pinned by `RISK-tool-board-11`–`RISK-tool-board-14`, so its bundled row is deleted and its
 eleven CLI citations move to those entries (2026-12-13); no id is added.
 
-Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status   |
 | -------------------- | ------ | -------------- | -------- |
@@ -64,98 +64,9 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-board-39` | medium | model          | tested   |
 | `RISK-tool-board-40` | medium | model          | tested   |
 | `RISK-tool-board-41` | medium | model          | tested   |
-
-### RISK-tool-board-17 — A closing move is admitted with no section recording the check
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `closingRefusal` returns `undefined` for a body with no recognized close, so `move` and `new --status` accept a ticket into `done` or `owner-review` and `pnpm board audit` exits 0 for one already there; a ticket reaches a closing column with nobody recorded as having checked it, and the audit that exists to catch the writer's blind spot certifies the close. |
-| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                                                                            |
-| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `closingRefusal` or a closing column keyed on the wrong field.                                                                                                                                                                                                                                  |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                    |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                                     |
-| Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and, for `done`, no `## Wontfix` or `## Superseded`), or `move`/`new --status` accepts one into a closing column.                                                                                                                                                  |
-| Mutation     | Make `closingRefusal` return `undefined` regardless of the body (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                                                                    |
-| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "no review section"`, six cited cases red at the audit exit and the direct `closingRefusal` assertions)                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                  |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails a done ticket whose body has no
-  review section, naming the ticket"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails an owner-review ticket whose body
-  has no review section, naming the ticket"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a review ticket with no review
-  section, leaving it in place"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into done with no
-  review section, writing nothing"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into owner-review
-  with no review section, writing nothing"
-- unit — `tools/board/tests/unit/model.test.ts` — "refuses a done move with no review section"
-
-### RISK-tool-board-18 — `owner-review` admits a `## Wontfix` or `## Superseded` close
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                               |
-| Failure      | `hasClosingSection` accepts a `## Wontfix` or `## Superseded` section for `owner-review` after the `status === 'done'` guard is dropped, so `move` admits a ticket into `owner-review` with no `## Dev lead review` and the audit accepts one already there; the owner's admission column receives a ticket nobody reviewed. |
-| Impact       | 3 (Moderate): a ticket enters the owner's column with no review recorded, so the owner decides on an unchecked change or sends it back; the body shows the Wontfix, so the miss is visible and a review recovers it.                                                                                                         |
-| Likelihood   | 2 (Unlikely): the guard is correct today; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                                                                |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                       |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                          |
-| Red if       | `owner-review` admits a body whose only close is `## Wontfix` or `## Superseded`.                                                                                                                                                                                                                                            |
-| Mutation     | Drop the `status === 'done'` guard in `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                               |
-| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:449` and `model.test.ts:124`)                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                                                                                                                                       |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a Wontfix into owner-review, where
-  only a review section admits"
-- unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
-
-### RISK-tool-board-19 — A legitimate `## Wontfix` close into `done` is refused
-
-| Field        | Value                                                                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                         |
-| Failure      | `hasClosingSection` stops accepting `## Wontfix` for `done` after the heading is dropped from the `done` branch, so `move` refuses a ticket carrying the Analyzer's `## Wontfix — <stamp>` reason and the audit flags a `done` ticket that carries one; a legitimate wontfix close cannot be recorded. |
-| Impact       | 3 (Moderate): a legitimate close is refused and the audit names a correct ticket; the caller sees the refusal and the body, and the policy or a review heading recovers it.                                                                                                                            |
-| Likelihood   | 2 (Unlikely): the `done` branch is small and pinned; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                               |
-| Tier         | medium                                                                                                                                                                                                                                                                                                 |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                    |
-| Red if       | A `move` of a review ticket carrying `## Wontfix` into `done` is refused, or `hasClosingSection('done', '## Wontfix …')` is false.                                                                                                                                                                     |
-| Mutation     | Drop `bodyHasHeading(body, '## Wontfix')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                           |
-| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:430` and `model.test.ts:123`)                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                                                                                 |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "allows a Wontfix to move into done"
-- unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
-
-### RISK-tool-board-20 — A heading inside a fenced block counts as a close
-
-| Field        | Value                                                                                                                                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                  |
-| Failure      | `bodyHasHeading` stops dropping fenced lines, so a `## Dev lead review` or `## Wontfix` quoted inside a code fence is read as a real section; a `done` or `owner-review` ticket whose body only shows the heading as an example is accepted, and the audit certifies the close. |
-| Impact       | 4 (Major): an unreviewed ticket is admitted to a closing column because its body quotes the heading as an example; the board's evidence chain says it was checked, and a hand reopen and review is the repair.                                                                  |
-| Likelihood   | 2 (Unlikely): the fence strip is correct today; a regression takes one edit to `bodyHasHeading`.                                                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                                            |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                             |
-| Red if       | A `done` or `owner-review` ticket whose only close heading sits inside a fenced block is accepted (`--audit` exits 0, or `move` accepts it), or `hasClosingSection('done', fenced)` is true.                                                                                    |
-| Mutation     | Drop `stripFencedBlocks` from `bodyHasHeading` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                             |
-| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "fenced block"`, red at `kanban-audit.test.ts:489` and `model.test.ts:130`)                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                                          |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the only review heading sits
-  inside a fenced block"
-- unit — `tools/board/tests/unit/model.test.ts` — "does not read a heading inside a fenced block as
-  a close"
+| `RISK-tool-board-42` | medium | test-integrity | tested   |
+| `RISK-tool-board-43` | high   | model          | tested   |
+| `RISK-tool-board-44` | high   | export         | tested   |
 
 ### RISK-tool-board-07 — The archived-done audit mistakes a valid close for the pre-rule exception
 
@@ -177,86 +88,6 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
   (RISK-tool-board-07) > flags a reviewed done ticket in archived/ with its expected done/ path"
 
-### RISK-tool-board-35 — The archived-done audit misses a Wontfix-close ticket stranded in archived/
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                      |
-| Failure      | `hasClosingSection` in `tools/board/src/model/policy.ts` misses the `done`-only `## Wontfix` heading, so `misplacedArchivedDoneRefusal` stays silent on an archived `done` ticket carrying a Wontfix close instead of naming its expected `done/<id>.md`; `--audit --include-archive` reports clean on a ticket the live board cannot see. |
-| Impact       | 3 (Moderate): a wontfix-closed `done` ticket stays in `archived/` where the live board cannot see it, and the audit reports clean.                                                                                                                                                                                                         |
-| Likelihood   | 2 (Unlikely): one shared predicate guards the close; a regression takes an edit to `hasClosingSection`.                                                                                                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                     |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                        |
-| Red if       | an archived `done` ticket with `## Wontfix` does not name its expected `done/<id>.md`.                                                                                                                                                                                                                                                     |
-| Mutation     | Drop `bodyHasHeading(body, '## Wontfix')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                               |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "flags an archived done ticket carrying a Wontfix close"`, red at `expect(exit).toBe(1)` at `kanban-audit.test.ts:527`, expected 1 received 0)                                                                                       |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                     |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
-  (RISK-tool-board-07) > flags an archived done ticket carrying a Wontfix close"
-
-### RISK-tool-board-36 — The archived-done audit misses a Superseded-close ticket stranded in archived/
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                            |
-| Failure      | `hasClosingSection` in `tools/board/src/model/policy.ts` misses the `done`-only `## Superseded` heading, so `misplacedArchivedDoneRefusal` stays silent on an archived `done` ticket carrying a Superseded close instead of naming its expected `done/<id>.md`; `--audit --include-archive` reports clean on a ticket the live board cannot see. |
-| Impact       | 3 (Moderate): a retired `done` ticket stays in `archived/` where the live board cannot see it, and the audit reports clean.                                                                                                                                                                                                                      |
-| Likelihood   | 2 (Unlikely): one shared predicate guards the close; a regression takes an edit to `hasClosingSection`.                                                                                                                                                                                                                                          |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                              |
-| Red if       | an archived `done` ticket with `## Superseded` does not name its expected `done/<id>.md`.                                                                                                                                                                                                                                                        |
-| Mutation     | Drop `bodyHasHeading(body, '## Superseded')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                  |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "flags an archived done ticket carrying a Superseded close"`, red at `expect(exit).toBe(1)` at `kanban-audit.test.ts:544`, expected 1 received 0)                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                           |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
-  (RISK-tool-board-07) > flags an archived done ticket carrying a Superseded close"
-
-### RISK-tool-board-37 — The archived-done audit flags the pre-rule exception as misplaced
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                |
-| Failure      | `misplacedArchivedDoneRefusal` in `tools/board/src/commands/audit.ts` treats every archived `done` ticket as misplaced, so the documented pre-rule exception — an archived `done` ticket with no recognized close — is reported as a defect expecting `done/<id>.md`; `--audit --include-archive` exits 1 on a ticket that is legitimately archived. |
-| Impact       | 3 (Moderate): the documented exception is reported as a defect, so the audit is noisy on history and a reader must re-check the archived ticket; fixing the guard recovers.                                                                                                                                                                          |
-| Likelihood   | 2 (Unlikely): one archived branch; a regression drops the shared predicate from `misplacedArchivedDoneRefusal`.                                                                                                                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                               |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | the pre-rule archived exception is flagged — an archived `done` ticket with no recognized close names `done/<id>.md`.                                                                                                                                                                                                                                |
-| Mutation     | Make `misplacedArchivedDoneRefusal` flag every archived `done` ticket — drop its `hasClosingSection` guard (`tools/board/src/commands/audit.ts`).                                                                                                                                                                                                    |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "does not flag the pre-rule archived exception"`, red at `expect(exit).toBe(0)` at `kanban-audit.test.ts:555`, expected 0 received 1)                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                               |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
-  (RISK-tool-board-07) > does not flag the pre-rule archived exception"
-
-### RISK-tool-board-38 — The default audit reads archived/ tickets
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                    |
-| Failure      | `auditClosedTickets` in `tools/board/src/commands/audit.ts` drops its archived filter, so the default `pnpm board audit` reads `archived/` as a live column and flags an archived `done` ticket carrying a recognized close as misplaced; a caller who passed no `--include-archive` gets a non-zero exit for history the listing skips. |
-| Impact       | 3 (Moderate): the default audit reports history as defects and exits 1, naming `done/alpha-ticket.md` for an archived ticket; the output names the path and a fix to the filter recovers.                                                                                                                                                |
-| Likelihood   | 2 (Unlikely): one filter; a regression removes it.                                                                                                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                   |
-| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                      |
-| Red if       | the default audit reads `archived/` — `pnpm board audit` without `--include-archive` exits 1 naming `done/alpha-ticket.md`.                                                                                                                                                                                                              |
-| Mutation     | Remove the `options.includeArchive \|\| ticket.folder !== 'archived'` filter in `auditClosedTickets` (`tools/board/src/commands/audit.ts`), so the default audit reads `archived/`.                                                                                                                                                      |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "keeps archived/ out of the default audit"`, red at `expect(exit).toBe(0)` at `kanban-audit.test.ts:567`, expected 0 received 1)                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                   |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
-  (RISK-tool-board-07) > keeps archived/ out of the default audit"
-
 ### RISK-tool-board-09 — A `place` anchor inserts on the wrong side of `--before`/`--after`
 
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                      |
@@ -271,66 +102,6 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Swap the ternary at `tools/board/src/model/order.ts:94` — `flags.before === undefined ? index + 1 : index` — to `flags.before === undefined ? index : index + 1`, so `--before` and `--after` trade places.                                                                                                                                                                |
 | Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(insertionIndex(others, { before: 'b' }, 'b')).toBe(1)` at `model.test.ts:148`, expected 1 received 2)                                                                                                                           |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                     |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
-  a missing anchor (RISK-tool-board-09)"
-
-### RISK-tool-board-39 — `place --top` does not put the ticket first
-
-| Field        | Value                                                                                                                                                                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                           |
-| Failure      | `insertionIndex` drops the `flags.top === true` branch, so `place <id> --top` does not resolve to index 0 and falls through to the missing-anchor refusal; the ticket is not placed first, and the caller sees a refusal for a valid `--top`.                                                                   |
-| Impact       | 3 (Moderate): `place --top` fails instead of moving the ticket to the queue head, so the caller's named position is not applied; the refusal is visible and retrying after a fix recovers.                                                                                                                      |
-| Likelihood   | 2 (Unlikely): one early return; a regression drops the branch.                                                                                                                                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                                                                                                                                          |
-| Requirements | —                                                                                                                                                                                                                                                                                                               |
-| Red if       | after `--top` the ticket is not first — `insertionIndex(others, { top: true }, undefined)` is not 0.                                                                                                                                                                                                            |
-| Mutation     | Drop the `flags.top === true` branch at `tools/board/src/model/order.ts:80-82`.                                                                                                                                                                                                                                 |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(insertionIndex(others, { top: true }, undefined)).toBe(0)` at `model.test.ts:146`, throws `BoardError: place needs --top, --bottom, --before <id> or --after <id>.`) |
-| Status       | tested                                                                                                                                                                                                                                                                                                          |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
-  a missing anchor (RISK-tool-board-09)"
-
-### RISK-tool-board-40 — `place --bottom` does not put the ticket last
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `insertionIndex` drops the `flags.bottom === true` branch, so `place <id> --bottom` does not resolve to `others.length` and falls through to the missing-anchor refusal; the ticket is not placed last, and the caller sees a refusal for a valid `--bottom`.                                                                  |
-| Impact       | 3 (Moderate): `place --bottom` fails instead of moving the ticket to the end of the column, so the caller's named position is not applied; the refusal is visible and retrying after a fix recovers.                                                                                                                           |
-| Likelihood   | 2 (Unlikely): one early return; a regression drops the branch.                                                                                                                                                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                         |
-| Requirements | —                                                                                                                                                                                                                                                                                                                              |
-| Red if       | after `--bottom` the ticket is not last — `insertionIndex(others, { bottom: true }, undefined)` is not `others.length`.                                                                                                                                                                                                        |
-| Mutation     | Drop the `flags.bottom === true` branch at `tools/board/src/model/order.ts:83-85`.                                                                                                                                                                                                                                             |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(insertionIndex(others, { bottom: true }, undefined)).toBe(others.length)` at `model.test.ts:147`, throws `BoardError: place needs --top, --bottom, --before <id> or --after <id>.`) |
-| Status       | tested                                                                                                                                                                                                                                                                                                                         |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
-  a missing anchor (RISK-tool-board-09)"
-
-### RISK-tool-board-41 — `place` accepts a missing anchor instead of refusing
-
-| Field        | Value                                                                                                                                                                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                    |
-| Failure      | `insertionIndex` drops the `index === -1` throw, so an anchor absent from the column resolves to `-1` instead of refusing; `place <id> --before <missing>` accepts the absent anchor and puts the ticket at the wrong index rather than refusing with the missing-anchor message.                        |
-| Impact       | 3 (Moderate): a mistyped or absent anchor silently places the ticket somewhere unintended instead of refusing, so the queue order changes without the caller naming a real ticket; the listing shows the wrong position and a correcting `place` recovers.                                               |
-| Likelihood   | 2 (Unlikely): one guard; a regression removes the throw.                                                                                                                                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                                                                                                                   |
-| Requirements | —                                                                                                                                                                                                                                                                                                        |
-| Red if       | a missing anchor is accepted instead of refused — `insertionIndex(others, { before: 'zzz' }, 'zzz')` does not throw `No ticket "zzz" in that column`.                                                                                                                                                    |
-| Mutation     | Remove the `index === -1` throw at `tools/board/src/model/order.ts:91-93`.                                                                                                                                                                                                                               |
-| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(() => insertionIndex(others, { before: 'zzz' }, 'zzz')).toThrow('No ticket "zzz" in that column')` at `model.test.ts:150`, returned `-1` instead of throwing) |
-| Status       | tested                                                                                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -356,29 +127,6 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/board/tests/unit/model.test.ts` — "round-trips a quoted label list and bare null
   byte-for-byte"
-
-### RISK-tool-board-34 — A comma- or quote-bearing label does not round-trip
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Failure      | A write/read cycle turns a comma- or quote-bearing label into corrupted text: `format` JSON-quotes each label, but `splitLabels` splits on every comma and `unquote` strips one quote layer without decoding the escape, so `labels: ["a,b"]` reads back as two labels (`"a` and `b"`) and `["a\"b"]` keeps the raw backslash. Every list filter, merge group and `size:*` check then reads the wrong label set. |
-| Impact       | 3 (Moderate): a board write silently rewrites the ticket's label set; labels drive `list --labels`, merge grouping and the size guard, and `.devtool/` is untracked so the lost label has no git recovery; a hand edit recovers.                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): the extension can write such a label but its UI rarely offers one; a regression takes an edit to `splitLabels`.                                                                                                                                                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-tool-board-01`                                                                                                                                                                                                                                                                                                                                                                                              |
-| Red if       | a write/read cycle turns `labels: ["a,b"]` into two labels, or `["a\"b"]` into a label carrying the raw backslash.                                                                                                                                                                                                                                                                                               |
-| Mutation     | Restore `splitLabels`' plain `.split(',')` (`tools/board/src/model/frontmatter.ts`), so every comma splits and each piece keeps a quote layer.                                                                                                                                                                                                                                                                   |
-| Verified     | probed (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`, red at `toEqual(['a,b', 'a"b'])`), 2026-12-13                                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                           |
-
-**Tests**
-
-- unit — `tools/board/tests/unit/model.test.ts` — "round-trips a comma- and quote-bearing label
-  (RISK-tool-board-34)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > keeps a comma-bearing label when it retires
-  the member (RISK-tool-board-34)"
 
 ### RISK-tool-board-11 — A present-but-empty `order:` is kept instead of dropped
 
@@ -542,6 +290,98 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/board/tests/unit/registry.test.ts` — "reaches the list command through the
   dispatcher"
 
+### RISK-tool-board-17 — A closing move is admitted with no section recording the check
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `closingRefusal` returns `undefined` for a body with no recognized close, so `move` and `new --status` accept a ticket into `done` or `owner-review` and `pnpm board audit` exits 0 for one already there; a ticket reaches a closing column with nobody recorded as having checked it, and the audit that exists to catch the writer's blind spot certifies the close. |
+| Impact       | 4 (Major): an unreviewed change is admitted as done; the only repair is to reopen and review it by hand, and the board's evidence chain says it was checked.                                                                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the rule is correct today; the failure is a regression in `closingRefusal` or a closing column keyed on the wrong field.                                                                                                                                                                                                                                  |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                                     |
+| Red if       | `--audit` exits 0 for a `done/` or `owner-review` ticket whose body carries no `## Dev lead review` (and, for `done`, no `## Wontfix` or `## Superseded`), or `move`/`new --status` accepts one into a closing column.                                                                                                                                                  |
+| Mutation     | Make `closingRefusal` return `undefined` regardless of the body (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "no review section"`, six cited cases red at the audit exit and the direct `closingRefusal` assertions)                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails a done ticket whose body has no
+  review section, naming the ticket"
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails an owner-review ticket whose body
+  has no review section, naming the ticket"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a review ticket with no review
+  section, leaving it in place"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into done with no
+  review section, writing nothing"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a new ticket into owner-review
+  with no review section, writing nothing"
+- unit — `tools/board/tests/unit/model.test.ts` — "refuses a done move with no review section"
+
+### RISK-tool-board-18 — `owner-review` admits a `## Wontfix` or `## Superseded` close
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                               |
+| Failure      | `hasClosingSection` accepts a `## Wontfix` or `## Superseded` section for `owner-review` after the `status === 'done'` guard is dropped, so `move` admits a ticket into `owner-review` with no `## Dev lead review` and the audit accepts one already there; the owner's admission column receives a ticket nobody reviewed. |
+| Impact       | 3 (Moderate): a ticket enters the owner's column with no review recorded, so the owner decides on an unchecked change or sends it back; the body shows the Wontfix, so the miss is visible and a review recovers it.                                                                                                         |
+| Likelihood   | 2 (Unlikely): the guard is correct today; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                       |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                          |
+| Red if       | `owner-review` admits a body whose only close is `## Wontfix` or `## Superseded`.                                                                                                                                                                                                                                            |
+| Mutation     | Drop the `status === 'done'` guard in `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:449` and `model.test.ts:124`)                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "refuses a Wontfix into owner-review, where
+  only a review section admits"
+- unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
+
+### RISK-tool-board-19 — A legitimate `## Wontfix` close into `done` is refused
+
+| Field        | Value                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                         |
+| Failure      | `hasClosingSection` stops accepting `## Wontfix` for `done` after the heading is dropped from the `done` branch, so `move` refuses a ticket carrying the Analyzer's `## Wontfix — <stamp>` reason and the audit flags a `done` ticket that carries one; a legitimate wontfix close cannot be recorded. |
+| Impact       | 3 (Moderate): a legitimate close is refused and the audit names a correct ticket; the caller sees the refusal and the body, and the policy or a review heading recovers it.                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the `done` branch is small and pinned; a regression takes one edit to `hasClosingSection`.                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                    |
+| Red if       | A `move` of a review ticket carrying `## Wontfix` into `done` is refused, or `hasClosingSection('done', '## Wontfix …')` is false.                                                                                                                                                                     |
+| Mutation     | Drop `bodyHasHeading(body, '## Wontfix')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                           |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "Wontfix"`, red at `kanban-write.test.ts:430` and `model.test.ts:123`)                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "allows a Wontfix to move into done"
+- unit — `tools/board/tests/unit/model.test.ts` — "accepts Wontfix and Superseded for done only"
+
+### RISK-tool-board-20 — A heading inside a fenced block counts as a close
+
+| Field        | Value                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                  |
+| Failure      | `bodyHasHeading` stops dropping fenced lines, so a `## Dev lead review` or `## Wontfix` quoted inside a code fence is read as a real section; a `done` or `owner-review` ticket whose body only shows the heading as an example is accepted, and the audit certifies the close. |
+| Impact       | 4 (Major): an unreviewed ticket is admitted to a closing column because its body quotes the heading as an example; the board's evidence chain says it was checked, and a hand reopen and review is the repair.                                                                  |
+| Likelihood   | 2 (Unlikely): the fence strip is correct today; a regression takes one edit to `bodyHasHeading`.                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                             |
+| Red if       | A `done` or `owner-review` ticket whose only close heading sits inside a fenced block is accepted (`--audit` exits 0, or `move` accepts it), or `hasClosingSection('done', fenced)` is true.                                                                                    |
+| Mutation     | Drop `stripFencedBlocks` from `bodyHasHeading` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                             |
+| Verified     | read, 2026-12-13; probed red 2026-12-13 (`pnpm exec vitest run --root tmp/probe-board -t "fenced block"`, red at `kanban-audit.test.ts:489` and `model.test.ts:130`)                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the only review heading sits
+  inside a fenced block"
+- unit — `tools/board/tests/unit/model.test.ts` — "does not read a heading inside a fenced block as
+  a close"
+
 ### RISK-tool-board-21 — A merge retires a member whose status or size it must refuse
 
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -651,7 +491,7 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
   umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses the umbrella listed as its own
-  member, writing nothing"
+  member, writing nothing" → remove
 
 ### RISK-tool-board-26 — A member whose `done/` target exists is retired before the refusal
 
@@ -818,3 +658,228 @@ Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
   umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a group into its umbrella, retiring
   every member"
+
+### RISK-tool-board-34 — A comma- or quote-bearing label does not round-trip
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | A write/read cycle turns a comma- or quote-bearing label into corrupted text: `format` JSON-quotes each label, but `splitLabels` splits on every comma and `unquote` strips one quote layer without decoding the escape, so `labels: ["a,b"]` reads back as two labels (`"a` and `b"`) and `["a\"b"]` keeps the raw backslash. Every list filter, merge group and `size:*` check then reads the wrong label set. |
+| Impact       | 3 (Moderate): a board write silently rewrites the ticket's label set; labels drive `list --labels`, merge grouping and the size guard, and `.devtool/` is untracked so the lost label has no git recovery; a hand edit recovers.                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the extension can write such a label but its UI rarely offers one; a regression takes an edit to `splitLabels`.                                                                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-01`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | a write/read cycle turns `labels: ["a,b"]` into two labels, or `["a\"b"]` into a label carrying the raw backslash.                                                                                                                                                                                                                                                                                               |
+| Mutation     | Restore `splitLabels`' plain `.split(',')` (`tools/board/src/model/frontmatter.ts`), so every comma splits and each piece keeps a quote layer.                                                                                                                                                                                                                                                                   |
+| Verified     | probed (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`, red at `toEqual(['a,b', 'a"b'])`), 2026-12-13                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "round-trips a comma- and quote-bearing label
+  (RISK-tool-board-34)"
+- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
+  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > keeps a comma-bearing label when it retires
+  the member (RISK-tool-board-34)"
+
+### RISK-tool-board-35 — The archived-done audit misses a Wontfix-close ticket stranded in archived/
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                      |
+| Failure      | `hasClosingSection` in `tools/board/src/model/policy.ts` misses the `done`-only `## Wontfix` heading, so `misplacedArchivedDoneRefusal` stays silent on an archived `done` ticket carrying a Wontfix close instead of naming its expected `done/<id>.md`; `--audit --include-archive` reports clean on a ticket the live board cannot see. |
+| Impact       | 3 (Moderate): a wontfix-closed `done` ticket stays in `archived/` where the live board cannot see it, and the audit reports clean.                                                                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): one shared predicate guards the close; a regression takes an edit to `hasClosingSection`.                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                        |
+| Red if       | an archived `done` ticket with `## Wontfix` does not name its expected `done/<id>.md`.                                                                                                                                                                                                                                                     |
+| Mutation     | Drop `bodyHasHeading(body, '## Wontfix')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                               |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "flags an archived done ticket carrying a Wontfix close"`, red at `expect(exit).toBe(1)` at `kanban-audit.test.ts:527`, expected 1 received 0)                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
+  (RISK-tool-board-07) > flags an archived done ticket carrying a Wontfix close"
+
+### RISK-tool-board-36 — The archived-done audit misses a Superseded-close ticket stranded in archived/
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `hasClosingSection` in `tools/board/src/model/policy.ts` misses the `done`-only `## Superseded` heading, so `misplacedArchivedDoneRefusal` stays silent on an archived `done` ticket carrying a Superseded close instead of naming its expected `done/<id>.md`; `--audit --include-archive` reports clean on a ticket the live board cannot see. |
+| Impact       | 3 (Moderate): a retired `done` ticket stays in `archived/` where the live board cannot see it, and the audit reports clean.                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): one shared predicate guards the close; a regression takes an edit to `hasClosingSection`.                                                                                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                              |
+| Red if       | an archived `done` ticket with `## Superseded` does not name its expected `done/<id>.md`.                                                                                                                                                                                                                                                        |
+| Mutation     | Drop `bodyHasHeading(body, '## Superseded')` from the `done` branch of `hasClosingSection` (`tools/board/src/model/policy.ts`).                                                                                                                                                                                                                  |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "flags an archived done ticket carrying a Superseded close"`, red at `expect(exit).toBe(1)` at `kanban-audit.test.ts:544`, expected 1 received 0)                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
+  (RISK-tool-board-07) > flags an archived done ticket carrying a Superseded close"
+
+### RISK-tool-board-37 — The archived-done audit flags the pre-rule exception as misplaced
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                |
+| Failure      | `misplacedArchivedDoneRefusal` in `tools/board/src/commands/audit.ts` treats every archived `done` ticket as misplaced, so the documented pre-rule exception — an archived `done` ticket with no recognized close — is reported as a defect expecting `done/<id>.md`; `--audit --include-archive` exits 1 on a ticket that is legitimately archived. |
+| Impact       | 3 (Moderate): the documented exception is reported as a defect, so the audit is noisy on history and a reader must re-check the archived ticket; fixing the guard recovers.                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): one archived branch; a regression drops the shared predicate from `misplacedArchivedDoneRefusal`.                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                                  |
+| Red if       | the pre-rule archived exception is flagged — an archived `done` ticket with no recognized close names `done/<id>.md`.                                                                                                                                                                                                                                |
+| Mutation     | Make `misplacedArchivedDoneRefusal` flag every archived `done` ticket — drop its `hasClosingSection` guard (`tools/board/src/commands/audit.ts`).                                                                                                                                                                                                    |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "does not flag the pre-rule archived exception"`, red at `expect(exit).toBe(0)` at `kanban-audit.test.ts:555`, expected 0 received 1)                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
+  (RISK-tool-board-07) > does not flag the pre-rule archived exception"
+
+### RISK-tool-board-38 — The default audit reads archived/ tickets
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | `auditClosedTickets` in `tools/board/src/commands/audit.ts` drops its archived filter, so the default `pnpm board audit` reads `archived/` as a live column and flags an archived `done` ticket carrying a recognized close as misplaced; a caller who passed no `--include-archive` gets a non-zero exit for history the listing skips. |
+| Impact       | 3 (Moderate): the default audit reports history as defects and exits 1, naming `done/alpha-ticket.md` for an archived ticket; the output names the path and a fix to the filter recovers.                                                                                                                                                |
+| Likelihood   | 2 (Unlikely): one filter; a regression removes it.                                                                                                                                                                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-tool-board-03`                                                                                                                                                                                                                                                                                                                      |
+| Red if       | the default audit reads `archived/` — `pnpm board audit` without `--include-archive` exits 1 naming `done/alpha-ticket.md`.                                                                                                                                                                                                              |
+| Mutation     | Remove the `options.includeArchive \|\| ticket.folder !== 'archived'` filter in `auditClosedTickets` (`tools/board/src/commands/audit.ts`), so the default audit reads `archived/`.                                                                                                                                                      |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts -t "keeps archived/ out of the default audit"`, red at `expect(exit).toBe(0)` at `kanban-audit.test.ts:567`, expected 0 received 1)                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit archived done tickets
+  (RISK-tool-board-07) > keeps archived/ out of the default audit"
+
+### RISK-tool-board-39 — `place --top` does not put the ticket first
+
+| Field        | Value                                                                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                           |
+| Failure      | `insertionIndex` drops the `flags.top === true` branch, so `place <id> --top` does not resolve to index 0 and falls through to the missing-anchor refusal; the ticket is not placed first, and the caller sees a refusal for a valid `--top`.                                                                   |
+| Impact       | 3 (Moderate): `place --top` fails instead of moving the ticket to the queue head, so the caller's named position is not applied; the refusal is visible and retrying after a fix recovers.                                                                                                                      |
+| Likelihood   | 2 (Unlikely): one early return; a regression drops the branch.                                                                                                                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                                                                               |
+| Red if       | after `--top` the ticket is not first — `insertionIndex(others, { top: true }, undefined)` is not 0.                                                                                                                                                                                                            |
+| Mutation     | Drop the `flags.top === true` branch at `tools/board/src/model/order.ts:80-82`.                                                                                                                                                                                                                                 |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(insertionIndex(others, { top: true }, undefined)).toBe(0)` at `model.test.ts:146`, throws `BoardError: place needs --top, --bottom, --before <id> or --after <id>.`) |
+| Status       | tested                                                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
+  a missing anchor (RISK-tool-board-09)"
+
+### RISK-tool-board-40 — `place --bottom` does not put the ticket last
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                          |
+| Failure      | `insertionIndex` drops the `flags.bottom === true` branch, so `place <id> --bottom` does not resolve to `others.length` and falls through to the missing-anchor refusal; the ticket is not placed last, and the caller sees a refusal for a valid `--bottom`.                                                                  |
+| Impact       | 3 (Moderate): `place --bottom` fails instead of moving the ticket to the end of the column, so the caller's named position is not applied; the refusal is visible and retrying after a fix recovers.                                                                                                                           |
+| Likelihood   | 2 (Unlikely): one early return; a regression drops the branch.                                                                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                                                                                                              |
+| Red if       | after `--bottom` the ticket is not last — `insertionIndex(others, { bottom: true }, undefined)` is not `others.length`.                                                                                                                                                                                                        |
+| Mutation     | Drop the `flags.bottom === true` branch at `tools/board/src/model/order.ts:83-85`.                                                                                                                                                                                                                                             |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(insertionIndex(others, { bottom: true }, undefined)).toBe(others.length)` at `model.test.ts:147`, throws `BoardError: place needs --top, --bottom, --before <id> or --after <id>.`) |
+| Status       | tested                                                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
+  a missing anchor (RISK-tool-board-09)"
+
+### RISK-tool-board-41 — `place` accepts a missing anchor instead of refusing
+
+| Field        | Value                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                    |
+| Failure      | `insertionIndex` drops the `index === -1` throw, so an anchor absent from the column resolves to `-1` instead of refusing; `place <id> --before <missing>` accepts the absent anchor and puts the ticket at the wrong index rather than refusing with the missing-anchor message.                        |
+| Impact       | 3 (Moderate): a mistyped or absent anchor silently places the ticket somewhere unintended instead of refusing, so the queue order changes without the caller naming a real ticket; the listing shows the wrong position and a correcting `place` recovers.                                               |
+| Likelihood   | 2 (Unlikely): one guard; a regression removes the throw.                                                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                                                                        |
+| Red if       | a missing anchor is accepted instead of refused — `insertionIndex(others, { before: 'zzz' }, 'zzz')` does not throw `No ticket "zzz" in that column`.                                                                                                                                                    |
+| Mutation     | Remove the `index === -1` throw at `tools/board/src/model/order.ts:91-93`.                                                                                                                                                                                                                               |
+| Verified     | probed 2026-12-15 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts -t "resolves each place form"`, red at `expect(() => insertionIndex(others, { before: 'zzz' }, 'zzz')).toThrow('No ticket "zzz" in that column')` at `model.test.ts:150`, returned `-1` instead of throwing) |
+| Status       | tested                                                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/model.test.ts` — "resolves each place form to its index and refuses
+  a missing anchor (RISK-tool-board-09)"
+
+### RISK-tool-board-42 — `pnpm board` runs TypeScript source instead of the compiled shared CLI
+
+| Field        | Value                                                                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                      |
+| Failure      | The root `board` script runs `tools/board/src/cli.ts` through Node type stripping instead of building `tools/dist/cli.js` with `build:cli` and running it, so the root command executes untypechecked source rather than the tool's compiled entry. |
+| Impact       | 3 (Moderate): the root command runs source the tool build never checked; a type error reaches runtime, and a build or engine change breaks the launch; fixing the script and rebuilding recovers.                                                   |
+| Likelihood   | 2 (Unlikely): the script is one literal command; an edit reverting it is the trigger.                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                              |
+| Requirements | `REQ-tool-board-04`                                                                                                                                                                                                                                 |
+| Red if       | The root `board` script names a `.ts` path, omits `build:cli`, or carries `build:tools`.                                                                                                                                                            |
+| Mutation     | Change root `package.json`'s `board` script back to `node tools/board/src/cli.ts`, so `runs the compiled CLI from the shared folder, not a .ts source` reds.                                                                                        |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/board-script.test.ts` — "pnpm board launch > runs the compiled CLI
+  from the shared folder, not a `.ts` source"
+
+### RISK-tool-board-43 — The compiled board entry fails to list or dispatch through the root command
+
+| Field        | Value                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                             |
+| Failure      | The board's compiled `tools/dist/cli.js` entry is missing or miswired, so `pnpm board list` or `pnpm board move` fails or dispatches nothing through the root command even though the script points at the entry. |
+| Impact       | 4 (Major): the root command surface cannot list or move a ticket; fixing the build config and rebuilding recovers.                                                                                                |
+| Likelihood   | 2 (Unlikely): the tsdown config declares one entry today; a config edit or a broken build reaches it.                                                                                                             |
+| Tier         | high                                                                                                                                                                                                              |
+| Requirements | `REQ-tool-board-04`                                                                                                                                                                                               |
+| Red if       | `pnpm board list` or `pnpm board move` exits non-zero, or writes the wrong status, through the compiled CLI.                                                                                                      |
+| Mutation     | Point the tsdown entry at a missing or non-CLI source in `tools/board/tsdown.config.ts`, so the compiled CLI is absent or empty and both launch cases red.                                                        |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/board-script.test.ts` — "pnpm board launch > lists under the new
+  root command"
+- unit — `tools/board/tests/unit/board-script.test.ts` — "pnpm board launch > dispatches `--help`
+  and `move` through the compiled CLI"
+
+### RISK-tool-board-44 — The board build cleans or leaves the shared `tools/dist` folder
+
+| Field        | Value                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                                                                                                                   |
+| Failure      | `tools/board/tsdown.config.ts` omits `TOOLS_OUT_DIR`, sets `clean: true`, or adds a second output, or the manifest adds another build script, so a board build writes outside the shared `tools/dist/` or deletes another tool's entry or one a live process is loading. |
+| Impact       | 4 (Major): the root command surface cannot run another tool until it is rebuilt, and a live process can lose the entry it is loading; a config fix and rebuild recover.                                                                                                  |
+| Likelihood   | 2 (Unlikely): the one board config passes `TOOLS_OUT_DIR` and declares no clean today; a config or manifest edit reaches it.                                                                                                                                             |
+| Tier         | high                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-tool-board-04`                                                                                                                                                                                                                                                      |
+| Red if       | The board config omits `TOOLS_OUT_DIR`, sets `clean: true`, declares a second entry, names `dist-wait`, or the board manifest declares a build script other than `build:cli`.                                                                                            |
+| Mutation     | Set `clean: true` in `tools/board/tsdown.config.ts`, so `the board config targets tools/dist without a clean` reds.                                                                                                                                                      |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tools/board/tests/unit/board-script.test.ts` — "pnpm board launch > the board config
+  targets tools/dist without a clean"

@@ -29,9 +29,9 @@ export interface SelectionDependencies {
 
 export interface Selection {
     /**
-    Select the curve under a `[data-curve-index]` hit; returns whether the press was consumed.
+    Select the curve whose matched `[data-curve-index]` element the press hit.
     */
-    didSelectCurve(target: Element): boolean;
+    selectCurve(curve: SVGElement): void;
     /**
     Drop the selection and repaint.
     */
@@ -52,21 +52,17 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
     /**
     Select the curve a press landed on, repainting only when the selection really changes.
     */
-    function didSelectCurve(target: Element): boolean {
-        const curveHit = target.closest<SVGElement>('[data-curve-index]');
-        if (curveHit === null) {
-            return false;
-        }
-        const index = Number(curveHit.dataset.curveIndex);
+    function selectCurve(curve: SVGElement): void {
+        const index = Number(curve.dataset.curveIndex);
         // Repaint only when the selection really changes. `render` replaces the whole SVG, and
         // doing that on a pointerdown that changes nothing detaches the clicked element mid-click
         // and costs a full layout pass for no visible difference.
-        if (index !== context.selectedCurve || context.selectedPoint !== undefined) {
-            context.selectedCurve = index;
-            context.selectedPoint = undefined;
-            dependencies.render();
+        if (index === context.selectedCurve && context.selectedPoint === undefined) {
+            return;
         }
-        return true;
+        context.selectedCurve = index;
+        context.selectedPoint = undefined;
+        dependencies.render();
     }
 
     /**
@@ -120,5 +116,5 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
         return true;
     }
 
-    return { didSelectCurve, clear, deleteSelected, didNudge };
+    return { selectCurve, clear, deleteSelected, didNudge };
 }

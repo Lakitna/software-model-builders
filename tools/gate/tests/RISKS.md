@@ -6,7 +6,7 @@ brought the former root rows here; the rows that restated a failure already reco
 have now merged once their spec citations moved — `08` into `01`, `10` and `11` into `03`, `12` and
 `15` into `05`, `16` and `18` into `04`.
 
-Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 23 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status |
 | ------------------- | ------ | -------------- | ------ |
@@ -24,6 +24,15 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-gate-24` | high   | test-integrity | tested |
 | `RISK-tool-gate-25` | high   | test-integrity | tested |
 | `RISK-tool-gate-26` | high   | test-integrity | tested |
+| `RISK-tool-gate-27` | high   | test-integrity | tested |
+| `RISK-tool-gate-28` | medium | test-integrity | tested |
+| `RISK-tool-gate-29` | medium | test-integrity | tested |
+| `RISK-tool-gate-30` | medium | test-integrity | tested |
+| `RISK-tool-gate-31` | medium | test-integrity | tested |
+| `RISK-tool-gate-32` | medium | test-integrity | tested |
+| `RISK-tool-gate-33` | medium | test-integrity | tested |
+| `RISK-tool-gate-34` | high   | test-integrity | tested |
+| `RISK-tool-gate-35` | high   | test-integrity | tested |
 
 ### RISK-tool-gate-01 — The checkout lock lets two gates share a tree or wedges the next gate
 
@@ -112,20 +121,20 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/gate/tests/unit/verify-baseline-drift.test.ts` — "does not treat another value as
   the reseed signal"
 
-### RISK-tool-gate-04 — The pointer or requirement-risk check passes a stale link
+### RISK-tool-gate-04 — The reference lint misses a stale or invalid pointer
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                            |
-| Failure      | The reference lint reports a valid pointer or misses a stale step, anchor, out-of-range `path:line` or missing `path:line` target, reports an empty scan clean; `verify:risks` passes a declared `REQ` no risk names, an undeclared `RISK` citation, a test that cites a `REQ`, a member with no ledger or a stray document; or `MARKER` accepts an id shape the other reader rejects.    |
-| Impact       | 4 (Major): the gate is the only proof that citations resolve and requirements map to risks; a green gate certifies a ledger chain nobody can trust, and recovery is a doc or reader fix plus a re-run.                                                                                                                                                                                    |
-| Likelihood   | 2 (Unlikely): each check is a small pure scan pinned on both sides.                                                                                                                                                                                                                                                                                                                       |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                      |
-| Requirements | `REQ-tool-gate-04`                                                                                                                                                                                                                                                                                                                                                                        |
-| Red if       | A stale `analyzer.md step 6`, an out-of-range `path:line` or a missing `path:line` target passes, an empty scan reports clean, a declared `REQ` no `Requirements` row names passes `checkRequirements`, an undeclared `RISK` citation passes, a valid `§` or step pointer or a declared ledger id is rejected, or `MARKER` rejects a tool-namespaced id or accepts a single-digit suffix. |
-| Mutation     | Drop the `document.steps.has` check in the reference resolver (`tools/gate/src/references/resolve.ts`), return `[]` from `checkRequirements` (`tools/gate/src/verify-risks.ts`), compare an anchor heading by full equality so a valid `§` with a suffix fails, or drop `tool` from `MARKER` (`tools/gate/src/ids.ts`).                                                                   |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                           |
+| Failure      | The reference lint reports a valid pointer or misses a stale step, anchor, out-of-range `path:line` or missing `path:line` target, or reports an empty scan clean, so a broken citation passes `verify`. |
+| Impact       | 4 (Major): the gate is the only proof that citations resolve; a green gate certifies a pointer chain nobody can trust, and recovery is a doc or reader fix plus a re-run.                                |
+| Likelihood   | 2 (Unlikely): each check is a small pure scan.                                                                                                                                                           |
+| Tier         | high                                                                                                                                                                                                     |
+| Requirements | `REQ-tool-gate-04`                                                                                                                                                                                       |
+| Red if       | A stale `analyzer.md step 6`, an anchor the target no longer carries, a stale child segment, an out-of-range or missing `path:line` target, or an empty scan passes the reference lint.                  |
+| Mutation     | Drop the `document.steps.has` check in the reference resolver (`tools/gate/src/references/resolve.ts`), so `flags a stale analyzer.md step 6` reds.                                                      |
+| Verified     | read, 2026-12-16                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -137,55 +146,23 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/gate/tests/unit/verify-references.test.ts` — "passes a line inside the target and
   flags one past its end"
 - unit — `tools/gate/tests/unit/verify-references.test.ts` — "flags a missing file:line target"
-- unit — `tools/gate/tests/unit/verify-references.test.ts` — "passes a step the target still
-  numbers"
-- unit — `tools/gate/tests/unit/verify-references.test.ts` — "passes a valid § Analysis › Write the
-  spec"
-- unit — `tools/gate/tests/unit/verify-references.test.ts` — "ignores a pointer quoted in a fenced
-  example"
 - unit — `tools/gate/tests/unit/verify-references.test.ts` — "fails an empty scan instead of
   reporting clean"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a declared REQ no Requirements row names
-  fails"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK citation fails, naming
-  the file and the id"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/site`
-  spec fails, naming the file"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
-  `tests/workspace` spec fails, naming the file"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
-  `tools/<tool>/tests` spec fails, naming the file"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a member with no ledger fails, naming both
-  missing documents"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a tool with no ledger fails, naming both
-  missing documents"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a tool with only a requirements document
-  fails, naming the risks document"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a test citing a declared REQ fails, because
-  tests cite risks"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/REQUIREMENTS.md` fails"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/RISKS.md` fails"
-- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "reads a tool ledger and passes when its
-  risk is cited"
-- unit — `tools/gate/tests/unit/ids.test.ts` — "accepts a namespaced and a flat id in both readers"
-- unit — `tools/gate/tests/unit/ids.test.ts` — "accepts a tool-namespaced id in both readers"
-- unit — `tools/gate/tests/unit/ids.test.ts` — "rejects a single-digit suffix and an unknown
-  namespace"
 
-### RISK-tool-gate-05 — The Result or Scaffold reader certifies a contradiction
+### RISK-tool-gate-05 — The Result reader misses a structural contradiction
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Failure      | `analyseResult` misses a structural contradiction in a ticket's `## Result` — a missing `## Result` section, a missing or foreign gate record, ticket-path or added-file drift, a claimed-but-unchanged or unclaimed change, an unresolved `path:line`, an undeclared `RISK` or `REQ`, an unanswered or short checklist, a docs-only claim beside a non-doc change, a record whose exit is not zero, a failing encoding or baseline task log, or a task log no summary row names — and the check-result CLI exits 0 or omits the finding from `--json`; a passing task log is reported as blocking; the shared `verify-summary` producer and parser drift so a row does not parse back to its exit; or `renderScaffold` turns a red record green, fabricates a test total, quotes a `tree`, `duration` or record path from a run other than the recorded one, pre-fills a section, or drops a present record.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Impact       | 3 (Moderate): the Developer's hand-over and the Reviewer's agenda rest on this structural read, so a missed contradiction reaches review as a claimed-green change, and a wrong quoted tree certifies a build that was not run; a re-read and a re-run recover.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Likelihood   | 2 (Unlikely): each classification is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | `REQ-tool-gate-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Red if       | A valid fixture does not return `{ blocking: 0 }`; a missing `## Result` section, a missing or foreign record, ticket-path or added-file drift, a claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared `RISK` or `REQ`, an unanswered or short checklist, a docs-only mismatch, a record whose exit is not zero, or a failing log the collector reads is not Blocking; sibling drift or the coarse `tree` mismatch it causes is Blocking; the CLI exits 0, or omits the finding from `--json`, for a blocking fixture; a passing task that prints is reported as blocking; a row the producer formats does not parse back to its exit (`ok` to `0`, `FAILED (exit N)` to `N`); a `### Changed` bullet opening with a full `…/RISKS.md` path mints a separate bare `RISKS.md` claim and blocks `claimed-unchanged`; a `## Work` line reading a file through `git show <rev>:<path>` (a root file included) or `path:line` is counted as a write claim and blocks `unclaimed-change`; or a red record renders as `exit 0`, a test total is fabricated or includes the `Test Files` count, a `tree`, `duration` or record path names a run other than the recorded one, a section is pre-filled, or a present record is dropped; or a nested `package.json`/`tsconfig.json` path is truncated to `package.js`/`tsconfig.js` so a `### Changed` bullet blocks `claimed-unchanged` and a `## Work` line loses the real claim. |
-| Mutation     | Return `[]` from `analyseResult` (`tools/gate/src/check-result/analyse.ts`), drop its `isRequirementId` branch so an undeclared `REQ-*` passes, classify ticket drift as `reported`, set the check-result CLI exit to 0 regardless of `report.blocking` or drop the findings from `--json`, remove the `exit === 0` short-circuit in `logEntry` (`tools/gate/src/check-result/collect.ts`), change the producer's `ok` token to `okay` in `tools/gate/src/verify-summary.ts`, drop the `ROOT_FILE`-inside-`PATH_TOKEN` overlap guard in `extractPaths` (`tools/gate/src/check-result/parse.ts`) so a full path also yields its bare root file, stop stripping a Work `path:line`/`<rev>:<path>` read (root or nested) in `extractPathTokens` so the read file becomes a claim, emit `exit 0` for `record.exit` in `renderScaffold` (`tools/gate/src/scaffold-result.ts`), return a zero total from `parseTestTotals` for an empty log, count the `Test Files` line as passed tests, or emit the ticket id as the quoted `tree`; or order `PATH_TOKEN`'s extension alternation shortest-first (`js` before `json`, `ts` before `tsx`) so a nested `package.json` matches as `package.js`.                                                                                                                                                                                                                                                           |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | `analyseResult` misses a structural contradiction in a ticket's `## Result` — a missing `## Result` section, a missing or foreign gate record, ticket-path or added-file drift, a claimed-but-unchanged or unclaimed change, an unresolved `path:line`, an undeclared `RISK` or `REQ`, an unanswered or short checklist, a docs-only claim beside a non-doc change, a record whose exit is not zero, a failing encoding or baseline task log, or a task log no summary row names — so the check-result CLI exits 0 or omits the finding from `--json`; or a passing task log is reported as blocking. |
+| Impact       | 3 (Moderate): the Developer's hand-over and the Reviewer's agenda rest on this structural read, so a missed contradiction reaches review as a claimed-green change or a passing task blocks the hand-over; a re-read and a re-run recover.                                                                                                                                                                                                                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): each classification is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | `REQ-tool-gate-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | A valid fixture does not return `{ blocking: 0 }`; a missing `## Result` section, a missing or foreign record, ticket-path or added-file drift, a claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared `RISK` or `REQ`, an unanswered or short checklist, a docs-only mismatch, a record whose exit is not zero, or a failing log the collector reads is not Blocking; sibling drift or the coarse `tree` mismatch it causes is Blocking; or a passing task that prints is reported as blocking.                                                                            |
+| Mutation     | Return `[]` from `analyseResult` (`tools/gate/src/check-result/analyse.ts`), so `blocks a missing gate record` reds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -203,12 +180,6 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   after the record started"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a claimed file git status does not
   list and an unclaimed changed file"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not mint a bare RISKS.md from a full
-  path in ### Changed"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not count a Work git-show or path:line
-  read as a claim"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not count a Work HEAD:root-file read
-  as a claim"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an unresolved path:line citation"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a RISK id no ledger declares"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a REQ id no ledger declares"
@@ -231,46 +202,12 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a failing encoding or baseline task
   log"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a record whose exit is not zero"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks drift on a root RISKS.md beside
-  nested RISKS.md files"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an omitted root package.json claim
-  beside a nested package.json"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "reads a nested package.json as the whole
-  path in ### Changed and ## Work"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "reads the latest Result section and its
   subsections"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "slices the Result body at the next ##
   heading"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "parses an ok row and a FAILED row back to
-  their exits"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "returns undefined for a task no row names"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 0 for a Result its record and working
-  tree back"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a passing task that prints"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a failing task's output"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a task log when no summary row names
-  its exit"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming a ticket path that moved
-  after the record"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "emits the findings as JSON"
 - unit — `tools/gate/tests/unit/check-result.test.ts` — "does not read a URL authority and port as a
   citation"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming an unresolved root-file
-  citation"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a green record exit, tree,
-  duration, path and test totals"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a red record non-zero exit
-  instead of turning it green"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "leaves the manual checklist and recorded
-  sections empty for the Developer"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "sums every suite summary line and
-  ignores the Test Files count"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "returns undefined when no summary line
-  can be read"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "prints both MISSING lines and exits 1
-  for a ticket with no records"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "renders the present record and names the
-  missing one"
 
 ### RISK-tool-gate-17 — The gate's parallel task log names drift from the tasks that write them
 
@@ -439,18 +376,18 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-tool-gate-22 — A changed-scope `test` gate under-selects and certifies a delta it never ran
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Failure      | `selectTestScope` (`tools/gate/src/change-scope.ts`) drops a dependent of a shared-package change, the site suite an app change reaches, the component suite a ui/svg/e2e-support test change owns, the scaffolder's `typescript-config` reader, or a test-only member; reports an unmappable or empty delta as an empty green instead of refusing; `testCommand` uses a selector that reaches the root package; or a `test` run spawns the selection without storing the `scope` it ran, or a full fallback's record does not carry `{kind: "full", reason}`, or the CLI still accepts a scope flag, so a reviewer cannot tell a scoped record from a full one; or `analyseResult` (`tools/gate/src/check-result/scope.ts`) accepts a scoped record whose `scope` does not cover the current delta, that descends from no green full `test` record at the same `head`, whose baseline tree differs on a path outside the scoped `scope.changed`, or whose present-but-malformed `scope` reads as full or throws (`isFullTestBaseline` in `tools/gate/src/test-baseline.ts`), so a scoped record becomes closure evidence for work it never ran. |
-| Impact       | 4 (Major): a scoped `test` record is a ticket's test evidence, so a missed dependent or suite reaches review as a proven green; a full re-run recovers only once someone notices the selection was wrong.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Likelihood   | 3 (Possible): the predicate is a new branching mapping over members, dependents, root suites and the couplings pnpm's graph cannot see, and every GUI suite depends on it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | `REQ-tool-gate-06`, `REQ-tool-gate-07`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Red if       | An app change omits `test:site`, a shared-package change omits `test:packages`/`test:site` or the dependent fan-out, a test-only change pulls in dependents, a ui/svg/e2e-support test change omits `test:packages`, a ledger/docs-only delta runs a suite, a tool change runs an app suite, the scaffolder change omits `typescript-config`, a root manifest/lockfile/test config or a shared config/build/site/gate path is scoped instead of refused, an empty or member-less delta reports a selection, the member filter is not directory-scoped, a `test` run's record does not carry its `scope`, a full fallback's record does not carry `{kind: "full", reason}`, or the CLI still accepts a scope flag, or `analyseResult` passes a scoped record with no green full baseline at the same `head`, with a same-head baseline whose tree differs on a path outside the scoped `scope.changed`, with a selected member, root suite or changed path outside its recorded `scope`, or with a present-but-malformed `scope` (absent, it reads as full).                                                                                      |
-| Mutation     | Drop `test:site` from `addSuites`, set `hasDependents` to `false` on a code change, return a `selected` empty scope for a refused/empty delta, drop the `MEMBER_READERS` branch, print `--filter "...[HEAD]"`, omit `scope` from `initialGateRecord`, make `planTestRun` take a caller-chosen scope again, spawn `pnpm test` on every test run, or spawn the changed command when no same-head full record covers the tree, drop `scopeFindings` from `analyseResult`, skip the baseline tree-coverage check, or read a malformed `scope` as full; each reds its case in `change-scope.test.ts`/`gate.test.ts`/`gate-record.test.ts`/`check-result.test.ts`/`scaffold-result.test.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `selectTestScope` (`tools/gate/src/change-scope.ts`) drops a dependent of a shared-package change, the site suite an app change reaches, the component suite a ui/svg/e2e-support test change owns, the scaffolder's `typescript-config` reader, or a test-only member; reports an unmappable or empty delta as an empty green instead of refusing; or `testCommand` uses a selector that reaches the root package, so a scoped `test` record is closure evidence for work it never ran.                                                                  |
+| Impact       | 4 (Major): a scoped `test` record is a ticket's test evidence, so a missed dependent or suite reaches review as a proven green; a full re-run recovers only once someone notices the selection was wrong.                                                                                                                                                                                                                                                                                                                                                 |
+| Likelihood   | 3 (Possible): the predicate is a branching mapping over members, dependents, root suites and the couplings pnpm's graph cannot see, and every GUI suite depends on it.                                                                                                                                                                                                                                                                                                                                                                                    |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-tool-gate-06`, `REQ-tool-gate-07`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | An app change omits `test:site`, a shared-package change omits `test:packages`/`test:site` or the dependent fan-out, a test-only change pulls in dependents, a ui/svg/e2e-support test change omits `test:packages`, a ledger/docs-only delta runs a suite, a tool change runs an app suite, the scaffolder change omits `typescript-config`, a root manifest/lockfile/test config or a shared config/build/site/gate path is scoped instead of refused, an empty or member-less delta reports a selection, or the member filter is not directory-scoped. |
+| Mutation     | Drop `test:site` from `addSuites` in `tools/gate/src/change-scope.ts`, so `selects an app and the site suite for an app-local code change` reds.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 **Tests**
 
@@ -471,61 +408,8 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   config, naming the full gate"
 - unit — `tools/gate/tests/unit/change-scope.test.ts` — "refuses a path that names no workspace
   member, not an empty selection"
-- unit — `tools/gate/tests/unit/change-scope.test.ts` — "scopes the member run and appends the root
-  suites"
-- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns the scoped command and records the scope"
-- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns the full gate and records a full scope on an
-  unmappable delta"
-- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns nothing and records the reason for a
-  ledger-only delta"
-- unit — `tools/gate/tests/unit/gate-record.test.ts` — "writes the scope a changed run applied"
-- unit — `tools/gate/tests/unit/gate-record.test.ts` — "omits the scope when a run has none"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > passes a scoped record whose scope covers the delta against a full baseline"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a changed path outside the recorded scope"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a scoped record with no full baseline"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > reads a record with no scope as full"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a same-head baseline whose record is not green"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a same-head baseline that is itself scoped"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a same-head baseline with a null scope rather than throwing"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a baseline for a different head"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a same-head baseline whose tree differs outside the recorded scope"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks when the workspace membership could not be read"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks when the current delta cannot be mapped by the selection predicate"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a recorded scope that omits a selected member"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a recorded scope that omits a selected root suite"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a record with a null scope instead of reading it as full"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a record with a scope with an unknown kind instead of reading it as
-  full"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a record with a changed scope missing its fields instead of reading
-  it as full"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
-  (RISK-tool-gate-22) > blocks a record with a string scope instead of reading it as full"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "check-result CLI (RISK-tool-gate-05) >
-  accepts a scoped record whose scope covers the delta against a full baseline"
-- unit — `tools/gate/tests/unit/check-result.test.ts` — "check-result CLI (RISK-tool-gate-05) >
-  blocks a scoped record whose scope omits a changed path"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "scoped test record rendering
-  (RISK-tool-gate-22) > quotes a scoped record scope and the full baseline it descends from"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "scoped test record rendering
-  (RISK-tool-gate-22) > renders a record with no scope as full"
-- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "findMissingRecords (RISK-tool-gate-05)
-    > finds a sibling full test record for the scoped head and quotes it"
+- unit — `tools/gate/tests/unit/change-scope.test.ts` — "scopes the member run, excludes the root
+  and appends the root suites"
 
 ### RISK-tool-gate-23 — The verify runner exits 0 on a failed phase or task
 
@@ -615,3 +499,304 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `tools/gate/tests/unit/wait-script.test.ts` — "starts no build and has no separate output"
+
+### RISK-tool-gate-27 — `verify:risks` passes an unmapped requirement or an undeclared citation
+
+| Field        | Value                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                            |
+| Failure      | `verify:risks` passes a declared `REQ` no risk names, an undeclared `RISK` citation, a test that cites a `REQ`, a member with no ledger or a stray document, so a broken risk-requirement chain stays green.                                              |
+| Impact       | 4 (Major): the gate is the only proof that requirements map to risks and citations resolve; a green gate certifies a ledger chain nobody can trust, and recovery is a doc or reader fix plus a re-run.                                                    |
+| Likelihood   | 2 (Unlikely): each check is a small pure scan.                                                                                                                                                                                                            |
+| Tier         | high                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-tool-gate-04`                                                                                                                                                                                                                                        |
+| Red if       | A declared `REQ` no `Requirements` row names passes `checkRequirements`, an undeclared `RISK` citation passes, a test citing a declared `REQ` passes, a member or tool with no ledger passes, or a stray `<member>/REQUIREMENTS.md` or `RISKS.md` passes. |
+| Mutation     | Return `[]` from `checkRequirements` (`tools/gate/src/verify-risks.ts`), so `a declared REQ no Requirements row names fails` reds.                                                                                                                        |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a declared REQ no Requirements row names
+  fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK citation fails, naming
+  the file and the id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a `tests/site`
+  spec fails, naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
+  `tests/workspace` spec fails, naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an undeclared RISK cited in a
+  `tools/<tool>/tests` spec fails, naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a member with no ledger fails, naming both
+  missing documents"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a tool with no ledger fails, naming both
+  missing documents"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a tool with only a requirements document
+  fails, naming the risks document"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a test citing a declared REQ fails, because
+  tests cite risks"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/REQUIREMENTS.md` fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a stray `<member>/RISKS.md` fails"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "reads a tool ledger and passes when its
+  risk is cited"
+
+### RISK-tool-gate-28 — A ledger row disagrees with its summary table or `Medium+ totals`
+
+| Field        | Value                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                            |
+| Failure      | `verify:risks` passes a ledger whose summary table or `Medium+ totals` line disagrees with its sections, so the gate certifies a ledger whose own counts are wrong.                                                                                       |
+| Impact       | 3 (Moderate): a reader trusts a wrong summary or count; fixing the row or totals and re-running recovers.                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the reconciliation is a small pure scan pinned on both sides.                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-tool-gate-04`                                                                                                                                                                                                                                        |
+| Red if       | A heading with no summary-table row, a summary-table row with no heading, a Tier/Kind/Status mismatch, a `Medium+ totals` count that disagrees or overcounts, a missing Status field, or a ledger missing its table or totals line passes `verify:risks`. |
+| Mutation     | Skip `reconcileLedger` in `checkRiskLedgerSummaries` (`tools/gate/src/verify-risks-summary.ts`), so `a heading with no summary-table row fails, naming the id` reds.                                                                                      |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a heading with no summary-table row fails,
+  naming the id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a summary-table row with no heading fails,
+  naming the id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a Tier mismatch between the table and its
+  section fails, naming the field and id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a Kind mismatch between the table and its
+  section fails, naming the field and id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a Status mismatch between the table and its
+  section fails, naming the field and id"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a Medium+ totals count that disagrees with
+  the table fails, naming the field and file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "an overcounted Medium+ totals line fails,
+  naming the field and file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a section missing a Status field row fails,
+  naming the file, id and field"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a ledger missing its summary table fails,
+  naming the file"
+- unit — `tools/gate/tests/unit/verify-risks.test.ts` — "a ledger missing its Medium+ totals line
+  fails, naming the file"
+
+### RISK-tool-gate-29 — `MARKER` accepts or rejects the wrong risk id shape
+
+| Field        | Value                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                    |
+| Failure      | `MARKER` accepts an id shape the other reader rejects, or rejects a tool-namespaced id or a valid id shape, so one reader cannot see a citation the other writes. |
+| Impact       | 3 (Moderate): a citation is missed or a bogus id is accepted; fixing the shared marker and re-running recovers.                                                   |
+| Likelihood   | 2 (Unlikely): the id shape is one shared pattern.                                                                                                                 |
+| Tier         | medium                                                                                                                                                            |
+| Requirements | `REQ-tool-gate-04`                                                                                                                                                |
+| Red if       | `MARKER` rejects a tool-namespaced id in either reader, or accepts a single-digit suffix or an unknown namespace.                                                 |
+| Mutation     | Drop `tool` from `MARKER` (`tools/gate/src/ids.ts`), so `accepts a tool-namespaced id in both readers` reds.                                                      |
+| Verified     | read, 2026-12-16                                                                                                                                                  |
+| Status       | tested                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/ids.test.ts` — "accepts a namespaced and a flat id in both readers"
+- unit — `tools/gate/tests/unit/ids.test.ts` — "accepts a tool-namespaced id in both readers"
+- unit — `tools/gate/tests/unit/ids.test.ts` — "rejects a single-digit suffix and an unknown
+  namespace"
+
+### RISK-tool-gate-30 — The check-result CLI exits 0 or drops findings on a blocking Result
+
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                          |
+| Failure      | The check-result CLI exits 0 regardless of `report.blocking`, or drops the findings from `--json`, so a blocking fixture reads green or cannot be read by the Reviewer. |
+| Impact       | 3 (Moderate): the Reviewer's only machine read of a Result says green for a blocking fixture; re-running after the fix recovers.                                        |
+| Likelihood   | 2 (Unlikely): the CLI maps one report field to one exit code and prints one JSON array.                                                                                 |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-tool-gate-05`                                                                                                                                                      |
+| Red if       | The CLI exits 0 for a blocking fixture, omits the finding from `--json`, or fails to exit 0 for a valid Result.                                                         |
+| Mutation     | Set the check-result CLI exit to 0 regardless of `report.blocking`, so `exits 1 naming a ticket path that moved after the record` reds.                                 |
+| Verified     | read, 2026-12-16                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 0 for a Result its record and working
+  tree back"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming a ticket path that moved
+  after the record"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "emits the findings as JSON"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "exits 1 naming an unresolved root-file
+  citation"
+
+### RISK-tool-gate-31 — The summary parser drifts from its producer or reads a task's log wrongly
+
+| Field        | Value                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                              |
+| Failure      | The shared `verify-summary` producer and parser drift so a row does not parse back to its exit, a task no summary row names reports `undefined` instead of blocking, or the log collector swallows a failed task log or reports a passing task as blocking. |
+| Impact       | 3 (Moderate): a failed task's evidence reads green or a passing task blocks the hand-over; a re-read and re-run recover.                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): the producer and parser are small pure branches pinned on both sides.                                                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-tool-gate-05`                                                                                                                                                                                                                                          |
+| Red if       | A row the producer formats does not parse back to its exit (`ok` to `0`, `FAILED (exit N)` to `N`), a task no row names returns a value, a passing task that prints is reported blocking, or a failing task's log is not blocking.                          |
+| Mutation     | Change the producer's `ok` token to `okay` in `tools/gate/src/verify-summary.ts`, so `parses an ok row and a FAILED row back to their exits` reds.                                                                                                          |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "parses an ok row and a FAILED row back to
+  their exits"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "returns undefined for a task no row names"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not block a passing task that prints"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a failing task's output"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks a task log when no summary row names
+  its exit"
+
+### RISK-tool-gate-32 — `renderScaffold` turns a red record green or fabricates its totals
+
+| Field        | Value                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                             |
+| Failure      | `renderScaffold` turns a red record green, fabricates a test total, quotes a `tree`, `duration` or record path from a run other than the recorded one, pre-fills a section, or drops a present record, so the scaffold certifies a build that was not run. |
+| Impact       | 3 (Moderate): the Reviewer reads a wrong quoted tree or total for a change that was not recorded; a re-read and a re-run recover.                                                                                                                          |
+| Likelihood   | 2 (Unlikely): each rendering branch is pinned by one spec.                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-tool-gate-05`                                                                                                                                                                                                                                         |
+| Red if       | A red record renders as `exit 0`, a test total is fabricated or includes the `Test Files` count, a `tree`/`duration`/record path names another run, a section is pre-filled, or a present record is dropped.                                               |
+| Mutation     | Emit `exit 0` for `record.exit` in `renderScaffold` (`tools/gate/src/scaffold-result.ts`), so `quotes a red record non-zero exit instead of turning it green` reds.                                                                                        |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a green record exit, tree,
+  duration, path and test totals"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "quotes a red record non-zero exit
+  instead of turning it green"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "leaves the manual checklist and recorded
+  sections empty for the Developer"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "sums every suite summary line and
+  ignores the Test Files count"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "returns undefined when no summary line
+  can be read"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "prints both MISSING lines and exits 1
+  for a ticket with no records"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "renders the present record and names the
+  missing one"
+
+### RISK-tool-gate-33 — Path parsing mints a bare root file or counts a Work read as a write claim
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Failure      | A `### Changed` bullet opening with a full `→/RISKS.md` path mints a separate bare `RISKS.md` claim and blocks `claimed-unchanged`; a `## Work` line reading a file through `git show <rev>:<path>` (a root file included) or `path:line` is counted as a write claim and blocks `unclaimed-change`; or a nested `package.json`/`tsconfig.json` path is truncated to `package.js`/`tsconfig.js` so a `### Changed` bullet blocks `claimed-unchanged` and a `## Work` line loses the real claim. |
+| Impact       | 3 (Moderate): a clean Result blocks on a fake claim; re-reading the paths and re-running recovers.                                                                                                                                                                                                                                                                                                                                                                                              |
+| Likelihood   | 2 (Unlikely): each path tokenizer branch is pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Requirements | `REQ-tool-gate-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | A `### Changed` bullet opening with a full `→/RISKS.md` path mints a bare `RISKS.md` claim, a `## Work` read through `git show <rev>:<path>` or `path:line` is counted as a write claim, or a nested `package.json`/`tsconfig.json` path is truncated to `package.js`/`tsconfig.js`.                                                                                                                                                                                                            |
+| Mutation     | Order `PATH_TOKEN`'s extension alternation shortest-first (`js` before `json`, `ts` before `tsx`) so a nested `package.json` matches as `package.js`, so `reads a nested package.json as the whole path in ### Changed and ## Work` reds.                                                                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not mint a bare RISKS.md from a full
+  path in ### Changed"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not count a Work git-show or path:line
+  read as a claim"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "does not count a Work HEAD:root-file read
+  as a claim"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks drift on a root RISKS.md beside
+  nested RISKS.md files"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "blocks an omitted root package.json claim
+  beside a nested package.json"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "reads a nested package.json as the whole
+  path in ### Changed and ## Work"
+
+### RISK-tool-gate-34 — A test run records no scope or accepts a caller-chosen one
+
+| Field        | Value                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                             |
+| Failure      | A `test` run spawns the selection without storing the `scope` it ran, or a full fallback's record does not carry `{kind: "full", reason}`, or the CLI still accepts a scope flag, or `planTestRun` takes a caller-chosen scope, so a reviewer cannot tell a scoped record from a full one. |
+| Impact       | 4 (Major): the gate record no longer says what it ran, so a scoped record is read as a full proof of the tree; a re-run after the fix recovers.                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): the record shape and plan call are small, pinned behind the runner.                                                                                                                                                                                                          |
+| Tier         | high                                                                                                                                                                                                                                                                                       |
+| Requirements | `REQ-tool-gate-06`, `REQ-tool-gate-07`                                                                                                                                                                                                                                                     |
+| Red if       | A `test` run's record does not carry its `scope`, a full fallback's record does not carry `{kind: "full", reason}`, the CLI still accepts a scope flag, or `planTestRun` takes a caller-chosen scope.                                                                                      |
+| Mutation     | Omit `scope` from `initialGateRecord` (`tools/gate/src/gate-record.ts`), so `writes the scope a changed run applied` reds.                                                                                                                                                                 |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns the scoped command and records the scope"
+- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns the full gate and records a full scope on an
+  unmappable delta"
+- unit — `tools/gate/tests/unit/gate.test.ts` — "spawns nothing and records the reason for a
+  ledger-only delta"
+- unit — `tools/gate/tests/unit/gate-record.test.ts` — "writes the scope a changed run applied"
+- unit — `tools/gate/tests/unit/gate-record.test.ts` — "omits the scope when a run has none"
+
+### RISK-tool-gate-35 — `check-result` accepts a scoped record that does not cover the delta
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Failure      | `analyseResult` (`tools/gate/src/check-result/scope.ts`) accepts a scoped record whose `scope` does not cover the current delta, that descends from no green full `test` record at the same `head`, whose baseline tree differs on a path outside the scoped `scope.changed`, or whose present-but-malformed `scope` reads as full or throws (`isFullTestBaseline` in `tools/gate/src/test-baseline.ts`), so a scoped record becomes closure evidence for work it never ran. |
+| Impact       | 4 (Major): a scoped `test` record is a ticket's test evidence, so an uncovered delta reaches review as a proven green; a full re-run recovers only once someone notices the selection was wrong.                                                                                                                                                                                                                                                                             |
+| Likelihood   | 3 (Possible): the closure check reads the selection predicate, baseline records and a record's scope shape.                                                                                                                                                                                                                                                                                                                                                                  |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Requirements | `REQ-tool-gate-06`, `REQ-tool-gate-07`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | `analyseResult` passes a scoped record with no green full baseline at the same `head`, with a same-head baseline whose tree differs on a path outside the scoped `scope.changed`, with a selected member, root suite or changed path outside its recorded `scope`, or with a present-but-malformed `scope` (absent, it reads as full).                                                                                                                                       |
+| Mutation     | Drop `scopeFindings` from `analyseResult` in `tools/gate/src/check-result/scope.ts`, so `blocks a changed path outside the recorded scope` reds.                                                                                                                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > passes a scoped record whose scope covers the delta against a full baseline"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a changed path outside the recorded scope"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a scoped record with no full baseline"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > reads a record with no scope as full"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a same-head baseline whose record is not green"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a same-head baseline that is itself scoped"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a same-head baseline with a null scope rather than throwing"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a baseline for a different head"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a same-head baseline whose tree differs outside the recorded scope"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks when the workspace membership could not be read"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks when the current delta cannot be mapped by the selection predicate"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a recorded scope that omits a selected member"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a recorded scope that omits a selected root suite"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a record with a null scope instead of reading it as full"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a record with a scope with an unknown kind instead of reading it as
+  full"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a record with a changed scope missing its fields instead of reading
+  it as full"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "scoped test record closure
+  (RISK-tool-gate-22) > blocks a record with a string scope instead of reading it as full"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "check-result CLI (RISK-tool-gate-05) >
+  accepts a scoped record whose scope covers the delta against a full baseline"
+- unit — `tools/gate/tests/unit/check-result.test.ts` — "check-result CLI (RISK-tool-gate-05) >
+  blocks a scoped record whose scope omits a changed path"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "scoped test record rendering
+  (RISK-tool-gate-22) > quotes a scoped record scope and the full baseline it descends from"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "scoped test record rendering
+  (RISK-tool-gate-22) > renders a record with no scope as full"
+- unit — `tools/gate/tests/unit/scaffold-result.test.ts` — "findMissingRecords (RISK-tool-gate-05)
+    > finds a sibling full test record for the scoped head and quotes it"

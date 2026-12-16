@@ -53,7 +53,9 @@
 ### REQ-pkg-tscfg-07 — the scaffold follows the current app pattern
 
 - `tools/scaffold/template-builder` emits the shared tsconfig chain, the `describeShellFrame` suite,
-  `src/app-meta.ts`, a `createBuilderEntry` boot, the shared canvas vocabulary and
-  `assembleStyle`/`defineStyleRegistry` — and no per-app export-panels wrapper.
-- `tests/unit/app-template.test.ts` reads the templates directly, so the next standardisation pass
-  cannot leave the scaffold behind again.
+  `src/app-meta.ts`, a `createBuilderEntry` boot, the shared canvas vocabulary,
+  `assembleStyle`/`defineStyleRegistry`, and the `@repo/ui` canvas-pointer kit wired into its inline
+  paint-only editor (imported from the barrel with an empty candidate list) — and no per-app
+  export-panels wrapper.
+- `tests/unit/app-template.test.ts` reads the templates directly and pins the kit wiring from
+  comment-stripped source, so the next standardisation pass cannot leave the scaffold behind again.

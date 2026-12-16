@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind           | Status   |
 | ---------------- | ------ | -------------- | -------- |
@@ -52,6 +52,9 @@ Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-42` | medium | editor         | tested   |
 | `RISK-pkg-ui-43` | medium | editor         | tested   |
 | `RISK-pkg-ui-44` | medium | editor         | tested   |
+| `RISK-pkg-ui-45` | medium | export         | tested   |
+| `RISK-pkg-ui-46` | medium | export         | tested   |
+| `RISK-pkg-ui-47` | medium | editor         | tested   |
 
 ### RISK-pkg-ui-01 — A junk stored field replaces a valid one when the export dialog opens
 
@@ -95,30 +98,23 @@ Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-ui-03 — The export dialog grows when the preview lands
 
-| Field        | Value                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                                            |
-| Failure      | `reservePreviewHeight` leaves the strip at its CSS minimum, so the preview's arrival grows a vertically centred dialog and moves Download/Cancel under the pointer; the click hits the backdrop and dismisses the dialog.         |
-| Impact       | 3 (Moderate): the export is silently lost; reopening and downloading again recovers.                                                                                                                                              |
-| Likelihood   | 2 (Unlikely): a regression in the reservation; every dialog open goes through it.                                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                                            |
-| Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                                   |
-| Red if       | The reserved height disagrees with the preview's rendered size, so the preview strip's or the Download button's bounding box changes after the preview image becomes visible.                                                     |
-| Mutation     | (1) Make `reservePreviewHeight` return without setting `strip.style.minHeight`; (2) drop the `maxHeight` cap in `rasterPreviewHeight`; (3) raise `.modal-preview img`'s `max-width` in `base.css` above `PREVIEW_STRIP.maxWidth`. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                    |
+| Failure      | `reservePreviewHeight` leaves the strip at its CSS minimum, so the preview's arrival grows a vertically centred dialog and moves Download/Cancel under the pointer; the click hits the backdrop and dismisses the dialog. |
+| Impact       | 3 (Moderate): the export is silently lost; reopening and downloading again recovers.                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): a regression in the reservation; every dialog open goes through it.                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                    |
+| Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                           |
+| Red if       | The reserved height disagrees with the preview's rendered size, so the preview strip's or the Download button's bounding box changes after the preview image becomes visible.                                             |
+| Mutation     | Make `reservePreviewHeight` return without setting `strip.style.minHeight`, so `keeps the dialog still while the preview arrives` reds.                                                                                   |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                    |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/export.spec.ts` — "RISK-app-slr-28 export dialogs > keeps
   the dialog still while the preview arrives"
-- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight > fits
-  a wide sheet into maxWidth and scales the height with it", "never upscales a sheet narrower than
-  maxWidth", "caps a tall sheet at maxHeight", "rounds the fitted height"
-- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 vectorPreviewHeight > fits
-  into the maxWidth × maxHeight box without upscaling"
-- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 PREVIEW_STRIP mirrors
-  `.modal-preview` > derives the strip geometry from chrome/base.css"
 
 ### RISK-pkg-ui-04 — An undecodable `#p=` is reported as absent
 
@@ -822,9 +818,6 @@ Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/url-sync.test.ts` — "RISK-pkg-ui-23 createUrlSync > writes
-  immediately on flush and cancels the pending write" → remove
-
 ### RISK-pkg-ui-39 — A hand-edited non-record optionValues is carried into the stored record
 
 | Field        | Value                                                                                                                                                                           |
@@ -946,3 +939,82 @@ Medium+ totals: 39 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `packages/ui/tests/unit/fill-controls.test.ts` — "RISK-pkg-ui-11 fill stop edits > removes
   a stop back to the ramp the shape showed"
+
+### RISK-pkg-ui-45 — The preview height arithmetic exceeds the strip's maxWidth/maxHeight box
+
+| Field        | Value                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                    |
+| Failure      | `rasterPreviewHeight` or `vectorPreviewHeight` drops the `maxHeight` cap, upscales a small sheet, or mis-rounds the fitted height, so the reserved strip height disagrees with the rendered preview and the dialog grows. |
+| Impact       | 3 (Moderate): the preview reflow moves the dialog and can lose the export; reopening and downloading again recovers.                                                                                                      |
+| Likelihood   | 2 (Unlikely): a regression in one of the pure sizing helpers; every dialog preview goes through it.                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                    |
+| Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                           |
+| Red if       | The fitted preview height is not capped at `maxHeight`, is upscaled, or is not rounded to the nearest pixel.                                                                                                              |
+| Mutation     | Drop the `maxHeight` cap in `rasterPreviewHeight` (`packages/ui/src/preview-strip.ts`), so `caps a tall sheet at maxHeight` reds.                                                                                         |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight > fits
+  a wide sheet into maxWidth and scales the height with it", "never upscales a sheet narrower than
+  maxWidth", "caps a tall sheet at maxHeight", "rounds the fitted height"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 vectorPreviewHeight > fits
+  into the maxWidth × maxHeight box without upscaling"
+
+### RISK-pkg-ui-46 — The CSS preview strip geometry drifts from `PREVIEW_STRIP`
+
+| Field        | Value                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                           |
+| Failure      | `.modal-preview` or `.modal-preview img` in `base.css` changes its min-height, chrome, max-width or max-height away from `PREVIEW_STRIP`, so the reserved strip height disagrees with the rendered preview and the dialog grows. |
+| Impact       | 3 (Moderate): the preview reflow moves the dialog and can lose the export; restoring the matching CSS or constant recovers.                                                                                                      |
+| Likelihood   | 2 (Unlikely): a stylesheet or constant edit reaches it; both sides are pinned.                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                           |
+| Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                                  |
+| Red if       | The strip geometry derived from `chrome/base.css` differs from `PREVIEW_STRIP`.                                                                                                                                                  |
+| Mutation     | Raise `.modal-preview img`'s `max-width` in `base.css` above `PREVIEW_STRIP.maxWidth`, so `derives the strip geometry from chrome/base.css` reds.                                                                                |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 PREVIEW_STRIP mirrors
+  `.modal-preview` > derives the strip geometry from chrome/base.css"
+
+### RISK-pkg-ui-47 — A cancelled capture drag leaves its listeners attached
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                     |
+| Failure      | `startCaptureDrag` leaves the pointermove, pointerup or pointercancel listener attached after a pointercancel, so a cancelled drag keeps following moves and a later pointerup commits it. |
+| Impact       | 3 (Moderate): a cancelled touch or pen gesture moves the model or commits a stale drag; redoing the edit recovers.                                                                         |
+| Likelihood   | 2 (Unlikely): needs a cancelled touch or pen gesture.                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-ui-17`                                                                                                                                                                            |
+| Red if       | A pointercancel leaves a listener attached or commits the cancelled drag.                                                                                                                  |
+| Mutation     | In `startCaptureDrag`'s `finish`, drop `canvas.removeEventListener('pointercancel', onPointerCancel)`, so the pointercancel detach case reds.                                              |
+| Verified     | read, 2026-12-16                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > hands
+  the press to the first matching candidate and stops the list there"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > falls
+  through every non-match to the unhandled empty-canvas action"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > leaves a
+  press inside the inline editor to the browser"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > commits
+  the active inline editor before an outside press is dispatched"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > passes
+  resolveTarget true when the active inline editor was committed first"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > passes
+  resolveTarget false when no inline editor is active"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > ties
+  resolveTarget isCommitted to whether the editor was actually committed"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > detaches
+  the move, up and cancel listeners on pointerup and pointercancel"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > commits
+  only on pointerup, never on a move or a cancel"

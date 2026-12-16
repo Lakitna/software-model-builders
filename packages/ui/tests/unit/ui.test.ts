@@ -1,12 +1,12 @@
 /**
- * Contract tests for the shared filename normalisation (`RISK-pkg-ui-12`; the live dialog behavior
- * stays covered by the apps' e2e suites).
+ * Contract tests for the shared filename normalisation (the live dialog behavior stays covered by the
+ * apps' e2e suites).
  */
 import { describe, expect, it } from 'vitest';
 
 import { normalizeFilename } from '../../src/index';
 
-describe('RISK-pkg-ui-12 normalizeFilename', () => {
+describe('normalizeFilename', () => {
     it('trims and appends the missing extension', () => {
         expect(normalizeFilename('  my model  ', 'fallback.png', 'png')).toBe('my model.png');
     });

@@ -14,11 +14,11 @@ source file; `the root appends no rules block` covers the root consumer (`RISK-p
 only the documented `src/**/*.ts` console block (`RISK-pkg-eslintcfg-08`), a tool directory must
 carry a wrapper and a `lint` script (`RISK-pkg-eslintcfg-12`), and a tool's resolved rules stay
 off-or-error (`RISK-pkg-eslintcfg-13`). The inline-disable reason (`RISK-pkg-eslintcfg-06`) is read
-under `apps/`, `packages/` and `tools/`. No case asserts that a package source or test file keeps
-its type-checked rules (`RISK-pkg-eslintcfg-14`), and the root tool config's typed-preset opt-in
-(`RISK-pkg-eslintcfg-03`) is a recorded low risk with no guard.
+under `apps/`, `packages/` and `tools/`. The app source file's type-checked rule is pinned
+(`RISK-pkg-eslintcfg-14`), and the root tool config's typed-preset opt-in (`RISK-pkg-eslintcfg-03`)
+is a recorded low risk with no guard.
 
-Medium+ totals: 11 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 13 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status   |
 | ----------------------- | ------ | -------------- | -------- |
@@ -33,9 +33,9 @@ Medium+ totals: 11 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-eslintcfg-09` | medium | test-integrity | tested   |
 | `RISK-pkg-eslintcfg-10` | medium | test-integrity | tested   |
 | `RISK-pkg-eslintcfg-11` | medium | test-integrity | tested   |
-| `RISK-pkg-eslintcfg-12` | medium | test-integrity | partial  |
+| `RISK-pkg-eslintcfg-12` | medium | test-integrity | tested   |
 | `RISK-pkg-eslintcfg-13` | medium | test-integrity | tested   |
-| `RISK-pkg-eslintcfg-14` | medium | test-integrity | gap      |
+| `RISK-pkg-eslintcfg-14` | medium | test-integrity | tested   |
 
 ### RISK-pkg-eslintcfg-01 — A wrapper overrides a shared rule and the gate stays green
 
@@ -297,18 +297,18 @@ Medium+ totals: 11 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-eslintcfg-12 — A tool member escapes the lint run
 
-| Field        | Value                                                                                                                                                                                                                                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                    |
-| Failure      | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper carries no `lint` script; the root `eslint .` ignores `tools/**`, and `pnpm -r lint` skips a member with no script, so the tool's source and tests are linted by no ruleset while the contract suite stays green.              |
-| Impact       | 3 (Moderate): the tool's source runs under no rules while the gate stays green; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): all four tools carry a wrapper and a `lint` script today; a new tool needs a deliberate omission.                                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                                            |
-| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                                    |
-| Red if       | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper declares no `lint` script, and the contract suite is green.                                                                                                                                                                    |
-| Mutation     | Add `tools/foo/` with no `eslint.config.js` — `every tool directory carries a wrapper` lists it and reds (the proven half); add `tools/foo/eslint.config.js` with no `lint` script in `tools/foo/package.json` — the same case stays green, because `toolMembers()` checks only the wrapper (the uncovered half). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                  |
-| Status       | partial                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                       |
+| Failure      | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper carries no `lint` script; the root `eslint .` ignores `tools/**`, and `pnpm -r lint` skips a member with no script, so the tool's source and tests are linted by no ruleset while the contract suite stays green. |
+| Impact       | 3 (Moderate): the tool's source runs under no rules while the gate stays green; the defect it would have caught reaches review or a shipped CLI, and the recovery is a code fix.                                                                                                                     |
+| Likelihood   | 2 (Unlikely): all four tools carry a wrapper and a `lint` script today; a new tool needs a deliberate omission.                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-eslintcfg-01`, `REQ-pkg-eslintcfg-03`                                                                                                                                                                                                                                                       |
+| Red if       | A `tools/<name>` directory carries no `eslint.config.js`, or a tool with a wrapper declares no `lint` script, and the contract suite is green.                                                                                                                                                       |
+| Mutation     | Add `tools/foo/` with no `eslint.config.js` — `every tool directory carries a wrapper` lists it and reds; or add `tools/foo/eslint.config.js` whose `tools/foo/package.json` declares no `lint` script - the same case lists it and reds at `expect(missing).toStrictEqual([])`.                     |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
@@ -338,17 +338,20 @@ Medium+ totals: 11 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-eslintcfg-14 — The factory drops the typed preset for source and tests
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                           |
-| Failure      | The factory's `src/**/*.ts` and `tests/**/*.ts` block stops extending `tseslint.configs.all`, so every type-checked rule is off or absent for every member's source and tests; the severity loop checks only off-or-error and names no typed rule, so `eslint .` stays green while the whole typed layer stops guarding. |
-| Impact       | 3 (Moderate): every type-checked rule stops gating every member with no failing run; the defects they would have caught reach review or a shipped build, and the recovery is a code fix.                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): the block extends the preset today; removing the `extends` is a deliberate factory edit.                                                                                                                                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                   |
-| Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                                                                                                                   |
-| Red if       | A type-checked rule (`@typescript-eslint/no-floating-promises`, or any other rule that needs project information) resolves to `off` or absent for a member's `src/**` or `tests/**` file, and the contract suite is green.                                                                                               |
-| Mutation     | Delete `extends: [tseslint.configs.all],` from the `src/**/*.ts` block in `packages/eslint-config/src/index.ts`; every cited case stays green — the severity loop iterates only the rules that still resolve.                                                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                         |
-| Status       | gap                                                                                                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                             |
+| Failure      | The factory's `src/**/*.ts` and `tests/**/*.ts` block stops extending `tseslint.configs.all`, so every type-checked rule is off or absent for every member's source and tests; the severity loop checks only off-or-error and names no typed rule, so `eslint .` stays green while the whole typed layer stops guarding.                   |
+| Impact       | 3 (Moderate): every type-checked rule stops gating every member with no failing run; the defects they would have caught reach review or a shipped build, and the recovery is a code fix.                                                                                                                                                   |
+| Likelihood   | 2 (Unlikely): the block extends the preset today; removing the `extends` is a deliberate factory edit.                                                                                                                                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-eslintcfg-01`                                                                                                                                                                                                                                                                                                                     |
+| Red if       | A type-checked rule (`@typescript-eslint/no-floating-promises`, or any other rule that needs project information) resolves to `off` or absent for a member's `src/**` file, and the contract suite is green.                                                                                                                               |
+| Mutation     | Delete `extends: [tseslint.configs.all],` from the `src/**/*.ts` block in `packages/eslint-config/src/index.ts`; `keeps a type-checked rule for an app source file` reds at `@typescript-eslint/no-floating-promises` resolving to `undefined`, while the severity loop stays green because it iterates only the rules that still resolve. |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
+
+- unit — `packages/eslint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-eslintcfg-02 no
+  enabled rule resolves to warn > keeps a type-checked rule for an app source file"

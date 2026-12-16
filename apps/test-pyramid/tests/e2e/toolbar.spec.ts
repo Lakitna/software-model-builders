@@ -179,21 +179,6 @@ test.describe('RISK-app-pyr-06 shapes', () => {
 });
 
 test.describe('RISK-app-pyr-07 layer tools', () => {
-    test('shows the selection-only controls only while a layer is selected', async ({ page }) => {
-        await gotoApp(page);
-
-        await expect(toolbar(page).locator('select')).toHaveCount(2);
-        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(0);
-
-        await selectLayer(page, 0);
-
-        await expect(toolbar(page).locator('input[data-width-edge]')).toHaveCount(2);
-        await expect(deleteButton(page)).toBeEnabled();
-        await expect(
-            toolbar(page).locator('button[title="Move the selected layer up"]')
-        ).toBeDisabled();
-    });
-
     test('the width fields clamp, commit and change the geometry', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

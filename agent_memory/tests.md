@@ -216,6 +216,11 @@ Index and rules: `model-builders.md`.
   tie: every app spec imports `@repo/e2e-support` and calls `describeShellFrame(`, and any app with
   `visual.spec.ts` calls `describeStyleBaselines(` with a `styles:` argument covering
   `declaredStyleIds`. An empty registry fails rather than passing vacuously.
+- **The canvas-pointer gate holds the shared editor chassis.**
+  `tests/workspace/canvas-pointer.test.ts` (`RISK-71`) requires every app's `src/editor/pointer.ts`
+  to import and call `createCanvasPointer` from `@repo/ui` and no app source to declare `EditorHost`
+  or a local `EditorHandlers`/`EditableApp`; the scaffold's `src/editor/pointer.ts.tmpl` wires the
+  kit with an empty candidate list while the inline paint-only view stays in `builder.ts`.
 - **The 400-line rule covers package and tool sources.** `file-size.test.ts` walks every `.ts` under
   `apps/*/src`, `packages/*/src` and `tools/*/src`. Each tier's list is `nonEmpty`.
 - **No repository command deletes a tracked source file.** Destructive calls are scoped to output

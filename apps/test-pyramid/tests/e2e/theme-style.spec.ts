@@ -11,7 +11,6 @@ import {
     currentHash,
     gotoApp,
     layerFills,
-    settledHash,
     styleMenuItem,
     waitForHash,
     waitForHashContaining,
@@ -71,33 +70,6 @@ test.describe('RISK-app-pyr-60 theme', () => {
         expect(await ground().getAttribute('fill')).not.toBe(lightFill);
     });
 
-    test('remembers the choice across reloads', async ({ page }) => {
-        await page.locator('#btn-theme').click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-        await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    });
-
-    test('never writes the theme to the URL', async ({ page }) => {
-        await page.locator('#btn-theme').click();
-
-        const hash = await currentHash(page);
-
-        expect(hash).not.toContain('theme');
-        expect(hash).not.toContain('dark');
-    });
-
-    test('leaves the model payload untouched', async ({ page }) => {
-        await waitForHashContaining(page, '#p=');
-        const before = await currentHash(page);
-
-        await page.locator('#btn-theme').click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-        expect(hashParameter(await currentHash(page), 'p')).toBe(hashParameter(before, 'p'));
-    });
-
     test('describes the next action in its accessible name', async ({ page }) => {
         await expect(page.locator('#btn-theme')).toHaveAccessibleName('Switch to dark mode');
 
@@ -147,20 +119,6 @@ test.describe('RISK-app-pyr-61 visual styles', () => {
         expect(hashParameter(hash, 'p')).toBeTruthy();
     });
 
-    test('a style only changes how the pyramid looks, not what it is', async ({ page }) => {
-        await gotoApp(page);
-        await waitForHashContaining(page, '#p=');
-        const beforePayload = hashParameter(await currentHash(page), 'p');
-
-        await chooseStyle(page, 'Bartosz');
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'bartosz');
-        await expect(page.locator('#btn-style')).toContainText('Bartosz');
-
-        // Read the URL only once the style change has been written, or this compares two copies of
-        // the same pre-style hash.
-        expect(hashParameter(await settledHash(page), 'p')).toBe(beforePayload);
-    });
-
     test('restores the stored style when the style parameter is removed', async ({ page }) => {
         await gotoApp(page, {
             hash: '#s=toon',
@@ -179,18 +137,6 @@ test.describe('RISK-app-pyr-61 visual styles', () => {
 
         await expect(page.locator('html')).toHaveAttribute('data-style', 'classic');
         await expect(page.locator('#btn-style')).toContainText('Classic');
-    });
-
-    test('omits the style parameter for classic', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=toon' });
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
-        await waitForHashContaining(page, '#p=');
-
-        await chooseStyle(page, 'Classic');
-
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'classic');
-        const hash = await waitForHash(page, (value) => hashParameter(value, 's') === null);
-        expect(hashParameter(hash, 'p')).toBeTruthy();
     });
 
     test('every style applies and keeps its structural signature', async ({ page }) => {

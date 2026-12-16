@@ -1,0 +1,19 @@
+/**
+ * The scaffold's press-dispatch entry point: the shared canvas-pointer kit from `@repo/ui`.
+ * The candidate list is domain-free because the inline paint-only view has no interactions yet;
+ * add hit rules when the builder grows a real editor (`src/editor.ts`).
+ */
+import { type CanvasPointer, createCanvasPointer } from '@repo/ui';
+
+export function createScaffoldPointer(canvas: HTMLElement): CanvasPointer {
+    return createCanvasPointer({
+        canvas,
+        editor: {
+            hasActive: () => false,
+            commitActive() {
+                // Nothing editable in the paint-only view yet.
+            },
+        },
+        candidates: [],
+    });
+}

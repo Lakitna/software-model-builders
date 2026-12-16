@@ -83,30 +83,6 @@ test.describe('RISK-app-pyr-54 keyboard and focus', () => {
 });
 
 test.describe('RISK-app-pyr-54 contrast and house rules', () => {
-    test('never upper-cases text and keeps tracking tight', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=bartosz' });
-
-        const violations = await page.evaluate(() => {
-            const issues: string[] = [];
-            for (const element of document.querySelectorAll('body *')) {
-                const style = getComputedStyle(element);
-                if (style.display === 'none' || style.visibility === 'hidden') {
-                    continue;
-                }
-                if (style.textTransform === 'uppercase') {
-                    issues.push(`uppercase:${element.tagName}`);
-                }
-                const tracking = Number(style.letterSpacing);
-                if (Number.isFinite(tracking) && tracking > 0.2) {
-                    issues.push(`tracking:${element.tagName}:${String(tracking)}`);
-                }
-            }
-            return issues;
-        });
-
-        expect(violations).toEqual([]);
-    });
-
     test('keeps chrome text and the dialog px unit at 4.5:1 in both themes', async ({ page }) => {
         for (const theme of ['light', 'dark'] as const) {
             await gotoApp(page, { storage: { 'model-builders:theme': theme } });

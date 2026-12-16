@@ -117,6 +117,16 @@ export type { ExportSettingsBase, SettingsStore } from './settings';
 export { startGesture } from './gesture';
 export type { GestureOptions, GestureState } from './gesture';
 
+export { createCanvasPointer } from './canvas-pointer';
+export type {
+    CanvasPointer,
+    CanvasPointerOptions,
+    CaptureDragHandlers,
+    PointerCandidate,
+    PressControl,
+    PressEditor,
+} from './canvas-pointer';
+
 export { rasterizeSheet, triggerDownload } from './export';
 export type { PngSheet, RasterizeOptions } from './export';
 

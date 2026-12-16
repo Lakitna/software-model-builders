@@ -136,3 +136,15 @@
   list's order. The copy entries in `packages/ui/tsdown.config.ts` derive from that list, so a page
   on a hand-maintained order would link a copied but unlinked sheet, or the old cascade after a
   reorder. A page's chrome `<link>` set and order are pinned to `CHROME_SHEETS` by a test.
+
+### REQ-pkg-ui-17 — The canvas-pointer press skeleton
+
+- Presses are handed to an ordered candidate list (`{ match, consume }`): the first candidate whose
+  hit test matches consumes the press and no later candidate is consulted, while a press no
+  candidate matches reaches the caller's unhandled action.
+- A press inside the open inline editor (`.inline-editor`) is left to the browser; any other press
+  with an editor open commits it before dispatch. `resolveTarget`'s second argument is true only
+  when the open inline editor was committed before dispatch (a deferred press never reaches
+  `resolveTarget`).
+- A capture drag captures the pointer on the canvas, follows pointermove, commits once on pointerup,
+  detaches its move/up/cancel listeners when it ends, and never commits on pointercancel.
