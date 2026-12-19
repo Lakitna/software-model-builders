@@ -91,12 +91,14 @@ function optionValuesOr(stored: unknown): Record<string, boolean> | undefined {
 The five toggles a sheet build needs, read from one dialog's controls.
 */
 function requestFor(dialog: DialogElements): SheetRenderRequest {
+    const titleInput = dialog.optionInputs.get('title');
+    const descriptionInput = dialog.optionInputs.get('description');
     return {
         isDark: dialog.themeDarkRadio.checked,
         isTransparent: dialog.transparentInput.checked,
-        shouldIncludeTitle: dialog.optionInputs.get('title')?.checked ?? true,
-        shouldIncludeDescription: dialog.optionInputs.get('description')?.checked ?? true,
-        shouldIncludeLegend: dialog.legendInput?.checked ?? true,
+        shouldIncludeTitle: titleInput === undefined || titleInput.checked,
+        shouldIncludeDescription: descriptionInput === undefined || descriptionInput.checked,
+        shouldIncludeLegend: dialog.legendInput === undefined || dialog.legendInput.checked,
     };
 }
 
@@ -173,10 +175,12 @@ export function createSheetExportPanels<TModel>(
                 applyLegendAvailability(dialog.legendInput);
             }
             // Called through `options` so the callback keeps its receiver (`unbound-method`).
-            options.onBeforeOpen?.(
-                format,
-                options.exporter.measureSheet(options.model(), requestFor(dialog))
-            );
+            if (options.onBeforeOpen !== undefined) {
+                options.onBeforeOpen(
+                    format,
+                    options.exporter.measureSheet(options.model(), requestFor(dialog))
+                );
+            }
         };
     }
 
@@ -195,26 +199,40 @@ export function createSheetExportPanels<TModel>(
     }
 
     function pngDefaults(): PngPanelSettings {
-        return {
+        const settings: PngPanelSettings = {
             filename: `${options.baseName}.png`,
             width: PNG_DEFAULT_WIDTH,
             isTransparent: false,
-            ...(hasOption(pngDialog, 'title') && { shouldIncludeTitle: true }),
-            ...(hasOption(pngDialog, 'description') && { shouldIncludeDescription: true }),
-            ...(hasOption(pngDialog, 'legend') && { shouldIncludeLegend: true }),
             theme: isDarkMode() ? 'dark' : 'light',
         };
+        if (hasOption(pngDialog, 'title')) {
+            settings.shouldIncludeTitle = true;
+        }
+        if (hasOption(pngDialog, 'description')) {
+            settings.shouldIncludeDescription = true;
+        }
+        if (hasOption(pngDialog, 'legend')) {
+            settings.shouldIncludeLegend = true;
+        }
+        return settings;
     }
 
     function svgDefaults(): PanelSettings {
-        return {
+        const settings: PanelSettings = {
             filename: `${options.baseName}.svg`,
             isTransparent: false,
-            ...(hasOption(svgDialog, 'title') && { shouldIncludeTitle: true }),
-            ...(hasOption(svgDialog, 'description') && { shouldIncludeDescription: true }),
-            ...(hasOption(svgDialog, 'legend') && { shouldIncludeLegend: true }),
             theme: isDarkMode() ? 'dark' : 'light',
         };
+        if (hasOption(svgDialog, 'title')) {
+            settings.shouldIncludeTitle = true;
+        }
+        if (hasOption(svgDialog, 'description')) {
+            settings.shouldIncludeDescription = true;
+        }
+        if (hasOption(svgDialog, 'legend')) {
+            settings.shouldIncludeLegend = true;
+        }
+        return settings;
     }
 
     const png = createExportPanel<PngPanelSettings>({
@@ -223,46 +241,52 @@ export function createSheetExportPanels<TModel>(
         storageKey: PNG_SETTINGS_KEY,
         fallbackFilename: `${options.baseName}.png`,
         defaults: pngDefaults,
-        validate: (stored, fallback) => ({
-            ...validateExportSettings(stored, fallback),
-            width: pngWidthOr(stored.width, fallback.width),
-            ...(stored.optionValues !== undefined && {
-                optionValues: optionValuesOr(stored.optionValues),
-            }),
-            ...(hasOption(pngDialog, 'title') && {
-                shouldIncludeTitle: shouldIncludeOption(
+        validate: (stored, fallback) => {
+            const settings: Partial<PngPanelSettings> = Object.assign(
+                validateExportSettings(stored, fallback),
+                { width: pngWidthOr(stored.width, fallback.width) }
+            );
+            if (stored.optionValues !== undefined) {
+                settings.optionValues = optionValuesOr(stored.optionValues);
+            }
+            if (hasOption(pngDialog, 'title')) {
+                settings.shouldIncludeTitle = shouldIncludeOption(
                     stored.shouldIncludeTitle,
                     fallback.shouldIncludeTitle
-                ),
-            }),
-            ...(hasOption(pngDialog, 'description') && {
-                shouldIncludeDescription: shouldIncludeOption(
+                );
+            }
+            if (hasOption(pngDialog, 'description')) {
+                settings.shouldIncludeDescription = shouldIncludeOption(
                     stored.shouldIncludeDescription,
                     fallback.shouldIncludeDescription
-                ),
-            }),
-            ...(hasOption(pngDialog, 'legend') && {
-                shouldIncludeLegend: shouldIncludeOption(
+                );
+            }
+            if (hasOption(pngDialog, 'legend')) {
+                settings.shouldIncludeLegend = shouldIncludeOption(
                     stored.shouldIncludeLegend,
                     fallback.shouldIncludeLegend
-                ),
+                );
+            }
+            return settings;
+        },
+        readExtras: (settings) =>
+            Object.assign(structuredClone(settings), {
+                width: clampPngWidth(Number(pngWidthInput.value)),
             }),
-        }),
-        readExtras: (settings) => ({
-            ...settings,
-            width: clampPngWidth(Number(pngWidthInput.value)),
-        }),
         applyExtras: (settings) => {
             pngWidthInput.value = String(settings.width);
         },
         onBeforeOpen: openHook('png', pngDialog),
         onRefresh: updatePngSizeHint,
-        preview: async (request) => options.exporter.renderPreview(options.model(), request),
+        preview: async (request) => {
+            const preview = await options.exporter.renderPreview(options.model(), request);
+            return preview;
+        },
         download: async (settings, request) => {
             // The scale is derived from the sheet the download will actually draw, so the file
             // comes out the requested number of pixels wide rather than approximately so.
             const { width } = options.exporter.measureSheet(options.model(), request);
-            return options.exporter.exportPng(options.model(), request, {
+            await options.exporter.exportPng(options.model(), request, {
                 filename: settings.filename,
                 scale: pngScaleForWidth(width, settings.width),
             });
@@ -286,38 +310,42 @@ export function createSheetExportPanels<TModel>(
         storageKey: SVG_SETTINGS_KEY,
         fallbackFilename: `${options.baseName}.svg`,
         defaults: svgDefaults,
-        validate: (stored, fallback) => ({
-            ...validateExportSettings(stored, fallback),
-            ...(stored.optionValues !== undefined && {
-                optionValues: optionValuesOr(stored.optionValues),
-            }),
-            ...(hasOption(svgDialog, 'title') && {
-                shouldIncludeTitle: shouldIncludeOption(
+        validate: (stored, fallback) => {
+            const settings: Partial<PanelSettings> = validateExportSettings(stored, fallback);
+            if (stored.optionValues !== undefined) {
+                settings.optionValues = optionValuesOr(stored.optionValues);
+            }
+            if (hasOption(svgDialog, 'title')) {
+                settings.shouldIncludeTitle = shouldIncludeOption(
                     stored.shouldIncludeTitle,
                     fallback.shouldIncludeTitle
-                ),
-            }),
-            ...(hasOption(svgDialog, 'description') && {
-                shouldIncludeDescription: shouldIncludeOption(
+                );
+            }
+            if (hasOption(svgDialog, 'description')) {
+                settings.shouldIncludeDescription = shouldIncludeOption(
                     stored.shouldIncludeDescription,
                     fallback.shouldIncludeDescription
-                ),
-            }),
-            ...(hasOption(svgDialog, 'legend') && {
-                shouldIncludeLegend: shouldIncludeOption(
+                );
+            }
+            if (hasOption(svgDialog, 'legend')) {
+                settings.shouldIncludeLegend = shouldIncludeOption(
                     stored.shouldIncludeLegend,
                     fallback.shouldIncludeLegend
-                ),
-            }),
-        }),
+                );
+            }
+            return settings;
+        },
         onBeforeOpen: openHook('svg', svgDialog),
         // SVG is vector output: the preview is the exact export bytes wrapped in a blob URL.
-        preview: async (request) =>
-            new Blob([await options.exporter.buildSvgString(options.model(), request)], {
+        preview: async (request) => {
+            const svgString = await options.exporter.buildSvgString(options.model(), request);
+            return new Blob([svgString], {
                 type: 'image/svg+xml;charset=utf-8',
-            }),
-        download: async (settings, request) =>
-            options.exporter.exportSvg(options.model(), request, settings.filename),
+            });
+        },
+        download: async (settings, request) => {
+            await options.exporter.exportSvg(options.model(), request, settings.filename);
+        },
         onPreviewError: () => {
             svg.hidePreview();
         },

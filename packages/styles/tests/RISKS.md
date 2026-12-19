@@ -854,18 +854,18 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 ### RISK-pkg-styles-42 — The factory drops a seed's layout override
 
-| Field        | Value                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                  |
-| Failure      | The factory stops merging a seed's layout over the base, so a style loses its custom layout numbers and its sheet shortens or reflows. |
-| Impact       | 3 (Moderate): the sheet renders at the wrong layout; restoring the merge recovers.                                                     |
-| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                                                  |
-| Tier         | medium                                                                                                                                 |
-| Requirements | `REQ-pkg-styles-10`                                                                                                                    |
-| Red if       | A seed's `layout` does not win over the vocabulary's `baseLayout`.                                                                     |
-| Mutation     | Drop `...seed.layout` from the layout merge in `createStyleFactory`.                                                                   |
-| Verified     | read, 2026-12-11                                                                                                                       |
-| Status       | tested                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                      |
+| Failure      | The factory stops merging a seed's layout over the base, so a style loses its custom layout numbers and its sheet shortens or reflows.                                                                                                                                                     |
+| Impact       | 3 (Moderate): the sheet renders at the wrong layout; restoring the merge recovers.                                                                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-styles-10`                                                                                                                                                                                                                                                                        |
+| Red if       | A seed's `layout` does not win over the vocabulary's `baseLayout`.                                                                                                                                                                                                                         |
+| Mutation     | Drop `seed.layout` from the `Object.assign(structuredClone(vocabulary.baseLayout), seed.layout)` merge in `createStyleFactory` (for example return `layout: structuredClone(vocabulary.baseLayout)`); the layout case reds at `expect(style.layout).toEqual({ width: 100, padding: 40 })`. |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -974,18 +974,18 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 ### RISK-pkg-styles-48 — A seed's stroke override is dropped
 
-| Field        | Value                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                      |
-| Failure      | The factory stops merging a seed's stroke over the vocabulary, so a style loses its custom stroke numbers. |
-| Impact       | 3 (Moderate): the style renders with the wrong stroke; restoring the merge recovers.                       |
-| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                      |
-| Tier         | medium                                                                                                     |
-| Requirements | `REQ-pkg-styles-10`                                                                                        |
-| Red if       | A seed's `stroke` does not win over the vocabulary's.                                                      |
-| Mutation     | Drop `...seed.stroke` from the stroke merge in `createStyleFactory`.                                       |
-| Verified     | read, 2026-12-11                                                                                           |
-| Status       | tested                                                                                                     |
+| Field        | Value                                                                                                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                         |
+| Failure      | The factory stops merging a seed's stroke over the vocabulary, so a style loses its custom stroke numbers.                                                                                                                                                                                    |
+| Impact       | 3 (Moderate): the style renders with the wrong stroke; restoring the merge recovers.                                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                                                                                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-styles-10`                                                                                                                                                                                                                                                                           |
+| Red if       | A seed's `stroke` does not win over the vocabulary's.                                                                                                                                                                                                                                         |
+| Mutation     | Drop `seed.stroke` from the `Object.assign(structuredClone(vocabulary.stroke), seed.stroke)` merge in `createStyleFactory` (for example return `stroke: structuredClone(vocabulary.stroke)`); the roles-and-stroke case reds at `expect(style.stroke).toEqual({ outline: 0, separator: 5 })`. |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -994,18 +994,18 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 ### RISK-pkg-styles-49 — A seed's roles override is dropped
 
-| Field        | Value                                                                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                    |
-| Failure      | The factory stops merging a seed's roles over the vocabulary, so a style loses its custom typography (the per-style title size is the shared reference the other builders copy) and every sheet reflows. |
-| Impact       | 3 (Moderate): the style renders with the wrong typography; restoring the merge recovers.                                                                                                                 |
-| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                   |
-| Requirements | `REQ-pkg-styles-10`                                                                                                                                                                                      |
-| Red if       | A seed's `roles` do not win over the vocabulary's.                                                                                                                                                       |
-| Mutation     | Drop `...seed.roles` from the roles merge in `createStyleFactory`.                                                                                                                                       |
-| Verified     | read, 2026-12-11                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                             |
+| Failure      | The factory stops merging a seed's roles over the vocabulary, so a style loses its custom typography (the per-style title size is the shared reference the other builders copy) and every sheet reflows.                                                                                          |
+| Impact       | 3 (Moderate): the style renders with the wrong typography; restoring the merge recovers.                                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): only an edit to the factory reaches it.                                                                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-pkg-styles-10`                                                                                                                                                                                                                                                                               |
+| Red if       | A seed's `roles` do not win over the vocabulary's.                                                                                                                                                                                                                                                |
+| Mutation     | Drop `seed.roles` from the `Object.assign(structuredClone(vocabulary.roles), seed.roles)` merge in `createStyleFactory` (for example return `roles: structuredClone(vocabulary.roles)`); the roles-and-stroke case reds at `expect(style.typography.roles).toEqual({ title: seedTitle, label })`. |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                                            |
 
 **Tests**
 

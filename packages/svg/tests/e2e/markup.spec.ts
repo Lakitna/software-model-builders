@@ -32,7 +32,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
 });
 
 test.afterAll(async () => {
-    await shared.page?.close();
+    if (shared.page !== undefined) {
+        await shared.page.close();
+    }
 });
 
 test.describe('RISK-pkg-svg-04 / RISK-pkg-svg-05 markup helpers', () => {

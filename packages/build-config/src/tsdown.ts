@@ -133,7 +133,7 @@ export const DEFAULT_SHELL_TEMPLATE = '../../packages/ui/src/app-shell.html';
  * template defaults to the shared shell, so neither can be forgotten or typo'd per app.
  */
 export function createShellOptions(input: ShellOptionsInput): ShellOptions {
-    return {
+    const shell = {
         template: input.template ?? DEFAULT_SHELL_TEMPLATE,
         values: {
             TITLE: input.title,
@@ -148,8 +148,10 @@ export function createShellOptions(input: ShellOptionsInput): ShellOptions {
             SVG_FILE: input.svgFile,
             BUNDLE: `${input.outName}.js`,
         },
-        ...(input.exportOptions && { exportOptions: input.exportOptions }),
     };
+    return input.exportOptions === undefined
+        ? shell
+        : Object.assign(shell, { exportOptions: input.exportOptions });
 }
 
 /**
@@ -182,7 +184,12 @@ async function minifyStaticAssets(
     const appStyles = await readFile('src/styles.css', 'utf8');
     // Shared sheets first (tokens → chrome), app rules last: a same-specificity app rule keeps
     // winning, exactly as it did when the sheets were one file.
-    const shared = await Promise.all(chromeStyles.map(async (file) => readFile(file, 'utf8')));
+    const shared = await Promise.all(
+        chromeStyles.map(async (file) => {
+            const sheet = await readFile(file, 'utf8');
+            return sheet;
+        })
+    );
     const css = joinSheets(shared, appStyles);
     await writeFile(cssPath, new CleanCSS({ level: 1 }).minify(css).styles);
 
@@ -238,7 +245,9 @@ async function copyFonts(directory = 'dist/web'): Promise<void> {
     const entries = await readdir(source);
     const faces = entries.filter((name) => name.endsWith('.woff2'));
     await Promise.all(
-        faces.map(async (name) => copyFile(`${source}/${name}`, `${target}/${name}`))
+        faces.map(async (name) => {
+            await copyFile(`${source}/${name}`, `${target}/${name}`);
+        })
     );
 }
 
@@ -252,11 +261,10 @@ async function copyFonts(directory = 'dist/web'): Promise<void> {
 export async function renderShell(shell: ShellOptions): Promise<string> {
     const template = await readFile(shell.template, 'utf8');
     // `exportOptions` is data, rendered here into the two dialog placeholders.
-    const values: Readonly<Record<string, string>> = {
-        ...shell.values,
+    const values: Readonly<Record<string, string>> = Object.assign(structuredClone(shell.values), {
         PNG_OPTIONS: renderExportOptions('png', shell.exportOptions ?? []),
         SVG_OPTIONS: renderExportOptions('svg', shell.exportOptions ?? []),
-    };
+    });
     let rendered = template;
     for (const [token, value] of Object.entries(values)) {
         // A function replacement, not a string: `$&` or `$1` in a value must stay literal text.
@@ -264,8 +272,9 @@ export async function renderShell(shell: ShellOptions): Promise<string> {
     }
     const unreplaced = /\{\{(?<token>[A-Z0-9_]+)\}\}/u.exec(rendered);
     if (unreplaced !== null) {
+        const token = unreplaced.groups === undefined ? '' : unreplaced.groups.token;
         throw new Error(
-            `The app shell still contains ${unreplaced[0]} — add ${unreplaced.groups?.token} to \`shell.values\` in this app's tsdown config.`
+            `The app shell still contains ${unreplaced[0]} — add ${token} to \`shell.values\` in this app's tsdown config.`
         );
     }
     return rendered;
@@ -292,14 +301,12 @@ export function defineWebBuild(options: WebBuildOptions = {}): UserConfig {
         target: 'esnext',
         minify: true,
         // clean: true is the default and empties dist/web before each build
-        copy: [
-            // `src/index.html` is only a source when there is no shared shell to generate it from.
-            ...(options.shell === undefined ? [{ from: 'src/index.html', to: outDirectory }] : []),
-            // `styles.css` and `fonts/` are produced by the `build:done` hook, never copied: letting
-            // tsdown's copy step also own them made every watch rebuild try to unlink a file the
-            // hook had just written, which Windows refuses (`EBUSY`) or that was already gone
-            // (`ENOENT`). One owner per file.
-        ],
+        // `src/index.html` is only a source when there is no shared shell to generate it from.
+        // `styles.css` and `fonts/` are produced by the `build:done` hook, never copied: letting
+        // tsdown's copy step also own them made every watch rebuild try to unlink a file the hook
+        // had just written, which Windows refuses (`EBUSY`) or that was already gone (`ENOENT`).
+        // One owner per file.
+        copy: options.shell === undefined ? [{ from: 'src/index.html', to: outDirectory }] : [],
         hooks: {
             'build:done': async () => {
                 await copyFonts(outDirectory);

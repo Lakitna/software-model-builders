@@ -49,8 +49,12 @@ const placeholdersIn = (html: string): string[] =>
     html
         .matchAll(/\{\{(?<token>[A-Z0-9_]+)\}\}/gu)
         .flatMap((match) => {
-            const token = match.groups?.token;
-            return token === undefined ? [] : [token];
+            const { groups } = match;
+            if (groups === undefined) {
+                return [];
+            }
+            const { token } = groups;
+            return [token];
         })
         .toArray();
 
@@ -99,7 +103,7 @@ describe('RISK-pkg-buildcfg-02 / RISK-pkg-buildcfg-03 the shell is generated, no
     it('inserts values literally, so markup and `$&` stay text', async () => {
         const html = await renderShell({
             template: TEMPLATE,
-            values: { ...VALUES, TITLE: 'Cost $& <b>' },
+            values: Object.assign(structuredClone(VALUES), { TITLE: 'Cost $& <b>' }),
         });
 
         expect(html).toContain('Cost $& <b>');
@@ -152,11 +156,12 @@ describe('RISK-pkg-buildcfg-09 shell options are built, not typed', () => {
     });
 
     it('carries export options through, and honours a template override', () => {
-        const shell = createShellOptions({
-            ...input,
-            template: 'custom.html',
-            exportOptions: [{ id: 'legend', label: 'Include legend' }],
-        });
+        const shell = createShellOptions(
+            Object.assign(structuredClone(input), {
+                template: 'custom.html',
+                exportOptions: [{ id: 'legend', label: 'Include legend' }],
+            })
+        );
 
         expect(shell.template).toBe('custom.html');
         expect(shell.exportOptions).toEqual([{ id: 'legend', label: 'Include legend' }]);

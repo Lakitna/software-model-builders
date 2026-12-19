@@ -68,7 +68,7 @@ export function bindKeymap<TEditor>(
                 continue;
             }
             const editor = getEditor();
-            if (binding.when?.(editor) === false) {
+            if (binding.when !== undefined && !binding.when(editor)) {
                 continue;
             }
             const isDeclined = binding.run(editor, event) === false;

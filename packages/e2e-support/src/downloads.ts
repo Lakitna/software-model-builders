@@ -50,8 +50,9 @@ export async function captureDownloads(page: Page): Promise<void> {
         const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'click');
         // The assertion only names the receiver type of the native method; the function itself is
         // already correct, and a direct `prototype.click` read is an unbound method.
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const originalClick = descriptor?.value as (this: HTMLElement) => void;
+        const rawClick: unknown = descriptor === undefined ? undefined : descriptor.value;
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the descriptor value is the native method; only the receiver type is named.
+        const originalClick = rawClick as (this: HTMLElement) => void;
 
         HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement): void {
             // Only the app's export anchors carry `download`; every other link is untouched.
@@ -64,7 +65,7 @@ export async function captureDownloads(page: Page): Promise<void> {
 }
 
 async function capturedAnchors(page: Page): Promise<CapturedAnchor[]> {
-    return page.evaluate(() => {
+    const anchors = await page.evaluate(() => {
         const captured: unknown = Reflect.get(globalThis, '__capturedDownloads');
         const entries: readonly unknown[] = Array.isArray(captured) ? captured : [];
         return entries.filter(
@@ -77,6 +78,7 @@ async function capturedAnchors(page: Page): Promise<CapturedAnchor[]> {
                 typeof entry.href === 'string'
         );
     });
+    return anchors;
 }
 
 /**
@@ -97,10 +99,16 @@ export async function downloadTriggered(
     const before = await capturedDownloadCount(page);
     await trigger();
     await expect
-        .poll(async () => capturedDownloadCount(page), {
-            message: 'the app handed the browser no file',
-            timeout: 15_000,
-        })
+        .poll(
+            async () => {
+                const count = await capturedDownloadCount(page);
+                return count;
+            },
+            {
+                message: 'the app handed the browser no file',
+                timeout: 15_000,
+            }
+        )
         .toBeGreaterThan(before);
 
     const captured = await capturedAnchors(page);

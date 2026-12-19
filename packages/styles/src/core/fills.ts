@@ -276,7 +276,7 @@ export function patternForShape(
     // hatch does not have to turn it into an explicit one.
     return pattern === undefined || shape.patternScale === undefined
         ? pattern
-        : { ...pattern, scale: clampPatternScale(shape.patternScale) };
+        : Object.assign(structuredClone(pattern), { scale: clampPatternScale(shape.patternScale) });
 }
 
 /**
@@ -292,15 +292,18 @@ export function gradientForShape(
         return undefined;
     }
     const styleGradient = styleGradientAt(fills, index);
-    const stops =
-        shape.gradientColors !== undefined && shape.gradientColors.length >= 2
-            ? shape.gradientColors
-            : styleGradient?.stops;
+    let stops: readonly string[] | undefined;
+    if (shape.gradientColors !== undefined && shape.gradientColors.length >= 2) {
+        stops = shape.gradientColors;
+    } else {
+        stops = styleGradient === undefined ? undefined : styleGradient.stops;
+    }
+    const styleAngle = styleGradient === undefined ? undefined : styleGradient.angle;
     // The shape's own direction beats the style's, which beats the default diagonal — resolved here
     // so every caller (defs, picker, legend) reads one number instead of three fallbacks.
     return stops === undefined
         ? undefined
-        : { stops, angle: normalizeGradientAngle(shape.gradientAngle ?? styleGradient?.angle) };
+        : { stops, angle: normalizeGradientAngle(shape.gradientAngle ?? styleAngle) };
 }
 
 /**

@@ -5,8 +5,8 @@ import { defineConfig } from 'vitest/config';
  * `node` environment, no canvas stub needed).
  *
  * Deliberately self-contained rather than importing `@repo/test-config`. Both `@repo/test-config`
- * and `@repo/eslint-config` dev-depend on this package (they extend its tsconfig presets), so the
- * reverse dev-dependency would close a workspace task cycle and `pnpm -r typecheck`/`lint` refuse to
+ * and `@repo/oxlint-config` dev-depend on this package (they extend its tsconfig presets), so the
+ * reverse dev-dependency would close a workspace task cycle and `pnpm -r typecheck` refuse to
  * run. The knobs below mirror `defineUnitTestConfig` so the tier still behaves the same.
  */
 export default defineConfig({

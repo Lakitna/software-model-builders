@@ -67,7 +67,9 @@ export function serializeSvg(svg: SVGSVGElement, options: SerializeOptions = {})
         throw new TypeError('serializeSvg expects an SVG document element');
     }
     clone.setAttribute('xmlns', SVG_NS);
-    const viewBox = clone.getAttribute('viewBox')?.trim().split(/\s+/u).map(Number) ?? [];
+    const viewBoxAttribute = clone.getAttribute('viewBox');
+    const viewBox =
+        viewBoxAttribute === null ? [] : viewBoxAttribute.trim().split(/\s+/u).map(Number);
     if (viewBox.length === 4 && viewBox[2] > 0) {
         clone.setAttribute('width', String(viewBox[2]));
         clone.setAttribute('height', String(viewBox[3]));
@@ -76,7 +78,7 @@ export function serializeSvg(svg: SVGSVGElement, options: SerializeOptions = {})
         const styleElement = document.createElementNS(SVG_NS, 'style');
         styleElement.setAttribute('type', 'text/css');
         styleElement.textContent = options.embedFontCss;
-        clone.insertBefore(styleElement, clone.firstChild);
+        clone.prepend(styleElement);
     }
     return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
 }

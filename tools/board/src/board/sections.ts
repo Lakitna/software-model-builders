@@ -134,7 +134,10 @@ export function workSteps(lines: readonly SectionLine[]): WorkStep[] {
         if (steps.length === 0 || WORK_ITEM.test(line.text)) {
             steps.push({ lines: [] });
         }
-        steps.at(-1)?.lines.push(line);
+        const step = steps.at(-1);
+        if (step !== undefined) {
+            step.lines.push(line);
+        }
     }
     return steps;
 }
@@ -193,7 +196,6 @@ export function isSymbolToken(raw: string): boolean {
     );
 }
 
-// eslint-disable-next-line unicorn/consistent-boolean-name -- the name is the shared board section API.
 export function readFirstMentions(text: string, token: string): boolean {
     const bare = token.replace(/:\d+.*$/u, '');
     if (text.includes(bare)) {

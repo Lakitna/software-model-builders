@@ -13,7 +13,8 @@ passes `strip` only when its own stylesheet genuinely differs.
  */
 
 import { PREVIEW_STRIP, type PreviewStripMetrics, reservePreviewHeight } from './preview-strip';
-import type { SheetExporter } from './sheet-export';
+import type { PixelSize } from './png-size';
+import type { ExportFormat, SheetExporter } from './sheet-export';
 import { type SheetExportPanels, createSheetExportPanels } from './sheet-export-panels';
 import { mustFind } from './ui';
 
@@ -50,18 +51,20 @@ export function createAppExportPanels<TModel>(
         png: mustFind('png-preview', HTMLElement),
         svg: mustFind('svg-preview', HTMLElement),
     };
-    return createSheetExportPanels<TModel>({
+    const panelsBase = {
         model: () => options.model(),
         exporter: options.exporter,
         baseName: options.baseName,
-        ...(options.legendAvailable !== undefined && {
-            legendAvailable: options.legendAvailable,
-        }),
-        warn: (message) => {
+        warn: (message: string) => {
             options.warn(message);
         },
-        onBeforeOpen: (format, sheet) => {
+        onBeforeOpen: (format: ExportFormat, sheet: PixelSize) => {
             reservePreviewHeight(strips[format], sheet, format, options.strip ?? PREVIEW_STRIP);
         },
-    });
+    };
+    return createSheetExportPanels<TModel>(
+        options.legendAvailable === undefined
+            ? panelsBase
+            : Object.assign(panelsBase, { legendAvailable: options.legendAvailable })
+    );
 }

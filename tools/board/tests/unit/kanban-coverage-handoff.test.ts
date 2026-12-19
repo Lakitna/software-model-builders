@@ -88,8 +88,10 @@ function openArguments(
         blocking: 'blocks the close',
         evidence:
             'pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-coverage-handoff.test.ts',
-        ...overrides,
     };
+    for (const [key, value] of Object.entries(overrides)) {
+        values[key] = value;
+    }
     const arguments_: string[] = ['coverage-handoff', 'open', id];
     for (const key of [
         'tree',
@@ -121,8 +123,10 @@ function resolveArguments(
         rows: 'RISK-tool-board-45 tested',
         tickets: 'none',
         evidence: 'vitest kanban-coverage-handoff.test.ts exits 0',
-        ...overrides,
     };
+    for (const [key, value] of Object.entries(overrides)) {
+        values[key] = value;
+    }
     const arguments_: string[] = ['coverage-handoff', 'resolve', ticketId, coverageHandoffId];
     for (const key of ['outcome', 'rows', 'tickets', 'evidence']) {
         const value = values[key];
@@ -144,7 +148,7 @@ function isCoverageHandoffRow(value: unknown): value is Record<string, string> {
 
 function parseRows(output: string): Record<string, string>[] {
     const parsed: unknown = JSON.parse(output);
-    return Array.isArray(parsed) ? parsed.filter(isCoverageHandoffRow) : [];
+    return Array.isArray(parsed) ? parsed.filter((entry) => isCoverageHandoffRow(entry)) : [];
 }
 
 afterEach(async () => {

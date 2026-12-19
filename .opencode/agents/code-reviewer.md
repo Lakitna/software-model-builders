@@ -108,7 +108,7 @@ change invalidated, and file a ticket for every defect you will not fix.
     - **Re-derive the ticket's `## Assumptions` against the code.** An assumption the tree
       contradicts is a finding even when the code is right, because the change rests on a false
       premise. Three recent wrong ones: a 5 s budget in `project-coverage.test.ts` that resolves no
-      ESLint; a `writeDraft` path placed in `packages/ui` but living in the mindsets app's
+      linter; a `writeDraft` path placed in `packages/ui` but living in the mindsets app's
       `selection.ts`; and an untouched Enter that writes nothing while `applyText` re-applies the
       field and sets `isDraftDirty`.
 5. **Judge behaviour, not taste:** correctness, edge cases, error paths, `data-*` hook rules, dead

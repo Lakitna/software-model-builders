@@ -58,13 +58,15 @@ proves the app copied the *current* URL — it just cannot prove the OS clipboar
 Call this before navigating, so the hook is installed before the app boots.
 */
 export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<string[]>> {
-    const read = async () =>
-        page.evaluate(() => {
-            const writes: unknown = Reflect.get(globalThis, '__clipboardWrites');
-            return Array.isArray(writes)
-                ? writes.filter((text): text is string => typeof text === 'string')
+    const read = async () => {
+        const writes = await page.evaluate(() => {
+            const candidate: unknown = Reflect.get(globalThis, '__clipboardWrites');
+            return Array.isArray(candidate)
+                ? candidate.filter((text): text is string => typeof text === 'string')
                 : [];
         });
+        return writes;
+    };
 
     if (clipboardSpies.has(page)) {
         return read;
@@ -88,7 +90,7 @@ export async function spyOnClipboardWrites(page: Page): Promise<() => Promise<st
         const original = clipboard.writeText.bind(clipboard);
         clipboard.writeText = async (text: string) => {
             written.push(text);
-            return original(text);
+            await original(text);
         };
     });
 
@@ -189,8 +191,8 @@ so the probe may only report engine- and app-agnostic facts.
 */
 async function bootState(page: Page): Promise<BootState | { readonly unreachable: true }> {
     const probe = page.evaluate(
-        async ({ frameWindowMs }) =>
-            new Promise<BootState>((resolve) => {
+        async ({ frameWindowMs }) => {
+            const state = await new Promise<BootState>((resolve) => {
                 let frames = 0;
                 let isFinished = false;
                 const finish = (): void => {
@@ -217,7 +219,9 @@ async function bootState(page: Page): Promise<BootState | { readonly unreachable
                     globalThis.requestAnimationFrame(countFrame);
                 };
                 globalThis.requestAnimationFrame(countFrame);
-            }),
+            });
+            return state;
+        },
         { frameWindowMs: BOOT_FRAME_WINDOW_MS }
     );
 

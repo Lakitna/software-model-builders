@@ -17,14 +17,17 @@ const TEMPLATE = path.join(ROOT, 'tools', 'scaffold', 'template-builder');
 const PRESET = '@repo/typescript-config/browser-app.json';
 
 const commentStripped = (source: string): string =>
-    source.replaceAll(/\/\*[\s\S]*?\*\//gu, ' ').replaceAll(/(^|[^:])\/\/.*$/gmu, '$1');
+    source
+        .replaceAll(/\/\*[\s\S]*?\*\//gu, ' ')
+        .replaceAll(/(?<prefix>^|[^:])\/\/.*$/gmu, '$<prefix>');
 
 const IMPORT_STATEMENT =
     /\bimport\s+(?:type\s+)?[\w*\s,{}]+?\s+from\s+['"](?<specifier>[^'"]+)['"]/gu;
 
 const isKitImport = (source: string): boolean => {
     for (const statement of commentStripped(source).matchAll(IMPORT_STATEMENT)) {
-        if (statement.groups?.specifier !== '@repo/ui') {
+        const { groups } = statement;
+        if (groups === undefined || groups.specifier !== '@repo/ui') {
             continue;
         }
         const open = statement[0].indexOf('{');
@@ -60,6 +63,10 @@ const wiresScaffoldPointer = (source: string): boolean => {
 
 const read = (relative: string): string => readFileSync(path.join(TEMPLATE, relative), 'utf8');
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 const readJson = (relative: string): Record<string, unknown> => {
     const file = path.join(TEMPLATE, relative);
     const result = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
@@ -68,7 +75,11 @@ const readJson = (relative: string): Record<string, unknown> => {
             `${relative}: ${ts.flattenDiagnosticMessageText(result.error.messageText, '\n')}`
         );
     }
-    return result.config as Record<string, unknown>;
+    const config: unknown = result.config;
+    if (!isRecord(config)) {
+        throw new Error(`${relative}: config is not an object`);
+    }
+    return config;
 };
 
 describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () => {
@@ -79,7 +90,8 @@ describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () =>
         expect(root.extends).toBe(PRESET);
         expect(root.compilerOptions).toBeUndefined();
         expect(tests.extends).toBe(PRESET);
-        expect((tests.compilerOptions as { types?: string[] }).types).toEqual(['node']);
+        const testOptions = isRecord(tests.compilerOptions) ? tests.compilerOptions : undefined;
+        expect(testOptions === undefined ? undefined : testOptions.types).toEqual(['node']);
     });
 
     it('registers the shared shell suite', () => {
@@ -189,11 +201,13 @@ const listTemplates = (directory: string): string[] =>
 
 const templateFiles = listTemplates(TEMPLATE).map((absolute) => path.relative(TEMPLATE, absolute));
 
-const render = (source: string): string =>
-    Object.entries(SUBSTITUTIONS).reduce(
-        (content, [token, value]) => content.split(token).join(value),
-        source
-    );
+const render = (source: string): string => {
+    let rendered = source;
+    for (const [token, value] of Object.entries(SUBSTITUTIONS)) {
+        rendered = rendered.split(token).join(value);
+    }
+    return rendered;
+};
 
 const requirementsRow = (section: string): string | undefined =>
     section.split('\n').find((line) => line.startsWith('| Requirements |'));

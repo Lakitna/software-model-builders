@@ -138,7 +138,8 @@ function specLines(body: string): string[] {
 }
 
 function premiseReason(line: string): string | undefined {
-    return PREMISE_SHAPES.find(([pattern]) => pattern.test(line))?.[1];
+    const shape = PREMISE_SHAPES.find(([pattern]) => pattern.test(line));
+    return shape === undefined ? undefined : shape[1];
 }
 
 function printPremisesLint(

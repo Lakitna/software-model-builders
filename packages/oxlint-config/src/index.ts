@@ -53,7 +53,10 @@ export interface StrictConfigOptions {
     // Extra overrides appended after the caller's options are applied.
     readonly overrides?: readonly OxlintRuleOverride[];
     // Linter options passed through to the config (for example `{ typeAware: true }`).
-    readonly options?: { readonly typeAware?: boolean };
+    readonly options?: {
+        readonly typeAware?: boolean;
+        readonly reportUnusedDisableDirectives?: OxlintRuleSeverity;
+    };
 }
 
 const BASE_CATEGORIES: Record<OxlintCategory, OxlintRuleSeverity> = {
@@ -80,22 +83,28 @@ const BASE_RULES: Record<string, OxlintRuleSeverity | [OxlintRuleSeverity, { max
  * Build the shared strict oxlint config for one consumer.
  */
 export function strictConfig(options: StrictConfigOptions = {}) {
+    const rules = {
+        complexity: BASE_RULES.complexity,
+        'max-params': BASE_RULES['max-params'],
+    };
     return {
-        categories: { ...BASE_CATEGORIES },
-        plugins: [...BASE_PLUGINS],
-        rules: {
-            ...BASE_RULES,
-            ...options.rules,
+        categories: {
+            correctness: BASE_CATEGORIES.correctness,
+            suspicious: BASE_CATEGORIES.suspicious,
+            pedantic: BASE_CATEGORIES.pedantic,
+            perf: BASE_CATEGORIES.perf,
+            style: BASE_CATEGORIES.style,
+            restriction: BASE_CATEGORIES.restriction,
+            nursery: BASE_CATEGORIES.nursery,
         },
+        plugins: [...BASE_PLUGINS],
+        rules: Object.assign(rules, options.rules),
         ignorePatterns: [...(options.ignores ?? [])],
-        options: { ...options.options },
-        overrides: (options.overrides ?? []).map((override) => ({
-            ...override,
-            files: [...override.files],
-            ...(override.excludeFiles !== undefined && {
-                excludeFiles: [...override.excludeFiles],
-            }),
-            ...(override.rules !== undefined && { rules: { ...override.rules } }),
-        })),
+        options: structuredClone(options.options ?? {}),
+        overrides: (options.overrides ?? []).map((override) =>
+            Object.assign(structuredClone(override), {
+                files: [...override.files],
+            })
+        ),
     };
 }

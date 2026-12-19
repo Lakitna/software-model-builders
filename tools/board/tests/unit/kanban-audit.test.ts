@@ -115,21 +115,22 @@ A gate record in the shape `tools/gate/src/gate.ts` writes, with an optional per
 same is true of `untracked`.
 */
 function record(ticketId: string, exit = 0, treePaths?: unknown, untracked?: unknown): string {
-    return `${JSON.stringify(
-        {
-            gate: 'verify',
-            ticket: ticketId,
-            exit,
-            startedAt: '2026-11-26T00:00:00.000Z',
-            finishedAt: '2026-11-26T00:01:00.000Z',
-            head: '0000000',
-            tree: 'fixture',
-            ...(treePaths !== undefined && { treePaths }),
-            ...(untracked !== undefined && { untracked }),
-        },
-        undefined,
-        4
-    )}\n`;
+    const payload: Record<string, unknown> = {
+        gate: 'verify',
+        ticket: ticketId,
+        exit,
+        startedAt: '2026-11-26T00:00:00.000Z',
+        finishedAt: '2026-11-26T00:01:00.000Z',
+        head: '0000000',
+        tree: 'fixture',
+    };
+    if (treePaths !== undefined) {
+        payload.treePaths = treePaths;
+    }
+    if (untracked !== undefined) {
+        payload.untracked = untracked;
+    }
+    return `${JSON.stringify(payload, undefined, 4)}\n`;
 }
 
 function runAudit(

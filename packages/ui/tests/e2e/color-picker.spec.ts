@@ -42,7 +42,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
 });
 
 test.afterAll(async () => {
-    await shared.page?.close();
+    if (shared.page !== undefined) {
+        await shared.page.close();
+    }
 });
 
 test.beforeEach(async () => {
@@ -196,7 +198,12 @@ test.describe('RISK-pkg-ui-10 the popover', () => {
         const page = harness();
         await openPicker();
 
-        expect(await page.evaluate(() => document.activeElement?.tagName ?? '')).not.toBe('INPUT');
+        expect(
+            await page.evaluate(() => {
+                const active = document.activeElement;
+                return active === null ? '' : active.tagName;
+            })
+        ).not.toBe('INPUT');
     });
 
     test('opens under its trigger and its clamp stops inside the viewport', async () => {
@@ -251,8 +258,8 @@ test.describe('RISK-pkg-ui-10 the popover', () => {
         await page.mouse.up();
 
         const after = await popover.boundingBox();
-        expect(Math.round(after?.x ?? -1)).toBe(Math.round(before.x + 40));
-        expect(Math.round(after?.y ?? -1)).toBe(Math.round(before.y + 30));
+        expect(Math.round(after === null ? -1 : after.x)).toBe(Math.round(before.x + 40));
+        expect(Math.round(after === null ? -1 : after.y)).toBe(Math.round(before.y + 30));
         await expect(popover).toBeVisible();
     });
 });
@@ -401,7 +408,7 @@ test.describe('RISK-pkg-ui-10 commits and dismissal', () => {
 
         // `position: fixed`: it is anchored to the viewport, not to the document.
         const after = await popover.boundingBox();
-        expect(Math.round(after?.y ?? -1)).toBe(Math.round(before.y));
+        expect(Math.round(after === null ? -1 : after.y)).toBe(Math.round(before.y));
         await expect(popover).toBeVisible();
     });
 });
@@ -463,11 +470,13 @@ test.describe('RISK-pkg-ui-10 the trigger', () => {
     test('shows the fill it would open with, hatch and ramp included', async () => {
         const page = harness();
         const swatch = page.locator(`${TRIGGER} .color-trigger-swatch`);
-        const painted = async (property: string): Promise<string> =>
-            swatch.evaluate(
+        const painted = async (property: string): Promise<string> => {
+            const value = await swatch.evaluate(
                 (element, name) => getComputedStyle(element, '::after').getPropertyValue(name),
                 property
             );
+            return value;
+        };
 
         // The style hatches, so the trigger shows the tile the shape paints — not a solid dot
         // standing in for it.

@@ -13,6 +13,7 @@ what the numbers are is this file's.
 */
 import { describe, expect, it } from 'vitest';
 
+import { patched } from '@repo/e2e-support';
 import { fontSpec, textWidth, titleClearance } from '@repo/svg';
 
 import type { Marker, MindsetsModel, RegionSpec } from '../../src/model';
@@ -30,7 +31,6 @@ import { markerOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
 import { STYLES, getStyle } from '../../src/styles';
 
-import { patched } from '../fixtures/patched';
 import { SIXTH_MINDSET } from '../fixtures/six-region';
 
 const classic = getStyle('classic');

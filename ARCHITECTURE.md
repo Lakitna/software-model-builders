@@ -28,7 +28,7 @@ dialogs. No domain rendering).
 only), `styles`, `svg`, `theme`, and `fonts`. The graph is acyclic.
 
 Tooling: `build-config` (build, shell, minify; it does not host test config), `test-config`,
-`workspace-state` (the git and working-tree primitives), `eslint-config`, `typescript-config`, and
+`workspace-state` (the git and working-tree primitives), `oxlint-config`, `typescript-config`, and
 `e2e-support` (tests only).
 
 The tool surface is four private CLI packages under `tools/` - `@repo/tool-build`,
@@ -208,10 +208,10 @@ portability drift, not a local detail.
 - `packages/typescript-config` — stays portable while its presets are compiler options only: no repo
   paths, no `include`, no product types. Adding a path, an app include, or a workspace layout
   assumption breaks it.
-- `packages/eslint-config` — stays portable while the factory takes the project root and extra
-  ignores from the caller and the shared preset encodes no repo path and no model-builders rule. A
-  default naming this repo's directories, or a repo-only rule exemption inside the preset, breaks
-  it.
+- `packages/oxlint-config` — stays portable while the factory takes the caller's ignores, rules,
+  overrides and linter options and the shared preset encodes no repo path and no model-builders
+  rule. A default naming this repo's directories, or a repo-only rule exemption inside the preset,
+  breaks it.
 - `packages/workspace-state` — stays portable while it remains root-parameterized git and
   working-tree primitives with no board, gate, or product knowledge. The `agent_memory/**` exclusion
   in `tree-state.ts` is this repo's one constant; adding another repo constant or dropping the root

@@ -88,7 +88,7 @@ async function loadDeclarations(): Promise<Declaration[]> {
         return [];
     }
     const { declared } = parsed;
-    return Array.isArray(declared) ? declared.filter(isDeclaration) : [];
+    return Array.isArray(declared) ? declared.filter((entry) => isDeclaration(entry)) : [];
 }
 
 /**

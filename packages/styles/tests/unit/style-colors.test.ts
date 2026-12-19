@@ -146,7 +146,8 @@ const importedBindings = (clause: string): string[] => {
             clause.trim()
         );
 
-    return defaultMatch?.groups ? [defaultMatch.groups.name] : [];
+    const groups = defaultMatch === null ? undefined : defaultMatch.groups;
+    return groups === undefined ? [] : [groups.name];
 };
 
 /**

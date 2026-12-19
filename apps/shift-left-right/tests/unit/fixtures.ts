@@ -6,6 +6,7 @@
  * can use it both as a valid input and as a known-good baseline to mutate.
  */
 import { isRecord } from '@repo/builder';
+import { patched } from '@repo/e2e-support';
 
 import {
     type Curve,
@@ -15,10 +16,6 @@ import {
     MODEL_VERSION,
     type Phase,
 } from '../../src/model';
-
-export function patched<T extends object>(base: T, patch: object): T {
-    return Object.assign(structuredClone(base), patch);
-}
 
 export function makeCurve(overrides: Partial<Curve> = {}): Curve {
     return patched(

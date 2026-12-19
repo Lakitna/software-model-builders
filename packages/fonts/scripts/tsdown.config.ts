@@ -15,5 +15,5 @@ export default defineConfig(
     defineNodeToolBuild({
         entries: { 'build-font': 'scripts/build-font.ts' },
         outDir: 'scripts/dist',
-    }).map((config) => ({ ...config, cwd: path.resolve(import.meta.dirname, '..') }))
+    }).map((config) => Object.assign(config, { cwd: path.resolve(import.meta.dirname, '..') }))
 );

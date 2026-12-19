@@ -35,11 +35,12 @@ describe('RISK-pkg-fonts-01 / RISK-pkg-fonts-02 font manifest', () => {
             const match = FILE_NAME.exec(face.url);
 
             expect(match, face.url).not.toBeNull();
-            if (match?.groups === undefined) {
+            const groups = match === null ? undefined : match.groups;
+            if (groups === undefined) {
                 continue;
             }
-            expect(match.groups.slug, face.url).toBe(slug(face.family));
-            expect(Number(match.groups.weight), face.url).toBe(face.weight);
+            expect(groups.slug, face.url).toBe(slug(face.family));
+            expect(Number(groups.weight), face.url).toBe(face.weight);
         }
     });
 
@@ -127,14 +128,15 @@ describe('RISK-pkg-fonts-15 content hashes match file bytes', () => {
             const match = FILE_NAME.exec(face.url);
 
             expect(match, face.url).not.toBeNull();
-            if (match?.groups === undefined) {
+            const groups = match === null ? undefined : match.groups;
+            if (groups === undefined) {
                 continue;
             }
             const baseName = face.url.slice(URL_PREFIX.length);
             const bytes = readFileSync(FONTS_DIRECTORY + baseName);
             const expected = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
 
-            expect(match.groups.hash, face.url).toBe(expected);
+            expect(groups.hash, face.url).toBe(expected);
         }
     });
 });

@@ -336,18 +336,18 @@ Medium+ totals: 26 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 
 ### RISK-pkg-buildcfg-16 — An app's declared export options never reach the dialog
 
-| Field        | Value                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | export                                                                                                                                                             |
-| Failure      | `createShellOptions` drops the app's `exportOptions`, so the generated dialogs render no option checkboxes and the downloaded file cannot honour the app's option. |
-| Impact       | 3 (Moderate): a documented control is missing and the exported file is wrong where the app's default differs from the user's choice; a rebuild recovers.           |
-| Likelihood   | 2 (Unlikely): only an edit to `createShellOptions` reaches it; every app passes its options once.                                                                  |
-| Tier         | medium                                                                                                                                                             |
-| Requirements | `REQ-pkg-buildcfg-06`                                                                                                                                              |
-| Red if       | `createShellOptions` given `exportOptions: [{ id: 'legend', label: 'Include legend' }]` yields a `shell.exportOptions` other than that list.                       |
-| Mutation     | Delete the `...(input.exportOptions && { exportOptions: input.exportOptions })` spread in `createShellOptions`.                                                    |
-| Verified     | read, 2026-12-11                                                                                                                                                   |
-| Status       | tested                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                                                             |
+| Failure      | `createShellOptions` drops the app's `exportOptions`, so the generated dialogs render no option checkboxes and the downloaded file cannot honour the app's option.                                                                                                                 |
+| Impact       | 3 (Moderate): a documented control is missing and the exported file is wrong where the app's default differs from the user's choice; a rebuild recovers.                                                                                                                           |
+| Likelihood   | 2 (Unlikely): only an edit to `createShellOptions` reaches it; every app passes its options once.                                                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-pkg-buildcfg-06`                                                                                                                                                                                                                                                              |
+| Red if       | `createShellOptions` given `exportOptions: [{ id: 'legend', label: 'Include legend' }]` yields a `shell.exportOptions` other than that list.                                                                                                                                       |
+| Mutation     | Return the base `shell` unconditionally in `createShellOptions`, dropping the `Object.assign(shell, { exportOptions: input.exportOptions })` attachment; the carry-export-options case reds at `expect(shell.exportOptions).toEqual([{ id: 'legend', label: 'Include legend' }])`. |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                             |
 
 **Tests**
 

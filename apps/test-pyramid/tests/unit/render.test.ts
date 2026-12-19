@@ -8,6 +8,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { patched } from '@repo/e2e-support';
+
 import type { GeneratorLayer } from '../../src/model';
 import {
     edgeGeometry,
@@ -22,7 +24,7 @@ import { layoutSheet } from '../../src/render/layout';
 import { getStyle } from '../../src/styles';
 import { SHEET_WIDTH } from '../../src/vocabulary';
 
-import { fourLayerModel, modelWithLayers, patched } from './fixtures';
+import { fourLayerModel, modelWithLayers } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');

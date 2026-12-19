@@ -13,11 +13,11 @@ export interface StyleRegistry<TStyle extends { id: string; name: string }> {
     /**
     True when `id` names a registered style; null/undefined-safe by design.
     */
-    isValidStyleId(id: string | null | undefined): id is string;
+    isValidStyleId(id?: string | null): id is string;
     /**
     Resolve a style by id, falling back for unknown/absent ids (forward-compat).
     */
-    getStyle(id: string | null | undefined): TStyle;
+    getStyle(id?: string | null): TStyle;
 }
 
 export function createStyleRegistry<TStyle extends { id: string; name: string }>(
@@ -47,7 +47,7 @@ export interface StyleModule<TStyle extends { id: string; name: string }> {
     readonly STYLES: readonly TStyle[];
     /**
     Property syntax (not method syntax) so an app can destructure it without
-    `@typescript-eslint/unbound-method` warning about `this`.
+    `typescript/unbound-method` warning about `this`.
     */
     readonly isValidStyleId: (id: string | null | undefined) => id is string;
     readonly getStyle: (id: string | null | undefined) => TStyle;

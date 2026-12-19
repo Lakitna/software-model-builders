@@ -87,7 +87,8 @@ const realmFrame = required(
 );
 
 try {
-    const foreign = realmFrame.contentDocument?.querySelector('svg');
+    const foreignDocument = realmFrame.contentDocument;
+    const foreign = foreignDocument === null ? undefined : foreignDocument.querySelector('svg');
     if (foreign === null || foreign === undefined) {
         throw new TypeError('the second realm has no svg');
     }
@@ -133,7 +134,10 @@ drawLabel(labels, {
     textY: 40,
     role: LABEL_ROLE,
     fallback: LABEL_FALLBACK,
-    treatment: { ...LABEL_TREATMENT, mode: 'plain-halo', haloWidth: 3 },
+    treatment: Object.assign(structuredClone(LABEL_TREATMENT), {
+        mode: 'plain-halo',
+        haloWidth: 3,
+    }),
     colors: LABEL_COLORS,
     textAttributes: { 'data-probe': 'halo' },
     boxAttributes: {},
@@ -155,9 +159,12 @@ drawLabel(labels, {
     text: LABEL_TEXT,
     centerX: 60,
     textY: 110,
-    role: { ...LABEL_ROLE, family: '' },
+    role: Object.assign(structuredClone(LABEL_ROLE), { family: '' }),
     fallback: LABEL_FALLBACK,
-    treatment: { ...LABEL_TREATMENT, mode: 'plain-halo', haloWidth: 3 },
+    treatment: Object.assign(structuredClone(LABEL_TREATMENT), {
+        mode: 'plain-halo',
+        haloWidth: 3,
+    }),
     colors: LABEL_COLORS,
     textAttributes: { 'data-probe': 'no-family' },
     boxAttributes: {},

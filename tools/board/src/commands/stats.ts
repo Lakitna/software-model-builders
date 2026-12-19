@@ -149,7 +149,7 @@ function sizeStats(delivered: readonly Ticket[]): SizeRow[] {
             samples: bucket.samples,
             meanDurationMs:
                 bucket.samples === 0
-                    ? null // eslint-disable-line unicorn/no-null -- the JSON shape keeps the key; a gap has no mean.
+                    ? null // oxlint-disable-line unicorn/no-null -- the JSON shape keeps the key; a gap has no mean.
                     : Math.round(bucket.totalDurationMs / bucket.samples),
             missingRecords: bucket.missingRecords,
         }))
@@ -207,7 +207,8 @@ function reviewRoundStats(
     const counts = new Map<number, number>();
     for (const ticket of delivered) {
         const body = stripFencedBlocks(ticket.body);
-        const rounds = body.match(REVIEW_HEADING)?.length ?? 0;
+        const matches = body.match(REVIEW_HEADING);
+        const rounds = matches === null ? 0 : matches.length;
         counts.set(rounds, (counts.get(rounds) ?? 0) + 1);
     }
     return [...counts]
@@ -228,6 +229,7 @@ function mergeStats(superseded: readonly Ticket[]): {
     const umbrellas = new Set<string>();
     for (const member of superseded) {
         const body = stripFencedBlocks(member.body);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const umbrella = MERGED_INTO.exec(body)?.groups?.umbrella ?? '(unnamed)';
         umbrellas.add(umbrella);
     }

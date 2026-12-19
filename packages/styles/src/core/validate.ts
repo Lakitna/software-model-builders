@@ -163,13 +163,20 @@ Bind the shared audit with `fillList` / `textPairList` naming. See `createValida
 export function defineStyleValidator<TStyle extends { id: string }>(
     options: DefineStyleValidatorOptions<TStyle>
 ): StyleValidator<TStyle> {
+    const fillList = (style: TStyle, theme: StyleTheme) => options.fillList(style, theme);
+    const textPairList = (style: TStyle, theme: StyleTheme) => options.textPairList(style, theme);
+    if (options.strictTextId === undefined) {
+        return createValidator<TStyle>({
+            styles: options.styles,
+            fills: fillList,
+            textPairs: textPairList,
+        });
+    }
     return createValidator<TStyle>({
         styles: options.styles,
-        fills: (style, theme) => options.fillList(style, theme),
-        textPairs: (style, theme) => options.textPairList(style, theme),
-        ...(options.strictTextId !== undefined && {
-            strictTextId: options.strictTextId,
-        }),
+        fills: fillList,
+        textPairs: textPairList,
+        strictTextId: options.strictTextId,
     });
 }
 

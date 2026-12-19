@@ -9,8 +9,6 @@
     "./chrome-sheets": "./src/chrome/sheets.ts"
   },
   "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
     "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
     "typecheck:src": "tsc --noEmit",
     "typecheck:config": "tsc -p tsconfig.node.json",
@@ -19,11 +17,9 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/test-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

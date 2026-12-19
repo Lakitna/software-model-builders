@@ -24,7 +24,7 @@ class FakeElement {
     }
 
     closest(selector: string): FakeElement | null {
-        // eslint-disable-next-line unicorn/no-null -- mirror the DOM API's no-match value, which the kit compares against null.
+        // oxlint-disable-next-line unicorn/no-null -- mirror the DOM API's no-match value, which the kit compares against null.
         return selector === '.inline-editor' && this.isInEditor ? this : null;
     }
 }
@@ -53,7 +53,10 @@ function createFakeCanvas(): FakeCanvas {
             listeners.set(type, set);
         },
         removeEventListener(type, listener) {
-            listeners.get(type)?.delete(listener);
+            const set = listeners.get(type);
+            if (set !== undefined) {
+                set.delete(listener);
+            }
         },
         setPointerCapture(pointerId) {
             captured.add(pointerId);
@@ -65,7 +68,8 @@ function createFakeCanvas(): FakeCanvas {
             captured.delete(pointerId);
         },
         count(type) {
-            return listeners.get(type)?.size ?? 0;
+            const set = listeners.get(type);
+            return set === undefined ? 0 : set.size;
         },
         emit(type, event) {
             const current = listeners.get(type);
@@ -80,17 +84,17 @@ function createFakeCanvas(): FakeCanvas {
 }
 
 function element(isInEditor = false): Element {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- FakeElement stands in for a DOM Element in this fake-surface unit test.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeElement stands in for a DOM Element in this fake-surface unit test.
     return new FakeElement(isInEditor) as unknown as Element;
 }
 
 function asCanvas(canvas: FakeCanvas): HTMLElement {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- FakeCanvas carries the canvas methods the kit calls, not the full HTMLElement surface.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeCanvas carries the canvas methods the kit calls, not the full HTMLElement surface.
     return canvas as unknown as HTMLElement;
 }
 
 function pointerEvent(type: string, target?: Element, pointerId = 1): PointerEvent {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the object is a minimal PointerEvent stand-in for the dispatch contract.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the object is a minimal PointerEvent stand-in for the dispatch contract.
     return { type, target, clientX: 0, clientY: 0, pointerId } as unknown as PointerEvent;
 }
 

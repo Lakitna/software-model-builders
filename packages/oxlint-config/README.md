@@ -13,9 +13,11 @@ and the core `max-params` rule at 5. `StrictConfigOptions` takes the caller's ex
 or model-builders rule exception. The repo-local root `oxlint.config.ts` supplies the ignore list,
 the documented rule exceptions (each with its reason) and the console overrides.
 
-**Type-aware backend.** The root config sets `options: { typeAware: true }`; oxlint resolves it
-through `tsrs` (pinned at the repo root), which embeds the TypeScript compiler and resolves JIT
-`@repo/*` packages to their `src/` without a `dist` or `.d.ts`.
+**Type-aware backend.** The root config sets
+`options: { typeAware: true, reportUnusedDisableDirectives: 'error' }`; oxlint resolves the
+type-aware backend through `tsrs` (pinned at the repo root), which embeds the TypeScript compiler
+and resolves JIT `@repo/*` packages to their `src/` without a `dist` or `.d.ts`. An inline disable
+that no longer guards a finding is a lint error.
 
 **Known missing rules versus the old ESLint stack.** `@typescript-eslint/max-params` is replaced by
 the core `max-params` (it does not count constructor parameters); `unicorn/isolated-functions` and

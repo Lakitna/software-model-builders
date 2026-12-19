@@ -19,6 +19,7 @@ import {
     fillForTab,
     firstFillTab,
     type FillTab,
+    withChips,
 } from './fill-kind';
 import { createFillStops, renderChipRow } from './fill-stops';
 import type { ColorPickerFills } from './index';
@@ -101,6 +102,14 @@ export interface FillPanel {
     Keep the two flat rows (hatch density, gradient direction) in step with the chips.
     */
     syncRows(): void;
+}
+
+/**
+A kind with no chips has no tab, so a request for it falls back to Colour rather than opening a
+panel that promises options it does not have.
+*/
+function isTabAvailable(tab: FillTab, fills: ColorPickerFills | undefined): boolean {
+    return tab !== 'pattern' || (fills !== undefined && fills.chips.patterns.length > 0);
 }
 
 /**
@@ -204,7 +213,8 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
             host.setHeading(undefined);
             return;
         }
-        const stop = fills.chips.gradientStops.at(host.state.activeStop)?.label;
+        const activeStop = fills.chips.gradientStops.at(host.state.activeStop);
+        const stop = activeStop === undefined ? undefined : activeStop.label;
         host.setHeading(
             activeFillTab === 'gradient'
                 ? (stop ?? FILL_TAB_HEADINGS.gradient)
@@ -216,14 +226,6 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     Show one fill kind. The alpha row is never duplicated: it keeps its place in the shared channel
     group, so there is only ever one opacity control.
     */
-    /**
-    A kind with no chips has no tab, so a request for it falls back to Colour rather than opening a
-    panel that promises options it does not have.
-    */
-    function isTabAvailable(tab: FillTab, fills: ColorPickerFills | undefined): boolean {
-        return tab !== 'pattern' || (fills !== undefined && fills.chips.patterns.length > 0);
-    }
-
     function applyFillTab(requested: FillTab): void {
         const tab = isTabAvailable(requested, host.fills()) ? requested : 'color';
         activeFillTab = tab;
@@ -279,6 +281,7 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     */
     function applyPatternScale(scale: number): void {
         const fills = host.fills();
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (fills?.pattern === undefined) {
             return;
         }
@@ -287,7 +290,7 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
         // is there now rather than into the copy captured above.
         const chips = fills.pattern.setScale(scale);
         const current = host.fills() ?? fills;
-        host.setFills({ ...current, chips: chips ?? current.chips });
+        host.setFills(withChips(current, chips ?? current.chips));
         const next = host.fills();
         if (next !== undefined) {
             renderChipRow(
@@ -337,8 +340,11 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
             defaultButton.hidden = true;
             // The Scale row exists only where an app can store a density; a colour-only picker has
             // no business showing a disabled control. Same rule for the gradient's stop actions.
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             patternScaleRow.element.hidden = fills?.pattern === undefined;
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             stops.actions.hidden = fills?.gradient === undefined;
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             gradientAngleRow.element.hidden = fills?.gradient === undefined;
             if (fills === undefined) {
                 host.state.stopColours = [];

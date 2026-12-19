@@ -37,8 +37,8 @@ const MEMBERS: WorkspaceMember[] = [
     { directory: 'packages/build-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/builder', hasManifest: true, hasTestScript: true },
     { directory: 'packages/e2e-support', hasManifest: true, hasTestScript: false },
-    { directory: 'packages/eslint-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/fonts', hasManifest: true, hasTestScript: true },
+    { directory: 'packages/oxlint-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/styles', hasManifest: true, hasTestScript: true },
     { directory: 'packages/svg', hasManifest: true, hasTestScript: true },
     { directory: 'packages/test-config', hasManifest: true, hasTestScript: true },
@@ -372,7 +372,7 @@ describe('workspaceMembers from the committed baseline (RISK-tool-gate-22)', () 
     // no root suite must refuse, not close green with nothing run.
     it('refuses when no selected member has a test script and no suite is selected', async () => {
         const root = await createWorkspace({
-            'packages/bare': { name: 'bare', scripts: { lint: 'eslint .' } },
+            'packages/bare': { name: 'bare', scripts: { lint: 'oxlint' } },
         });
 
         const members = workspaceMembers(root);

@@ -45,10 +45,8 @@ describe('initialGateRecord', () => {
             },
         });
         // `startGate` closes the record with the exit and duration before writing it.
-        await writeFile(
-            gateRecordFile(directory, 'verify'),
-            JSON.stringify({ ...record, exit: 0, duration: '1s' })
-        );
+        const closed = Object.assign(structuredClone(record), { exit: 0, duration: '1s' });
+        await writeFile(gateRecordFile(directory, 'verify'), JSON.stringify(closed));
 
         const read = readGateRecord(directory, 'verify');
 
@@ -75,10 +73,8 @@ describe('initialGateRecord', () => {
                 reason: 'changed scope: 1 member, 0 root suites',
             },
         });
-        await writeFile(
-            gateRecordFile(directory, 'test'),
-            JSON.stringify({ ...record, exit: 0, duration: '1s' })
-        );
+        const closed = Object.assign(structuredClone(record), { exit: 0, duration: '1s' });
+        await writeFile(gateRecordFile(directory, 'test'), JSON.stringify(closed));
 
         const read = readGateRecord(directory, 'test');
 

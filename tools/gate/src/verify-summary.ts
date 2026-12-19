@@ -46,10 +46,12 @@ export const parseVerifySummary = (verifyLogText: string): SummaryRow[] | undefi
         if (match === null) {
             continue;
         }
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const status = match.groups?.status ?? '';
         const failed = FAILED.exec(status);
         let exit: number | undefined;
         if (failed !== null) {
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             exit = Number(failed.groups?.code);
         } else if (/\bok\b/u.test(status)) {
             exit = 0;
@@ -58,7 +60,9 @@ export const parseVerifySummary = (verifyLogText: string): SummaryRow[] | undefi
             continue;
         }
         rows.push({
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             name: match.groups?.name ?? '',
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             duration: match.groups?.duration ?? '',
             exit,
         });
@@ -74,7 +78,14 @@ exit.
 export const taskExitOf = (
     verifyLogText: string | undefined,
     taskName: string
-): number | undefined =>
-    verifyLogText === undefined
-        ? undefined
-        : parseVerifySummary(verifyLogText)?.find((row) => row.name === taskName)?.exit;
+): number | undefined => {
+    if (verifyLogText === undefined) {
+        return undefined;
+    }
+    const summary = parseVerifySummary(verifyLogText);
+    if (summary === undefined) {
+        return undefined;
+    }
+    const row = summary.find((entry) => entry.name === taskName);
+    return row === undefined ? undefined : row.exit;
+};

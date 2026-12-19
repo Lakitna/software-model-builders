@@ -13,7 +13,7 @@ if (typeof document === 'undefined') {
                 );
             }
             // The real DOM returns null when a canvas has no 2D context; mirror it exactly.
-            // eslint-disable-next-line unicorn/no-null -- textWidth branches on a null context
+            // oxlint-disable-next-line unicorn/no-null -- textWidth branches on a null context
             return { getContext: () => null };
         },
     };

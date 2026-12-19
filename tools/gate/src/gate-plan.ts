@@ -81,10 +81,12 @@ export const planTestRun = (gate: string, seams: StartGateSeams = {}): TestPlan 
 Spawn the planned command with the ticket in the environment, wrapping the child as `GateChild`.
 */
 export const defaultSpawner: GateSpawner = (command, ticket) => {
+    const environment: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env));
+    environment.GATE_TICKET = ticket;
     const child = spawn(command, {
         shell: true,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, GATE_TICKET: ticket },
+        env: environment,
     });
     return {
         stdout: child.stdout,

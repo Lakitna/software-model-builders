@@ -49,8 +49,8 @@ describe('renderScaffold (RISK-tool-gate-05)', () => {
             ticket: TICKET,
             stamp: STAMP,
             records: [
-                { ...greenVerify, exit: 1 },
-                { ...greenTest, exit: 1 },
+                Object.assign(structuredClone(greenVerify), { exit: 1 }),
+                Object.assign(structuredClone(greenTest), { exit: 1 }),
             ],
             testTotals: { passed: 0, failed: 3 },
             changed: undefined,

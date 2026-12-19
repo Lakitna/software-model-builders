@@ -134,7 +134,7 @@ resetButton.addEventListener('click', () => {
     // Commit rather than cancel, so a reset never leaves an editor open over a rebuilt fixture.
     editor.commitActive();
     for (const [name, field] of BOOT_FIELDS) {
-        fields.set(name, { ...field });
+        fields.set(name, structuredClone(field));
     }
     canvas.scrollLeft = 0;
     canvas.scrollTop = 0;

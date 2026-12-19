@@ -119,7 +119,7 @@ export function createInteractions(dependencies: InteractionDependencies): Inter
         // The field's own canonical text: the HSL tab prints rounded degrees and percentages, so
         // parsing it back can shift the model by a byte even when the user edited nothing.
         const beforeCode = textOf(colour, dependencies.tab());
-        if (!didLoadColour(colour, input.value, undefined)) {
+        if (!didLoadColour(colour, input.value)) {
             input.classList.add('is-invalid');
             return;
         }

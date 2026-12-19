@@ -29,12 +29,10 @@
     "node_modules/.cache/",
     ".baseline/",
     "pnpm-lock.yaml",
-    ".prettierrc",
     "FLAKY_TEST.md",
     "OWNER_REVIEW.md",
     "/tmp/",
     "/.github/**",
-    ".vscode/",
     ".oxfmtrc.json"
   ]
 }

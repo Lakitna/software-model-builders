@@ -6,7 +6,7 @@
  *
  * The dialog, the store and the refresher keep their own modules; this composes them so an app
  * writes one block per format instead of six. Callbacks are always invoked through `options` rather
- * than detached, so they keep their binding (`@typescript-eslint/unbound-method`).
+ * than detached, so they keep their binding (`typescript/unbound-method`).
  */
 
 import { type DialogElements, createExportDialog, createPreviewRefresher } from './export-dialog';
@@ -109,13 +109,17 @@ export function createExportPanel<TValues extends PanelSettings>(
     /**
     A snapshot of the dialog's controls, in the shape every render/export function takes.
     */
-    const renderOptions = (): ExportRenderOptions => ({
-        isDark: dom.themeDarkRadio.checked,
-        isTransparent: dom.transparentInput.checked,
-        shouldIncludeTitle: dom.optionInputs.get('title')?.checked ?? true,
-        shouldIncludeDescription: dom.optionInputs.get('description')?.checked ?? true,
-        shouldIncludeLegend: dom.legendInput?.checked ?? true,
-    });
+    const renderOptions = (): ExportRenderOptions => {
+        const titleInput = dom.optionInputs.get('title');
+        const descriptionInput = dom.optionInputs.get('description');
+        return {
+            isDark: dom.themeDarkRadio.checked,
+            isTransparent: dom.transparentInput.checked,
+            shouldIncludeTitle: titleInput === undefined || titleInput.checked,
+            shouldIncludeDescription: descriptionInput === undefined || descriptionInput.checked,
+            shouldIncludeLegend: dom.legendInput === undefined || dom.legendInput.checked,
+        };
+    };
 
     async function run(settings: TValues): Promise<void> {
         try {
@@ -133,12 +137,12 @@ export function createExportPanel<TValues extends PanelSettings>(
             store.write(settings);
         },
         readCommon: (current, common) => {
-            const next: TValues = {
-                ...(options.readExtras?.(current) ?? current),
+            const extras = options.readExtras === undefined ? current : options.readExtras(current);
+            const next: TValues = Object.assign(structuredClone(extras), {
                 filename: common.filename,
                 isTransparent: common.isTransparent,
                 theme: common.theme,
-            };
+            });
             if (common.shouldIncludeTitle !== undefined) {
                 next.shouldIncludeTitle = common.shouldIncludeTitle;
             }
@@ -154,10 +158,14 @@ export function createExportPanel<TValues extends PanelSettings>(
             return next;
         },
         applyExtraSettings: (settings) => {
-            options.applyExtras?.(settings);
+            if (options.applyExtras !== undefined) {
+                options.applyExtras(settings);
+            }
         },
         onBeforeOpen: (settings) => {
-            options.onBeforeOpen?.(settings);
+            if (options.onBeforeOpen !== undefined) {
+                options.onBeforeOpen(settings);
+            }
         },
         onOptionsChanged: () => {
             panel.refresh();
@@ -169,9 +177,14 @@ export function createExportPanel<TValues extends PanelSettings>(
 
     const refresher = createPreviewRefresher(
         dialog,
-        async () => options.preview(renderOptions()),
+        async () => {
+            const preview = await options.preview(renderOptions());
+            return preview;
+        },
         () => {
-            options.onPreviewError?.();
+            if (options.onPreviewError !== undefined) {
+                options.onPreviewError();
+            }
         },
         options.previewDelayMs ?? 0
     );
@@ -181,7 +194,9 @@ export function createExportPanel<TValues extends PanelSettings>(
             dialog.show();
         },
         refresh: () => {
-            options.onRefresh?.();
+            if (options.onRefresh !== undefined) {
+                options.onRefresh();
+            }
             refresher.refresh();
         },
         hidePreview: () => {

@@ -41,7 +41,7 @@ export const GRADIENT_STOP_BOUNDS = { min: MIN_GRADIENT_STOPS, max: MAX_GRADIENT
 Wrap an angle into `[0, 360)` and round it, so a typed `-10` and a typed `370` land in the same
 place. A non-finite value falls back to the default direction.
 */
-export function normalizeGradientAngle(value: number | undefined): number {
+export function normalizeGradientAngle(value?: number): number {
     if (value === undefined || !Number.isFinite(value)) {
         return DEFAULT_GRADIENT_ANGLE;
     }

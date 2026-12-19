@@ -105,7 +105,7 @@ export function installCanvasStub(): void {
                 );
             }
             // The real DOM returns null when a canvas has no 2D context; mirror it exactly.
-            // eslint-disable-next-line unicorn/no-null -- textWidth() branches on a null context
+            // oxlint-disable-next-line unicorn/no-null -- textWidth() branches on a null context
             return { getContext: () => null };
         },
     };
@@ -190,31 +190,35 @@ export function defineBrowserTestConfig(options: BrowserTestConfigOptions): Play
         projects: [
             {
                 name: 'chromium',
-                use: {
-                    ...devices['Desktop Chrome'],
-                    ...(viewport !== undefined && { viewport }),
-                    headless: process.env.IS_HEADLESS !== 'false',
-                    permissions: ['clipboard-read', 'clipboard-write'],
-                    launchOptions: { args: ['--force-device-scale-factor=1'] },
-                },
+                use: Object.assign(
+                    structuredClone(devices['Desktop Chrome']),
+                    viewport === undefined ? {} : { viewport },
+                    {
+                        headless: process.env.IS_HEADLESS !== 'false',
+                        permissions: ['clipboard-read', 'clipboard-write'],
+                        launchOptions: { args: ['--force-device-scale-factor=1'] },
+                    }
+                ),
             },
             {
                 name: 'firefox',
                 // Only the specs where a second engine is the subject; the rest of the suite is
                 // engine-agnostic and runs on Chromium alone.
                 testMatch: [...crossEngineSpecs],
-                use: {
-                    ...devices['Desktop Firefox'],
-                    ...(viewport !== undefined && { viewport }),
-                    headless: process.env.IS_HEADLESS !== 'false',
-                    launchOptions: {
-                        firefoxUserPrefs: {
-                            'layout.css.devPixelsPerPx': '1',
-                            // Windows occlusion tracking starves background windows of paints.
-                            'widget.windows.window_occlusion_tracking.enabled': false,
+                use: Object.assign(
+                    structuredClone(devices['Desktop Firefox']),
+                    viewport === undefined ? {} : { viewport },
+                    {
+                        headless: process.env.IS_HEADLESS !== 'false',
+                        launchOptions: {
+                            firefoxUserPrefs: {
+                                'layout.css.devPixelsPerPx': '1',
+                                // Windows occlusion tracking starves background windows of paints.
+                                'widget.windows.window_occlusion_tracking.enabled': false,
+                            },
                         },
-                    },
-                },
+                    }
+                ),
             },
         ],
         webServer: {
@@ -267,7 +271,15 @@ export function defineComponentTestConfig(
     const portText = String(port);
     const baseUrl = `http://localhost:${portText}`;
 
-    return {
+    const use: PlaywrightTestConfig['use'] = {
+        trace: 'retain-on-failure',
+        screenshot: 'only-on-failure',
+    };
+    if (webServer) {
+        use.baseURL = baseUrl;
+    }
+
+    const config: PlaywrightTestConfig = {
         testDir: './tests/e2e',
         // Same probe convention as `defineBrowserTestConfig`: a `*.probe.ts` is never collected.
         testMatch: ['**/*.spec.ts'],
@@ -275,21 +287,18 @@ export function defineComponentTestConfig(
         retries: 0,
         forbidOnly: process.env.CI !== undefined,
         reporter: [['list']],
-        use: {
-            ...(webServer && { baseURL: baseUrl }),
-            trace: 'retain-on-failure',
-            screenshot: 'only-on-failure',
-        },
+        use,
         projects: [
             {
                 name: 'chromium',
-                use: {
-                    ...devices['Desktop Chrome'],
+                use: Object.assign(structuredClone(devices['Desktop Chrome']), {
                     headless: true,
-                },
+                }),
             },
         ],
-        ...(webServer && {
+    };
+    if (webServer) {
+        return Object.assign(config, {
             webServer: {
                 command: createServeCommand('npm run build:e2e', 'dist/e2e', port),
                 url: baseUrl,
@@ -298,6 +307,7 @@ export function defineComponentTestConfig(
                 stdout: 'ignore',
                 stderr: 'pipe',
             },
-        }),
-    };
+        });
+    }
+    return config;
 }

@@ -117,11 +117,15 @@ function crossEngineSpecs(app: string): string[] {
     }
 
     const declaration = /crossEngineSpecs\s*:\s*\[(?<body>[^\]]*)\]/u.exec(source);
-    const rawBody = declaration === null ? '' : declaration.groups?.body;
-    const body = (rawBody ?? '').trim();
+    const groups = declaration === null ? undefined : declaration.groups;
+    const rawBody = groups === undefined ? '' : groups.body;
+    const body = rawBody.trim();
     const specs = body
         .matchAll(/['"](?<spec>[^'"]+)['"]/gu)
-        .map((match) => match.groups?.spec)
+        .map((match) => {
+            const matchGroups = match.groups;
+            return matchGroups === undefined ? undefined : matchGroups.spec;
+        })
         .filter((spec): spec is string => spec !== undefined)
         .toArray();
 
@@ -143,12 +147,18 @@ function doesCollect(patterns: readonly string[], spec: string): boolean {
 
 const APP_NAMES = appNames();
 const config = defineBrowserTestConfig({ port: 1 });
-const chromiumMatch = globs(
-    config.projects?.find((project) => project.name === 'chromium')?.testMatch ?? config.testMatch
-);
-const firefoxMatch = globs(
-    config.projects?.find((project) => project.name === 'firefox')?.testMatch
-);
+
+function projectTestMatch(
+    projects: typeof config.projects,
+    name: string
+): string | RegExp | (string | RegExp)[] | undefined {
+    const project =
+        projects === undefined ? undefined : projects.find((entry) => entry.name === name);
+    return project === undefined ? undefined : project.testMatch;
+}
+
+const chromiumMatch = globs(projectTestMatch(config.projects, 'chromium') ?? config.testMatch);
+const firefoxMatch = globs(projectTestMatch(config.projects, 'firefox'));
 
 describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the specs the tree ships', () => {
     it('finds every app with a GUI suite', () => {
@@ -227,9 +237,7 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
             port: 1,
             crossEngineSpecs: ['**/export.spec.ts'],
         });
-        const match = globs(
-            custom.projects?.find((project) => project.name === 'firefox')?.testMatch
-        );
+        const match = globs(projectTestMatch(custom.projects, 'firefox'));
 
         expect(
             doesCollect(match, 'export.spec.ts'),
@@ -254,11 +262,19 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
 describe('RISK-pkg-testcfg-02 the unit factory keeps its one shape', () => {
     it('runs node with explicit imports, restored mocks and shuffled order', () => {
         const unit = defineUnitTestConfig();
+        const testOptions = unit.test;
+        if (testOptions === undefined) {
+            throw new Error('unit.test is missing');
+        }
+        const { sequence } = testOptions;
 
-        expect(unit.test?.environment).toBe('node');
-        expect(globs(unit.test?.include)).toEqual(['tests/unit/**/*.test.ts']);
-        expect(unit.test?.globals).toBe(false);
-        expect(unit.test?.restoreMocks).toBe(true);
-        expect(unit.test?.sequence?.shuffle).toEqual({ files: true, tests: true });
+        expect(testOptions.environment).toBe('node');
+        expect(globs(testOptions.include)).toEqual(['tests/unit/**/*.test.ts']);
+        expect(testOptions.globals).toBe(false);
+        expect(testOptions.restoreMocks).toBe(true);
+        expect(sequence === undefined ? undefined : sequence.shuffle).toEqual({
+            files: true,
+            tests: true,
+        });
     });
 });

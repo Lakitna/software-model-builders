@@ -119,6 +119,7 @@ function acquireBoardLock(lockPath: string): {
  */
 export function releaseBoardLock(lockPath: string, pid: number = process.pid): void {
     const owner = readBoardLock(lockPath);
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     if (owner?.pid === pid) {
         rmSync(lockPath, { force: true });
     }

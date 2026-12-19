@@ -62,7 +62,8 @@ must accept any valid settings, so a `theme: 'dark'` default may not narrow the 
 function makeStore() {
     return createExportSettingsStore({
         key: 'png-export',
-        defaults: (): ExportSettingsBase => ({ ...fallback, theme: 'dark' }),
+        defaults: (): ExportSettingsBase =>
+            Object.assign(structuredClone(fallback), { theme: 'dark' }),
         validate: (stored, current) => validateExportSettings(stored, current),
     });
 }
@@ -70,7 +71,9 @@ function makeStore() {
 describe('RISK-pkg-ui-01 createExportSettingsStore', () => {
     it('returns fresh defaults when nothing is stored', () => {
         installStorage();
-        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+        expect(makeStore().read()).toEqual(
+            Object.assign(structuredClone(fallback), { theme: 'dark' })
+        );
     });
 
     it('round-trips what it writes', () => {
@@ -90,10 +93,14 @@ describe('RISK-pkg-ui-01 createExportSettingsStore', () => {
     it('survives corrupt JSON and non-object payloads', () => {
         // A truncated write or a foreign value must cost the preference, not the dialog.
         installStorage({ 'png-export': '{"filename":' });
-        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+        expect(makeStore().read()).toEqual(
+            Object.assign(structuredClone(fallback), { theme: 'dark' })
+        );
 
         installStorage({ 'png-export': '"just a string"' });
-        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+        expect(makeStore().read()).toEqual(
+            Object.assign(structuredClone(fallback), { theme: 'dark' })
+        );
     });
 
     it('keeps working when storage throws', () => {
@@ -108,9 +115,11 @@ describe('RISK-pkg-ui-01 createExportSettingsStore', () => {
         });
 
         expect(() => {
-            makeStore().write({ ...fallback });
+            makeStore().write(structuredClone(fallback));
         }).not.toThrow();
-        expect(makeStore().read()).toEqual({ ...fallback, theme: 'dark' });
+        expect(makeStore().read()).toEqual(
+            Object.assign(structuredClone(fallback), { theme: 'dark' })
+        );
     });
 });
 
@@ -127,7 +136,7 @@ interface OptionSettings extends ExportSettingsBase {
 function makeOptionStore() {
     return createExportSettingsStore<OptionSettings>({
         key: 'png-export',
-        defaults: (): OptionSettings => ({ ...fallback }),
+        defaults: (): OptionSettings => structuredClone(fallback),
         validate: (stored, current) => validateExportSettings(stored, current),
     });
 }

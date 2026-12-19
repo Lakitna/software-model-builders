@@ -30,33 +30,41 @@ interface ShellFrame {
     readonly modalRadius: string | undefined;
 }
 
-/* eslint-disable unicorn/isolated-functions -- The `page.evaluate` callback is serialised into the
-   browser, where `document`, `getComputedStyle` and `HTMLElement` exist. Declaring each per call
-   would be noise, and reaching them through `globalThis` trips `no-unnecessary-global-this`. */
 async function readShellFrame(page: Page): Promise<ShellFrame> {
-    return page.evaluate(() => {
+    const frame = await page.evaluate(() => {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate is serialised, so this helper cannot live outside the callback.
         const styleOf = (selector: string): CSSStyleDeclaration | undefined => {
             const element = document.querySelector(selector);
             return element === null ? undefined : getComputedStyle(element);
         };
+        const header = styleOf('.app-header');
+        const controls = styleOf('.controls');
+        const layout = styleOf('.layout');
+        const column = styleOf('.canvas-column');
+        const toolbar = styleOf('#editor-toolbar');
+        const share = styleOf('#btn-share');
+        const dialog = styleOf('#png-dialog');
         const warning = document.querySelector('.warning');
         return {
             bodyMargin: getComputedStyle(document.body).margin,
-            headerDisplay: styleOf('.app-header')?.display,
-            headerPosition: styleOf('.app-header')?.position,
-            headerBackground: styleOf('.app-header')?.backgroundColor,
-            titleFontWeight: styleOf('.app-title')?.fontWeight,
-            controlsDisplay: styleOf('.controls')?.display,
-            layoutDisplay: styleOf('.layout')?.display,
-            columnMaxWidth: styleOf('.canvas-column')?.maxWidth,
-            toolbarDisplay: styleOf('#editor-toolbar')?.display,
-            shareRadius: styleOf('#btn-share')?.borderRadius,
+            headerDisplay: header === undefined ? undefined : header.display,
+            headerPosition: header === undefined ? undefined : header.position,
+            headerBackground: header === undefined ? undefined : header.backgroundColor,
+            titleFontWeight: (() => {
+                const title = styleOf('.app-title');
+                return title === undefined ? undefined : title.fontWeight;
+            })(),
+            controlsDisplay: controls === undefined ? undefined : controls.display,
+            layoutDisplay: layout === undefined ? undefined : layout.display,
+            columnMaxWidth: column === undefined ? undefined : column.maxWidth,
+            toolbarDisplay: toolbar === undefined ? undefined : toolbar.display,
+            shareRadius: share === undefined ? undefined : share.borderRadius,
             warningHidden: Boolean(warning instanceof HTMLElement && warning.hidden),
-            modalRadius: styleOf('#png-dialog')?.borderRadius,
+            modalRadius: dialog === undefined ? undefined : dialog.borderRadius,
         };
     });
+    return frame;
 }
-/* eslint-enable unicorn/isolated-functions */
 
 /**
 Assert the shared shell frame is styled on this page. Structural, not pixel-exact: it proves the

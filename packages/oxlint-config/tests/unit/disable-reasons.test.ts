@@ -5,8 +5,9 @@
  * reason: adding a bare disable directive kept the lint run green while the rule silently stopped
  * guarding the line. This case reads every app, package and tool source and test file as text — it
  * never runs a linter — and accepts both forms the tree uses: a `-- <reason>` suffix on the
- * disable line, or a non-empty comment on the line immediately above it. Both `eslint-disable`
- * and `oxlint-disable` directives are scanned until the final conversion ticket.
+ * disable line, or a non-empty comment on the line immediately above it. Both `oxlint-disable` and
+ * `eslint-disable` directives are scanned because oxlint honors ESLint disable directives by
+ * default (`respectEslintDisableDirectives`), so either can silence a rule without a reason.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +20,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../../..');
  * The directive, built from parts so this file does not trip its own scan.
  */
 const DISABLE = new RegExp(
-    String.raw`${['(?:eslint|oxlint)', 'disable'].join('-')}(?:-next-line|-line)?\b`,
+    String.raw`(?:${['oxlint', 'eslint'].join('|')})-disable(?:-next-line|-line)?\b`,
     'u'
 );
 

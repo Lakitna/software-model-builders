@@ -108,7 +108,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
             commit();
         },
         onPreset: (picked) => {
-            didLoadColour(colour, picked, undefined);
+            didLoadColour(colour, picked);
             interactions.afterEdit();
             // Deliberately no commit: a preset is a starting point, not a decision.
         },
@@ -263,6 +263,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         rememberRecent(painter.currentHex());
         lifecycle.close();
         lifecycle.markDismissed();
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (options.isEditableTarget?.(target) === true) {
             return;
         }
@@ -279,7 +280,15 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     const lifecycle = createPopoverLifecycle({
         popover,
         trigger,
-        anchor: () => options.anchor?.() ?? trigger.getBoundingClientRect(),
+        anchor: () => {
+            if (options.anchor !== undefined) {
+                const anchored = options.anchor();
+                if (anchored !== undefined) {
+                    return anchored;
+                }
+            }
+            return trigger.getBoundingClientRect();
+        },
         isDragMoved: () => drag.isMoved(),
         resetDrag: () => {
             drag.reset();
@@ -360,7 +369,11 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
     });
 
     // --- Initial state ------------------------------------------------------
-    didLoadColour(colour, options.value, options.alpha?.read());
+    didLoadColour(
+        colour,
+        options.value,
+        options.alpha === undefined ? undefined : options.alpha.read()
+    );
     applyTab(tab);
     painter.paint();
 

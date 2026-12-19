@@ -62,7 +62,10 @@ export const driftFindings = (
     const latest = latestRecord(context.records ?? []);
     const changedPaths = new Set(context.changed.map((value) => normalizePath(value)));
     const driftPaths = (context.drift ?? []).map((value) => normalizePath(value));
-    const startedAt = latest?.record.startedAt;
+    const startedAt = latest === undefined ? undefined : latest.record.startedAt;
+    const fileMtime = (file: string): string =>
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+        context.fileMtimes?.[file] ?? '';
     const added = new Set(
         [...ticketPaths].filter(
             (file) =>
@@ -70,7 +73,7 @@ export const driftFindings = (
                 startedAt !== undefined &&
                 changedPaths.has(file) &&
                 !tracked.has(file) &&
-                (context.fileMtimes?.[file] ?? '') > startedAt
+                fileMtime(file) > startedAt
         )
     );
     // `added-drift` names these writes below, so they are not also `ticket-drift`.
@@ -95,7 +98,7 @@ export const driftFindings = (
             findings.push({
                 severity: 'blocking',
                 code: 'added-drift',
-                message: `${file} was written at ${String(context.fileMtimes?.[file])}, after ${String(latest.path)} started at ${latest.record.startedAt}; re-run the gate`,
+                message: `${file} was written at ${fileMtime(file)}, after ${String(latest.path)} started at ${latest.record.startedAt}; re-run the gate`,
             });
         }
         if (

@@ -17,6 +17,7 @@
  *  - `toolbar.ts` — the shared toolbar controls (`applyPreset` via the picker's accessible name)
  *  - `png.ts`    — the PNG IHDR dimensions and the dialog's promised size
  *  - `match.ts`  — the named capture group of the first regex match
+ *  - `patched.ts` — the structured-clone overlay helper
  *  - `shell-suites.ts` — the shell suite every builder registers (`describeShellFrame`) *
  * App-specific locators and gestures (layer/curve handles, toolbar controls) stay in each app's own
  * `tests/e2e/helpers.ts`, which re-exports what is here.
@@ -74,6 +75,7 @@ export { parseSizeHint, pngSize } from './png';
 export type { PngSize } from './png';
 
 export { groupOf } from './match';
+export { patched } from './patched';
 
 export { STORAGE_KEYS } from './keys';
 

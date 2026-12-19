@@ -18,8 +18,10 @@ const APP_NAMES = appNames();
 const read = (file: string): string => readFileSync(file, 'utf8');
 
 /** One string field of the `APP_META` literal. */
-const field = (text: string, name: string): string | undefined =>
-    new RegExp(String.raw`\b${name}:\s*'([^']*)'`, 'u').exec(text)?.[1];
+const field = (text: string, name: string): string | undefined => {
+    const match = new RegExp(String.raw`\b${name}:\s*'([^']*)'`, 'u').exec(text);
+    return match === null ? undefined : match[1];
+};
 
 /** Every `.ts` file under a directory, at any depth. */
 const sourceFiles = (directory: string): string[] =>

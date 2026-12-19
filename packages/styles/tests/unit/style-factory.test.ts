@@ -106,23 +106,28 @@ describe('createStyleFactory', () => {
     });
 
     it('uses the named recipe when the seed has one', () => {
-        const style = defineStyle({ ...baseSeed, id: 'toon', recipe: 'toon' });
+        const style = defineStyle(
+            Object.assign(structuredClone(baseSeed), { id: 'toon', recipe: 'toon' })
+        );
         expect(style.fills).toBe(RECIPES.toon.fills);
         expect(style.jitter).toBe(RECIPES.toon.jitter);
     });
 
     it('merges layout over baseLayout, the seed winning', () => {
-        const style = defineStyle({ ...baseSeed, layout: { padding: 40 } });
+        const style = defineStyle(
+            Object.assign(structuredClone(baseSeed), { layout: { padding: 40 } })
+        );
         expect(style.layout).toEqual({ width: 100, padding: 40 });
     });
 
     it('merges roles and stroke the same way', () => {
-        const seedTitle: TypographyRole = { ...title, size: 22 };
-        const style = defineStyle({
-            ...baseSeed,
-            roles: { title: seedTitle },
-            stroke: { separator: 5 },
-        });
+        const seedTitle: TypographyRole = Object.assign(structuredClone(title), { size: 22 });
+        const style = defineStyle(
+            Object.assign(structuredClone(baseSeed), {
+                roles: { title: seedTitle },
+                stroke: { separator: 5 },
+            })
+        );
         expect(style.typography.roles).toEqual({ title: seedTitle, label });
         expect(style.stroke).toEqual({ outline: 0, separator: 5 });
     });
@@ -142,7 +147,9 @@ describe('createStyleFactory', () => {
     });
 
     it('keeps the seed fonts when it has some', () => {
-        const style = defineStyle({ ...baseSeed, fonts: [['Jost', 500]] });
+        const style = defineStyle(
+            Object.assign(structuredClone(baseSeed), { fonts: [['Jost', 500]] })
+        );
         expect(style.typography.fonts).toEqual([['Jost', 500]]);
     });
 });
@@ -153,33 +160,44 @@ describe('RISK-pkg-styles-12 defineStyleVocabulary', () => {
     });
 });
 
+const vocabularyWithoutTextPairList = () => ({
+    baseLayout: vocabulary.baseLayout,
+    classicTreatment: vocabulary.classicTreatment,
+    roles: vocabulary.roles,
+    stroke: vocabulary.stroke,
+    fallback: vocabulary.fallback,
+    chrome: vocabulary.chrome,
+    paletteOf: vocabulary.paletteOf,
+});
+
 describe('createStyleValidator', () => {
     it('is undefined when the vocabulary supplies neither adapter', () => {
-        expect(
-            createStyleValidator({ ...vocabulary, textPairList: undefined }, [])
-        ).toBeUndefined();
+        expect(createStyleValidator(vocabularyWithoutTextPairList(), [])).toBeUndefined();
     });
 
     it('binds the vocabulary adapters to the shared audit', () => {
         const style = defineStyle(baseSeed);
         const validator = createStyleValidator(vocabulary, [style]);
         expect(validator).toBeDefined();
+        if (validator === undefined) {
+            throw new Error('validator is missing');
+        }
         // White on white: the one pair fails the 7:1 strict-text rule in both themes.
-        expect(validator?.validateStyle(style, true)).toHaveLength(2);
-        expect(validator?.validateAllStyles()).toHaveLength(0);
+        expect(validator.validateStyle(style, true)).toHaveLength(2);
+        expect(validator.validateAllStyles()).toHaveLength(0);
     });
 });
 
 describe('requireStyleValidator', () => {
     it('throws when the vocabulary supplies no textPairList', () => {
         const style = defineStyle(baseSeed);
-        const bare = { ...vocabulary, textPairList: undefined };
+        const bare = vocabularyWithoutTextPairList();
         expect(() => requireStyleValidator(bare, [style])).toThrow(/textPairList/u);
     });
 
     it('names the styles in the error so the failure points at the app', () => {
         const style = defineStyle(baseSeed);
-        const bare = { ...vocabulary, textPairList: undefined };
+        const bare = vocabularyWithoutTextPairList();
         expect(() => requireStyleValidator(bare, [style])).toThrow(/classic/u);
     });
 

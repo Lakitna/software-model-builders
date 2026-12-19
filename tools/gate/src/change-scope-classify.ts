@@ -56,7 +56,6 @@ const ROOT_CONFIG_PREFIXES = [
     'oxfmt.config.',
     'oxlint.config.',
     '.oxlintrc.',
-    'eslint.config.',
     'knip.json',
     'oxcruise.config.',
 ];

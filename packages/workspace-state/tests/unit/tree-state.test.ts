@@ -38,11 +38,13 @@ const fixture = { directory: '', previous: '' };
 const git = (arguments_: string[]): string =>
     execFileSync('git', arguments_, { cwd: fixture.directory, encoding: 'utf8' });
 
-const write = async (relativePath: string, content: string): Promise<void> =>
-    writeFile(path.join(fixture.directory, relativePath), content);
+const write = async (relativePath: string, content: string): Promise<void> => {
+    await writeFile(path.join(fixture.directory, relativePath), content);
+};
 
-const remove = async (relativePath: string): Promise<void> =>
-    rm(path.join(fixture.directory, relativePath), { force: true });
+const remove = async (relativePath: string): Promise<void> => {
+    await rm(path.join(fixture.directory, relativePath), { force: true });
+};
 
 /**
 A second throwaway repository, built outside the fixture with its own content, so a
@@ -321,8 +323,9 @@ describe('treePaths', { timeout: 20_000 }, () => {
         await write('tracked.txt', 'digest-pin\n');
         try {
             const paths = Object.entries(treePaths());
+            const tracked = paths.find(([file]) => file === 'tracked.txt');
 
-            expect(paths.find(([file]) => file === 'tracked.txt')?.[1]).toBe('fbedef475f63');
+            expect(tracked === undefined ? undefined : tracked[1]).toBe('fbedef475f63');
             for (const [, digest] of paths) {
                 if (digest !== null) {
                     expect(digest).toMatch(/^[0-9a-f]{12}$/u);
@@ -637,8 +640,8 @@ describe('treePathDrift', { timeout: 20_000 }, () => {
     });
 
     it('ignores a missing or invalid map', () => {
-        expect(treePathDrift(undefined)).toStrictEqual([]);
-        // eslint-disable-next-line unicorn/no-null -- a record's JSON null is the missing map.
+        expect(treePathDrift()).toStrictEqual([]);
+        // oxlint-disable-next-line unicorn/no-null -- a record's JSON null is the missing map.
         expect(treePathDrift(null)).toStrictEqual([]);
         expect(treePathDrift([])).toStrictEqual([]);
         expect(treePathDrift('a string')).toStrictEqual([]);

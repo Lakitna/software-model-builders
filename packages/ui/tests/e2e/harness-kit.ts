@@ -59,14 +59,20 @@ export function useHarnessPage(path: string, options: HarnessPageOptions = {}): 
     });
 
     test.afterAll(async () => {
-        await shared.page?.close();
+        if (shared.page !== undefined) {
+            await shared.page.close();
+        }
     });
 
     test.beforeEach(async () => {
         const page = harness();
-        await options.beforeReset?.(page);
+        if (options.beforeReset !== undefined) {
+            await options.beforeReset(page);
+        }
         await page.locator('#reset').click();
         await expect(page.locator('#events')).toHaveText('');
-        await options.afterReset?.(page);
+        if (options.afterReset !== undefined) {
+            await options.afterReset(page);
+        }
     });
 }

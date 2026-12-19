@@ -50,8 +50,12 @@ const lineTotals = (line: string): TestTotals | undefined => {
     let isFound = false;
     for (const match of line.matchAll(/\b(?<count>\d+)\s+(?<status>passed|failed)\b/gu)) {
         isFound = true;
-        const count = Number(match.groups?.count);
-        if (match.groups?.status === 'passed') {
+        const { groups } = match;
+        if (groups === undefined) {
+            continue;
+        }
+        const count = Number(groups.count);
+        if (groups.status === 'passed') {
             totals.passed += count;
         } else {
             totals.failed += count;
@@ -231,10 +235,11 @@ const main = (): void => {
         : undefined;
     const changed = paths.length === 0 ? undefined : readChanged(paths);
     const testRecord = records.find((record) => record.gate === 'test');
-    const baseline =
-        testRecord?.scope?.kind === 'changed'
-            ? findFullTestBaseline(path.dirname(directory), testRecord)
-            : undefined;
+    let baseline: FullTestBaseline | undefined;
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+    if (testRecord?.scope?.kind === 'changed') {
+        baseline = findFullTestBaseline(path.dirname(directory), testRecord);
+    }
 
     console.log(
         renderScaffold({

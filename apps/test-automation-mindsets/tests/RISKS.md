@@ -457,7 +457,7 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                      |
 | Red if       | The marker picker shows a Pattern tab, or a colour picked on a marker with a stored `fillPattern` leaves the plate on the hatch.                        |
 | Mutation     | Make `markerPickerFills` return the style's pattern chips, or make `markerDraft` keep `fillPattern`.                                                    |
-| Verified     | read, 2026-12-01                                                                                                                                        |
+| Verified     | read, 2026-12-19                                                                                                                                        |
 | Status       | tested                                                                                                                                                  |
 
 **Tests**
@@ -466,6 +466,8 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `RISK-app-tam-18 the marker picker offers Colour and Gradient but never Pattern`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
   `RISK-app-tam-18 the marker fill policy > hands a stored fill to the picker as a solid fill, dropping a legacy hatch`
+- unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
+  `RISK-app-tam-18 the marker fill policy > hands the marker picker no pattern scale control`
 
 ### RISK-app-tam-19 — A marker's text falls below 4.5:1 on its plate
 

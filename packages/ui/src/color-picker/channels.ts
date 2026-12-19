@@ -72,8 +72,8 @@ function numberField(
         }
     });
     input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            onCommit?.();
+        if (onCommit !== undefined && event.key === 'Enter') {
+            onCommit();
         }
     });
     return input;

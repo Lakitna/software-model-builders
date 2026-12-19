@@ -183,7 +183,9 @@ export function createInlineTextEditor(options: InlineTextEditorOptions): Inline
     return {
         start,
         commitActive(): void {
-            active?.commit();
+            if (active !== undefined) {
+                active.commit();
+            }
         },
         hasActive: () => active !== undefined,
     };

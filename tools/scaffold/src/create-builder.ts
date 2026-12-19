@@ -2,8 +2,8 @@
 //
 //     pnpm run create builder <name>
 //
-// The generated app ships the full repo pattern from its first commit: the strict lint wrapper,
-// the shared tsconfig chain, the tsdown build (3 output files + fonts), a unit + e2e harness, a
+// The generated app ships the full repo pattern from its first commit: the shared tsconfig chain
+// (root `oxlint` lints it), the tsdown build (3 output files + fonts), a unit + e2e harness, a
 // `tests/REQUIREMENTS.md` written BEFORE the tests, an `agent_memory/` topic file, and a landing
 // card in `site/index.html`. It is intentionally minimal: a title plus a list of items — fill in
 // the real model, render and editor.
@@ -188,7 +188,10 @@ async function nextFreePort(): Promise<number> {
         // (Parsing instead for `const PORT = …` silently found nothing once the apps adopted the
         // shared factory — every scaffold then got the same port.)
         for (const match of config.matchAll(/\bport:\s*(?<port>\d{2,5})/gu)) {
-            highest = Math.max(highest, Number(match.groups?.port));
+            const port = match.groups === undefined ? undefined : match.groups.port;
+            if (port !== undefined) {
+                highest = Math.max(highest, Number(port));
+            }
         }
     }
     return highest + 1;

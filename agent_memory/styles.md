@@ -108,7 +108,7 @@ Index and rules: `model-builders.md`.
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` returning
   `{ STYLES, isValidStyleId, getStyle }` (tam passes `classic` as the fallback; its extra
   `regionColor` accessor stays local). A registry's members are function properties, not methods,
-  because destructuring a method trips `@typescript-eslint/unbound-method`.
+  because destructuring a method trips `typescript/unbound-method`.
   `assembleStyle({ id, name, roles, fonts, fallback, canvas, treatment, stroke, layout, chrome, sparkles })`
   builds the `BaseStyle` half.
 - **Seeds override only what differs.** The factory layers each seed's `layout` over the

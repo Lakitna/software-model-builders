@@ -14,11 +14,10 @@ Index and rules: `model-builders.md`. Site-wide.
   time; no package compiles its exports and none publishes a `dist`. The only package outputs are
   the gitignored `dist/e2e` harness bundles in `ui` and `svg`, the generated font files in
   `@repo/fonts`, and the built font generator under `packages/fonts/scripts/dist/`. Node strips the
-  types natively, which is how ESLint loads `@repo/eslint-config` from a `.js` config and oxlint
-  loads `@repo/oxlint-config` from the root `oxlint.config.ts`. A package entry that a Node config
-  loader imports must be one self-contained module: Node's ESM resolver cannot follow an
-  extensionless relative import in a JIT barrel, which is why `@repo/build-config`,
-  `@repo/test-config`, `@repo/eslint-config` and `@repo/oxlint-config` are single-file entries. The
+  types natively, which is how oxlint loads `@repo/oxlint-config` from the root `oxlint.config.ts`.
+  A package entry that a Node config loader imports must be one self-contained module: Node's ESM
+  resolver cannot follow an extensionless relative import in a JIT barrel, which is why
+  `@repo/build-config`, `@repo/test-config` and `@repo/oxlint-config` are single-file entries. The
   exception is an explicit `./sibling.ts` specifier, which resolves once the package project and its
   consumers set `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/workspace-state`'s
   `src/index.ts` imports `./tree-state.ts`, and `tsdown` inlines
@@ -31,12 +30,11 @@ Index and rules: `model-builders.md`. Site-wide.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve, and the app dies at boot.
-- **The ESLint factory's `strictConfig` takes `rootDir` explicitly;** `tsconfigNode: true`
-  type-checks root `*.config.ts` and a package's `scripts/**/*.ts` through `./tsconfig.node.json`.
-  The portable oxlint factory's `strictConfig` takes caller `ignores`, `rules`, `overrides` and
-  linter `options` instead, with the root `oxlint.config.ts` supplying this repo's settings.
-  `@repo/typescript-config`'s `base.json` is self-contained (an `extends` escaping the package
-  breaks under symlink resolution) and carries no `include`.
+- **The portable oxlint factory's `strictConfig` takes caller `ignores`, `rules`, `overrides` and
+  linter `options`,** with the root `oxlint.config.ts` supplying this repo's settings (including
+  `typeAware` and `reportUnusedDisableDirectives`). `@repo/typescript-config`'s `base.json` is
+  self-contained (an `extends` escaping the package breaks under symlink resolution) and carries no
+  `include`.
 - **Packages:** `theme`, `fonts` (owns the woff2 files), `styles` (primitives, registry, contrast,
   recipes, validation; style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
@@ -50,11 +48,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `apps/*/tsconfig.json` is `extends: "@repo/typescript-config/browser-app.json"` plus
   `include: ["src"]` and the node reference; each `tests/tsconfig.json` extends the same preset with
   `types: ["node"]`. `packages/typescript-config/tests/unit/app-tsconfig.test.ts` fails if an app
-  re-inlines `compilerOptions`. That test tier forced one compromise: this package carries no ESLint
-  wrapper and no `lint` script, because `@repo/eslint-config` and `@repo/test-config` both
-  dev-depend on it; the reverse devDependency closes a workspace task cycle and `pnpm -r typecheck`
-  and `lint` refuse to run. Its vitest config is therefore self-contained. Do not "fix" the missing
-  wrapper without breaking that cycle first.
+  re-inlines `compilerOptions`. That test tier forced one compromise: this package carries no `lint`
+  script (no member does), and because `@repo/oxlint-config` and `@repo/test-config` both dev-depend
+  on it, a reverse devDependency would close a workspace task cycle and `pnpm -r typecheck` refuses
+  to run. Its vitest config is therefore self-contained. Do not add a wrapper without breaking that
+  cycle first.
 - **A preset is proven by its resolved chain, not its file-local keys.**
   `packages/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every
   preset with `ts.getParsedCommandLineOfConfigFile`, so the asserted values are the inherited ones:
@@ -67,22 +65,22 @@ Index and rules: `model-builders.md`. Site-wide.
   (`@repo/tool-scaffold`) and `tools/board` (`@repo/tool-board`) are private `0.0.0` CLI packages
   with no `exports` and no `main`: a tool is not an importable library and no app or package may
   import one. Each has the repo's guards (`tsconfig.json` extending `node-tooling.json`,
-  `tsconfig.node.json` and an `eslint.config.js` with `tsconfigNode: true`); a tool with a test tier
-  also carries a `vitest.config.ts` using `defineUnitTestConfig({ setupFiles: [] })`.
-  `pnpm build:tools` builds the three tools with a bare `build` script (`build`, `gate`, `scaffold`)
-  into the shared, non-destructive `tools/dist/` folder (`TOOLS_OUT_DIR`, `clean: false` on every
-  config), and `pnpm -r build` also builds them. `tools/board` is a fourth tsdown bundling tool
-  (`tools/board/tsdown.config.ts`) whose script is `build:cli`, not a bare `build`, so `build:tools`
-  skips it. The root `board` script runs its scoped `build:cli` (tsdown) to build the board's one
-  `cli` entry into `tools/dist/cli.js` and then runs that compiled entry, so `pnpm board` needs no
-  prior `build:tools` and never runs `.ts` source. Its relative imports carry `.ts`, and its
-  `tsconfig.json` sets `allowImportingTsExtensions`, because tsdown and `tsc --noEmit` both resolve
-  them. A built tool's CLI entry is a `pnpm` script, and a caller uses that script, never a
-  `node tools/dist/*.js` path. `tools/board`'s `src/model/` owns the frontmatter, order and
-  closing-policy model, `src/board/read.ts` is its one read path, `src/board/{lock,write}.ts` hold
-  the per-board writer lock and the shared write helpers, `src/commands/write/` holds `move`, `new`,
-  `place` and `merge`, and `src/command.ts` with `src/registry.ts` form the command extension point
-  that the `src/cli.ts` dispatcher resolves `pnpm board <command>` through.
+  `tsconfig.node.json`); a tool with a test tier also carries a `vitest.config.ts` using
+  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three tools with a bare
+  `build` script (`build`, `gate`, `scaffold`) into the shared, non-destructive `tools/dist/` folder
+  (`TOOLS_OUT_DIR`, `clean: false` on every config), and `pnpm -r build` also builds them.
+  `tools/board` is a fourth tsdown bundling tool (`tools/board/tsdown.config.ts`) whose script is
+  `build:cli`, not a bare `build`, so `build:tools` skips it. The root `board` script runs its
+  scoped `build:cli` (tsdown) to build the board's one `cli` entry into `tools/dist/cli.js` and then
+  runs that compiled entry, so `pnpm board` needs no prior `build:tools` and never runs `.ts`
+  source. Its relative imports carry `.ts`, and its `tsconfig.json` sets
+  `allowImportingTsExtensions`, because tsdown and `tsc --noEmit` both resolve them. A built tool's
+  CLI entry is a `pnpm` script, and a caller uses that script, never a `node tools/dist/*.js` path.
+  `tools/board`'s `src/model/` owns the frontmatter, order and closing-policy model,
+  `src/board/read.ts` is its one read path, `src/board/{lock,write}.ts` hold the per-board writer
+  lock and the shared write helpers, `src/commands/write/` holds `move`, `new`, `place` and `merge`,
+  and `src/command.ts` with `src/registry.ts` form the command extension point that the `src/cli.ts`
+  dispatcher resolves `pnpm board <command>` through.
 - **`tools/build` has no unit tier.** `RISK-tool-build-03` is `low_risk` and its seven cases were
   deleted, so `tools/build` carries no `test` script, no `vitest.config.ts` or
   `tests/tsconfig.json`, and its `typecheck` is `typecheck:src && typecheck:config`. `pnpm -r test`

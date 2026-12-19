@@ -11,8 +11,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { ESLint } from 'eslint';
 import { afterEach, describe, expect, it } from 'vitest';
+
+import rootConfig from '../../oxlint.config';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const OXFMT_BIN = path.join(
@@ -52,10 +53,8 @@ function checkOxfmt(root: string, file: string): { exit: number | null; output: 
 }
 
 describe('the root text gates ignore tmp/', () => {
-    // The flat config loads the whole `@repo/eslint-config` graph; under the parallel `verify`
-    // phase that can take longer than vitest's 5 s default, so this case carries its own budget.
-    it('the root ESLint config ignores a tmp/ path', { timeout: 30_000 }, async () => {
-        expect(await new ESLint({ cwd: ROOT }).isPathIgnored('tmp/probe.mjs')).toBe(true);
+    it('the root oxlint config ignores a tmp/ path', () => {
+        expect(rootConfig.ignorePatterns).toContain('tmp/**');
     });
 
     it('the root oxfmt config ignores a tmp/ path', () => {
@@ -78,15 +77,15 @@ describe('the root text gates ignore tmp/', () => {
 
 /**
  The broad `.github/**` ignores are safe only while `.github` holds zero tracked files. The runtime
- is ignored by its own nested `.gitignore`, which ESLint, Knip and oxfmt do not read, so each tool
+ is ignored by its own nested `.gitignore`, which oxlint, Knip and oxfmt do not read, so each tool
  carries its own broad entry. These cases pin that premise: a tracked `.github/**` file reds the
- `git ls-files` case, and a dropped ESLint/oxfmt entry reds its path case.
+ `git ls-files` case, and a dropped oxlint/oxfmt entry reds its path case.
  */
 describe('the root text gates ignore the external .github runtime', () => {
     const GUARD = '.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs';
 
-    it('the root ESLint config ignores the runtime path', { timeout: 30_000 }, async () => {
-        expect(await new ESLint({ cwd: ROOT }).isPathIgnored(GUARD)).toBe(true);
+    it('the root oxlint config ignores the runtime path', () => {
+        expect(rootConfig.ignorePatterns).toContain('.github/**');
     });
 
     it('the root oxfmt config ignores the runtime path', () => {

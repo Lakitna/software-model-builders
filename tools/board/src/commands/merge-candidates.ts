@@ -121,7 +121,7 @@ function mergeCandidates(tickets: readonly Ticket[]): MergeGroup[] {
             size: singleSize(member.labels),
         })),
         labels: unionMergeLabels(ordered),
-        // eslint-disable-next-line unicorn/no-null -- the JSON shape keeps `position` even with no order.
+        // oxlint-disable-next-line unicorn/no-null -- the JSON shape keeps `position` even with no order.
         position: ordered[0].order ?? null,
     }));
 }

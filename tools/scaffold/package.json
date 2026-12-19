@@ -6,7 +6,6 @@
   "type": "module",
   "scripts": {
     "build": "tsdown",
-    "lint": "eslint .",
     "typecheck": "npm run typecheck:src && npm run typecheck:config",
     "typecheck:src": "tsc --noEmit",
     "typecheck:config": "tsc -p tsconfig.node.json"
@@ -16,10 +15,8 @@
   },
   "devDependencies": {
     "@repo/build-config": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "eslint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

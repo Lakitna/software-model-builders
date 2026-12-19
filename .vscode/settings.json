@@ -1,6 +1,7 @@
 {
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
   "[typescript]": {
     "editor.codeActionsOnSave": {
       "source.organizeImports": "explicit"
@@ -53,5 +54,5 @@
       "name": "Done",
       "color": "#22c55e"
     }
-  ],
+  ]
 }

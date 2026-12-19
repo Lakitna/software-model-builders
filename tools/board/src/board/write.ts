@@ -55,7 +55,10 @@ export function readAll(directory: string): BoardTicket[] {
     return existsSync(directory)
         ? readFeatureFiles(directory)
               .map((file) => readTicket(file))
-              .filter((ticket): ticket is BoardTicket => ticket?.fields.has('id') === true)
+              .filter(
+                  // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+                  (ticket): ticket is BoardTicket => ticket?.fields.has('id') === true
+              )
         : [];
 }
 

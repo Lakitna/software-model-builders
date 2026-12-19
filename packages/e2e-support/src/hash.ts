@@ -13,7 +13,8 @@ import { type Page, expect } from '@playwright/test';
 const HASH_SYNC_TIMEOUT_MS = 15_000;
 
 export async function currentHash(page: Page): Promise<string> {
-    return page.evaluate(() => globalThis.location.hash);
+    const hash = await page.evaluate(() => globalThis.location.hash);
+    return hash;
 }
 
 /**
@@ -70,7 +71,8 @@ export async function waitForHash(page: Page, isMatch: (hash: string) => boolean
 }
 
 export async function waitForHashContaining(page: Page, fragment: string): Promise<string> {
-    return waitForHash(page, (hash) => hash.includes(fragment));
+    const hash = await waitForHash(page, (candidate) => candidate.includes(fragment));
+    return hash;
 }
 
 /**

@@ -109,10 +109,8 @@ const ticketBody = (
     return lines.join('\n');
 };
 
-const verifyRecord = (overrides: Record<string, unknown> = {}) => ({
-    gate: 'verify',
-    path: `tmp/gate/${TICKET}/verify.exit.json`,
-    record: {
+const verifyRecord = (overrides: Record<string, unknown> = {}) => {
+    const record = {
         gate: 'verify',
         ticket: TICKET,
         exit: 0,
@@ -122,26 +120,32 @@ const verifyRecord = (overrides: Record<string, unknown> = {}) => ({
             [SOURCE]: 'aaa',
             [SPEC]: 'bbb',
         },
-        ...overrides,
-    },
-});
+    };
+    return {
+        gate: 'verify',
+        path: `tmp/gate/${TICKET}/verify.exit.json`,
+        record: Object.assign(record, overrides),
+    };
+};
 
-const context = (overrides: Record<string, unknown> = {}) => ({
-    ticketId: TICKET,
-    ticketBody: ticketBody(),
-    records: [verifyRecord()],
-    drift: [],
-    changed: [...DEFAULT_CHANGED],
-    actualTree: 'aaaa1111bbbb',
-    fileMtimes: {},
-    declarations: { risks: new Set(['RISK-tool-gate-05']), requirements: new Set<string>() },
-    logs: [
-        { name: 'verify:encoding', found: true, problem: undefined },
-        { name: 'verify:baselines', found: true, problem: undefined },
-    ],
-    citationResolutions: [],
-    ...overrides,
-});
+const context = (overrides: Record<string, unknown> = {}) => {
+    const baseContext = {
+        ticketId: TICKET,
+        ticketBody: ticketBody(),
+        records: [verifyRecord()],
+        drift: [],
+        changed: [...DEFAULT_CHANGED],
+        actualTree: 'aaaa1111bbbb',
+        fileMtimes: {},
+        declarations: { risks: new Set(['RISK-tool-gate-05']), requirements: new Set<string>() },
+        logs: [
+            { name: 'verify:encoding', found: true, problem: undefined },
+            { name: 'verify:baselines', found: true, problem: undefined },
+        ],
+        citationResolutions: [],
+    };
+    return Object.assign(baseContext, overrides);
+};
 
 const blocking = (report: Report) =>
     report.findings.filter((finding) => finding.severity === 'blocking');
@@ -658,18 +662,31 @@ const fullBaseline = {
     },
 };
 
-const scopedContext = (overrides: Record<string, unknown> = {}) =>
-    context({
-        ticketBody: ticketBody({
-            changed: ['apps/x/src/a.ts'],
-            work: ['1. Add `apps/x/src/a.ts`.'],
-        }),
+const scopedBase = () => ({
+    ticketBody: ticketBody({
         changed: ['apps/x/src/a.ts'],
-        records: [scopedTestRecord()],
-        members: MEMBERS,
-        baseline: fullBaseline,
-        ...overrides,
+        work: ['1. Add `apps/x/src/a.ts`.'],
+    }),
+    changed: ['apps/x/src/a.ts'],
+    records: [scopedTestRecord()],
+    members: MEMBERS,
+    baseline: fullBaseline,
+});
+
+const scopedContext = (overrides: Record<string, unknown> = {}) =>
+    context(Object.assign(scopedBase(), overrides));
+
+const baselineWithRecord = (overrides: Record<string, unknown>) =>
+    Object.assign(structuredClone(fullBaseline), {
+        record: Object.assign(structuredClone(fullBaseline.record), overrides),
     });
+
+const testRecordWith = (overrides: Record<string, unknown>) => {
+    const record = scopedTestRecord();
+    return Object.assign(structuredClone(record), {
+        record: Object.assign(structuredClone(record.record), overrides),
+    });
+};
 
 describe('scoped test record closure (RISK-tool-gate-22)', () => {
     it('passes a scoped record whose scope covers the delta against a full baseline', () => {
@@ -717,7 +734,7 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     it('blocks a same-head baseline whose record is not green', () => {
         const report = analyseResult(
             scopedContext({
-                baseline: { ...fullBaseline, record: { ...fullBaseline.record, exit: 1 } },
+                baseline: baselineWithRecord({ exit: 1 }),
             })
         );
 
@@ -727,12 +744,10 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     });
 
     it('blocks a same-head baseline that is itself scoped', () => {
+        const scope = changedScope();
         const report = analyseResult(
             scopedContext({
-                baseline: {
-                    ...fullBaseline,
-                    record: { ...fullBaseline.record, scope: changedScope() },
-                },
+                baseline: baselineWithRecord({ scope }),
             })
         );
 
@@ -744,8 +759,8 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     it('blocks a same-head baseline with a null scope rather than throwing', () => {
         const report = analyseResult(
             scopedContext({
-                // eslint-disable-next-line unicorn/no-null -- a malformed record is the case under test.
-                baseline: { ...fullBaseline, record: { ...fullBaseline.record, scope: null } },
+                // oxlint-disable-next-line unicorn/no-null -- a malformed record is the case under test.
+                baseline: baselineWithRecord({ scope: null }),
             })
         );
 
@@ -757,7 +772,7 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     it('blocks a baseline for a different head', () => {
         const report = analyseResult(
             scopedContext({
-                baseline: { ...fullBaseline, record: { ...fullBaseline.record, head: 'other' } },
+                baseline: baselineWithRecord({ head: 'other' }),
             })
         );
 
@@ -769,13 +784,9 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     it('blocks a same-head baseline whose tree differs outside the recorded scope', () => {
         const report = analyseResult(
             scopedContext({
-                baseline: {
-                    ...fullBaseline,
-                    record: {
-                        ...fullBaseline.record,
-                        treePaths: { 'apps/x/src/reverted.ts': 'old' },
-                    },
-                },
+                baseline: baselineWithRecord({
+                    treePaths: { 'apps/x/src/reverted.ts': 'old' },
+                }),
             })
         );
 
@@ -809,18 +820,10 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     });
 
     it('blocks a recorded scope that omits a selected member', () => {
-        const record = scopedTestRecord();
+        const scope = Object.assign(changedScope(), { members: [] });
         const report = analyseResult(
             scopedContext({
-                records: [
-                    {
-                        ...record,
-                        record: {
-                            ...record.record,
-                            scope: { ...changedScope(), members: [] },
-                        },
-                    },
-                ],
+                records: [testRecordWith({ scope })],
             })
         );
 
@@ -835,18 +838,10 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     });
 
     it('blocks a recorded scope that omits a selected root suite', () => {
-        const record = scopedTestRecord();
+        const scope = Object.assign(changedScope(), { suites: [] });
         const report = analyseResult(
             scopedContext({
-                records: [
-                    {
-                        ...record,
-                        record: {
-                            ...record.record,
-                            scope: { ...changedScope(), suites: [] },
-                        },
-                    },
-                ],
+                records: [testRecordWith({ scope })],
             })
         );
 
@@ -861,16 +856,15 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     });
 
     it.each([
-        // eslint-disable-next-line unicorn/no-null -- a null scope is a malformed-record case.
+        // oxlint-disable-next-line unicorn/no-null -- a null scope is a malformed-record case.
         ['a null scope', null],
         ['a scope with an unknown kind', { kind: 'garbage' }],
         ['a changed scope missing its fields', { kind: 'changed' }],
         ['a string scope', 'changed'],
     ])('blocks a record with %s instead of reading it as full', (_label, scope) => {
-        const record = scopedTestRecord();
         const report = analyseResult(
             scopedContext({
-                records: [{ ...record, record: { ...record.record, scope } }],
+                records: [testRecordWith({ scope })],
                 baseline: undefined,
             })
         );
@@ -881,10 +875,9 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
     });
 
     it('reads a record with no scope as full', () => {
-        const record = scopedTestRecord();
         const report = analyseResult(
             scopedContext({
-                records: [{ ...record, record: { ...record.record, scope: undefined } }],
+                records: [testRecordWith({ scope: undefined })],
                 baseline: undefined,
             })
         );
@@ -892,6 +885,9 @@ describe('scoped test record closure (RISK-tool-gate-22)', () => {
         expect(blocking(report)).toEqual([]);
     });
 });
+
+const sectionOf = (result: ReturnType<typeof parseResult>, name: string): string | undefined =>
+    result.sections === undefined ? undefined : result.sections.get(name);
 
 describe('parseResult (RISK-tool-gate-05)', () => {
     it('reads the latest Result section and its subsections', () => {
@@ -902,8 +898,8 @@ describe('parseResult (RISK-tool-gate-05)', () => {
         );
 
         expect(result.stamp).toBe('two');
-        expect(result.sections?.get('Changed')).toContain('new');
-        expect(result.sections?.get('Changed')).not.toContain('old');
+        expect(sectionOf(result, 'Changed')).toContain('new');
+        expect(sectionOf(result, 'Changed')).not.toContain('old');
     });
 
     it('slices the Result body at the next ## heading', () => {
@@ -924,7 +920,7 @@ describe('parseResult (RISK-tool-gate-05)', () => {
         expect(result.body).toContain('a file changed');
         expect(result.body).not.toContain('## Notes');
         expect(result.body).not.toContain('99999');
-        expect(result.sections?.has('Notes')).toBe(false);
+        expect(sectionOf(result, 'Notes')).toBeUndefined();
     });
 });
 
@@ -970,7 +966,10 @@ describe('parallel task log names (RISK-tool-gate-17)', () => {
         const source = readFileSync(new URL('../../src/verify.ts', import.meta.url), 'utf8');
         const phaseNames = Array.from(
             source.matchAll(/\{\s*name:\s*'(?<name>[^']+)',\s*command:/gu),
-            (match) => match.groups?.name ?? ''
+            (match) => {
+                const { groups } = match;
+                return groups === undefined ? '' : groups.name;
+            }
         );
 
         expect(phaseNames).toContain('verify:encoding');
@@ -1054,15 +1053,17 @@ const writeRecord = async (
     const directory = path.join(fixture.root, 'tmp', 'gate', id);
     await mkdir(directory, { recursive: true });
     const report = treeReport(fixture.root);
-    const record = {
+    const record: Record<string, unknown> = {
         gate: 'verify',
         ticket: id,
         exit: 0,
         startedAt: options.startedAt ?? new Date().toISOString(),
         tree: report.tree,
         treePaths: report.treePaths,
-        ...(options.untracked === true && { untracked: report.untracked }),
     };
+    if (options.untracked === true) {
+        record.untracked = report.untracked;
+    }
     await writeFile(path.join(directory, 'verify.exit.json'), JSON.stringify(record));
 };
 

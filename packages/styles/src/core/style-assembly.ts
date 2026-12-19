@@ -33,7 +33,7 @@ export interface AssembleStyleOptions<TCanvas, TStroke, TLayout, TRoles> {
 export function assembleStyle<TCanvas, TStroke, TLayout, TRoles>(
     options: AssembleStyleOptions<TCanvas, TStroke, TLayout, TRoles>
 ): BaseStyle<TCanvas, TStroke, TLayout, TRoles> {
-    return {
+    const style: BaseStyle<TCanvas, TStroke, TLayout, TRoles> = {
         id: options.id,
         name: options.name,
         typography: { fallback: options.fallback, roles: options.roles, fonts: options.fonts },
@@ -42,9 +42,12 @@ export function assembleStyle<TCanvas, TStroke, TLayout, TRoles>(
         jitter: options.treatment.jitter,
         label: options.treatment.label,
         frame: options.treatment.frame,
-        ...(options.sparkles && { sparkles: options.sparkles }),
         stroke: options.stroke,
         layout: options.layout,
         chrome: options.chrome,
     };
+    if (options.sparkles !== undefined) {
+        style.sparkles = options.sparkles;
+    }
+    return style;
 }

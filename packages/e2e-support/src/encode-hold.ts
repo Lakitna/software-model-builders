@@ -30,6 +30,7 @@ Runs inside the page. Self-contained because Playwright serialises it: the first
 installation is held, every later one passes straight through.
 */
 function holdNextEncodeInPage(delayMs: number): void {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate is serialised, so this helper cannot live outside the callback.
     function isArrayBufferMethod(
         value: unknown
     ): value is (this: Response) => Promise<ArrayBuffer> {

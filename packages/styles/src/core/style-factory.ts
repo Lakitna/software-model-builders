@@ -28,7 +28,13 @@ export type Styled<TCanvas, TStroke, TLayout, TRoles, TExtra> = BaseStyle<
 > &
     TExtra;
 
-export interface StyleSeed<TCanvas, TStroke, TLayout, TRoles, TExtra> {
+export interface StyleSeed<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+> {
     readonly id: StyleId;
     readonly name: string;
     /**
@@ -62,7 +68,13 @@ export interface StyleSeed<TCanvas, TStroke, TLayout, TRoles, TExtra> {
     readonly extra: TExtra;
 }
 
-export interface StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra> {
+export interface StyleVocabulary<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+> {
     readonly baseLayout: TLayout;
     readonly classicTreatment: StyleRecipe;
     readonly roles: TRoles;
@@ -101,7 +113,13 @@ export interface StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra> {
 /**
 Freeze the app's naming. No defaults, no app detection — what the app wrote is what it gets.
 */
-export function defineStyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>(
+export function defineStyleVocabulary<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+>(
     vocabulary: StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>
 ): StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra> {
     return Object.freeze(vocabulary);
@@ -111,7 +129,13 @@ export function defineStyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>
 Turn a vocabulary into `defineStyle(seed)`: assemble the shared shape, then spread the app's slots
 over it.
 */
-export function createStyleFactory<TCanvas, TStroke, TLayout, TRoles, TExtra>(
+export function createStyleFactory<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+>(
     vocabulary: StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>
 ): (
     seed: StyleSeed<TCanvas, TStroke, TLayout, TRoles, TExtra>
@@ -120,7 +144,7 @@ export function createStyleFactory<TCanvas, TStroke, TLayout, TRoles, TExtra>(
         const assembled = assembleStyle<TCanvas, TStroke, TLayout, TRoles>({
             id: seed.id,
             name: seed.name,
-            roles: { ...vocabulary.roles, ...seed.roles },
+            roles: Object.assign(structuredClone(vocabulary.roles), seed.roles),
             fonts:
                 seed.fonts === undefined
                     ? []
@@ -129,12 +153,12 @@ export function createStyleFactory<TCanvas, TStroke, TLayout, TRoles, TExtra>(
             canvas: seed.canvas,
             treatment:
                 seed.recipe === undefined ? vocabulary.classicTreatment : RECIPES[seed.recipe],
-            stroke: { ...vocabulary.stroke, ...seed.stroke },
-            layout: { ...vocabulary.baseLayout, ...seed.layout },
+            stroke: Object.assign(structuredClone(vocabulary.stroke), seed.stroke),
+            layout: Object.assign(structuredClone(vocabulary.baseLayout), seed.layout),
             chrome: vocabulary.chrome(seed),
-            ...(seed.sparkles !== undefined && { sparkles: seed.sparkles }),
+            sparkles: seed.sparkles,
         });
-        return { ...assembled, ...seed.extra };
+        return Object.assign(assembled, seed.extra);
     };
 }
 
@@ -142,7 +166,13 @@ export function createStyleFactory<TCanvas, TStroke, TLayout, TRoles, TExtra>(
 Bind the shared contrast audit to a vocabulary. Returns `undefined` when the app supplies neither
 adapter — it then has no style validation to run.
 */
-export function createStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
+export function createStyleValidator<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+>(
     vocabulary: StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>,
     styles: readonly Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>[]
 ): StyleValidator<Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>> | undefined {
@@ -152,8 +182,9 @@ export function createStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
     }
     return defineStyleValidator<Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>>({
         styles,
-        fillList: (style, theme) => fillList?.(style, theme),
-        textPairList: (style, theme) => textPairList?.(style, theme) ?? [],
+        fillList: (style, theme) => (fillList === undefined ? undefined : fillList(style, theme)),
+        textPairList: (style, theme) =>
+            textPairList === undefined ? [] : textPairList(style, theme),
     });
 }
 
@@ -161,7 +192,13 @@ export function createStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
 `createStyleValidator` that treats a missing adapter as a wiring error. Every shipped builder
 supplies `textPairList`, so `undefined` always means a vocabulary was assembled wrong.
 */
-export function requireStyleValidator<TCanvas, TStroke, TLayout, TRoles, TExtra>(
+export function requireStyleValidator<
+    TCanvas,
+    TStroke extends object,
+    TLayout extends object,
+    TRoles extends object,
+    TExtra,
+>(
     vocabulary: StyleVocabulary<TCanvas, TStroke, TLayout, TRoles, TExtra>,
     styles: readonly Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>[]
 ): StyleValidator<Styled<TCanvas, TStroke, TLayout, TRoles, TExtra>> {

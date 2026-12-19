@@ -18,35 +18,36 @@ import {
 } from '../../src/color-picker/model';
 
 function colour(overrides: Partial<Parameters<typeof hexOf>[0]> = {}) {
-    return { hue: 0, saturation: 0, value: 0, alpha: 1, ...overrides };
+    const base = { hue: 0, saturation: 0, value: 0, alpha: 1 };
+    return Object.assign(base, overrides);
 }
 
 describe('RISK-pkg-ui-10 didLoadColour', () => {
     it('reads any CSS colour the parser accepts', () => {
         const model = colour();
 
-        expect(didLoadColour(model, '#ff0000', undefined)).toBe(true);
+        expect(didLoadColour(model, '#ff0000')).toBe(true);
         expect(hexOf(model)).toBe('#ff0000');
-        expect(didLoadColour(model, 'rgb(0 0 255)', undefined)).toBe(true);
+        expect(didLoadColour(model, 'rgb(0 0 255)')).toBe(true);
         expect(hexOf(model)).toBe('#0000ff');
-        expect(didLoadColour(model, 'hsl(120 100% 50%)', undefined)).toBe(true);
+        expect(didLoadColour(model, 'hsl(120 100% 50%)')).toBe(true);
         expect(hexOf(model)).toBe('#00ff00');
     });
 
     it('reports text that is not a colour instead of silently keeping the old one', () => {
         const model = colour({ hue: 200, saturation: 0.5, value: 0.5 });
 
-        expect(didLoadColour(model, 'not a colour', undefined)).toBe(false);
+        expect(didLoadColour(model, 'not a colour')).toBe(false);
         expect(model.hue).toBe(200);
     });
 
     it('keeps the previous hue through a grey, so the square does not snap to red', () => {
         const model = colour();
 
-        didLoadColour(model, 'hsl(210 100% 50%)', undefined);
+        didLoadColour(model, 'hsl(210 100% 50%)');
         const { hue } = model;
         expect(hue).toBeCloseTo(210, 0);
-        didLoadColour(model, '#808080', undefined);
+        didLoadColour(model, '#808080');
         expect(model.hue).toBe(hue);
         expect(model.saturation).toBe(0);
     });
@@ -64,7 +65,7 @@ describe('RISK-pkg-ui-10 didLoadColour', () => {
 describe('RISK-pkg-ui-10 channel patches', () => {
     it('moves one RGB channel and leaves the others alone', () => {
         const model = colour();
-        didLoadColour(model, '#112233', undefined);
+        didLoadColour(model, '#112233');
 
         applyRgbPatch(model, { g: 255 });
 
@@ -73,7 +74,7 @@ describe('RISK-pkg-ui-10 channel patches', () => {
 
     it('moves one HSL channel', () => {
         const model = colour();
-        didLoadColour(model, '#ff0000', undefined);
+        didLoadColour(model, '#ff0000');
 
         applyHslPatch(model, { l: 0.5 });
 
@@ -96,7 +97,7 @@ describe('RISK-pkg-ui-10 channel patches', () => {
 
     it('sets alpha without touching the colour', () => {
         const model = colour();
-        didLoadColour(model, '#123456', undefined);
+        didLoadColour(model, '#123456');
 
         setAlpha(model, 0.4);
 
@@ -119,7 +120,7 @@ describe('RISK-pkg-ui-10 textOf', () => {
 describe('RISK-pkg-ui-10 trackStrings', () => {
     it('holds the other channels still in every track', () => {
         const model = colour();
-        didLoadColour(model, 'hsl(32 100% 50%)', undefined);
+        didLoadColour(model, 'hsl(32 100% 50%)');
         const tracks = trackStrings(model);
 
         // Saturation and lightness tracks are built from the CURRENT hue, which is what makes a row
@@ -134,7 +135,7 @@ describe('RISK-pkg-ui-10 trackStrings', () => {
 
     it('fills the thumb with the colour the shape has, except on the hue row', () => {
         const model = colour();
-        didLoadColour(model, '#336699', undefined);
+        didLoadColour(model, '#336699');
 
         expect(thumbFor('hue', model)).toContain('deg 100% 50%');
         expect(thumbFor('red', model)).toBe('#336699');

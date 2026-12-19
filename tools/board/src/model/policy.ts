@@ -13,7 +13,6 @@ export const CLOSING_STATUSES: readonly string[] = ['done', 'owner-review'];
  * Whether an unfenced body line starts with `heading`. A heading quoted inside a fenced block is an
  * example, not a section, so the fenced lines are dropped before matching.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- the name is the shared board policy API.
 export function bodyHasHeading(body: string, heading: string): boolean {
     const pattern = new RegExp(String.raw`^${escapeRegExp(heading)}\b`, 'mu');
     return pattern.test(stripFencedBlocks(body));
@@ -71,7 +70,9 @@ export function fencedLineMask(text: string): boolean[] {
     const mask: boolean[] = [];
     let fence: string | undefined;
     for (const line of text.split(/\r?\n/u)) {
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const marker = FENCE.exec(line)?.groups?.marker;
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const end = FENCE_END.exec(line)?.groups?.marker;
         if (fence === undefined && marker === undefined) {
             mask.push(false);
@@ -141,7 +142,8 @@ export function manualChecklistItems(body: string): string[] {
         }
         const match = CHECKLIST_ITEM.exec(line);
         if (match !== null) {
-            items.push(match.groups?.text.trim() ?? '');
+            const text = match.groups === undefined ? undefined : match.groups.text.trim();
+            items.push(text ?? '');
             isContinuing = true;
         } else if (line.trim() === '') {
             isContinuing = false;

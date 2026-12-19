@@ -133,12 +133,11 @@ Index and rules: `model-builders.md`.
 - **Shared helpers live in `@repo/e2e-support`, one module per concern.** `createGotoApp` with
   storage seeding and the clipboard spy, the URL handshake, the picker contract, the raw-pointer
   helpers, `expectEnginesAgree`, `applyPreset`/`presetPicker` and `describeShellFrame({ gotoApp })`
-  are shared. `groupOf` (`src/match.ts`) reads a named capture group; app specs import it rather
-  than re-declaring it. `patched` (`structuredClone` + `Object.assign`) lives once per app in its
-  test fixtures (`apps/*/tests/unit/fixtures.ts`, mindsets `tests/fixtures/patched.ts`), never
-  copied per spec. App helpers re-export what their specs use; do not fork them. Only this package
-  has `"types": ["node"]`, because it reads files. `@repo/typescript-config` fails a builder that
-  does not call `describeShellFrame`.
+  are shared. `groupOf` (`src/match.ts`) reads a named capture group; `patched` (`src/patched.ts`,
+  `structuredClone` + `Object.assign`) overlays a partial patch on a fixture. App specs import both
+  rather than re-declaring them, and `patched` has no per-app copy. App helpers re-export what their
+  specs use; do not fork them. Only this package has `"types": ["node"]`, because it reads files.
+  `@repo/typescript-config` fails a builder that does not call `describeShellFrame`.
 - **`describeStyleBaselines` is the one visual-baseline body.** It takes
   `{ gotoApp, canvas, styles }`, where `styles` is the app's registry (`STYLES` from `src/styles`,
   `STYLE_MENU` order), and derives the title `style <id> in light and dark`. Snapshot names are

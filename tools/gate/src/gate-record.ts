@@ -84,7 +84,7 @@ export const initialGateRecord = ({
         untracked: report.untracked,
     };
     // Absent on a verify run, so a verify record and a record written before `scope` existed read alike.
-    return scope === undefined ? record : { ...record, scope };
+    return scope === undefined ? record : Object.assign(structuredClone(record), { scope });
 };
 
 /**

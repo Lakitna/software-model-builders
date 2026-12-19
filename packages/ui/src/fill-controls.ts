@@ -161,9 +161,14 @@ export function createShapeFillControls<TShape extends MutableShapeFill>(
             if (shape === undefined) {
                 return '#000000';
             }
-            return isGradient(shape)
-                ? (shape.gradientColors?.at(activeStop) ?? shape.color)
-                : (hatchOf(shape)?.color ?? shape.color);
+            const gradientStops = shape.gradientColors;
+            const gradientStop =
+                gradientStops === undefined ? undefined : gradientStops.at(activeStop);
+            const hatch = hatchOf(shape);
+            if (isGradient(shape)) {
+                return gradientStop ?? shape.color;
+            }
+            return hatch === undefined ? shape.color : hatch.color;
         },
 
         label(): string {
@@ -316,7 +321,9 @@ export function createShapeFillControls<TShape extends MutableShapeFill>(
             if (shape.opacity === host.defaultOpacity) {
                 delete shape.opacity;
             }
-            host.onClose?.(shape);
+            if (host.onClose !== undefined) {
+                host.onClose(shape);
+            }
         },
     };
 }

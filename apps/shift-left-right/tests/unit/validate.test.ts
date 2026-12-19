@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { patched } from '@repo/e2e-support';
 import { contrastRatio, relativeLuminance } from '@repo/styles';
 
 import {
@@ -13,8 +14,6 @@ import {
     validateStyle,
     type GraphStyle,
 } from '../../src/styles';
-
-import { patched } from './fixtures';
 
 function flattenCanvas(theme: 'light' | 'dark', color: string) {
     return Object.assign(structuredClone(classicStyle.canvas[theme]), {

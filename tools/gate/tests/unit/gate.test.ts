@@ -65,7 +65,9 @@ const createRecorder = (): Recorder => {
             },
         };
         pending.push(() => {
-            close?.(0);
+            if (close !== undefined) {
+                close(0);
+            }
         });
         return child;
     };
@@ -110,9 +112,11 @@ const writeBaseline = (gateRoot: string, overrides: Partial<GateRecord> = {}): v
         duration: '1s',
         treePaths: FIXTURE_REPORT.treePaths,
         untracked: FIXTURE_REPORT.untracked,
-        ...overrides,
     };
-    writeFileSync(gateRecordFile(directory, 'test'), JSON.stringify(record));
+    writeFileSync(
+        gateRecordFile(directory, 'test'),
+        JSON.stringify(Object.assign(record, overrides))
+    );
 };
 
 afterEach(async () => {
@@ -190,6 +194,7 @@ describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
             'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site',
         ]);
         const { scope } = readGateRecord(gateDirectory(TICKET), 'test');
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (scope?.kind !== 'changed') {
             throw new Error('expected the record to carry a changed scope');
         }
@@ -282,7 +287,7 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
         expect(recorder.commands).toHaveLength(1);
         expect(recorder.commands[0]).toContain('--filter "...{apps/test-pyramid}"');
         const record = readGateRecord(gateDirectory(TICKET), 'test');
-        expect(record.scope?.kind).toBe('changed');
+        expect(record.scope === undefined ? undefined : record.scope.kind).toBe('changed');
     });
 
     // RISK-tool-gate-24: a same-head baseline that did not prove a path outside the changed scope
@@ -291,7 +296,9 @@ describe('startGate baseline pre-check (RISK-tool-gate-24)', () => {
         const recorder = createRecorder();
         const gateRoot = fixtureGateRoot();
         writeBaseline(gateRoot, {
-            treePaths: { ...FIXTURE_REPORT.treePaths, 'packages/ui/src/other.ts': 'drifted' },
+            treePaths: Object.assign(structuredClone(FIXTURE_REPORT.treePaths), {
+                'packages/ui/src/other.ts': 'drifted',
+            }),
         });
 
         startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {

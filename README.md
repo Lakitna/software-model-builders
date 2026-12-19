@@ -70,7 +70,7 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines, `editor.ts`
   within **120** where an app ships one (a fresh scaffold has only the inline view).
 - `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
-- `packages/eslint-config/` — the one strict flat-config factory (`@repo/eslint-config`).
+- `packages/oxlint-config/` — the one portable strict oxlint config factory (`@repo/oxlint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).
 - `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/`,
   `packages/builder/` — the runtime shared packages: chrome theme with site-wide keys, the woff2

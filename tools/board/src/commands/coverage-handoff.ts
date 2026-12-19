@@ -255,7 +255,7 @@ export function openCoverageHandoff(
         ticket.fields.set('labels', formatLabels(nextLabels));
         ticket.fields.set('modified', stamp);
         const body = appendCoverageHandoffRecord(ticket.body, recordLines);
-        commit(directory, { ...ticket, body }, out);
+        commit(directory, Object.assign(structuredClone(ticket), { body }), out);
     });
 }
 
@@ -336,7 +336,7 @@ function resolveCoverageHandoff(
             );
         }
         ticket.fields.set('modified', stamp);
-        commit(directory, { ...ticket, body: lines.join(eol) }, out);
+        commit(directory, Object.assign(structuredClone(ticket), { body: lines.join(eol) }), out);
     });
 }
 

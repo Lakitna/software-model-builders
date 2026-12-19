@@ -8,6 +8,8 @@ answers.
 */
 import { describe, expect, it } from 'vitest';
 
+import { patched } from '@repo/e2e-support';
+
 import type { MindsetsModel } from '../../src/model';
 import {
     MAX_MARKERS,
@@ -19,7 +21,6 @@ import {
     setView,
     viewOf,
 } from '../../src/model';
-import { patched } from '../fixtures/patched';
 import { SIXTH_MINDSET } from '../fixtures/six-region';
 
 const withMarker = (): MindsetsModel => {

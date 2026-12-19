@@ -10,7 +10,12 @@ import path from 'node:path';
  * `run` catches it, prints `error: <message>` to stderr and returns 1, exactly as the old writer's
  * `fail()` did. An unexpected error is not one of these and keeps its stack.
  */
-export class BoardError extends Error {}
+export class BoardError extends Error {
+    constructor(message?: string) {
+        super(message);
+        this.name = 'BoardError';
+    }
+}
 
 /**
  * A plain JSON object, not `null` and not an array: the shape both a gate record and a parsed

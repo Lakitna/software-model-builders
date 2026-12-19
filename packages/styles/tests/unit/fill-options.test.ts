@@ -43,20 +43,20 @@ const GRADIENT: StyleFills = {
     patternOpacity: 1,
 };
 
-const ANGLED: StyleFills = {
-    ...GRADIENT,
+const ANGLED: StyleFills = Object.assign(structuredClone(GRADIENT), {
     gradients: [{ stops: ['#ff9a9e', '#fad0c4'] }, { stops: ['#a18cd1', '#fbc2eb'], angle: 60 }],
-};
+});
 
 const PALETTE = ['#111111', '#222222'];
 
 describe('presetSwatchesFor', () => {
     it('lists the palette first, then hatches, then gradient stops', () => {
         const swatches = presetSwatchesFor({ fills: PATTERNED, palette: PALETTE });
+        const [first, , third] = swatches;
 
         expect(swatches.map((swatch) => swatch.color)).toEqual(['#111111', '#222222', '#b3455a']);
-        expect(swatches.at(0)?.label).toBe('Palette 1');
-        expect(swatches.at(2)?.label).toBe('Diagonal hatch');
+        expect(first).toMatchObject({ label: 'Palette 1' });
+        expect(third).toMatchObject({ label: 'Diagonal hatch' });
     });
 
     it('skips the `none` hatch colour and hatches that have none', () => {
@@ -75,12 +75,15 @@ describe('presetSwatchesFor', () => {
             '#a18cd1',
             '#fbc2eb',
         ]);
-        expect(swatches.at(3)?.label).toBe('Gradient stop 2');
+        const fourth = swatches.at(3);
+        expect(fourth).toMatchObject({ label: 'Gradient stop 2' });
     });
 
     it('de-duplicates case-insensitively across sources', () => {
         const swatches = presetSwatchesFor({
-            fills: { ...PATTERNED, patterns: [{ name: 'diag45', color: '#111111' }] },
+            fills: Object.assign(structuredClone(PATTERNED), {
+                patterns: [{ name: 'diag45', color: '#111111' }],
+            }),
             palette: ['#111111'],
         });
 
@@ -89,7 +92,9 @@ describe('presetSwatchesFor', () => {
 
     it('normalizes every colour it offers, so a model can never receive junk', () => {
         const swatches = presetSwatchesFor({
-            fills: { ...SOLID, gradients: [{ stops: ['rgb(0, 0, 255)', '#FFF'] }] },
+            fills: Object.assign(structuredClone(SOLID), {
+                gradients: [{ stops: ['rgb(0, 0, 255)', '#FFF'] }],
+            }),
             palette: ['#ABC'],
         });
 
@@ -130,6 +135,7 @@ describe('fillChipsFor hatch masks', () => {
 
     function maskSvg(name: string): string {
         const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const mask = chip?.mask ?? '';
         return decodeURIComponent(mask.slice(mask.indexOf(',') + 1, -2));
     }
@@ -149,7 +155,7 @@ describe('fillChipsFor hatch masks', () => {
     it('gives every chip the tile size its mask repeats at', () => {
         for (const name of ['diag45', 'diag-45', 'cross', 'horizontal', 'dots']) {
             const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
-            expect(chip?.maskSize).toBe('10px 10px');
+            expect(chip === undefined ? undefined : chip.maskSize).toBe('10px 10px');
         }
     });
 });
@@ -163,10 +169,9 @@ describe('fillChipsFor gradient seed', () => {
     const INK = '#000000';
 
     it('shows the colour-plus-shade seed when a solid policy carries unapplied gradients', () => {
-        const fills: StyleFills = {
-            ...SOLID,
+        const fills: StyleFills = Object.assign(structuredClone(SOLID), {
             gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
-        };
+        });
         const shape: ShapeFill = { color: '#c0392b' };
         const chips = fillChipsFor({ fills, shape, color: '#c0392b', index: 0, ink: INK });
         const draft: MutableShapeFill = { color: '#c0392b' };
@@ -181,7 +186,8 @@ describe('fillChipsFor gradient seed', () => {
         expect(chips.gradientStops.map((chip) => chip.background)).toEqual(appliedStops);
         // The style ramp is not what the click writes: two seed stops, not three style stops.
         expect(chips.gradientStops).toHaveLength(2);
-        expect(chips.gradients[0]?.background).toBe(
+        const firstGradient = chips.gradients.at(0);
+        expect(firstGradient === undefined ? undefined : firstGradient.background).toBe(
             `linear-gradient(${String(chips.gradientAngle)}deg, ${appliedStops.join(', ')})`
         );
     });
@@ -205,7 +211,10 @@ describe('fillChipsFor gradient seed', () => {
 
         expect(chips.gradientStops.map((chip) => chip.background)).toEqual(draft.gradientColors);
         // The cycle entry the shape paints, not the style's first gradient.
-        expect(chips.gradientAngle).toBe(gradientForShape(GRADIENT, shape, 1)?.angle);
+        const styleGradient = gradientForShape(GRADIENT, shape, 1);
+        expect(chips.gradientAngle).toBe(
+            styleGradient === undefined ? undefined : styleGradient.angle
+        );
     });
 
     it("shows the style ramp's angle for a hand-picked colour", () => {
@@ -226,7 +235,8 @@ describe('fillChipsFor gradient seed', () => {
         );
 
         expect(chips.gradientAngle).toBe(60);
-        expect(gradientForShape(ANGLED, draft, 1)?.angle).toBe(60);
+        const angledGradient = gradientForShape(ANGLED, draft, 1);
+        expect(angledGradient === undefined ? undefined : angledGradient.angle).toBe(60);
     });
 
     it("keeps a hand-picked colour shape's own angle", () => {
@@ -251,10 +261,9 @@ describe('fillChipsFor gradient seed', () => {
     });
 
     it('shows the default angle for a hand-picked colour under a solid policy', () => {
-        const fills: StyleFills = {
-            ...SOLID,
+        const fills: StyleFills = Object.assign(structuredClone(SOLID), {
             gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
-        };
+        });
         const chips = fillChipsFor({
             fills,
             shape: { color: '#c0392b', colorCustom: true },
@@ -307,12 +316,11 @@ describe('fillChipsFor gradient seed', () => {
     });
 
     it('still offers every style ramp alongside Custom gradient on a solid policy', () => {
-        const fills: StyleFills = {
-            ...SOLID,
+        const fills: StyleFills = Object.assign(structuredClone(SOLID), {
             gradients: ['#111111', '#222222', '#333333', '#444444', '#555555', '#666666'].map(
                 (stop) => ({ stops: [stop, '#ffffff'] })
             ),
-        };
+        });
         const chips = fillChipsFor({
             fills,
             shape: { color: '#c0392b' },
@@ -347,10 +355,9 @@ describe('applyFillChoiceToShape keeps own stops', () => {
     });
 
     it('keeps the own stops and angle of a solid policy shape when Custom gradient is re-pressed', () => {
-        const fills: StyleFills = {
-            ...SOLID,
+        const fills: StyleFills = Object.assign(structuredClone(SOLID), {
             gradients: [{ stops: ['#ff9a9e', '#fad0c4', '#fbc2eb'] }],
-        };
+        });
         const shape = ownStopsShape();
 
         applyFillChoiceToShape(
@@ -393,7 +400,10 @@ describe('applyFillChoiceToShape keeps own stops', () => {
         );
 
         expect(chips.gradientStops.map((chip) => chip.background)).toEqual(shape.gradientColors);
-        expect(chips.gradientAngle).toBe(gradientForShape(GRADIENT, shape, 1)?.angle);
+        const styleGradient = gradientForShape(GRADIENT, shape, 1);
+        expect(chips.gradientAngle).toBe(
+            styleGradient === undefined ? undefined : styleGradient.angle
+        );
     });
 });
 
@@ -461,7 +471,7 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
         applyFillChoiceToShape(
             shape,
             { kind: 'customGradient' },
-            { ...context, fills: GRADIENT, index: 1 }
+            Object.assign(structuredClone(context), { fills: GRADIENT, index: 1 })
         );
 
         expect(shape.gradientColors).toEqual(['#a18cd1', '#fbc2eb']);
@@ -470,7 +480,11 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
     it('seeds colour plus a shade when the style ships no gradients', () => {
         const shape: MutableShapeFill = { color: '#ffffff' };
 
-        applyFillChoiceToShape(shape, { kind: 'customGradient' }, { ...context, fills: SOLID });
+        applyFillChoiceToShape(
+            shape,
+            { kind: 'customGradient' },
+            Object.assign(structuredClone(context), { fills: SOLID })
+        );
 
         // Halfway to the far end of the scale: #123456 is dark, so it lightens toward white.
         expect(shape.gradientColors).toEqual(['#123456', '#899aab']);
@@ -482,7 +496,7 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
         applyFillChoiceToShape(
             shape,
             { kind: 'styleGradient', index: 0 },
-            { ...context, fills: GRADIENT }
+            Object.assign(structuredClone(context), { fills: GRADIENT })
         );
 
         expect(shape).toEqual({
@@ -498,7 +512,7 @@ describe('RISK-pkg-styles-08 applyFillChoiceToShape', () => {
         applyFillChoiceToShape(
             shape,
             { kind: 'styleGradient', index: 3 },
-            { ...context, fills: GRADIENT }
+            Object.assign(structuredClone(context), { fills: GRADIENT })
         );
 
         expect(shape.gradientColors).toBeUndefined();

@@ -123,7 +123,7 @@ describe('the board frontmatter model', () => {
         );
         const ticket = readTicket(file);
 
-        expect(ticket?.fields.has('order')).toBe(false);
+        expect(ticket === undefined ? undefined : ticket.fields.has('order')).toBe(false);
     });
 });
 
@@ -143,14 +143,14 @@ describe('the board order comparator', () => {
     it('resolves each place form to its index and refuses a missing anchor (RISK-tool-board-09)', () => {
         const others = [boardTicket('a'), boardTicket('b'), boardTicket('c')];
 
-        expect(insertionIndex(others, { top: true }, undefined)).toBe(0);
-        expect(insertionIndex(others, { bottom: true }, undefined)).toBe(others.length);
+        expect(insertionIndex(others, { top: true })).toBe(0);
+        expect(insertionIndex(others, { bottom: true })).toBe(others.length);
         expect(insertionIndex(others, { before: 'b' }, 'b')).toBe(1);
         expect(insertionIndex(others, { after: 'b' }, 'b')).toBe(2);
         expect(() => insertionIndex(others, { before: 'zzz' }, 'zzz')).toThrow(
             'No ticket "zzz" in that column'
         );
-        expect(() => insertionIndex(others, {}, undefined)).toThrow(
+        expect(() => insertionIndex(others, {})).toThrow(
             'place needs --top, --bottom, --before <id> or --after <id>'
         );
     });

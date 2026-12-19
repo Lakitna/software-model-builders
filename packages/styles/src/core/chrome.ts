@@ -201,7 +201,15 @@ export function withFontUi(
     }
 ): { readonly light: ChromeTokens; readonly dark: ChromeTokens } {
     return {
-        light: { ...base.light, ...overrides?.light, '--font-ui': fontUi },
-        dark: { ...base.dark, ...overrides?.dark, '--font-ui': fontUi },
+        light: Object.assign(
+            structuredClone(base.light),
+            overrides === undefined ? undefined : overrides.light,
+            { '--font-ui': fontUi }
+        ),
+        dark: Object.assign(
+            structuredClone(base.dark),
+            overrides === undefined ? undefined : overrides.dark,
+            { '--font-ui': fontUi }
+        ),
     };
 }

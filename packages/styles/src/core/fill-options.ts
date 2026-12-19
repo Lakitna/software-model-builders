@@ -203,7 +203,11 @@ export function applyFillChoiceToShape(
     // choice, so a custom-gradient press must seed from the same shape the chip previewed.
     const shownGradient =
         choice.kind === 'customGradient'
-            ? gradientForShape(context.fills, { ...shape, fillPattern: undefined }, context.index)
+            ? gradientForShape(
+                  context.fills,
+                  Object.assign(structuredClone(shape), { fillPattern: undefined }),
+                  context.index
+              )
             : undefined;
     delete shape.fillPattern;
     delete shape.gradientColors;

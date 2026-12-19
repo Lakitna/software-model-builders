@@ -1,4 +1,4 @@
-/* eslint-disable unicorn/no-null -- parseModel must be tested against null input. */
+/* oxlint-disable unicorn/no-null -- parseModel must be tested against null input. */
 /**
  * Component tests for the data model (RISK-app-pyr-01, RISK-app-pyr-06, RISK-app-pyr-05).
  *
@@ -7,6 +7,8 @@
  * mutation semantics of insert/remove/move — the silhouette is positional, layer contents are not.
  */
 import { describe, expect, it } from 'vitest';
+
+import { patched } from '@repo/e2e-support';
 
 import {
     MAX_LAYERS,
@@ -25,7 +27,7 @@ import {
     removeLayer,
 } from '../../src/model';
 
-import { fourLayerModel, modelWithLayers, patched } from './fixtures';
+import { fourLayerModel, modelWithLayers } from './fixtures';
 
 function expectValidModel(model: PyramidModel): void {
     expect(model.widths).toHaveLength(model.layers.length + 1);

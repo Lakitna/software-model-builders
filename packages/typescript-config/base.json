@@ -1,6 +1,6 @@
 {
   // Shared compilerOptions, kept self-contained: a relative `extends` out of this package breaks
-  // under symlink resolution (typescript-eslint's `project:` loader walks the symlink path), so
+  // under symlink resolution (a loader that walks the symlink path loses the relative target), so
   // nothing here escapes the package. Consumers add their own `include`.
   "compilerOptions": {
     "target": "ESNext",

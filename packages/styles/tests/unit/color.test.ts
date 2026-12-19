@@ -68,9 +68,13 @@ describe('parseColorString', () => {
     });
 
     it('reads alpha from `/ a` and from the legacy fourth channel', () => {
-        expect(parseColorString('rgba(0 0 0 / 0.5)')?.a).toBe(0.5);
-        expect(parseColorString('rgba(0, 0, 0, 0.25)')?.a).toBe(0.25);
-        expect(parseColorString('hsla(0 100% 50% / 40%)')?.a).toBeCloseTo(0.4, 5);
-        expect(parseColorString('rgb(0 0 0)')?.a).toBe(1);
+        const slashAlpha = parseColorString('rgba(0 0 0 / 0.5)');
+        const legacyAlpha = parseColorString('rgba(0, 0, 0, 0.25)');
+        const percentAlpha = parseColorString('hsla(0 100% 50% / 40%)');
+        const rgbAlpha = parseColorString('rgb(0 0 0)');
+        expect(slashAlpha === undefined ? undefined : slashAlpha.a).toBe(0.5);
+        expect(legacyAlpha === undefined ? undefined : legacyAlpha.a).toBe(0.25);
+        expect(percentAlpha === undefined ? undefined : percentAlpha.a).toBeCloseTo(0.4, 5);
+        expect(rgbAlpha === undefined ? undefined : rgbAlpha.a).toBe(1);
     });
 });

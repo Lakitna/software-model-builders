@@ -40,7 +40,9 @@ interface RecordHeading {
 }
 
 function parseRecordHeading(text: string): RecordHeading | undefined {
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     const groups = RECORD_HEADING.exec(text)?.groups;
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     if (groups?.id === undefined) {
         return;
     }
@@ -120,7 +122,8 @@ export function parseCoverageHandoffs(body: string): ParsedCoverageHandoff[] {
         if (current === undefined) {
             throw new BoardError(`Malformed coverage handoff section line: ${line.text}`);
         }
-        const groups = FIELD_LINE.exec(line.text)?.groups;
+        const match = FIELD_LINE.exec(line.text);
+        const groups = match === null ? undefined : match.groups;
         if (groups === undefined) {
             throw new BoardError(`Malformed coverage handoff ${current.id}: ${line.text}`);
         }

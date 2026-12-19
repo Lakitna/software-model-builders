@@ -1,9 +1,5 @@
 import { type GeneratorLayer, MODEL_VERSION, PALETTE, type PyramidModel } from '../../src/model';
 
-export function patched<T extends object>(base: T, patch: object): T {
-    return Object.assign(structuredClone(base), patch);
-}
-
 /**
 A four-layer model with a straight silhouette (`widths` 0/25/50/75/100).
 Colours are lowercase so expectations can compare strings directly (`parseModel` lowercases).

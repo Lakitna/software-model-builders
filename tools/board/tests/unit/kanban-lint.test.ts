@@ -284,11 +284,11 @@ describe('pnpm board lint-commands (RISK-51)', () => {
 
         const { exit, output } = run(root, '--lint-commands', ['--json']);
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isCommandFinding) : [];
+        const rows = Array.isArray(parsed) ? parsed.filter((entry) => isCommandFinding(entry)) : [];
 
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
-        expect(rows[0]?.pattern).toBe('*>/ >');
+        expect(rows[0].pattern).toBe('*>/ >');
     });
 
     it('emits one row per finding as JSON and exits 1', async () => {
@@ -300,13 +300,13 @@ describe('pnpm board lint-commands (RISK-51)', () => {
 
         const { exit, output } = run(root, '--lint-commands', ['--json']);
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isCommandFinding) : [];
+        const rows = Array.isArray(parsed) ? parsed.filter((entry) => isCommandFinding(entry)) : [];
 
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({ id: 'alpha-ticket', section: 'Work', pattern: 'rg ' });
-        expect(rows[0]?.line).toBe(7);
-        expect(rows[0]?.suggestion).not.toBe('');
+        expect(rows[0].line).toBe(7);
+        expect(rows[0].suggestion).not.toBe('');
     });
 
     it('ignores a done/ or archived/ ticket', async () => {
@@ -450,13 +450,15 @@ describe('pnpm board lint-read-first (RISK-52)', () => {
 
         const { exit, output } = run(root, '--lint-read-first', ['--json']);
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isReadFirstFinding) : [];
+        const rows = Array.isArray(parsed)
+            ? parsed.filter((entry) => isReadFirstFinding(entry))
+            : [];
 
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
-        expect(rows[0]?.id).toBe('alpha-ticket');
-        expect(rows[0]?.work).toContain('src/missing.ts');
-        expect(rows[0]?.missing).toBe('src/missing.ts');
+        expect(rows[0].id).toBe('alpha-ticket');
+        expect(rows[0].work).toContain('src/missing.ts');
+        expect(rows[0].missing).toBe('src/missing.ts');
     });
 
     it('passes a clean ticket', async () => {
@@ -510,13 +512,13 @@ describe('pnpm board lint-premises (RISK-65)', () => {
 
         const { exit, output } = run(root, '--lint-premises', ['--json']);
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isPremiseFinding) : [];
+        const rows = Array.isArray(parsed) ? parsed.filter((entry) => isPremiseFinding(entry)) : [];
 
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
-        expect(rows[0]?.id).toBe('alpha-ticket');
-        expect(rows[0]?.item).toContain('3 tickets in `to-plan`');
-        expect(rows[0]?.reason).not.toBe('');
+        expect(rows[0].id).toBe('alpha-ticket');
+        expect(rows[0].item).toContain('3 tickets in `to-plan`');
+        expect(rows[0].reason).not.toBe('');
     });
 
     it('passes a ticket that points at a ticket id and the policy', async () => {

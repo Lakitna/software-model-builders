@@ -138,6 +138,7 @@ export function createPopoverLifecycle(
         document.removeEventListener('pointerdown', onDocumentPointerDown, true);
         document.removeEventListener('keydown', onDocumentKeyDown);
         window.removeEventListener('resize', onWindowResize);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (closeOptions?.restoreFocus === false) {
             return;
         }

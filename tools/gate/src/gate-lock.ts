@@ -149,6 +149,7 @@ the stale one it was looking at. Called on every exit path, so a clean run leave
 */
 export const releaseGateLock = (lockPath: string, pid: number = process.pid): void => {
     const owner = readGateLock(lockPath);
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     if (owner?.pid === pid) {
         rmSync(lockPath, { force: true });
     }

@@ -38,7 +38,7 @@ const applyGlobals = (options: Options = {}) => {
         getItem: (key: string) => {
             guard();
             // The Web Storage API answers `null` for a key that is not there; the stub must too.
-            // eslint-disable-next-line unicorn/no-null -- mirroring the real API is the point.
+            // oxlint-disable-next-line unicorn/no-null -- mirroring the real API is the point.
             return stored.get(key) ?? null;
         },
         setItem: (key: string, value: string) => {

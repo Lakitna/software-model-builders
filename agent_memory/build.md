@@ -42,21 +42,21 @@ Index and rules: `model-builders.md`. Site-wide.
 - Root `*.config.ts` and a package's `scripts/` TypeScript are their own Node project
   (`tsconfig.node.json`, output under `node_modules/.cache/tsconfig-node`); app compiler options
   belong to `@repo/typescript-config` (`monorepo.md`).
-- **TS 6.0.3 is deliberate.** It is the compiler the editor bundles, and TS 7 is blocked while
-  `typescript-eslint` advertises `<6.1.0`. TS 6 widened `HTMLElement.hidden`, hence
-  `Boolean(el.hidden)` at the menu toggles. Keep the IDE and the CLI on one TypeScript version.
-- **Lint is transitional (`oxlint && pnpm -r lint`):** root `oxlint.config.ts` composes the portable
-  `@repo/oxlint-config` factory over the root configs, `tests/` and the app tier; member tiers still
-  run their ESLint wrappers through `pnpm -r lint`, and `verify`'s `lint:root` is
-  `pnpm exec oxlint`. The factory sets every non-nursery category (`correctness`, `suspicious`,
-  `pedantic`, `perf`, `style`, `restriction`) to `error` with `nursery` off and plugins `eslint`,
-  `typescript`, `unicorn`, `oxc`, `complexity` at 20 and core `max-params` at 5. Root
-  `oxlint.config.ts` sets `options: { typeAware: true }` through `tsrs@7.1.0` (pinned exact with
-  `oxlint@1.98.0`; never `oxlint-tsgolint`) and owns the ignores, console overrides and documented
-  rule-offs with reasons; `oxc/no-async-await` is off by owner decision because it contradicts
-  `typescript/promise-function-async`. The type-aware backend resolves JIT `@repo/*` packages to
-  `src/` with no `dist` or `.d.ts`, and one root config covers both root `*.config.ts` and package
-  `tsconfig.node.json` projects (`packages/fonts/scripts/build-font.ts`,
+- **TS 6.0.3 is deliberate.** It is the compiler the editor bundles. TS 6 widened
+  `HTMLElement.hidden`, hence `Boolean(el.hidden)` at the menu toggles. Keep the IDE and the CLI on
+  one TypeScript version.
+- **Lint is one root `oxlint` pass (`pnpm lint`; `lint:fix` is `oxlint --fix`):** there are no
+  per-member lint scripts or configs. Root `oxlint.config.ts` composes the portable
+  `@repo/oxlint-config` factory over the root configs, `tests/`, and the app, package and tool
+  tiers. The factory sets every non-nursery category (`correctness`, `suspicious`, `pedantic`,
+  `perf`, `style`, `restriction`) to `error` with `nursery` off and plugins `eslint`, `typescript`,
+  `unicorn`, `oxc`, `complexity` at 20 and core `max-params` at 5. Root `oxlint.config.ts` sets
+  `options: { typeAware: true, reportUnusedDisableDirectives: 'error' }` through `tsrs@7.1.0`
+  (pinned exact with `oxlint@1.98.0`; never `oxlint-tsgolint`) and owns the ignores, console
+  overrides and documented rule-offs with reasons; `oxc/no-async-await` is off by owner decision
+  because it contradicts `typescript/promise-function-async`. The type-aware backend resolves JIT
+  `@repo/*` packages to `src/` with no `dist` or `.d.ts`, and one root config covers both root
+  `*.config.ts` and package `tsconfig.node.json` projects (`packages/fonts/scripts/build-font.ts`,
   `packages/fonts/vitest.config.ts` both reported a seeded violation), so nested configs are not
   needed; the spike measured clean `pnpm exec oxlint --type-aware` at 0.74 s (565 files, 89 rules)
   against an 81.6 s `pnpm lint` baseline. The known missing rules vs ESLint are core `max-params`
@@ -64,19 +64,23 @@ Index and rules: `model-builders.md`. Site-wide.
   `unicorn/isolated-functions`/`unicorn/no-top-level-side-effects`; the old exception names
   `typescript/naming-convention`, `typescript/member-ordering` and
   `unicorn/no-asterisk-prefix-in-documentation-comments` are absent too and dropped. New findings
-  are fixed in code, not silenced by new rule-offs. The app tier (`apps/**`) is now covered by this
-  root pass: `apps/**` is not in its ignore list, while `packages/**` and `tools/**` stay ignored
-  until their migration tickets. Root `tsconfig.json` includes `apps/*/eslint.config.js` so the
-  transitional app ESLint wrappers type-check there while they remain. The category rules ban object
+  are fixed in code, not silenced by new rule-offs. `reportUnusedDisableDirectives: 'error'` turns
+  an inline disable that no longer guards a finding into a lint error. The generated
+  `packages/fonts/scripts/dist/**` output stays ignored; the console override covers
+  `scripts/**/*.ts`, `packages/*/scripts/**/*.ts` and `tools/*/src/**/*.ts`, and the
+  `**/src/index.ts` override covers an app entry's console diagnostic. The category rules ban object
   spread/rest (`oxc/no-rest-spread-properties`), but `Object.assign` with an empty object literal
   conflicts with `prefer-object-spread` and mutating a fresh variable conflicts with
-  `unicorn/no-immediate-mutation`, so merges use `Object.assign(<fresh call>, literal)` or explicit
-  fields; `require-await`, `typescript/promise-function-async` and `typescript/return-await`
-  together need an `await` assigned to a local before returning. Where the transitional ESLint
-  wrapper's `prefer-optional-chain` conflicts with `oxc/no-optional-chaining`, and its
-  `prefer-global-number-constants` with `unicorn/prefer-number-properties` on `NaN`, the site keeps
-  the optional chain or `NaN` with a justified `// oxlint-disable-next-line` or
-  `// oxlint-disable-line` until the final ESLint removal ticket.
+  `unicorn/no-immediate-mutation`, so merges use `Object.assign(<fresh call>, literal)`,
+  `Object.assign(structuredClone(base), patch)` for plain data, or explicit fields; the generic
+  merges in `packages/styles/src/core/style-factory.ts` constrain their slot types to `object`.
+  DOM-bearing or method-bearing records are rebuilt explicitly rather than cloned (`withChips` in
+  `packages/ui/src/color-picker/fill-kind.ts`); `require-await`, `typescript/promise-function-async`
+  and `typescript/return-await` together need an `await` assigned to a local before returning. The
+  removed transitional ESLint wrapper's `prefer-optional-chain` conflicted with
+  `oxc/no-optional-chaining`, and its `prefer-global-number-constants` with
+  `unicorn/prefer-number-properties` on `NaN`; the `oxlint-disable` comments left at those sites are
+  obsolete and wait for the separate suppression-removal cleanup.
 - **Script naming (owner rule):** the bare name runs the whole category, and `:sub` selects a slice.
   No script is named after only one of its parts.
 - **Formatting is a gate:** `oxfmt` (`.oxfmtrc.json`: `singleQuote`, `semi`, `bracketSpacing`,
@@ -84,10 +88,10 @@ Index and rules: `model-builders.md`. Site-wide.
   `sortPackageJson: false`, and a `*.json` override at `tabWidth: 2`) with `format:check` inside
   `verify`. oxfmt lowercases hex literals too (verified on `packages/svg/src/noise.ts`), while
   `unicorn/number-literal-case` demands upper case, so the one affected literal
-  (`packages/svg/src/noise.ts:16`) keeps a justified `eslint-disable`; never disable the rule
-  globally. `.prettierrc` stays on disk for editor compatibility, and `.prettierrc` and `.vscode/`
-  are in `.oxfmtrc.json`'s `ignorePatterns`; `.prettierignore` is deleted and its entries live in
-  that list, with `.oxfmtrc.json` itself.
+  (`packages/svg/src/noise.ts:17`) keeps a justified `oxlint-disable`; never disable the rule
+  globally. `.vscode/extensions.json` recommends and `.vscode/settings.json` selects
+  `oxc.oxc-vscode`, and `.vscode/` is oxfmt-managed like the rest of the repo; `.prettierignore` is
+  deleted and its entries live in `.oxfmtrc.json`'s `ignorePatterns`, with `.oxfmtrc.json` itself.
 - **`oxfmt --check .` sees everything its ignore sources do not.** oxfmt reads `.gitignore` and the
   config's `ignorePatterns` by default (`--no-ignore=vcs,config` disables either), so a root scratch
   file matching either is outside `format:check` and one matching neither is inside. The
@@ -106,16 +110,15 @@ Index and rules: `model-builders.md`. Site-wide.
   can hit-test it; a `cursor` rule on a `pointer-events: none` node is dead CSS the gate cannot see,
   so that decision is recorded in the app's memory.
 - **`pnpm verify`** is the whole gate, run by the built `verify` tool in three phases:
-  `format:check` alone; then `typecheck`, `lint:root`, `lint:packages`, `deadcode`, `deadcss`,
-  `verify:risks`, `verify:references`, `verify:encoding`, `verify:baselines`, `boundaries` and
-  `verify:workspace` in parallel; then `build` and `verify:dist` serially. A failed phase skips the
-  rest (`--keep-going` runs them anyway, `--only=` probes one). The `verify:risks` chain is
-  `tests.md`'s. `typecheck` needs no built `dist/` because every package exports `./src/*.ts`, and
-  it may not overlap `build` because both write the same `tsconfig.node.tsbuildinfo`.
-  `lint:packages` is `pnpm -r --parallel lint`, and lint sets the gate's minimum runtime: more
-  workers than 4 do not help. `pnpm test` is separate (unit, e2e and site). **There is no CI
-  workflow**, so `verify` is the only gate: a new step belongs in `tools/gate/src/verify.ts` plus
-  `package.json`, and it must be green before a ticket leaves the developer.
+  `format:check` alone; then `typecheck`, `lint`, `deadcode`, `deadcss`, `verify:risks`,
+  `verify:references`, `verify:encoding`, `verify:baselines`, `boundaries` and `verify:workspace` in
+  parallel; then `build` and `verify:dist` serially. A failed phase skips the rest (`--keep-going`
+  runs them anyway, `--only=` probes one). The `verify:risks` chain is `tests.md`'s. `typecheck`
+  needs no built `dist/` because every package exports `./src/*.ts`, and it may not overlap `build`
+  because both write the same `tsconfig.node.tsbuildinfo`. `lint` is one root `pnpm lint` (`oxlint`)
+  pass. `pnpm test` is separate (unit, e2e and site). **There is no CI workflow**, so `verify` is
+  the only gate: a new step belongs in `tools/gate/src/verify.ts` plus `package.json`, and it must
+  be green before a ticket leaves the developer.
 - **A scoped `test` gate runs one reviewable selection.** `pnpm gate test --ticket <id>` is the only
   form and decides its own scope; passing a scope flag is an unknown-argument error (exit 2, no
   record). `selectTestScope` in `tools/gate/src/change-scope.ts` maps `changedFiles()` to the test
@@ -262,11 +265,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `defineUnitTestConfig({ setupFiles })` (pass `setupFiles: []` where there is no
   `tests/unit/setup.ts`), `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an
   app, and `defineComponentTestConfig({ port })` for a package's GUI tier (one engine, no baselines,
-  `build:e2e` to `dist/e2e`). The four config packages that cannot (`eslint-config`, `test-config`
-  itself, `typescript-config` and `oxlint-config`) hand-write the same knobs; the first three break
-  the devDependency cycle, while `oxlint-config` stays self-contained with no `@repo/test-config`
-  dependency by package boundary (mirroring `eslint-config`'s tier, no cycle involved). A
-  hand-written `defineConfig` anywhere else is a bug.
+  `build:e2e` to `dist/e2e`). The three config packages that cannot (`test-config` itself,
+  `typescript-config` and `oxlint-config`) hand-write the same knobs; `test-config` and
+  `typescript-config` break the devDependency cycle, while `oxlint-config` stays self-contained with
+  no `@repo/test-config` dependency by package boundary (no cycle involved). A hand-written
+  `defineConfig` anywhere else is a bug.
 - **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it through the
   repo's `oxfmt` CLI (`--stdin-filepath` per rendered file, run from the working directory so the
   CLI reads `.oxfmtrc.json` and its overrides), then refuses unresolved placeholders or an
@@ -274,17 +277,18 @@ Index and rules: `model-builders.md`. Site-wide.
   itself: `.tmpl` has no inferred parser, and forcing the Markdown parser reads a bare
   `__APP_NAME__` as emphasis; the rendered tree is what `format:check` sees. `writeAgentMemory`
   emits its `agent_memory/<name>.md` through the same CLI. A scaffold is expected to pass
-  `typecheck`, `lint`, `test`, `format:check`, `verify:risks` and `build` unchanged, so prove it
-  after touching it. `tests/RISKS.md.tmpl` ships one risk per generated requirement
-  (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming `REQ-07`; a requirement
-  added to the template needs its risk in the same edit. `__DATE__` fills every `Verified` row. The
-  one deliberate exception: the card text it inserts is
-  `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
-  "scaffolded builder" or "describe it here"), so `verify:dist` stays red until a human writes the
-  card. To prove the scaffold, create a throwaway app (`pnpm run create builder zz-probe`), run
-  those gates on it, then delete `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in
-  `site/index.html`, and run `pnpm install --lockfile-only`. Linting the rendered output inside the
-  scaffolder is not an option: the typed rules need the app linked into the workspace.
+  `typecheck`, `test`, `format:check`, `verify:risks` and `build` unchanged (the generated app
+  carries no `lint` script; root `pnpm lint` covers `apps/**`), so prove it after touching it.
+  `tests/RISKS.md.tmpl` ships one risk per generated requirement (`RISK-app-<name>-01..05`) plus the
+  inherited shell risk `-06` naming `REQ-07`; a requirement added to the template needs its risk in
+  the same edit. `__DATE__` fills every `Verified` row. The one deliberate exception: the card text
+  it inserts is `TODO: one sentence describing this builder.`, and `verify-build` fails on that
+  string (and on "scaffolded builder" or "describe it here"), so `verify:dist` stays red until a
+  human writes the card. To prove the scaffold, create a throwaway app
+  (`pnpm run create builder zz-probe`), run those gates on it, then delete `apps/zz-probe`,
+  `agent_memory/zz-probe.md` and its card in `site/index.html`, and run
+  `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
+  option: the typed rules need the app linked into the workspace.
 - **`pnpm dev`** is `build` plus `tsdown -w`: it runs the same `typecheck:config` and
   `typecheck:src` first, so watch mode cannot hide an error `pnpm build` would reject, then watches
   (root `pnpm dev` runs it in every app). A pkg-buildcfg test pins `dev` to `build` plus `" -w"` for
@@ -296,8 +300,8 @@ Index and rules: `model-builders.md`. Site-wide.
   `(await readFile(f,'utf8')).split('\n').length`. PowerShell encodes bytes badly
   (`model-builders.md` §"Report only what the tooling can prove"), so read git output through
   `execFileSync(…, { encoding: 'utf8' })`. `String.replace` with a string replaces only the first
-  match, so use `replaceAll`. A scratch `.mjs` left in the checkout is inside `lint:root` whether or
-  not git ignores it, while `format:check` skips it via `.gitignore`'s `/tmp/` entry. For scratch
+  match, so use `replaceAll`. A scratch `.mjs` left in the checkout is inside `lint` whether or not
+  git ignores it, while `format:check` skips it via `.gitignore`'s `/tmp/` entry. For scratch
   outside `tmp/`, run a probe and delete it in the same command.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the new location and exclude names the module declares itself; verify with

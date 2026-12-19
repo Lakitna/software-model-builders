@@ -19,7 +19,7 @@ const TOKENS_CSS = path.resolve(
     '../../../theme/src/tokens.css'
 );
 
-const CHROME_BY_STYLE: Record<string, ThemedChrome> = { ...CHROME_BASE };
+const CHROME_BY_STYLE: Record<string, ThemedChrome> = structuredClone(CHROME_BASE);
 const STYLE_IDS = Object.keys(CHROME_BY_STYLE);
 const THEMES = ['light', 'dark'] as const;
 
@@ -47,11 +47,12 @@ function customProperties(css: string, selector: string): Map<string, string> {
     const tokens = new Map<string, string>();
     const declarations = match[1].matchAll(/(?<name>--[\w-]+)\s*:\s*(?<value>[^;]+);/gu).toArray();
     for (const declaration of declarations) {
-        const name = declaration.groups?.name;
-        const value = declaration.groups?.value;
-        if (name !== undefined && value !== undefined) {
-            tokens.set(name, value.trim());
+        const { groups } = declaration;
+        if (groups === undefined) {
+            continue;
         }
+        const { name, value } = groups;
+        tokens.set(name, value.trim());
     }
     return tokens;
 }

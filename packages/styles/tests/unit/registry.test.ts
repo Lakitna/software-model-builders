@@ -27,13 +27,13 @@ describe('RISK-pkg-styles-05 style registry', () => {
 
     it('falls back for unknown or absent ids (forward-compat)', () => {
         expect(registry.getStyle('no-such-style')).toBe(classic);
-        expect(registry.getStyle(undefined)).toBe(classic);
+        expect(registry.getStyle()).toBe(classic);
     });
 
     it('validates ids, undefined-safe', () => {
         expect(registry.isValidStyleId('toon')).toBe(true);
         expect(registry.isValidStyleId('no-such-style')).toBe(false);
-        expect(registry.isValidStyleId(undefined)).toBe(false);
+        expect(registry.isValidStyleId()).toBe(false);
     });
 
     it('throws when the fallback id is missing', () => {

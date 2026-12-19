@@ -103,7 +103,7 @@ test.describe('RISK-app-pyr-54 contrast and house rules', () => {
                 }
                 // Stays inside the evaluate callback on purpose: this function is serialised and
                 // executed in the browser, so hoisting it out would lose it.
-                // eslint-disable-next-line unicorn/consistent-function-scoping
+                // oxlint-disable-next-line unicorn/consistent-function-scoping
                 const channel = (value: number): number => {
                     const c = value / 255;
                     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

@@ -21,7 +21,11 @@ const expectSelfContainedConfig = (config: UserConfig): void => {
     expect(config.minify).toBe(false);
     expect(config.dts).toBe(false);
     expect(config.outputOptions).toEqual({ codeSplitting: false });
-    expect(config.outExtensions?.(OUT_EXTENSION_CONTEXT)).toEqual({ js: '.js' });
+    const extensions = config.outExtensions;
+    if (extensions === undefined) {
+        throw new Error('outExtensions is missing');
+    }
+    expect(extensions(OUT_EXTENSION_CONTEXT)).toEqual({ js: '.js' });
 };
 
 describe('RISK-pkg-buildcfg-10 a tool build emits stable Node ESM bundles', () => {

@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/name-replacements -- the ticket names this test tests/workspace/tool-dist.test.ts; `dist` is the folder name. */
 /**
 Every bundling tool emits its stable entry files into one shared `tools/dist/` folder and never
 cleans it. A destructive clean would delete another tool's entry — or one a live process is about

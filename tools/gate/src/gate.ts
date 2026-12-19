@@ -221,6 +221,7 @@ const withBaselineFallback = (
     report: GateTreeReport,
     gateRoot: string
 ): TestPlan => {
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     if (gate !== 'test' || plan.command === undefined || plan.scope?.kind !== 'changed') {
         return plan;
     }
@@ -304,6 +305,7 @@ export const startGate = (
 
     if (plan.command === undefined) {
         const reason =
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             plan.scope?.kind === 'changed' ? plan.scope.reason : 'no test suite selected';
         log.write(`no test suite runs: ${reason}\n`);
         close(0);
@@ -311,7 +313,9 @@ export const startGate = (
     }
 
     if (plan.fallback === true) {
-        log.write(`scope refused: ${plan.scope?.reason ?? 'unmappable delta'}\n`);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+        const reason = plan.scope?.reason ?? 'unmappable delta';
+        log.write(`scope refused: ${reason}\n`);
     }
 
     const child = (seams.spawner ?? defaultSpawner)(plan.command, ticket);

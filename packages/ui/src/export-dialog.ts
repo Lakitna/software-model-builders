@@ -124,7 +124,7 @@ written before it from losing its preference. `undefined` is "nothing stored", s
 markup default.
 */
 function storedOption(settings: CommonExportValues, id: string): boolean | undefined {
-    const value = settings.optionValues?.[id];
+    const value = settings.optionValues === undefined ? undefined : settings.optionValues[id];
     if (typeof value === 'boolean') {
         return value;
     }
@@ -225,7 +225,10 @@ export function createExportDialog<T extends CommonExportValues>(
         element.themeLightRadio,
         element.themeDarkRadio,
     ]) {
-        control?.addEventListener('change', () => {
+        if (control === undefined) {
+            continue;
+        }
+        control.addEventListener('change', () => {
             options.onOptionsChanged();
         });
     }
@@ -241,7 +244,7 @@ export function createExportDialog<T extends CommonExportValues>(
     }
     element.downloadButton.addEventListener('click', () => {
         const optionValues = readOptionValues(element.optionInputs);
-        current = options.readCommon(current, {
+        const common: CommonExportValues = {
             filename: normalizeFilename(
                 element.filenameInput.value,
                 options.fallbackFilename,
@@ -249,9 +252,12 @@ export function createExportDialog<T extends CommonExportValues>(
             ),
             isTransparent: element.transparentInput.checked,
             optionValues,
-            ...legacyOptionValues(optionValues),
             theme: element.themeDarkRadio.checked ? 'dark' : 'light',
-        });
+        };
+        current = options.readCommon(
+            current,
+            Object.assign(common, legacyOptionValues(optionValues))
+        );
         options.saveSettings(current);
         element.dialog.close();
         options.onDownload(current);
@@ -267,8 +273,12 @@ export function createExportDialog<T extends CommonExportValues>(
             }
             (settings.theme === 'dark' ? element.themeDarkRadio : element.themeLightRadio).checked =
                 true;
-            options.applyExtraSettings?.(settings);
-            options.onBeforeOpen?.(settings);
+            if (options.applyExtraSettings !== undefined) {
+                options.applyExtraSettings(settings);
+            }
+            if (options.onBeforeOpen !== undefined) {
+                options.onBeforeOpen(settings);
+            }
             element.dialog.showModal();
             element.filenameInput.focus();
             element.filenameInput.select();
@@ -329,8 +339,8 @@ export function createPreviewRefresher(
             }
             dialog.setPreviewUrl(URL.createObjectURL(blob));
         } catch {
-            if (my === token) {
-                onError?.();
+            if (my === token && onError !== undefined) {
+                onError();
             }
         }
     }

@@ -79,7 +79,10 @@ const collectDeclarations = async (
         }
         const ids = text
             .matchAll(declaration)
-            .map((match) => match.groups?.id)
+            .map((match) => {
+                const { groups } = match;
+                return groups === undefined ? undefined : groups.id;
+            })
             .filter((id): id is string => id !== undefined)
             .toArray();
         if (ids.length === 0) {
@@ -97,11 +100,15 @@ const collectDeclarations = async (
     return { declared, problems };
 };
 
-export const collectRequirements = async (root: string): Promise<Declarations> =>
-    collectDeclarations(root, 'REQUIREMENTS.md', REQ_DECLARATION, 'REQ');
+export const collectRequirements = async (root: string): Promise<Declarations> => {
+    const declarations = await collectDeclarations(root, 'REQUIREMENTS.md', REQ_DECLARATION, 'REQ');
+    return declarations;
+};
 
-export const collectRisks = async (root: string): Promise<Declarations> =>
-    collectDeclarations(root, 'RISKS.md', RISK_DECLARATION, 'RISK');
+export const collectRisks = async (root: string): Promise<Declarations> => {
+    const declarations = await collectDeclarations(root, 'RISKS.md', RISK_DECLARATION, 'RISK');
+    return declarations;
+};
 
 // A table boundary is an unescaped `|`. An escaped `\|` is content (agent_memory/tests.md, "A
 // literal `|` in a ledger table cell must be escaped `\|`"), so a `|` preceded by an odd number of
@@ -166,6 +173,7 @@ export const collectRiskedRequirements = async (root: string): Promise<RiskedReq
             if (line.startsWith('### ')) {
                 const heading = RISK_HEADING_ID.exec(line);
                 isOpen = heading !== null;
+                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
                 riskId = heading?.groups?.id ?? 'RISK-…';
                 headerPipes = undefined;
                 hasRequirementsRow = false;

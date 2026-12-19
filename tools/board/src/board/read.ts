@@ -116,6 +116,7 @@ export function loadTicket(file: string): Ticket | undefined {
 }
 
 function firstHeading(text: string): string | undefined {
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     return HEADING.exec(text)?.groups?.title.trim();
 }
 

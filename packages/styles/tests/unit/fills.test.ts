@@ -56,7 +56,8 @@ const INK = '#000000';
 const PREFIX = 'test';
 
 function shape(overrides: Partial<ShapeFill> = {}): ShapeFill {
-    return { color: '#abcdef', ...overrides };
+    const base: ShapeFill = { color: '#abcdef' };
+    return Object.assign(base, overrides);
 }
 
 /**
@@ -142,7 +143,8 @@ describe('stylePatternAt', () => {
     });
 
     it('wraps the cycle, and falls back to ink when the pattern carries no colour', () => {
-        expect(stylePatternAt(PATTERN_FILLS, 3, INK)?.name).toBe('diag45');
+        const wrapped = stylePatternAt(PATTERN_FILLS, 3, INK);
+        expect(wrapped === undefined ? undefined : wrapped.name).toBe('diag45');
         expect(stylePatternAt(PATTERN_FILLS, 4, INK)).toStrictEqual({
             name: 'cross',
             color: INK,
@@ -157,16 +159,26 @@ describe('stylePatternAt', () => {
 
 describe('styleGradientAt', () => {
     it('returns the style gradient for the position, wrapping the cycle', () => {
-        expect(styleGradientAt(GRADIENT_FILLS, 0)?.stops).toStrictEqual(['#ff9a9e', '#fad0c4']);
-        expect(styleGradientAt(GRADIENT_FILLS, 1)?.stops).toStrictEqual(['#a18cd1', '#fbc2eb']);
+        const first = styleGradientAt(GRADIENT_FILLS, 0);
+        const second = styleGradientAt(GRADIENT_FILLS, 1);
+        const wrapped = styleGradientAt(GRADIENT_FILLS, 2);
+        expect(first === undefined ? undefined : first.stops).toStrictEqual(['#ff9a9e', '#fad0c4']);
+        expect(second === undefined ? undefined : second.stops).toStrictEqual([
+            '#a18cd1',
+            '#fbc2eb',
+        ]);
         // Two gradients, so index 2 wraps back to the first.
-        expect(styleGradientAt(GRADIENT_FILLS, 2)?.stops).toStrictEqual(['#ff9a9e', '#fad0c4']);
+        expect(wrapped === undefined ? undefined : wrapped.stops).toStrictEqual([
+            '#ff9a9e',
+            '#fad0c4',
+        ]);
     });
 
     it('yields nothing for a style that is not gradient-filled, or that declares none', () => {
+        const noGradients = Object.assign(structuredClone(GRADIENT_FILLS), { gradients: [] });
         expect(styleGradientAt(SOLID_FILLS, 0)).toBeUndefined();
         expect(styleGradientAt(PATTERN_FILLS, 0)).toBeUndefined();
-        expect(styleGradientAt({ ...GRADIENT_FILLS, gradients: [] }, 0)).toBeUndefined();
+        expect(styleGradientAt(noGradients, 0)).toBeUndefined();
     });
 });
 
@@ -229,9 +241,8 @@ describe('RISK-pkg-styles-04 patternForShape', () => {
             color: '#b3455a',
             scale: 2,
         });
-        expect(patternForShape(PATTERN_FILLS, shape({ patternScale: 99 }), 0, INK)?.scale).toBe(
-            MAX_PATTERN_SCALE
-        );
+        const clamped = patternForShape(PATTERN_FILLS, shape({ patternScale: 99 }), 0, INK);
+        expect(clamped === undefined ? undefined : clamped.scale).toBe(MAX_PATTERN_SCALE);
         // No scale stored means no `scale` key at all: every style hatch keeps its own density.
         expect(patternForShape(PATTERN_FILLS, shape(), 0, INK)).toStrictEqual({
             name: 'diag45',
@@ -249,25 +260,26 @@ describe('RISK-pkg-styles-04 gradientForShape', () => {
 
     it('takes the direction from the shape, then the style, then the default', () => {
         const stops = ['#111111', '#222222'];
-        expect(
-            gradientForShape(GRADIENT_FILLS, shape({ gradientColors: stops, gradientAngle: 90 }), 0)
-                ?.angle
-        ).toBe(90);
+        const shapeDirected = gradientForShape(
+            GRADIENT_FILLS,
+            shape({ gradientColors: stops, gradientAngle: 90 }),
+            0
+        );
+        expect(shapeDirected === undefined ? undefined : shapeDirected.angle).toBe(90);
         // A style gradient can carry its own direction...
-        const angled: StyleFills = {
-            ...GRADIENT_FILLS,
+        const angled: StyleFills = Object.assign(structuredClone(GRADIENT_FILLS), {
             gradients: [{ stops, angle: 300 }],
-        };
-        expect(gradientForShape(angled, shape(), 0)?.angle).toBe(300);
+        });
+        const styleDirected = gradientForShape(angled, shape(), 0);
+        expect(styleDirected === undefined ? undefined : styleDirected.angle).toBe(300);
         // ...and the shape's own still beats it.
-        expect(gradientForShape(angled, shape({ gradientAngle: 45 }), 0)?.angle).toBe(45);
+        const shapeWins = gradientForShape(angled, shape({ gradientAngle: 45 }), 0);
+        expect(shapeWins === undefined ? undefined : shapeWins.angle).toBe(45);
     });
 
     it('falls back to the style cycle', () => {
-        expect(gradientForShape(GRADIENT_FILLS, shape(), 1)?.stops).toStrictEqual([
-            '#a18cd1',
-            '#fbc2eb',
-        ]);
+        const cycle = gradientForShape(GRADIENT_FILLS, shape(), 1);
+        expect(cycle === undefined ? undefined : cycle.stops).toStrictEqual(['#a18cd1', '#fbc2eb']);
     });
 
     it('is suppressed by a hand-picked colour or an explicit hatch', () => {
@@ -296,6 +308,7 @@ describe('clampPatternScale', () => {
     });
 
     it('falls back to the style density for a non-finite value', () => {
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(clampPatternScale(NaN)).toBe(1);
         expect(clampPatternScale(Infinity)).toBe(1);
     });
@@ -343,7 +356,8 @@ describe('normalizeGradientAngle', () => {
     });
 
     it('falls back to the default for a missing or non-finite angle', () => {
-        expect(normalizeGradientAngle(undefined)).toBe(DEFAULT_GRADIENT_ANGLE);
+        expect(normalizeGradientAngle()).toBe(DEFAULT_GRADIENT_ANGLE);
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(normalizeGradientAngle(NaN)).toBe(DEFAULT_GRADIENT_ANGLE);
         expect(normalizeGradientAngle(Infinity)).toBe(DEFAULT_GRADIENT_ANGLE);
     });
@@ -391,6 +405,7 @@ describe('RISK-pkg-styles-01 shapeOpacity', () => {
         expect(shapeOpacity(shape({ opacity: 0 }), 1)).toBe(0.05);
         expect(shapeOpacity(shape({ opacity: 5 }), 1)).toBe(1);
         expect(shapeOpacity(shape({ opacity: 0.4 }), 1)).toBe(0.4);
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(shapeOpacity(shape({ opacity: NaN }), 0.5)).toBe(0.5);
     });
 });

@@ -12,7 +12,7 @@ import config from '../../playwright.config';
 test.describe('RISK-pkg-e2e-11 page-only component config', () => {
     test('omits the server and baseURL and opens the page at about:blank', ({ page }) => {
         expect(config.webServer).toBeUndefined();
-        expect(config.use?.baseURL).toBeUndefined();
+        expect(config.use === undefined ? undefined : config.use.baseURL).toBeUndefined();
         expect(page.url()).toBe('about:blank');
     });
 });

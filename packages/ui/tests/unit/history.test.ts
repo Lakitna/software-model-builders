@@ -44,9 +44,9 @@ describe('RISK-pkg-ui-14 SnapshotHistory', () => {
 
     it('steps back and forward through parsed models', () => {
         const history = new SnapshotHistory(parse);
-        history.push({ v: 1 });
-        history.push({ v: 2 });
-        history.push({ v: 3 });
+        for (const v of [1, 2, 3]) {
+            history.push({ v });
+        }
         expect(history.step(-1)).toEqual({ v: 2 });
         expect(history.step(-1)).toEqual({ v: 1 });
         expect(history.step(-1)).toBeUndefined();
@@ -56,8 +56,9 @@ describe('RISK-pkg-ui-14 SnapshotHistory', () => {
 
     it('drops the redo tail when a new state is pushed', () => {
         const history = new SnapshotHistory(parse);
-        history.push({ v: 1 });
-        history.push({ v: 2 });
+        for (const v of [1, 2]) {
+            history.push({ v });
+        }
         history.push({ v: 3 });
         history.step(-1);
         history.push({ v: 4 });
@@ -67,8 +68,9 @@ describe('RISK-pkg-ui-14 SnapshotHistory', () => {
 
     it('leaves the position untouched when a snapshot fails to parse', () => {
         const history = new SnapshotHistory(parse);
-        history.push({ v: 1 });
-        history.push({ v: 9999 });
+        for (const v of [1, 9999]) {
+            history.push({ v });
+        }
         expect(history.step(-1)).toEqual({ v: 1 });
         expect(history.step(1)).toBeUndefined(); // redo hits the corrupt entry…
         expect(history.canRedo()).toBe(true); // …and the position did not move
@@ -76,8 +78,9 @@ describe('RISK-pkg-ui-14 SnapshotHistory', () => {
 
     it('reset starts over from one state', () => {
         const history = new SnapshotHistory(parse);
-        history.push({ v: 1 });
-        history.push({ v: 2 });
+        for (const v of [1, 2]) {
+            history.push({ v });
+        }
         history.reset({ v: 9 });
         expect(history.canUndo()).toBe(false);
         expect(history.step(-1)).toBeUndefined();

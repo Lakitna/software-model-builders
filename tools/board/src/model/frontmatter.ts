@@ -51,7 +51,8 @@ export function readTicket(filePath: string): BoardTicket | undefined {
     }
 
     const match = FRONTMATTER.exec(text);
-    return { fields, body: text.slice(match?.[0].length ?? 0), filePath };
+    const headerLength = match === null ? 0 : match[0].length;
+    return { fields, body: text.slice(headerLength), filePath };
 }
 
 /**
@@ -59,7 +60,9 @@ export function readTicket(filePath: string): BoardTicket | undefined {
  * key at all, so `compareOrder` sorts it last; a quoted `order: ""` stays the empty string.
  */
 export function parseFrontmatter(text: string): Map<string, string> | undefined {
-    const body = FRONTMATTER.exec(text)?.groups?.body;
+    const match = FRONTMATTER.exec(text);
+    const groups = match === null ? undefined : match.groups;
+    const body = groups === undefined ? undefined : groups.body;
     if (body === undefined) {
         return;
     }
@@ -70,10 +73,12 @@ export function parseFrontmatter(text: string): Map<string, string> | undefined 
         if (field === null) {
             continue;
         }
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const key = field.groups?.key;
         if (key === undefined) {
             continue;
         }
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const raw = field.groups?.value.trim() ?? '';
         if (key === 'order' && ['', 'null', '~'].includes(raw)) {
             continue;

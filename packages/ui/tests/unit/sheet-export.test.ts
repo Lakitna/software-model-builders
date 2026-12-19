@@ -12,7 +12,7 @@ import { createSheetExporter } from '../../src/index';
 
 // No DOM exists in this tier, and `measureSheet` never touches the element it is handed — the stub
 // only has to satisfy the type, so it takes one explicit cast.
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const placeholderSvg = undefined as unknown as SVGSVGElement;
 
 describe('createSheetExporter.measureSheet', () => {

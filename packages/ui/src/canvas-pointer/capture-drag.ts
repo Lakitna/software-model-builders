@@ -42,8 +42,8 @@ export function startCaptureDrag(
         }
         if (isCommit) {
             handlers.onCommit(event);
-        } else {
-            handlers.onCancel?.(event);
+        } else if (handlers.onCancel !== undefined) {
+            handlers.onCancel(event);
         }
     }
 

@@ -23,6 +23,16 @@ function identity(value: number): number {
     return value;
 }
 
+function withAttributes(
+    base: Record<string, string | number>,
+    ...extensions: readonly Record<string, string | number>[]
+): Record<string, string | number> {
+    for (const extension of extensions) {
+        Object.assign(base, extension);
+    }
+    return base;
+}
+
 export interface LabelColors {
     /**
     Text colour for the `plain-halo` treatment.
@@ -80,8 +90,8 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
     if (treatment.mode === 'plain-halo') {
         // Ink text with a ground-coloured halo instead of a box. The floor of 3px keeps a thin or
         // unset halo from vanishing against the text it is meant to separate.
-        container.append(
-            textElement(text, {
+        const haloAttributes = withAttributes(
+            {
                 x: round(centerX),
                 y: round(textY),
                 'text-anchor': 'middle',
@@ -93,9 +103,10 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
                 'stroke-width': Math.max(3, treatment.haloWidth),
                 'paint-order': 'stroke',
                 'stroke-linejoin': 'round',
-                ...textAttributes,
-            })
+            },
+            textAttributes
         );
+        container.append(textElement(text, haloAttributes));
         return;
     }
 
@@ -117,22 +128,25 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
             })
         );
     }
-    container.append(
-        svgElement('rect', {
+    const boxRectAttributes = withAttributes(
+        {
             x: round(boxX),
             y: round(boxY),
             width: round(boxWidth),
             height: treatment.height,
             rx: treatment.rx,
-            ...boxAttributes,
+        },
+        boxAttributes,
+        {
             fill: colors.chip,
             stroke: treatment.mode === 'chip' ? colors.chipStroke : colors.ink,
             'stroke-width': treatment.borderWidth,
             'pointer-events': 'none',
-        })
+        }
     );
-    container.append(
-        textElement(text, {
+    container.append(svgElement('rect', boxRectAttributes));
+    const boxTextAttributes = withAttributes(
+        {
             x: round(centerX),
             y: round(textY),
             'text-anchor': 'middle',
@@ -140,9 +154,10 @@ export function drawLabel(container: SVGElement, options: LabelOptions): void {
             'font-size': role.size,
             'font-weight': role.weight,
             fill: colors.chipText,
-            ...textAttributes,
-        })
+        },
+        textAttributes
     );
+    container.append(textElement(text, boxTextAttributes));
 }
 
 export interface HintPlaceholderOptions {
@@ -169,7 +184,7 @@ attributes and a transparent hit rect.
 export function createHintPlaceholder(options: HintPlaceholderOptions): SVGGElement {
     const { centerX, y, halfWidth, color, className, attributes } = options;
     const round = options.round ?? identity;
-    const group = svgElement('g', { ...attributes, class: className });
+    const group = svgElement('g', Object.assign(structuredClone(attributes), { class: className }));
     group.append(
         svgElement('rect', {
             x: round(centerX - halfWidth - HINT_PAD_X),

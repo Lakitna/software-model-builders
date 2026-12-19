@@ -100,12 +100,11 @@ const citationResolution = (
 ): CitationResolution => {
     const text = readOptional(root, citation.path);
     if (text === undefined) {
-        return { ...citation, resolved: false };
+        return Object.assign(structuredClone(citation), { resolved: false });
     }
-    return {
-        ...citation,
+    return Object.assign(structuredClone(citation), {
         resolved: citation.line >= 1 && citation.line <= linesOf(text).length,
-    };
+    });
 };
 
 const isRecordShape = (value: unknown): value is GateRecordEntry['record'] =>
@@ -174,6 +173,7 @@ export const collectResult = async ({
     // record at the same `head` as its baseline. Read them only when a scoped record exists, so an
     // older or full record does not depend on the workspace files.
     const scopedTest = records.find(
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         ({ record }) => record.gate === 'test' && record.scope?.kind === 'changed'
     );
     let members: readonly WorkspaceMember[] | undefined;

@@ -61,7 +61,7 @@ describe('RISK-pkg-ui-23 createUrlSync', () => {
 
     it('resolves the flush only once an async write has finished', async () => {
         const order: string[] = [];
-        const writeHeld = Promise.withResolvers<undefined>();
+        const writeHeld = Promise.withResolvers<boolean>();
         let isFlushResolved = false;
         const sync = createUrlSync({
             write: async () => {
@@ -87,7 +87,7 @@ describe('RISK-pkg-ui-23 createUrlSync', () => {
         expect(isFlushResolved).toBe(false);
         expect(order).toEqual(['write start']);
 
-        writeHeld.resolve(undefined);
+        writeHeld.resolve(true);
         await flush;
 
         expect(order).toEqual(['write start', 'write end', 'flush resolved']);
@@ -146,10 +146,12 @@ describe('RISK-pkg-ui-05 createUrlSync pending signal', () => {
         const finishes: (() => void)[] = [];
         const states: boolean[] = [];
         const sync = createUrlSync({
-            write: async () =>
-                new Promise<void>((resolve) => {
+            write: async () => {
+                const pending = new Promise<void>((resolve) => {
                     finishes.push(resolve);
-                }),
+                });
+                await pending;
+            },
             delayMs: 10,
             onPendingChange: (isPending) => {
                 states.push(isPending);
@@ -160,14 +162,20 @@ describe('RISK-pkg-ui-05 createUrlSync pending signal', () => {
         await vi.advanceTimersByTimeAsync(10);
         // The write is running and unresolved; the next change arrives behind it.
         sync.schedule();
-        finishes.shift()?.();
+        const firstFinish = finishes.shift();
+        if (firstFinish !== undefined) {
+            firstFinish();
+        }
         await vi.advanceTimersByTimeAsync(0);
 
         // The URL still holds the previous model, so the newer write is not "done".
         expect(states).toEqual([true]);
 
         await vi.advanceTimersByTimeAsync(10);
-        finishes.shift()?.();
+        const secondFinish = finishes.shift();
+        if (secondFinish !== undefined) {
+            secondFinish();
+        }
         await vi.advanceTimersByTimeAsync(0);
         expect(states).toEqual([true, false]);
     });

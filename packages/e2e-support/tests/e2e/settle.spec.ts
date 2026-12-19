@@ -44,7 +44,10 @@ test.describe('RISK-pkg-e2e-03 the settle wait returns only on a still box', () 
             expect(height).toBe(200);
         } finally {
             await page.evaluate(() => {
-                document.querySelector('#settle-harness')?.remove();
+                const harness = document.querySelector('#settle-harness');
+                if (harness !== null) {
+                    harness.remove();
+                }
             });
         }
     });
@@ -107,7 +110,10 @@ test.describe('RISK-pkg-e2e-03 the settle wait returns only on a still box', () 
         } finally {
             await page.evaluate(() => {
                 Reflect.deleteProperty(document, 'fonts');
-                document.querySelector('#font-settle-harness')?.remove();
+                const harness = document.querySelector('#font-settle-harness');
+                if (harness !== null) {
+                    harness.remove();
+                }
             });
         }
     });

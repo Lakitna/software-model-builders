@@ -16,6 +16,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { patched } from '@repo/e2e-support';
+
 import {
     type GraphGeom,
     type RenderOptions,
@@ -32,7 +34,7 @@ import { yTitleX } from '../../src/render/axes';
 import { peakPoint } from '../../src/render/curves';
 import { type GraphStyle, getStyle } from '../../src/styles';
 
-import { makeCurve, makeEvent, makeModel, patched } from './fixtures';
+import { makeCurve, makeEvent, makeModel } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');

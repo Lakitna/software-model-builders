@@ -109,7 +109,8 @@ describe('RISK-pkg-styles-02 createValidator', () => {
         const issues = validator.validateStyle(plainStyle, false);
 
         expect(issues).toHaveLength(1);
-        expect(issues[0]?.required).toBe(3);
+        const firstIssue = issues.at(0);
+        expect(firstIssue === undefined ? undefined : firstIssue.required).toBe(3);
     });
 
     it('adds the 7:1 text check for one style when asked', () => {

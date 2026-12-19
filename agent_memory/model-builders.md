@@ -154,6 +154,12 @@ that dump is a false defect, and acting on one corrupts the file it named. Use
 (`[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))` is the BOM-less form). A
 bare `>` still writes UTF-16LE whatever the encoding.
 
+**A wrong or unprovable count is dropped, not corrected or escalated (owner rule).** When a Result's
+file count is not proved by the tooling, remove the count from the sentence instead of adjusting it
+or parking the ticket over it; the count proves nothing the gate does not already prove. The owner's
+answer to the 2026-12-19 `migrate-tools-tier-a-7ac2746fa1` S1 escalation: "If a file count is a
+problem, remove the freaking count."
+
 **`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` and
 `Select-String` are the shell tools here.
 

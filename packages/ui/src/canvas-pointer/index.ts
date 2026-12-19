@@ -91,8 +91,11 @@ export function createCanvasPointer(options: CanvasPointerOptions): CanvasPointe
         if (target === undefined) {
             return;
         }
-        if (!didDispatchPointer(candidates, target, event, control)) {
-            options.onUnhandled?.(target, event);
+        if (
+            !didDispatchPointer(candidates, target, event, control) &&
+            options.onUnhandled !== undefined
+        ) {
+            options.onUnhandled(target, event);
         }
     }
 

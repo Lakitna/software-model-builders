@@ -29,7 +29,9 @@ closed by whatever `hidden` state the markup shipped.
 */
 export function createDropdownMenu(trigger: MenuTrigger): DropdownMenu {
     const menu: DropdownMenu = {
-        ...trigger,
+        button: trigger.button,
+        menu: trigger.menu,
+        wrapperSelector: trigger.wrapperSelector,
         isOpen: () => trigger.menu.hidden === false,
         setOpen(isOpen: boolean) {
             trigger.menu.hidden = !isOpen;

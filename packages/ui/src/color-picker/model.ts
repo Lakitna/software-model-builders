@@ -83,18 +83,16 @@ The text form the code field shows: `hsl()` on the HSL tab, `rgb()` everywhere e
 no CSS function of its own).
 */
 export function textOf(model: ColorModel, tab: ColorModelTab): string {
-    return tab === 'hsl' ? formatHsl({ ...hslOf(model), a: model.alpha }) : formatRgb(rgbOf(model));
+    return tab === 'hsl'
+        ? formatHsl(Object.assign(hslOf(model), { a: model.alpha }))
+        : formatRgb(rgbOf(model));
 }
 
 /**
 Load a colour written any way `parseColorString` reads. Returns false when the text is not a colour,
 so the caller can mark the field invalid instead of silently keeping the old value.
 */
-export function didLoadColour(
-    model: ColorModel,
-    input: string,
-    alpha: number | undefined
-): boolean {
+export function didLoadColour(model: ColorModel, input: string, alpha?: number): boolean {
     const parsed = parseColorString(input);
     if (parsed === undefined) {
         return false;
@@ -120,7 +118,7 @@ export function setAlpha(model: ColorModel, alpha: number): void {
 One RGB channel moved, keeping the current hue when the result still has one.
 */
 export function applyRgbPatch(model: ColorModel, patch: Partial<Rgba>): void {
-    const next = { ...rgbOf(model), ...patch, a: model.alpha };
+    const next = Object.assign(rgbOf(model), patch, { a: model.alpha });
     const hsv = rgbToHsv(next);
     if (hsv.s > 0 && hsv.v > 0) {
         model.hue = hsv.h;
@@ -133,7 +131,7 @@ export function applyRgbPatch(model: ColorModel, patch: Partial<Rgba>): void {
 One HSL channel moved.
 */
 export function applyHslPatch(model: ColorModel, patch: Partial<Hsla>): void {
-    const next = { ...hslOf(model), ...patch, a: model.alpha };
+    const next = Object.assign(hslOf(model), patch, { a: model.alpha });
     const rgb = hslToRgb(next);
     model.hue = next.h;
     const hsv = rgbToHsv(rgb);

@@ -20,7 +20,7 @@ board, never the code.
 - **Write only board files.** State changes go through `pnpm board new/merge/place/move`; the
   umbrella body is the one direct board-file write. Never a source, test, memory or docs file.
 - **Run no test, build, gate or server** — no `pnpm test`, `pnpm verify`, `pnpm build`,
-  `playwright`, `vitest`, `tsc`, `eslint`, `deadcode`, `deadcss`. Your shell is for the board
+  `playwright`, `vitest`, `tsc`, `oxlint`, `deadcode`, `deadcss`. Your shell is for the board
   commands only.
 - **Never merge an `in-progress` or `review` ticket.** You run before the Developer is dispatched,
   so the head of `todo` is unclaimed; the `in-progress`/`review` refusal is the race guard.

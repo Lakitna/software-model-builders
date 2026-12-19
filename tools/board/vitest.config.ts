@@ -10,13 +10,11 @@ import { defineUnitTestConfig } from '@repo/test-config';
  */
 const base = defineUnitTestConfig({ setupFiles: [] });
 
-const config: ViteUserConfig = {
-    ...base,
-    test: {
-        ...base.test,
+const config: ViteUserConfig = Object.assign(base, {
+    test: Object.assign(base.test ?? {}, {
         fileParallelism: false,
         globalSetup: ['./tests/global-setup.ts'],
-    },
-};
+    }),
+});
 
 export default config;

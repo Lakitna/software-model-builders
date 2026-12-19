@@ -100,7 +100,7 @@ const fileDigest = (file: string, root: string): string | null => {
     try {
         return digestBytes(readFileSync(path.resolve(root, file)));
     } catch {
-        // eslint-disable-next-line unicorn/no-null -- a record stores JSON null for an absent path.
+        // oxlint-disable-next-line unicorn/no-null -- a record stores JSON null for an absent path.
         return null;
     }
 };
@@ -220,7 +220,7 @@ a digest nor `null` is skipped on its own, so one malformed entry cannot hide a 
 Each remaining path is re-hashed from `root`, and a path whose digest differs from the stored value
 — including a file now missing or unreadable where a digest was stored — is reported.
 */
-export const treePathDrift = (stored: unknown, root: string = process.cwd()): string[] => {
+export const treePathDrift = (stored?: unknown, root: string = process.cwd()): string[] => {
     if (!isPathMap(stored)) {
         return [];
     }
@@ -257,7 +257,7 @@ export const fileMtime = (file: string, root: string = process.cwd()): string | 
     try {
         return statSync(path.resolve(root, file)).mtime.toISOString();
     } catch {
-        // eslint-disable-next-line unicorn/no-null -- absent and unreadable share the record's null.
+        // oxlint-disable-next-line unicorn/no-null -- absent and unreadable share the record's null.
         return null;
     }
 };

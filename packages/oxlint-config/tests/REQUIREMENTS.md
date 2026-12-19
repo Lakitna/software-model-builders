@@ -20,5 +20,5 @@
 
 ### REQ-pkg-oxlintcfg-03 — Inline disables carry a reason
 
-- Every inline `eslint-disable` or `oxlint-disable` directive in an app, package or tool source or
+- Every inline `oxlint-disable` or `eslint-disable` directive in an app, package or tool source or
   test file has a reason on the same line (after `--`) or on the line immediately above it.

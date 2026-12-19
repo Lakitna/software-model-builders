@@ -24,10 +24,10 @@ export function runStyleValidationOnRequest(validateAllStyles: () => readonly St
     }
     const issues = validateAllStyles();
     if (issues.length === 0) {
-        // eslint-disable-next-line no-console -- a developer affordance: the console IS the output
+        // oxlint-disable-next-line no-console -- a developer affordance: the console IS the output
         console.log('style validation: all styles pass');
         return;
     }
-    // eslint-disable-next-line no-console -- a developer affordance: the console IS the output
+    // oxlint-disable-next-line no-console -- a developer affordance: the console IS the output
     console.warn('style validation:', issues);
 }

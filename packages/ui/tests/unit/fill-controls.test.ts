@@ -50,6 +50,7 @@ function hostFor(shape: MutableShapeFill, index = 0): ShapeFillHost<MutableShape
 function controlsFor(shape: MutableShapeFill, index = 0) {
     const controls = createShapeFillControls(hostFor(shape, index));
     const fills = controls.fills();
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     if (fills?.gradient === undefined) {
         throw new TypeError('the unicorn fill has no gradient');
     }
@@ -58,7 +59,9 @@ function controlsFor(shape: MutableShapeFill, index = 0) {
 
 function addStop(shape: MutableShapeFill, index = 0): void {
     const { fills } = controlsFor(shape, index);
-    fills.gradient?.addStop();
+    if (fills.gradient !== undefined) {
+        fills.gradient.addStop();
+    }
 }
 
 /**
@@ -68,7 +71,9 @@ function addStop(shape: MutableShapeFill, index = 0): void {
 function addStopAtEnd(shape: MutableShapeFill): void {
     const { fills } = controlsFor(shape);
     fills.selectStop(fills.chips.gradientStops.length - 1);
-    fills.gradient?.addStop();
+    if (fills.gradient !== undefined) {
+        fills.gradient.addStop();
+    }
 }
 
 describe('RISK-pkg-ui-11 fill stop edits', () => {
@@ -78,8 +83,15 @@ describe('RISK-pkg-ui-11 fill stop edits', () => {
         const { controls } = controlsFor(shape);
 
         expect(shape.gradientColors).toHaveLength(UNICORN_FIRST.length + 1);
-        expect(shape.gradientColors?.slice(0, UNICORN_FIRST.length)).toEqual(UNICORN_FIRST);
-        expect(controls.fills()?.chips.gradientStops).toHaveLength(UNICORN_FIRST.length + 1);
+        expect(
+            shape.gradientColors === undefined
+                ? undefined
+                : shape.gradientColors.slice(0, UNICORN_FIRST.length)
+        ).toEqual(UNICORN_FIRST);
+        const currentFills = controls.fills();
+        expect(
+            currentFills === undefined ? undefined : currentFills.chips.gradientStops
+        ).toHaveLength(UNICORN_FIRST.length + 1);
     });
 
     it('removes a stop back to the ramp the shape showed', () => {
@@ -90,7 +102,9 @@ describe('RISK-pkg-ui-11 fill stop edits', () => {
         // `applyGradientAction` points the editor at the stop Add just inserted before Remove runs.
         const { fills } = controlsFor(shape);
         fills.selectStop(fills.chips.gradientStops.length - 1);
-        fills.gradient?.removeStop();
+        if (fills.gradient !== undefined) {
+            fills.gradient.removeStop();
+        }
 
         expect(shape.gradientColors).toEqual(UNICORN_FIRST);
     });
@@ -102,8 +116,12 @@ describe('RISK-pkg-ui-11 fill stop edits', () => {
         addStop(shape);
 
         expect(shape.gradientColors).not.toContain('#000000');
-        expect(shape.gradientColors?.length).toBeGreaterThanOrEqual(2);
-        expect(shape.gradientColors?.length).toBeLessThanOrEqual(MAX_GRADIENT_STOPS);
+        expect(
+            shape.gradientColors === undefined ? undefined : shape.gradientColors.length
+        ).toBeGreaterThanOrEqual(2);
+        expect(
+            shape.gradientColors === undefined ? undefined : shape.gradientColors.length
+        ).toBeLessThanOrEqual(MAX_GRADIENT_STOPS);
     });
 
     it('edits a shape that already carries its own stops, leaving the others in place', () => {
@@ -112,13 +130,19 @@ describe('RISK-pkg-ui-11 fill stop edits', () => {
         const added: MutableShapeFill = { color: '#3366cc', gradientColors: [...own] };
         addStop(added);
         expect(added.gradientColors).toHaveLength(own.length + 1);
-        expect(added.gradientColors?.at(0)).toBe(own[0]);
-        expect(added.gradientColors?.at(-1)).toBe(own.at(-1));
+        expect(added.gradientColors === undefined ? undefined : added.gradientColors.at(0)).toBe(
+            own[0]
+        );
+        expect(added.gradientColors === undefined ? undefined : added.gradientColors.at(-1)).toBe(
+            own.at(-1)
+        );
 
         const removed: MutableShapeFill = { color: '#3366cc', gradientColors: [...own] };
         const { fills } = controlsFor(removed);
         fills.selectStop(0);
-        fills.gradient?.removeStop();
+        if (fills.gradient !== undefined) {
+            fills.gradient.removeStop();
+        }
         expect(removed.gradientColors).toEqual(own.slice(1));
     });
 
@@ -151,10 +175,16 @@ describe('RISK-pkg-ui-34 style-default remove', () => {
         const { fills } = controlsFor(shape);
 
         fills.selectStop(0);
-        fills.gradient?.removeStop();
+        if (fills.gradient !== undefined) {
+            fills.gradient.removeStop();
+        }
 
-        expect(shape.gradientColors?.length).toBeGreaterThanOrEqual(MIN_GRADIENT_STOPS);
-        expect(shape.gradientColors?.length).toBeLessThanOrEqual(MAX_GRADIENT_STOPS);
+        expect(
+            shape.gradientColors === undefined ? undefined : shape.gradientColors.length
+        ).toBeGreaterThanOrEqual(MIN_GRADIENT_STOPS);
+        expect(
+            shape.gradientColors === undefined ? undefined : shape.gradientColors.length
+        ).toBeLessThanOrEqual(MAX_GRADIENT_STOPS);
         expect(shape.gradientColors).toEqual(UNICORN_FIRST.slice(1));
     });
 });

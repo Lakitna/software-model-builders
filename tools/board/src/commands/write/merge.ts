@@ -193,10 +193,9 @@ function supersedeMember(
     member.fields.set('completedAt', stamp);
     commit(
         directory,
-        {
-            ...member,
+        Object.assign(structuredClone(member), {
             body: `${member.body}\n## Superseded — ${stamp}\n\nMerged into \`${umbrellaId}\`.\n`,
-        },
+        }),
         out
     );
 }

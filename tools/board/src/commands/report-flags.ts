@@ -149,10 +149,12 @@ export function parseReportArguments(
     options: ReportParseOptions
 ): ReportArguments {
     const report = `--${command}`;
-    const present = new Set(argv.filter((argument) => argument.startsWith('-')));
-    // The old parser knew the command by its flag, so a report's own flag is "present" for the
-    // earlier reports' conflict checks.
-    present.add(report);
+    const present = new Set([
+        ...argv.filter((argument) => argument.startsWith('-')),
+        // The old parser knew the command by its flag, so a report's own flag is "present" for the
+        // earlier reports' conflict checks.
+        report,
+    ]);
     assertNoConflicts(report, present, options.usage);
 
     const positional: string[] = [];

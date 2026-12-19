@@ -3,7 +3,7 @@ The JSON guard vocabulary the builders' model parsers narrow untrusted payloads 
 
 These live here rather than in an app because the *rules* are the same in every builder — a record is
 a record, a colour is `#rrggbb` — and because narrowing is how the parsers keep
-`@typescript-eslint/no-unsafe-type-assertion` clean: a guard proves a shape for the rest of the
+`typescript/no-unsafe-type-assertion` clean: a guard proves a shape for the rest of the
 function, an assertion merely promises one. Per-builder rules (versions, bounds, which fields are
 required) stay in that builder's own `parseModel`.
 */

@@ -4,12 +4,11 @@ marker *is* is the unit tier's business.
 */
 import { expect, test, type Page } from '@playwright/test';
 import { encodeHashPayload } from '@repo/builder';
-import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
+import { RENDER_TIMEOUT_MS, applyPreset, patched, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel } from '../../src/model';
 
-import { patched } from '../fixtures/patched';
 import { gotoApp, sheet } from './helpers';
 
 test('RISK-app-tam-52 places, edits, drags and deletes a marker', async ({ page }) => {

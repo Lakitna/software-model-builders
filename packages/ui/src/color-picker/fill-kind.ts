@@ -5,7 +5,7 @@
  * It is data and lookups only — no DOM, no app access.
  */
 
-import type { FillChip } from '@repo/styles';
+import type { FillChip, FillChipGroups } from '@repo/styles';
 
 import type { ColorPickerFills } from './index';
 
@@ -38,7 +38,8 @@ export const FILL_TAB_HEADINGS: Record<FillTab, string> = {
  */
 export function fillForTab(tab: FillTab, fills: ColorPickerFills): string | undefined {
     if (tab === 'gradient') {
-        return fills.chips.gradients.at(0)?.value;
+        const firstGradient = fills.chips.gradients.at(0);
+        return firstGradient === undefined ? undefined : firstGradient.value;
     }
     if (tab !== 'pattern') {
         return fills.chips.color.value;
@@ -47,10 +48,45 @@ export function fillForTab(tab: FillTab, fills: ColorPickerFills): string | unde
     // changes nothing on screen. Only a style with no hatch of its own needs a guess.
     const { defaultPattern } = fills.chips;
     const styleHatch = defaultPattern === undefined ? undefined : `pat:${defaultPattern}`;
-    return (
-        fills.chips.patterns.find((chip) => chip.value === styleHatch)?.value ??
-        fills.chips.patterns.at(0)?.value
-    );
+    const matching = fills.chips.patterns.find((chip) => chip.value === styleHatch);
+    if (matching !== undefined) {
+        return matching.value;
+    }
+    const firstPattern = fills.chips.patterns.at(0);
+    return firstPattern === undefined ? undefined : firstPattern.value;
+}
+
+/**
+Copy one fills snapshot with new chips (and optionally a new selected value), preserving the
+optional pattern/gradient hooks only when the app supplies them.
+*/
+export function withChips(
+    fills: ColorPickerFills,
+    chips: FillChipGroups,
+    value: string = fills.value
+): ColorPickerFills {
+    const next: {
+        value: string;
+        chips: FillChipGroups;
+        select: ColorPickerFills['select'];
+        selectStop: ColorPickerFills['selectStop'];
+        pattern?: ColorPickerFills['pattern'];
+        gradient?: ColorPickerFills['gradient'];
+    } = {
+        value,
+        chips,
+        select: (nextValue: string, hex: string) => fills.select(nextValue, hex),
+        selectStop: (index: number) => {
+            fills.selectStop(index);
+        },
+    };
+    if (fills.pattern !== undefined) {
+        next.pattern = fills.pattern;
+    }
+    if (fills.gradient !== undefined) {
+        next.gradient = fills.gradient;
+    }
+    return next;
 }
 
 /**

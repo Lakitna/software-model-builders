@@ -75,7 +75,9 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
     root.dataset.urlState = 'pending';
 
     const urlSync = createUrlSync({
-        write: async () => options.writeUrl(state.model, options.styles.activeId()),
+        write: async () => {
+            await options.writeUrl(state.model, options.styles.activeId());
+        },
         onPendingChange: (isPending) => {
             root.dataset.urlState = isPending ? 'pending' : 'current';
         },
@@ -109,7 +111,9 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         button: dom.shareButton,
         menu: dom.shareMenu,
         copyButton: dom.copyButton,
-        prepare: async () => urlSync.flush(),
+        prepare: async () => {
+            await urlSync.flush();
+        },
     });
 
     dismissMenusOnOutsidePointer([styleDropdown, shareDropdown]);
@@ -184,7 +188,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
     preference, then the default. Applied without persisting, so a link never overwrites the
     preference.
     */
-    function resolveStyle(linkStyleId: string | undefined): {
+    function resolveStyle(linkStyleId?: string): {
         readonly fonts: readonly FontFaceKey[];
     } {
         const id = pickStyleId(linkStyleId, options.styles.storedId(), options.styles.defaultId);
@@ -235,6 +239,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
 
     function bindShortcuts(shortcutOptions: ShortcutOptions = {}): void {
         globalThis.addEventListener('keydown', (event) => {
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             if (shortcutOptions.isModalOpen?.() === true) {
                 return;
             }
@@ -264,6 +269,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
                 history.redo();
                 return;
             }
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             if (shortcutOptions.onKey?.(event) === true) {
                 return;
             }
@@ -295,7 +301,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
         bindShortcuts,
         async start(): Promise<void> {
             // Viewer's stored preference first; a style in the URL overrides it in loadFromHash.
-            const style = resolveStyle(undefined);
+            const style = resolveStyle();
             // Only the active style's @font-face rules go in at boot — other styles' faces are
             // injected (and fetched) lazily on first switch.
             ensureFontFaces(style.fonts);

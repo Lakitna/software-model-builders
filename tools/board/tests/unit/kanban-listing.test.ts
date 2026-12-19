@@ -159,7 +159,7 @@ function runCandidates(root: string): {
     let groups: MergeGroup[] = [];
     if (exit === 0) {
         const parsed: unknown = JSON.parse(output);
-        groups = Array.isArray(parsed) ? parsed.filter(isMergeGroup) : [];
+        groups = Array.isArray(parsed) ? parsed.filter((entry) => isMergeGroup(entry)) : [];
     }
     return { exit, groups, output };
 }
@@ -207,10 +207,11 @@ function runList(root: string, ...arguments_: string[]): { exit: number | null; 
 }
 
 async function doneAndArchivedFixture(): Promise<string> {
-    return makeFixture({
+    const root = await makeFixture({
         'board/done/live-close.md': ticket('live-close'),
         'board/archived/archived-close.md': ticket('archived-close'),
     });
+    return root;
 }
 
 afterEach(async () => {
@@ -625,7 +626,7 @@ describe('pnpm board cites (RISK-26)', () => {
 
         const { exit, output } = runReport(root, 'cites', 'foo.ts', 'loadTicket', '--json');
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isCiteRow) : [];
+        const rows = Array.isArray(parsed) ? parsed.filter((entry) => isCiteRow(entry)) : [];
 
         expect(exit).toBe(0);
         expect(rows).toHaveLength(1);

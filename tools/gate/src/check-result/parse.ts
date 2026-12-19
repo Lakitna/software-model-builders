@@ -73,7 +73,10 @@ export const parseResult = (body: string): ParsedResult => {
             current = line.slice(4).trim();
             sections.set(current, []);
         } else if (current !== undefined) {
-            sections.get(current)?.push(line);
+            const section = sections.get(current);
+            if (section !== undefined) {
+                section.push(line);
+            }
         }
     }
     return {
@@ -118,7 +121,8 @@ const extractPaths = (text: string): Set<string> => {
     const paths = new Set<string>();
     const spans: { start: number; end: number }[] = [];
     for (const match of text.matchAll(PATH_TOKEN)) {
-        addPath(paths, match.groups?.path ?? '');
+        const { groups } = match;
+        addPath(paths, groups === undefined ? '' : groups.path);
         spans.push({ start: match.index, end: match.index + match[0].length });
     }
     for (const match of text.matchAll(ROOT_FILE)) {
@@ -149,7 +153,8 @@ export const extractPathTokens = (text: string): Set<string> => {
     const written = text.replaceAll(CITATION, ' ').replaceAll(GIT_OBJECT, ' ');
     const tokens = extractPaths(written);
     for (const match of written.matchAll(BARE_FILE)) {
-        tokens.add(match.groups?.name ?? '');
+        const { groups } = match;
+        tokens.add(groups === undefined ? '' : groups.name);
     }
     return tokens;
 };
@@ -164,13 +169,14 @@ export const extractChangedPaths = (sectionText: string): Set<string> => {
     for (const line of linesOf(sectionText)) {
         const status = /^\s*[MADRCU?!]{1,2}\s+(?<tail>.+)$/u.exec(line);
         if (status !== null) {
-            addPath(paths, (status.groups?.tail ?? '').split(' -> ').at(-1) ?? '');
+            const tail = status.groups === undefined ? '' : status.groups.tail;
+            addPath(paths, tail.split(' -> ').at(-1) ?? '');
         }
         const bullet = /^\s*[-*]\s+`(?<value>[^`]+)`/u.exec(line);
         if (bullet === null) {
             continue;
         }
-        const bulletPaths = extractPaths(bullet.groups?.value ?? '');
+        const bulletPaths = extractPaths(bullet.groups === undefined ? '' : bullet.groups.value);
         for (const token of bulletPaths) {
             addPath(paths, token);
         }
@@ -183,10 +189,13 @@ Every `path:line` a Result cites. The file and line are resolved by the caller; 
 that they exist, not that the prose beside them is true.
 */
 export const extractCitations = (text: string): { path: string; line: number }[] =>
-    Array.from(text.matchAll(CITATION), (match) => ({
-        path: normalizePath(match.groups?.path ?? ''),
-        line: Number(match.groups?.line ?? 0),
-    }));
+    Array.from(text.matchAll(CITATION), (match) => {
+        const { groups } = match;
+        return {
+            path: normalizePath(groups === undefined ? '' : groups.path),
+            line: Number(groups === undefined ? 0 : groups.line),
+        };
+    });
 
 /**
 Every `RISK-*`/`REQ-*` id a Result cites.
@@ -196,6 +205,7 @@ export const extractIdentifiers = (text: string): Set<string> =>
 
 export const checklistItems = (sectionText: string): string[] =>
     linesOf(sectionText)
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         .map((line) => /^\s*[-*]\s+(?<item>.+)$/u.exec(line)?.groups?.item)
         .filter((item): item is string => item !== undefined);
 
@@ -212,7 +222,9 @@ export const ticketPathsOf = (context: PathContext, result: ParsedResult): Set<s
     const tracked = trackedPathsOf(context.records ?? []);
     const candidates = changed.union(tracked);
     const work = topSection(context.ticketBody, '## Work') ?? '';
-    const changedText = result.found ? (result.sections?.get('Changed') ?? '') : '';
+    const changedText = result.found
+        ? ((result.sections === undefined ? undefined : result.sections.get('Changed')) ?? '')
+        : '';
     const tokens = new Set([...extractPathTokens(work), ...extractChangedPaths(changedText)]);
     if (result.found) {
         const citations = extractCitations(result.body ?? '');
@@ -234,7 +246,9 @@ export const claimPathsOf = (context: PathContext, result: ParsedResult): Set<st
     const tracked = trackedPathsOf(context.records ?? []);
     const candidates = changed.union(tracked);
     const work = topSection(context.ticketBody, '## Work') ?? '';
-    const changedText = result.found ? (result.sections?.get('Changed') ?? '') : '';
+    const changedText = result.found
+        ? ((result.sections === undefined ? undefined : result.sections.get('Changed')) ?? '')
+        : '';
     const tokens = new Set([...extractPathTokens(work), ...extractChangedPaths(changedText)]);
     return resolveTokens(tokens, candidates);
 };

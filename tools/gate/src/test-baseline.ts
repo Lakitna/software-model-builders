@@ -87,6 +87,7 @@ export const isFullTestBaseline = (
     candidate: Partial<GateRecord> | undefined,
     scoped: Partial<GateRecord>
 ): boolean =>
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     candidate?.gate === 'test' &&
     candidate.exit === 0 &&
     isFullScope(candidate.scope) &&

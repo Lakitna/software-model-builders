@@ -218,12 +218,12 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
     const scale = context.shape.patternScale ?? 1;
     const patterns = PATTERN_ORDER.map((name) => {
         const tile = patternMaskFor(name, context.fills, scale);
-        return {
-            value: `${PATTERN_PREFIX}${name}`,
-            label: PATTERN_LABELS[name],
-            background: name === 'none' ? NO_PATTERN_BACKGROUND : 'currentColor',
-            ...(tile !== undefined && { mask: tile.mask, maskSize: tile.maskSize }),
-        };
+        const value = `${PATTERN_PREFIX}${name}`;
+        const label = PATTERN_LABELS[name];
+        const background = name === 'none' ? NO_PATTERN_BACKGROUND : 'currentColor';
+        return tile === undefined
+            ? { value, label, background }
+            : { value, label, background, mask: tile.mask, maskSize: tile.maskSize };
     });
 
     const styleGradients = (context.fills.gradients ?? []).map((gradient, index) => ({
@@ -237,27 +237,33 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
     // Resolve once, through the same helper the renderer and `applyFillChoiceToShape` use, on the
     // shape the apply will read: a press on `Custom gradient` clears an explicit hatch first, so a
     // hatched shape seeds the style's ramp (or the colour seed), never a preview the click discards.
-    const appliedShape = { ...context.shape, fillPattern: undefined };
+    const appliedShape = Object.assign(structuredClone(context.shape), {
+        fillPattern: undefined,
+    });
     const shownGradient = gradientForShape(context.fills, appliedShape, context.index);
-    const customStops = shownGradient?.stops ?? gradientSeedStops(context.color);
+    const customStops =
+        shownGradient === undefined ? gradientSeedStops(context.color) : shownGradient.stops;
     // The press clears `colorCustom` but keeps the shape's `gradientAngle`, so the direction it
     // paints is the same resolver with the suppression lifted. The stops above deliberately do not
     // come from this call: for a hand-picked colour the press seeds them from the colour.
-    const appliedAngle = gradientForShape(
+    const appliedGradient = gradientForShape(
         context.fills,
-        { ...appliedShape, colorCustom: undefined },
+        Object.assign(structuredClone(appliedShape), { colorCustom: undefined }),
         context.index
-    )?.angle;
+    );
+    const appliedAngle = appliedGradient === undefined ? undefined : appliedGradient.angle;
     // One direction for the whole tab: the ramp resolved above (shape's own angle, else the style's
     // gradient at this shape's index), else the direction the press would paint, else the default
     // diagonal. Everything below (chips, preview, the picker's Angle row) uses this number.
+    const shownAngle = shownGradient === undefined ? undefined : shownGradient.angle;
     const gradientAngle =
-        shownGradient?.angle ?? appliedAngle ?? normalizeGradientAngle(context.shape.gradientAngle);
+        shownAngle ?? appliedAngle ?? normalizeGradientAngle(context.shape.gradientAngle);
     /**
     `Custom gradient` leads: it is the one entry every style offers, and the stops it seeds are the
     first thing the Gradient tab shows.
     */
-    const customLabel = options.find((option) => option.value === CUSTOM_GRADIENT)?.label ?? '';
+    const customOption = options.find((option) => option.value === CUSTOM_GRADIENT);
+    const customLabel = customOption === undefined ? '' : customOption.label;
     const gradients: FillChip[] = [
         {
             value: CUSTOM_GRADIENT,
@@ -270,14 +276,13 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
     // pattern style hatches with *its* entry of the cycle, not the style's first one.
     const shown = effectivePattern(context);
 
-    return {
+    const groups: FillChipGroups = {
         styleDefault: {
             value: FILL_VALUE.styleDefault,
             label: 'Style default',
             background: 'transparent',
         },
         defaultKind: styleFillKind(context.fills),
-        ...(shown !== undefined && { defaultPattern: shown.name }),
         color: { value: FILL_VALUE.color, label: 'Custom color', background: context.color },
         patterns,
         patternScale: scale,
@@ -288,6 +293,9 @@ export function fillChipsFor(context: FillChipContext): FillChipGroups {
         canRemoveStop: customStops.length > MIN_GRADIENT_STOPS,
         preview: previewBackground(context, shown),
     };
+    return shown === undefined
+        ? groups
+        : Object.assign(structuredClone(groups), { defaultPattern: shown.name });
 }
 
 /**

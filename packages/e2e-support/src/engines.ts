@@ -65,8 +65,8 @@ export async function compareEngines(
         channelThreshold = DEFAULT_CHANNEL_THRESHOLD,
     } = comparison;
 
-    const readEngine = async (engine: string): Promise<string[]> =>
-        Promise.all(
+    const readEngine = async (engine: string): Promise<string[]> => {
+        const images = await Promise.all(
             names.map(async (name) => {
                 const file = await readFile(
                     new URL(`${engine}/${testFile}/${name}`, baselineDirectory)
@@ -74,10 +74,12 @@ export async function compareEngines(
                 return file.toString('base64');
             })
         );
+        return images;
+    };
 
     return page.evaluate(
         async ({ baselineNames, chromiumImages, firefoxImages, threshold }) => {
-            // eslint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate is serialised, so this helper cannot live outside the callback.
+            // oxlint-disable-next-line unicorn/consistent-function-scoping -- page.evaluate is serialised, so this helper cannot live outside the callback.
             const loadImage = async (source: string): Promise<ImageData> => {
                 const image = document.createElement('img');
                 image.src = `data:image/png;base64,${source}`;

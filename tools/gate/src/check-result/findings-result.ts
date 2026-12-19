@@ -26,7 +26,9 @@ export const claimFindings = (
     const findings: Finding[] = [];
     const changed = new Set(context.changed.map((value) => normalizePath(value)));
     const claimed = result.found
-        ? extractChangedPaths(result.sections?.get('Changed') ?? '')
+        ? extractChangedPaths(
+              (result.sections === undefined ? undefined : result.sections.get('Changed')) ?? ''
+          )
         : new Set<string>();
     for (const file of claimed) {
         if (!changed.has(file)) {
@@ -83,7 +85,8 @@ export const checklistFindings = (context: CheckContext, result: ParsedResult): 
         return findings;
     }
     const ticketItems = checklistItems(topSection(context.ticketBody, '## Manual checklist') ?? '');
-    const section = result.sections?.get('Manual checklist');
+    const section =
+        result.sections === undefined ? undefined : result.sections.get('Manual checklist');
     if (section === undefined) {
         findings.push({
             severity: 'blocking',

@@ -7,7 +7,6 @@
  * command. JSON goes to stdout.
  */
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { commandNames, commandSummaries, resolveCommand } from './registry.ts';
 import type { Command, CommandContext } from './command.ts';
@@ -137,7 +136,7 @@ function parseCommandArguments(command: Command, argv: readonly string[]): Parse
 }
 
 const entry = process.argv.at(1);
-const isDirectRun = entry !== undefined && fileURLToPath(import.meta.url) === path.resolve(entry);
+const isDirectRun = entry !== undefined && import.meta.filename === path.resolve(entry);
 
 if (isDirectRun) {
     process.exitCode = runCli(process.argv.slice(2));

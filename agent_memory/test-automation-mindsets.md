@@ -193,7 +193,7 @@ Index and rules: `model-builders.md`.
 - **The drag lifecycle is `editor/drag.ts`.** `pointer.ts`'s `createPointer` builds
   `const drag = createDrag(dependencies)` once, and `attach()` binds thin `onPointerMove` and
   `onPointerUp` wrappers that call `drag.move` and `drag.up` (also for `pointercancel`); the
-  wrappers exist because `@typescript-eslint/unbound-method` rejects passing the method reference.
+  wrappers exist because `typescript/unbound-method` rejects passing the method reference.
   `drag.ts`'s `createDrag` owns `onPointerMove` (the hover cursor and body/leader movement) and
   `onPointerUp` (commit, the armed-arm, armed-tip suppression, click-to-type), typed by
   `DragDependencies = Pick<PointerDependencies, 'state' | 'canvas' | 'model' | 'render' | 'onCommit' | 'syncDraft' | 'inlineEditor'>`:

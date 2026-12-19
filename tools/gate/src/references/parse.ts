@@ -69,7 +69,9 @@ export function fencedLineMask(text: string): boolean[] {
     const mask: boolean[] = [];
     let fence: string | undefined;
     for (const line of text.split(/\r?\n/u)) {
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const marker = FENCE.exec(line)?.groups?.marker;
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const end = FENCE_END.exec(line)?.groups?.marker;
         if (fence === undefined && marker === undefined) {
             mask.push(false);
@@ -107,12 +109,15 @@ export function parseDocument(text: string): Document {
             heading === null && lead === null ? wrappedBoldLead(lines, fenced, index) : undefined;
         if (heading !== null) {
             headings.push({
+                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
                 level: heading.groups?.marks.length ?? 0,
+                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
                 text: heading.groups?.text ?? '',
                 line: index + 1,
             });
         } else if (lead !== null && lead !== undefined) {
             // A bold lead-in (paragraph or list item) is how `agent_memory/` marks a section it does not give a `##`.
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             headings.push({ level: 7, text: lead.groups?.text ?? '', line: index + 1 });
         } else if (wrapped !== undefined) {
             // The same lead-in whose opening `**` closes on a later line: a long name wraps.
@@ -120,6 +125,7 @@ export function parseDocument(text: string): Document {
         }
         const step = /^\s*(?<number>\d+)\.\s+\S/u.exec(line);
         if (step !== null) {
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             steps.add(Number(step.groups?.number));
         }
     }
@@ -145,7 +151,7 @@ function wrappedBoldLead(
     if (start === null) {
         return undefined;
     }
-    const rest = start.groups?.text ?? '';
+    const rest = start.groups === undefined ? '' : start.groups.text;
     if (rest.includes('**')) {
         // The opening `**` is closed on its own line; the same-line match already holds it.
         return undefined;
@@ -190,8 +196,11 @@ function pathReferences(text: string, fenced: readonly boolean[]): Reference[] {
         references.push({
             kind: 'path',
             line,
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             target: match.groups?.path ?? '',
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             start: Number(match.groups?.start),
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             end: match.groups?.end === undefined ? undefined : Number(match.groups.end),
             index: match.index,
         });
@@ -210,7 +219,9 @@ function stepReferences(text: string, fenced: readonly boolean[]): Reference[] {
             kind: 'step',
             line,
             qualifier: qualifierBefore(text, match.index),
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             start: Number(match.groups?.start),
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             end: match.groups?.end === undefined ? undefined : Number(match.groups.end),
             index: match.index,
         });
@@ -225,8 +236,10 @@ function anchorReferences(text: string, fenced: readonly boolean[]): Reference[]
         if (fenced.at(line - 1) === true) {
             continue;
         }
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         const quoted = match.groups?.quoted;
         const anchor =
+            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             quoted === undefined ? plainAnchor(match.groups?.plain ?? '') : quoted.trim();
         if (anchor === '') {
             continue;
@@ -265,7 +278,8 @@ qualifier and resolves in its own file.
 export function qualifierBefore(text: string, index: number): string | undefined {
     const start = text.lastIndexOf('\n', index - 1) + 1;
     const prefix = text.slice(start, index);
-    return prefix.matchAll(MARKDOWN_FILE).toArray().at(-1)?.[0];
+    const last = prefix.matchAll(MARKDOWN_FILE).toArray().at(-1);
+    return last === undefined ? undefined : last[0];
 }
 
 function lineAt(text: string, index: number): number {

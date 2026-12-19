@@ -264,7 +264,14 @@ export function createPickerDom(options: PickerDomOptions): PickerDom {
         step: 1,
     };
     const alphaRow = createChannelRow(
-        { label: 'Alpha', name: 'Alpha', unit: '%', ...alphaRange },
+        {
+            label: 'Alpha',
+            name: 'Alpha',
+            unit: '%',
+            min: alphaRange.min,
+            max: alphaRange.max,
+            step: alphaRange.step,
+        },
         (value) => {
             options.onChannel('alpha', value);
         },

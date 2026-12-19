@@ -55,7 +55,9 @@ export function createUrlSync(options: {
             return;
         }
         isPending = shouldReportPending;
-        options.onPendingChange?.(shouldReportPending);
+        if (options.onPendingChange !== undefined) {
+            options.onPendingChange(shouldReportPending);
+        }
     };
 
     // Clears the timer only. The caller decides what that means for the reported state: `schedule`

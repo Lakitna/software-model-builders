@@ -36,6 +36,10 @@ const NODE_PRESET = '@repo/typescript-config/node-tooling.json';
 const PACKAGE_TESTS_EXTENDS = '../tsconfig.json';
 const PRESET = BROWSER_PRESET;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 const readConfig = (file: string): Record<string, unknown> => {
     const result = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
     if (result.error !== undefined) {
@@ -43,7 +47,11 @@ const readConfig = (file: string): Record<string, unknown> => {
             `${file}: ${ts.flattenDiagnosticMessageText(result.error.messageText, '\n')}`
         );
     }
-    return result.config as Record<string, unknown>;
+    const config: unknown = result.config;
+    if (!isRecord(config)) {
+        throw new Error(`${file}: config is not an object`);
+    }
+    return config;
 };
 
 /**
@@ -54,7 +62,15 @@ const readConfig = (file: string): Record<string, unknown> => {
  */
 const resolveConfig = (file: string): ts.ParsedCommandLine => {
     const host: ts.ParseConfigFileHost = {
-        ...ts.sys,
+        useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
+        readDirectory: (rootDir, extensions, excludes, includes, depth) =>
+            ts.sys.readDirectory(rootDir, extensions, excludes, includes, depth),
+        fileExists: (target) => ts.sys.fileExists(target),
+        readFile: (target) => ts.sys.readFile(target),
+        getCurrentDirectory: () => ts.sys.getCurrentDirectory(),
+        directoryExists: (directory) => ts.sys.directoryExists(directory),
+        realpath: (target) => (ts.sys.realpath === undefined ? target : ts.sys.realpath(target)),
+        getDirectories: (directory) => ts.sys.getDirectories(directory),
         onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
             throw new Error(
                 `${file}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`
@@ -126,7 +142,6 @@ const EXPECTED_PACKAGE_NAMES = [
     'build-config',
     'builder',
     'e2e-support',
-    'eslint-config',
     'fonts',
     'oxlint-config',
     'styles',
@@ -204,10 +219,9 @@ describe('app tsconfigs', () => {
 
     it.each(APP_NAMES)('%s test config extends the preset with Node globals', (app) => {
         const config = readConfig(appFile(app, 'tests', 'tsconfig.json'));
-        const compilerOptions = config.compilerOptions as { types?: readonly string[] } | undefined;
 
         expect(config.extends).toBe(PRESET);
-        expect(compilerOptions).toEqual({ types: ['node'] });
+        expect(config.compilerOptions).toEqual({ types: ['node'] });
     });
 });
 
@@ -276,17 +290,15 @@ describe('tool tsconfigs', () => {
 describe('the presets themselves', () => {
     it('base.json is the strict default: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'base.json');
-        const { compilerOptions } = readConfig(file) as {
-            compilerOptions: Record<string, unknown>;
-        };
+        const config = readConfig(file);
 
-        expect(compilerOptions).toMatchObject({
+        expect(config.compilerOptions).toMatchObject({
             strict: true,
             noUnusedLocals: true,
             verbatimModuleSyntax: true,
             noEmit: true,
+            types: [],
         });
-        expect(compilerOptions.types).toEqual([]);
 
         expect(resolveConfig(file).options).toMatchObject({
             strict: true,
@@ -299,14 +311,14 @@ describe('the presets themselves', () => {
 
     it('browser-app.json adds the DOM libs and no Node types: RISK-pkg-tscfg-01 / RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'browser-app.json');
-        const config = readConfig(file) as {
-            extends: string;
-            compilerOptions?: Record<string, unknown>;
-        };
+        const config = readConfig(file);
 
         expect(config.extends).toBe('./base.json');
         // `types: []` lives in `base.json`; the browser preset must not undo it.
-        expect(config.compilerOptions?.types).toBeUndefined();
+        const browserOptions = isRecord(config.compilerOptions)
+            ? config.compilerOptions
+            : undefined;
+        expect(browserOptions === undefined ? undefined : browserOptions.types).toBeUndefined();
 
         const { options } = resolveConfig(file);
         expect(options).toMatchObject({
@@ -323,14 +335,10 @@ describe('the presets themselves', () => {
 
     it('node-tooling.json opts into Node and drops the DOM libs: RISK-pkg-tscfg-02', () => {
         const file = path.join(PACKAGE, 'node-tooling.json');
-        const config = readConfig(file) as {
-            extends: string;
-            compilerOptions: { lib: readonly string[]; types: readonly string[] };
-        };
+        const config = readConfig(file);
 
         expect(config.extends).toBe('./base.json');
-        expect(config.compilerOptions.types).toEqual(['node']);
-        expect(config.compilerOptions.lib).toEqual(['ESNext']);
+        expect(config.compilerOptions).toMatchObject({ types: ['node'], lib: ['ESNext'] });
 
         const { options } = resolveConfig(file);
         expect(options).toMatchObject({

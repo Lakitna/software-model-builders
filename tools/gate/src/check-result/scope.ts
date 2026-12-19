@@ -45,7 +45,8 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
             ),
         ];
     }
-    if (!isFullTestBaseline(context.baseline?.record, scopedEntry.record)) {
+    const baselineRecord = context.baseline === undefined ? undefined : context.baseline.record;
+    if (!isFullTestBaseline(baselineRecord, scopedEntry.record)) {
         return [
             finding(
                 'scope-no-baseline',

@@ -111,9 +111,11 @@ export function createSheetExporter<TModel>(
 ): SheetExporter<TModel> {
     const fontFaces = (): readonly (readonly [string, number])[] =>
         options.style().typography.fonts;
-    const groundColor = (isDark: boolean): string =>
-        options.groundColor?.(isDark) ??
-        options.style().canvas[isDark ? 'dark' : 'light'].background;
+    const groundColor = (isDark: boolean): string => {
+        const override =
+            options.groundColor === undefined ? undefined : options.groundColor(isDark);
+        return override ?? options.style().canvas[isDark ? 'dark' : 'light'].background;
+    };
 
     async function buildPngSheet(model: TModel, request: SheetRenderRequest): Promise<PngSheet> {
         const sheet = options.render(model, request);

@@ -223,6 +223,7 @@ function citationRefusals(
     citation: string,
     boardIds: ReadonlySet<string | undefined>
 ): string[] {
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     const directory = /^tmp\/gate\/(?<directory>[^/]+)\//u.exec(citation)?.groups?.directory;
     if (directory !== ticket.id) {
         return directory !== undefined && boardIds.has(directory)

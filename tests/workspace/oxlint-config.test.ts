@@ -1,7 +1,7 @@
 /**
  * RISK-72 — the root oxlint config is the repo-local half of the portable factory: it must keep the
- * strict base, carry the documented rule exceptions and console overrides, and ignore the
- * still-unmigrated package and tool tiers (plus `tmp/` and the external `.github` runtime).
+ * strict base, carry the documented rule exceptions and console overrides, and ignore the font
+ * generator output (plus `tmp/` and the external `.github` runtime).
  */
 import { strictConfig } from '@repo/oxlint-config';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import rootConfig from '../../oxlint.config';
 
 /**
- * The deliberate rule-offs carried forward from the old ESLint factory, plus the one confirmed
+ * The deliberate rule-offs carried forward from the retired ESLint config, plus the one confirmed
  * `oxc/no-async-await` exception. Names absent from oxlint 1.98.0 (`typescript/naming-convention`,
  * `typescript/member-ordering`, `unicorn/no-asterisk-prefix-in-documentation-comments`) are dropped.
  */
@@ -46,8 +46,7 @@ const EXPECTED_OFF_RULES = [
 ];
 
 const EXPECTED_IGNORES = [
-    'packages/**',
-    'tools/**',
+    'packages/fonts/scripts/dist/**',
     'tmp/**',
     '.github/**',
     'dist/**',
@@ -60,7 +59,7 @@ const EXPECTED_IGNORES = [
 
 const EXPECTED_OVERRIDES = [
     {
-        files: ['scripts/**/*.ts', 'tools/*/src/**/*.ts'],
+        files: ['scripts/**/*.ts', 'packages/*/scripts/**/*.ts', 'tools/*/src/**/*.ts'],
         rules: { 'no-console': 'off' },
     },
     {
@@ -77,7 +76,10 @@ describe('RISK-72 the root oxlint config carries the repo-local contract', () =>
         expect(rootConfig.plugins).toStrictEqual(base.plugins);
         expect(rootConfig.rules.complexity).toStrictEqual(['error', { max: 20 }]);
         expect(rootConfig.rules['max-params']).toStrictEqual(['error', { max: 5 }]);
-        expect(rootConfig.options).toStrictEqual({ typeAware: true });
+        expect(rootConfig.options).toStrictEqual({
+            typeAware: true,
+            reportUnusedDisableDirectives: 'error',
+        });
     });
 
     it('carries every documented rule exception and no other off rule', () => {

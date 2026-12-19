@@ -40,7 +40,7 @@ const BASE_TOKENS: ChromeTokens = {
 };
 
 function fakeStyle(id: string, chrome: Partial<ChromeTokens> = {}): FakeStyle {
-    const tokens: ChromeTokens = { ...BASE_TOKENS, ...chrome };
+    const tokens: ChromeTokens = Object.assign(structuredClone(BASE_TOKENS), chrome);
     return {
         id,
         name: id,

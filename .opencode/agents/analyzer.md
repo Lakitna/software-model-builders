@@ -22,7 +22,7 @@ merges, `todo` order and promotion.
 - NEVER implement: write the board and `agent_memory` only, never a file under `apps/`, `packages/`,
   `tools/`, `tests/` or `site/`.
 - **NEVER run a test, build or verification command** — no `pnpm test`, `pnpm verify`, `pnpm build`,
-  `pnpm --filter … test*`, `playwright test`, `vitest`, `tsc`, `eslint`, `deadcode` or `deadcss`, on
+  `pnpm --filter … test*`, `playwright test`, `vitest`, `tsc`, `oxlint`, `deadcode` or `deadcss`, on
   any app, package, site or workspace tier. The gate belongs to the Developer; a second runner
   contends with their suite and produces unrequested evidence. Verify premises by **reading** the
   code; where only a run can settle one, name that command in the ticket for the Developer. Your

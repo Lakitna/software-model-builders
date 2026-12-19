@@ -39,14 +39,16 @@ const ledger = (
     entries: readonly RiskEntry[],
     options: { readonly withTable?: boolean; readonly withTotals?: boolean } = {}
 ): string => {
-    const rows = entries.map((entry) => ({
-        tier: 'medium',
-        kind: 'model',
-        status: 'tested',
-        title: 'A failure',
-        requirements: DASH,
-        ...entry,
-    }));
+    const rows = entries.map((entry) => {
+        const row = {
+            tier: 'medium',
+            kind: 'model',
+            status: 'tested',
+            title: 'A failure',
+            requirements: DASH,
+        };
+        return Object.assign(row, entry);
+    });
     const counts = new Map<string, number>();
     for (const row of rows) {
         if (row.tier === 'low') {
@@ -138,7 +140,8 @@ const betaLedgers = () => ({
     ]),
 });
 
-const writeTree = async (files: Record<string, string>) => {
+const writeTree = async (overrides: Record<string, string>) => {
+    const files = Object.assign(base(), overrides);
     const root = await mkdtemp(path.join(fixture.root, 'case-'));
     for (const [relative, content] of Object.entries(files)) {
         const target = path.join(root, relative);
@@ -161,7 +164,6 @@ afterAll(async () => {
 describe('verify:risks', { timeout: 20_000 }, () => {
     it('a declared REQ no Requirements row names fails', async () => {
         const root = await writeTree({
-            ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} An unrisked claim\n`,
         });
 
@@ -174,7 +176,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a risk naming the REQ passes', async () => {
         const root = await writeTree({
-            ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} A risked claim\n`,
             'RISKS.md': ledger([
                 { id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`, `REQ-02`' },
@@ -186,7 +187,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a `—` row names no REQ', async () => {
         const root = await writeTree({
-            ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} A riskless claim\n`,
             'RISKS.md': ledger([
                 { id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' },
@@ -202,7 +202,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an undeclared RISK citation fails, naming the file and the id', async () => {
         const root = await writeTree({
-            ...base(),
             'apps/alpha/tests/unit/alpha.test.ts': `/** RISK-app-alpha-01 ${DASH} an alpha proof, RISK-99 */\n`,
         });
 
@@ -215,7 +214,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an undeclared RISK cited in a `tests/site` spec fails, naming the file', async () => {
         const root = await writeTree({
-            ...base(),
             'tests/site/site.test.ts': `/** RISK-99 ${DASH} a site proof */\n`,
         });
 
@@ -228,7 +226,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an undeclared RISK cited in a `tests/workspace` spec fails, naming the file', async () => {
         const root = await writeTree({
-            ...base(),
             'tests/workspace/probe.test.ts': `/** RISK-99 ${DASH} a workspace proof */\n`,
         });
 
@@ -241,7 +238,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an undeclared RISK cited in a `tools/<tool>/tests` spec fails, naming the file', async () => {
         const root = await writeTree({
-            ...base(),
             'tools/gate/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gate-01 ${DASH} A gate claim\n`,
             'tools/gate/tests/RISKS.md': ledger([
                 {
@@ -262,7 +258,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('reads a tool ledger and passes when its risk is cited', async () => {
         const root = await writeTree({
-            ...base(),
             'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
             'tools/gamma/tests/RISKS.md': ledger([
                 {
@@ -279,7 +274,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a stray tool root ledger fails, naming the tests/ path', async () => {
         const root = await writeTree({
-            ...base(),
             'tools/gamma/tests/REQUIREMENTS.md': `# Requirements\n\n### REQ-tool-gamma-01 ${DASH} A gamma claim\n`,
             'tools/gamma/tests/RISKS.md': ledger([
                 {
@@ -303,7 +297,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a member with no ledger fails, naming both missing documents', async () => {
         const root = await writeTree({
-            ...base(),
             'apps/beta/tests/unit/beta.test.ts': `/** a beta proof with no ledger */\n`,
         });
 
@@ -320,7 +313,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a tool with no ledger fails, naming both missing documents', async () => {
         const root = await writeTree({
-            ...base(),
             'tools/gamma/src/probe.ts': `export const probe = 1;\n`,
         });
 
@@ -337,7 +329,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a tool with only a requirements document fails, naming the risks document', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -356,7 +347,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a test citing a declared REQ fails, because tests cite risks', async () => {
         const root = await writeTree({
-            ...base(),
             'apps/alpha/tests/unit/alpha.test.ts': `/** REQ-app-alpha-01 ${DASH} an alpha proof */\n`,
         });
 
@@ -377,7 +367,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a declared risk with no citing test passes', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -393,7 +382,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a REQ named only by a member ledger passes', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger([{ id: 'RISK-01', title: 'A shell failure with no requirement' }]),
             'apps/alpha/tests/RISKS.md': ledger([
                 {
@@ -408,11 +396,11 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     });
 
     it('a stray `<member>/REQUIREMENTS.md` fails', async () => {
-        const root = await writeTree({
-            ...base(),
-            ...betaLedgers(),
-            'apps/beta/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-beta-01 ${DASH} A stray claim\n`,
-        });
+        const root = await writeTree(
+            Object.assign(betaLedgers(), {
+                'apps/beta/REQUIREMENTS.md': `# Requirements\n\n### REQ-app-beta-01 ${DASH} A stray claim\n`,
+            })
+        );
 
         const problems = await checkRequirements(root);
 
@@ -422,11 +410,11 @@ describe('verify:risks', { timeout: 20_000 }, () => {
     });
 
     it('a stray `<member>/RISKS.md` fails', async () => {
-        const root = await writeTree({
-            ...base(),
-            ...betaLedgers(),
-            'apps/beta/RISKS.md': `# Risks\n\n### RISK-app-beta-01 ${DASH} A stray failure\n`,
-        });
+        const root = await writeTree(
+            Object.assign(betaLedgers(), {
+                'apps/beta/RISKS.md': `# Risks\n\n### RISK-app-beta-01 ${DASH} A stray failure\n`,
+            })
+        );
 
         const problems = await checkRequirements(root);
 
@@ -437,7 +425,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an unescaped pipe in a field row fails, the escaped form passes', async () => {
         const split = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -448,7 +435,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
             ]),
         });
         const escaped = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -470,7 +456,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a Requirements value with an escaped pipe keeps every REQ after it', async () => {
         const root = await writeTree({
-            ...base(),
             'REQUIREMENTS.md': `# Requirements\n\n### REQ-01 ${DASH} A shell claim\n\n### REQ-02 ${DASH} An escaped-pipe claim\n`,
             'RISKS.md': ledger([
                 {
@@ -486,7 +471,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an escaped backslash leaves the pipe a boundary, an escaped pipe does not', async () => {
         const evenBackslashes = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -497,7 +481,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
             ]),
         });
         const oddBackslashes = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',
@@ -519,7 +502,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a heading with no summary-table row fails, naming the id', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -544,7 +526,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a summary-table row with no heading fails, naming the id', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -570,7 +551,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a Tier mismatch between the table and its section fails, naming the field and id', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -593,7 +573,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a Kind mismatch between the table and its section fails, naming the field and id', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -616,7 +595,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a Status mismatch between the table and its section fails, naming the field and id', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -639,7 +617,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a Medium+ totals count that disagrees with the table fails, naming the field and file', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -662,7 +639,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('an overcounted Medium+ totals line fails, naming the field and file', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -686,7 +662,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a section missing a Status field row fails, naming the file, id and field', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': [
                 '# Risks',
                 '',
@@ -715,7 +690,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a ledger missing its summary table fails, naming the file', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger(
                 [{ id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' }],
                 { withTable: false }
@@ -731,7 +705,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a ledger missing its Medium+ totals line fails, naming the file', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger(
                 [{ id: 'RISK-01', title: 'A shell failure', requirements: '`REQ-01`' }],
                 { withTotals: false }
@@ -747,7 +720,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('a valid ledger with low, partial, tested and gap rows stays green', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 { id: 'RISK-01', requirements: '`REQ-01`' },
                 { id: 'RISK-02', tier: 'high', status: 'partial' },
@@ -761,7 +733,6 @@ describe('verify:risks', { timeout: 20_000 }, () => {
 
     it('the one-low-row zero-tested ledger shape stays green', async () => {
         const root = await writeTree({
-            ...base(),
             'RISKS.md': ledger([
                 {
                     id: 'RISK-01',

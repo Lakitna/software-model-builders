@@ -440,7 +440,9 @@ describe('lint-references output (RISK-tool-gate-04)', () => {
 
         const { exit, output } = run(root, true);
         const parsed: unknown = JSON.parse(output);
-        const rows = Array.isArray(parsed) ? parsed.filter(isReferenceFinding) : [];
+        const rows = Array.isArray(parsed)
+            ? parsed.filter((entry) => isReferenceFinding(entry))
+            : [];
 
         expect(exit).toBe(1);
         expect(rows).toHaveLength(1);
@@ -448,8 +450,8 @@ describe('lint-references output (RISK-tool-gate-04)', () => {
             file: '.opencode/agents/developer.md',
             target: 'agent_memory/missing.md',
         });
-        expect(rows[0]?.line).toBeGreaterThan(0);
-        expect(rows[0]?.reason).toContain('target file not found');
+        expect(rows[0].line).toBeGreaterThan(0);
+        expect(rows[0].reason).toContain('target file not found');
     });
 
     it('passes a clean tree with nothing to resolve', async () => {

@@ -28,6 +28,14 @@ export interface FillDefsOptions {
 }
 
 /**
+Four decimals keeps the markup diffable without a visible quantisation at any sane size.
+`+ 0` folds the `-0` that trigonometry produces into a plain `0`, so the markup never says `-0`.
+*/
+function round(value: number): number {
+    return Math.round(value * 10_000) / 10_000 + 0;
+}
+
+/**
 The gradient vector for `angle` CSS degrees (`0` = to top, `90` = to right), in
 `objectBoundingBox` units. The vector is stretched to the corners —
 `t = 0.5 · (|sin θ| + |cos θ|)` — so a diagonal ramp covers the whole shape instead of stopping short
@@ -44,9 +52,6 @@ export function gradientVector(angle: number): {
     const dx = Math.sin(radians);
     const dy = -Math.cos(radians);
     const half = 0.5 * (Math.abs(dx) + Math.abs(dy));
-    // Four decimals keeps the markup diffable without a visible quantisation at any sane size.
-    // `+ 0` folds the `-0` that trigonometry produces into a plain `0`, so the markup never says `-0`.
-    const round = (value: number): number => Math.round(value * 10_000) / 10_000 + 0;
     return {
         x1: round(0.5 - dx * half),
         y1: round(0.5 - dy * half),

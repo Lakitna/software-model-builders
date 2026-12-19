@@ -83,7 +83,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                   |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                   |
 | Red if       | `pnpm run create builder Bad_Name` writes files or exits 0, or its stderr drops the usage line.                                                                          |
-| Mutation     | Drop the `/^[a-z][a-z\d-]*$/u` test at `tools/scaffold/src/create-builder.ts:40`.                                                                                        |
+| Mutation     | Drop the `/^[a-z][a-z\d-]*$/u` test at `tools/scaffold/src/create-builder.ts:46`.                                                                                        |
 | Verified     | read, 2026-12-11                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                   |
 
@@ -99,11 +99,11 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | test-integrity                                                                                                                                                                                                                                                                                                      |
 | Failure      | If the template write loop ever runs before the landing-card slot is validated, a marker-missing (or `site/index.html`-missing) run writes every template and throws after, leaving a full app directory with no landing card and no `agent_memory/<name>.md`; the retry then refuses because the directory exists. |
 | Impact       | 3 (Moderate): the developer must delete the half-written directory and repair or restore the landing page by hand before retrying; nothing shipped is lost.                                                                                                                                                         |
-| Likelihood   | 2 (Unlikely): `readLandingCardSlot` runs before the write loop today (`create-builder.ts:126-128`); an edit that restores the old order is the reaching state.                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): `readLandingCardSlot` runs before the write loop today (`create-builder.ts:128-130`); an edit that restores the old order is the reaching state.                                                                                                                                                      |
 | Tier         | medium                                                                                                                                                                                                                                                                                                              |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                              |
 | Red if       | After a marker-missing (or `site/index.html`-missing) run, `apps/<name>/` exists.                                                                                                                                                                                                                                   |
-| Mutation     | Move the `await readLandingCardSlot(appName)` call at `tools/scaffold/src/create-builder.ts:126-128` back below the write loop (`:130-134`).                                                                                                                                                                        |
+| Mutation     | Move the `await readLandingCardSlot(appName)` call at `tools/scaffold/src/create-builder.ts:128-130` back below the write loop (`:132-136`).                                                                                                                                                                        |
 | Verified     | probe (node tmp/probe-scaffold/order/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                                                                                                                              |
 
@@ -247,14 +247,14 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                 |
 | Requirements | `REQ-tool-scaffold-02`                                                                                                                                                                                                 |
 | Red if       | A template token missing from the script's map is not refused before any write.                                                                                                                                        |
-| Mutation     | Remove `__DATE__` from the `substitutions` map in `tools/scaffold/src/create-builder.ts:59-67`.                                                                                                                        |
+| Mutation     | Remove `__DATE__` from the `substitutions` map in `tools/scaffold/src/create-builder.ts:65-73`.                                                                                                                        |
 | Verified     | probe (node tmp/probe-scaffold/map/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                        |
 | Status       | tested                                                                                                                                                                                                                 |
 
 **Tests**
 
 - gate — the render loop's unknown-token push and `collectProblems` in
-  `tools/scaffold/src/create-builder.ts:81-89,199-213` — "rejects a template token the substitution
+  `tools/scaffold/src/create-builder.ts:87-95,204-218` — "rejects a template token the substitution
   map no longer provides, before any write"
 
 ### RISK-tool-scaffold-12 — The rendered risks ledger loses its requirement mapping
@@ -309,7 +309,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                 |
 | Requirements | `REQ-tool-scaffold-03`                                                                                 |
 | Red if       | An existing `apps/<name>/` is overwritten (its sentinel file changes), or the run exits 0.             |
-| Mutation     | Drop the `hasPath(appDirectory)` refusal at `tools/scaffold/src/create-builder.ts:51-55`.              |
+| Mutation     | Drop the `hasPath(appDirectory)` refusal at `tools/scaffold/src/create-builder.ts:57-61`.              |
 | Verified     | read, 2026-12-11                                                                                       |
 | Status       | tested                                                                                                 |
 
@@ -329,7 +329,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                                                                                                                |
 | Red if       | A run whose templates do not render fails to print 'does not render cleanly' and exit non-zero, or writes files anyway.                                                                                                                                                                                                                                                                               |
-| Mutation     | Skip the `if (problems.length > 0)` check at `tools/scaffold/src/create-builder.ts:107-114`. Probe: the run then exits 1 only through the later missing-`site/index.html` ENOENT and prints no refusal, redding the case at its `toContain('does not render cleanly')`; the case's `existsSync` half stays green under this mutation because the fixture's missing site throws before the write loop. |
+| Mutation     | Skip the `if (problems.length > 0)` check at `tools/scaffold/src/create-builder.ts:109-116`. Probe: the run then exits 1 only through the later missing-`site/index.html` ENOENT and prints no refusal, redding the case at its `toContain('does not render cleanly')`; the case's `existsSync` half stays green under this mutation because the fixture's missing site throws before the write loop. |
 | Verified     | probe (node tmp/probe-scaffold/render/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                |
 
@@ -349,7 +349,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                    |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                    |
 | Red if       | A marker-missing run exits 0 or splices `site/index.html` at the wrong line.                                                                              |
-| Mutation     | Drop the `markerIndex === -1` throw in `readLandingCardSlot` (`tools/scaffold/src/create-builder.ts:268-270`), returning the slot with `markerIndex: -1`. |
+| Mutation     | Drop the `markerIndex === -1` throw in `readLandingCardSlot` (`tools/scaffold/src/create-builder.ts:273-275`), returning the slot with `markerIndex: -1`. |
 | Verified     | read, 2026-12-11                                                                                                                                          |
 | Status       | tested                                                                                                                                                    |
 
@@ -369,7 +369,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                 |
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                 |
 | Red if       | `pnpm run create builder <name> --dry-run` writes `apps/<name>/`, mutates `site/index.html`, or writes `agent_memory/<name>.md`.                                                       |
-| Mutation     | Delete the `return` at the end of the `isDryRun` branch (`tools/scaffold/src/create-builder.ts:116-124`), so the flow falls through to the write loop.                                 |
+| Mutation     | Delete the `return` at the end of the `isDryRun` branch (`tools/scaffold/src/create-builder.ts:118-126`), so the flow falls through to the write loop.                                 |
 | Verified     | read, 2026-12-15                                                                                                                                                                       |
 | Status       | tested                                                                                                                                                                                 |
 

@@ -135,7 +135,9 @@ export function createExportSettingsStore<
         read(): T {
             const fallback = defaults();
             const stored = readJson(key);
-            return stored === undefined ? fallback : { ...fallback, ...validate(stored, fallback) };
+            return stored === undefined
+                ? fallback
+                : Object.assign(structuredClone(fallback), validate(stored, fallback));
         },
         write(settings: T): void {
             // Storage keys are site-wide, so a dialog only offers some of the fields another builder
@@ -143,14 +145,18 @@ export function createExportSettingsStore<
             // (e.g. the graph's absent `shouldIncludeDescription`) survives, while a field it does
             // carry overwrites. `optionValues` unions id-by-id so one dialog's ids are not erased.
             const existing = readJson(key);
-            const next: Record<string, unknown> = { ...existing, ...settings };
+            const next: Record<string, unknown> = Object.assign(
+                structuredClone(existing ?? {}),
+                settings
+            );
             // Presence of the stored key, not whether it parsed, decides the branch: a hand-edited
             // non-record (`optionValues: "junk"`, an array, `null`) must be replaced, not carried.
-            if (existing?.optionValues !== undefined || settings.optionValues !== undefined) {
-                next.optionValues = {
-                    ...storedBooleans(existing?.optionValues),
-                    ...settings.optionValues,
-                };
+            const existingOptionValues = existing === undefined ? undefined : existing.optionValues;
+            if (existingOptionValues !== undefined || settings.optionValues !== undefined) {
+                next.optionValues = Object.assign(
+                    structuredClone(storedBooleans(existingOptionValues) ?? {}),
+                    settings.optionValues
+                );
             }
             writeJson(key, next);
         },

@@ -12,7 +12,7 @@
 
 import type { FillChip, FillChipGroups } from '@repo/styles';
 
-import { activeChipValue } from './fill-kind';
+import { activeChipValue, withChips } from './fill-kind';
 import type { FillPanelDependencies } from './fills-panel';
 import type { ColorPickerFills } from './index';
 
@@ -148,12 +148,13 @@ export function createFillStops(host: FillPanelDependencies): FillStops {
         nextStop: () => number
     ): void {
         const fills = host.fills();
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (fills?.gradient === undefined) {
             return;
         }
         const chips = mutate(fills.gradient);
         const current = host.fills() ?? fills;
-        host.setFills({ ...current, chips: chips ?? current.chips });
+        host.setFills(withChips(current, chips ?? current.chips));
         const next = host.fills();
         if (next === undefined) {
             return;
@@ -172,13 +173,15 @@ export function createFillStops(host: FillPanelDependencies): FillStops {
     */
     function renderStops(): void {
         const fills = host.fills();
-        const stops = fills?.chips.gradientStops ?? [];
+        const stops = fills === undefined ? [] : fills.chips.gradientStops;
         stopButtons.length = 0;
         gradientStops.textContent = '';
         gradientStops.hidden = stops.length === 0;
         // The bounds belong to the chips, not the picker: a stop is added or removed only where the
         // app can actually store the result.
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         stopAdd.disabled = fills?.chips.canAddStop !== true;
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         stopRemove.disabled = fills?.chips.canRemoveStop !== true;
         for (const [index, stop] of stops.entries()) {
             const button = document.createElement('button');

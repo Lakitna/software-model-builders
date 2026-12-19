@@ -18,6 +18,7 @@ time; a value would be a use-before-initialise.
 import type { FillChipGroups } from '@repo/styles';
 
 import { paintFillSwatch } from './dom';
+import { withChips } from './fill-kind';
 import { type FillPanel, type FillPanelState, hatchChipFor } from './fills-panel';
 import { type ColorModel, didLoadColour } from './model';
 
@@ -127,7 +128,9 @@ export function createFillBridge(dependencies: FillBridgeDependencies): FillBrid
     const { state, colour, previewSwatch, triggerSwatch } = dependencies;
 
     function isGradient(): boolean {
-        return dependencies.fills()?.value.startsWith('grad:') ?? false;
+        const fills = dependencies.fills();
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+        return fills?.value.startsWith('grad:') ?? false;
     }
 
     /**
@@ -186,11 +189,8 @@ export function createFillBridge(dependencies: FillBridgeDependencies): FillBrid
         if (fills === undefined || !dependencies.isOpen()) {
             return;
         }
-        dependencies.setFills({
-            ...fills,
-            value,
-            chips: fills.select(value, dependencies.currentHex()) ?? fills.chips,
-        });
+        const selectedChips = fills.select(value, dependencies.currentHex());
+        dependencies.setFills(withChips(fills, selectedChips ?? fills.chips, value));
         dependencies.panel().render();
         // Show the stop the editor now claims to be editing, or the next input would write the
         // colour it was holding into a gradient that never had it.
@@ -207,11 +207,14 @@ export function createFillBridge(dependencies: FillBridgeDependencies): FillBrid
         dependencies.panel().markActiveStop(index);
         dependencies.panel().refreshHeading();
         if (shouldNotifyApp) {
-            dependencies.fills()?.selectStop(index);
+            const fills = dependencies.fills();
+            if (fills !== undefined) {
+                fills.selectStop(index);
+            }
         }
         const stop = state.stopColours.at(index);
         if (stop !== undefined && isGradient()) {
-            didLoadColour(colour, stop, undefined);
+            didLoadColour(colour, stop);
         }
     }
 

@@ -77,7 +77,12 @@ const MAX_INFLATED_BYTES = 8 * 1024 * 1024;
  * rethrows it instead of treating the breach as "not the compressed form" and retrying the raw
  * bytes as legacy JSON.
  */
-class PayloadTooLargeError extends Error {}
+class PayloadTooLargeError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'PayloadTooLargeError';
+    }
+}
 
 /**
  * Decompress `bytes` in chunks, refusing to accumulate more than `MAX_INFLATED_BYTES`.

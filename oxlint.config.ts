@@ -2,24 +2,22 @@ import { strictConfig } from '@repo/oxlint-config';
 import { defineConfig } from 'oxlint';
 
 /**
- * Root workspace oxlint config. It lints the repo root's config files and the workspace
- * conformance tiers through the portable `@repo/oxlint-config` factory. Boundary rules live in
- * `oxcruise.config.ts`.
+ * Root workspace oxlint config. It lints the whole workspace - the root config files, `tests/`, and
+ * the app, package and tool tiers - through the portable `@repo/oxlint-config` factory. Boundary
+ * rules live in `oxcruise.config.ts`.
  *
- * `apps/**` is linted here alongside the root tiers. `packages/**` and `tools/**` still carry
- * their own ESLint wrappers until their migration tickets finish; ignoring them here keeps the
- * root pass from double-linting their files. `tmp/**` is gitignored probe scratch, outside
- * `treeFingerprint()` and the gate, so a live partner probe must not redden `lint:root`. The rest
- * of the ignore list mirrors the shared build and test outputs.
+ * `tmp/**` is gitignored probe scratch, outside `treeFingerprint()` and the gate, so a live partner
+ * probe must not redden `lint`. `.github/**` is the external modernize runtime, safe while `.github`
+ * holds zero tracked files. The rest of the ignore list mirrors the shared build and test outputs.
  *
- * Every `'off'` entry below is a documented, deliberate exception carried forward from the old
- * ESLint factory; a new finding is fixed in code rather than silenced here.
+ * Every `'off'` entry below is a documented, deliberate exception carried forward from the retired
+ * ESLint config; a new finding is fixed in code rather than silenced here. The linter option
+ * `reportUnusedDisableDirectives` makes a disable that no longer guards a finding a lint error.
  */
 export default defineConfig(
     strictConfig({
         ignores: [
-            'packages/**',
-            'tools/**',
+            'packages/fonts/scripts/dist/**',
             'tmp/**',
             '.github/**',
             'dist/**',
@@ -89,7 +87,7 @@ export default defineConfig(
         overrides: [
             {
                 // Tool scripts and the font generator print their report; `console` is their output channel.
-                files: ['scripts/**/*.ts', 'tools/*/src/**/*.ts'],
+                files: ['scripts/**/*.ts', 'packages/*/scripts/**/*.ts', 'tools/*/src/**/*.ts'],
                 rules: { 'no-console': 'off' },
             },
             {
@@ -98,6 +96,6 @@ export default defineConfig(
                 rules: { 'no-console': 'off' },
             },
         ],
-        options: { typeAware: true },
+        options: { typeAware: true, reportUnusedDisableDirectives: 'error' },
     })
 );

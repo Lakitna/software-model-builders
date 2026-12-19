@@ -48,32 +48,44 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
 
     // 1. The URL binding: `#p=` from the model's own codec, `#s=` validated by the style registry.
     const hash = createHashState<TModel>({
-        encodeModel: async (model) => builder.encodeModel(model),
-        decodeModel: async (encoded) => builder.decodeModel(encoded),
+        encodeModel: async (model) => {
+            const encoded = await builder.encodeModel(model);
+            return encoded;
+        },
+        decodeModel: async (encoded) => {
+            const model = await builder.decodeModel(encoded);
+            return model;
+        },
         isValidStyleId: manifest.isValidStyleId,
         defaultStyleId: styleState.builderStyles.defaultId,
     });
 
     // 2. The sheet exporter: how this app builds a file, and whose style supplies fonts and ground.
-    const exporter = createSheetExporter<TModel>({
+    const exporterBase = {
         render: manifest.exportSheet.render,
-        ...(manifest.exportSheet.measure !== undefined && {
-            measure: manifest.exportSheet.measure,
-        }),
         style: styleState.getActiveStyle,
         subject: manifest.exportSheet.subject,
-    });
+    };
+    const exporter = createSheetExporter<TModel>(
+        manifest.exportSheet.measure === undefined
+            ? exporterBase
+            : Object.assign(exporterBase, { measure: manifest.exportSheet.measure })
+    );
 
     // 3. Both export dialogs, reading the LIVE model so a dialog opened after an edit is current.
-    const panels = createAppExportPanels<TModel>({
+    const panelsBase = {
         model: () => current().model(),
         exporter,
         baseName: meta.fileBase,
-        ...(manifest.exportSheet.legendAvailable !== undefined && {
-            legendAvailable: manifest.exportSheet.legendAvailable,
-        }),
         warn,
-    });
+    };
+    const panels = createAppExportPanels<TModel>(
+        manifest.exportSheet.legendAvailable === undefined
+            ? panelsBase
+            : Object.assign(panelsBase, {
+                  legendAvailable: manifest.exportSheet.legendAvailable,
+              })
+    );
 
     // 4. The shell itself.
     const app = createBuilderApp<TModel, TEditor>({
@@ -84,7 +96,10 @@ export function createBuilderEntry<TModel, TEditor extends EditableApp>(
         writeUrl: async (model, styleId) => {
             await hash.write(model, styleId);
         },
-        loadModel: async () => hash.read(),
+        loadModel: async () => {
+            const model = await hash.read();
+            return model;
+        },
         invalidHashMessage: manifest.invalidHashMessage,
         onExportPng: () => {
             panels.png.show();

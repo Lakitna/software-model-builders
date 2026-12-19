@@ -26,7 +26,10 @@ other direction.
 function chromeLinks(html: string): string[] {
     return html
         .matchAll(/<link\s+rel="stylesheet"\s+href="\.\/(?<sheet>[^"]+\.css)"\s*\/?>/gu)
-        .map((match) => match.groups?.sheet)
+        .map((match) => {
+            const { groups } = match;
+            return groups === undefined ? undefined : groups.sheet;
+        })
         .filter((sheet): sheet is string => sheet !== undefined)
         .toArray();
 }

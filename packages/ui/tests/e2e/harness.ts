@@ -192,7 +192,9 @@ const view: { picker: ColorPicker } = { picker: create() };
 const host = document.querySelector('#host');
 const resetButton = document.querySelector('#reset');
 
-host?.append(view.picker.element);
+if (host !== null) {
+    host.append(view.picker.element);
+}
 log();
 
 /**
@@ -201,17 +203,21 @@ and resets it between tests, because a browser context per test is the expensive
 suite. Recents are the one thing this cannot clear — they are module state in `presets.ts` — so no
 test may assume the recent row starts empty.
 */
-resetButton?.addEventListener('click', () => {
-    view.picker.destroy();
-    // An open picker dismissed by this press commits on the NEXT task (`dismiss` defers it so the
-    // press can still reach an app's inline editor). Reset on the task after that, or the commit lands
-    // on a fixture that was just zeroed.
-    globalThis.setTimeout(() => {
-        resetFixture();
-        // The stored model tab is the only thing the picker persists; a reset starts from the default.
-        localStorage.clear();
-        view.picker = create();
-        host?.append(view.picker.element);
-        log();
-    }, 0);
-});
+if (resetButton !== null) {
+    resetButton.addEventListener('click', () => {
+        view.picker.destroy();
+        // An open picker dismissed by this press commits on the NEXT task (`dismiss` defers it so the
+        // press can still reach an app's inline editor). Reset on the task after that, or the commit lands
+        // on a fixture that was just zeroed.
+        globalThis.setTimeout(() => {
+            resetFixture();
+            // The stored model tab is the only thing the picker persists; a reset starts from the default.
+            localStorage.clear();
+            view.picker = create();
+            if (host !== null) {
+                host.append(view.picker.element);
+            }
+            log();
+        }, 0);
+    });
+}

@@ -75,7 +75,7 @@ export function nextOrder(tickets: readonly BoardTicket[], status: string): stri
 export function insertionIndex(
     others: readonly BoardTicket[],
     flags: WriteFlags,
-    anchor: string | undefined
+    anchor?: string
 ): number {
     if (flags.top === true) {
         return 0;

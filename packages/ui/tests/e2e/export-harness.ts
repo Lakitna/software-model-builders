@@ -57,7 +57,7 @@ const readSettings = (): Settings => {
     }
     try {
         const parsed: unknown = JSON.parse(raw);
-        return isSettings(parsed) ? { ...DEFAULTS, ...parsed } : DEFAULTS;
+        return isSettings(parsed) ? Object.assign(structuredClone(DEFAULTS), parsed) : DEFAULTS;
     } catch {
         return DEFAULTS;
     }
@@ -73,7 +73,7 @@ const dialog = createExportDialog(collectDialogElements('png'), {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         log('save');
     },
-    readCommon: (current, common) => ({ ...current, ...common }),
+    readCommon: (current, common) => Object.assign(structuredClone(current), common),
     onOptionsChanged: () => {
         log('options');
     },

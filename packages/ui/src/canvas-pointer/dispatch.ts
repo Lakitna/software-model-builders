@@ -65,7 +65,6 @@ export function didDispatchPointer(
  * `{ deferred: false, committed: true }` after committing an active editor for an outside press,
  * `{ deferred: false, committed: false }` when no editor is active.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- the helper keeps its name while returning the deferral and commit outcome.
 export function didDeferPressToEditor(
     editor: PressEditor,
     isPressInEditor: boolean

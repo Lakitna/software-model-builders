@@ -212,7 +212,8 @@ afterEach(async () => {
  * serialisation the writer produced (bare `null`, or a quoted ISO stamp).
  */
 function fieldOf(text: string, field: string): string | undefined {
-    return new RegExp(`^${field}: (.*)$`, 'mu').exec(text)?.[1];
+    const match = new RegExp(`^${field}: (.*)$`, 'mu').exec(text);
+    return match === null ? undefined : match[1];
 }
 
 const REVIEW_HEADING = '## Dev lead review — 2026-11-26T00:00:00.000Z';
@@ -777,7 +778,7 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
     const MEMBER_TWO = 'merge-member-two';
 
     function mergeBoard(overrides: Record<string, string> = {}): Record<string, string> {
-        return {
+        const board: Record<string, string> = {
             'board/existing-todo.md': mergeFixtureTicket('existing-todo', 'todo', 'a00', []),
             'board/merge-umbrella.md': mergeFixtureTicket(UMBRELLA, 'todo', 'a05', [
                 'tooling',
@@ -794,8 +795,8 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
                 'area',
                 'size:xs',
             ]),
-            ...overrides,
         };
+        return Object.assign(board, overrides);
     }
 
     it('merges a group into its umbrella, retiring every member', async () => {
@@ -1159,13 +1160,14 @@ describe('pnpm board merge retires a group into its umbrella (RISK-tool-board-32
         // commit() writes that member in place, so the merge must retire it rather than refuse.
         const board = mergeBoard();
         delete board['board/merge-member-two.md'];
-        const root = await makeFixture({
-            ...board,
-            'board/done/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
-                'area',
-                'size:xs',
-            ]),
-        });
+        const root = await makeFixture(
+            Object.assign(board, {
+                'board/done/merge-member-two.md': mergeFixtureTicket(MEMBER_TWO, 'to-plan', 'a02', [
+                    'area',
+                    'size:xs',
+                ]),
+            })
+        );
 
         const { exit } = runWrite(
             root,
