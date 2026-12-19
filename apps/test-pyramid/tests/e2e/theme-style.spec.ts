@@ -87,10 +87,12 @@ test.describe('RISK-app-pyr-61 visual styles', () => {
             .locator('#style-menu button')
             .filter({ hasText: 'Cartoon' })
             .locator('.style-swatch');
-        const readSwatches = async () =>
-            swatches.evaluateAll((nodes) =>
+        const readSwatches = async () => {
+            const colors = await swatches.evaluateAll((nodes) =>
                 nodes.map((node) => getComputedStyle(node).backgroundColor)
             );
+            return colors;
+        };
 
         await page.locator('#btn-style').click();
         // One boot answers both: the menu's contents, and what the palette resolves to in light.
@@ -166,9 +168,15 @@ test.describe('RISK-app-pyr-61 visual styles', () => {
             // Chrome tokens follow the canvas style. A style switch re-renders after its fonts
             // load, so this is a boot-class wait too: `RENDER_TIMEOUT_MS`, not the 5 s default.
             await expect
-                .poll(async () => chromeVariable(page, '--accent'), {
-                    timeout: RENDER_TIMEOUT_MS,
-                })
+                .poll(
+                    async () => {
+                        const value = await chromeVariable(page, '--accent');
+                        return value;
+                    },
+                    {
+                        timeout: RENDER_TIMEOUT_MS,
+                    }
+                )
                 .not.toBe('');
         }
     });

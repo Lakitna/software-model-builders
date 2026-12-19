@@ -36,7 +36,9 @@ test('RISK-app-pyr-56 a stored option record survives the app validator, downloa
     // checked-by-markup box unchecked, so a validator that drops the record is visible here.
     await expect(page.locator('#png-title')).not.toBeChecked();
 
-    await downloadTriggered(page, async () => page.locator('#png-download').click());
+    await downloadTriggered(page, async () => {
+        await page.locator('#png-download').click();
+    });
 
     const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.pngExport);
     expect(stored).toContain('"optionValues"');

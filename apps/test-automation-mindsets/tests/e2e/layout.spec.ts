@@ -54,7 +54,9 @@ test.describe('RISK-app-tam-09 the frame keeps its padding', () => {
             const yName = sheet(page).locator('text', { hasText: 'Organization scope' });
             const fontSize = Number(await yName.getAttribute('font-size'));
             const transform = (await yName.getAttribute('transform')) ?? '';
-            const x = Number(/translate\((?<x>[\d.-]+)/u.exec(transform)?.groups?.x);
+            const match = /translate\((?<x>[\d.-]+)/u.exec(transform);
+            const groups = match === null ? undefined : match.groups;
+            const x = Number(groups === undefined ? undefined : groups.x);
             const blank = x - (fontSize + 6) / 2;
             expect(blank).toBeGreaterThanOrEqual(28);
             leftBlanks.push({ id: style.id, blank });

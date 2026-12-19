@@ -112,7 +112,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             return undefined;
         }
         const field = target.closest<SVGElement>('[data-edit-field]');
-        const fieldName = field?.dataset.editField;
+        const fieldName = field === null ? undefined : field.dataset.editField;
         return field === null || (fieldName !== 'title' && fieldName !== 'descriptor')
             ? undefined
             : field;
@@ -135,7 +135,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
 
     function hitArrowArm(target: Element, event: PointerEvent): MarkerUnder | undefined {
         const hit = hitMarkerUnder(target, event);
-        return hit?.mode === 'arrow-arm' ? hit : undefined;
+        return hit?.mode === 'arrow-arm' ? hit : undefined; // oxlint-disable-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
     }
 
     function hitMarkerDrag(target: Element, event: PointerEvent): MarkerDragHit | undefined {
@@ -181,7 +181,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         const last = state.lastMarkerPress;
         if (
             hit.mode === 'body' &&
-            last?.id === hit.marker.id &&
+            last?.id === hit.marker.id && // oxlint-disable-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
             event.timeStamp - last.time <= DOUBLE_PRESS_MS
         ) {
             // The second press of a pair opens the editor in one gesture, whether or not the
@@ -228,7 +228,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             labelId === undefined
                 ? undefined
                 : dependencies.model().regions.find((entry) => entry.id === labelId);
-        return labelRegion?.id;
+        return labelRegion === undefined ? undefined : labelRegion.id;
     }
 
     /**
@@ -252,7 +252,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         const point = toModelOf(state, dependencies.model(), event);
         const region =
             point === undefined ? undefined : mindsetAt(dependencies.model().regions, point);
-        return region?.id;
+        return region === undefined ? undefined : region.id;
     }
 
     const candidates: readonly PointerCandidate[] = [
@@ -324,6 +324,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             id === undefined
                 ? undefined
                 : dependencies.model().markers.find((entry) => entry.id === id);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
         if (marker?.target === undefined) {
             return;
         }

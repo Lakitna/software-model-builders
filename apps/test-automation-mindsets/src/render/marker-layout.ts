@@ -143,9 +143,11 @@ function clampBox(box: MarkerBox, bounds: SheetBounds): MarkerBox {
     const maxX = Math.max(MARKER_EDGE_INSET, bounds.width - box.width - MARKER_EDGE_INSET);
     const maxY = Math.max(MARKER_EDGE_INSET, bounds.height - box.height - MARKER_EDGE_INSET);
     return {
-        ...box,
         x: clamp(box.x, MARKER_EDGE_INSET, maxX),
         y: clamp(box.y, MARKER_EDGE_INSET, maxY),
+        width: box.width,
+        height: box.height,
+        rx: box.rx,
     };
 }
 
@@ -244,8 +246,8 @@ export function measureMarker(options: MarkerLayoutOptions): MarkerLayout {
         accent: colors.accent,
         ink: colors.ink,
         ground,
-        ...(textPad !== undefined && { textPad }),
-        ...(leader !== undefined && { leader }),
+        textPad,
+        leader,
         arrowButton,
         isGradient: colors.isGradient,
         placeholder,
@@ -265,7 +267,23 @@ export function clampMarkerAt(
     marker: Marker,
     options: Omit<MarkerLayoutOptions, 'marker'>
 ): ModelPoint {
-    const layout = measureMarker({ ...options, marker: { ...marker, at: point } });
+    const movedMarker: Marker = {
+        id: marker.id,
+        text: marker.text,
+        at: point,
+        target: marker.target,
+        fill: marker.fill,
+        arrow: marker.arrow,
+    };
+    const layout = measureMarker({
+        marker: movedMarker,
+        model: options.model,
+        style: options.style,
+        isDark: options.isDark,
+        plot: options.plot,
+        bounds: options.bounds,
+        index: options.index,
+    });
     const center = {
         x: layout.box.x + layout.box.width / 2,
         y: layout.box.y + layout.box.height / 2,

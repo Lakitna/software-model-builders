@@ -113,6 +113,11 @@ test.describe('RISK-app-slr-32 inline WYSIWYG text editing', () => {
         await page.mouse.move(end.x, end.y, { steps: 10 });
         await page.mouse.up();
 
-        expect(await page.evaluate(() => globalThis.getSelection()?.toString() ?? '')).toBe('');
+        expect(
+            await page.evaluate(() => {
+                const selection = globalThis.getSelection();
+                return selection === null ? '' : selection.toString();
+            })
+        ).toBe('');
     });
 });

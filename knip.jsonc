@@ -7,7 +7,8 @@
     // purgecss is imported by tools/build's source and resolved at runtime from the root by
     // tools/dist/audit-css.js, so knip attributes the tools/build copy to the source and sees the
     // root copy as unused.
-    "ignoreDependencies": ["@fontsource/*", "purgecss"],
+    // tsrs is oxlint's type-aware backend, selected by oxlint at runtime rather than imported.
+    "ignoreDependencies": ["@fontsource/*", "purgecss", "tsrs"],
     // pnpm resolves `catalog:` for the root package.json, but the root is not one of the
     // workspace globs (`apps/*`, `packages/*`), so knip sees the catalog entries that only
     // the root consumes as unreferenced.
@@ -17,6 +18,10 @@
     // Each tool is a CLI package with no `exports`, so knip can only see its code if the source
     // files are declared as entries. A tool may grow several CLI entries, hence the glob.
     "workspaces": {
+        // The boundary engine config is loaded by oxcruise, not imported by workspace code.
+        ".": {
+            "entry": ["oxcruise.config.ts"],
+        },
         "tools/*": {
             "entry": ["src/**/*.ts"],
         },

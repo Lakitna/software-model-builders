@@ -450,7 +450,7 @@ function callStyleIds(app: string, text: string, call: number): string[] | undef
 
     const ids = Array.from(
         list.matchAll(/\bid:\s*(?<quote>['"])(?<id>[^'"]+)\k<quote>/gu),
-        (entry) => entry.groups?.id
+        (entry) => (entry.groups === undefined ? undefined : entry.groups.id)
     ).filter((id): id is string => id !== undefined);
 
     // A bracketed argument that names no `id:` entry is one this scanner cannot read

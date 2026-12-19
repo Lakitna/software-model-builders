@@ -31,8 +31,12 @@ export const draftsmanStyle = defineStyle({
     ],
     // The drawing-sheet palette is shared; the plot keeps its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS.draftsman.canvas.light, hint: '#74716a' },
-        dark: { ...STYLE_COLORS.draftsman.canvas.dark, hint: '#86827b' },
+        light: Object.assign(structuredClone(STYLE_COLORS.draftsman.canvas.light), {
+            hint: '#74716a',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS.draftsman.canvas.dark), {
+            hint: '#86827b',
+        }),
     },
     recipe: 'draftsman',
     stroke: { curveOutline: 1.5 },

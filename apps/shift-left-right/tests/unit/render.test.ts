@@ -32,7 +32,7 @@ import { yTitleX } from '../../src/render/axes';
 import { peakPoint } from '../../src/render/curves';
 import { type GraphStyle, getStyle } from '../../src/styles';
 
-import { makeCurve, makeEvent, makeModel } from './fixtures';
+import { makeCurve, makeEvent, makeModel, patched } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
@@ -50,7 +50,7 @@ function layoutOf(
     options: Partial<RenderOptions> = {},
     style = classic
 ): GraphGeom {
-    return computeLayout(model, { style, isDark: false, ...options });
+    return computeLayout(model, patched<RenderOptions>({ style, isDark: false }, options));
 }
 
 /**
@@ -113,16 +113,10 @@ describe('computeLayout', () => {
 
     it('keeps the title ink top at a fixed share of its band when the title size changes', () => {
         const model = makeModel();
-        const largeTitle = {
-            ...classic,
-            typography: {
-                ...classic.typography,
-                roles: {
-                    ...classic.typography.roles,
-                    title: { ...classic.typography.roles.title, size: 34 },
-                },
-            },
-        };
+        const titleRole = patched(classic.typography.roles.title, { size: 34 });
+        const roles = patched(classic.typography.roles, { title: titleRole });
+        const typography = patched(classic.typography, { roles });
+        const largeTitle = patched(classic, { typography });
         const base = layoutOf(model);
         const larger = layoutOf(model, {}, largeTitle);
 
@@ -341,7 +335,8 @@ describe('curve paths', () => {
 
         // Starts on the baseline, rises to the first curve point, and comes back down at the end.
         expect(points[0]).toEqual([points[1][0], geom.baselineY]);
-        expect(points.at(-1)?.[1]).toBeCloseTo(geom.baselineY, 6);
+        const lastPoint = points.at(-1);
+        expect(lastPoint === undefined ? undefined : lastPoint[1]).toBeCloseTo(geom.baselineY, 6);
         expect(path.endsWith('Z')).toBe(true);
     });
 
@@ -355,7 +350,7 @@ describe('curve paths', () => {
         expect(second).toBe(first);
         // The wobble is drawn as a densified polyline, not as the original two cubics.
         expect(first).not.toContain('C');
-        expect(first.match(/L/gu)?.length ?? 0).toBeGreaterThan(2);
+        expect((first.match(/L/gu) ?? []).length).toBeGreaterThan(2);
 
         const moved = curveLinePath(
             makeCurve({
@@ -390,16 +385,10 @@ describe('yTitleX (RISK-app-slr-31)', () => {
         expect(yTitleX(draftsman, false)).toBe(43); // 64 - 8 - 13
         expect(yTitleX(draftsman, true)).not.toBe(yTitleX(classic, true));
 
-        const larger: GraphStyle = {
-            ...classic,
-            typography: {
-                ...classic.typography,
-                roles: {
-                    ...classic.typography.roles,
-                    axisTitle: { ...classic.typography.roles.axisTitle, size: 20 },
-                },
-            },
-        };
+        const axisTitleRole = patched(classic.typography.roles.axisTitle, { size: 20 });
+        const largerRoles = patched(classic.typography.roles, { axisTitle: axisTitleRole });
+        const largerTypography = patched(classic.typography, { roles: largerRoles });
+        const larger: GraphStyle = patched(classic, { typography: largerTypography });
         // A size-20 role clears by 15, so the title sits 3 further left than classic's 12.
         expect(yTitleX(larger, true)).toBe(27); // 64 - 10 - 12 - 15
     });

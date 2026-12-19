@@ -9,8 +9,10 @@ import { MAX_LAYERS, MIN_LAYERS, PALETTE } from './types';
 import type { GeneratorLayer, PyramidModel } from './types';
 
 function newLayer(model: PyramidModel, index: number): GeneratorLayer {
-    const above = model.layers[index - 1]?.color;
-    const below = model.layers[index]?.color;
+    const aboveLayer = index > 0 ? model.layers.at(index - 1) : undefined;
+    const belowLayer = index >= 0 ? model.layers.at(index) : undefined;
+    const above = aboveLayer === undefined ? undefined : aboveLayer.color;
+    const below = belowLayer === undefined ? undefined : belowLayer.color;
     let color = PALETTE[index % PALETTE.length];
     for (let offset = 0; offset < PALETTE.length; offset++) {
         const candidate = PALETTE[(index + offset) % PALETTE.length];
@@ -100,7 +102,35 @@ export function cloneModel(source: PyramidModel): PyramidModel {
         version: source.version,
         title: source.title ?? '',
         descriptor: source.descriptor ?? '',
-        layers: source.layers.map((layer) => ({ ...layer })),
+        layers: source.layers.map((layer) => {
+            const cloned: GeneratorLayer = {
+                label: layer.label,
+                notes: layer.notes,
+                color: layer.color,
+            };
+            if (layer.colorCustom !== undefined) {
+                cloned.colorCustom = layer.colorCustom;
+            }
+            if (layer.fillPattern !== undefined) {
+                cloned.fillPattern = layer.fillPattern;
+            }
+            if (layer.gradientColors !== undefined) {
+                cloned.gradientColors = layer.gradientColors;
+            }
+            if (layer.gradientAngle !== undefined) {
+                cloned.gradientAngle = layer.gradientAngle;
+            }
+            if (layer.patternColor !== undefined) {
+                cloned.patternColor = layer.patternColor;
+            }
+            if (layer.patternScale !== undefined) {
+                cloned.patternScale = layer.patternScale;
+            }
+            if (layer.opacity !== undefined) {
+                cloned.opacity = layer.opacity;
+            }
+            return cloned;
+        }),
         widths: [...source.widths],
     };
 }

@@ -55,7 +55,10 @@ test.describe('RISK-app-slr-06 curve editing', () => {
         await dragElement(page, '.point-handle[data-handle-index="1"]', { x: 90, y: 0 });
 
         const centres = await Promise.all(
-            [0, 1, 2, 3].map(async (index) => phaseLabelX(page, index))
+            [0, 1, 2, 3].map(async (index) => {
+                const x = await phaseLabelX(page, index);
+                return x;
+            })
         );
         const snapped = await handleX(page, 1);
         expect(centres.some((centre) => Math.abs(centre - snapped) < 1)).toBe(true);
@@ -72,7 +75,10 @@ test.describe('RISK-app-slr-06 curve editing', () => {
         await page.keyboard.up('Shift');
 
         const centres = await Promise.all(
-            [0, 1, 2, 3].map(async (index) => phaseLabelX(page, index))
+            [0, 1, 2, 3].map(async (index) => {
+                const x = await phaseLabelX(page, index);
+                return x;
+            })
         );
         const snapped = await handleX(page, 1);
         expect(centres.some((centre) => Math.abs(centre - snapped) < 1)).toBe(true);
@@ -146,7 +152,10 @@ test.describe('RISK-app-slr-06 curve editing', () => {
             .uncheck();
 
         await expect
-            .poll(async () => page.locator(`${curveGroup(0)} .curve-line`).getAttribute('d'))
+            .poll(async () => {
+                const d = await page.locator(`${curveGroup(0)} .curve-line`).getAttribute('d');
+                return d;
+            })
             .not.toBe(before);
     });
 
@@ -162,7 +171,12 @@ test.describe('RISK-app-slr-06 curve editing', () => {
         // The moved curve now paints last, and is still the selected one.
         await expect(page.locator('.point-handle')).toHaveCount(SHIFT_LEFT_POINTS);
         await expect
-            .poll(async () => page.locator(`${curveGroup(0)} .curve-fill`).getAttribute('fill'))
+            .poll(async () => {
+                const fill = await page
+                    .locator(`${curveGroup(0)} .curve-fill`)
+                    .getAttribute('fill');
+                return fill;
+            })
             .not.toBe(firstBefore);
     });
 

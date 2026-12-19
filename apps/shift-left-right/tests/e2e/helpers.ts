@@ -74,7 +74,12 @@ export async function openHeaderMenu(page: Page, id: 'btn-style' | 'btn-share'):
 The x of a control-point handle, in SVG user units.
 */
 export async function handleX(page: Page, index: number): Promise<number> {
-    return numberAttribute(page, `.point-handle[data-handle-index="${String(index)}"]`, 'cx');
+    const x = await numberAttribute(
+        page,
+        `.point-handle[data-handle-index="${String(index)}"]`,
+        'cx'
+    );
+    return x;
 }
 
 /**
@@ -123,7 +128,12 @@ export async function isDragCurveBody(
 }
 
 export async function handleY(page: Page, index: number): Promise<number> {
-    return numberAttribute(page, `.point-handle[data-handle-index="${String(index)}"]`, 'cy');
+    const y = await numberAttribute(
+        page,
+        `.point-handle[data-handle-index="${String(index)}"]`,
+        'cy'
+    );
+    return y;
 }
 
 /**
@@ -132,7 +142,8 @@ export async function handleY(page: Page, index: number): Promise<number> {
  * into the model.
  */
 export async function phaseLabelX(page: Page, index: number): Promise<number> {
-    return numberAttribute(page, `text[data-phase-index="${String(index)}"]`, 'x');
+    const x = await numberAttribute(page, `text[data-phase-index="${String(index)}"]`, 'x');
+    return x;
 }
 
 /**
@@ -147,7 +158,7 @@ async function curvePeakPoint(page: Page, index: number): Promise<{ x: number; y
         const path = document.querySelector<SVGPathElement>(
             `#graph-container g.curves > g[data-curve-index="${CSS.escape(String(curveIndex))}"] .curve-line`
         );
-        const svg = path?.ownerSVGElement ?? undefined;
+        const svg = path === null ? undefined : (path.ownerSVGElement ?? undefined);
         if (path === null || svg === undefined) {
             return;
         }

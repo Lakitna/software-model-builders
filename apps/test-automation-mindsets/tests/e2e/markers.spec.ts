@@ -8,6 +8,8 @@ import { RENDER_TIMEOUT_MS, applyPreset, settledHash } from '@repo/e2e-support';
 import { contrastRatio } from '@repo/styles';
 
 import { createDefaultModel } from '../../src/model';
+
+import { patched } from '../fixtures/patched';
 import { gotoApp, sheet } from './helpers';
 
 test('RISK-app-tam-52 places, edits, drags and deletes a marker', async ({ page }) => {
@@ -103,7 +105,7 @@ test('RISK-app-tam-46 the Simplified preset swaps the mindset parameters', async
     const simplified = await svg.locator('[data-region]').first().getAttribute('d');
     expect(simplified).not.toBe(full);
     // Four corners and a close: a rectangle.
-    expect(simplified?.match(/[ML]/gu)).toHaveLength(4);
+    expect(simplified === null ? undefined : simplified.match(/[ML]/gu)).toHaveLength(4);
 
     // The simplified geometry has one avoid block where the full one has three. The hatch is off
     // by default, so switch it on to count them.
@@ -187,7 +189,13 @@ test('RISK-app-tam-52 dragging never selects the text on the sheet', async ({ pa
     await editor.fill('Smoke suite');
     await editor.press('Enter');
 
-    const selection = async () => page.evaluate(() => globalThis.getSelection()?.toString() ?? '');
+    const selection = async () => {
+        const selected = await page.evaluate(() => {
+            const current = globalThis.getSelection();
+            return current === null ? '' : current.toString();
+        });
+        return selected;
+    };
 
     // Start the drag on the marker's own words: the plate moves and leaves no highlight behind.
     const plate = svg.locator('[data-marker-body]');
@@ -313,23 +321,24 @@ test('RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate',
 }) => {
     // A foreign payload can carry any finite opacity; the plate paints the shared 0.05–1 range.
     const stops = ['#1f4e79', '#e8e8e8'];
-    const encoded = await encodeHashPayload({
-        ...createDefaultModel(),
-        markers: [
-            {
-                id: 'lo',
-                text: 'Low',
-                at: { x: 30, y: 5 },
-                fill: { color: '#1f4e79', gradientColors: stops, opacity: 0 },
-            },
-            {
-                id: 'hi',
-                text: 'High',
-                at: { x: 70, y: 5 },
-                fill: { color: '#1f4e79', gradientColors: stops, opacity: 5 },
-            },
-        ],
-    });
+    const encoded = await encodeHashPayload(
+        patched(createDefaultModel(), {
+            markers: [
+                {
+                    id: 'lo',
+                    text: 'Low',
+                    at: { x: 30, y: 5 },
+                    fill: { color: '#1f4e79', gradientColors: stops, opacity: 0 },
+                },
+                {
+                    id: 'hi',
+                    text: 'High',
+                    at: { x: 70, y: 5 },
+                    fill: { color: '#1f4e79', gradientColors: stops, opacity: 5 },
+                },
+            ],
+        })
+    );
     await gotoApp(page, { hash: `#p=${encoded}` });
 
     const svg = sheet(page);
@@ -426,11 +435,15 @@ test('RISK-app-tam-53 dragging the border band pulls a leader with an arrowhead'
         throw new Error('the arrowhead path has no d');
     }
     const tipMatch = /^M(?<tipX>\S+)\s+(?<tipY>\S+)/u.exec(d);
-    if (tipMatch?.groups === undefined) {
+    if (tipMatch === null) {
         throw new Error('the arrowhead path does not begin at a point');
     }
-    const tipX = Number(tipMatch.groups.tipX);
-    const tipY = Number(tipMatch.groups.tipY);
+    const tipGroups = tipMatch.groups;
+    if (tipGroups === undefined) {
+        throw new Error('the arrowhead path does not begin at a point');
+    }
+    const tipX = Number(tipGroups.tipX);
+    const tipY = Number(tipGroups.tipY);
     expect(Math.hypot(ink.x2 - tipX, ink.y2 - tipY)).toBeGreaterThanOrEqual(10);
 
     // The shaft is 6 px since 2026-11-28 (`STROKE.leader` 3 → 6); the head's base stays 18 px
@@ -438,10 +451,13 @@ test('RISK-app-tam-53 dragging the border band pulls a leader with an arrowhead'
     expect(ink.strokeWidth).toBe(6);
     const wings = d
         .matchAll(/L(?<x>\S+)\s+(?<y>\S+)/gu)
-        .map((match) => ({
-            x: Number(match.groups?.x),
-            y: Number(match.groups?.y),
-        }))
+        .map((match) => {
+            const { groups } = match;
+            return {
+                x: Number(groups === undefined ? undefined : groups.x),
+                y: Number(groups === undefined ? undefined : groups.y),
+            };
+        })
         .toArray();
     expect(wings).toHaveLength(2);
     const [wingA, wingB] = wings;
@@ -983,8 +999,8 @@ test('RISK-app-tam-53 right-clicking an arrow handle removes the leader', async 
             slot.fired += 1;
         });
     });
-    const probe = async (): Promise<{ prevented: boolean; fired: number }> =>
-        page.evaluate(() => {
+    const probe = async (): Promise<{ prevented: boolean; fired: number }> => {
+        const result = await page.evaluate(() => {
             const slot: unknown = Reflect.get(globalThis, 'contextMenuProbe');
             if (
                 typeof slot !== 'object' ||
@@ -998,6 +1014,8 @@ test('RISK-app-tam-53 right-clicking an arrow handle removes the leader', async 
             }
             return { prevented: slot.prevented, fired: slot.fired };
         });
+        return result;
+    };
 
     // A marker with no leader: a right-click on the control suppresses the menu, removes nothing
     // and writes no history entry. A commit repaints by replacing the svg, so a property set on the
@@ -1101,18 +1119,19 @@ test("RISK-app-tam-53 right-clicking an arrow handle keeps the author's arrow co
     page,
 }) => {
     const arrow = '#e11d48';
-    const encoded = await encodeHashPayload({
-        ...createDefaultModel(),
-        markers: [
-            {
-                id: 'arrow-colour',
-                text: 'Smoke suite',
-                at: { x: 40, y: 10 },
-                target: { x: 60, y: 10 },
-                arrow,
-            },
-        ],
-    });
+    const encoded = await encodeHashPayload(
+        patched(createDefaultModel(), {
+            markers: [
+                {
+                    id: 'arrow-colour',
+                    text: 'Smoke suite',
+                    at: { x: 40, y: 10 },
+                    target: { x: 60, y: 10 },
+                    arrow,
+                },
+            ],
+        })
+    );
     await gotoApp(page, { hash: `#p=${encoded}` });
 
     const svg = sheet(page);
@@ -1289,7 +1308,7 @@ test('RISK-app-tam-52 a placed marker keeps the press point, over an axis or the
     });
 
     async function clientOf(local: { x: number; y: number }): Promise<{ x: number; y: number }> {
-        return svg.evaluate((element, point) => {
+        const point = await svg.evaluate((element, target) => {
             if (!(element instanceof SVGSVGElement)) {
                 throw new TypeError('the sheet is not an svg');
             }
@@ -1297,9 +1316,10 @@ test('RISK-app-tam-52 a placed marker keeps the press point, over an axis or the
             if (matrix === null) {
                 throw new Error('the sheet has no matrix');
             }
-            const client = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+            const client = new DOMPoint(target.x, target.y).matrixTransform(matrix);
             return { x: client.x, y: client.y };
         }, local);
+        return point;
     }
 
     // The sheet is taller than the viewport, and `page.mouse` does not scroll: shift the page so the
@@ -1429,7 +1449,7 @@ async function secondPlacementClient(
     page: Page,
     local: { x: number; y: number }
 ): Promise<{ x: number; y: number }> {
-    return sheet(page).evaluate((element, point) => {
+    const point = await sheet(page).evaluate((element, target) => {
         if (!(element instanceof SVGSVGElement)) {
             throw new TypeError('the sheet is not an svg');
         }
@@ -1437,9 +1457,10 @@ async function secondPlacementClient(
         if (matrix === null) {
             throw new Error('the sheet has no matrix');
         }
-        const client = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+        const client = new DOMPoint(target.x, target.y).matrixTransform(matrix);
         return { x: client.x, y: client.y };
     }, local);
+    return point;
 }
 
 // The sheet is taller than the viewport, and `page.mouse` does not scroll: shift the page so the
@@ -1467,12 +1488,13 @@ async function secondPlacementUnselect(page: Page): Promise<void> {
 }
 
 async function secondPlacementCentres(page: Page): Promise<{ x: number; y: number }[]> {
-    return sheet(page).evaluate((element) =>
+    const centres = await sheet(page).evaluate((element) =>
         [...element.querySelectorAll(':scope [data-marker] [data-marker-body]')].map((plate) => ({
             x: Number(plate.getAttribute('x')) + Number(plate.getAttribute('width')) / 2,
             y: Number(plate.getAttribute('y')) + Number(plate.getAttribute('height')) / 2,
         }))
     );
+    return centres;
 }
 
 // 2 px: a model point keeps two decimals and a log axis turns 0.01 into about 0.8 px.

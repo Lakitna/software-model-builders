@@ -32,8 +32,12 @@ export const toonStyle = defineStyle({
     ],
     // Warm-paper cartoon palette is shared; the plot keeps its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS.toon.canvas.light, hint: '#766f5e' },
-        dark: { ...STYLE_COLORS.toon.canvas.dark, hint: '#7d879c' },
+        light: Object.assign(structuredClone(STYLE_COLORS.toon.canvas.light), {
+            hint: '#766f5e',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS.toon.canvas.dark), {
+            hint: '#7d879c',
+        }),
     },
     recipe: 'toon',
     stroke: { curveOutline: 4 },

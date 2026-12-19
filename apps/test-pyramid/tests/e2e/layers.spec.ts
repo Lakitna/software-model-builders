@@ -151,7 +151,10 @@ test.describe('RISK-app-pyr-09 reordering', () => {
         await gotoApp(page);
         await expect(layerLabels(page)).toHaveText(DEFAULT_LABELS);
         const silhouette = await Promise.all(
-            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
+            [0, 1, 2, 3, 4].map(async (index) => {
+                const width = await layerWidth(page, index);
+                return width;
+            })
         );
 
         const from = await layerBody(page, 0).boundingBox();
@@ -177,7 +180,10 @@ test.describe('RISK-app-pyr-09 reordering', () => {
         ]);
 
         const after = await Promise.all(
-            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
+            [0, 1, 2, 3, 4].map(async (index) => {
+                const width = await layerWidth(page, index);
+                return width;
+            })
         );
         expect(after).toEqual(silhouette);
     });

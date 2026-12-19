@@ -49,10 +49,13 @@ export function createDraft(state: MindsetsState, model: () => MindsetsModel): D
         state.draft = undefined;
         if (state.selected.marker !== undefined) {
             const marker = current.markers.find((entry) => entry.id === state.selected.marker);
+            if (marker === undefined) {
+                state.draft = { color: markerDefault(current, marker) };
+                return;
+            }
+            const { fill } = marker;
             state.draft =
-                marker?.fill === undefined
-                    ? { color: markerDefault(current, marker) }
-                    : markerDraft(marker.fill);
+                fill === undefined ? { color: markerDefault(current, marker) } : markerDraft(fill);
             return;
         }
         if (state.selected.region === undefined) {
@@ -63,7 +66,7 @@ export function createDraft(state: MindsetsState, model: () => MindsetsModel): D
         if (region === undefined || index === -1) {
             return;
         }
-        const override = current.fills?.[region.id];
+        const override = current.fills === undefined ? undefined : current.fills[region.id];
         state.draft =
             override === undefined
                 ? { color: regionColor(style(), index, isDarkMode()) }
@@ -99,16 +102,21 @@ export function createDraft(state: MindsetsState, model: () => MindsetsModel): D
         if (state.draftTarget.marker !== undefined) {
             const marker = current.markers.find((entry) => entry.id === state.draftTarget.marker);
             if (marker !== undefined) {
-                marker.fill = { ...state.draft };
+                marker.fill = structuredClone(state.draft);
             }
             return;
         }
-        if (state.draftTarget.region !== undefined) {
-            current.fills = {
-                ...current.fills,
-                [state.draftTarget.region]: { ...state.draft },
-            };
+        if (state.draftTarget.region === undefined) {
+            return;
         }
+        const existing = current.fills;
+        const draft = structuredClone(state.draft);
+        current.fills =
+            existing === undefined
+                ? { [state.draftTarget.region]: draft }
+                : Object.assign(structuredClone(existing), {
+                      [state.draftTarget.region]: draft,
+                  });
     }
 
     function markDirty(): void {

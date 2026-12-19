@@ -56,14 +56,14 @@ export function appendTitle(svg: SVGSVGElement, options: TitleLayerOptions): voi
         );
         return;
     }
-    const text = textElement(title, {
+    const titleAttributes = Object.assign(font(role, style), {
         x: layout.width / 2,
         y: layout.titleY,
         'text-anchor': 'middle',
         fill: palette.title,
         'data-edit-field': 'title',
-        ...font(role, style),
     });
+    const text = textElement(title, titleAttributes);
     if (isEditing) {
         text.setAttribute('class', 'editable-text');
     }
@@ -114,14 +114,12 @@ export function appendDescriptor(
         })
     );
     for (const [index, line] of layout.descriptorLines.entries()) {
-        group.append(
-            textElement(line, {
-                x: layout.plot.x,
-                y: layout.descriptorTop + (index + 0.8) * role.lineHeight,
-                fill: palette.descriptor,
-                ...font(role, style),
-            })
-        );
+        const lineAttributes = Object.assign(font(role, style), {
+            x: layout.plot.x,
+            y: layout.descriptorTop + (index + 0.8) * role.lineHeight,
+            fill: palette.descriptor,
+        });
+        group.append(textElement(line, lineAttributes));
     }
     svg.append(group);
 }

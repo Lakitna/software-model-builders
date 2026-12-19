@@ -104,6 +104,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
             return false;
         }
         const curve = itemAt(dependencies.model().curves, selectedCurve);
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
         if (curve?.points.includes(selectedPoint) !== true) {
             return false;
         }

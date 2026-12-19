@@ -85,7 +85,7 @@ function sheetInventory(current: MindsetsModel): HTMLElement {
             const region = mindsetAt(current.regions, marker.at);
             const item = document.createElement('li');
             const name = marker.text.trim() === '' ? 'Empty suite' : marker.text.trim();
-            item.textContent = `${name} — ${region?.label ?? 'Avoid zone'}`;
+            item.textContent = `${name} — ${(region === undefined ? undefined : region.label) ?? 'Avoid zone'}`;
             list.append(item);
         }
         wrapper.append(list);

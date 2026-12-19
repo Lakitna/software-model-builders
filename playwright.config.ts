@@ -11,17 +11,18 @@ import { createServeCommand } from '@repo/test-config';
  */
 const PORT = 8090;
 const BASE_URL = `http://localhost:${PORT}`;
+const IS_CI = process.env.CI !== undefined && process.env.CI !== '';
 
 export default defineConfig({
     testDir: './tests/site',
     // Same probe convention as the app and package tiers: a `*.probe.ts` is never collected.
     testMatch: ['**/*.spec.ts'],
     fullyParallel: true,
-    forbidOnly: process.env.CI !== undefined,
+    forbidOnly: IS_CI,
     retries: 0,
     // Same determinism idioms as the app configs: shuffled order (`--shuffle` in `test:site`), DPR 1
     // pinned, headless unless `IS_HEADLESS=false`.
-    workers: process.env.CI ? 2 : undefined,
+    workers: IS_CI ? 2 : undefined,
     reporter: [['list']],
     use: {
         baseURL: BASE_URL,
@@ -36,7 +37,7 @@ export default defineConfig({
     webServer: {
         command: createServeCommand('pnpm build', 'dist', PORT),
         url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: !IS_CI,
         // The assembly builds the whole monorepo, not one app.
         timeout: 180_000,
         stdout: 'ignore',

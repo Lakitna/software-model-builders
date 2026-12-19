@@ -70,7 +70,8 @@ describe('measureMarker', () => {
     it('wraps to three lines and ellipsises the overflow', () => {
         const layout = measure(marker('Smoke suite '.repeat(20)));
         expect(layout.lines).toHaveLength(MARKER_MAX_LINES);
-        expect(layout.lines.at(-1)?.text).toMatch(/…$/u);
+        const lastLine = layout.lines.at(-1);
+        expect(lastLine === undefined ? undefined : lastLine.text).toMatch(/…$/u);
     });
 
     it('is a dashed placeholder while the text is empty', () => {
@@ -129,9 +130,9 @@ describe('markerColors', () => {
     it("paints a marker with no fill on its region's colour", () => {
         const subject = marker('CI');
         const model = createDefaultModel();
-        const index = model.regions.findIndex(
-            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
-        );
+        const located = mindsetAt(model.regions, DEFAULT_AT);
+        const locatedId = located === undefined ? undefined : located.id;
+        const index = model.regions.findIndex((region) => region.id === locatedId);
         const region = regionColor(classic, index, false);
         const colors = markerColors(model, classic, subject, false);
         const layout = measure(subject);
@@ -147,9 +148,9 @@ describe('markerColors', () => {
     it("gives every style's default plate a ≥ 4.5:1 pair in both themes", () => {
         const model = createDefaultModel();
         const subject = marker('CI');
-        const index = model.regions.findIndex(
-            (region) => region.id === mindsetAt(model.regions, DEFAULT_AT)?.id
-        );
+        const located = mindsetAt(model.regions, DEFAULT_AT);
+        const locatedId = located === undefined ? undefined : located.id;
+        const index = model.regions.findIndex((region) => region.id === locatedId);
         for (const style of STYLES) {
             for (const isDark of [false, true]) {
                 const colors = markerColors(model, style, subject, isDark);
@@ -205,10 +206,12 @@ describe('markerColors', () => {
         const subject = marker('CI', { x: 1, y: 5 });
         // A default plate paints the region colour as its body, so the region ring is 1:1 against it
         // and the guard always falls back to the ink; this variant makes that ramp explicit.
-        const washed = {
-            ...classic,
-            regions: { ...classic.regions, light: ['#ffffff'], dark: ['#000000'] },
-        };
+        const washed = Object.assign(structuredClone(classic), {
+            regions: Object.assign(structuredClone(classic.regions), {
+                light: ['#ffffff'],
+                dark: ['#000000'],
+            }),
+        });
         const colors = markerColors(createDefaultModel(), washed, subject, false);
         expect(colors.accent).toBe(classic.canvas.light.markerInk);
         expect(contrastRatio(colors.accent, colors.textGround)).toBeGreaterThanOrEqual(3);
@@ -226,7 +229,8 @@ describe('markerHit', () => {
         };
         expect(markerHit(layout, center)).toBe('body');
         expect(markerHit(layout, { x: layout.box.x + 1, y: center.y })).toBe('leader');
-        expect(markerHit(layout, layout.leader?.to ?? { x: 0, y: 0 })).toBe('leader');
+        const leaderTarget = layout.leader === undefined ? undefined : layout.leader.to;
+        expect(markerHit(layout, leaderTarget ?? { x: 0, y: 0 })).toBe('leader');
         expect(markerHit(layout, { x: -100, y: -100 })).toBeUndefined();
     });
 

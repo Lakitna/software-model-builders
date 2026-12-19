@@ -107,6 +107,7 @@ export function createState(): MindsetsState {
 Whether the armed tip recorded for `id` is still inside its double-click window at `timeStamp`.
 */
 export function isArmedTipFor(state: MindsetsState, id: string, timestamp: number): boolean {
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
     return state.armedTip?.id === id && timestamp - state.armedTip.time <= DOUBLE_PRESS_MS;
 }
 

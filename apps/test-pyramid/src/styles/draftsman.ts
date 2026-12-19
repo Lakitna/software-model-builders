@@ -27,7 +27,9 @@ export const draftsmanStyle = defineStyle({
     ],
     // The drawing-sheet palette is shared; the pyramid sets its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS.draftsman.canvas.light, hint: '#a8a49a' },
+        light: Object.assign(structuredClone(STYLE_COLORS.draftsman.canvas.light), {
+            hint: '#a8a49a',
+        }),
         dark: STYLE_COLORS.draftsman.canvas.dark,
     },
     recipe: 'draftsman',

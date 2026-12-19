@@ -26,7 +26,8 @@ const hashState = createHashState<PyramidModel>({
 });
 
 async function readHash(): Promise<HashReadResult<PyramidModel>> {
-    return hashState.read();
+    const result = await hashState.read();
+    return result;
 }
 
 function setHash(hash: string): void {
@@ -88,19 +89,24 @@ describe('encodeModel / decodeModel', () => {
 
         // The same model with upper-case colours decodes to the lower-case expectation, pinning the
         // decode-side normalisation without weakening the equality above.
-        const uppercased: PyramidModel = {
-            ...model,
+        const uppercased: PyramidModel = Object.assign(structuredClone(model), {
             layers: [
-                { ...model.layers[0], color: '#E63946', patternColor: '#1D3557' },
-                { ...model.layers[1], color: '#0A1B2C' },
-                { ...model.layers[2], color: '#F4A261', gradientColors: ['#E63946', '#2A9D8F'] },
+                Object.assign(structuredClone(model.layers[0]), {
+                    color: '#E63946',
+                    patternColor: '#1D3557',
+                }),
+                Object.assign(structuredClone(model.layers[1]), { color: '#0A1B2C' }),
+                Object.assign(structuredClone(model.layers[2]), {
+                    color: '#F4A261',
+                    gradientColors: ['#E63946', '#2A9D8F'],
+                }),
                 model.layers[3],
             ],
-        };
+        });
 
         const decodedUppercase = await decodeModel(await encodeModel(uppercased));
 
-        expect(decodedUppercase?.layers).toEqual(model.layers);
+        expect(decodedUppercase ? decodedUppercase.layers : undefined).toEqual(model.layers);
     });
 
     it('returns undefined for anything it cannot decode', async () => {

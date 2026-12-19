@@ -128,6 +128,7 @@ const EXPECTED_PACKAGE_NAMES = [
     'e2e-support',
     'eslint-config',
     'fonts',
+    'oxlint-config',
     'styles',
     'svg',
     'test-config',

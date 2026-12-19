@@ -105,7 +105,9 @@ export function appendPaintDefs(
     }
     defs.append(
         patternElement(HATCH_ID, 'cross', paletteOf(style, isDark).avoid, {
-            ...style.fills,
+            mode: style.fills.mode,
+            patterns: style.fills.patterns,
+            gradients: style.fills.gradients,
             // The avoid hatch is a hint, not a fill: wider tiles, a hairline stroke and low opacity
             // keep the region colours readable underneath it.
             patternSpacing: 14,

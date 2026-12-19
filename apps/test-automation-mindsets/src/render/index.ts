@@ -107,7 +107,7 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
         style,
         isDark,
         plot: layout.plot,
-        selectedRegionId: options.selected?.region,
+        selectedRegionId: options.selected === undefined ? undefined : options.selected.region,
     });
 
     // The view toggles ride in the payload, so a shared link shows the sheet its author was reading
@@ -131,7 +131,7 @@ export function renderSheet(model: MindsetsModel, options: RenderOptions): Rende
         isDark,
         plot: layout.plot,
         bounds: { width: layout.width, height: layout.height },
-        selectedMarkerId: options.selected?.marker,
+        selectedMarkerId: options.selected === undefined ? undefined : options.selected.marker,
     });
     appendTitle(svg, { layout, model, style, isDark, isEditing });
     appendDescriptor(svg, layout, style, isDark, isEditing);

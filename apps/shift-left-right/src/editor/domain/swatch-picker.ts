@@ -54,9 +54,11 @@ export function createSwatchPicker(options: SwatchPickerOptions): SwatchPicker {
             }
             // Selecting re-renders, so the swatch is measured afterwards — it is a fresh node by then.
             options.select(index);
-            const swatch = options
-                .svg()
-                ?.querySelector(`rect[data-swatch-index="${CSS.escape(String(index))}"]`);
+            const svg = options.svg();
+            const swatch =
+                svg === undefined
+                    ? undefined
+                    : svg.querySelector(`rect[data-swatch-index="${CSS.escape(String(index))}"]`);
             if (!(swatch instanceof SVGRectElement)) {
                 return;
             }

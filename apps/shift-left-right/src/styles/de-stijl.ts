@@ -30,8 +30,12 @@ export const deStijlStyle = defineStyle({
     ],
     // Paper, rule and ink tokens are shared; the plot keeps its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS['de-stijl'].canvas.light, hint: '#6f6b62' },
-        dark: { ...STYLE_COLORS['de-stijl'].canvas.dark, hint: '#7e7b73' },
+        light: Object.assign(structuredClone(STYLE_COLORS['de-stijl'].canvas.light), {
+            hint: '#6f6b62',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS['de-stijl'].canvas.dark), {
+            hint: '#7e7b73',
+        }),
     },
     recipe: 'de-stijl',
     // Heavy black rules along the curve edges — the signature of the movement.

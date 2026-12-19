@@ -10,7 +10,8 @@ import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
 import { type MindsetsModel, parseModel } from './index';
 
 export async function encodeModel(model: MindsetsModel): Promise<string> {
-    return encodeHashPayload(model);
+    const encoded = await encodeHashPayload(model);
+    return encoded;
 }
 
 export async function decodeModel(encoded: string): Promise<MindsetsModel | undefined> {

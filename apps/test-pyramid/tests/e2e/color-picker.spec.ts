@@ -16,7 +16,8 @@ import { gotoApp, layerFills, selectLayer } from './helpers';
 The hex a layer is painted with, read from the canvas rather than the control.
 */
 async function layerFill(page: Page): Promise<string | null> {
-    return layerFills(page).first().getAttribute('fill');
+    const fill = await layerFills(page).first().getAttribute('fill');
+    return fill;
 }
 
 test.describe('colour picker', () => {

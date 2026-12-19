@@ -29,7 +29,8 @@ The first number in an SVG's `viewBox` — its width in CSS pixels.
 */
 function svgViewBoxWidth(svg: string): number {
     const match = /viewBox="0 0 (?<width>\d+(?:\.\d+)?) /u.exec(svg);
-    const width = match?.groups?.width;
+    const groups = match === null ? undefined : match.groups;
+    const width = groups === undefined ? undefined : groups.width;
     if (width === undefined) {
         throw new Error('The exported SVG has no numeric viewBox width');
     }
@@ -41,7 +42,8 @@ The `viewBox`'s second dimension — the sheet's height in CSS pixels.
 */
 function svgViewBoxHeight(svg: string): number {
     const match = /viewBox="0 0 \d+(?:\.\d+)? (?<height>\d+(?:\.\d+)?)"/u.exec(svg);
-    const height = match?.groups?.height;
+    const groups = match === null ? undefined : match.groups;
+    const height = groups === undefined ? undefined : groups.height;
     if (height === undefined) {
         throw new Error('The exported SVG has no numeric viewBox height');
     }
@@ -154,18 +156,18 @@ test.describe('RISK-app-pyr-14 export legend option', () => {
         await openSvgDialog(page);
         await expect(page.locator('#svg-legend')).toBeChecked();
 
-        const withLegend = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const withLegend = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
         const withLegendSvg = withLegend.bytes.toString('utf8');
         expect(withLegendSvg).toContain('data-legend-row');
 
         await openSvgDialog(page);
         await page.locator('#svg-legend').uncheck();
 
-        const withoutLegend = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const withoutLegend = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
         const withoutLegendSvg = withoutLegend.bytes.toString('utf8');
         expect(withoutLegendSvg).not.toContain('data-legend-row');
         expect(svgViewBoxWidth(withoutLegendSvg)).toBeLessThan(svgViewBoxWidth(withLegendSvg));
@@ -194,16 +196,16 @@ test.describe('RISK-app-pyr-14 PNG size hint', () => {
         // adds horizontal extent — is the only thing that can make one export wider than the other.
         await openPngDialog(page);
         await page.locator('#png-width').fill('8000');
-        const withLegend = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
+        const withLegend = await downloadTriggered(page, async () => {
+            await page.locator('#png-download').click();
+        });
 
         await openPngDialog(page);
         await page.locator('#png-width').fill('8000');
         await page.locator('#png-legend').uncheck();
-        const withoutLegend = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
+        const withoutLegend = await downloadTriggered(page, async () => {
+            await page.locator('#png-download').click();
+        });
 
         expect(pngSize(withoutLegend.bytes).width).toBeLessThan(pngSize(withLegend.bytes).width);
     });
@@ -221,9 +223,9 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
         await expect(page.locator('#svg-title')).toBeChecked();
         await expect(page.locator('#svg-description')).toBeChecked();
 
-        const both = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const both = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
 
         const bothSvg = both.bytes.toString('utf8');
         expect(bothSvg).toContain('A Better Test Pyramid');
@@ -236,9 +238,9 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
         await expect(
             page.locator('#pyramid-container svg text', { hasText: 'A Better Test Pyramid' })
         ).toBeVisible();
-        const withoutTitle = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const withoutTitle = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
         const withoutTitleSvg = withoutTitle.bytes.toString('utf8');
         expect(withoutTitleSvg).not.toContain('A Better Test Pyramid');
         expect(withoutTitleSvg).toContain('Created by me');
@@ -252,9 +254,9 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
         await expect(
             page.locator('#pyramid-container svg text', { hasText: 'Created by me' })
         ).toBeVisible();
-        const withoutDescription = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const withoutDescription = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
         const withoutDescriptionSvg = withoutDescription.bytes.toString('utf8');
         expect(withoutDescriptionSvg).toContain('A Better Test Pyramid');
         expect(withoutDescriptionSvg).not.toContain('Created by me');
@@ -265,7 +267,9 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
         await expect(page.locator('#svg-title')).toBeChecked();
         await expect(page.locator('#svg-description')).not.toBeChecked();
         await page.locator('#svg-title').uncheck();
-        await downloadTriggered(page, async () => page.locator('#svg-download').click());
+        await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
 
         await openSvgDialog(page);
         await expect(page.locator('#svg-title')).not.toBeChecked();
@@ -280,24 +284,24 @@ test.describe('RISK-app-pyr-16 export title and description options', () => {
         await expect(page.locator('#png-title')).toBeChecked();
         await expect(page.locator('#png-description')).toBeChecked();
 
-        const both = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
+        const both = await downloadTriggered(page, async () => {
+            await page.locator('#png-download').click();
+        });
         const bothHeight = pngSize(both.bytes).height;
 
         await openPngDialog(page);
         await page.locator('#png-title').uncheck();
-        const withoutTitle = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
+        const withoutTitle = await downloadTriggered(page, async () => {
+            await page.locator('#png-download').click();
+        });
         expect(pngSize(withoutTitle.bytes).height).toBeLessThan(bothHeight);
 
         await openPngDialog(page);
         await page.locator('#png-title').check();
         await page.locator('#png-description').uncheck();
-        const withoutDescription = await downloadTriggered(page, async () =>
-            page.locator('#png-download').click()
-        );
+        const withoutDescription = await downloadTriggered(page, async () => {
+            await page.locator('#png-download').click();
+        });
         expect(pngSize(withoutDescription.bytes).height).toBeLessThan(bothHeight);
 
         await openPngDialog(page);

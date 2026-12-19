@@ -16,20 +16,26 @@ import {
     type Phase,
 } from '../../src/model';
 
+export function patched<T extends object>(base: T, patch: object): T {
+    return Object.assign(structuredClone(base), patch);
+}
+
 export function makeCurve(overrides: Partial<Curve> = {}): Curve {
-    return {
-        label: 'Curve',
-        color: '#22c1d9',
-        notes: '',
-        smooth: true,
-        opacity: DEFAULT_OPACITY,
-        points: [
-            { x: 0, y: 0 },
-            { x: 50, y: 50 },
-            { x: 100, y: 0 },
-        ],
-        ...overrides,
-    };
+    return patched(
+        {
+            label: 'Curve',
+            color: '#22c1d9',
+            notes: '',
+            smooth: true,
+            opacity: DEFAULT_OPACITY,
+            points: [
+                { x: 0, y: 0 },
+                { x: 50, y: 50 },
+                { x: 100, y: 0 },
+            ],
+        },
+        overrides
+    );
 }
 
 export function makePhase(label = 'Phase'): Phase {
@@ -37,20 +43,22 @@ export function makePhase(label = 'Phase'): Phase {
 }
 
 export function makeEvent(overrides: Partial<GraphEvent> = {}): GraphEvent {
-    return { label: 'Release', note: '', x: 75, ...overrides };
+    return patched({ label: 'Release', note: '', x: 75 }, overrides);
 }
 
 export function makeModel(overrides: Partial<GraphModel> = {}): GraphModel {
-    return {
-        version: MODEL_VERSION,
-        title: 'Shift-Left / Shift-Right',
-        yAxisTitle: 'Test volume',
-        numericAxis: false,
-        phases: [makePhase('Pre-merge'), makePhase('Post-merge'), makePhase('Pre-release')],
-        events: [],
-        curves: [makeCurve({ label: 'Shift-left' })],
-        ...overrides,
-    };
+    return patched(
+        {
+            version: MODEL_VERSION,
+            title: 'Shift-Left / Shift-Right',
+            yAxisTitle: 'Test volume',
+            numericAxis: false,
+            phases: [makePhase('Pre-merge'), makePhase('Post-merge'), makePhase('Pre-release')],
+            events: [],
+            curves: [makeCurve({ label: 'Shift-left' })],
+        },
+        overrides
+    );
 }
 
 /**
@@ -63,7 +71,16 @@ export { isRecord } from '@repo/builder';
 A detached copy of a `makeModel` result, for feeding deliberately-broken payloads into parseModel.
 */
 export function makeRawModel(): Record<string, unknown> {
-    return { ...structuredClone(makeModel()) };
+    const model = structuredClone(makeModel());
+    return {
+        version: model.version,
+        title: model.title,
+        yAxisTitle: model.yAxisTitle,
+        numericAxis: model.numericAxis,
+        phases: model.phases,
+        events: model.events,
+        curves: model.curves,
+    };
 }
 
 /**

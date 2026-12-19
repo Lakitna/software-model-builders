@@ -212,6 +212,25 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         expect(scope.reason).toContain('no test suite reads the changed paths');
     });
 
+    // RISK-tool-gate-22: the boundary engine config files are root configs too; neither the
+    // TypeScript config nor the JSON fallback runs a test tier.
+    it('selects nothing and says why for an oxcruise config change', () => {
+        const scope = selectedScope(['oxcruise.config.ts', '.oxcruiserc.json']);
+
+        expect(scope.members).toStrictEqual([]);
+        expect(scope.suites).toStrictEqual([]);
+        expect(scope.reason).toContain('no test suite reads the changed paths');
+    });
+
+    // RISK-tool-gate-22: an oxlint root config (TS config or JSON fallback) selects no suite.
+    it('selects nothing and says why for an oxlint config change', () => {
+        const scope = selectedScope(['oxlint.config.ts', '.oxlintrc.json']);
+
+        expect(scope.members).toStrictEqual([]);
+        expect(scope.suites).toStrictEqual([]);
+        expect(scope.reason).toContain('no test suite reads the changed paths');
+    });
+
     // RISK-tool-gate-22: a tool with no dependents and no app suite runs only itself.
     it('selects a tool alone, with no app suite', () => {
         const scope = selectedScope(['tools/board/src/cli.ts']);

@@ -8,10 +8,21 @@ RISK-app-tam-21 — the downloaded SVG is standalone and carries no editing over
 import { readFile } from 'node:fs/promises';
 
 import { expect, test, type Page } from '@playwright/test';
-import { captureDownloads, downloadTriggered, parseSizeHint, pngSize } from '@repo/e2e-support';
+import {
+    captureDownloads,
+    downloadTriggered,
+    groupOf,
+    parseSizeHint,
+    pngSize,
+} from '@repo/e2e-support';
 
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
+
+function matchGroup(match: RegExpExecArray, name: string): string | undefined {
+    const { groups } = match;
+    return groups === undefined ? undefined : groups[name];
+}
 
 test('RISK-app-tam-21 the SVG export is standalone with no editing overlay', async ({ page }) => {
     await gotoApp(page);
@@ -85,8 +96,11 @@ test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ p
     // The leader itself is part of the sheet, not an affordance, so a file that dropped it would be
     // the regression these absence checks cannot see: the group, its casing and ink lines and its
     // filled arrowhead all reach the export.
-    const leader = /<g\b[^>]*\bdata-marker-leader[^>]*>(?<body>.*?)<\/g>/su.exec(exported)?.groups
-        ?.body;
+    const leader = groupOf(
+        exported,
+        /<g\b[^>]*\bdata-marker-leader[^>]*>(?<body>.*?)<\/g>/su,
+        'body'
+    );
     if (leader === undefined) {
         throw new Error('the exported SVG has no marker leader group');
     }
@@ -99,7 +113,7 @@ test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ p
     // `vocabulary.ts`'s `STROKE.leader` owns the ink shaft's width and `render/markers.ts`'s
     // `ARROW_HALF` half the head's base, 18 px between the wings (2026-11-28).
     const widths = lines.map((tag) =>
-        Number(/stroke-width="(?<width>[\d.]+)"/u.exec(tag)?.groups?.width)
+        Number(groupOf(tag, /stroke-width="(?<width>[\d.]+)"/u, 'width'))
     );
     expect(Math.min(...widths)).toBe(6);
 
@@ -109,15 +123,15 @@ test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ p
         .toArray();
     expect(paths).toHaveLength(1);
     const [headTag] = paths;
-    const d = /d="(?<d>[^"]*)"/u.exec(headTag)?.groups?.d;
+    const d = groupOf(headTag, /d="(?<d>[^"]*)"/u, 'd');
     if (d === undefined) {
         throw new Error('the exported arrowhead path has no d');
     }
     const wings = d
         .matchAll(/L(?<x>\S+)\s+(?<y>\S+)/gu)
         .map((match) => ({
-            x: Number(match.groups?.x),
-            y: Number(match.groups?.y),
+            x: Number(matchGroup(match, 'x')),
+            y: Number(matchGroup(match, 'y')),
         }))
         .toArray();
     expect(wings).toHaveLength(2);
@@ -158,14 +172,13 @@ test('RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its
     // The caption sits inside the strip the layout reserved for it: an 18 px strip with the
     // baseline 12 px below the frame, so the file's `viewBox` height minus 6. A strip of zero
     // would push the baseline past the `viewBox`, which the second assertion names.
-    const captionTag =
-        /<text\b[^>]*>https:\/\/share\.lakitna\.nl\/test-automation-mindsets-builder</u.exec(
-            svg
-        )?.[0];
+    const captionMatch =
+        /<text\b[^>]*>https:\/\/share\.lakitna\.nl\/test-automation-mindsets-builder</u.exec(svg);
+    const captionTag = captionMatch === null ? undefined : captionMatch[0];
     if (captionTag === undefined) {
         throw new Error('the exported SVG has no attribution caption');
     }
-    const captionY = Number(/\by="(?<y>[^"]*)"/u.exec(captionTag)?.groups?.y);
+    const captionY = Number(groupOf(captionTag, /\by="(?<y>[^"]*)"/u, 'y'));
     expect(captionY).toBe(viewBoxHeight(svg) - 6);
     expect(captionY).toBeLessThan(viewBoxHeight(svg));
 
@@ -181,7 +194,7 @@ test('RISK-app-tam-22 / RISK-app-tam-27 / RISK-app-tam-36 the export carries its
         .toArray();
     expect(tags.length).toBeGreaterThan(0);
     for (const tag of tags) {
-        const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+        const family = groupOf(tag, /font-family="(?<family>[^"]*)"/u, 'family') ?? '';
         expect(family.trim(), tag).not.toBe('');
     }
 
@@ -201,10 +214,10 @@ test('RISK-app-tam-26 the PNG is exactly the size the dialog promised', async ({
     await expect(page.locator('#png-dialog')).toBeVisible();
     await expect(page.locator('#png-size-hint')).toContainText('Exports at about');
 
-    const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
-    const download = await downloadTriggered(page, async () =>
-        page.locator('#png-download').click()
-    );
+    const promised = parseSizeHint((await page.locator('#png-size-hint').textContent()) ?? '');
+    const download = await downloadTriggered(page, async () => {
+        await page.locator('#png-download').click();
+    });
 
     const actual = pngSize(download.bytes);
     expect(actual.width).toBe(promised.width);
@@ -219,16 +232,18 @@ the same paper as the light ground, so an "any `fill` equals the background" che
 correct transparent export. (The pyramid's `downloads.spec.ts` records the same trap.)
 */
 function groundRect(svg: string, background: string): string | undefined {
-    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg)?.groups;
-    const width = viewBox?.width;
-    const height = viewBox?.height;
+    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg);
+    const groups = viewBox === null ? undefined : viewBox.groups;
+    const width = groups === undefined ? undefined : groups.width;
+    const height = groups === undefined ? undefined : groups.height;
     if (width === undefined || height === undefined) {
         throw new Error('The exported SVG has no numeric viewBox');
     }
-    return new RegExp(
+    const match = new RegExp(
         String.raw`<rect\b(?=[^>]*\sx="0")(?=[^>]*\sy="0")(?=[^>]*\swidth="${width}")(?=[^>]*\sheight="${height}")(?=[^>]*\sfill="${background}")[^>]*>`,
         'u'
-    ).exec(svg)?.[0];
+    ).exec(svg);
+    return match === null ? undefined : match[0];
 }
 
 test('RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour mode and the transparent background', async ({
@@ -244,9 +259,9 @@ test('RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour m
         await expect(page.locator('#svg-dialog')).toBeVisible();
     };
     const downloadSvg = async (): Promise<string> => {
-        const download = await downloadTriggered(page, async () =>
-            page.locator('#svg-download').click()
-        );
+        const download = await downloadTriggered(page, async () => {
+            await page.locator('#svg-download').click();
+        });
         return download.bytes.toString('utf8');
     };
 
@@ -284,7 +299,7 @@ test('RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour m
 The height of an exported SVG's `viewBox`, in user units.
 */
 function viewBoxHeight(svg: string): number {
-    const height = /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u.exec(svg)?.groups?.height;
+    const height = groupOf(svg, /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u, 'height');
     if (height === undefined) {
         throw new Error('exported SVG has no viewBox');
     }

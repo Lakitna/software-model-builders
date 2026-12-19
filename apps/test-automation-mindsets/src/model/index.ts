@@ -30,7 +30,8 @@ export function nextMarkerId(markers: readonly Marker[]): string {
     let highest = 0;
     for (const marker of markers) {
         const match = /^m(?<index>\d+)$/u.exec(marker.id);
-        const index = match?.groups?.index;
+        const groups = match === null ? undefined : match.groups;
+        const index = groups === undefined ? undefined : groups.index;
         if (index !== undefined) {
             highest = Math.max(highest, Number(index));
         }
@@ -50,5 +51,9 @@ export function viewOf(model: MindsetsModel): ModelView {
 Write one toggle into the model. The caller commits, so a toggle is one undo step and one URL write.
 */
 export function setView(model: MindsetsModel, patch: Partial<ModelView>): void {
-    model.view = { ...viewOf(model), ...patch };
+    const current = viewOf(model);
+    model.view = {
+        avoidZones: patch.avoidZones ?? current.avoidZones,
+        regionLabels: patch.regionLabels ?? current.regionLabels,
+    };
 }

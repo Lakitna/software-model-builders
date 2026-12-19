@@ -95,13 +95,15 @@ export async function spyOnRevokedBlobs(page: Page): Promise<() => Promise<strin
         });
     }
 
-    return async () =>
-        page.evaluate(() => {
+    return async () => {
+        const urls = await page.evaluate(() => {
             const blobs: unknown = Reflect.get(globalThis, '__revokedBlobs');
             return Array.isArray(blobs)
                 ? blobs.filter((url): url is string => typeof url === 'string')
                 : [];
         });
+        return urls;
+    };
 }
 
 /**
@@ -190,10 +192,11 @@ export async function chooseStyle(page: Page, name: string): Promise<void> {
 }
 
 export async function chromeVariable(page: Page, name: string): Promise<string> {
-    return page.evaluate(
+    const value = await page.evaluate(
         (property) => getComputedStyle(document.documentElement).getPropertyValue(property).trim(),
         name
     );
+    return value;
 }
 
 /**

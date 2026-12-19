@@ -45,10 +45,38 @@ Index and rules: `model-builders.md`. Site-wide.
 - **TS 6.0.3 is deliberate.** It is the compiler the editor bundles, and TS 7 is blocked while
   `typescript-eslint` advertises `<6.1.0`. TS 6 widened `HTMLElement.hidden`, hence
   `Boolean(el.hidden)` at the menu toggles. Keep the IDE and the CLI on one TypeScript version.
-- **Lint** (`eslint .`) is one strict, type-aware factory per package. Use rulesets only, with a
-  rule appearing only as a plain `'off'` plus a one-line reason. `complexity` (20) and typed
-  `@typescript-eslint/max-params` (5) are on with zero findings, and `no-unsafe-type-assertion` is
-  on with two justified inline exemptions.
+- **Lint is transitional (`oxlint && pnpm -r lint`):** root `oxlint.config.ts` composes the portable
+  `@repo/oxlint-config` factory over the root configs, `tests/` and the app tier; member tiers still
+  run their ESLint wrappers through `pnpm -r lint`, and `verify`'s `lint:root` is
+  `pnpm exec oxlint`. The factory sets every non-nursery category (`correctness`, `suspicious`,
+  `pedantic`, `perf`, `style`, `restriction`) to `error` with `nursery` off and plugins `eslint`,
+  `typescript`, `unicorn`, `oxc`, `complexity` at 20 and core `max-params` at 5. Root
+  `oxlint.config.ts` sets `options: { typeAware: true }` through `tsrs@7.1.0` (pinned exact with
+  `oxlint@1.98.0`; never `oxlint-tsgolint`) and owns the ignores, console overrides and documented
+  rule-offs with reasons; `oxc/no-async-await` is off by owner decision because it contradicts
+  `typescript/promise-function-async`. The type-aware backend resolves JIT `@repo/*` packages to
+  `src/` with no `dist` or `.d.ts`, and one root config covers both root `*.config.ts` and package
+  `tsconfig.node.json` projects (`packages/fonts/scripts/build-font.ts`,
+  `packages/fonts/vitest.config.ts` both reported a seeded violation), so nested configs are not
+  needed; the spike measured clean `pnpm exec oxlint --type-aware` at 0.74 s (565 files, 89 rules)
+  against an 81.6 s `pnpm lint` baseline. The known missing rules vs ESLint are core `max-params`
+  replacing typed `@typescript-eslint/max-params` (no constructor-parameter counting) and absent
+  `unicorn/isolated-functions`/`unicorn/no-top-level-side-effects`; the old exception names
+  `typescript/naming-convention`, `typescript/member-ordering` and
+  `unicorn/no-asterisk-prefix-in-documentation-comments` are absent too and dropped. New findings
+  are fixed in code, not silenced by new rule-offs. The app tier (`apps/**`) is now covered by this
+  root pass: `apps/**` is not in its ignore list, while `packages/**` and `tools/**` stay ignored
+  until their migration tickets. Root `tsconfig.json` includes `apps/*/eslint.config.js` so the
+  transitional app ESLint wrappers type-check there while they remain. The category rules ban object
+  spread/rest (`oxc/no-rest-spread-properties`), but `Object.assign` with an empty object literal
+  conflicts with `prefer-object-spread` and mutating a fresh variable conflicts with
+  `unicorn/no-immediate-mutation`, so merges use `Object.assign(<fresh call>, literal)` or explicit
+  fields; `require-await`, `typescript/promise-function-async` and `typescript/return-await`
+  together need an `await` assigned to a local before returning. Where the transitional ESLint
+  wrapper's `prefer-optional-chain` conflicts with `oxc/no-optional-chaining`, and its
+  `prefer-global-number-constants` with `unicorn/prefer-number-properties` on `NaN`, the site keeps
+  the optional chain or `NaN` with a justified `// oxlint-disable-next-line` or
+  `// oxlint-disable-line` until the final ESLint removal ticket.
 - **Script naming (owner rule):** the bare name runs the whole category, and `:sub` selects a slice.
   No script is named after only one of its parts.
 - **Formatting is a gate:** `oxfmt` (`.oxfmtrc.json`: `singleQuote`, `semi`, `bracketSpacing`,
@@ -234,8 +262,10 @@ Index and rules: `model-builders.md`. Site-wide.
   `defineUnitTestConfig({ setupFiles })` (pass `setupFiles: []` where there is no
   `tests/unit/setup.ts`), `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an
   app, and `defineComponentTestConfig({ port })` for a package's GUI tier (one engine, no baselines,
-  `build:e2e` to `dist/e2e`). The three config packages that cannot (`eslint-config`, `test-config`
-  itself and `typescript-config`) hand-write the same knobs to break the devDependency cycle; a
+  `build:e2e` to `dist/e2e`). The four config packages that cannot (`eslint-config`, `test-config`
+  itself, `typescript-config` and `oxlint-config`) hand-write the same knobs; the first three break
+  the devDependency cycle, while `oxlint-config` stays self-contained with no `@repo/test-config`
+  dependency by package boundary (mirroring `eslint-config`'s tier, no cycle involved). A
   hand-written `defineConfig` anywhere else is a bug.
 - **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it through the
   repo's `oxfmt` CLI (`--stdin-filepath` per rendered file, run from the working directory so the

@@ -25,7 +25,7 @@ import {
     removeLayer,
 } from '../../src/model';
 
-import { fourLayerModel, modelWithLayers } from './fixtures';
+import { fourLayerModel, modelWithLayers, patched } from './fixtures';
 
 function expectValidModel(model: PyramidModel): void {
     expect(model.widths).toHaveLength(model.layers.length + 1);
@@ -77,7 +77,7 @@ describe('parseModel', () => {
             widths: [0, 100],
         });
 
-        expect(parsed?.layers[0]).toEqual({
+        expect(parsed ? parsed.layers[0] : undefined).toEqual({
             label: 'A',
             notes: '',
             color: '#aabbcc',
@@ -95,9 +95,9 @@ describe('parseModel', () => {
             widths: [-5, 200],
         });
 
-        expect(parsed?.title).toBe('');
-        expect(parsed?.descriptor).toBe('');
-        expect(parsed?.widths).toEqual([0, 100]);
+        expect(parsed ? parsed.title : undefined).toBe('');
+        expect(parsed ? parsed.descriptor : undefined).toBe('');
+        expect(parsed ? parsed.widths : undefined).toEqual([0, 100]);
     });
 
     it('rounds fractional widths', () => {
@@ -107,7 +107,7 @@ describe('parseModel', () => {
             widths: [33.4, 66.6],
         });
 
-        expect(parsed?.widths).toEqual([33, 67]);
+        expect(parsed ? parsed.widths : undefined).toEqual([33, 67]);
     });
 
     describe('rejects', () => {
@@ -121,78 +121,74 @@ describe('parseModel', () => {
             'a number': 1,
             'an array': [],
             'a missing version': { layers: [layer], widths: [0, 50] },
-            'a future version': { ...oneLayer, version: MODEL_VERSION + 1 },
-            'a string version': { ...oneLayer, version: String(MODEL_VERSION) },
-            'non-array layers': { ...oneLayer, layers: 'nope' },
-            'non-array widths': { ...oneLayer, widths: 5 },
-            'zero layers': { ...oneLayer, layers: [], widths: [0] },
-            'too many layers': {
-                ...oneLayer,
+            'a future version': patched(oneLayer, { version: MODEL_VERSION + 1 }),
+            'a string version': patched(oneLayer, { version: String(MODEL_VERSION) }),
+            'non-array layers': patched(oneLayer, { layers: 'nope' }),
+            'non-array widths': patched(oneLayer, { widths: 5 }),
+            'zero layers': patched(oneLayer, { layers: [], widths: [0] }),
+            'too many layers': patched(oneLayer, {
                 layers: Array.from({ length: MAX_LAYERS + 1 }, () => layer),
                 widths: Array.from({ length: MAX_LAYERS + 2 }, () => 50),
-            },
-            'a widths length mismatch': { ...oneLayer, widths: [0] },
-            'a non-object layer': { ...oneLayer, layers: ['A'] },
-            'a layer without a label': {
-                ...oneLayer,
+            }),
+            'a widths length mismatch': patched(oneLayer, { widths: [0] }),
+            'a non-object layer': patched(oneLayer, { layers: ['A'] }),
+            'a layer without a label': patched(oneLayer, {
                 layers: [{ notes: '', color: '#123456' }],
-            },
-            'a layer without notes': { ...oneLayer, layers: [{ label: 'A', color: '#123456' }] },
-            'a layer without a colour': { ...oneLayer, layers: [{ label: 'A', notes: '' }] },
-            'a named colour': { ...oneLayer, layers: [{ ...layer, color: 'red' }] },
-            'a short hex colour': { ...oneLayer, layers: [{ ...layer, color: '#fff' }] },
-            'a non-boolean colorCustom': {
-                ...oneLayer,
-                layers: [{ ...layer, colorCustom: 'yes' }],
-            },
-            'an unknown fillPattern': {
-                ...oneLayer,
-                layers: [{ ...layer, fillPattern: 'zigzag' }],
-            },
-            'a bad patternColor': {
-                ...oneLayer,
-                layers: [{ ...layer, patternColor: 'red' }],
-            },
-            'a string gradientAngle': {
-                ...oneLayer,
+            }),
+            'a layer without notes': patched(oneLayer, {
+                layers: [{ label: 'A', color: '#123456' }],
+            }),
+            'a layer without a colour': patched(oneLayer, {
+                layers: [{ label: 'A', notes: '' }],
+            }),
+            'a named colour': patched(oneLayer, {
+                layers: [patched(layer, { color: 'red' })],
+            }),
+            'a short hex colour': patched(oneLayer, {
+                layers: [patched(layer, { color: '#fff' })],
+            }),
+            'a non-boolean colorCustom': patched(oneLayer, {
+                layers: [patched(layer, { colorCustom: 'yes' })],
+            }),
+            'an unknown fillPattern': patched(oneLayer, {
+                layers: [patched(layer, { fillPattern: 'zigzag' })],
+            }),
+            'a bad patternColor': patched(oneLayer, {
+                layers: [patched(layer, { patternColor: 'red' })],
+            }),
+            'a string gradientAngle': patched(oneLayer, {
                 layers: [
-                    {
-                        ...layer,
+                    patched(layer, {
                         gradientColors: ['#111111', '#222222'],
                         gradientAngle: '90',
-                    },
+                    }),
                 ],
-            },
-            'a non-numeric patternScale': {
-                ...oneLayer,
-                layers: [{ ...layer, patternScale: 'big' }],
-            },
-            'an infinite patternScale': {
-                ...oneLayer,
-                layers: [{ ...layer, patternScale: Infinity }],
-            },
-            'a gradient with one stop': {
-                ...oneLayer,
-                layers: [{ ...layer, gradientColors: ['#123456'] }],
-            },
-            'a gradient with nine stops': {
-                ...oneLayer,
+            }),
+            'a non-numeric patternScale': patched(oneLayer, {
+                layers: [patched(layer, { patternScale: 'big' })],
+            }),
+            'an infinite patternScale': patched(oneLayer, {
+                layers: [patched(layer, { patternScale: Infinity })],
+            }),
+            'a gradient with one stop': patched(oneLayer, {
+                layers: [patched(layer, { gradientColors: ['#123456'] })],
+            }),
+            'a gradient with nine stops': patched(oneLayer, {
                 layers: [
-                    {
-                        ...layer,
+                    patched(layer, {
                         gradientColors: Array.from({ length: 9 }, () => '#123456'),
-                    },
+                    }),
                 ],
-            },
-            'a gradient with a named stop': {
-                ...oneLayer,
-                layers: [{ ...layer, gradientColors: ['#123456', 'red'] }],
-            },
-            'a non-string title': { ...oneLayer, title: 5 },
-            'a non-string descriptor': { ...oneLayer, descriptor: false },
-            'a NaN width': { ...oneLayer, widths: [0, NaN] },
-            'an infinite width': { ...oneLayer, widths: [0, Infinity] },
-            'a string width': { ...oneLayer, widths: [0, '50'] },
+            }),
+            'a gradient with a named stop': patched(oneLayer, {
+                layers: [patched(layer, { gradientColors: ['#123456', 'red'] })],
+            }),
+            'a non-string title': patched(oneLayer, { title: 5 }),
+            'a non-string descriptor': patched(oneLayer, { descriptor: false }),
+            // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
+            'a NaN width': patched(oneLayer, { widths: [0, NaN] }),
+            'an infinite width': patched(oneLayer, { widths: [0, Infinity] }),
+            'a string width': patched(oneLayer, { widths: [0, '50'] }),
         };
 
         for (const [name, payload] of Object.entries(cases)) {

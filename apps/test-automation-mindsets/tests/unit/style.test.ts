@@ -40,9 +40,10 @@ describe('style registry', () => {
 
     it('falls back to the default for an unknown or missing id', () => {
         expect(getStyle('nope').id).toBe(DEFAULT_STYLE_ID);
-        expect(getStyle(undefined).id).toBe(DEFAULT_STYLE_ID);
+        const missingStyleId: string | undefined = undefined;
+        expect(getStyle(missingStyleId).id).toBe(DEFAULT_STYLE_ID);
         expect(isValidStyleId('nope')).toBe(false);
-        expect(isValidStyleId(undefined)).toBe(false);
+        expect(isValidStyleId(missingStyleId)).toBe(false);
         expect(isValidStyleId('toon')).toBe(true);
     });
 

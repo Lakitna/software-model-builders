@@ -35,8 +35,12 @@ export const unicornStyle = defineStyle({
     ],
     // Candy palette is shared; the plot keeps its own hint plum.
     canvas: {
-        light: { ...STYLE_COLORS.unicorn.canvas.light, hint: '#835d8b' },
-        dark: { ...STYLE_COLORS.unicorn.canvas.dark, hint: '#9a75b4' },
+        light: Object.assign(structuredClone(STYLE_COLORS.unicorn.canvas.light), {
+            hint: '#835d8b',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS.unicorn.canvas.dark), {
+            hint: '#9a75b4',
+        }),
     },
     recipe: 'unicorn',
     stroke: { curveOutline: 4 },

@@ -78,6 +78,7 @@ export interface SetPointRequest {
 export function didSetPoint(model: GraphModel, curveIndex: number, move: SetPointRequest): boolean {
     const { point, x, y } = move;
     const curve = curveAt(model, curveIndex);
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
     if (curve?.points.includes(point) !== true) {
         return false;
     }

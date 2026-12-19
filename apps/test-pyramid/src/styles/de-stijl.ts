@@ -27,7 +27,9 @@ export const deStijlStyle = defineStyle({
     ],
     // Paper, rule and ink tokens are shared; the pyramid sets its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS['de-stijl'].canvas.light, hint: '#8d887c' },
+        light: Object.assign(structuredClone(STYLE_COLORS['de-stijl'].canvas.light), {
+            hint: '#8d887c',
+        }),
         dark: STYLE_COLORS['de-stijl'].canvas.dark,
     },
     recipe: 'de-stijl',

@@ -105,7 +105,7 @@ function driftPathspec(memory: string): { pathspec: string; sentence: string } {
     const sentence = (end === -1 ? rest : rest.slice(0, end)).trim();
     const match = DRIFT_INVOCATION.exec(sentence);
 
-    if (match?.groups?.pathspec === undefined) {
+    if (match === null || match.groups === undefined || match.groups.pathspec === undefined) {
         throw new Error(
             `the baseline-drift section carries no \`git status --short -- "<pathspec>"\` invocation: "${sentence}"`
         );

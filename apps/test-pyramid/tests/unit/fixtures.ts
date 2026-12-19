@@ -1,23 +1,29 @@
 import { type GeneratorLayer, MODEL_VERSION, PALETTE, type PyramidModel } from '../../src/model';
 
+export function patched<T extends object>(base: T, patch: object): T {
+    return Object.assign(structuredClone(base), patch);
+}
+
 /**
 A four-layer model with a straight silhouette (`widths` 0/25/50/75/100).
 Colours are lowercase so expectations can compare strings directly (`parseModel` lowercases).
 */
 export function fourLayerModel(overrides: Partial<PyramidModel> = {}): PyramidModel {
-    return {
-        version: MODEL_VERSION,
-        title: 'Four layers',
-        descriptor: 'Fixture',
-        layers: [
-            { label: 'A', notes: '', color: '#e63946' },
-            { label: 'B', notes: 'note b', color: '#f4a261' },
-            { label: 'C', notes: '', color: '#e9c46a' },
-            { label: 'D', notes: '', color: '#2a9d8f' },
-        ],
-        widths: [0, 25, 50, 75, 100],
-        ...overrides,
-    };
+    return Object.assign(
+        structuredClone({
+            version: MODEL_VERSION,
+            title: 'Four layers',
+            descriptor: 'Fixture',
+            layers: [
+                { label: 'A', notes: '', color: '#e63946' },
+                { label: 'B', notes: 'note b', color: '#f4a261' },
+                { label: 'C', notes: '', color: '#e9c46a' },
+                { label: 'D', notes: '', color: '#2a9d8f' },
+            ],
+            widths: [0, 25, 50, 75, 100],
+        }),
+        overrides
+    );
 }
 
 /**

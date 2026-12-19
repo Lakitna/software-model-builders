@@ -54,8 +54,10 @@ export function curveAt(model: GraphModel, index: number): Curve | undefined {
 A curve for position `index`, cycling the palette so it differs from its neighbors.
 */
 export function newCurve(model: GraphModel, index: number): Curve {
-    const previous = model.curves[index - 1]?.color;
-    const next = model.curves[index]?.color;
+    const previousCurve = index > 0 ? model.curves.at(index - 1) : undefined;
+    const nextCurve = index >= 0 ? model.curves.at(index) : undefined;
+    const previous = previousCurve === undefined ? undefined : previousCurve.color;
+    const next = nextCurve === undefined ? undefined : nextCurve.color;
     let color = PALETTE[index % PALETTE.length];
     for (let offset = 0; offset < PALETTE.length; offset++) {
         const candidate = PALETTE[(index + offset) % PALETTE.length];

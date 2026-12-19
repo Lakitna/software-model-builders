@@ -14,7 +14,7 @@ import { applyPreset, gotoApp } from './helpers';
 Identifies the focused element in a way that reads well in an assertion failure.
 */
 async function focusedLabel(page: Page): Promise<string> {
-    return page.evaluate(() => {
+    const label = await page.evaluate(() => {
         const active = document.activeElement;
         const element = active instanceof HTMLElement ? active : undefined;
         return element === undefined
@@ -25,6 +25,7 @@ async function focusedLabel(page: Page): Promise<string> {
                   element.textContent.trim().slice(0, 40) ||
                   element.tagName;
     });
+    return label;
 }
 
 test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {

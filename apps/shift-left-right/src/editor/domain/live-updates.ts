@@ -107,9 +107,21 @@ Repaint a curve's geometry after a live point drag.
             return;
         }
         const tile = context.svg.querySelector(`pattern[id$="-pat-${CSS.escape(String(index))}"]`);
-        tile?.querySelector('path')?.setAttribute('stroke', color);
-        tile?.querySelector('circle')?.setAttribute('fill', color);
-        if (context.geom?.style.stroke.curveOutline === 0) {
+        if (tile !== null) {
+            const path = tile.querySelector('path');
+            if (path !== null) {
+                path.setAttribute('stroke', color);
+            }
+            const circle = tile.querySelector('circle');
+            if (circle !== null) {
+                circle.setAttribute('fill', color);
+            }
+        }
+        const { geom } = context;
+        if (geom === undefined) {
+            return;
+        }
+        if (geom.style.stroke.curveOutline === 0) {
             paths.line.setAttribute('stroke', color);
         }
     }
@@ -128,16 +140,18 @@ Repaint a curve's geometry after a live point drag.
             return;
         }
         const g = context.geom;
-        context.svg.querySelectorAll<SVGCircleElement>('circle.point-handle').forEach((circle) => {
+        for (const circle of context.svg.querySelectorAll<SVGCircleElement>(
+            'circle.point-handle'
+        )) {
             const index = Number(circle.dataset.handleIndex);
             const point = itemAt(context.handlePoints, index);
             if (point === undefined) {
-                return;
+                continue;
             }
             const p = pointPx(point, g);
             circle.setAttribute('cx', String(p.x));
             circle.setAttribute('cy', String(p.y));
-        });
+        }
     }
 
     /**
@@ -183,14 +197,12 @@ Repaint a curve's geometry after a live point drag.
             const points = `${String(px)},${String(byY - dm)} ${String(px + dm)},${String(byY)} ${String(px)},${String(byY + dm)} ${String(px - dm)},${String(byY)}`;
             diamond.setAttribute('points', points);
         }
-        context.svg
-            .querySelectorAll(
-                `text[data-event-index="${CSS.escape(String(index))}"], text[data-event-note="${CSS.escape(String(index))}"]`
-            )
-            .forEach((element) => {
-                element.setAttribute('x', String(textX));
-                element.setAttribute('text-anchor', anchor);
-            });
+        for (const element of context.svg.querySelectorAll(
+            `text[data-event-index="${CSS.escape(String(index))}"], text[data-event-note="${CSS.escape(String(index))}"]`
+        )) {
+            element.setAttribute('x', String(textX));
+            element.setAttribute('text-anchor', anchor);
+        }
     }
 
     return {

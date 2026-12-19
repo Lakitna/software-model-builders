@@ -116,13 +116,17 @@ function parseLayer(rawLayer: unknown): GeneratorLayer | undefined {
 }
 
 function buildLayer(layer: LayerFields, fills: ShapeFillFields): GeneratorLayer {
-    return {
+    const base = {
         label: layer.label,
         notes: layer.notes,
         color: layer.color.toLowerCase(),
-        ...shapeFillOverrides(fills),
-        ...(layer.opacity !== undefined && { opacity: clampOpacity(layer.opacity) }),
     };
+    if (layer.opacity === undefined) {
+        return Object.assign(shapeFillOverrides(fills), base);
+    }
+    return Object.assign(shapeFillOverrides(fills), base, {
+        opacity: clampOpacity(layer.opacity),
+    });
 }
 
 function parseWidths(rawWidths: readonly unknown[]): number[] | undefined {

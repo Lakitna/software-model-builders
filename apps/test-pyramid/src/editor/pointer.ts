@@ -143,7 +143,7 @@ export function createPointerEvents(dependencies: PointerDependencies): PointerE
             return;
         }
         const target = hitElement(event);
-        const polygon = target?.closest('path[data-layer-index]');
+        const polygon = target === null ? undefined : target.closest('path[data-layer-index]');
         if (polygon === null || polygon === undefined) {
             return;
         }
@@ -159,9 +159,12 @@ export function createPointerEvents(dependencies: PointerDependencies): PointerE
      * element the press matched.
      */
     function layerFieldElement(field: string, index: number): SVGElement | undefined {
-        const element = context.svg?.querySelector(
-            `[data-edit-field="${CSS.escape(field)}"][data-layer-index="${CSS.escape(String(index))}"]`
-        );
+        const element =
+            context.svg === undefined
+                ? undefined
+                : context.svg.querySelector(
+                      `[data-edit-field="${CSS.escape(field)}"][data-layer-index="${CSS.escape(String(index))}"]`
+                  );
         return element instanceof SVGElement ? element : undefined;
     }
 
@@ -289,13 +292,11 @@ export function createPointerEvents(dependencies: PointerDependencies): PointerE
             }
             context.layerDrag.started = true;
             // Dim the dragged layer in place: a pointermove never rebuilds the SVG.
-            context.svg
-                .querySelectorAll(
-                    `path[data-layer-index="${CSS.escape(String(context.layerDrag.from))}"]`
-                )
-                .forEach((shape) => {
-                    shape.setAttribute('opacity', '0.45');
-                });
+            for (const shape of context.svg.querySelectorAll(
+                `path[data-layer-index="${CSS.escape(String(context.layerDrag.from))}"]`
+            )) {
+                shape.setAttribute('opacity', '0.45');
+            }
         }
         const ctm = context.svg.getScreenCTM();
         if (ctm === null) {

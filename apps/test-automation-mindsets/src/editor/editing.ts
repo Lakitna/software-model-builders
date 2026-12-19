@@ -89,13 +89,16 @@ export function createInlineEditing(dependencies: InlineEditingDependencies): In
                 state.pendingNewMarker = undefined;
                 const current = dependencies.model();
                 const marker = current.markers.find((entry) => entry.id === id);
-                if (marker?.text.trim() === '') {
-                    current.markers = current.markers.filter((entry) => entry.id !== id);
-                    // No armed arrow: this drop follows a placement whose selection went through select.
-                    state.selected = {};
-                    dependencies.syncDraft();
-                    dependencies.onCommit();
-                    return;
+                if (marker !== undefined) {
+                    const text = marker.text.trim();
+                    if (text === '') {
+                        current.markers = current.markers.filter((entry) => entry.id !== id);
+                        // No armed arrow: this drop follows a placement whose selection went through select.
+                        state.selected = {};
+                        dependencies.syncDraft();
+                        dependencies.onCommit();
+                        return;
+                    }
                 }
             }
             dependencies.render();

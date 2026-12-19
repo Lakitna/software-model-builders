@@ -49,6 +49,20 @@ import {
 } from '../../src/model';
 import { firstRecord, makeCurve, makeEvent, makeModel, makePhase, makeRawModel } from './fixtures';
 
+function scaledPattern(patternScale: number): unknown {
+    const raw = makeRawModel();
+    firstRecord(raw, 'curves').patternScale = patternScale;
+    const parsed = parseModel(raw);
+    return parsed === undefined ? undefined : parsed.curves[0].patternScale;
+}
+
+function storedGradientAngle(fields: Record<string, unknown>): unknown {
+    const raw = makeRawModel();
+    Object.assign(firstRecord(raw, 'curves'), fields);
+    const parsed = parseModel(raw);
+    return parsed === undefined ? undefined : parsed.curves[0].gradientAngle;
+}
+
 describe('RISK-app-slr-46 model contract: clampCoord', () => {
     it('rounds to the nearest integer', () => {
         expect(clampCoord(50.4)).toBe(50);
@@ -63,6 +77,7 @@ describe('RISK-app-slr-46 model contract: clampCoord', () => {
     });
 
     it('maps non-finite values to 0', () => {
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(clampCoord(NaN)).toBe(0);
         expect(clampCoord(Infinity)).toBe(0);
         expect(clampCoord(-Infinity)).toBe(0);
@@ -78,6 +93,7 @@ describe('RISK-app-slr-46 model contract: clampOpacity', () => {
     });
 
     it('falls back to the default opacity for non-finite input', () => {
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(clampOpacity(NaN)).toBe(DEFAULT_OPACITY);
         expect(clampOpacity(-Infinity)).toBe(DEFAULT_OPACITY);
     });
@@ -128,7 +144,7 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
     it('accepts a valid model and reports the current version', () => {
         const parsed = parseModel(makeModel());
         expect(parsed).toBeDefined();
-        expect(parsed?.version).toBe(MODEL_VERSION);
+        expect(parsed === undefined ? undefined : parsed.version).toBe(MODEL_VERSION);
     });
 
     it('rejects non-objects', () => {
@@ -194,7 +210,8 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
 
         const upper = makeRawModel();
         firstRecord(upper, 'curves').color = '#ABC123';
-        expect(parseModel(upper)?.curves[0].color).toBe('#abc123');
+        const parsed = parseModel(upper);
+        expect(parsed === undefined ? undefined : parsed.curves[0].color).toBe('#abc123');
     });
 
     it('rejects a present-but-non-boolean colorCustom', () => {
@@ -204,15 +221,9 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
     });
 
     it('clamps a hatch scale into its bounds, and never stores the default', () => {
-        const scaled = (patternScale: number): unknown => {
-            const raw = makeRawModel();
-            firstRecord(raw, 'curves').patternScale = patternScale;
-            return parseModel(raw)?.curves[0].patternScale;
-        };
-
-        expect(scaled(2)).toBe(2);
-        expect(scaled(9)).toBe(3);
-        expect(scaled(1)).toBeUndefined();
+        expect(scaledPattern(2)).toBe(2);
+        expect(scaledPattern(9)).toBe(3);
+        expect(scaledPattern(1)).toBeUndefined();
 
         const bad = makeRawModel();
         firstRecord(bad, 'curves').patternScale = 'big';
@@ -220,18 +231,16 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
     });
 
     it('stores a gradient direction, eliding the default and dropping it without stops', () => {
-        const stored = (fields: Record<string, unknown>): unknown => {
-            const raw = makeRawModel();
-            Object.assign(firstRecord(raw, 'curves'), fields);
-            return parseModel(raw)?.curves[0].gradientAngle;
-        };
-
-        expect(stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 90 })).toBe(90);
-        expect(stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 400 })).toBe(40);
         expect(
-            stored({ gradientColors: ['#111111', '#222222'], gradientAngle: 135 })
+            storedGradientAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: 90 })
+        ).toBe(90);
+        expect(
+            storedGradientAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: 400 })
+        ).toBe(40);
+        expect(
+            storedGradientAngle({ gradientColors: ['#111111', '#222222'], gradientAngle: 135 })
         ).toBeUndefined();
-        expect(stored({ gradientAngle: 90 })).toBeUndefined();
+        expect(storedGradientAngle({ gradientAngle: 90 })).toBeUndefined();
 
         const bad = makeRawModel();
         Object.assign(firstRecord(bad, 'curves'), {
@@ -247,8 +256,9 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
             { x: 90, y: 140 },
             { x: -5, y: -20 },
         ];
-        const curve = parseModel(raw)?.curves[0];
-        expect(curve?.points).toEqual([
+        const parsed = parseModel(raw);
+        const curve = parsed === undefined ? undefined : parsed.curves[0];
+        expect(curve === undefined ? undefined : curve.points).toEqual([
             { x: 0, y: 0 },
             { x: 90, y: 100 },
         ]);
@@ -260,7 +270,10 @@ describe('RISK-app-slr-46 model contract: parseModel is strict', () => {
             { label: 'late', note: '', x: 90 },
             { label: 'early', note: '', x: 10 },
         ];
-        expect(parseModel(raw)?.events.map((event) => event.label)).toEqual(['early', 'late']);
+        const parsed = parseModel(raw);
+        expect(
+            parsed === undefined ? undefined : parsed.events.map((event) => event.label)
+        ).toEqual(['early', 'late']);
     });
 
     it('rejects a present-but-non-numeric opacity', () => {
@@ -474,7 +487,8 @@ describe('RISK-app-slr-21 phase operations', () => {
         const model = makeModel();
         expect(canAddPhase(model)).toBe(true);
         expect(didAddPhase(model)).toBe(true);
-        expect(model.phases.at(-1)?.label).toBe('Phase 4');
+        const lastPhase = model.phases.at(-1);
+        expect(lastPhase === undefined ? undefined : lastPhase.label).toBe('Phase 4');
 
         const full = makeModel({
             phases: Array.from({ length: MAX_PHASES }, () => makePhase()),

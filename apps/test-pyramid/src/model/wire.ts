@@ -19,7 +19,8 @@ import { type PyramidModel, parseModel } from './index';
 Encode a model as URL-safe base64 of the DEFLATE'd JSON (UTF-8 safe).
 */
 export async function encodeModel(model: PyramidModel): Promise<string> {
-    return encodeHashPayload(model);
+    const encoded = await encodeHashPayload(model);
+    return encoded;
 }
 
 /**

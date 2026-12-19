@@ -72,10 +72,16 @@ export function createCurveFillControls(dependencies: CurveFillDependencies): Sh
             stop(_curve, stopIndex, hex) {
                 // Surgical stop update: the def is a live node, and a full re-render would close the
                 // popover the stop is being edited in.
-                const stopElement = context.svg?.querySelectorAll(
-                    `#graph-grad-${String(context.selectedCurve ?? 0)} stop`
-                )[stopIndex];
-                stopElement?.setAttribute('stop-color', hex);
+                const stops =
+                    context.svg === undefined
+                        ? undefined
+                        : context.svg.querySelectorAll(
+                              `#graph-grad-${String(context.selectedCurve ?? 0)} stop`
+                          );
+                const stopElement = stops === undefined ? undefined : stops[stopIndex];
+                if (stopElement !== undefined) {
+                    stopElement.setAttribute('stop-color', hex);
+                }
             },
             hatch(_curve, hex) {
                 if (context.selectedCurve !== undefined) {

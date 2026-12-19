@@ -47,7 +47,7 @@ test('RISK-app-tam-47 every suite is listed beside the image', async ({ page }) 
 
     const summary = page.locator('[data-marker-summary]');
     await expect(summary).toContainText('Test suites');
-    await expect(summary).toContainText('Smoke suite');
+    await expect(summary).toContainText('Smoke suite — Cherry pick');
     // The inventory is beside the SVG, so an export cannot pick it up.
     await expect(svg.locator('[data-marker-summary]')).toHaveCount(0);
 });

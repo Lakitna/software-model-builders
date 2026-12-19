@@ -14,25 +14,29 @@ Index and rules: `model-builders.md`. Site-wide.
   time; no package compiles its exports and none publishes a `dist`. The only package outputs are
   the gitignored `dist/e2e` harness bundles in `ui` and `svg`, the generated font files in
   `@repo/fonts`, and the built font generator under `packages/fonts/scripts/dist/`. Node strips the
-  types natively, which is how ESLint loads `@repo/eslint-config` from a `.js` config. A package
-  entry that a Node config loader imports must be one self-contained module: Node's ESM resolver
-  cannot follow an extensionless relative import in a JIT barrel, which is why `@repo/build-config`,
-  `@repo/test-config` and `@repo/eslint-config` are single-file entries. The exception is an
-  explicit `./sibling.ts` specifier, which resolves once the package project and its consumers set
-  `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/workspace-state`'s `src/index.ts`
-  imports `./tree-state.ts`, and `tsdown` inlines `packages/workspace-state/src/tree-state.ts` into
-  the compiled `tools/dist/cli.js` and `tools/dist/gate.js` that `tools/board` and `tools/gate` run.
-  Neither tool runs `.ts` source under Node's type stripping at runtime. A JIT package can expose a
-  self-contained subpath for that loader instead of making its barrel loadable:
-  `@repo/styles/chrome-sheets` resolves to `src/chrome/sheets.ts`, which imports nothing, so a
-  `tsdown.config.ts` can read `CHROME_SHEETS` from it while the barrel stays consumer-only.
+  types natively, which is how ESLint loads `@repo/eslint-config` from a `.js` config and oxlint
+  loads `@repo/oxlint-config` from the root `oxlint.config.ts`. A package entry that a Node config
+  loader imports must be one self-contained module: Node's ESM resolver cannot follow an
+  extensionless relative import in a JIT barrel, which is why `@repo/build-config`,
+  `@repo/test-config`, `@repo/eslint-config` and `@repo/oxlint-config` are single-file entries. The
+  exception is an explicit `./sibling.ts` specifier, which resolves once the package project and its
+  consumers set `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/workspace-state`'s
+  `src/index.ts` imports `./tree-state.ts`, and `tsdown` inlines
+  `packages/workspace-state/src/tree-state.ts` into the compiled `tools/dist/cli.js` and
+  `tools/dist/gate.js` that `tools/board` and `tools/gate` run. Neither tool runs `.ts` source under
+  Node's type stripping at runtime. A JIT package can expose a self-contained subpath for that
+  loader instead of making its barrel loadable: `@repo/styles/chrome-sheets` resolves to
+  `src/chrome/sheets.ts`, which imports nothing, so a `tsdown.config.ts` can read `CHROME_SHEETS`
+  from it while the barrel stays consumer-only.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve, and the app dies at boot.
-- **`strictConfig` takes `rootDir` explicitly;** `tsconfigNode: true` type-checks root `*.config.ts`
-  and a package's `scripts/**/*.ts` through `./tsconfig.node.json`. `@repo/typescript-config`'s
-  `base.json` is self-contained (an `extends` escaping the package breaks under symlink resolution)
-  and carries no `include`.
+- **The ESLint factory's `strictConfig` takes `rootDir` explicitly;** `tsconfigNode: true`
+  type-checks root `*.config.ts` and a package's `scripts/**/*.ts` through `./tsconfig.node.json`.
+  The portable oxlint factory's `strictConfig` takes caller `ignores`, `rules`, `overrides` and
+  linter `options` instead, with the root `oxlint.config.ts` supplying this repo's settings.
+  `@repo/typescript-config`'s `base.json` is self-contained (an `extends` escaping the package
+  breaks under symlink resolution) and carries no `include`.
 - **Packages:** `theme`, `fonts` (owns the woff2 files), `styles` (primitives, registry, contrast,
   recipes, validation; style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
@@ -91,18 +95,38 @@ Index and rules: `model-builders.md`. Site-wide.
   `@repo/workspace-state`, an importable JIT package under `packages/`. "Package" here means
   importable, not browser-runtime: the tier chooses the graph position, and the runtime versus
   tooling split is a second axis. This is why `tree-state.ts` is not under `tools/`.
-- **Boundaries (`pnpm boundaries`):** the cruise scope is `apps`, `packages`, `tools`; no app
-  imports another app or a tool, no package imports an app or a tool, no tool imports an app or
-  another tool, no deep imports into packages, no cycles. The deep-import boundary is two rules on
-  purpose: `no-deep-imports-into-packages` keys its same-package exemption on the importer's own
-  name, while `no-deep-imports-from-app-or-tool` covers `apps/` and `tools/` with no exemption,
-  because a single `from` capture cannot carry both. A rule whose `from` pattern matches a package's
-  own `src/` also forbids that package's internal imports. A new package entry name is a
-  `.dependency-cruiser.mjs` edit in both rules. Rules see only resolvable imports. `no-circular` is
-  not type-aware (`tsPreCompilationDeps` is off), so an `import type` edge is not followed: two
-  modules may reference each other through types only while the value edge runs one way. The
-  `exclude` is nested-anchored, so a derived bundle under `tools/dist/` or
-  `packages/fonts/scripts/dist` is not cruised.
+- **Boundaries (`pnpm boundaries`):** `oxcruise apps packages tools` with `oxcruise.config.ts`
+  (pinned exactly `0.8.0`, pre-1.0) cruises `apps`, `packages` and `tools`: no app imports another
+  app or a tool, no package imports an app or a tool, no tool imports an app or another tool, no
+  package `src/` imports `@repo/e2e-support`, no deep imports into packages, no runtime cycles and
+  no path into `node_modules`. The `forbid` rules map the old dependency-cruiser set:
+  `no-app-to-app` (`from: "apps/{c1}/**"`, `to.path: ["apps/**", "!apps/{c1}/**"]`), the four tier
+  crossings, `no-tool-to-tool` (`tools/{c1}/**` to `tools/**` minus `tools/{c1}/**`),
+  `no-src-into-e2e-support` (`{apps,packages}/*/src/**` minus `packages/e2e-support/src/**` to
+  `packages/e2e-support/**`), the two deep-import rules (`no-deep-imports-into-packages` with the
+  importer's own package exempt and `no-deep-imports-from-app-or-tool` with no exemption, both
+  allowing the public entries `src/index.ts`, `src/theme.ts`, `src/fonts.ts`, `src/tsdown.ts`,
+  `src/chrome/sheets.ts` — the TS entries actually in `packages/*/package.json` `exports`) and
+  `no-path-into-node-modules` (`to.path` `**/node_modules/**` minus `**/node_modules/.pnpm/**`, no
+  plugin needed). Every `forbid` rule sets `to.typeOnly: false`, because dependency-cruiser erased
+  `import type` edges before evaluating rules and oxcruise would otherwise match them. Of the six
+  `correctness` rules, only `circular-dependencies` stays `error`; `undeclared-packages`,
+  `dev-dependencies-in-production`, `dependencies-on-tests`, `cross-package-relative-dependencies`
+  and `unresolved-dependencies` are `off` for parity (the old config ran none of them).
+  `circular-dependencies` is runtime-only: oxcruise keeps `import type` edges as `type-only` kinds
+  and the rule ignores them by default, so two modules may reference each other through types only.
+  `categories: { suspicious: "off" }` because Knip remains the dead-code gate. `ignorePatterns`
+  covers `**/dist/**`, `**/node_modules/.pnpm/**` and `**/.baseline/**` rather than all of
+  `node_modules`: pnpm package dependencies resolve under `.pnpm` and are left out of the graph,
+  while a literal path into `node_modules` outside `.pnpm` stays visible to the
+  `no-path-into-node-modules` forbid rule (the old `pathNot` semantics); `doNotFollow` covers
+  `**/node_modules/**`. Oxcruise always extracts `new URL(..., import.meta.url)`; with
+  `unresolved-dependencies` off, those fixture-root directory specifiers (`../..`,
+  `../../../../tmp`) do not report. Rules see only resolvable imports. A new package entry name is
+  an `oxcruise.config.ts` deep-import `forbid` edit. `pnpm boundaries` warns that
+  `no-path-into-node-modules` matched no module on a clean tree because no non-`.pnpm`
+  `node_modules` module exists until one is seeded. A derived bundle under `tools/dist/` or
+  `packages/fonts/scripts/dist` is not cruised because `ignorePatterns` covers `**/dist/**`.
 - **Package size is not itself a boundary defect (owner rule).** A large package is fine while its
   scope is clear and its internal modules have clear boundaries; a new package needs a distinct
   scope and dependency direction, not a line count. `@repo/ui`'s internal modules follow the folder
@@ -113,15 +137,15 @@ Index and rules: `model-builders.md`. Site-wide.
 - **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command.** Both GUI
   factories and the root `playwright.config.ts` call it, and it builds
   `"<build> && node \"<abs>/tools/dist/serve.js\" <root> <port>"` with the built entry resolved from
-  `import.meta.url` and forward-slashed so Windows and POSIX get one string. Dependency-cruiser
-  reads imports, not command strings, so renaming `tools/dist/serve.js` breaks six suites at runtime
-  while `pnpm boundaries` stays green; change the one helper. The three app `serve:web` scripts and
+  `import.meta.url` and forward-slashed so Windows and POSIX get one string. Oxcruise reads imports,
+  not command strings, so renaming `tools/dist/serve.js` breaks six suites at runtime while
+  `pnpm boundaries` stays green; change the one helper. The three app `serve:web` scripts and
   `tools/scaffold/template-builder/package.json.tmpl` spell the same built path, so a rename moves
   them too.
 - **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
   generic over it (`builder-manifest.ts` uses `import type`), so the edge is erased at build time
-  and `no-circular` never sees it. A runtime import from `@repo/ui` into `@repo/builder` would be a
-  new dependency edge, not a detail of this one.
+  and `circular-dependencies` ignores type-only edges by default, never seeing it. A runtime import
+  from `@repo/ui` into `@repo/builder` would be a new dependency edge, not a detail of this one.
 - **A new hook in a shared runtime package is opt-in and app-neutral.** When `@repo/ui` (or
   `@repo/svg` or `@repo/styles`) grows an option that acts on the caller's DOM, an omitted option
   must leave the caller's own markup untouched, never a shared default that applies a rule no app

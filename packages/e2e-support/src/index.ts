@@ -15,6 +15,8 @@
  *  - `engines.ts` — the cross-engine baseline comparison
  *  - `keys.ts`    — the site-wide `model-builders:*` storage keys
  *  - `toolbar.ts` — the shared toolbar controls (`applyPreset` via the picker's accessible name)
+ *  - `png.ts`    — the PNG IHDR dimensions and the dialog's promised size
+ *  - `match.ts`  — the named capture group of the first regex match
  *  - `shell-suites.ts` — the shell suite every builder registers (`describeShellFrame`) *
  * App-specific locators and gestures (layer/curve handles, toolbar controls) stay in each app's own
  * `tests/e2e/helpers.ts`, which re-exports what is here.
@@ -70,6 +72,8 @@ export type { CapturedDownload } from './downloads';
 
 export { parseSizeHint, pngSize } from './png';
 export type { PngSize } from './png';
+
+export { groupOf } from './match';
 
 export { STORAGE_KEYS } from './keys';
 

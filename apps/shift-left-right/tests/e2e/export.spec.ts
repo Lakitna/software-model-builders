@@ -1,5 +1,7 @@
 import { type Page, expect, test } from '@playwright/test';
 
+import { groupOf } from '@repo/e2e-support';
+
 import {
     type CapturedDownload,
     STORAGE_KEYS,
@@ -34,7 +36,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function downloadFrom(page: Page, kind: 'png' | 'svg'): Promise<CapturedDownload> {
-    return downloadTriggered(page, async () => page.locator(`#${kind}-download`).click());
+    const download = await downloadTriggered(page, async () => {
+        await page.locator(`#${kind}-download`).click();
+    });
+    return download;
 }
 
 function downloadedText(download: CapturedDownload): string {
@@ -50,7 +55,7 @@ const ATTRIBUTION = 'https://share.lakitna.nl/shift-left-right-builder';
 The height of an exported SVG's `viewBox`, in user units.
 */
 function viewBoxHeight(svg: string): number {
-    const height = /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u.exec(svg)?.groups?.height;
+    const height = groupOf(svg, /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u, 'height');
     if (height === undefined) {
         throw new Error('exported SVG has no viewBox');
     }
@@ -159,7 +164,7 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
             .toArray();
         expect(curveLabels.length).toBeGreaterThan(0);
         for (const tag of curveLabels) {
-            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            const family = groupOf(tag, /font-family="(?<family>[^"]*)"/u, 'family') ?? '';
             expect(family.split(',', 1)[0].trim()).toBe("'Baloo 2'");
         }
     });
@@ -181,7 +186,7 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
             .toArray();
         expect(tags.length).toBeGreaterThan(0);
         for (const tag of tags) {
-            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            const family = groupOf(tag, /font-family="(?<family>[^"]*)"/u, 'family') ?? '';
             expect(family.trim(), tag).not.toBe('');
         }
 
@@ -255,7 +260,9 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
         // PNG: the exported height shrinks with the title band removed. The width is held, so the
         // rasterised height tracks the sheet height exactly.
         await openDialog(page, 'png');
-        const withTitleHint = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const withTitleHint = parseSizeHint(
+            (await page.locator('#png-size-hint').textContent()) ?? ''
+        );
         const withTitleDownload = await downloadFrom(page, 'png');
         const withTitlePng = pngSize(withTitleDownload.bytes);
         // The hint and the download agree while the title is on, so the hint is a real measure.
@@ -268,10 +275,13 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
         // `measure` that ignored the flag would leave the taller hint here.
         await expect
             .poll(
-                async () => parseSizeHint(await page.locator('#png-size-hint').innerText()).height
+                async () =>
+                    parseSizeHint((await page.locator('#png-size-hint').textContent()) ?? '').height
             )
             .toBeLessThan(withTitleHint.height);
-        const withoutTitleHint = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const withoutTitleHint = parseSizeHint(
+            (await page.locator('#png-size-hint').textContent()) ?? ''
+        );
         const withoutTitleDownload = await downloadFrom(page, 'png');
         const withoutTitlePng = pngSize(withoutTitleDownload.bytes);
         expect(withoutTitlePng.width).toBe(withoutTitleHint.width);
@@ -318,7 +328,7 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
         await openDialog(page, 'png');
         await page.locator('#png-width').fill('600');
 
-        const promised = parseSizeHint(await page.locator('#png-size-hint').innerText());
+        const promised = parseSizeHint((await page.locator('#png-size-hint').textContent()) ?? '');
         const download = await downloadFrom(page, 'png');
         const actual = pngSize(download.bytes);
 

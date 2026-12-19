@@ -1,0 +1,5 @@
+{
+  // Type-checks this package's root tool config (`vitest.config.ts`) against its own Node project.
+  "extends": "./tsconfig.json",
+  "include": ["vitest.config.ts"]
+}

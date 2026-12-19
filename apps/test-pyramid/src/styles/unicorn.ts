@@ -31,8 +31,12 @@ export const unicornStyle = defineStyle({
     ],
     // Candy palette is shared; the pyramid sets its own hint pink.
     canvas: {
-        light: { ...STYLE_COLORS.unicorn.canvas.light, hint: '#c98fd6' },
-        dark: { ...STYLE_COLORS.unicorn.canvas.dark, hint: '#8a5fa8' },
+        light: Object.assign(structuredClone(STYLE_COLORS.unicorn.canvas.light), {
+            hint: '#c98fd6',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS.unicorn.canvas.dark), {
+            hint: '#8a5fa8',
+        }),
     },
     recipe: 'unicorn',
     stroke: { layerOutline: 4, separatorWidth: 2 },

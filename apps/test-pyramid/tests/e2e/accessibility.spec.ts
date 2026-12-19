@@ -64,7 +64,12 @@ test.describe('RISK-app-pyr-54 keyboard and focus', () => {
 
         await page.keyboard.press('Tab');
 
-        expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('A');
+        expect(
+            await page.evaluate(() => {
+                const active = document.activeElement;
+                return active === null ? undefined : active.tagName;
+            })
+        ).toBe('A');
     });
 
     test('keeps the header controls at least 24px in both dimensions', async ({ page }) => {
@@ -105,9 +110,10 @@ test.describe('RISK-app-pyr-54 contrast and house rules', () => {
                 };
                 const luminance = (color: string): number => {
                     const match = /rgba?\((?<r>\d+),\s*(?<g>\d+),\s*(?<b>\d+)/u.exec(color);
-                    const r = Number(match?.groups?.r);
-                    const g = Number(match?.groups?.g);
-                    const b = Number(match?.groups?.b);
+                    const groups = match === null ? undefined : match.groups;
+                    const r = Number(groups === undefined ? undefined : groups.r);
+                    const g = Number(groups === undefined ? undefined : groups.g);
+                    const b = Number(groups === undefined ? undefined : groups.b);
                     if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
                         throw new TypeError(`unexpected colour ${color}`);
                     }

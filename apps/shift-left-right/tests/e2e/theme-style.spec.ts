@@ -113,7 +113,13 @@ test.describe('RISK-app-slr-44 visual style system', () => {
         await page.locator('#style-menu button', { hasText: 'Unicorn' }).click();
 
         await expect
-            .poll(async () => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.style))
+            .poll(async () => {
+                const value = await page.evaluate(
+                    (key) => localStorage.getItem(key),
+                    STORAGE_KEYS.style
+                );
+                return value;
+            })
             .toBe('unicorn');
 
         await page.reload();

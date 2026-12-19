@@ -19,6 +19,16 @@ import { STYLE_MENU } from '@repo/styles';
 import { decodeModel } from '../../src/model/wire';
 import { gotoApp, sheet } from './helpers';
 
+type DecodedModel = Awaited<ReturnType<typeof decodeModel>>;
+
+function fillOverride(payload: DecodedModel, regionId: string) {
+    if (payload === undefined) {
+        return;
+    }
+    const { fills } = payload;
+    return fills === undefined ? undefined : fills[regionId];
+}
+
 /**
 A deliberate subset: classic is the one style whose halo proof the generated case adds.
 */
@@ -42,6 +52,7 @@ async function pressablePoint(page: Page, regionId: string): Promise<{ x: number
                 const y = box.y + (box.height * row) / 20;
                 // Matched by selector: this body is serialized into the page, so it must not lean
                 // on the test runner's globals or on a typed element class.
+                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
                 if (document.elementFromPoint(x, y)?.matches(selector) === true) {
                     return { x, y };
                 }
@@ -58,11 +69,12 @@ async function pressablePoint(page: Page, regionId: string): Promise<{ x: number
  * The colour the toolbar trigger shows, read from the same custom property its swatch paints.
  */
 async function triggerColor(page: Page): Promise<string> {
-    return page
+    const color = await page
         .locator('#editor-toolbar .color-trigger-swatch')
         .evaluate((element) =>
             getComputedStyle(element).getPropertyValue('--preview-color').trim()
         );
+    return color;
 }
 
 for (const styleId of FILL_STYLES) {
@@ -103,17 +115,27 @@ for (const styleId of FILL_STYLES) {
         const region = sheet(page).locator('[data-region="cherry-pick"]');
         const patternFill = /^url\(#tam-pat-\d+\)$/u;
         // Live: the sheet repaints while the picker is still open.
-        await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+        await expect
+            .poll(async () => {
+                const fill = await region.getAttribute('fill');
+                return fill;
+            })
+            .toMatch(patternFill);
 
         // Dismissing the picker with a press on the canvas — the natural gesture — must keep the
         // choice; it used to clear the selection first and throw the colour away.
         await page.mouse.click(point.x, point.y);
         await expect(page.locator('.color-popover')).toHaveCount(0);
-        await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+        await expect
+            .poll(async () => {
+                const fill = await region.getAttribute('fill');
+                return fill;
+            })
+            .toMatch(patternFill);
 
         // The def it references must be in the document, or the fill paints nothing.
         const fill = await region.getAttribute('fill');
-        const id = fill?.replaceAll(/^url\(#|\)$/gu, '') ?? '';
+        const id = fill === null ? '' : fill.replaceAll(/^url\(#|\)$/gu, '');
         await expect(sheet(page).locator(`defs pattern[id="${id}"]`)).toHaveCount(1);
     });
 }
@@ -142,7 +164,12 @@ test('RISK-app-tam-13 the dismissing press commits to the region it opened on', 
     await expect(popover).toHaveCount(0);
     const cherry = sheet(page).locator('[data-region="cherry-pick"]');
     const multiTeam = sheet(page).locator('[data-region="multi-team"]');
-    await expect.poll(async () => cherry.getAttribute('fill')).toBe('#123456');
+    await expect
+        .poll(async () => {
+            const fill = await cherry.getAttribute('fill');
+            return fill;
+        })
+        .toBe('#123456');
     await expect(multiTeam).not.toHaveAttribute('fill', '#123456');
     // The dismissing press really did change the selection — otherwise the case proves nothing.
     await expect(sheet(page).locator('[data-selection="region"]')).toHaveAttribute(
@@ -157,8 +184,9 @@ test('RISK-app-tam-13 the dismissing press commits to the region it opened on', 
     const link = await settledHash(page);
     const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
     const payload = await decodeModel(encoded);
-    expect(payload?.fills?.['cherry-pick']?.color).toBe('#123456');
-    expect(payload?.fills?.['multi-team']).toBeUndefined();
+    const cherryOverride = fillOverride(payload, 'cherry-pick');
+    expect(cherryOverride === undefined ? undefined : cherryOverride.color).toBe('#123456');
+    expect(fillOverride(payload, 'multi-team')).toBeUndefined();
 });
 
 /**
@@ -175,7 +203,10 @@ test('RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft',
     await page.mouse.click(point.x, point.y);
 
     const region = sheet(page).locator('[data-region="cherry-pick"]');
-    const fill = async (): Promise<string | null> => region.getAttribute('fill');
+    const fill = async (): Promise<string | null> => {
+        const value = await region.getAttribute('fill');
+        return value;
+    };
     const before = await fill();
     expect(before).not.toBeNull();
     expect(await triggerColor(page)).toBe(before);
@@ -208,7 +239,7 @@ test('RISK-app-tam-40 a style or theme switch re-seeds a pristine region draft',
     const link = await settledHash(page);
     const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
     const payload = await decodeModel(encoded);
-    expect(payload?.fills?.['cherry-pick']).toBeUndefined();
+    expect(fillOverride(payload, 'cherry-pick')).toBeUndefined();
 });
 
 /**
@@ -230,7 +261,12 @@ test('RISK-app-tam-40 a style switch keeps an in-flight region draft', async ({ 
     await page.locator('#style-menu').getByRole('button', { name: 'High contrast' }).click();
     await expect(page.locator('.color-popover')).toHaveCount(0);
     // The dismissing press closed the picker; its deferred commit writes the authored colour.
-    await expect.poll(async () => region.getAttribute('fill')).toBe('#123456');
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toBe('#123456');
 
     // A dismissal arms the picker's guard window (`DISMISS_GUARD_MS` in `@repo/ui`'s placement
     // module), so a reopen is ignored until it elapses. Poll a click until the popover appears
@@ -253,7 +289,8 @@ test('RISK-app-tam-40 a style switch keeps an in-flight region draft', async ({ 
     const link = await settledHash(page);
     const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
     const payload = await decodeModel(encoded);
-    expect(payload?.fills?.['cherry-pick']?.color).toBe('#123456');
+    const cherryOverride = fillOverride(payload, 'cherry-pick');
+    expect(cherryOverride === undefined ? undefined : cherryOverride.color).toBe('#123456');
 });
 
 /**
@@ -272,18 +309,29 @@ test('RISK-app-tam-39 undo rebuilds the picker draft and the next close does not
     expect(before).not.toBe('');
 
     await pickColor(page, 'Colour', '#123456');
-    await expect.poll(async () => region.getAttribute('fill')).toBe('#123456');
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toBe('#123456');
 
     await page.keyboard.press('Control+z');
-    await expect.poll(async () => region.getAttribute('fill')).toBe(before);
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toBe(before);
     // The trigger is seeded from the same draft the picker writes, so it reverts with the sheet.
     const trigger = page.locator('#editor-toolbar .color-trigger-swatch');
     await expect
-        .poll(async () =>
-            trigger.evaluate((element) =>
+        .poll(async () => {
+            const value = await trigger.evaluate((element) =>
                 getComputedStyle(element).getPropertyValue('--preview-color').trim()
-            )
-        )
+            );
+            return value;
+        })
         .toBe(before);
 
     // Close the picker without picking anything: the draft it holds must be the restored model's,
@@ -291,13 +339,18 @@ test('RISK-app-tam-39 undo rebuilds the picker draft and the next close does not
     await openColorPicker(page, 'Colour');
     await page.keyboard.press('Escape');
     await expect(page.locator('.color-popover')).toHaveCount(0);
-    await expect.poll(async () => region.getAttribute('fill')).toBe(before);
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toBe(before);
 
     // No override was authored: the default model has no fills, so the settled link must carry none.
     const link = await settledHash(page);
     const encoded = new URLSearchParams(link.replace(/^#/u, '')).get('p') ?? '';
     const payload = await decodeModel(encoded);
-    expect(payload?.fills?.['cherry-pick']).toBeUndefined();
+    expect(fillOverride(payload, 'cherry-pick')).toBeUndefined();
 });
 
 /**
@@ -340,10 +393,15 @@ test('RISK-app-tam-14 a region takes a custom gradient', async ({ page }) => {
 
     const region = sheet(page).locator('[data-region="cherry-pick"]');
     const gradientFill = /^url\(#tam-grad-\d+\)$/u;
-    await expect.poll(async () => region.getAttribute('fill')).toMatch(gradientFill);
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toMatch(gradientFill);
 
     const fill = await region.getAttribute('fill');
-    const id = fill?.replaceAll(/^url\(#|\)$/gu, '') ?? '';
+    const id = fill === null ? '' : fill.replaceAll(/^url\(#|\)$/gu, '');
     const gradientRamp = sheet(page).locator(`defs linearGradient[id="${id}"]`);
     await expect(gradientRamp).toHaveCount(1);
     // A ramp needs at least two stops; one stop paints a solid colour under a gradient reference.
@@ -354,7 +412,12 @@ test('RISK-app-tam-14 a region takes a custom gradient', async ({ page }) => {
     await page.mouse.click(other.x, other.y);
     await page.mouse.click(first.x, first.y);
 
-    await expect.poll(async () => region.getAttribute('fill')).toMatch(gradientFill);
+    await expect
+        .poll(async () => {
+            const current = await region.getAttribute('fill');
+            return current;
+        })
+        .toMatch(gradientFill);
     await expect(sheet(page).locator(`defs linearGradient[id="${id}"]`)).toHaveCount(1);
 });
 
@@ -380,7 +443,12 @@ test('RISK-app-tam-59 a region keeps its hatch when reselected and the picker is
 
     const region = sheet(page).locator('[data-region="cherry-pick"]');
     const patternFill = /^url\(#tam-pat-\d+\)$/u;
-    await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toMatch(patternFill);
 
     // Select another region, then come back: `syncDraft()` rebuilds this region's draft.
     const other = await pressablePoint(page, 'multi-team');
@@ -392,7 +460,12 @@ test('RISK-app-tam-59 a region keeps its hatch when reselected and the picker is
     await page.keyboard.press('Escape');
     await expect(page.locator('.color-popover')).toHaveCount(0);
 
-    await expect.poll(async () => region.getAttribute('fill')).toMatch(patternFill);
+    await expect
+        .poll(async () => {
+            const fill = await region.getAttribute('fill');
+            return fill;
+        })
+        .toMatch(patternFill);
 });
 
 /**

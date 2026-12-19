@@ -67,7 +67,7 @@ describe('RISK-app-slr-01 URL encoding', () => {
         expect(inflateWire(encoded).events).toEqual([]);
 
         const decoded = await decodeModel(encoded);
-        expect(decoded?.events).toEqual([]);
+        expect(decoded === undefined ? undefined : decoded.events).toEqual([]);
     });
 
     it('omits fields that hold their default value but always writes both titles', async () => {

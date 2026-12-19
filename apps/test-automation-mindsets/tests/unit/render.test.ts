@@ -30,6 +30,7 @@ import { markerOpacity, regionPaint } from '../../src/render/paint';
 import { polygonPath } from '../../src/render/regions';
 import { STYLES, getStyle } from '../../src/styles';
 
+import { patched } from '../fixtures/patched';
 import { SIXTH_MINDSET } from '../fixtures/six-region';
 
 const classic = getStyle('classic');
@@ -80,20 +81,11 @@ describe('layoutSheet', () => {
     it('puts the top blank at the sheet’s padding for every role size', () => {
         const model = createDefaultModel();
         const at22 = layoutSheet(model, classic, { isEditing: false });
-        const at34 = layoutSheet(
-            model,
-            {
-                ...classic,
-                typography: {
-                    ...classic.typography,
-                    roles: {
-                        ...classic.typography.roles,
-                        title: { ...classic.typography.roles.title, size: 34 },
-                    },
-                },
-            },
-            { isEditing: false }
-        );
+        const titleRole = patched(classic.typography.roles.title, { size: 34 });
+        const roles = patched(classic.typography.roles, { title: titleRole });
+        const typography = patched(classic.typography, { roles });
+        const largerStyle = patched(classic, { typography });
+        const at34 = layoutSheet(model, largerStyle, { isEditing: false });
         // The ink top is the blank the author sees: each baseline minus its own ascent is padding.
         expect(Math.round(at22.titleY - 22 * INK_ASCENT)).toBe(classic.layout.padding);
         expect(Math.round(at34.titleY - 34 * INK_ASCENT)).toBe(classic.layout.padding);

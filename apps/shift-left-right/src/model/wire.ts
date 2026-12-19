@@ -69,7 +69,7 @@ function toWire(model: GraphModel): WireModel {
         version: MODEL_VERSION,
         title: model.title ?? '',
         yAxisTitle: model.yAxisTitle ?? '',
-        ...(model.numericAxis && { numericAxis: true }),
+        numericAxis: model.numericAxis ? true : undefined,
         phases: model.phases.map((phase) => phase.label),
         events: model.events.map((event): [string, string, number] => [
             event.label,
@@ -126,22 +126,35 @@ function fromWire(wire: WireModel): unknown {
         numericAxis: wire.numericAxis === true,
         phases: wire.phases.map((label) => ({ label })),
         events: wire.events.map(([label, note, x]) => ({ label, note, x })),
-        curves: wire.curves.map((curve) => ({
-            label: curve.label,
-            color: curve.color,
-            ...(curve.colorCustom === true && { colorCustom: true }),
-            ...(curve.fillPattern !== undefined && { fillPattern: curve.fillPattern }),
-            ...(curve.patternColor !== undefined && { patternColor: curve.patternColor }),
-            ...(curve.patternScale !== undefined && { patternScale: curve.patternScale }),
-            ...(curve.gradientColors !== undefined && {
-                gradientColors: [...curve.gradientColors],
-            }),
-            ...(curve.gradientAngle !== undefined && { gradientAngle: curve.gradientAngle }),
-            notes: curve.notes ?? '',
-            smooth: curve.smooth ?? true,
-            opacity: curve.opacity ?? DEFAULT_OPACITY,
-            points: curve.points.map(([x, y]): CurvePoint => ({ x, y })),
-        })),
+        curves: wire.curves.map((curve) => {
+            const expanded: Record<string, unknown> = {
+                label: curve.label,
+                color: curve.color,
+                notes: curve.notes ?? '',
+                smooth: curve.smooth ?? true,
+                opacity: curve.opacity ?? DEFAULT_OPACITY,
+                points: curve.points.map(([x, y]): CurvePoint => ({ x, y })),
+            };
+            if (curve.colorCustom === true) {
+                expanded.colorCustom = true;
+            }
+            if (curve.fillPattern !== undefined) {
+                expanded.fillPattern = curve.fillPattern;
+            }
+            if (curve.patternColor !== undefined) {
+                expanded.patternColor = curve.patternColor;
+            }
+            if (curve.patternScale !== undefined) {
+                expanded.patternScale = curve.patternScale;
+            }
+            if (curve.gradientColors !== undefined) {
+                expanded.gradientColors = [...curve.gradientColors];
+            }
+            if (curve.gradientAngle !== undefined) {
+                expanded.gradientAngle = curve.gradientAngle;
+            }
+            return expanded;
+        }),
     };
 }
 
@@ -149,7 +162,8 @@ function fromWire(wire: WireModel): unknown {
 Encode a model as URL-safe base64 of the DEFLATE'd compact wire JSON (UTF-8 safe).
 */
 export async function encodeModel(model: GraphModel): Promise<string> {
-    return encodeHashPayload(toWire(model));
+    const encoded = await encodeHashPayload(toWire(model));
+    return encoded;
 }
 
 /**

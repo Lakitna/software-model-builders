@@ -160,7 +160,10 @@ test.describe('RISK-app-pyr-06 shapes', () => {
         // Same boot: the geometry each shape writes, checked on the two that are not a plain ladder.
         await applyShape(page, 'Rectangle');
         const rectangle = await Promise.all(
-            [0, 1, 2, 3, 4].map(async (index) => layerWidth(page, index))
+            [0, 1, 2, 3, 4].map(async (index) => {
+                const width = await layerWidth(page, index);
+                return width;
+            })
         );
         for (const width of rectangle) {
             expect(width).toBeCloseTo(rectangle[0], 1);

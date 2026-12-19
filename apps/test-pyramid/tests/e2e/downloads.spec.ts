@@ -7,6 +7,8 @@
  */
 import { type Page, expect, test } from '@playwright/test';
 
+import { groupOf } from '@repo/e2e-support';
+
 import { getStyle } from '../../src/styles';
 import {
     type CapturedDownload,
@@ -21,7 +23,10 @@ import {
 } from './helpers';
 
 async function downloadFrom(page: Page, selector: string): Promise<CapturedDownload> {
-    return downloadTriggered(page, async () => page.locator(selector).click());
+    const download = await downloadTriggered(page, async () => {
+        await page.locator(selector).click();
+    });
+    return download;
 }
 
 async function openPngDialog(page: Page): Promise<void> {
@@ -44,16 +49,18 @@ the same white as its light ground, so an "any `fill` equals the background" che
 correct transparent export.
 */
 function groundRect(svg: string, background: string): string | undefined {
-    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg)?.groups;
-    const width = viewBox?.width;
-    const height = viewBox?.height;
+    const viewBox = /viewBox="0 0 (?<width>[\d.]+) (?<height>[\d.]+)"/u.exec(svg);
+    const groups = viewBox === null ? undefined : viewBox.groups;
+    const width = groups === undefined ? undefined : groups.width;
+    const height = groups === undefined ? undefined : groups.height;
     if (width === undefined || height === undefined) {
         throw new Error('The exported SVG has no numeric viewBox');
     }
-    return new RegExp(
+    const match = new RegExp(
         String.raw`<rect\b(?=[^>]*\sx="0")(?=[^>]*\sy="0")(?=[^>]*\swidth="${width}")(?=[^>]*\sheight="${height}")(?=[^>]*\sfill="${background}")[^>]*>`,
         'u'
-    ).exec(svg)?.[0];
+    ).exec(svg);
+    return match === null ? undefined : match[0];
 }
 
 test.describe('RISK-app-pyr-18 downloads', () => {
@@ -87,7 +94,7 @@ test.describe('RISK-app-pyr-18 downloads', () => {
 
         // The builder credit travels with the file: one caption, drawn by `appendAttribution`.
         const attributions = svg.match(/https:\/\/share\.lakitna\.nl\/test-pyramid-builder/gu);
-        expect(attributions?.length ?? 0).toBe(1);
+        expect((attributions ?? []).length).toBe(1);
         // ...and only in the export: the live canvas never shows the attribution.
         await expect(page.locator('#pyramid-container')).not.toContainText('share.lakitna.nl');
 
@@ -105,7 +112,7 @@ test.describe('RISK-app-pyr-18 downloads', () => {
             .toArray();
         expect(layerLabels.length).toBeGreaterThan(0);
         for (const tag of layerLabels) {
-            const family = /font-family="(?<family>[^"]*)"/u.exec(tag)?.groups?.family ?? '';
+            const family = groupOf(tag, /font-family="(?<family>[^"]*)"/u, 'family') ?? '';
             expect(family.split(',', 1)[0].trim()).toBe("'Patrick Hand'");
         }
         // No editing affordances leak into the export.

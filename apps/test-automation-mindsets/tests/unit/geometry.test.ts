@@ -110,7 +110,8 @@ describe('mindsetAt', () => {
             [{ x: 5, y: 200 }, undefined],
         ];
         for (const [point, expected] of cases) {
-            expect(mindsetAt(model.regions, point)?.id).toBe(expected);
+            const region = mindsetAt(model.regions, point);
+            expect(region === undefined ? undefined : region.id).toBe(expected);
         }
     });
 
@@ -118,7 +119,8 @@ describe('mindsetAt', () => {
         for (const preset of [0, 1]) {
             const model = createPresetModel(preset);
             for (const region of model.regions) {
-                expect(mindsetAt(model.regions, region.anchor)?.id).toBe(region.id);
+                const located = mindsetAt(model.regions, region.anchor);
+                expect(located === undefined ? undefined : located.id).toBe(region.id);
             }
         }
     });

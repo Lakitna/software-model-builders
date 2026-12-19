@@ -13,8 +13,10 @@ test('RISK-app-tam-45 the theme toggle repaints the sheet and stays out of the p
     await gotoApp(page, { storage: { [STORAGE_KEYS.theme]: 'light' } });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    const ground = async (): Promise<string | null> =>
-        sheet(page).locator('rect').first().getAttribute('fill');
+    const ground = async (): Promise<string | null> => {
+        const fill = await sheet(page).locator('rect').first().getAttribute('fill');
+        return fill;
+    };
     const light = await ground();
     // The URL is written by a debounced encode; let it settle before taking a baseline.
     await page.waitForTimeout(300);

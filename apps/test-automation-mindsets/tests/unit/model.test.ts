@@ -19,6 +19,7 @@ import {
     setView,
     viewOf,
 } from '../../src/model';
+import { patched } from '../fixtures/patched';
 import { SIXTH_MINDSET } from '../fixtures/six-region';
 
 const withMarker = (): MindsetsModel => {
@@ -53,7 +54,11 @@ describe('createDefaultModel', () => {
         const second = createDefaultModel();
         expect(first).toEqual(second);
         expect(first.regions).not.toBe(second.regions);
-        expect(first.regions[0]?.boundary).not.toBe(second.regions[0]?.boundary);
+        const firstRegion = first.regions.at(0);
+        const secondRegion = second.regions.at(0);
+        expect(firstRegion === undefined ? undefined : firstRegion.boundary).not.toBe(
+            secondRegion === undefined ? undefined : secondRegion.boundary
+        );
     });
 });
 
@@ -70,19 +75,23 @@ describe('parseModel', () => {
     });
 
     it('rejects anything that is not this builder’s model', () => {
-        expect(parseModel(undefined)).toBeUndefined();
+        const missingInput: unknown = undefined;
+        expect(parseModel(missingInput)).toBeUndefined();
         // A JSON payload can legitimately be `null`; it is not this builder's model.
         expect(parseModel(JSON.parse('null'))).toBeUndefined();
         expect(parseModel('nope')).toBeUndefined();
-        expect(parseModel({ ...createDefaultModel(), version: 2 })).toBeUndefined();
-        expect(parseModel({ ...createDefaultModel(), regions: [] })).toBeUndefined();
-        expect(parseModel({ ...createDefaultModel(), markers: undefined })).toBeUndefined();
+        const wrongVersion = patched(createDefaultModel(), { version: 2 });
+        const emptyRegions = patched(createDefaultModel(), { regions: [] });
+        const missingMarkers = patched(createDefaultModel(), { markers: undefined });
+        expect(parseModel(wrongVersion)).toBeUndefined();
+        expect(parseModel(emptyRegions)).toBeUndefined();
+        expect(parseModel(missingMarkers)).toBeUndefined();
     });
 
     it('rejects a region with a degenerate polygon', () => {
         const model = createDefaultModel();
         model.regions = model.regions.map((region, index) =>
-            index === 0 ? { ...region, boundary: region.boundary.slice(0, 2) } : region
+            index === 0 ? patched(region, { boundary: region.boundary.slice(0, 2) }) : region
         );
         expect(parseModel(model)).toBeUndefined();
     });
@@ -90,7 +99,8 @@ describe('parseModel', () => {
     it('rejects a non-finite coordinate, a duplicate id and too many markers', () => {
         const broken = createDefaultModel();
         broken.regions = broken.regions.map((region, index) =>
-            index === 0 ? { ...region, anchor: { x: NaN, y: 5 } } : region
+            // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
+            index === 0 ? patched(region, { anchor: { x: NaN, y: 5 } }) : region
         );
         expect(parseModel(broken)).toBeUndefined();
 
@@ -100,7 +110,7 @@ describe('parseModel', () => {
             throw new Error('the default model has no regions');
         }
         duplicated.regions = duplicated.regions.map((region, index) =>
-            index === 1 ? { ...region, id: first.id } : region
+            index === 1 ? patched(region, { id: first.id }) : region
         );
         expect(parseModel(duplicated)).toBeUndefined();
 
@@ -124,9 +134,13 @@ describe('parseModel', () => {
         const model = createDefaultModel();
         const parsed = parseModel(model);
         expect(parsed).not.toBe(model);
-        expect(parsed?.regions).not.toBe(model.regions);
-        expect(parsed?.regions[0]?.boundary).not.toBe(model.regions[0]?.boundary);
-        expect(parsed?.regions[0]?.boundary).toEqual(model.regions[0]?.boundary);
+        expect(parsed ? parsed.regions : undefined).not.toBe(model.regions);
+        const parsedRegion = parsed === undefined ? undefined : parsed.regions.at(0);
+        const modelRegion = model.regions.at(0);
+        const parsedBoundary = parsedRegion === undefined ? undefined : parsedRegion.boundary;
+        const modelBoundary = modelRegion === undefined ? undefined : modelRegion.boundary;
+        expect(parsedBoundary).not.toBe(modelBoundary);
+        expect(parsedBoundary).toEqual(modelBoundary);
     });
 });
 
@@ -148,7 +162,8 @@ describe('RISK-app-tam-35 a six-region model still parses and still answers', ()
             'multi-team',
             'enterprise',
         ]);
-        expect(mindsetAt(parsed.regions, { x: 1, y: 5 })?.id).toBe('sixth-mindset');
+        const answer = mindsetAt(parsed.regions, { x: 1, y: 5 });
+        expect(answer === undefined ? undefined : answer.id).toBe('sixth-mindset');
     });
 });
 
@@ -160,8 +175,10 @@ describe('cloneModel', () => {
         const [region] = clone.regions;
         marker.text = 'changed';
         region.anchor.x = 99;
-        expect(model.markers[0]?.text).toBe('Smoke suite');
-        expect(model.regions[0]?.anchor.x).not.toBe(99);
+        const firstMarker = model.markers.at(0);
+        const firstRegion = model.regions.at(0);
+        expect(firstMarker === undefined ? undefined : firstMarker.text).toBe('Smoke suite');
+        expect(firstRegion === undefined ? undefined : firstRegion.anchor.x).not.toBe(99);
     });
 });
 
@@ -176,14 +193,15 @@ describe('view', () => {
         expect(model.view).toEqual({ avoidZones: true, regionLabels: true });
         setView(model, { regionLabels: false });
         expect(model.view).toEqual({ avoidZones: true, regionLabels: false });
-        expect(parseModel(model)?.view).toEqual(model.view);
+        const parsed = parseModel(model);
+        expect(parsed ? parsed.view : undefined).toEqual(model.view);
     });
 
     it('rejects a partial view block rather than half-changing the sheet', () => {
         const model = createDefaultModel();
-        expect(parseModel({ ...model, view: { avoidZones: true } })).toBeUndefined();
+        expect(parseModel(patched(model, { view: { avoidZones: true } }))).toBeUndefined();
         expect(
-            parseModel({ ...model, view: { avoidZones: 'yes', regionLabels: true } })
+            parseModel(patched(model, { view: { avoidZones: 'yes', regionLabels: true } }))
         ).toBeUndefined();
     });
 });

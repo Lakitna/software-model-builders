@@ -24,17 +24,18 @@ test('RISK-app-tam-55 the shared shell chrome is applied', async ({ page }) => {
     await gotoApp(page);
 
     const shell = await page.evaluate(() => {
-        const style = (selector: string) => {
-            const element = document.querySelector(selector);
-            return element === null ? undefined : getComputedStyle(element);
-        };
+        const header = document.querySelector('.app-header');
+        const share = document.querySelector('#btn-share');
+        const toolbar = document.querySelector('#editor-toolbar');
+        const column = document.querySelector('.canvas-column');
         return {
             bodyMargin: getComputedStyle(document.body).margin,
-            headerDisplay: style('.app-header')?.display,
-            headerBackground: style('.app-header')?.backgroundColor,
-            columnMaxWidth: style('.canvas-column')?.maxWidth,
-            shareRadius: style('#btn-share')?.borderRadius,
-            toolbarDisplay: style('#editor-toolbar')?.display,
+            headerDisplay: header === null ? undefined : getComputedStyle(header).display,
+            headerBackground:
+                header === null ? undefined : getComputedStyle(header).backgroundColor,
+            columnMaxWidth: column === null ? undefined : getComputedStyle(column).maxWidth,
+            shareRadius: share === null ? undefined : getComputedStyle(share).borderRadius,
+            toolbarDisplay: toolbar === null ? undefined : getComputedStyle(toolbar).display,
         };
     });
 

@@ -1,0 +1,99 @@
+/**
+ * RISK-72 — the root oxlint config is the repo-local half of the portable factory: it must keep the
+ * strict base, carry the documented rule exceptions and console overrides, and ignore the
+ * still-unmigrated package and tool tiers (plus `tmp/` and the external `.github` runtime).
+ */
+import { strictConfig } from '@repo/oxlint-config';
+import { describe, expect, it } from 'vitest';
+
+import rootConfig from '../../oxlint.config';
+
+/**
+ * The deliberate rule-offs carried forward from the old ESLint factory, plus the one confirmed
+ * `oxc/no-async-await` exception. Names absent from oxlint 1.98.0 (`typescript/naming-convention`,
+ * `typescript/member-ordering`, `unicorn/no-asterisk-prefix-in-documentation-comments`) are dropped.
+ */
+const EXPECTED_OFF_RULES = [
+    'capitalized-comments',
+    'func-style',
+    'id-length',
+    'init-declarations',
+    'max-lines',
+    'max-lines-per-function',
+    'max-statements',
+    'no-await-in-loop',
+    'no-bitwise',
+    'no-continue',
+    'no-duplicate-imports',
+    'no-inline-comments',
+    'no-magic-numbers',
+    'no-plusplus',
+    'no-ternary',
+    'no-undefined',
+    'no-underscore-dangle',
+    'no-use-before-define',
+    'no-void',
+    'one-var',
+    'oxc/no-async-await',
+    'sort-imports',
+    'sort-keys',
+    'typescript/consistent-return',
+    'typescript/explicit-function-return-type',
+    'typescript/explicit-member-accessibility',
+    'typescript/explicit-module-boundary-types',
+    'typescript/method-signature-style',
+    'typescript/prefer-readonly-parameter-types',
+];
+
+const EXPECTED_IGNORES = [
+    'packages/**',
+    'tools/**',
+    'tmp/**',
+    '.github/**',
+    'dist/**',
+    'node_modules/**',
+    'test-results/**',
+    'playwright-report/**',
+    'blob-report/**',
+    'tests/e2e/__screenshots__/**',
+];
+
+const EXPECTED_OVERRIDES = [
+    {
+        files: ['scripts/**/*.ts', 'tools/*/src/**/*.ts'],
+        rules: { 'no-console': 'off' },
+    },
+    {
+        files: ['**/src/index.ts'],
+        rules: { 'no-console': 'off' },
+    },
+];
+
+describe('RISK-72 the root oxlint config carries the repo-local contract', () => {
+    it('extends the portable factory defaults with the type-aware option', () => {
+        const base = strictConfig();
+
+        expect(rootConfig.categories).toStrictEqual(base.categories);
+        expect(rootConfig.plugins).toStrictEqual(base.plugins);
+        expect(rootConfig.rules.complexity).toStrictEqual(['error', { max: 20 }]);
+        expect(rootConfig.rules['max-params']).toStrictEqual(['error', { max: 5 }]);
+        expect(rootConfig.options).toStrictEqual({ typeAware: true });
+    });
+
+    it('carries every documented rule exception and no other off rule', () => {
+        const offRules = Object.entries(rootConfig.rules)
+            .filter(([, value]) => value === 'off')
+            .map(([rule]) => rule)
+            .toSorted((left, right) => left.localeCompare(right));
+
+        expect(offRules).toStrictEqual(EXPECTED_OFF_RULES);
+    });
+
+    it('carries the two console overrides and no e2e globals block', () => {
+        expect(rootConfig.overrides).toStrictEqual(EXPECTED_OVERRIDES);
+    });
+
+    it('ignores root tiers, tmp/ and the external .github runtime', () => {
+        expect(rootConfig.ignorePatterns).toStrictEqual(EXPECTED_IGNORES);
+    });
+});

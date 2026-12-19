@@ -23,33 +23,41 @@ describe('RISK-pkg-ui-14 undo/redo history', () => {
         const history = new SnapshotHistory(parseModel);
         const model = makeModel({ title: 'A' });
 
-        history.push(model);
-        history.push(model);
+        for (const state of [model, model]) {
+            history.push(state);
+        }
         expect(history.canUndo()).toBe(false);
     });
 
     it('steps back and forward over recorded states', () => {
         const history = new SnapshotHistory(parseModel);
-        history.push(makeModel({ title: 'A' }));
-        history.push(makeModel({ title: 'B' }));
+        const states = [makeModel({ title: 'A' }), makeModel({ title: 'B' })];
+        for (const state of states) {
+            history.push(state);
+        }
 
         expect(history.canUndo()).toBe(true);
-        expect(history.step(-1)?.title).toBe('A');
+        const undone = history.step(-1);
+        expect(undone === undefined ? undefined : undone.title).toBe('A');
         expect(history.canRedo()).toBe(true);
-        expect(history.step(1)?.title).toBe('B');
+        const redone = history.step(1);
+        expect(redone === undefined ? undefined : redone.title).toBe('B');
         expect(history.canRedo()).toBe(false);
     });
 
     it('drops the redo tail when a new state is pushed after an undo', () => {
         const history = new SnapshotHistory(parseModel);
-        history.push(makeModel({ title: 'A' }));
-        history.push(makeModel({ title: 'B' }));
+        const states = [makeModel({ title: 'A' }), makeModel({ title: 'B' })];
+        for (const state of states) {
+            history.push(state);
+        }
         history.step(-1);
 
         history.push(makeModel({ title: 'C' }));
         expect(history.canRedo()).toBe(false);
         expect(history.step(1)).toBeUndefined();
-        expect(history.step(-1)?.title).toBe('A');
+        const restored = history.step(-1);
+        expect(restored === undefined ? undefined : restored.title).toBe('A');
     });
 
     it('caps the history at 100 states and returns undefined past the oldest', () => {
@@ -69,8 +77,10 @@ describe('RISK-pkg-ui-14 undo/redo history', () => {
 
     it('reset collapses the history to a single state', () => {
         const history = new SnapshotHistory(parseModel);
-        history.push(makeModel({ title: 'A' }));
-        history.push(makeModel({ title: 'B' }));
+        const states = [makeModel({ title: 'A' }), makeModel({ title: 'B' })];
+        for (const state of states) {
+            history.push(state);
+        }
 
         history.reset(makeModel({ title: 'Z' }));
         expect(history.canUndo()).toBe(false);
@@ -82,8 +92,9 @@ describe('RISK-pkg-ui-14 undo/redo history', () => {
     it('hands back a detached model, not a live reference into the history', () => {
         const history = new SnapshotHistory(parseModel);
         const original = makeModel({ title: 'A' });
-        history.push(original);
-        history.push(makeModel({ title: 'B' }));
+        for (const state of [original, makeModel({ title: 'B' })]) {
+            history.push(state);
+        }
 
         const restored = history.step(-1);
         expect(restored).not.toBe(original);

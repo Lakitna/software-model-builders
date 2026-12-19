@@ -346,9 +346,12 @@ Editable text: the legend swatch opens the colour picker, everything else the in
         }
         dependencies.host.onCommit();
         const index = dependencies.model().events.indexOf(added);
-        const label = context.svg?.querySelector(
-            `text[data-event-index="${CSS.escape(String(index))}"]`
-        );
+        const label =
+            context.svg === undefined
+                ? undefined
+                : context.svg.querySelector(
+                      `text[data-event-index="${CSS.escape(String(index))}"]`
+                  );
         if (label instanceof SVGElement) {
             inlineEditor.start(label);
         }
@@ -362,9 +365,12 @@ Editable text: the legend swatch opens the colour picker, everything else the in
         context.selectedCurve = index;
         context.selectedPoint = undefined;
         dependencies.host.onCommit();
-        const block = context.svg?.querySelector(
-            `.legend-block[data-curve-index="${CSS.escape(String(index))}"]`
-        );
+        const block =
+            context.svg === undefined
+                ? undefined
+                : context.svg.querySelector(
+                      `.legend-block[data-curve-index="${CSS.escape(String(index))}"]`
+                  );
         if (block instanceof SVGElement) {
             inlineEditor.start(block);
         }

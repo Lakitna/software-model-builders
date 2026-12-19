@@ -248,34 +248,52 @@ export function createEditorToolbar(dependencies: EditorToolbarDependencies): Ed
                 solidLabel: 'Layer colour',
                 patch: {
                     opacity(_shape, value) {
-                        const fill = context.svg?.querySelector(
+                        const { svg } = context;
+                        if (svg === undefined) {
+                            return;
+                        }
+                        const fill = svg.querySelector(
                             `path.layer-fill[data-layer-index="${CSS.escape(String(selectedIndex))}"]`
                         );
-                        fill?.setAttribute('fill-opacity', String(value));
+                        if (fill !== null) {
+                            fill.setAttribute('fill-opacity', String(value));
+                        }
                     },
                     stop(_shape, stopIndex, hex) {
                         // Per-layer ids make live stop editing possible without touching other layers.
+                        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
                         const stopElement = context.svg?.querySelectorAll(
                             `#pyr-grad-${String(selectedIndex)} stop`
                         )[stopIndex];
+                        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
                         stopElement?.setAttribute('stop-color', hex);
                     },
                     hatch(_shape, hex) {
+                        const { svg } = context;
+                        if (svg === undefined) {
+                            return;
+                        }
                         // Per-layer ids make live tinting possible without touching other layers.
-                        const line = context.svg?.querySelector(
-                            `#pyr-pat-${String(selectedIndex)} path`
-                        );
-                        line?.setAttribute('stroke', hex);
-                        const dot = context.svg?.querySelector(
-                            `#pyr-pat-${String(selectedIndex)} circle`
-                        );
-                        dot?.setAttribute('fill', hex);
+                        const line = svg.querySelector(`#pyr-pat-${String(selectedIndex)} path`);
+                        if (line !== null) {
+                            line.setAttribute('stroke', hex);
+                        }
+                        const dot = svg.querySelector(`#pyr-pat-${String(selectedIndex)} circle`);
+                        if (dot !== null) {
+                            dot.setAttribute('fill', hex);
+                        }
                     },
                     solid(_shape, hex) {
-                        const poly = context.svg?.querySelector(
+                        const { svg } = context;
+                        if (svg === undefined) {
+                            return;
+                        }
+                        const poly = svg.querySelector(
                             `path.layer-fill[data-layer-index="${CSS.escape(String(selectedIndex))}"]`
                         );
-                        poly?.setAttribute('fill', hex);
+                        if (poly !== null) {
+                            poly.setAttribute('fill', hex);
+                        }
                     },
                 },
             });

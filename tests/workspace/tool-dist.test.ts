@@ -144,7 +144,7 @@ describe('the shared tools/dist folder', () => {
                 continue;
             }
             for (const match of command.matchAll(ENTRY_CITATION)) {
-                const entry = match.groups?.entry;
+                const entry = match.groups === undefined ? undefined : match.groups.entry;
                 if (entry === undefined) {
                     continue;
                 }
@@ -160,7 +160,7 @@ describe('the shared tools/dist folder', () => {
             .flatMap((tool) => listFiles(`tools/${tool}/tests`));
         for (const file of testFiles) {
             for (const match of read(file).matchAll(ENTRY_CITATION)) {
-                const entry = match.groups?.entry;
+                const entry = match.groups === undefined ? undefined : match.groups.entry;
                 if (entry === undefined) {
                     continue;
                 }

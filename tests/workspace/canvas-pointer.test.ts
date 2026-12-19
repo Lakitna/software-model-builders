@@ -30,7 +30,7 @@ function isKitImport(source: string): boolean {
     const named = new RegExp(String.raw`\b${KIT_IMPORT}\b`, 'u');
 
     for (const statement of withoutComments(source).matchAll(IMPORT_STATEMENT)) {
-        if (statement.groups?.specifier !== KIT_SPECIFIER) {
+        if (statement.groups === undefined || statement.groups.specifier !== KIT_SPECIFIER) {
             continue;
         }
         const open = statement[0].indexOf('{');

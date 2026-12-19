@@ -14,13 +14,10 @@ import {
     type GraphStyle,
 } from '../../src/styles';
 
-/**
- * Classic's structure with the three conditions that make curve fills "carry the boundaries"
- * forced on, and every checked colour collapsed onto its ground so each rule trips.
- */
-function syntheticStyle(): GraphStyle {
-    const flatten = (theme: 'light' | 'dark', color: string) => ({
-        ...classicStyle.canvas[theme],
+import { patched } from './fixtures';
+
+function flattenCanvas(theme: 'light' | 'dark', color: string) {
+    return Object.assign(structuredClone(classicStyle.canvas[theme]), {
         background: color,
         chip: color,
         chipText: color,
@@ -28,22 +25,26 @@ function syntheticStyle(): GraphStyle {
         title: color,
         hint: color,
     });
+}
 
-    return {
-        ...classicStyle,
+/**
+ * Classic's structure with the three conditions that make curve fills "carry the boundaries"
+ * forced on, and every checked colour collapsed onto its ground so each rule trips.
+ */
+function syntheticStyle(): GraphStyle {
+    return patched(classicStyle, {
         id: 'synthetic',
         canvas: {
-            light: flatten('light', '#ffffff'),
-            dark: flatten('dark', '#000000'),
+            light: flattenCanvas('light', '#ffffff'),
+            dark: flattenCanvas('dark', '#000000'),
         },
-        curves: {
-            ...classicStyle.curves,
+        curves: patched(classicStyle.curves, {
             colorSource: 'palette',
             palette: { light: ['#ffffff'], dark: ['#000000'] },
-        },
-        fills: { ...classicStyle.fills, mode: 'solid' },
-        stroke: { ...classicStyle.stroke, curveOutline: 0 },
-    };
+        }),
+        fills: patched(classicStyle.fills, { mode: 'solid' }),
+        stroke: patched(classicStyle.stroke, { curveOutline: 0 }),
+    });
 }
 
 describe('RISK-app-slr-37 contrast math', () => {
@@ -90,11 +91,11 @@ describe('RISK-app-slr-37 validateStyle gating', () => {
 
     it('exempts a style whose boundaries are drawn rather than filled', () => {
         const outlined = syntheticStyle();
-        outlined.stroke = { ...outlined.stroke, curveOutline: 1 };
+        outlined.stroke = patched(outlined.stroke, { curveOutline: 1 });
         expect(validateStyle(outlined, false)).toEqual([]);
 
         const patterned = syntheticStyle();
-        patterned.fills = { ...patterned.fills, mode: 'pattern' };
+        patterned.fills = patched(patterned.fills, { mode: 'pattern' });
         expect(validateStyle(patterned, false)).toEqual([]);
     });
 });

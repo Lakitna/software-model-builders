@@ -87,6 +87,11 @@ test.describe('RISK-app-slr-13 toolbar, presets and history', () => {
 
         await toolbarCheck(page, 'Numeric axis').check();
 
-        await expect.poll(async () => grid.count()).toBeGreaterThan(before);
+        await expect
+            .poll(async () => {
+                const count = await grid.count();
+                return count;
+            })
+            .toBeGreaterThan(before);
     });
 });

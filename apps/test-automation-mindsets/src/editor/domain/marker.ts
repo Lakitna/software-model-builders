@@ -41,7 +41,14 @@ chips on the Gradient tab. The `Custom gradient` chip still seeds from the plate
 `gradients` restores the style's chips, not that seed.
 */
 export function markerFills(source: StyleFills = style().fills): StyleFills {
-    return { ...MARKER_FILLS, gradients: source.gradients };
+    return {
+        mode: MARKER_FILLS.mode,
+        patterns: MARKER_FILLS.patterns,
+        gradients: source.gradients,
+        patternSpacing: MARKER_FILLS.patternSpacing,
+        patternStroke: MARKER_FILLS.patternStroke,
+        patternOpacity: MARKER_FILLS.patternOpacity,
+    };
 }
 
 /**
@@ -65,16 +72,29 @@ export function markerPickerFills(
         return undefined;
     }
     const value = fills.value.startsWith('pat:') ? fills.chips.color.value : fills.value;
+    const chips: ColorPickerFills['chips'] = {
+        styleDefault: fills.chips.styleDefault,
+        defaultKind: 'color',
+        defaultPattern: undefined,
+        color: fills.chips.color,
+        patterns: [],
+        patternScale: fills.chips.patternScale,
+        gradients: fills.chips.gradients,
+        gradientStops: fills.chips.gradientStops,
+        gradientAngle: fills.chips.gradientAngle,
+        canAddStop: fills.chips.canAddStop,
+        canRemoveStop: fills.chips.canRemoveStop,
+        preview: fills.chips.preview,
+    };
     return {
-        ...fills,
         value,
-        chips: {
-            ...fills.chips,
-            patterns: [],
-            defaultKind: 'color',
-            defaultPattern: undefined,
-        },
+        chips,
+        select: (nextValue, colour) => fills.select(nextValue, colour),
         pattern: undefined,
+        gradient: fills.gradient,
+        selectStop: (index) => {
+            fills.selectStop(index);
+        },
     };
 }
 
@@ -83,10 +103,29 @@ The picker edits a mutable object, so a stored fill is copied before it is hande
 keeps its hatch fields here; the marker's own branch uses `markerDraft()` instead.
 */
 export function toMutable(fill: ShapeFill): MutableShapeFill {
-    return {
-        ...fill,
-        gradientColors: fill.gradientColors === undefined ? undefined : [...fill.gradientColors],
-    };
+    const mutable: MutableShapeFill = { color: fill.color };
+    if (fill.colorCustom !== undefined) {
+        mutable.colorCustom = fill.colorCustom;
+    }
+    if (fill.fillPattern !== undefined) {
+        mutable.fillPattern = fill.fillPattern;
+    }
+    if (fill.patternColor !== undefined) {
+        mutable.patternColor = fill.patternColor;
+    }
+    if (fill.patternScale !== undefined) {
+        mutable.patternScale = fill.patternScale;
+    }
+    if (fill.gradientColors !== undefined) {
+        mutable.gradientColors = [...fill.gradientColors];
+    }
+    if (fill.gradientAngle !== undefined) {
+        mutable.gradientAngle = fill.gradientAngle;
+    }
+    if (fill.opacity !== undefined) {
+        mutable.opacity = fill.opacity;
+    }
+    return mutable;
 }
 
 /**

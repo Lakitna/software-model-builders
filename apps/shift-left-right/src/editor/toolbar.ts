@@ -213,7 +213,14 @@ export function createGraphToolbar(options: GraphToolbarOptions): GraphToolbar {
         toolbar.check(
             gStyle,
             'Smooth',
-            () => selected()?.smooth ?? false,
+            () => {
+                const current = selected();
+                if (current === undefined) {
+                    return false;
+                }
+                const { smooth } = current;
+                return smooth;
+            },
             (checked) => {
                 const curve = selected();
                 if (curve === undefined) {

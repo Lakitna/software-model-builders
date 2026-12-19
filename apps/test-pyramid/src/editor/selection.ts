@@ -72,14 +72,15 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
         dependencies.canvas.append(context.svg);
         render();
         const { layerDrag } = context;
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
         if (layerDrag?.started !== true) {
             return;
         }
-        context.svg
-            .querySelectorAll(`path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`)
-            .forEach((shape) => {
-                shape.setAttribute('opacity', '0.45');
-            });
+        for (const shape of context.svg.querySelectorAll(
+            `path[data-layer-index="${CSS.escape(String(layerDrag.from))}"]`
+        )) {
+            shape.setAttribute('opacity', '0.45');
+        }
     }
 
     function render(): void {
@@ -165,6 +166,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
                     handle.append(handleTitle);
                     group.append(handle);
                 }
+                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
                 if (context.widthDrag?.edge !== edge) {
                     continue;
                 }
@@ -209,14 +211,16 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
             context.hoveredLayer === undefined ||
             context.hoveredLayer >= m.layers.length
         ) {
-            group?.remove();
+            if (group !== null) {
+                group.remove();
+            }
             return;
         }
         if (group === null) {
             group = document.createElementNS(SVG_NS, 'g');
             group.setAttribute('class', 'hover-ui');
             // Below the selection handles/tint but above all layer polygons.
-            ui.insertBefore(group, ui.firstChild);
+            ui.prepend(group);
         }
         group.textContent = '';
         const points = layerPolygonPoints(m, context.hoveredLayer, getActiveStyle());
@@ -241,11 +245,11 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
         for (const index of m.layers.keys()) {
             // Both the fill path and the overlay stroke path share the same geometry.
             const d = layerShapePath(m, index, style);
-            context.svg
-                .querySelectorAll(`path[data-layer-index="${CSS.escape(String(index))}"]`)
-                .forEach((shape) => {
-                    shape.setAttribute('d', d);
-                });
+            for (const shape of context.svg.querySelectorAll(
+                `path[data-layer-index="${CSS.escape(String(index))}"]`
+            )) {
+                shape.setAttribute('d', d);
+            }
         }
         if (context.selected !== undefined && context.selected < m.layers.length) {
             const outline = context.svg.querySelector('.selection-outline');
@@ -258,7 +262,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
             }
         }
         updateHoverOutline();
-        context.svg.querySelectorAll<SVGCircleElement>('.width-handle').forEach((handle) => {
+        for (const handle of context.svg.querySelectorAll<SVGCircleElement>('.width-handle')) {
             const edge = Number(handle.dataset.edge);
             const geometry = edgeGeometry(m, edge, style);
             handle.setAttribute(
@@ -266,15 +270,15 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
                 String(handle.dataset.side === 'left' ? geometry.leftX : geometry.rightX)
             );
             handle.setAttribute('cy', String(geometry.y));
-        });
-        dependencies.toolbar
-            .querySelectorAll<HTMLInputElement>('input[data-width-edge]')
-            .forEach((input) => {
-                const edge = Number(input.dataset.widthEdge);
-                if (document.activeElement !== input) {
-                    input.value = String(m.widths[edge] ?? 0);
-                }
-            });
+        }
+        for (const input of dependencies.toolbar.querySelectorAll<HTMLInputElement>(
+            'input[data-width-edge]'
+        )) {
+            const edge = Number(input.dataset.widthEdge);
+            if (document.activeElement !== input) {
+                input.value = String(m.widths[edge] ?? 0);
+            }
+        }
         updateDragBadge();
     }
 
@@ -288,7 +292,9 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
         }
         const existing = context.svg.querySelector<SVGTextElement>('.drag-badge');
         if (context.widthDrag === undefined) {
-            existing?.remove();
+            if (existing !== null) {
+                existing.remove();
+            }
             return;
         }
         const m = dependencies.model();
@@ -315,8 +321,11 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
             return;
         }
         const existing = context.svg.querySelector<SVGLineElement>('.drop-indicator');
+        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
         if (context.layerDrag?.started !== true) {
-            existing?.remove();
+            if (existing !== null) {
+                existing.remove();
+            }
             return;
         }
         const m = dependencies.model();

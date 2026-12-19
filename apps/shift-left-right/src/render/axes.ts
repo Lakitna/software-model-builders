@@ -70,15 +70,13 @@ function appendNumericAxis(sheet: Sheet, grid: SVGGElement, axes: SVGGElement): 
         );
     }
     // Y axis line (no arrowhead in numeric mode)
-    axes.append(
-        svgElement('line', {
-            x1: round(geom.plotX0),
-            y1: round(geom.plotY0),
-            x2: round(geom.plotX0),
-            y2: round(geom.baselineY),
-            ...axisStroke(geom),
-        })
-    );
+    const yAxisAttributes = Object.assign(axisStroke(geom), {
+        x1: round(geom.plotX0),
+        y1: round(geom.plotY0),
+        x2: round(geom.plotX0),
+        y2: round(geom.baselineY),
+    });
+    axes.append(svgElement('line', yAxisAttributes));
 }
 
 function appendArrowedAxes(sheet: Sheet, axes: SVGGElement): void {
@@ -106,7 +104,13 @@ A line ending in a triangular arrowhead pointing along (dx, dy) — one of the u
 */
 function appendArrowedAxis(axes: SVGGElement, geom: GraphGeom, line: AxisLine): void {
     const { x1, y1, x2, y2 } = line;
-    axes.append(svgElement('line', { x1: round(x1), y1: round(y1), x2, y2, ...axisStroke(geom) }));
+    const axisAttributes = Object.assign(axisStroke(geom), {
+        x1: round(x1),
+        y1: round(y1),
+        x2,
+        y2,
+    });
+    axes.append(svgElement('line', axisAttributes));
     // Arrowhead: tip 10px beyond the line end, base ±5px perpendicular.
     const dx = Math.sign(x2 - x1);
     const dy = Math.sign(y2 - y1);
@@ -123,15 +127,13 @@ function appendArrowedAxis(axes: SVGGElement, geom: GraphGeom, line: AxisLine): 
 
 function appendBaseline(sheet: Sheet, axes: SVGGElement): void {
     const { geom } = sheet;
-    axes.append(
-        svgElement('line', {
-            x1: round(geom.plotX0),
-            y1: round(geom.baselineY),
-            x2: round(geom.plotX1),
-            y2: round(geom.baselineY),
-            ...axisStroke(geom),
-        })
-    );
+    const baselineAttributes = Object.assign(axisStroke(geom), {
+        x1: round(geom.plotX0),
+        y1: round(geom.baselineY),
+        x2: round(geom.plotX1),
+        y2: round(geom.baselineY),
+    });
+    axes.append(svgElement('line', baselineAttributes));
 }
 
 /**

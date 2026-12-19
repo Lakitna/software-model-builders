@@ -202,7 +202,10 @@ test.describe('RISK-app-slr-41 sharing via URL', () => {
         // there it is what the app handed to the clipboard API.
         let copied: string;
         if (browserName === 'chromium') {
-            copied = await page.evaluate(async () => navigator.clipboard.readText());
+            copied = await page.evaluate(async () => {
+                const text = await navigator.clipboard.readText();
+                return text;
+            });
         } else {
             const writes = await readClipboardWrites();
             [copied] = writes;

@@ -28,8 +28,12 @@ export const toonStyle = defineStyle({
     ],
     // Warm-paper cartoon palette is shared; the pyramid sets its own hint grey.
     canvas: {
-        light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' },
-        dark: { ...STYLE_COLORS.toon.canvas.dark, hint: '#5f6b85' },
+        light: Object.assign(structuredClone(STYLE_COLORS.toon.canvas.light), {
+            hint: '#b3a88f',
+        }),
+        dark: Object.assign(structuredClone(STYLE_COLORS.toon.canvas.dark), {
+            hint: '#5f6b85',
+        }),
     },
     recipe: 'toon',
     stroke: { layerOutline: 4, separatorWidth: 2 },

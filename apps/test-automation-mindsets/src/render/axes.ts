@@ -106,27 +106,23 @@ export function appendAxes(
     }
 
     for (const tick of AXIS_Y.ticks) {
-        svg.append(
-            textElement(yTickLabel(tick), {
-                x: plot.x - layout.tickGap,
-                y: toScreenY(tick, plot) + typography.roles.tickLabel.size * 0.35,
-                'text-anchor': 'end',
-                fill: palette.tickLabel,
-                ...font(typography.roles.tickLabel, style),
-            })
-        );
+        const tickAttributes = Object.assign(font(typography.roles.tickLabel, style), {
+            x: plot.x - layout.tickGap,
+            y: toScreenY(tick, plot) + typography.roles.tickLabel.size * 0.35,
+            'text-anchor': 'end',
+            fill: palette.tickLabel,
+        });
+        svg.append(textElement(yTickLabel(tick), tickAttributes));
     }
 
     for (const tick of AXIS_X.ticks) {
-        svg.append(
-            textElement(`${String(tick)}%`, {
-                x: toScreenX(tick, plot),
-                y: plot.y + plot.height + layout.tickGap + typography.roles.tickLabel.size,
-                'text-anchor': 'middle',
-                fill: palette.tickLabel,
-                ...font(typography.roles.tickLabel, style),
-            })
-        );
+        const tickAttributes = Object.assign(font(typography.roles.tickLabel, style), {
+            x: toScreenX(tick, plot),
+            y: plot.y + plot.height + layout.tickGap + typography.roles.tickLabel.size,
+            'text-anchor': 'middle',
+            fill: palette.tickLabel,
+        });
+        svg.append(textElement(`${String(tick)}%`, tickAttributes));
     }
 
     // The two edges of the plane.
@@ -149,24 +145,20 @@ export function appendAxes(
         })
     );
 
-    svg.append(
-        textElement(AXIS_X.label, {
-            x: plot.x + plot.width,
-            y: plot.y + plot.height + layout.tickGap * 3 + typography.roles.axisTitle.size,
-            'text-anchor': 'end',
-            fill: palette.axisTitle,
-            ...font(typography.roles.axisTitle, style),
-        })
-    );
+    const xTitleAttributes = Object.assign(font(typography.roles.axisTitle, style), {
+        x: plot.x + plot.width,
+        y: plot.y + plot.height + layout.tickGap * 3 + typography.roles.axisTitle.size,
+        'text-anchor': 'end',
+        fill: palette.axisTitle,
+    });
+    svg.append(textElement(AXIS_X.label, xTitleAttributes));
     const yTitleX = yAxisTitleX(style, plot);
-    svg.append(
-        textElement(AXIS_Y.label, {
-            x: 0,
-            y: 0,
-            'text-anchor': 'end',
-            fill: palette.axisTitle,
-            transform: `translate(${String(yTitleX)} ${String(plot.y)}) rotate(-90)`,
-            ...font(typography.roles.axisTitle, style),
-        })
-    );
+    const yTitleAttributes = Object.assign(font(typography.roles.axisTitle, style), {
+        x: 0,
+        y: 0,
+        'text-anchor': 'end',
+        fill: palette.axisTitle,
+        transform: `translate(${String(yTitleX)} ${String(plot.y)}) rotate(-90)`,
+    });
+    svg.append(textElement(AXIS_Y.label, yTitleAttributes));
 }

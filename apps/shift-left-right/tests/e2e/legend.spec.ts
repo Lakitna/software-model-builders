@@ -70,7 +70,10 @@ test.describe('RISK-app-slr-15 legend', () => {
         await dragElement(page, handleSelector, { x: 0, y: deltaY });
 
         await expect
-            .poll(async () => rows.evaluateAll((list) => list.map((row) => row.textContent)))
+            .poll(async () => {
+                const texts = await rows.evaluateAll((list) => list.map((row) => row.textContent));
+                return texts;
+            })
             .not.toEqual(before);
     });
 });

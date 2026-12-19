@@ -42,13 +42,23 @@ function landingCards(): LandingCard[] {
     const cards: LandingCard[] = [];
 
     for (const match of landing.matchAll(/<a\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)<\/a>/gu)) {
-        const attributes = match.groups?.attributes ?? '';
+        const { groups } = match;
+        const attributes =
+            groups === undefined || groups.attributes === undefined ? '' : groups.attributes;
         if (!attributes.includes('class="card"')) {
             continue;
         }
-        const path = /href="\.\/(?<path>[^"/]+)\/"/u.exec(attributes)?.groups?.path;
-        const card = /<span class="go">(?<text>[^<]+)<\/span>/u.exec(match.groups?.body ?? '')
-            ?.groups?.text;
+        const pathMatch = /href="\.\/(?<path>[^"/]+)\/"/u.exec(attributes);
+        const path =
+            pathMatch === null || pathMatch.groups === undefined
+                ? undefined
+                : pathMatch.groups.path;
+        const body = groups === undefined || groups.body === undefined ? '' : groups.body;
+        const cardMatch = /<span class="go">(?<text>[^<]+)<\/span>/u.exec(body);
+        const card =
+            cardMatch === null || cardMatch.groups === undefined
+                ? undefined
+                : cardMatch.groups.text;
         if (path === undefined || card === undefined) {
             throw new Error(
                 `the assembled landing page has a card without an href or "Open the …" action: ${match[0]}`
@@ -188,7 +198,10 @@ test.describe('site-wide preferences', () => {
 test.describe('hosting contract', () => {
     test('unknown paths serve the site 404 page with a 404 status', async ({ page }) => {
         const response = await page.goto('/no-such-page');
-        expect(response?.status()).toBe(404);
+        if (response === null) {
+            throw new Error('the 404 navigation returned no response');
+        }
+        expect(response.status()).toBe(404);
         await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     });
 

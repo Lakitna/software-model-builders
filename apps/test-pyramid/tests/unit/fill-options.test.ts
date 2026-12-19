@@ -16,7 +16,7 @@ const classic = getStyle('classic');
 const unicorn = getStyle('unicorn');
 
 function layer(overrides: Partial<GeneratorLayer> = {}): GeneratorLayer {
-    return { label: 'L', notes: '', color: '#123456', ...overrides };
+    return Object.assign(structuredClone({ label: 'L', notes: '', color: '#123456' }), overrides);
 }
 
 function values(style: Parameters<typeof fillOptionsFor>[0], subject = layer()): string[] {

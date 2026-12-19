@@ -101,7 +101,7 @@ Judge against this repo's axes, not generic principles; name the axis a finding 
 2. **Establish what exists before judging it.** Read the code the claim is about; verify the map:
    package inventory, exports, real dependency edges, file lengths. If `ARCHITECTURE.md` already
    contradicts the code, the contradiction is the finding. Read-only commands (`git log`/`git diff`,
-   `grep`, `pnpm deadcode`, dependency-cruiser) confirm an edge, orphan or size.
+   `grep`, `pnpm deadcode`, oxcruise) confirm an edge, orphan or size.
 3. **Take the board as evidence, not a to-do list.** Query it with the `kanban-markdown` script, not
    by reading every file. Clusters, repeated re-filings, workaround fixes and `wontfix` moves are
    signals; `todo` and `backlog` show where the architecture is pushed next. Never start a ticket

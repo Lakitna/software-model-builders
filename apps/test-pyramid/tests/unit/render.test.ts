@@ -22,7 +22,7 @@ import { layoutSheet } from '../../src/render/layout';
 import { getStyle } from '../../src/styles';
 import { SHEET_WIDTH } from '../../src/vocabulary';
 
-import { fourLayerModel, modelWithLayers } from './fixtures';
+import { fourLayerModel, modelWithLayers, patched } from './fixtures';
 
 const classic = getStyle('classic');
 const draftsman = getStyle('draftsman');
@@ -33,7 +33,7 @@ const toon = getStyle('toon');
 const bartosz = getStyle('bartosz');
 
 function layer(overrides: Partial<GeneratorLayer> = {}): GeneratorLayer {
-    return { label: 'L', notes: '', color: '#123456', ...overrides };
+    return patched({ label: 'L', notes: '', color: '#123456' }, overrides);
 }
 
 /**
@@ -93,16 +93,10 @@ describe('geometry', () => {
 
     it('keeps the title ink top at a fixed share of its band when the title size changes', () => {
         const model = fourLayerModel();
-        const largeTitle = {
-            ...classic,
-            typography: {
-                ...classic.typography,
-                roles: {
-                    ...classic.typography.roles,
-                    title: { ...classic.typography.roles.title, size: 34 },
-                },
-            },
-        };
+        const titleRole = patched(classic.typography.roles.title, { size: 34 });
+        const roles = patched(classic.typography.roles, { title: titleRole });
+        const typography = patched(classic.typography, { roles });
+        const largeTitle = patched(classic, { typography });
         const base = layoutSheet(model, { isEditing: true, style: classic });
         const larger = layoutSheet(model, { isEditing: true, style: largeTitle });
 
@@ -167,10 +161,10 @@ describe('fill resolution', () => {
     it('prefers a custom gradient to the style cycle', () => {
         const stops = ['#111111', '#222222'];
 
-        expect(effectiveLayerGradient(unicorn, layer({ gradientColors: stops }), 0)?.stops).toEqual(
-            stops
-        );
-        expect(effectiveLayerGradient(unicorn, layer(), 0)?.stops).toEqual(
+        const customGradient = effectiveLayerGradient(unicorn, layer({ gradientColors: stops }), 0);
+        expect(customGradient ? customGradient.stops : undefined).toEqual(stops);
+        const defaultGradient = effectiveLayerGradient(unicorn, layer(), 0);
+        expect(defaultGradient ? defaultGradient.stops : undefined).toEqual(
             (unicorn.fills.gradients ?? [])[0].stops
         );
     });
@@ -179,7 +173,7 @@ describe('fill resolution', () => {
         const tinted = layer({ fillPattern: 'dots', patternColor: '#abcdef' });
         const pattern = effectiveLayerPattern(draftsman, tinted, 0, '#000000');
 
-        expect(pattern?.name).toBe('dots');
-        expect(pattern?.color).toBe('#abcdef');
+        expect(pattern ? pattern.name : undefined).toBe('dots');
+        expect(pattern ? pattern.color : undefined).toBe('#abcdef');
     });
 });

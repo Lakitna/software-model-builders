@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { groupOf } from '@repo/e2e-support';
+
 import { SHEET_WIDTH } from '../../src/vocabulary';
 
 const APP_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
@@ -74,8 +76,8 @@ The card's chrome per side, read from the rule that sets it.
 */
 function cardChrome(): number {
     const block = cardBlock();
-    const padding = /(?:^|\n)\s*padding:\s*(?<px>\d+)px;/u.exec(block)?.groups?.px;
-    const border = /(?:^|\n)\s*border:\s*(?<px>\d+)px\s+\S/u.exec(block)?.groups?.px;
+    const padding = groupOf(block, /(?:^|\n)\s*padding:\s*(?<px>\d+)px;/u, 'px');
+    const border = groupOf(block, /(?:^|\n)\s*border:\s*(?<px>\d+)px\s+\S/u, 'px');
 
     expect(padding, `${CARD} has no one-value padding: 12px`).toBeDefined();
     expect(border, `${CARD} has no border width`).toBeDefined();
@@ -88,7 +90,7 @@ function cardChrome(): number {
 
 describe('RISK-app-tam-51 the canvas column width', () => {
     it('pins --canvas-column-width to the drawing plus the card chrome', () => {
-        const value = /--canvas-column-width:\s*(?<width>\d+)px;/u.exec(rootBlock())?.groups?.width;
+        const value = groupOf(rootBlock(), /--canvas-column-width:\s*(?<width>\d+)px;/u, 'width');
         expect(value, 'src/styles.css has no --canvas-column-width in :root').toBeDefined();
         expect(Number(value)).toBe(SHEET_WIDTH + cardChrome());
     });

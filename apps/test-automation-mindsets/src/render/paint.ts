@@ -51,7 +51,9 @@ export function regionShape(
     index: number,
     isDark: boolean
 ): ShapeFill {
-    return model.fills?.[region.id] ?? { color: regionColor(style, index, isDark) };
+    const { fills } = model;
+    const fill = fills === undefined ? undefined : fills[region.id];
+    return fill ?? { color: regionColor(style, index, isDark) };
 }
 
 /**
@@ -59,7 +61,8 @@ Which region a marker sits in — its centre decides, through the same hit test 
 the ring can never disagree with the pointer.
 */
 function markerRegionId(model: MindsetsModel, marker: Marker): string | undefined {
-    return mindsetAt(model.regions, marker.at)?.id;
+    const region = mindsetAt(model.regions, marker.at);
+    return region === undefined ? undefined : region.id;
 }
 
 export function regionPaint(
@@ -99,10 +102,12 @@ Whether a marker paints a gradient. Pattern is never offered for a marker, so a 
 `fillPattern` is ignored rather than suppressing the ramp; a hand-picked colour still wins.
 */
 export function isGradientMarker(marker: Marker): boolean {
+    const { fill } = marker;
     return (
-        marker.fill?.colorCustom !== true &&
-        marker.fill?.gradientColors !== undefined &&
-        marker.fill.gradientColors.length >= 2
+        fill !== undefined &&
+        fill.colorCustom !== true &&
+        fill.gradientColors !== undefined &&
+        fill.gradientColors.length >= 2
     );
 }
 
@@ -121,10 +126,11 @@ const byteHex = (value: number): string => value.toString(16).padStart(2, '0');
 
 const channels = (hex: string): { r: number; g: number; b: number } | undefined => {
     const match = HEX.exec(hex);
-    if (match?.groups?.hex === undefined) {
+    if (match === null) {
         return undefined;
     }
-    const value = Number.parseInt(match.groups.hex, 16);
+    const [, hexValue] = match;
+    const value = Number.parseInt(hexValue, 16);
     return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
 };
 
@@ -168,7 +174,8 @@ function solidGroundOf(
     fallback: string
 ): string {
     const paper = paletteOf(style, isDark).markerGround;
-    return blendHex(marker.fill?.color ?? fallback, paper, markerOpacity(marker));
+    const color = marker.fill === undefined ? undefined : marker.fill.color;
+    return blendHex(color ?? fallback, paper, markerOpacity(marker));
 }
 
 export interface MarkerColors {
@@ -218,6 +225,7 @@ export function markerColors(
     const textGround = isGradient ? palette.markerGround : ground;
     // An author's colour may be low contrast on purpose; a default plate never may. Defaults keep
     // the design's own pairing first and the black/white floor second, customs take the closer pair.
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
     const isCustomFill = marker.fill?.colorCustom === true;
     const ink = pickInk(
         isCustomFill
@@ -237,13 +245,24 @@ export function markerGradient(
     style: MindsetsStyle,
     marker: Marker
 ): { stops: readonly string[]; angle: number } | undefined {
-    return isGradientMarker(marker) && marker.fill !== undefined
-        ? gradientForShape(
-              style.fills,
-              { ...marker.fill, fillPattern: undefined },
-              MARKER_INDEX_BASE
-          )
-        : undefined;
+    if (!isGradientMarker(marker) || marker.fill === undefined) {
+        return undefined;
+    }
+    const { fill } = marker;
+    return gradientForShape(
+        style.fills,
+        {
+            color: fill.color,
+            colorCustom: fill.colorCustom,
+            fillPattern: undefined,
+            patternColor: fill.patternColor,
+            patternScale: fill.patternScale,
+            gradientColors: fill.gradientColors,
+            gradientAngle: fill.gradientAngle,
+            opacity: fill.opacity,
+        },
+        MARKER_INDEX_BASE
+    );
 }
 
 /**

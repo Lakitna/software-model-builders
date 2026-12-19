@@ -102,17 +102,18 @@ function appendMarker(
 
     const shadow = style.label.shadowOffset;
     if (shadow > 0) {
-        group.append(
-            svgElement('rect', {
-                ...boxAttributes({
-                    ...layout.box,
-                    x: layout.box.x + shadow,
-                    y: layout.box.y + shadow,
-                }),
-                fill: palette.ink,
-                'pointer-events': 'none',
-            })
-        );
+        const shadowAttributes = boxAttributes({
+            x: layout.box.x + shadow,
+            y: layout.box.y + shadow,
+            width: layout.box.width,
+            height: layout.box.height,
+            rx: layout.box.rx,
+        });
+        Object.assign(shadowAttributes, {
+            fill: palette.ink,
+            'pointer-events': 'none',
+        });
+        group.append(svgElement('rect', shadowAttributes));
     }
 
     // The plate, its optional text pad and its words are what the inline editor centres on; the
@@ -120,13 +121,14 @@ function appendMarker(
     const plateGroup = svgElement('g', { 'data-marker-text': marker.id });
     group.append(plateGroup);
 
-    const plate: Record<string, string | number> = {
-        ...boxAttributes(layout.box),
+    const plate: Record<string, string | number> = boxAttributes(layout.box);
+    Object.assign(plate, {
         fill: layout.ground,
         stroke: layout.accent,
         'stroke-width': layout.borderWidth,
         'data-marker-body': marker.id,
-    };
+    });
+    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
     if (layout.isGradient && marker.fill?.opacity !== undefined) {
         plate['fill-opacity'] = markerOpacity(marker);
     }
@@ -136,14 +138,13 @@ function appendMarker(
     plateGroup.append(svgElement('rect', plate));
 
     if (layout.textPad !== undefined) {
-        plateGroup.append(
-            svgElement('rect', {
-                ...boxAttributes(layout.textPad),
-                fill: palette.markerGround,
-                'data-marker-pad': '',
-                'pointer-events': 'none',
-            })
-        );
+        const padAttributes = boxAttributes(layout.textPad);
+        Object.assign(padAttributes, {
+            fill: palette.markerGround,
+            'data-marker-pad': '',
+            'pointer-events': 'none',
+        });
+        plateGroup.append(svgElement('rect', padAttributes));
     }
 
     for (const line of layout.lines) {
@@ -207,24 +208,22 @@ function appendMarker(
             });
             group.append(wrapper);
         }
-        group.append(
-            svgElement('rect', {
-                ...boxAttributes({
-                    ...layout.box,
-                    x: layout.box.x - 6,
-                    y: layout.box.y - 6,
-                    width: layout.box.width + 12,
-                    height: layout.box.height + 12,
-                    rx: layout.box.rx + 6,
-                }),
-                fill: 'none',
-                stroke: palette.ink,
-                'stroke-width': 2,
-                'stroke-dasharray': '7 5',
-                'data-selection': 'marker',
-                'pointer-events': 'none',
-            })
-        );
+        const ringAttributes = boxAttributes({
+            x: layout.box.x - 6,
+            y: layout.box.y - 6,
+            width: layout.box.width + 12,
+            height: layout.box.height + 12,
+            rx: layout.box.rx + 6,
+        });
+        Object.assign(ringAttributes, {
+            fill: 'none',
+            stroke: palette.ink,
+            'stroke-width': 2,
+            'stroke-dasharray': '7 5',
+            'data-selection': 'marker',
+            'pointer-events': 'none',
+        });
+        group.append(svgElement('rect', ringAttributes));
     }
 
     svg.append(group);
@@ -243,6 +242,14 @@ export function appendMarkers(svg: SVGSVGElement, options: MarkerLayerOptions): 
             bounds,
             index,
         });
-        appendMarker(svg, layout, { ...options, index });
+        appendMarker(svg, layout, {
+            model,
+            style,
+            isDark,
+            plot,
+            bounds,
+            selectedMarkerId: options.selectedMarkerId,
+            index,
+        });
     }
 }

@@ -58,7 +58,8 @@ describe('RISK-pkg-styles-05 style registry', () => {
         expect(getStyle('toon').id).toBe('toon');
         expect(getStyle('nope')).toBe(classicStyle);
         expect(getStyle(nullStyleId)).toBe(classicStyle);
-        expect(getStyle(undefined)).toBe(classicStyle);
+        const missingStyleId: string | undefined = undefined;
+        expect(getStyle(missingStyleId)).toBe(classicStyle);
     });
 
     it('every style defines both themes for the canvas ground', () => {

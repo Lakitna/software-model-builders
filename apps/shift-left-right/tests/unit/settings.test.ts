@@ -25,6 +25,7 @@ describe('RISK-app-slr-30 PNG width validation', () => {
     });
 
     it('clampPngWidth falls back to the default for non-finite input', () => {
+        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
         expect(clampPngWidth(NaN)).toBe(PNG_DEFAULT_WIDTH);
         expect(clampPngWidth(Infinity)).toBe(PNG_DEFAULT_WIDTH);
         expect(clampPngWidth(-Infinity)).toBe(PNG_DEFAULT_WIDTH);

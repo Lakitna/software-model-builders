@@ -16,11 +16,12 @@ independent and run together:
 
 `lint` is split into its two halves (`lint:root`, `lint:packages`) because the root config ignores
 `apps/**` and `packages/**` while each package lints only itself: the two sets of files are disjoint,
-so the serial `lint` script pays for one half while the other idles. `lint:packages` also runs
-`pnpm -r --parallel lint`: lint needs no dependency order, and dropping the topological wait is worth
-~5s (measured 44.2s against 49.5s). Lint's own cost is the floor of this phase — every package pays
-~5s of ESLint startup plus TypeScript program construction, and raising `--workspace-concurrency`
-does not change that (measured: 4, 8 and 12 all land near 50s).
+so the serial `lint` script pays for one half while the other idles. `lint:root` is the root
+`oxlint` pass over the root configs and workspace conformance tiers; the member tiers still run
+their ESLint wrappers until their migration tickets finish, so `lint:packages` runs
+`pnpm -r --parallel lint`. In this transitional state `lint:root`'s oxlint pass is fast while each
+ESLint wrapper still pays its startup and TypeScript program construction, and raising
+`--workspace-concurrency` does not change that (measured: 4, 8 and 12 all land near 50s).
 
 `typecheck` deliberately stays in the parallel phase: every workspace package exports `./src/*.ts`,
 so type-checking never needs a built `dist/`. `build` stays in its own phase because both it and
@@ -95,9 +96,9 @@ const PHASES: readonly Phase[] = [
         parallel: true,
         tasks: [
             { name: 'typecheck', command: 'pnpm typecheck' },
-            // `pnpm lint` is `eslint . && pnpm -r lint`; the halves read disjoint file sets, so the
-            // runner lets them overlap instead of paying for each in turn.
-            { name: 'lint:root', command: 'pnpm exec eslint .' },
+            // Root lint is oxlint over the root configs and `tests/`; the member tiers keep their
+            // ESLint wrappers until their migration tickets, so the halves stay disjoint.
+            { name: 'lint:root', command: 'pnpm exec oxlint' },
             { name: 'lint:packages', command: 'pnpm -r --parallel lint' },
             { name: 'deadcode', command: 'pnpm deadcode' },
             // Run the entries the top-level `build:tools` already produced: the root scripts each

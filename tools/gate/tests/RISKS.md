@@ -403,6 +403,10 @@ Medium+ totals: 23 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   or docs-only change"
 - unit — `tools/gate/tests/unit/change-scope.test.ts` — "selects nothing and says why for an oxfmt
   config change"
+- unit — `tools/gate/tests/unit/change-scope.test.ts` — "selects nothing and says why for an
+  oxcruise config change"
+- unit — `tools/gate/tests/unit/change-scope.test.ts` — "selects nothing and says why for an oxlint
+  config change"
 - unit — `tools/gate/tests/unit/change-scope.test.ts` — "selects a tool alone, with no app suite"
 - unit — `tools/gate/tests/unit/change-scope.test.ts` — "adds the scaffolder’s typescript-config
   reader outside the dependency graph"

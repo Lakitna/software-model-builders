@@ -85,15 +85,14 @@ function parseCurve(input: unknown): Curve | undefined {
     if (fills === undefined) {
         return undefined;
     }
-    return {
+    return Object.assign(shapeFillOverrides(fills), {
         label,
         color: color.toLowerCase(),
-        ...shapeFillOverrides(fills),
         notes,
         points,
         smooth,
         opacity,
-    };
+    });
 }
 
 function parsePhase(input: unknown): Phase | undefined {
@@ -204,19 +203,28 @@ export function cloneModel(source: GraphModel): GraphModel {
             note: event.note,
             x: event.x,
         })),
-        curves: source.curves.map((curve) => ({
-            label: curve.label,
-            color: curve.color,
-            ...(curve.colorCustom === true && { colorCustom: true }),
-            ...(curve.fillPattern !== undefined && { fillPattern: curve.fillPattern }),
-            ...(curve.patternColor !== undefined && { patternColor: curve.patternColor }),
-            ...(curve.gradientColors !== undefined && {
-                gradientColors: [...curve.gradientColors],
-            }),
-            notes: curve.notes,
-            smooth: curve.smooth,
-            opacity: curve.opacity,
-            points: curve.points.map((point) => ({ x: point.x, y: point.y })),
-        })),
+        curves: source.curves.map((curve) => {
+            const cloned: Curve = {
+                label: curve.label,
+                color: curve.color,
+                notes: curve.notes,
+                smooth: curve.smooth,
+                opacity: curve.opacity,
+                points: curve.points.map((point) => ({ x: point.x, y: point.y })),
+            };
+            if (curve.colorCustom === true) {
+                cloned.colorCustom = true;
+            }
+            if (curve.fillPattern !== undefined) {
+                cloned.fillPattern = curve.fillPattern;
+            }
+            if (curve.patternColor !== undefined) {
+                cloned.patternColor = curve.patternColor;
+            }
+            if (curve.gradientColors !== undefined) {
+                cloned.gradientColors = [...curve.gradientColors];
+            }
+            return cloned;
+        }),
     };
 }
