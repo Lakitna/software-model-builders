@@ -40,10 +40,10 @@ script, build step, doc or code comment) may read them. Knowledge that must surv
 target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in `.gitignore`; `TARGET_ARCHITECTURE.md` is not,
 so delete a target doc rather than commit it. `useful_tests.md` and `useful_risks.md` are durable
 procedures here; do not recreate them at root (owner rule). A new hand-maintained root scratch `.md`
-needs an entry in both `.gitignore` and `.prettierignore`. A plan's ID series is scratch too, except
-`T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule):
-move its durable half here first, then remove the file, because a closed plan on disk is mistaken
-for live work.
+needs an entry in both `.gitignore` and the formatter's ignore list (`.oxfmtrc.json`
+`ignorePatterns`). A plan's ID series is scratch too, except `T`, which belongs to `TASKS.md`. **A
+plan that closes is deleted in the same pass** (owner rule): move its durable half here first, then
+remove the file, because a closed plan on disk is mistaken for live work.
 
 ## The memory is shared; the architecture map is not
 

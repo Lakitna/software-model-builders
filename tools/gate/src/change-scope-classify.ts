@@ -46,8 +46,13 @@ export const MEMBER_READERS: Readonly<Record<string, readonly string[]>> = {
     'tools/scaffold': ['packages/typescript-config'],
 };
 
-const ROOT_CONFIG_FILES = new Set(['.gitignore', '.prettierignore']);
-const ROOT_CONFIG_PREFIXES = ['.prettierrc', 'eslint.config.', 'knip.json', '.dependency-cruiser.'];
+const ROOT_CONFIG_FILES = new Set(['.gitignore', '.oxfmtrc.json', '.oxfmtrc.jsonc']);
+const ROOT_CONFIG_PREFIXES = [
+    'oxfmt.config.',
+    'eslint.config.',
+    'knip.json',
+    '.dependency-cruiser.',
+];
 
 export const compareStrings = (left: string, right: string): number =>
     left < right ? -1 : Number(left > right);

@@ -1,5 +1,5 @@
 # Editor configuration, see https://editorconfig.org
-# Used by various tools. Among which: VS Code, Prettier
+# Used by various tools. Among which: VS Code, oxfmt
 root = true
 
 [*]

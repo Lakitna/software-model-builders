@@ -1,6 +1,6 @@
 /**
  * Unit tests for the font generator's entry emitter: `quoteTsString()` escapes families and URLs
- * for single-quoted TypeScript string literals, and `formatFace()` reproduces Prettier's one-line
+ * for single-quoted TypeScript string literals, and `formatFace()` reproduces oxfmt's one-line
  * and multiline layouts on the escaped form.
  */
 import { describe, expect, it } from 'vitest';

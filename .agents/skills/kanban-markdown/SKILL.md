@@ -31,9 +31,9 @@ order: 'a0'
 ```
 
 Strings are double-quoted, nullable fields are bare `null`, labels are an inline array, fields stay
-in that order. `status`: `backlog` | `questions` | `to-analyze` | `to-plan` | `todo` | `in-progress`
-| `review` | `owner-review` | `done`. `priority`: `critical` | `high` | `medium` | `low`. Field
-specs: [references/data-model.md](references/data-model.md).
+in that order. `status`: `backlog` | `questions` | `to-analyze` | `to-plan` | `todo` |
+`in-progress` | `review` | `owner-review` | `done`. `priority`: `critical` | `high` | `medium` |
+`low`. Field specs: [references/data-model.md](references/data-model.md).
 
 ## Query
 

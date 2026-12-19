@@ -51,20 +51,23 @@ Index and rules: `model-builders.md`. Site-wide.
   on with two justified inline exemptions.
 - **Script naming (owner rule):** the bare name runs the whole category, and `:sub` selects a slice.
   No script is named after only one of its parts.
-- **Formatting is a gate:** `prettier` (`tabWidth: 4`, `printWidth: 100`, `proseWrap: always`, a
-  `*.json` override at 2) with `format:check` inside `verify`. Prettier lowercases hex while
-  `unicorn/number-literal-case` demands upper case, so the two affected lines carry a justified
-  `eslint-disable`; never disable the rule globally. `.prettierrc` and `.vscode/` stay in
-  `.prettierignore`.
-- **`prettier --check .` sees everything its ignore files do not.** Prettier 3's default
-  `ignorePath` is `['.gitignore', '.prettierignore']`, so a root scratch file matching either is
-  outside `format:check` and one matching neither is inside. The both-entries rule is
-  `model-builders.md`'s. `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry both entries. An unparseable
-  stray reddens `format` and `format:check` with exit 2 on a clean repository. `.agents/` is in the
-  same scope, so a skill script is Prettier-managed source.
+- **Formatting is a gate:** `oxfmt` (`.oxfmtrc.json`: `singleQuote`, `semi`, `bracketSpacing`,
+  `trailingComma: "es5"`, `printWidth: 100`, `proseWrap: always`, `tabWidth: 4`,
+  `sortPackageJson: false`, and a `*.json` override at `tabWidth: 2`) with `format:check` inside
+  `verify`. oxfmt lowercases hex literals too (verified on `packages/svg/src/noise.ts`), while
+  `unicorn/number-literal-case` demands upper case, so the one affected literal
+  (`packages/svg/src/noise.ts:16`) keeps a justified `eslint-disable`; never disable the rule
+  globally. `.prettierrc` stays on disk for editor compatibility, and `.prettierrc` and `.vscode/`
+  are in `.oxfmtrc.json`'s `ignorePatterns`; `.prettierignore` is deleted and its entries live in
+  that list, with `.oxfmtrc.json` itself.
+- **`oxfmt --check .` sees everything its ignore sources do not.** oxfmt reads `.gitignore` and the
+  config's `ignorePatterns` by default (`--no-ignore=vcs,config` disables either), so a root scratch
+  file matching either is outside `format:check` and one matching neither is inside. The
+  both-entries rule is `model-builders.md`'s. `FLAKY_TEST.md` and `OWNER_REVIEW.md` carry both
+  entries. An unparseable stray reddens `format` and `format:check` with exit 2 on a clean
+  repository. `.agents/` is in the same scope, so a skill script is oxfmt-managed source.
 - **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.** While
-  a sibling session is live, format only the paths you own with
-  `pnpm exec prettier --write <paths>`.
+  a sibling session is live, format only the paths you own with `pnpm exec oxfmt <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` is `knip`; its three suppressions in
   `knip.jsonc` cover `@fontsource/*` path arithmetic, the root-resolved `purgecss` import and
   root-only catalog entries. **knip never sees CSS.** `pnpm deadcss` runs the built
@@ -234,17 +237,18 @@ Index and rules: `model-builders.md`. Site-wide.
   `build:e2e` to `dist/e2e`). The three config packages that cannot (`eslint-config`, `test-config`
   itself and `typescript-config`) hand-write the same knobs to break the devDependency cycle; a
   hand-written `defineConfig` anywhere else is a bug.
-- **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it with the
-  repo's own Prettier (`resolveConfig` first, because `format()` does not read `.prettierrc`), then
-  refuses unresolved placeholders or an unparsable `package.json` before writing anything. Never run
-  Prettier over the `*.tmpl` source itself: `.tmpl` has no inferred parser, and forcing the Markdown
-  parser reads a bare `__APP_NAME__` as emphasis; the rendered tree is what `format:check` sees.
-  `writeAgentMemory` emits its `agent_memory/<name>.md` through the same `resolveConfig` plus
-  `format` pair. A scaffold is expected to pass `typecheck`, `lint`, `test`, `format:check`,
-  `verify:risks` and `build` unchanged, so prove it after touching it. `tests/RISKS.md.tmpl` ships
-  one risk per generated requirement (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06`
-  naming `REQ-07`; a requirement added to the template needs its risk in the same edit. `__DATE__`
-  fills every `Verified` row. The one deliberate exception: the card text it inserts is
+- **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it through the
+  repo's `oxfmt` CLI (`--stdin-filepath` per rendered file, run from the working directory so the
+  CLI reads `.oxfmtrc.json` and its overrides), then refuses unresolved placeholders or an
+  unparsable `package.json` before writing anything. Never run oxfmt over the `*.tmpl` source
+  itself: `.tmpl` has no inferred parser, and forcing the Markdown parser reads a bare
+  `__APP_NAME__` as emphasis; the rendered tree is what `format:check` sees. `writeAgentMemory`
+  emits its `agent_memory/<name>.md` through the same CLI. A scaffold is expected to pass
+  `typecheck`, `lint`, `test`, `format:check`, `verify:risks` and `build` unchanged, so prove it
+  after touching it. `tests/RISKS.md.tmpl` ships one risk per generated requirement
+  (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming `REQ-07`; a requirement
+  added to the template needs its risk in the same edit. `__DATE__` fills every `Verified` row. The
+  one deliberate exception: the card text it inserts is
   `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
   "scaffolded builder" or "describe it here"), so `verify:dist` stays red until a human writes the
   card. To prove the scaffold, create a throwaway app (`pnpm run create builder zz-probe`), run

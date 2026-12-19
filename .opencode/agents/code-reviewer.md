@@ -96,7 +96,7 @@ change invalidated, and file a ticket for every defect you will not fix.
    commit-producing commands; `PLAN*.md` / `TASKS.md` never load-bearing; no defect fixed inline; no
    new dependency without cause; `REQ-*` ids stable in `tests/REQUIREMENTS.md`; every test cites a
    `RISK-*` (a `REQ-*` citation is an error) and the cited risk is the one it proves (citation ≠
-   proof); category-first script naming; prettier/lint gates; the single-owner CSS rules; design
+   proof); category-first script naming; oxfmt/lint gates; the single-owner CSS rules; design
    constraints (no all-caps, no neon/acid yellow, Klein-blue accent).
     - **Read every instruction as the agent who follows it, and name the exact command it would
       type.** A rule is Blocking when that command does not exist, is denied by the permission

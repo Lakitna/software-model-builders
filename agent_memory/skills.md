@@ -27,7 +27,7 @@ words from its final segment only, never from an earlier `›` segment. Run the 
 a pointer in an agent or skill definition.
 
 A `§` pointer inside a skill must keep its file qualifier on the same line. `verify:references`
-resolves a qualifier-less `§` in the scanned file itself, and Prettier's `proseWrap: always` will
-break between `` `agent_memory/…md` `` and `§` on a long sentence. Write the pointer early enough in
-the sentence, or on its own line, that the path and `§` share a line. A quoted anchor may wrap
-across lines; its qualifier may not.
+resolves a qualifier-less `§` in the scanned file itself, and oxfmt's `proseWrap: always` will break
+between `` `agent_memory/…md` `` and `§` on a long sentence. Write the pointer early enough in the
+sentence, or on its own line, that the path and `§` share a line. A quoted anchor may wrap across
+lines; its qualifier may not.

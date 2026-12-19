@@ -53,7 +53,7 @@ honest:
   split for `TARGET_ARCHITECTURE.md` — you write the target, the reviewer corrects it against what
   landed. Never rewrite either to describe an undecided design.
 - DO NOT restate a repo rule the agent reads elsewhere; point at its `agent_memory/` home.
-- DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
+- DO NOT hand-wrap a gradient, array or `include` list; oxfmt owns line wrapping.
 - **Every ticket you write or file follows the `kanban-write-ticket` skill**, filed into the
   analysis queue per the owner's filing rule in `agent_memory/model-builders.md`.
 - **You own the target; the Analyzer owns the change spec.** A ticket you file states the target,

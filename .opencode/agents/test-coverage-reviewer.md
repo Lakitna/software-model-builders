@@ -51,8 +51,7 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
   answer.
 - **Commands.** Never `git commit` or stage. Probes live under `./tmp` and are deleted before the
   report; a probe runs one targeted spec or one targeted gate. Format the written ledger with
-  `pnpm exec prettier --write <ledger>`. Run no gate beyond that probe, build nothing, start no
-  server.
+  `pnpm exec oxfmt <ledger>`. Run no gate beyond that probe, build nothing, start no server.
 - **Coverage is not evidence.** Nor is a passing suite, a `REQ` citation, a test name, a snapshot of
   the wrong surface, or a passing test that stays green if the failure is introduced.
 - **A risk is not a requirement.** A requirement states what the product does. A risk states how it

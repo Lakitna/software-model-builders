@@ -83,7 +83,7 @@ function readHexDigits(input: string): string | undefined {
     }
     if (body.length === 3) {
         // Expand each nibble to a byte by arithmetic — `#f80` is `#ff8800`. The mask is decimal
-        // because Prettier lowercases hex literals while ESLint demands uppercase, and this module
+        // because oxfmt lowercases hex literals while ESLint demands uppercase, and this module
         // must satisfy both gates.
         const value = Number.parseInt(body, 16);
         const nibbleMask = 15;

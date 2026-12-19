@@ -45,7 +45,13 @@ Which channel row reported a value. `saturation`, `lightness` and `alpha` arrive
 (0–100); hue, red, green and blue arrive in their own units.
 */
 export type PickerChannelId =
-    'hue' | 'red' | 'green' | 'blue' | 'saturation' | 'lightness' | 'alpha';
+    | 'hue'
+    | 'red'
+    | 'green'
+    | 'blue'
+    | 'saturation'
+    | 'lightness'
+    | 'alpha';
 
 export interface PickerDomOptions {
     /**

@@ -239,10 +239,7 @@ a `null` map or any other shape is history, not a finding. Both sides are maps t
 a path present in only one — added after the record, or gone from the checkout — is named, as is a
 path whose 12-character digest differs. Sorted so two callers name the same first path.
 */
-export const untrackedDrift = (
-    stored: unknown,
-    current: Record<string, string | null>
-): string[] =>
+export const untrackedDrift = (stored: unknown, current: Record<string, string | null>): string[] =>
     isDigestMap(stored)
         ? [...new Set([...Object.keys(stored), ...Object.keys(current)])]
               .filter((file) => stored[file] !== current[file])

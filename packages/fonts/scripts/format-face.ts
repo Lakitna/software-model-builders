@@ -1,6 +1,6 @@
-// Emits one manifest entry in the exact layout Prettier produces for `fonts.generated.ts`
-// (`.prettierrc`: singleQuote, printWidth 100, tabWidth 4, trailingComma es5), so regenerating
-// the manifest is format-check clean without a follow-up Prettier pass.
+// Emits one manifest entry in the exact layout oxfmt produces for `fonts.generated.ts`
+// (`.oxfmtrc.json`: singleQuote, printWidth 100, tabWidth 4, trailingComma es5), so regenerating
+// the manifest is format-check clean without a follow-up oxfmt pass.
 
 function escapeChar(char: string): string {
     switch (char) {

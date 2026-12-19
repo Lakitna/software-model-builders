@@ -52,7 +52,7 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
 - **A docs-only change adds no test and runs none.** When the whole change set is `.md` files — the
   ticket, `agent_memory/`, a `REQUIREMENTS.md`, `ARCHITECTURE.md`, docs — `pnpm test` proves
   nothing: skip it and say so in the Result. `pnpm verify` still runs as the gate.
-- **Let Prettier own line wrapping.** Do not hand-wrap a gradient, array or `include` list.
+- **Let oxfmt own line wrapping.** Do not hand-wrap a gradient, array or `include` list.
 - **Apply the standing design constraints; invent no visual or design change the ticket does not ask
   for.**
 - **Add the case, do not change the architecture,** when the ticket fits an existing extension

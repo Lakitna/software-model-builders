@@ -48,7 +48,8 @@ interface GateRecord {
 }
 
 type RecordReading =
-    { readonly found: true; readonly record: GateRecord } | { readonly found: false };
+    | { readonly found: true; readonly record: GateRecord }
+    | { readonly found: false };
 
 // A concrete gate-record citation names one directory and one `.exit.json` file with no elision or
 // placeholder: `tmp/gate/…/verify.exit.json`, `tmp/gate/<id>/…` and `tmp/gate/{id}/…` are prose.

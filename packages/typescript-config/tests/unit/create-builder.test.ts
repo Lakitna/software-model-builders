@@ -79,10 +79,10 @@ describe('RISK-tool-scaffold-03 the scaffolder refuses a bad input', () => {
     });
 
     it('writes nothing when a template does not render', async () => {
-        // A malformed config at the fixture root makes `prettier.resolveConfig` throw while the
-        // template is rendered in memory, before any file is written. The real template is read, so
-        // the problem is injected through the fixture, not by editing a tracked template.
-        const root = await makeRoot({ '.prettierrc': '{' });
+        // A malformed config at the fixture root makes the oxfmt CLI exit non-zero while the
+        // template is rendered in memory, before any file is written. The real template is read,
+        // so the problem is injected through the fixture, not by editing a tracked template.
+        const root = await makeRoot({ '.oxfmtrc.json': '{' });
 
         const { exit, output } = run(root, 'alpha');
 

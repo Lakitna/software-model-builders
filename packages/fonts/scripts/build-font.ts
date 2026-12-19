@@ -60,10 +60,10 @@ for (const { pkg, family, weights } of MANIFEST) {
 }
 
 const totalKb = faces.reduce((sum, f) => sum + f.kb, 0);
-// Entries are emitted as escaped single-quoted TS strings in Prettier's layout (`.prettierrc`:
+// Entries are emitted as escaped single-quoted TS strings in oxfmt's layout (`.oxfmtrc.json`:
 // singleQuote, printWidth 100, tabWidth 4, trailingComma es5), so a regeneration is format-check
 // clean for quote-free values; a family or url containing `'` emits an escaped literal that
-// Prettier would re-quote (formatting follow-up).
+// oxfmt would re-quote (formatting follow-up).
 const entries = faces.map((face) => formatFace(face)).join('\n');
 
 // The emitted comments are written in the repo's multiline JSDoc style so a regeneration stays

@@ -64,9 +64,9 @@ literal title or quoted owner wording keeps its punctuation.
 
 ## 7. Verify
 
-Run `pnpm exec prettier --write` on every file you touched, then `--check`. Re-count the lines and
-re-check every remaining path and symbol against the tree. Put every remaining line back to the core
-question.
+Run `pnpm exec oxfmt` on every file you touched, then `pnpm exec oxfmt --check`. Re-count the lines
+and re-check every remaining path and symbol against the tree. Put every remaining line back to the
+core question.
 
 ## Non-negotiables
 

@@ -197,6 +197,21 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         expect(testCommand(scope, 'model-builders')).toBeUndefined();
     });
 
+    // RISK-tool-gate-22: the root formatter configs are no-test paths: an oxfmt config delta
+    // selects no suite and records why rather than failing closed.
+    it('selects nothing and says why for an oxfmt config change', () => {
+        const scope = selectedScope([
+            '.oxfmtrc.json',
+            '.oxfmtrc.jsonc',
+            'oxfmt.config.ts',
+            'oxfmt.config.mts',
+        ]);
+
+        expect(scope.members).toStrictEqual([]);
+        expect(scope.suites).toStrictEqual([]);
+        expect(scope.reason).toContain('no test suite reads the changed paths');
+    });
+
     // RISK-tool-gate-22: a tool with no dependents and no app suite runs only itself.
     it('selects a tool alone, with no app suite', () => {
         const scope = selectedScope(['tools/board/src/cli.ts']);

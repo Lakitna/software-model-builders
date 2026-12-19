@@ -7,13 +7,19 @@
 // `tests/REQUIREMENTS.md` written BEFORE the tests, an `agent_memory/` topic file, and a landing
 // card in `site/index.html`. It is intentionally minimal: a title plus a list of items — fill in
 // the real model, render and editor.
+import { spawnSync } from 'node:child_process';
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-
-import * as prettier from 'prettier';
 
 const TEMPLATE_DIR = path.resolve(import.meta.dirname, '../scaffold/template-builder');
 const APPS_DIR = 'apps';
+/**
+The repo's `oxfmt` CLI, resolved from its manifest so a scaffold is formatted through the same
+formatter and config the `format:check` gate runs.
+*/
+const require = createRequire(import.meta.url);
+const OXFMT_BIN = path.join(path.dirname(require.resolve('oxfmt/package.json')), 'bin/oxfmt');
 const SITE_INDEX = path.join('site', 'index.html');
 const CARD_MARKER = '<!-- builders:end -->';
 /**
@@ -87,16 +93,12 @@ async function scaffold(appName: string, isDryRun: boolean): Promise<void> {
         for (const [placeholder, value] of Object.entries(substitutions)) {
             content = content.split(placeholder).join(value);
         }
-        // Format with the same Prettier the repo's gate uses: a scaffold must be born
-        // `format:check` clean, and the parser follows from the target file name. `format()` does
-        // not resolve config on its own, so the file's own options are resolved first.
+        // Format with the same oxfmt the repo's gate uses: a scaffold must be born
+        // `format:check` clean, and the parser follows from the target file name. `formatTemplate`
+        // runs the CLI from this working directory so it reads the repo's `.oxfmtrc.json`.
         const absoluteTarget = path.join(appDirectory, targetRelative);
         try {
-            const prettierOptions = (await prettier.resolveConfig(absoluteTarget)) ?? {};
-            content = await prettier.format(content, {
-                ...prettierOptions,
-                filepath: absoluteTarget,
-            });
+            content = formatTemplate(absoluteTarget, content);
         } catch (error) {
             problems.push(`${targetRelative}: ${errorMessage(error)}`);
         }
@@ -288,12 +290,26 @@ async function writeAgentMemory(appName: string, title: string, port: number): P
     ].join('\n');
     // The scaffold must be born `format:check` clean: `proseWrap: always` re-wraps these lines, so
     // a hand-wrapped paragraph is not clean and neither is one long line.
-    const prettierOptions = (await prettier.resolveConfig(filePath)) ?? {};
-    await writeFile(
-        filePath,
-        await prettier.format(content, { ...prettierOptions, filepath: filePath })
-    );
+    await writeFile(filePath, formatTemplate(filePath, content));
     console.log(`  + ${filePath}`);
+}
+
+/**
+Format one rendered scaffold file through the repo's oxfmt CLI in stdin mode, run from the current
+working directory so it resolves the repo's `.oxfmtrc.json` and its overrides exactly as
+`format:check` does. A malformed config or unparsable source exits non-zero and throws, leaving
+`scaffold()` to fail before writing anything.
+*/
+function formatTemplate(filePath: string, content: string): string {
+    const result = spawnSync(
+        process.execPath,
+        [OXFMT_BIN, '--stdin-filepath', filePath.split(path.sep).join('/')],
+        { input: content, encoding: 'utf8' }
+    );
+    if (result.status !== 0) {
+        throw new Error(result.stderr.trim() || `oxfmt exited with ${String(result.status)}`);
+    }
+    return result.stdout;
 }
 
 function errorMessage(error: unknown): string {

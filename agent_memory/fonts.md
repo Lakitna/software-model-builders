@@ -13,9 +13,9 @@ Index and rules: `model-builders.md`.
   `defineNodeToolBuild()` to `scripts/dist/`, then runs the bundle, which copies the latin faces
   from `@fontsource` into `src/fonts/` under content-hashed names and rewrites
   `src/fonts.generated.ts`. Commit both (19 faces, about 310 KB). `formatFace()` in
-  `scripts/format-face.ts` reproduces Prettier's entry layout via `quoteTsString()`, so quote-free
+  `scripts/format-face.ts` reproduces oxfmt's entry layout via `quoteTsString()`, so quote-free
   entries are `format:check`-clean without a follow-up pass. A family or url containing `'` still
-  needs a Prettier pass. Keep `formatFace()` in step with `.prettierrc` and `FontFaceData`.
+  needs an oxfmt pass. Keep `formatFace()` in step with `.oxfmtrc.json` and `FontFaceData`.
 - One shared folder, one URL prefix. The manifest's `url` is `../fonts/<name>.woff2`, because
   `tools/dist/assemble-site.js` drops each app's copy and ships `packages/fonts/src/fonts` once as
   `dist/fonts/`. From `/test-pyramid/` that resolves to `/fonts/`. From a lone `dist/web` at an

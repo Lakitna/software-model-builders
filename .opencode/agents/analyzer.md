@@ -48,7 +48,7 @@ merges, `todo` order and promotion.
   name a test selects), a visual change whose intent the ticket does not state, a package-boundary
   or dependency change, or removing a feature.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
-- DO NOT hand-wrap a gradient, array or `include` list; Prettier owns line wrapping.
+- DO NOT hand-wrap a gradient, array or `include` list; oxfmt owns line wrapping.
 - **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
 - **Size every ticket you analyze with exactly one `size:*` label** in `labels`, **listed first** —
   before every other label — `size:xs`, `size:s`, `size:m`, `size:l` or `size:xl` — rated by
