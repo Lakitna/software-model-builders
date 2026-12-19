@@ -199,6 +199,32 @@ a missing one fails. A claim with no requirement, or a requirement with no risk,
 - DOM: the `data-*` hooks and class names tests select are public. The suites are the inventory;
   `agent_memory/chrome-ui.md` holds the shell hooks and their invariants.
 
+## 7. Portability guidance
+
+The artifacts below are portable as-is: each can be reused outside this workspace without product
+knowledge. The condition beside each says what keeps that true; a change that breaks it is
+portability drift, not a local detail.
+
+- `packages/typescript-config` — stays portable while its presets are compiler options only: no repo
+  paths, no `include`, no product types. Adding a path, an app include, or a workspace layout
+  assumption breaks it.
+- `packages/eslint-config` — stays portable while the factory takes the project root and extra
+  ignores from the caller and the shared preset encodes no repo path and no model-builders rule. A
+  default naming this repo's directories, or a repo-only rule exemption inside the preset, breaks
+  it.
+- `packages/workspace-state` — stays portable while it remains root-parameterized git and
+  working-tree primitives with no board, gate, or product knowledge. The `agent_memory/**` exclusion
+  in `tree-state.ts` is this repo's one constant; adding another repo constant or dropping the root
+  parameter breaks it, and that exclusion should become a caller option before another workspace
+  adopts the package.
+- `.agents/skills/technical-writing`, `.agents/skills/unslop`, `.agents/skills/writing-for-agents`,
+  `.agents/skills/changelog-writing`, and `.agents/skills/kanban-markdown` — stay portable while
+  they address the caller, name no agent role, product, or repo path (`agent_memory/skills.md`).
+  Naming this repo's files, board ids, or model-builders rules breaks portability; put that in the
+  repo's own skill copy or a project template.
+- `opencode.jsonc` — stays portable while it is only the read-only git permission allowlist. Adding
+  repo paths, project commands, or model-builders-specific rules breaks it.
+
 `agent_memory/model-builders.md` "Settled, do not reopen" outranks this file.
 
 Details, traps, selectors, timings, baselines, and APIs live in `agent_memory/` and
