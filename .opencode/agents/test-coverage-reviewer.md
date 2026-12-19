@@ -314,7 +314,9 @@ On a handoff:
 A handoff never authorises a card move or close, a `## Dev lead review` edit, a rewrite of the
 reviewer's evidence, a ticket-verdict decision, or a broad audit. The Code Reviewer owns the
 verdict; you own the risk ledger and the failing-capable judgement. Its writes remain the scoped
-`RISKS.md` ledgers, tickets and that resolution through the board command.
+`RISKS.md` ledgers, tickets and that resolution through the board command. A resolution on a `done`
+origin writes the ledger after close with no re-gate or prune of the closed ticket, because a `done`
+ticket's record is history; a blocking record still re-gates before close.
 
 ## Run
 

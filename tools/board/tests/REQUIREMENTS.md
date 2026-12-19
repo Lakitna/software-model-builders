@@ -18,6 +18,9 @@ which command runs.
 
 - A `done` or `owner-review` move needs `## Dev lead review`; `## Wontfix` and `## Superseded` admit
   `done` only; a heading inside a fenced block is an example, not a close.
+- A `done` ticket closed with the unfenced `## Wontfix` heading is abandoned and `pnpm board audit`
+  skips it entirely in `done/` and under `--include-archive`; the heading, not the `wontfix` label,
+  is the record.
 
 ### REQ-tool-board-04 — The command registry dispatches every command
 
@@ -39,3 +42,9 @@ which command runs.
   ticket) or a resolution of a missing, malformed, already-resolved or unknown handoff is refused
   with exit 1 and leaves the ticket bytes unchanged; headings and fields inside a fenced block are
   examples, not records.
+
+### REQ-tool-board-06 — A closed ticket's gate record is history for the tree-drift audit
+
+- `pnpm board audit` compares a cited gate record's `treePaths` and `untracked` maps against the
+  checkout only while the ticket is `owner-review`; a ticket whose status is `done` keeps its record
+  as history whether present or pruned.

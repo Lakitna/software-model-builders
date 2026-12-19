@@ -32,9 +32,13 @@ and a merged member's `## Superseded — <timestamp>` heading are the two exempt
 body, so `new --status done` / `--status owner-review` is always refused. `pnpm board audit` exits 1
 naming a ticket that slipped into either column without one. It also checks a closing ticket's cited
 `tmp/gate/<id>/<gate>.exit.json` record, which must name that ticket and be discussed when it exited
-non-zero; an absent own record is a finding only for an `owner-review` ticket, since a `done/`
-ticket's pruned record is history, while `foreign ticket` still applies to either closing column.
-Only a concrete citation of the ticket's own record is checked, so elided and probe paths are prose.
+non-zero; for an `owner-review` ticket only, the record must exist and its `treePaths`/`untracked`
+maps must still match the checkout, since a `done/` ticket's record is history whether present or
+pruned, while `foreign ticket` still applies to either closing column. Only a concrete citation of
+the ticket's own record is checked, so elided and probe paths are prose. An abandoned `done` ticket
+closed with the unfenced `## Wontfix` heading (the heading, not the `wontfix` label, is the record)
+is skipped entirely by the audit in both scopes; `owner-review` and a fenced heading are not
+abandoned.
 
 **priority**: `critical` | `high` | `medium` | `low`
 

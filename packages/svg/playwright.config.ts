@@ -1,3 +1,4 @@
+import type { PlaywrightTestConfig } from '@playwright/test';
 import { defineComponentTestConfig } from '@repo/test-config';
 
 /**
@@ -8,4 +9,5 @@ import { defineComponentTestConfig } from '@repo/test-config';
  * same reason `packages/ui` is: the contract is structural (element shape, ids, attribute values, a
  * serialised string), not pixel output.
  */
-export default defineComponentTestConfig({ port: 8084 });
+const config: PlaywrightTestConfig = defineComponentTestConfig({ port: 8084 });
+export default config;

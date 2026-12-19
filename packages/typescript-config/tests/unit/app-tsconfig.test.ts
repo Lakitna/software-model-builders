@@ -20,15 +20,16 @@
  * `allowImportingTsExtensions` (their `.ts` specifiers need it for `tsc` and `tsdown`), and every tool `tests/tsconfig.json` extends the tool
  * root and declares only `types: ["node"]`.
  *
- * Parsing goes through TypeScript's own reader because tsconfigs are JSONC (they carry comments).
+ * Parsing goes through the tier's local JSONC reader because tsconfigs carry comments and
+ * `typescript@7` no longer exposes the classic compiler API at its root export.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { ROOT, appFile, appNames, toolFile, toolNames } from './apps';
+import { isRecord, libNames, readConfig, resolveConfig } from './tsconfig-reader';
 
 const PACKAGE = path.join(ROOT, 'packages', 'typescript-config');
 const BROWSER_PRESET = '@repo/typescript-config/browser-app.json';
@@ -36,63 +37,10 @@ const NODE_PRESET = '@repo/typescript-config/node-tooling.json';
 const PACKAGE_TESTS_EXTENDS = '../tsconfig.json';
 const PRESET = BROWSER_PRESET;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-const readConfig = (file: string): Record<string, unknown> => {
-    const result = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
-    if (result.error !== undefined) {
-        throw new Error(
-            `${file}: ${ts.flattenDiagnosticMessageText(result.error.messageText, '\n')}`
-        );
-    }
-    const config: unknown = result.config;
-    if (!isRecord(config)) {
-        throw new Error(`${file}: config is not an object`);
-    }
-    return config;
-};
-
-/**
- * Resolve a preset through its `extends` chain with TypeScript's own reader.
- *
- * `readConfig` sees only one file's keys; a resolved `ParsedCommandLine` is what a consumer
- * actually compiles under, so an inherited `types: []` or `strict: true` is the thing asserted.
+/*
+ * `readConfig` sees only one file's keys; `resolveConfig` merges the `extends` chain the way a
+ * consumer inherits it, so an inherited `types: []` or `strict: true` is the thing asserted.
  */
-const resolveConfig = (file: string): ts.ParsedCommandLine => {
-    const host: ts.ParseConfigFileHost = {
-        useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
-        readDirectory: (rootDir, extensions, excludes, includes, depth) =>
-            ts.sys.readDirectory(rootDir, extensions, excludes, includes, depth),
-        fileExists: (target) => ts.sys.fileExists(target),
-        readFile: (target) => ts.sys.readFile(target),
-        getCurrentDirectory: () => ts.sys.getCurrentDirectory(),
-        directoryExists: (directory) => ts.sys.directoryExists(directory),
-        realpath: (target) => (ts.sys.realpath === undefined ? target : ts.sys.realpath(target)),
-        getDirectories: (directory) => ts.sys.getDirectories(directory),
-        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-            throw new Error(
-                `${file}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`
-            );
-        },
-    };
-    const parsed = ts.getParsedCommandLineOfConfigFile(file, {}, host);
-    if (parsed === undefined) {
-        throw new Error(`${file}: could not be parsed`);
-    }
-    if (parsed.errors.length > 0) {
-        throw new Error(
-            `${file}: ${parsed.errors
-                .map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n'))
-                .join('\n')}`
-        );
-    }
-    return parsed;
-};
-
-const libNames = (options: ts.CompilerOptions): readonly string[] =>
-    (options.lib ?? []).map((lib) => path.basename(lib));
 
 const APP_NAMES = appNames();
 

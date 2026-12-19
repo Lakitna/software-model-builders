@@ -201,8 +201,10 @@ change invalidated, and file a ticket for every defect you will not fix.
       ticket for a gap the coverage reviewer owns; a defect the change exposed and does not own is
       still a ticket per step 9. Record the coverage-handoff id in the verdict's carry-forward line;
       a blocking handoff keeps the ticket in `review` until the coverage verdict returns, and any
-      ledger write it causes is re-gated before close. A coverage finding that contradicts the
-      ticket's claim returns to you as a correction or a ticket, never silently to the ledger.
+      ledger write it causes is re-gated before close. A carry-forward (`blocking: none`) record
+      resolved after close needs no re-gate, because a `done` ticket's record is history. A coverage
+      finding that contradicts the ticket's claim returns to you as a correction or a ticket, never
+      silently to the ledger.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.

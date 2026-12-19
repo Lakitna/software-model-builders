@@ -42,9 +42,21 @@ Index and rules: `model-builders.md`. Site-wide.
 - Root `*.config.ts` and a package's `scripts/` TypeScript are their own Node project
   (`tsconfig.node.json`, output under `node_modules/.cache/tsconfig-node`); app compiler options
   belong to `@repo/typescript-config` (`monorepo.md`).
-- **TS 6.0.3 is deliberate.** It is the compiler the editor bundles. TS 6 widened
-  `HTMLElement.hidden`, hence `Boolean(el.hidden)` at the menu toggles. Keep the IDE and the CLI on
-  one TypeScript version.
+- **TS 7.1 is the workspace compiler (`typescript: ^7.1.0`, resolved 7.1.2) and `tsdown` is
+  `^0.23.11`** (peer `^5.0.0 || ^6.0.0 || ^7.0.0`). The workspace version leads: select the
+  workspace TypeScript version in VS Code (the workspace compiler) so the IDE and the CLI share one
+  compiler. The old TS 6.0.3 pin and its reason (the editor's bundled compiler, plus the
+  `typescript-eslint` `<6.1.0` cap) are history; that tooling is gone. TS 6 widened
+  `HTMLElement.hidden` to `boolean | "until-found"`, so `Boolean(el.hidden)` at the menu toggles
+  stays. `typescript@7`'s root export is `./lib/version.cjs` with the API under subpaths (`./sync`,
+  `./async`, `./ast`): the classic config-parsing API is gone, so
+  `packages/typescript-config/tests/unit/tsconfig-reader.ts` parses JSONC and resolves `extends` for
+  the config-contract tests. TS 7's declaration emit rejects an exported config whose inferred type
+  needs a transitive `.pnpm` path (TS2883); the six app/package factory `playwright.config.ts` files
+  compiled by `tsconfig.node.json` (apps `shift-left-right`, `test-automation-mindsets`,
+  `test-pyramid`; packages `svg`, `ui`, `e2e-support`) annotate their `config` as
+  `PlaywrightTestConfig` from `@playwright/test`, whereas the root `playwright.config.ts` needs no
+  annotation because root `tsconfig.json` includes it with `noEmit`.
 - **Lint is one root `oxlint` pass (`pnpm lint`; `lint:fix` is `oxlint --fix`):** there are no
   per-member lint scripts or configs. Root `oxlint.config.ts` composes the portable
   `@repo/oxlint-config` factory over the root configs, `tests/`, and the app, package and tool
@@ -179,10 +191,11 @@ Index and rules: `model-builders.md`. Site-wide.
   `readGitExact()`, and every consumer imports `@repo/workspace-state`. `pnpm board audit` compares
   a cited record's `treePaths` and `untracked` maps against the checkout and reports the first
   drifted path; it never compares the coarse `tree`, which would red on `icons/`. The comparison is
-  admission-time: a `done/` ticket's record drifts on the next commit that touches a tracked path it
-  names, and the audit reports it until the record is pruned. `tmp/gate/owner/` is the non-ticket
-  directory a direct run uses; an agent always passes its own id, and any other non-ticket id is a
-  probe directory. The owner prunes `tmp/gate/<id>/` for a `done/` ticket once it closes, so
+  admission-time for `owner-review` only: a `done/` ticket's record is history whether present or
+  pruned, so a later ledger write or commit does not flag it. `pnpm check-result` still blocks drift
+  while the ticket is in review. The owner's prune of `tmp/gate/<id>/` for a `done/` ticket once it
+  closes is cleanup, not a required step. `tmp/gate/owner/` is the non-ticket directory a direct run
+  uses; an agent always passes its own id, and any other non-ticket id is a probe directory.
   `pnpm board audit` reports `missing` only for an `owner-review` ticket's own record. A probe
   directory stays until the owner deletes it.
 - **The exit record carries no test counts.** `GateRecord` is

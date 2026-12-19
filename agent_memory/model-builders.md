@@ -130,7 +130,9 @@ verdict; the ledger rules stay in `agent_memory/tests.md`. Dispatch belongs to t
 the owner: the orchestrator auto-drains scoped `coverage-handoff` records at a safe boundary,
 whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay owner-invoked, a
 blocking record keeps its ticket in `review` until the coverage verdict returns, and a carry-forward
-record is processed after close as visible debt. The role steps live in
+record is processed after close as visible debt. A carry-forward (`blocking: none`) record resolved
+after close may write `RISKS.md` with no re-gate or prune of the closed ticket, because a `done`
+ticket's record is history; a blocking record still re-gates before close. The role steps live in
 `.opencode/agents/code-reviewer.md`, `.opencode/agents/test-coverage-reviewer.md` and
 `.opencode/agents/orchestrator.md`.
 
@@ -263,10 +265,13 @@ Writer facts for changing or running `pnpm board`:
   writer, so `pnpm board audit` exits 1 naming a closed ticket with no review section;
   `--include-archive` also names a recognized close stranded in `archived/`. `audit` is the
   orchestrator's preflight, not part of `pnpm verify`. It reports a concrete citation of the
-  ticket's own record whose tree drifted, a citation of another board id as `foreign ticket`, and an
-  existing record that names another ticket or whose non-zero exit is undiscussed. A `done/`
-  ticket's record may be pruned, so an absent own record is `missing` only for `owner-review`.
-  Record wording lives in `SKILL.md`.
+  ticket's own record whose tree drifted only for an `owner-review` ticket (a `done` ticket's record
+  is history, present or pruned), a citation of another board id as `foreign ticket`, and an
+  existing record that names another ticket or whose non-zero exit is undiscussed. An absent own
+  record is `missing` only for `owner-review`. An abandoned `done` ticket — closed with the unfenced
+  `## Wontfix` heading (the record is the heading, not the `wontfix` label) — is skipped entirely by
+  `audit` in both scopes, including its cited gate records and any archived-placement finding;
+  `owner-review` and a fenced heading are not abandoned. Record wording lives in `SKILL.md`.
 - **`merge` retires members with `## Superseded`; it is allowed only for `done`.**
   `pnpm board merge <umbrella-id> <member-id> <member-id>...` (at least two members) takes one
   `withBoardLock`, places the existing `todo` `size:m` umbrella at the earliest member's order, and

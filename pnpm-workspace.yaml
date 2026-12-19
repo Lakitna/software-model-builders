@@ -3,8 +3,8 @@ packages:
     - 'packages/*'
     - 'tools/*'
 
-# One toolchain version per package across the whole workspace. `typescript: ^6.0.3` is the
-# version VS Code bundles.
+# One toolchain version per package across the whole workspace. The workspace `typescript` version
+# leads; select it as the editor's TypeScript version so IDE and CLI share one compiler.
 catalog:
     '@playwright/test': ^1.64.1
     '@types/clean-css': ^4.2.11
@@ -17,9 +17,9 @@ catalog:
     oxcruise: 0.8.0
     oxlint: 1.98.0
     purgecss: ^8.0.0
-    tsdown: ^0.21.10
+    tsdown: ^0.23.11
     tsrs: 7.1.0
-    typescript: ^6.0.3
+    typescript: ^7.1.0
     vitest: ^5.0.5
 
 minimumReleaseAgeExclude:
@@ -32,3 +32,5 @@ minimumReleaseAgeExclude:
     - '@tsrs/win32-arm64@7.1.0'
     - '@tsrs/win32-x64@7.1.0'
     - tsrs@7.1.0
+    - rolldown-plugin-dts@0.31.3
+    - tsdown@0.23.11

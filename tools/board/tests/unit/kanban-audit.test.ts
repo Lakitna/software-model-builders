@@ -316,7 +316,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
                 'source.txt': digest('alpha'),
@@ -331,7 +332,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
                 'source.txt': digest('before'),
@@ -350,7 +352,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
                 'gone.txt': digest('alpha'),
@@ -367,7 +370,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
                 'source.txt': digest('alpha'),
@@ -386,7 +390,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'source.txt': 'alpha',
         });
@@ -431,7 +436,8 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
                 'source.txt': digest('alpha'),
@@ -446,13 +452,34 @@ describe('pnpm board audit gate records', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket(
                 'alpha-ticket',
-                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'owner-review'
             ),
             'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket'),
             'source.txt': 'anything',
         });
 
         expect(runAudit(root).exit).toBe(0);
+    });
+
+    // RISK-tool-board-47: the tree drift comparison is admission-time (`owner-review` only), so a
+    // done ticket's record is history and a post-close write or commit does not stale it.
+    it('passes a done ticket whose cited record drifted after close', async () => {
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/alpha-ticket/verify.exit.json`.'
+            ),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('before'),
+            }),
+            'source.txt': 'after',
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('re-run the gate');
     });
 
     it('fails a done ticket whose body has no review section, naming the ticket', async () => {
@@ -491,14 +518,71 @@ describe('pnpm board audit gate records', () => {
         expect(output).toContain('alpha-ticket');
         expect(output).toContain('no review section');
     });
+
+    it("skips a done Wontfix ticket's cited gate records", async () => {
+        // RISK-tool-board-46: an abandoned `## Wontfix` ticket is skipped entirely, so its
+        // foreign and drifted citations never fail the audit.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/beta-ticket/verify.exit.json` and `tmp/gate/alpha-ticket/verify.exit.json`.',
+                'done',
+                '## Wontfix — 2026-12-06T00:00:00.000Z'
+            ),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+            'tmp/gate/beta-ticket/verify.exit.json': record('beta-ticket'),
+            'tmp/gate/alpha-ticket/verify.exit.json': record('alpha-ticket', 0, {
+                'source.txt': digest('before'),
+            }),
+            'source.txt': 'after',
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('foreign ticket');
+        expect(output).not.toContain('re-run the gate');
+    });
+
+    it('still refuses an owner-review ticket carrying only a Wontfix heading', async () => {
+        // RISK-tool-board-46: the Wontfix close is `done`-only, so it does not abandon owner-review.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                undefined,
+                'owner-review',
+                '## Wontfix — 2026-12-06T00:00:00.000Z'
+            ),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
+    });
+
+    it('does not treat a fenced Wontfix heading as abandoned', async () => {
+        // RISK-tool-board-46: a fenced heading is an example, not a close, so no review section stands.
+        const fenced = ['```md', '## Wontfix — 2026-12-06T00:00:00.000Z', '```'].join('\n');
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket('alpha-ticket', undefined, 'done', fenced),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('alpha-ticket');
+        expect(output).toContain('no review section');
+    });
 });
 
 /**
 `done/` is where a done ticket lives; `archived/` is history. With `--include-archive` the audit
-names a `done` ticket carrying a recognized close — `## Dev lead review`, `## Wontfix` or
-`## Superseded` — stranded in `archived/`, but a close from before the review-heading rule with none
-of them is the documented exception and stays silent. The default audit keeps `archived/` out,
-exactly as the listing does.
+names a `done` ticket carrying a recognized close — `## Dev lead review` or `## Superseded` —
+stranded in `archived/`, but a close from before the review-heading rule with none of them is the
+documented exception and stays silent. An abandoned `## Wontfix` close is skipped in every scope.
+The default audit keeps `archived/` out, exactly as the listing does.
 */
 describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
     it('flags a reviewed done ticket in archived/ with its expected done/ path', async () => {
@@ -513,7 +597,8 @@ describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
         expect(output).toContain('done/alpha-ticket.md');
     });
 
-    it('flags an archived done ticket carrying a Wontfix close', async () => {
+    it('does not flag an archived done ticket carrying a Wontfix close', async () => {
+        // RISK-tool-board-46: an abandoned `## Wontfix` ticket is skipped in every audit scope.
         const root = await makeFixture({
             'board/archived/alpha-ticket.md': ticket(
                 'alpha-ticket',
@@ -525,8 +610,28 @@ describe('pnpm board audit archived done tickets (RISK-tool-board-07)', () => {
 
         const { exit, output } = runAudit(root, ['--include-archive']);
 
-        expect(exit).toBe(1);
-        expect(output).toContain('done/alpha-ticket.md');
+        expect(exit).toBe(0);
+        expect(output).not.toContain('done/alpha-ticket.md');
+    });
+
+    it('skips an archived Wontfix ticket carrying a foreign citation', async () => {
+        // RISK-tool-board-46: the archived skip also drops a foreign gate-record citation.
+        const root = await makeFixture({
+            'board/archived/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/beta-ticket/verify.exit.json`.',
+                'done',
+                '## Wontfix — 2026-12-06T00:00:00.000Z'
+            ),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+            'tmp/gate/beta-ticket/verify.exit.json': record('beta-ticket'),
+        });
+
+        const { exit, output } = runAudit(root, ['--include-archive']);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('foreign ticket');
+        expect(output).not.toContain('done/alpha-ticket.md');
     });
 
     it('flags an archived done ticket carrying a Superseded close', async () => {

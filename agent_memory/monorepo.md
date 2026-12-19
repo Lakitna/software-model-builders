@@ -55,10 +55,11 @@ Index and rules: `model-builders.md`. Site-wide.
   cycle first.
 - **A preset is proven by its resolved chain, not its file-local keys.**
   `packages/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every
-  preset with `ts.getParsedCommandLineOfConfigFile`, so the asserted values are the inherited ones:
-  `base.json`'s `types: []` and the four base flags (`strict`, `noUnusedLocals`,
-  `verbatimModuleSyntax`, `noEmit`), `browser-app.json`'s inherited DOM libs, and
-  `node-tooling.json`'s `types: ["node"]` and `lib: ["ESNext"]`. Deleting `types: []` from
+  preset through `tests/unit/tsconfig-reader.ts`, a local JSONC reader that merges the `extends`
+  chain because `typescript@7` dropped the classic compiler API from its root export, so the
+  asserted values are the inherited ones: `base.json`'s `types: []` and the four base flags
+  (`strict`, `noUnusedLocals`, `verbatimModuleSyntax`, `noEmit`), `browser-app.json`'s inherited DOM
+  libs, and `node-tooling.json`'s `types: ["node"]` and `lib: ["ESNext"]`. Deleting `types: []` from
   `base.json` reds the base and browser cases.
 - **`tools/` is a third workspace tier for root machinery.** `pnpm-workspace.yaml` lists `tools/*`.
   `tools/build` (`@repo/tool-build`), `tools/gate` (`@repo/tool-gate`), `tools/scaffold`

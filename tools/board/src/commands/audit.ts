@@ -1,15 +1,21 @@
 /**
  * `audit`: the backstop for a close the writer never saw. Every ticket in a closing column is checked
  * for the review section that records its close, and every concrete gate-record citation is checked
- * against the record on disk — its ticket, its non-zero exit, and the checkout the record pinned.
- * Read-only: it prints findings to stderr and exits 1, or a clean line to stdout and exits 0.
+ * against the record on disk — its ticket, its non-zero exit, and, for an `owner-review` ticket only,
+ * the checkout the record pinned. Read-only: it prints findings to stderr and exits 1, or a clean
+ * line to stdout and exits 0.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { treePathDrift, treeReport, untrackedDrift } from '@repo/workspace-state';
 
-import { CLOSING_STATUSES, closingRefusal, hasClosingSection } from '../model/policy.ts';
+import {
+    CLOSING_STATUSES,
+    closingRefusal,
+    hasClosingSection,
+    isAbandonedWontfix,
+} from '../model/policy.ts';
 import { readBoard, type Ticket } from '../board/read.ts';
 import { BoardError, isRecord } from '../board/utility.ts';
 import { parseReportArguments } from './report-flags.ts';
@@ -19,8 +25,10 @@ const USAGE = `Usage:
   pnpm board audit [<dir>] [--include-archive]
 
   Fail when a closed ticket has no review section, or cites a gate record that
-  is foreign, undiscussed, missing for an owner-review ticket, or no longer
-  matches the checkout (see agent_memory/build.md, "A gate record is per ticket").
+  is foreign, undiscussed, missing for an owner-review ticket, or — for an
+  owner-review ticket only — no longer matches the checkout (see agent_memory/build.md, "A gate record is per ticket").
+  A done ticket's record is history, present or pruned.
+  An abandoned \`## Wontfix\` done ticket is skipped entirely.
   Read-only; prints findings to stderr and exits 1.
 
   <dir>              Features directory (default: $KANBAN_FEATURES_DIR or .devtool/features)
@@ -98,10 +106,11 @@ function errorMessage(error: unknown): string {
  * carries work — an empty close is exactly the miss the writer would have refused. A ticket with no
  * section naming who checked it is reported on stderr and fails the command; the orchestrator runs this
  * at preflight. `archived/` is history, not a live column, so every check skips it unless asked for.
- * With `--include-archive`, a done ticket carrying a recognized close — a review heading,
- * `## Wontfix` or `## Superseded` — is also named as misplaced: it has a legitimate home at
- * `done/<id>.md`, while a done ticket with none of them is the documented pre-rule exception and
- * stays silent.
+ * With `--include-archive`, a done ticket carrying a recognized close — a review heading or
+ * `## Superseded` — is also named as misplaced: it has a legitimate home at `done/<id>.md`, while a
+ * done ticket with none of them is the documented pre-rule exception and stays silent. An abandoned
+ * `done` ticket closed with `## Wontfix` is skipped entirely, in either scope, including its cited
+ * gate records and any archived-placement finding.
  */
 function auditClosedTickets(
     tickets: readonly Ticket[],
@@ -116,6 +125,9 @@ function auditClosedTickets(
     const notes: string[] = [];
 
     for (const ticket of considered) {
+        if (isAbandonedWontfix(ticket.status ?? '', ticket.body)) {
+            continue;
+        }
         const misplaced = misplacedArchivedDoneRefusal(ticket);
         if (misplaced !== undefined) {
             refusals.push(misplaced);
@@ -148,16 +160,16 @@ function auditClosedTickets(
         return 1;
     }
     context.out(
-        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit and still matches the checkout.'
+        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit, and still matches the checkout while its ticket is owner-review.'
     );
     return 0;
 }
 
 /**
  * A `done` ticket lives at `done/<id>.md`; `archived/` is history. One carrying a recognized close
- * (a review heading, or `## Wontfix`/`## Superseded`) could have been moved, so it is reported with
- * its expected home. A close from before the review-heading rule has none of them and is the
- * documented archived exception, not a finding.
+ * (a review heading or `## Superseded`) could have been moved, so it is reported with its expected
+ * home. A close from before the review-heading rule has none of them and is the documented archived
+ * exception, not a finding. An abandoned `## Wontfix` ticket is skipped before this check.
  */
 function misplacedArchivedDoneRefusal(ticket: Ticket): string | undefined {
     const isMisplaced =
@@ -182,11 +194,12 @@ function pushClosingRefusal(refusals: string[], ticket: Ticket): void {
 
 /**
  * The gate-record half of the audit: a closing ticket's body must cite its own record, and that record
- * must name the ticket and — when non-zero — be discussed; the record must also exist when the ticket
- * is `owner-review`, where admission happens, while a `done/` ticket's pruned record is history. A
- * citation of another board id is `foreign ticket` for any closing ticket; a directory that is not a
- * board id (`owner`, a probe) is prose and ignored. A ticket that mentions `tmp/gate` only in elided
- * form gets a `note:` so the skip is visible.
+ * must name the ticket and — when non-zero — be discussed. The record must exist and its `treePaths`
+ * and `untracked` maps must match the checkout only when the ticket is `owner-review`, where admission
+ * happens; a `done/` ticket's record is history whether present or pruned, so a post-close ledger
+ * write or commit does not stale it. A citation of another board id is `foreign ticket` for any
+ * closing ticket; a directory that is not a board id (`owner`, a probe) is prose and ignored. A
+ * ticket that mentions `tmp/gate` only in elided form gets a `note:` so the skip is visible.
  */
 function recordCitationRefusals(
     ticket: Ticket,
@@ -252,6 +265,11 @@ function citationRefusals(
             `${ticket.id}: cited gate record ${citation} exited ${record.exit} (exit ${record.exit} not discussed).`,
         ];
     }
+    // The tree-drift comparison is admission-time (`owner-review` only): a `done` ticket's record is
+    // history, so a later ledger write or commit does not stale it and `treeReport()` is not read.
+    if (ticket.status !== 'owner-review') {
+        return [];
+    }
     // An older record without `untracked` is history, so the untracked listing is read only when the
     // record carries the map: a fixture or checkout handed an old record need not be a git repository.
     const untrackedDrifted =
@@ -273,8 +291,8 @@ function citationRefusals(
 
 /**
  * `found: false` covers a missing file and a malformed record alike: both are a citation the audit
- * cannot verify, which is the `missing` finding — reported only for an `owner-review` ticket, whose own
- * record must exist before admission.
+ * cannot verify, which is the `missing` finding — reported only for an `owner-review` ticket, whose
+ * own record must exist before admission. A `done` ticket's record is history, present or pruned.
  */
 function readRecord(citation: string): RecordReading {
     try {

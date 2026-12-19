@@ -1,3 +1,4 @@
+import type { PlaywrightTestConfig } from '@playwright/test';
 import { defineComponentTestConfig } from '@repo/test-config';
 
 /**
@@ -8,4 +9,5 @@ import { defineComponentTestConfig } from '@repo/test-config';
  * which port. The contract asserted here (structure, ARIA, computed geometry, commit/dismiss rules)
  * is engine-agnostic, so a second engine would double the wall clock for nothing.
  */
-export default defineComponentTestConfig({ port: 8083 });
+const config: PlaywrightTestConfig = defineComponentTestConfig({ port: 8083 });
+export default config;

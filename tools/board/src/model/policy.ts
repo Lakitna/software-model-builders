@@ -1,7 +1,9 @@
 /**
  * The closing/merge policy: which body section records a legitimate close, and the readers the
  * commands (and the audit in a later chunk) share. A `## Dev lead review` admits either closing
- * column; `## Wontfix` and a merged member's `## Superseded` are `done` only.
+ * column; `## Wontfix` and a merged member's `## Superseded` are `done` only. A `done` ticket
+ * closed with the unfenced `## Wontfix` heading is abandoned: the heading is the record, not the
+ * label.
  */
 
 /**
@@ -19,6 +21,15 @@ export function bodyHasHeading(body: string, heading: string): boolean {
 }
 
 /**
+ * Whether a ticket is abandoned: a `done` close recorded by the unfenced `## Wontfix` heading. The
+ * `wontfix` label alone is not a close, the heading is `done`-only, and a fenced heading is an
+ * example.
+ */
+export function isAbandonedWontfix(status: string, body: string): boolean {
+    return status === 'done' && bodyHasHeading(body, '## Wontfix');
+}
+
+/**
  * Whether a ticket carries a section that legitimately records its close: the Reviewer's verdict for
  * either closing column, or a `done`-only `## Wontfix`/`## Superseded`.
  */
@@ -27,7 +38,7 @@ export function hasClosingSection(status: string, body: string): boolean {
         CLOSING_STATUSES.includes(status) &&
         (bodyHasHeading(body, '## Dev lead review') ||
             (status === 'done' &&
-                (bodyHasHeading(body, '## Wontfix') || bodyHasHeading(body, '## Superseded'))))
+                (isAbandonedWontfix(status, body) || bodyHasHeading(body, '## Superseded'))))
     );
 }
 

@@ -9,8 +9,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+
+import { isRecord, readConfig } from './tsconfig-reader';
 
 const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
 const TEMPLATE = path.join(ROOT, 'tools', 'scaffold', 'template-builder');
@@ -63,24 +64,8 @@ const wiresScaffoldPointer = (source: string): boolean => {
 
 const read = (relative: string): string => readFileSync(path.join(TEMPLATE, relative), 'utf8');
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-const readJson = (relative: string): Record<string, unknown> => {
-    const file = path.join(TEMPLATE, relative);
-    const result = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
-    if (result.error !== undefined) {
-        throw new Error(
-            `${relative}: ${ts.flattenDiagnosticMessageText(result.error.messageText, '\n')}`
-        );
-    }
-    const config: unknown = result.config;
-    if (!isRecord(config)) {
-        throw new Error(`${relative}: config is not an object`);
-    }
-    return config;
-};
+const readJson = (relative: string): Record<string, unknown> =>
+    readConfig(path.join(TEMPLATE, relative), relative);
 
 describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () => {
     it('emits the shared tsconfig chain', () => {

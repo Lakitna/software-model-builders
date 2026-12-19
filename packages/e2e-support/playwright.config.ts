@@ -1,3 +1,4 @@
+import type { PlaywrightTestConfig } from '@playwright/test';
 import { defineComponentTestConfig } from '@repo/test-config';
 
 /**
@@ -10,4 +11,5 @@ import { defineComponentTestConfig } from '@repo/test-config';
  * `build:e2e` server and `use.baseURL`, and the suite drives the one Chromium page at
  * `about:blank`. The helpers that run inside an app still prove themselves in the app suites.
  */
-export default defineComponentTestConfig({ port: 8085, webServer: false });
+const config: PlaywrightTestConfig = defineComponentTestConfig({ port: 8085, webServer: false });
+export default config;

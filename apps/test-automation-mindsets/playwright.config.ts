@@ -1,3 +1,4 @@
+import type { PlaywrightTestConfig } from '@playwright/test';
 import { defineBrowserTestConfig } from '@repo/test-config';
 
 /**
@@ -6,4 +7,5 @@ import { defineBrowserTestConfig } from '@repo/test-config';
  * build-then-serve — all of it from the shared factory. This file only adds what is this app's:
  * its port, and a viewport only if it needs something other than the engine default.
  */
-export default defineBrowserTestConfig({ port: 8100 });
+const config: PlaywrightTestConfig = defineBrowserTestConfig({ port: 8100 });
+export default config;

@@ -61,7 +61,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-02`                                                                                                                                                                                       |
 | Red if       | `base.json` does not declare `types: []`, so a `process` or `Buffer` reference in `src/` compiles.                                                                                                       |
 | Mutation     | Delete `"types": []` from `base.json`.                                                                                                                                                                   |
-| Verified     | read, 2026-12-11                                                                                                                                                                                         |
+| Verified     | read, 2026-12-19                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                   |
 
 **Tests**
@@ -81,7 +81,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-01`                                                                                                                                            |
 | Red if       | The resolved `base.json` no longer carries `strict: true` and the base flags, so a consumer compiles with a weakened option while the type gate still passes. |
 | Mutation     | Delete `"strict": true` from `base.json`.                                                                                                                     |
-| Verified     | read, 2026-12-11                                                                                                                                              |
+| Verified     | read, 2026-12-19                                                                                                                                              |
 | Status       | tested                                                                                                                                                        |
 
 **Tests**
@@ -101,7 +101,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                                                                                                  |
 | Red if       | A package `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`e2e-support`'s `types: ["node"]`, `workspace-state`'s `allowImportingTsExtensions`).                         |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `packages/theme/tsconfig.json`.                                                                                                                   |
-| Verified     | read, 2026-12-11                                                                                                                                                                                    |
+| Verified     | read, 2026-12-19                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                              |
 
 **Tests**
@@ -138,7 +138,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                |
 | Red if       | An app's `tsconfig.json` declares `compilerOptions`.                                                              |
 | Mutation     | Add `"compilerOptions": { "strict": false }` to `apps/test-pyramid/tsconfig.json`.                                |
-| Verified     | read, 2026-12-11                                                                                                  |
+| Verified     | read, 2026-12-19                                                                                                  |
 | Status       | tested                                                                                                            |
 
 **Tests**
@@ -179,7 +179,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                             |
 | Red if       | The scaffold's shell spec template does not contain `describeShellFrame(`.                                                                                                                                     |
 | Mutation     | Remove `describeShellFrame(` from `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                                              |
-| Verified     | read, 2026-12-11                                                                                                                                                                                               |
+| Verified     | read, 2026-12-19                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                         |
 
 **Tests**
@@ -219,7 +219,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                                                                |
 | Red if       | The rendered `tests/RISKS.md` does not declare `RISK-app-<name>-01..06` with the matching requirements.                                                                                                                                           |
 | Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/scaffold/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                                       |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                  |
 | Status       | tested                                                                                                                                                                                                                                            |
 
 **Tests**
@@ -240,7 +240,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                        |
 | Red if       | `APP_NAMES` holds fewer than three members.                                                                                                                                              |
 | Mutation     | Return `[]` from `appNames` in `packages/typescript-config/tests/unit/apps.ts`.                                                                                                          |
-| Verified     | read, 2026-12-11                                                                                                                                                                         |
+| Verified     | read, 2026-12-19                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                   |
 
 **Tests**
@@ -260,7 +260,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-02`                                                                                                                                                              |
 | Red if       | The resolved `browser-app.json` options include Node types, so a `process` or `Buffer` reference in `src/` compiles.                                                            |
 | Mutation     | Add `"types": ["node"]` to the `compilerOptions` of `browser-app.json`.                                                                                                         |
-| Verified     | read, 2026-12-11                                                                                                                                                                |
+| Verified     | read, 2026-12-19                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                          |
 
 **Tests**
@@ -280,7 +280,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-01`                                                                                                                                   |
 | Red if       | The resolved `browser-app.json` no longer carries `strict: true` and the base flags.                                                                 |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `browser-app.json`.                                                                                |
-| Verified     | read, 2026-12-11                                                                                                                                     |
+| Verified     | read, 2026-12-19                                                                                                                                     |
 | Status       | tested                                                                                                                                               |
 
 **Tests**
@@ -300,7 +300,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-01`                                                                                                                                                         |
 | Red if       | The resolved `node-tooling.json` no longer carries `strict: true` and the base flags.                                                                                      |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `node-tooling.json`.                                                                                                     |
-| Verified     | read, 2026-12-11                                                                                                                                                           |
+| Verified     | read, 2026-12-19                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                     |
 
 **Tests**
@@ -320,7 +320,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                                                                                         |
 | Red if       | A tool `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`board`/`gate` `allowImportingTsExtensions`).                                                           |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `tools/build/tsconfig.json`.                                                                                                             |
-| Verified     | read, 2026-12-11                                                                                                                                                                           |
+| Verified     | read, 2026-12-19                                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                                     |
 
 **Tests**
@@ -340,7 +340,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                                                                                           |
 | Red if       | Any app, package or tool `tests/tsconfig.json` declares a `compilerOptions` key other than `types: ["node"]`.                                                                                |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `packages/theme/tests/tsconfig.json`.                                                                                                      |
-| Verified     | read, 2026-12-11                                                                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                       |
 
 **Tests**
@@ -360,7 +360,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                                                                   |
 | Red if       | A package `tsconfig.json` extends neither `@repo/typescript-config/browser-app.json` nor `node-tooling.json`.                                                        |
 | Mutation     | Remove `"extends"` from `packages/theme/tsconfig.json`.                                                                                                              |
-| Verified     | read, 2026-12-11                                                                                                                                                     |
+| Verified     | read, 2026-12-19                                                                                                                                                     |
 | Status       | tested                                                                                                                                                               |
 
 **Tests**
@@ -380,7 +380,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                |
 | Red if       | An app's `tsconfig.json` does not extend `@repo/typescript-config/browser-app.json`.                              |
 | Mutation     | Change `"extends"` in `apps/test-pyramid/tsconfig.json` to `@repo/typescript-config/node-tooling.json`.           |
-| Verified     | read, 2026-12-11                                                                                                  |
+| Verified     | read, 2026-12-19                                                                                                  |
 | Status       | tested                                                                                                            |
 
 **Tests**
@@ -400,7 +400,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                                                                                           |
 | Red if       | A member's `tests/tsconfig.json` does not extend the base the contract pins (`../tsconfig.json` for a package or tool, the browser preset for an app).                                       |
 | Mutation     | Remove `"extends"` from `packages/theme/tests/tsconfig.json`.                                                                                                                                |
-| Verified     | read, 2026-12-11                                                                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                       |
 
 **Tests**
@@ -420,7 +420,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-04`                                                                                                  |
 | Red if       | A tool `tsconfig.json` does not extend `@repo/typescript-config/node-tooling.json`.                                 |
 | Mutation     | Remove `"extends"` from `tools/build/tsconfig.json`.                                                                |
-| Verified     | read, 2026-12-11                                                                                                    |
+| Verified     | read, 2026-12-19                                                                                                    |
 | Status       | tested                                                                                                              |
 
 **Tests**
@@ -440,7 +440,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-03`                                                                                                                                                                           |
 | Red if       | The resolved `node-tooling.json` includes the DOM libs.                                                                                                                                      |
 | Mutation     | Delete `"lib": ["ESNext"]` from `node-tooling.json`.                                                                                                                                         |
-| Verified     | read, 2026-12-11                                                                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                       |
 
 **Tests**
@@ -481,7 +481,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                          |
 | Red if       | The scaffold's shell spec template is missing.                                                                                                              |
 | Mutation     | Delete `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                      |
-| Verified     | read, 2026-12-11                                                                                                                                            |
+| Verified     | read, 2026-12-19                                                                                                                                            |
 | Status       | tested                                                                                                                                                      |
 
 **Tests**
@@ -521,7 +521,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                           |
 | Red if       | A rendered template still matches `__[A-Z][A-Z\d_]*__`.                                                                                                      |
 | Mutation     | Put a placeholder inside a `SUBSTITUTIONS` value in `app-template.test.ts`.                                                                                  |
-| Verified     | read, 2026-12-11                                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                                             |
 | Status       | tested                                                                                                                                                       |
 
 **Tests**
@@ -541,7 +541,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                        |
 | Red if       | A raw template uses a token `create-builder` does not substitute.                                                         |
 | Mutation     | Add an unknown `__FOO__` token to a template file under `tools/scaffold/template-builder/`.                               |
-| Verified     | read, 2026-12-11                                                                                                          |
+| Verified     | read, 2026-12-19                                                                                                          |
 | Status       | tested                                                                                                                    |
 
 **Tests**
@@ -561,7 +561,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                               |
 | Red if       | A rendered `.ts` test template cites a `REQ` marker.                                                                                             |
 | Mutation     | Add a `REQ` marker to `tests/unit/style.test.ts.tmpl` under `tools/scaffold/template-builder/`.                                                  |
-| Verified     | read, 2026-12-11                                                                                                                                 |
+| Verified     | read, 2026-12-19                                                                                                                                 |
 | Status       | tested                                                                                                                                           |
 
 **Tests**
@@ -581,7 +581,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                  |
 | Red if       | `PACKAGE_NAMES` does not equal the committed `EXPECTED_PACKAGE_NAMES`.                                                                             |
 | Mutation     | Delete eight `packages/*/package.json` files so `packageNames()` discovers four.                                                                   |
-| Verified     | read, 2026-12-11                                                                                                                                   |
+| Verified     | read, 2026-12-19                                                                                                                                   |
 | Status       | tested                                                                                                                                             |
 
 **Tests**
@@ -601,7 +601,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                    |
 | Red if       | `packageDirectories()` differs from the committed `EXPECTED_PACKAGE_NAMES`.                                                          |
 | Mutation     | Move eight `packages/*` directories out of the tree.                                                                                 |
-| Verified     | read, 2026-12-11                                                                                                                     |
+| Verified     | read, 2026-12-19                                                                                                                     |
 | Status       | tested                                                                                                                               |
 
 **Tests**
@@ -621,7 +621,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                            |
 | Red if       | `TOOL_NAMES` does not equal the committed `EXPECTED_TOOL_NAMES`.                                                                             |
 | Mutation     | Delete `tools/gate/package.json` so `toolNames()` discovers three.                                                                           |
-| Verified     | read, 2026-12-11                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                             |
 | Status       | tested                                                                                                                                       |
 
 **Tests**
@@ -641,7 +641,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                 |
 | Red if       | `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                                                             |
 | Mutation     | Move `tools/scaffold` out of the tree.                                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                  |
+| Verified     | read, 2026-12-19                                                                                                                  |
 | Status       | tested                                                                                                                            |
 
 **Tests**
@@ -702,7 +702,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                   |
 | Red if       | The scaffold's `tsconfig.json.tmpl` does not extend the browser preset with no re-declared `compilerOptions`.                        |
 | Mutation     | Add `"compilerOptions": { "strict": false }` to `tools/scaffold/template-builder/tsconfig.json.tmpl`.                                |
-| Verified     | read, 2026-12-11                                                                                                                     |
+| Verified     | read, 2026-12-19                                                                                                                     |
 | Status       | tested                                                                                                                               |
 
 **Tests**
@@ -722,7 +722,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                 |
 | Red if       | The scaffold's `src/app-meta.ts.tmpl` is missing.                                                                                  |
 | Mutation     | Delete `tools/scaffold/template-builder/src/app-meta.ts.tmpl`.                                                                     |
-| Verified     | read, 2026-12-11                                                                                                                   |
+| Verified     | read, 2026-12-19                                                                                                                   |
 | Status       | tested                                                                                                                             |
 
 **Tests**
@@ -743,7 +743,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                              |
 | Red if       | The scaffold's `style.ts.tmpl` calls `assembleStyle` instead of the style factory.                                              |
 | Mutation     | Add `assembleStyle(` to `tools/scaffold/template-builder/src/style.ts.tmpl`.                                                    |
-| Verified     | read, 2026-12-11                                                                                                                |
+| Verified     | read, 2026-12-19                                                                                                                |
 | Status       | tested                                                                                                                          |
 
 **Tests**
@@ -764,7 +764,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                     |
 | Red if       | The template ships an `src/export.ts.tmpl`.                                                                                                                            |
 | Mutation     | Add `src/export.ts.tmpl` to `tools/scaffold/template-builder/`.                                                                                                        |
-| Verified     | read, 2026-12-11                                                                                                                                                       |
+| Verified     | read, 2026-12-19                                                                                                                                                       |
 | Status       | tested                                                                                                                                                                 |
 
 **Tests**
@@ -784,7 +784,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                                              |
 | Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
 | Mutation     | Remove the `createCanvasPointer` import from `tools/scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                                      |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                                                                          |
 
 **Tests**

@@ -178,7 +178,9 @@ close. A `blocking: none` record is carry-forward. Process it after the ticket c
 visible as open debt until resolved. A safe boundary is between dispatches, never inside a ticket's
 gate-record-and-close window. A ledger write must not land between a ticket's gate record and its
 close, because it stales the record's `tree` (`agent_memory/build.md`, "A gate record is per
-ticket").
+ticket"). A carry-forward resolution on a `done` origin writes the ledger after close with no
+re-gate or prune of the closed ticket, because a `done` ticket's record is history; a blocking
+record still re-gates before close.
 
 Its writes are the scoped `RISKS.md` ledgers, tickets and the board handoff resolution. Its only
 command is one targeted probe under `./tmp`: a single spec, or a single gate run against a copied

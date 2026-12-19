@@ -15,7 +15,7 @@ import {
     type BoardTicket,
 } from '../../src/model/frontmatter.ts';
 import { compareOrder, insertionIndex } from '../../src/model/order.ts';
-import { closingRefusal, hasClosingSection } from '../../src/model/policy.ts';
+import { closingRefusal, hasClosingSection, isAbandonedWontfix } from '../../src/model/policy.ts';
 
 const fixture = { roots: [] as string[] };
 
@@ -172,5 +172,12 @@ describe('the closing-column policy', () => {
 
     it('does not read a heading inside a fenced block as a close', () => {
         expect(hasClosingSection('done', '```\n## Wontfix — stamp\n```\n')).toBe(false);
+    });
+
+    it('treats a done-only Wontfix heading as abandoned', () => {
+        expect(isAbandonedWontfix('done', '## Wontfix — stamp\n')).toBe(true);
+        expect(isAbandonedWontfix('owner-review', '## Wontfix — stamp\n')).toBe(false);
+        expect(isAbandonedWontfix('done', '## Superseded — stamp\n')).toBe(false);
+        expect(isAbandonedWontfix('done', '```\n## Wontfix — stamp\n```\n')).toBe(false);
     });
 });
