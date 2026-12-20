@@ -3,7 +3,7 @@
 A repo skill lives at `.agents/skills/<name>/SKILL.md`. The reference for writing one is the
 `writing-for-agents` skill: [`SKILL.md`](../../.agents/skills/writing-for-agents/SKILL.md) owns the
 levers, and [`SKILL-MECHANICS.md`](../../.agents/skills/writing-for-agents/SKILL-MECHANICS.md) owns
-frontmatter, model versus user invocation, and router skills. Do not restate them here; point at
+frontmatter, model versus user invocation, and router skills. Point at them instead of restating
 them.
 
 ## Agent frontmatter must parse as YAML

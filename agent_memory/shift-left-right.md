@@ -19,8 +19,7 @@ Empty.
 - Editing uses inline text on the chart title, Y-axis title, phase and event labels, curve labels
   and notes through `@repo/ui`'s `createInlineTextEditor` (`chrome-ui.md`). This app only maps
   `data-edit-field` to a writer. Keyboard: `Ctrl+Z`, `Ctrl+Shift+Z` and `Ctrl+Y` for undo and redo,
-  `Del`/`Backspace` delete, `Esc` cancels while typing. Undo and redo use JSON snapshots with a cap
-  of 100.
+  `Del`/`Backspace` delete, `Esc` cancels while typing.
 - Phase gestures (`src/editor/domain/axis-drag.ts`, `startPhaseInteraction`): a same-row drag
   reorders the phase to the nearest tick. A release below the label row past `GraphGeom.phaseBottom`
   (set in `render/layout.ts` from `phaseLabelY + role.size + 6`) removes it, guarded by

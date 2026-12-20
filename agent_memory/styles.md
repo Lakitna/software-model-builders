@@ -7,8 +7,8 @@ Index and rules: `model-builders.md`.
   `styles/types.ts` extends `CanvasTokens` with its own tokens (`PyramidCanvas` keeps `separator`
   and `notes`; `PlotCanvas` the plot furniture; `MindsetsCanvas` the plane's axes and markers), so a
   renderer reads its own token directly. The shared vocabulary carries no optional app-shaped hook,
-  and an optional member with no supplier must not come back. No token was renamed. The style
-  validator's shared half is `defineStyleValidator({ styles, fillList, textPairList })`,
+  and an optional member with no supplier must not come back. The style validator's shared half is
+  `defineStyleValidator({ styles, fillList, textPairList })`,
   `hasUnoutlinedSolidFills(outlineWidth, fillMode)` and `standardTextPairs(palette, keys)`, and an
   app supplies only its palette key names from its `vocabulary.ts`.
 - **One vocabulary per app.** `src/vocabulary.ts` holds `BASE_LAYOUT`, the classic treatment, the
@@ -24,19 +24,14 @@ Index and rules: `model-builders.md`.
   style is one file, an import and array entry in `styles/index.ts`, a new `@fontsource`
   devDependency if it brings a typeface, a `MANIFEST` entry in
   `packages/fonts/scripts/build-font.ts`, and the regeneration step in `fonts.md`. Verify via
-  `#s=<id>` (screenshots in both themes) and the `?validate-styles` console check.
-- Per style: `classic` is `colorSource: 'data'` and honours stored colours so old links are
-  unchanged; `draftsman` adds hatches, jitter and a double frame (Patrick Hand, IBM Plex Mono);
-  `contrast` is AAA with `validate.ts` passing 7:1 and 3:1; `toon` adds jitter and bubble chips
-  (Baloo 2, Comic Neue); `de-stijl` uses plates and rules (Jost); `unicorn` uses per-layer candy
-  gradients and deterministic sparkles clamped to `[padding, size - padding]`.
+  `#s=<id>` and `?validate-styles`.
 - **Every builder ships the same seven ids in the same order** (`classic`, `draftsman`, `contrast`,
   `toon`, `de-stijl`, `unicorn`, `bartosz`), because the storage key and `#s=` are shared and a
   viewer's pick must resolve in every app. An app's own sheet supplies paper, ink and ramp (and its
-  fonts); the recipe comes from `@repo/styles`. In `app-tam` a style also declares `outline` (an ink
-  rule around each region). That rule is what lets `cartoon`, `de-stijl` and `unicorn` use loud
-  fills, so the contrast check holds fill against ground only when `outline === 0` and the fills are
-  solid.
+  fonts); the recipe comes from `@repo/styles`. In the mindsets a style's stroke also declares
+  `regionOutline` (an ink rule around each region). That rule lets `toon`, `de-stijl` and `unicorn`
+  use loud fills; the validator's fill check holds fill against ground only for a builder whose
+  outline width (`regionOutline`, `layerOutline` or `curveOutline`) is 0 and whose fills are solid.
 - **The model title is one size per style across the builders (owner rule).** The sheet's title
   (`roles.title`, `data-edit-field="title"`) uses the same size in the pyramid, the graph and the
   mindsets for a given style; the graph's `styles/<id>.ts` seeds carry those sizes and are the
@@ -49,8 +44,8 @@ Index and rules: `model-builders.md`.
   `#150C2E` with lilac fills in dark, and every fill at least 3:1 on its ground so
   `?validate-styles` reports zero findings. Do not reintroduce low-contrast fills as a deliberate
   exception. Pills are white or lilac chips with purple text; the accent is `#5A2CBC` in light and
-  `#9f7bea` in dark with `--accent-ink #1B0E3F`; fills are flat solids, `layerOutline` is 0, and
-  fonts are Montserrat 400, 600 and 700.
+  `#9f7bea` in dark with `--accent-ink #1B0E3F`; fills are flat solids, the pyramid's `layerOutline`
+  and the graph's `curveOutline` are 0, and fonts are Montserrat 400, 600 and 700.
 - **Dead-selector gate:** `pnpm deadcss` (in `verify`); the mechanism and baseline rules are
   `build.md`'s. The chrome sheets plus each app's sheet are the only CSS (the `site/*.html` inline
   `<style>` blocks are out of scope), and a chrome-sheet deletion is not covered by the canvas
@@ -73,37 +68,30 @@ Index and rules: `model-builders.md`.
   those three, then the app's own sheet.
 - **`STYLE_COLORS` is the one home for per-style colour literals**
   (`packages/styles/src/core/colors/`). **One module per style** (`bartosz.ts`, `classic.ts`,
-  `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` (`WHITE`
-  and `BLACK`) and `index.ts`, which assembles `STYLE_COLORS`. Add or change a style's colours in
-  its own file; do not put literals back in the barrel. There are two tables per palette-based
-  style: `fills` (light and dark fill arrays plus draftsman pencils) and `canvas` (light and dark
-  canvas token map). Both builders read the same `canvas` table: the pyramid uses the page tokens
-  (`background`, `separator`, `notes`, `chip*`, `title`, `ink`, `hint`), the graph the plot tokens
-  (`axis`, `grid`, `phase*`, `event*`, `tick*`, `curve*`, `legend*`); extra keys are inert on the
-  other side. A builder writes `canvas: STYLE_COLORS.<id>.canvas` or, when a value differs per
-  surface, spreads the table and overrides only that key
-  (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`). Only `hint` differs.
-  **`classic` follows the same rule:** one `canvas` table serves the pyramid and the graph, built
-  from the pyramid's near-black ink on the white and `#1e232b` ground with the graph's plot tokens
-  derived from that ink. Its `accent`, `accentBright` and `accentInk` are the graph's chrome
-  overrides; it has no `fills` because both paint `classic` from their stored model `PALETTE`
-  (`colorSource: 'data'`). Text pairs on both grounds: notes, title, chipText, tickLabel and
-  legendMuted are at least 7.1:1, and `hint` is 5.43 light and 7.44 dark. Grid lines and the chip
-  plate stay decorative at 1.20 (`#2a313c` on `#1e232b`), the pyramid's own shipped pairing. The
-  mindsets app has no canvas block of its own: its `styles/<id>.ts` seeds alias the same tables
-  (`paper`, `ink`, `text`, `chip` and `muted` from `canvas`, `regions` from `fills`, the first five
-  entries), keeping a literal only where that surface differs. **No app-named key lives in
-  `STYLE_COLORS` (owner rule):** the mindsets classic palette (its warm `ink`, `muted` and `danger`
-  pairs, chrome `accent` and five-field `regions` ramp) is the app's own `classicPalette` in
-  `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by `styles/classic.ts`;
-  `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and the shared `canvas`.
-  `packages/styles/tests/unit/style-colors.test.ts` fails if a builder re-types a fill array or a
-  `background:` literal, or if a tam seed does not value-import the table by name (`STYLE_COLORS`
-  from `@repo/styles`, or `classicPalette` from a relative `./classic-palette`). A comment naming
-  either reads no table, and neither does an `import type` or `export type`, or an all-`type` brace
-  clause. The provenance gate is per statement and stays that way (wontfix): no seed can occupy the
-  shapes that would slip past it, and a seed that reads no table reddens the two literal scans
-  first. Do not re-file it as a hardening ticket.
+  `contrast.ts`, `de-stijl.ts`, `draftsman.ts`, `toon.ts`, `unicorn.ts`) plus `neutrals.ts` and
+  `index.ts`, which assembles `STYLE_COLORS`. Add or change a style's colours in its own file; do
+  not put literals back in the barrel. Two tables exist per palette-based style: `fills` (light and
+  dark fill arrays plus draftsman pencils) and `canvas` (light and dark canvas token map, shared by
+  the pyramid's page tokens and the graph's plot tokens; extra keys are inert on the other side). A
+  builder writes `canvas: STYLE_COLORS.<id>.canvas` or spreads the table and overrides only a
+  differing key (`light: { ...STYLE_COLORS.toon.canvas.light, hint: '#b3a88f' }`), and only `hint`
+  differs between surfaces. Text pairs on both grounds clear 7:1 for notes, title, chipText,
+  tickLabel and legendMuted, with `hint` 5.43 light and 7.44 dark; grid lines and the chip plate
+  stay decorative. **`classic` follows the same rule:** one `canvas` table serves the pyramid and
+  the graph; its `accent`, `accentBright` and `accentInk` are the graph's chrome overrides, and it
+  has no `fills` because both paint `classic` from their stored model `PALETTE`
+  (`colorSource: 'data'`). The mindsets app has no canvas block of its own: its `styles/<id>.ts`
+  seeds alias the same tables (`paper`, `ink`, `text`, `chip` and `muted` from `canvas`, `regions`
+  from `fills`, the first five entries), keeping a literal only where that surface differs. **No
+  app-named key lives in `STYLE_COLORS` (owner rule):** the mindsets classic palette is the app's
+  own `classicPalette` in `apps/test-automation-mindsets/src/styles/classic-palette.ts`, read by
+  `styles/classic.ts`; `STYLE_COLORS.classic` keeps only `accent`, `accentBright`, `accentInk` and
+  the shared `canvas`. `packages/styles/tests/unit/style-colors.test.ts` fails if a builder re-types
+  a fill array or a `background:` literal, or if a tam seed does not value-import the table by name
+  (`STYLE_COLORS` from `@repo/styles`, or `classicPalette` from a relative `./classic-palette`). A
+  comment naming either reads no table, and neither does an `import type`, `export type`, or an
+  all-`type` brace clause. The provenance gate is per statement and stays that way (wontfix): do not
+  re-file it as a hardening ticket.
 - **One registry, one assembly.** Every app's `styles/index.ts` is
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` returning
   `{ STYLES, isValidStyleId, getStyle }` (tam passes `classic` as the fallback; its extra
@@ -124,12 +112,11 @@ Index and rules: `model-builders.md`.
   `stroke` under a seed, resolves the classic treatment when a seed names no recipe, calls
   `chrome(seed)` verbatim and spreads the seed's `extra`. One public `createStyleValidator` lives in
   `core/style-factory.ts` and is the vocabulary-bound one the apps call; the options-shaped function
-  it wraps is `createValidator` in `core/validate.ts`, called by `defineStyleValidator` and reached
-  by its own test. Both are exported from the package entry point; nothing deep-imports. Never
-  import `Styled` or `StyleSeed` from an app without the five type arguments in `TCanvas`,
-  `TStroke`, `TLayout`, `TRoles`, `TExtra` order. Font resolution lives in `@repo/svg`
-  (`styleFontSpec` and `styleFontStack`, generic over the role map) because `styles` must not import
-  `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
+  it wraps is `createValidator` in `core/validate.ts`. Both are exported from the package entry
+  point; nothing deep-imports. Never import `Styled` or `StyleSeed` from an app without the five
+  type arguments in `TCanvas`, `TStroke`, `TLayout`, `TRoles`, `TExtra` order. Font resolution lives
+  in `@repo/svg` (`styleFontSpec` and `styleFontStack`, generic over the role map) because `styles`
+  must not import `svg`; an interface is not assignable to `Record<string, FontRole>`, hence the
   `TRoles extends Record<keyof TRoles, FontRole>` constraint.
 - **The delivered style shape is `model-builders.md`'s §"Settled by the shared-package refactor".**
   The app-specific halves are that canvas types live in the apps, not in `@repo/styles` (which keeps
@@ -144,14 +131,12 @@ Index and rules: `model-builders.md`.
   strokes, not a solid ramp fill. `chipText` on `chip` must be at least 4.5:1 over every style and
   theme (`tests/unit/style.test.ts`), never judged by eye. Each
   `STYLE_COLORS.<id>.canvas.<theme>.chipText` is that style's intended label colour, so read it
-  rather than inventing one. The dark half is where this fails: a dark `chipText` equal to a plane
-  colour reads invisible on the chip. Moving `ink` does not fix the words; in a grounded style it
-  only repaints the seated icon, and `mindsetsCanvas` derives `regionLabel` from it for the unseated
+  rather than inventing one. Moving `ink` does not fix the words; in a grounded style it only
+  repaints the seated icon, and `mindsetsCanvas` derives `regionLabel` from it for the unseated
   glyphs. The avoid label opts out of the seat with `seat: false`, because `avoid` on the chip
   misses 3:1 in four dark styles, so `appendAvoidLabels` takes its words from `avoidTextColor` and
   the hatch plus the unseated glyph mark the zone. `tests/e2e/icons.spec.ts` pins the grounded
-  branch on de-stijl dark (`contrastRatio(stroke, seatFill) >= 4.5`); `classic`'s case is vacuous
-  there because both tokens are `ink`.
+  branch on de-stijl dark (`contrastRatio(stroke, seatFill) >= 4.5`).
 - **A boxed label's edge is the palette's `chipStroke`, fed to the plate branch as `colors.ink`.**
   `drawLabel` (`packages/svg/src/label.ts`) strokes a box with `chipStroke` only for `mode: 'chip'`;
   every other boxed treatment (`plate` for de-stijl, `bubble` for toon and unicorn) strokes with

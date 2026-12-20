@@ -18,9 +18,8 @@ Index and rules: `model-builders.md`.
   `await` them.
 - The `#p=` decoder caps inflated output at 8 MiB. `inflateCapped` in
   `packages/builder/src/payload.ts` reads the decompressed stream in chunks and cancels it once the
-  total passes `MAX_INFLATED_BYTES`, so a small crafted link that DEFLATEs to gigabytes rejects
-  instead of exhausting the tab. `decodeHashPayload` rethrows that breach rather than retrying the
-  raw bytes as legacy JSON.
+  total passes `MAX_INFLATED_BYTES`, so a crafted link rejects instead of exhausting the tab.
+  `decodeHashPayload` rethrows that breach rather than retrying raw bytes as legacy JSON.
 - The shape fill wire vocabulary is one codec too (`readShapeFillFields`, `shapeFillOverrides`). An
   absent field stays absent, one malformed field rejects the shape, and the encoder lower-cases
   colours, clamps a density and elides 1, writing a gradient direction only when stops exist and it
@@ -56,4 +55,5 @@ Index and rules: `model-builders.md`.
   names: hash fields such as `smooth`, `numericAxis` and `colorCustom`, palette `.dark` and
   `.light`, and DOM `hidden` and `checked`. Renaming a localStorage key costs one saved preference.
 - Use one name per concept. `fontSpec(style, role)` is the canvas shorthand and `fontStack(...)` is
-  the CSS family list. `round2` is the only rounding helper.
+  the CSS family list. Use `@repo/svg`'s `round2` for render rounding; the mindsets model's
+  `roundPoint` rounds stored model coordinates.

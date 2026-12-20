@@ -10,9 +10,9 @@ Index and rules: `model-builders.md`.
   workspace conformance tier. Every app, package and tool carries `tests/REQUIREMENTS.md` and
   `tests/RISKS.md`; a missing one fails `verify:risks`.
 - **A test belongs to the tier that owns the fact it asserts.** Delete the member the test
-  exercises. If the test becomes meaningless, it was that member's and lives in its tier; otherwise
-  the fact spans members or lives at the root, so it is a workspace test. The board CLI suites live
-  in `tools/board/tests/unit` for this reason.
+  exercises. If the test becomes meaningless, it was that member's; otherwise the fact spans members
+  or lives at the root, so it is a workspace test. The board CLI suites live in
+  `tools/board/tests/unit`.
 - **The three package GUI suites run in the aggregate.** Root `pnpm test` runs `@repo/ui`,
   `@repo/svg`, then `@repo/e2e-support` serially. Ui and svg serve themselves; `@repo/e2e-support`
   is page-only. `verify` stays browser-free. All run `playwright test --shuffle`, so every package
@@ -22,7 +22,7 @@ Index and rules: `model-builders.md`.
 - **Boundary rule (owner).** Pure logic is a unit test. An e2e test that can be written as one is
   converted and deleted. A browser is only for what it uniquely proves: painting, pointer input,
   real storage, real blobs. Hooks in `src/` are `data-*` attributes.
-- **`tests/unit/setup.ts` stays** in each app, three lines: `installCanvasStub()` from
+- **`tests/unit/setup.ts` stays** in each app and calls `installCanvasStub()` from
   `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context stub for its `length * 8`
   branch; the stub throws for any other element, so a module needing real DOM belongs in the GUI
   tier.
@@ -42,9 +42,9 @@ Index and rules: `model-builders.md`.
   `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN`, no gaps. Retiring an id deletes
   its entry and tests. `pnpm verify:risks` checks declarations and citations (a cited `RISK` exists;
   every declared `REQ` is named by a risk's `Requirements` row; a `REQ` citation in a test is an
-  error) but not that the cited id is the one the file proves. It also reconciles each ledger's
-  summary table and `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
-  `tools/gate/src/verify-risks-summary.ts`, which reads the risk-heading grammar exported from
+  error) but not that the cited id is the one the file proves. It reconciles each ledger's summary
+  table and `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
+  `tools/gate/src/verify-risks-summary.ts`, which reads the heading grammar exported from
   `tools/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare `REQ-NN`
   always means the root file.
 - **A risk id is an independent sequence, never a rename.** The `Requirements` row is the only `REQ`
@@ -61,41 +61,26 @@ Index and rules: `model-builders.md`.
 - **A file-level `RISK` citation does not name its cases.** The marker scan counts the spec once its
   text carries the id; the `**Tests**` bullets are the per-case record. A gap is the missing bullet,
   not a missing id.
-- **Escape `|` in a ledger cell.** The gate enforces it: `verify:risks` compares each field row's
-  unescaped `|` count with its header and fails a mismatch. `a || b` lands as `a | | b`; escape
-  both.
+- **Escape `|` in a ledger cell.** `verify:risks` compares each field row's unescaped `|` count with
+  its header and fails a mismatch. `a || b` lands as `a | | b`; escape both.
 - **A `REQUIREMENTS.md` sentence is a claim the tree must satisfy.** `verify:risks` proves an id is
   declared and risked, never that the sentence is true. When code, spec, requirement and
   `agent_memory/` disagree, decide which artefact is wrong and record the call. Correct a stale
-  sentence in its own change, never silently to green a gate. An `EXPECTED RED` marker goes when the
-  case turns green.
+  sentence in its own change, never silently to green a gate.
 - **A `tested` row proves one claim; a bundled `Failure` hides the rest.** `verify:risks` never
   parses a `**Tests**` bullet, so a row whose `Failure` or `Red if` folds several claims is green on
   the one its `Mutation` reds. Split a bundled row or mark it `partial`; every `tested` claim cites
   the case that reds it.
-- **A split retires the bundled id when no test cites it.** `RISK-pkg-builder-02` and `-03` keep
-  their bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test
-  citation, so it was deleted and its clauses took `RISK-tool-board-10` to `-14`, continuing the
-  ascending id sequence.
-- **A ledger-owned handoff stays on its origin ticket.** On a ticket it delivers to `done`, the Code
-  Reviewer settles mechanical, already-verified `**Tests**`, title and `Verified` edits itself (on
-  an `owner-review` delivery that edit waits for the owner close, or opens a record) and never makes
-  a ledger decision; every ledger decision belongs to the `test-coverage-reviewer` alone and is
-  reached through a `coverage-handoff` record (the mechanical and decision lists:
-  `agent_memory/model-builders.md` § Coverage handoffs). Open carry-forward (`blocking: none`)
-  records whose origin ticket is `done` (closed) are resolved in the batched round-boundary dispatch
-  (`agent_memory/model-builders.md` § Coverage handoffs); a carry-forward record on an
-  `owner-review` ticket waits until the owner closes it, while a blocking record drains individually
-  at a safe boundary.
+- **A split retires the bundled id when no test cites it.** Move the spec citations first, then
+  delete the bundled row; the surviving clauses continue the ascending id sequence.
+- Coverage handoff records, the mechanical-edit list, the decision list and the dispatch rules are
+  `agent_memory/model-builders.md` § Coverage handoffs.
 
 ## Test design
 
 - **A test's observable is the failure's artifact.** For a non-deterministic subject, a gate on the
   outcome is the only valid guard. See `useful_tests.md` § "Assert the outcome, not the
   instruction".
-- **A PRNG seed is a valid input sample; a prompt is not.** A PRNG is a deterministic function of
-  its seed, so pinning the sample is a behaviour test. An LLM prompt has no such function, so a
-  phrase assertion proves only the text.
 - **A static source gate asserts a module specifier, never the file text.** To prove a file reads a
   shared table, strip comments and read its `import … from '<spec>'` specifiers. A comment naming
   the table cannot satisfy it.
@@ -126,30 +111,28 @@ Index and rules: `model-builders.md`.
 - **A package e2e spec opens one page for the whole file.** The harness's `#reset` control rebuilds
   the fixture in `beforeEach`; its log line is the completion signal. A module-level `let page`
   trips `unicorn/no-top-level-assignment-in-function`; use a `shared` holder plus `harness()`.
-- **`inline-editor.spec.ts`'s `openEditor` waits for `toBeFocused()`.** `createInlineTextEditor`'s
-  `open()` appends the input synchronously but defers focus and selection to a `setTimeout(0)`.
-  Playwright's `fill()` selects then inserts in a second step, so a selection reset landing between
-  them appends instead of replacing.
-- **The shared editor's blur commit masks a missing explicit commit.** The editor commits on blur,
-  so removing `dependencies.inlineEdit.commitActive()` still saves the open value. What reds is the
-  second editor never opening, because `start()` is a no-op while one is active. Assert the second
-  editor's count, not the first field's text.
+- **`inline-editor.spec.ts`'s `openEditor` waits for `toBeFocused()`.** `open()` appends the input
+  synchronously but defers focus and selection to `setTimeout(0)`; Playwright's `fill()` selects
+  then inserts, so a selection reset landing between them appends instead of replacing.
+- **The shared editor's blur commit masks a missing explicit commit.** Removing
+  `dependencies.inlineEdit.commitActive()` still saves the open value; what reds is the second
+  editor never opening, because `start()` is a no-op while one is active. Assert the second editor's
+  count, not the first field's text.
 - **A held modifier reaches the pointer events `page.mouse` sends.** `page.keyboard.down('Shift')`
   before `dragElement` or `mouseDrag` sets `shiftKey` on every drag event. Release with
   `page.keyboard.up('Shift')`; never synthesize `shiftKey` on a custom event.
 - **Shared helpers live in `@repo/e2e-support`, one module per concern.** `createGotoApp` with
-  storage seeding and the clipboard spy, the URL handshake, the picker contract, the raw-pointer
+  storage seeding and the clipboard spy, the URL handshake, the picker contract, raw-pointer
   helpers, `expectEnginesAgree`, `applyPreset`/`presetPicker` and `describeShellFrame({ gotoApp })`
   are shared. `groupOf` (`src/match.ts`) reads a named capture group; `patched` (`src/patched.ts`,
   `structuredClone` + `Object.assign`) overlays a partial patch on a fixture. App specs import both
-  rather than re-declaring them, and `patched` has no per-app copy. App helpers re-export what their
-  specs use; do not fork them. Only this package has `"types": ["node"]`, because it reads files.
+  rather than re-declaring them, and `patched` has no per-app copy; app helpers re-export what their
+  specs use. Only this package has `"types": ["node"]`, because it reads files.
   `@repo/typescript-config` fails a builder that does not call `describeShellFrame`.
 - **`describeStyleBaselines` is the one visual-baseline body.** It takes
-  `{ gotoApp, canvas, styles }`, where `styles` is the app's registry (`STYLES` from `src/styles`,
-  `STYLE_MENU` order), and derives the title `style <id> in light and dark`. Snapshot names are
-  `style-<id>-<theme>.png`, passed explicitly, so a title change moves no baseline. No spec
-  hand-types a style id list.
+  `{ gotoApp, canvas, styles }`, where `styles` is the app's registry (`STYLES`, `STYLE_MENU`
+  order), and derives the title `style <id> in light and dark`. Snapshot names are
+  `style-<id>-<theme>.png`, passed explicitly. No spec hand-types a style id list.
 - **Every render-class and boot wait uses `RENDER_TIMEOUT_MS` (15 s).** A `toBeVisible()` to
   "element(s) not found" inside `gotoApp` or `waitForGraph` is a boot failure. A boot wait that
   expires through `createGotoApp` appends a `boot:` line. Compare the test's duration with the
@@ -194,8 +177,8 @@ Index and rules: `model-builders.md`.
   `document.fonts` whose `ready` is settled and `status` is `loading`.
 - **A baseline is captured, not re-settled.** `expectSettledScreenshot` runs `waitForSettled`, then
   a plain page screenshot clipped to the element's document box, compared through `toMatchSnapshot`.
-  Do not use `toHaveScreenshot` for a baseline: it re-proves element stability in its own 5 s
-  budget. The tolerance is `expect.toMatchSnapshot.maxDiffPixels`.
+  Do not use `toHaveScreenshot`: it re-proves element stability in its own 5 s budget. The tolerance
+  is `expect.toMatchSnapshot.maxDiffPixels`.
 - **The change that moves pixels reseeds them (owner rule).** A ticket that alters rendering runs
   `npm run test:e2e:update` in the affected app in the same change, inspects the PNGs and lists them
   in the Result; the owner reviews the pixels in Git. If a PNG the ticket did not name moves, stop
@@ -219,11 +202,10 @@ Index and rules: `model-builders.md`.
   `file-size.test.ts` weighs the 120-line entry only for apps with an entry import.
 - **An app is an `apps/` directory with `package.json`.** `appNames()` keeps only those, so a stray
   directory is not an app, and it throws `the workspace tier found apps with no src/: <names>` when
-  a member lost `src/`. A gate reads app files through `appFile()`, which names the app and path
-  instead of `ENOENT`.
+  a member lost `src/`. A gate reads app files through `appFile()`.
 - **The workspace conformance tier ties specs to registries and registries to PNGs.**
   `tests/workspace` runs by `pnpm verify:workspace` in `verify` beside `boundaries`. The root is not
-  a workspace package, so `pnpm -r test` never reaches it. The gates read the tree, never import app
+  a workspace package, so `pnpm -r test` never reaches it. Gates read the tree, never import app
   code. `baselines.test.ts` owns the registry-to-PNG tie. `suites.test.ts` owns the spec-to-registry
   tie: every app spec imports `@repo/e2e-support` and calls `describeShellFrame(`, and any app with
   `visual.spec.ts` calls `describeStyleBaselines(` with a `styles:` argument covering
@@ -234,14 +216,11 @@ Index and rules: `model-builders.md`.
   or a local `EditorHandlers`/`EditableApp`; the scaffold's `src/editor/pointer.ts.tmpl` wires the
   kit with an empty candidate list while the inline paint-only view stays in `builder.ts`.
 - **The 400-line rule covers package and tool sources.** `file-size.test.ts` walks every `.ts` under
-  `apps/*/src`, `packages/*/src` and `tools/*/src`. Each tier's list is `nonEmpty`.
+  `apps/*/src`, `packages/*/src` and `tools/*/src`; each tier's list is `nonEmpty`.
 - **No repository command deletes a tracked source file.** Destructive calls are scoped to output
   directories (`assemble-site`'s `dist`, `build-font`'s `out`, tsdown's `dist/web`). Nothing runs
   `git checkout`, `git restore` or `git clean`; the single `child_process` use is a read-only `git`
   query.
-- **A manual checklist item is either a test or a `subjective` judgement.** The definition is
-  `model-builders.md` §"A `subjective` item is a falsifiable claim". An item that is neither is
-  Blocking.
 
 ## Test cost and process
 
@@ -255,9 +234,9 @@ Index and rules: `model-builders.md`.
 - **A scoped test record can be closure evidence (owner rule).** A scoped `test` record counts when
   its selection logic is sound: it names the scope it proved, its selection predicate is tested and
   readable, and a full `test` record at the same `head` is the baseline. The baseline must differ
-  from the scoped tree only on `scope.changed`; a path it cannot prove fails closed.
-  `pnpm check-result` blocks a scoped record whose scope does not cover the delta, whose baseline
-  tree differs outside `scope.changed`, or that descends from no full baseline at the same `head`.
+  from the scoped tree only on `scope.changed`; a path it cannot prove fails closed. `check-result`
+  blocks a scoped record whose scope does not cover the delta, whose baseline tree differs outside
+  `scope.changed`, or that descends from no full baseline at the same `head`.
 - **Load the value procedures before judging a test or a risk.** `useful_tests.md` (default delete;
   per case; a keep needs a named medium-plus failure and the cheapest guard that observes the
   outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire

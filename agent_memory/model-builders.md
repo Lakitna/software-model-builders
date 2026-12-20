@@ -7,50 +7,45 @@ render, editor, styles) built from the shared packages; shared code is bundled a
 
 ## Topic index
 
-Each topic file beside this one opens with its own scope. The cue tells you which file is relevant;
-load it only if the ticket's `## Read first` names it.
+Each topic file beside this one opens with its own scope. Load a file only if the ticket's
+`## Read first` names it.
 
-- `build.md`: load when a change touches `pnpm build`, `tsdown`, the site assembly or the build
-  pipeline.
-- `monorepo.md`: load when a change touches workspace layout, the catalog, dependency choices or
-  ports.
-- `chrome-ui.md`: load when a change touches header chrome, shell behaviour, the inline text editor
-  or the colour picker.
-- `styles.md`: load when a change touches `src/styles/`, the canvas vocabulary, the style validator
-  or style tokens.
-- `fonts.md`: load when a change touches `src/fonts.ts`, `fonts.generated.ts` or font loading and
-  injection.
-- `rendering.md`: load when a change touches the fill rule, gradients, hatches or opacity.
-- `layout-and-export.md`: load when a change touches legend wrap, sheet layout or export dimensions.
-- `model-and-shapes.md`: load when a change touches the model, `#p=`/`#s=` state, presets or shapes.
-- `tests.md`: load when a change touches test tiers, suites or `tests/REQUIREMENTS.md`.
-- `useful_tests.md`: load when judging, keeping or removing a test.
-- `useful_risks.md`: load when judging, keeping, merging or retiring a risk entry.
-- `shift-left-right.md`: load when a change touches the shift-left/right graph builder.
-- `design-constraints.md`: load when a change touches visual design, the all-caps/accent rules or
-  the owner's constraints.
-- `licensing.md`: load when a change touches `LICENSE`, the footer or font redistribution.
-- `test-automation-mindsets.md`: load when a change touches the Test Automation Mindsets builder.
-- `skills.md`: load when a change touches `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`,
-  skill frontmatter, or how a skill or agent definition is written.
+- `build.md`: `pnpm build`, `tsdown`, site assembly or the build pipeline.
+- `monorepo.md`: workspace layout, the catalog, dependency choices or ports.
+- `chrome-ui.md`: header chrome, shell behaviour, the inline text editor or the colour picker.
+- `styles.md`: `src/styles/`, the canvas vocabulary, the style validator or style tokens.
+- `fonts.md`: `src/fonts.ts`, `fonts.generated.ts` or font loading and injection.
+- `rendering.md`: the fill rule, gradients, hatches or opacity.
+- `layout-and-export.md`: legend wrap, sheet layout or export dimensions.
+- `model-and-shapes.md`: the model, `#p=`/`#s=` state, presets or shapes.
+- `tests.md`: test tiers, suites or `tests/REQUIREMENTS.md`.
+- `useful_tests.md`: judging, keeping or removing a test.
+- `useful_risks.md`: judging, keeping, merging or retiring a risk entry.
+- `shift-left-right.md`: the shift-left/right graph builder.
+- `design-constraints.md`: visual design, the all-caps/accent rules or the owner's constraints.
+- `licensing.md`: `LICENSE`, the footer or font redistribution.
+- `test-automation-mindsets.md`: the Test Automation Mindsets builder.
+- `skills.md`: `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`, skill frontmatter, or how a
+  skill or agent definition is written.
 
 `PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: nothing load-bearing (no test,
 script, build step, doc or code comment) may read them. Knowledge that must survive goes here or in
-`ARCHITECTURE.md`, and a durable comment may point at `ARCHITECTURE.md`, never at a scratch plan or
+`ARCHITECTURE.md`; a durable comment may point at `ARCHITECTURE.md`, never at a scratch plan or
 target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in `.gitignore`; `TARGET_ARCHITECTURE.md` is not,
 so delete a target doc rather than commit it. `useful_tests.md` and `useful_risks.md` are durable
 procedures here; do not recreate them at root (owner rule). A new hand-maintained root scratch `.md`
-needs an entry in both `.gitignore` and the formatter's ignore list (`.oxfmtrc.json`
-`ignorePatterns`). A plan's ID series is scratch too, except `T`, which belongs to `TASKS.md`. **A
-plan that closes is deleted in the same pass** (owner rule): move its durable half here first, then
-remove the file, because a closed plan on disk is mistaken for live work.
+needs an entry in both `.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's ID series is
+scratch too, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the same
+pass** (owner rule): move its durable half here first, then remove the file.
 
 ## The memory is shared; the architecture map is not
 
 **`agent_memory/` is a shared record, not the Architect's private notes.** Developer, Analyzer,
 Reviewer and Architect all append verified durable facts to the matching topic file, in the change
-that makes them true; the board-only Planner writes none. Only `ARCHITECTURE.md`,
-`TARGET_ARCHITECTURE.md` and deliberate map redefinition are Architect-only (owner rule).
+that makes them true; the board-only Planner writes none. `ARCHITECTURE.md` and
+`TARGET_ARCHITECTURE.md` are shared too: the Architect owns deliberate redefinition, while the Code
+Reviewer corrects them mechanically after implementation (`.opencode/agents/architect.md`,
+`.opencode/agents/code-reviewer.md`).
 
 **Planning runs once at the round boundary, before the first Developer dispatch.** The Planner
 (`.opencode/agents/planner.md`) merges compatible tickets in `to-plan` and `todo`, promotes sized
@@ -69,8 +64,7 @@ report the state and ask the owner to commit.
 
 The `git` block in `opencode.jsonc` is read-only, and deletion is not bounded there. No rule stops
 `Remove-Item`, so a tracked deletion belongs in a ticket's diff, where the diff and `git status`
-catch it. Read a reflog with `git log -g --oneline -n <n>`; only the exact `git reflog` and
-`git reflog show*` are allowed, and other reflog forms fall to the deny.
+catch it.
 
 ## A defect is not fixed inline
 
@@ -87,8 +81,7 @@ expected-red defect states the observed value and the `RISK` id it cites.
 ticket on almost any change (a stale path, a stale title, a backtick tag), and fixing one can
 surface another. The round reports the tail and carries the change forward instead of holding the
 change or extending the round to zero. A chain needed to make the change under review safe is a
-Should-fix in that ticket, because the change shipped half a contract
-(`.opencode/agents/code-reviewer.md`).
+Should-fix in that ticket (`.opencode/agents/code-reviewer.md`).
 
 ## A question is a board state, not a chat message
 
@@ -112,71 +105,68 @@ after that it is silent (owner rule).
 
 **If the decision is answerable from the code, the ticket, `ARCHITECTURE.md` or a test, it is not a
 question:** decide it and record the choice in the Result. `## Options for owner` is only for a
-genuine owner-only category — a product/visual intent the ticket does not state, a public
-identifier, a package boundary, a product/policy trade-off, or a missing artefact. A board move, a
-role-boundary mechanic or a trivial ticket-text correction is not one: it is answerable from the
-code, definitions or board-move rules, so decide and resume or route it to the Planner or Analyzer.
-A genuine collision between sources is parkable only when it lands in an owner-only category.
+genuine owner-only category: a product/visual intent the ticket does not state, a public identifier,
+a package boundary, a product/policy trade-off, or a missing artefact. A board move, a role-boundary
+mechanic or a trivial ticket-text correction is answerable from the code, definitions or board-move
+rules, so decide and resume or route it to the Planner or Analyzer. A genuine collision between
+sources is parkable only when it lands in an owner-only category.
 
 **A same finding escalates only when it is substantive; a meta-wrapper ticket is never filed.** A
 same finding on a second review escalates to the owner only for a substantive finding (code,
 behaviour, scope or design). A purely ticket-body factual claim goes through the Developer's
 in-place correction path (`.opencode/agents/developer.md` step 8), not `questions`, at any return.
-No ticket whose Work is "edit another ticket's body" is filed — a meta-wrapper request routes the
-body change directly to the Planner (board move) or the Analyzer (spec rewrite).
+No ticket whose Work is "edit another ticket's body" is filed: route the body change directly to the
+Planner (board move) or the Analyzer (spec rewrite).
 
 ## Coverage handoffs
 
 **A coverage handoff is a board record on its origin ticket, never a chat message, a second ledger
-or a sidecar inbox.** The Code Reviewer has two paths. On a ticket it delivers to `done` it settles
-mechanical, already-verified ledger edits itself — a new `**Tests**` bullet for a spec or case it
-checked against the row's existing claim, a retitled or reworded `**Tests**` bullet whose test title
-it verified, or a `Verified` date refresh (`read, YYYY-MM-DD`) for a row whose evidence it
-re-verified — prose-only within the existing row, formatted with `pnpm exec oxfmt <ledger>`, never
-changing a row's claim. On a ticket delivered to `owner-review`, that edit waits until the owner
-closes the ticket (or the reviewer opens a record), so no tracked `RISKS.md` write lands inside the
-ticket's gate-record→close window. It emits a coverage handoff with
+or a sidecar inbox.** The Code Reviewer settles mechanical, already-verified ledger edits itself on
+a `done`-delivered ticket: a new `**Tests**` bullet for a spec or case checked against the row's
+claim, a retitled or reworded `**Tests**` bullet whose title it verified, or a `Verified` date
+refresh (`read, YYYY-MM-DD`) for evidence it re-verified, prose-only within the row, formatted with
+`pnpm exec oxfmt <ledger>`, never changing its claim. On an `owner-review` delivery that edit waits
+until the owner closes the ticket (or the reviewer opens a record), so no tracked `RISKS.md` write
+lands inside the ticket's gate-record→close window. It emits a handoff with
 `pnpm board coverage-handoff open` under the ticket's `## Coverage handoff` section
 (`### Coverage handoff CH<n> — open`, `coverage-handoff` label) only for a ledger decision it cannot
-settle: a new risk or failure mode, a `Status`/`Tier`/`Red if`/ `Mutation` (or `Rating`/`Failure`)
+settle: a new risk or failure mode, a `Status`/`Tier`/`Red if`/`Mutation` (or `Rating`/`Failure`)
 change, a bundled row needing a split, a suspected gap, or a coverage-filed ticket. The record
-stores the verified tree and review, and stays bounded: the reviewer never makes a ledger decision,
-never dispatches the `test-coverage-reviewer` or waits for a non-blocking handoff, and never decides
-the verdict. The `test-coverage-reviewer` resolves the same record as the sole owner of every ledger
-decision and of the failing-capable judgement — `Failure`, `Red if`, `Mutation`, `Status`, `Tier`,
-`Rating`/`Impact`/`Likelihood`/`Kind`, row add/remove/merge/split/retire, gap acceptance,
-`untestable` acceptance, coverage-filed ticket verdicts, whole-ledger audits, seeding and risk
-retirement — and returns the outcome, rows, tickets and evidence there, and never moves a card,
-writes a `## Dev lead review`, alters the reviewer's evidence or decides the verdict; the ledger
-rules stay in `agent_memory/tests.md`. Dispatch belongs to the orchestrator or the owner: a blocking
-`coverage-handoff` record drains individually at a safe boundary and keeps its ticket in `review`
-until the coverage verdict returns, while carry-forward (`blocking: none`) records are queued as
-visible debt after close and all accumulated open ones whose origin ticket is `done` (closed)
-resolve in one batched `test-coverage-reviewer` dispatch at the round boundary, before the next
-Planner cycle; a carry-forward record on an `owner-review` ticket waits until the owner closes it,
-so its ledger write never lands inside the origin's gate-record→close window. The orchestrator may
-also run a scoped carry-forward pass in parallel with a Code Reviewer review turn on an earlier
-closed ticket's record(s): the pass may read and probe during the review turn, but its ledger write
-and handoff resolution wait until the review turn has returned and the reviewed ticket's
-gate-record→close window has shut — `done` (record history at audit), or the owner closing an
-`owner-review` ticket — holding the write through `owner-review` and a `todo` bounce, or leaving the
-record to the round-boundary batch, held if the pass finishes first; if the pass outlives the review
-turn, the orchestrator holds the next Developer dispatch until the ledger write lands (or leaves the
-record to the round-boundary batch). The ledger-window guard still forbids any ledger write inside
-an active ticket's gate-record→close window, and no coverage dispatch runs during a gate run. The
-review writes `ARCHITECTURE.md`, `agent_memory/`, tickets and, on a `done`-delivered ticket, its
-mechanical `RISKS.md` ledger edit while the pass writes the scoped `RISKS.md` ledger and tickets;
-the one-writer rule extends to every `RISKS.md`, so if both would write the same ledger the review's
-mechanical edit proceeds in its review turn and the carry-forward record exits the overlap to the
-round-boundary batch. Blocking records stay per-ticket in `review`. Whole-ledger audits, seeding,
-risk retirement and `untestable` acceptance stay owner-invoked. A carry-forward (`blocking: none`)
+stores the verified tree and review; the reviewer never makes a ledger decision, never dispatches
+the `test-coverage-reviewer` or waits for a non-blocking handoff, and never decides the verdict. The
+`test-coverage-reviewer` resolves the record as sole owner of every ledger decision and the
+failing-capable judgement, returning the outcome, rows, tickets and evidence: `Failure`, `Red if`,
+`Mutation`, `Status`, `Tier`, `Rating`/`Impact`/`Likelihood`/`Kind`, row
+add/remove/merge/split/retire, gap acceptance, `untestable` acceptance, coverage-filed ticket
+verdicts, whole-ledger audits, seeding and risk retirement. It never moves a card, writes a
+`## Dev lead review`, alters the reviewer's evidence or decides the verdict; ledger rules stay in
+`agent_memory/tests.md`.
+
+Dispatch belongs to the orchestrator or the owner. A blocking record drains individually at a safe
+boundary and keeps its ticket in `review` until the coverage verdict returns. Carry-forward
+(`blocking: none`) records are queued as visible debt after close; all accumulated open ones whose
+origin ticket is `done` resolve in one batched `test-coverage-reviewer` dispatch at the round
+boundary, before the next Planner cycle. A carry-forward record on an `owner-review` ticket waits
+until the owner closes it, so its ledger write never lands inside the origin's gate-record→close
+window. For a scoped carry-forward pass in parallel with a Code Reviewer review turn on an earlier
+closed ticket, the pass may read and probe during the review turn, but its ledger write and handoff
+resolution wait until the review turn has returned and the reviewed ticket's gate-record→close
+window has shut, holding the write through `owner-review` and a `todo` bounce, or leaving the record
+to the round-boundary batch; if the pass finishes first, hold the write, and if it outlives the
+review turn, hold the next Developer dispatch until the write lands (or leave the record to the
+batch). The ledger-window guard forbids any ledger write inside an active ticket's gate-record→close
+window, and no coverage dispatch runs during a gate run. The review writes `ARCHITECTURE.md`,
+`agent_memory/`, tickets and, on a `done`-delivered ticket, its mechanical `RISKS.md` ledger edit;
+the pass writes the scoped `RISKS.md` ledger and tickets. The one-writer rule extends to every
+`RISKS.md`: if both would write the same ledger, the review's mechanical edit proceeds in its review
+turn and the carry-forward record exits the overlap to the round-boundary batch. Whole-ledger
+audits, seeding, risk retirement and `untestable` acceptance stay owner-invoked. A carry-forward
 record resolved after close may write `RISKS.md` with no re-gate or prune of the closed ticket,
 because a `done` ticket's record is history; a blocking record still re-gates before close. A
-mechanical edit is not a handoff and does not re-gate; it is made only on a ticket delivered to
-`done`, whose record is history at audit, while on a ticket delivered to `owner-review` it waits
-until the owner closes the ticket (or the reviewer opens a record). The role steps live in
-`.opencode/agents/code-reviewer.md`, `.opencode/agents/test-coverage-reviewer.md` and
-`.opencode/agents/orchestrator.md`.
+mechanical edit is not a handoff and does not re-gate; it is made only on a `done` delivery (history
+at audit) and waits on `owner-review` until the owner closes the ticket (or the reviewer opens a
+record). Role steps live in `.opencode/agents/code-reviewer.md`,
+`.opencode/agents/test-coverage-reviewer.md` and `.opencode/agents/orchestrator.md`.
 
 ## A board snapshot is not a ticket premise
 
@@ -191,20 +181,17 @@ exits 1 on a finding.
 
 **A claim about a file's bytes must come from a tool that reads those bytes correctly.** A
 `Get-Content` or `Select-String` dump in Windows PowerShell 5.1 decodes UTF-8 as ANSI and prints the
-cp1252 mojibake of an em dash for the em dash in a clean file (the code points are not written here
-because `verify:encoding` rejects that literal sequence). A mojibake or line-ending report built on
-that dump is a false defect, and acting on one corrupts the file it named. Use
-`Get-Content -Encoding utf8` to read; `Out-File -Encoding utf8` writes UTF-8 on 5.1 with a BOM
-(`[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))` is the BOM-less form). A
-bare `>` still writes UTF-16LE whatever the encoding.
+cp1252 mojibake of an em dash for the em dash in a clean file (do not write that literal sequence
+here; `verify:encoding` rejects it). Use `Get-Content -Encoding utf8` to read;
+`Out-File -Encoding utf8` writes a BOM on 5.1
+(`[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))` is BOM-less). A bare `>`
+still writes UTF-16LE.
 
 **A wrong or unprovable count is dropped, not corrected or escalated (owner rule).** When a Result's
-file count is not proved by the tooling, remove the count from the sentence instead of adjusting it
-or parking the ticket over it; the count proves nothing the gate does not already prove. An
-incidental number or count is omitted from a Result unless a gate record or command output requires
-it or a claim depends on it; if it is not load-bearing, omit it. The owner's answer to the
-2026-12-19 `migrate-tools-tier-a-7ac2746fa1` S1 escalation: "If a file count is a problem, remove
-the freaking count."
+file count is not proved by the tooling, remove it instead of adjusting it or parking the ticket
+over it; the count proves nothing the gate does not already prove. An incidental number or count is
+omitted unless a gate record or command output requires it or a claim depends on it. The owner's
+rule: "If a file count is a problem, remove the freaking count."
 
 **A false or inaccurate Result sentence is corrected in place.** A review finding about a false or
 inaccurate sentence in an earlier `## Result` is corrected by editing or removing that sentence in
@@ -215,31 +202,30 @@ corrected sentence and its ticket line, and quotes any "now says X" claim verbat
 `Select-String` are the shell tools here.
 
 **A console dump best-fit-maps what it cannot encode, so a heading read off the terminal is not the
-file's bytes.** It may print a hyphen where the file holds an em dash, with no mojibake to betray
-it, so a regex written from that output misses every entry. Confirm a separator with the `grep`
-tool.
+file's bytes.** It may print a hyphen where the file holds an em dash, so a regex written from that
+output misses every entry. Confirm a separator with the `grep` tool.
 
 **An argument with embedded double quotes is split before a native command sees it (Windows
 PowerShell 5.1).** `git grep -n '"resource": "git reflog'` reaches git as a pattern plus a `reflog`
-revision and exits 128. Drop the inner quotes or use the `grep` tool, and quote the form you ran.
+revision and exits 128. Drop the inner quotes or use the `grep` tool.
 
-**`*>` in Windows PowerShell 5.1 writes native output wrapped at the host width, so a count read
-back from that file can undercount.** Count in the script that produced the output, or re-write the
-run with `Out-File -Width 5000`, and quote the count.
+**`*>` in Windows PowerShell 5.1 wraps native output at the host width, so a count read back from
+that file can undercount.** Count in the script that produced the output, or re-write the run with
+`Out-File -Width 5000`, and quote the count.
 
 **`Get-Date -Format '…Z'` appends a literal `Z` to local time.** Use `[DateTime]::UtcNow`, or omit
 the `Z`.
 
 **A killed run is neither red nor green.** Windows PowerShell loses the exit code when a command is
 interrupted, and `pnpm` is a `.cmd`, so an interrupt makes `cmd.exe` ask
-`Terminate batch job (Y/N)?` and the shell waits at that prompt. Answer `N` or kill the terminal
-rather than debugging the hang. Run a gate through `pnpm gate verify --ticket <id>`: it makes its
-own directory and writes the record. To redirect a direct `pnpm verify` (owner runs only), create
-the directory first because `*>` creates none, and echo the run's own code:
+`Terminate batch job (Y/N)?`; answer `N` or kill the terminal. Run a gate through
+`pnpm gate verify --ticket <id>`; it makes its own directory and writes the record. To redirect a
+direct `pnpm verify` (owner runs only), create the directory first because `*>` creates none, and
+echo the run's own code:
 `New-Item -ItemType Directory -Force ./tmp/gate/owner | Out-Null; pnpm verify *> ./tmp/gate/owner/verify.log; echo "VERIFY_EXIT=$LASTEXITCODE"`.
-`./tmp/` is gitignored. The log stays until hand-over; read it back, then clear it once with
-`Remove-Item ./tmp/gate/<id>/*.log` and prove `(Get-ChildItem ./tmp/gate/<id> -File).Count` is 0. A
-run with no `*_EXIT=` line was killed; re-run it.
+`./tmp/` is gitignored. Read the log back, clear it with `Remove-Item ./tmp/gate/<id>/*.log` and
+prove `(Get-ChildItem ./tmp/gate/<id> -File).Count` is 0. A run with no `*_EXIT=` line was killed;
+re-run it.
 
 **`pnpm --filter <pkg> <script> -- <args>` drops the args.** The separator is consumed before the
 script sees it, so Playwright runs the whole suite and a filtered run looks green for the wrong
@@ -281,7 +267,7 @@ corrupt its evidence; the lock serialises runs, not board ownership.
 - **`archived/` is history, and one switch scopes the reports.** The listing, `pnpm board audit` and
   `pnpm board cites` share `--include-archive`. A `done` ticket closed before the review-heading
   rule, with neither `## Dev lead review` nor `## Wontfix`, stays in `archived/`, which the
-  preflight skips, because inventing a verdict and claiming "won't fix" are both false.
+  preflight skips.
 - **Before filing a defect, search `to-analyze`, `to-plan`, `todo` and `done/` for the same symbol
   or `file:line`; if a record exists, amend it instead of minting a second. One defect, one
   record.**
@@ -289,49 +275,46 @@ corrupt its evidence; the lock serialises runs, not board ownership.
 Writer facts for changing or running `pnpm board`:
 
 - `new` refuses a title whose `slug()` id already exists in `readAll()` or at either canonical path
-  (`<id>.md`, `done/<id>.md`), because `commit()`'s `existsSync` guard covers relocation only, never
-  create. Never add a second guard inside `commit`. Probe existence with
-  `readAll(directory).find(...)`, because `find()` fails on an absent id.
+  (`<id>.md`, `done/<id>.md`), because `commit()`'s `existsSync` guard covers relocation only. Never
+  add a second guard inside `commit`. Probe existence with `readAll(directory).find(...)`, because
+  `find()` fails on an absent id.
 - `labels` are JSON-quoted on write and read; the splitter handles commas outside quotes and the
-  legacy unquoted form. The `--labels <a,b>` grammar is unchanged, so a comma-bearing label survives
-  a read and write but cannot be set through that flag.
-- `epic` is the legacy nullable field and stays unset; every other unknown field round-trips as the
-  string `null`.
+  legacy unquoted form. The `--labels <a,b>` grammar cannot set a comma-bearing label. `epic` is the
+  legacy nullable field and stays unset; every other unknown field round-trips as `null`.
 - `move` keeps the ticket's old `order`, so a promoted ticket can land at the head of a column.
   Promote with `move` then `place <id> --bottom`, or `place <id> --before <blocked>`. `place` is the
   only way to change position. A finished ticket moved to `to-plan` keeps its old `order` by design
   (owner rule): Analysis does not `place`, and only the Planner orders `todo`.
-- `new` and `place` serialise read-then-write through a per-board `.write.lock` in the board
-  directory. A blocked writer waits (polling, about 10 s) and announces the holder on stderr; a
-  dead-holder lock is recovered. `move` stays outside the lock.
-- `move --labels` replaces the whole label set, not a merge, so any labelled move (a promotion
-  adding `size:*`, a `wontfix` close, and so on) must pass every label the ticket already carries.
-- `move` stamps `completedAt` only on entry to `done`, clears it when leaving `done`, and keeps it
-  on a relocation inside `done`. `status`, not the folder, declares the answer.
+- `new` and `place` serialise read-then-write through a per-board `.write.lock`; a blocked writer
+  waits (about 10 s) and announces the holder on stderr, and a dead-holder lock is recovered. `move`
+  stays outside the lock.
+- `move --labels` replaces the whole label set, not a merge, so any labelled move must pass every
+  label the ticket already carries. `move` stamps `completedAt` only on entry to `done`, clears it
+  when leaving `done`, and keeps it on a relocation inside `done`; `status`, not the folder,
+  declares the answer.
 - A closing column needs the body heading that records who checked it. `move` and `new` refuse
   `done` and `owner-review` without a real `## Dev lead review`; `## Wontfix` (Analyzer) and a
-  merged member's `## Superseded` (Planner) are `done`-only exemptions. A hand edit bypasses the
-  writer, so `pnpm board audit` exits 1 naming a closed ticket with no review section;
-  `--include-archive` also names a recognized close stranded in `archived/`. `audit` is the
-  orchestrator's preflight, not part of `pnpm verify`. It reports a concrete citation of the
-  ticket's own record whose tree drifted only for an `owner-review` ticket (a `done` ticket's record
-  is history, present or pruned), a citation of another board id as `foreign ticket`, and an
-  existing record that names another ticket or whose non-zero exit is undiscussed. An absent own
-  record is `missing` only for `owner-review`. An abandoned `done` ticket — closed with the unfenced
-  `## Wontfix` heading (the record is the heading, not the `wontfix` label) — is skipped entirely by
-  `audit` in both scopes, including its cited gate records and any archived-placement finding;
-  `owner-review` and a fenced heading are not abandoned. Record wording lives in `SKILL.md`.
+  merged member's `## Superseded` (Planner) are `done`-only exemptions. `pnpm board audit` exits 1
+  naming a hand-edited closed ticket with no review section; `--include-archive` also names a
+  recognized close stranded in `archived/`. `audit` is the orchestrator's preflight, not part of
+  `pnpm verify`. It reports a concrete citation of the ticket's own record whose tree drifted only
+  for an `owner-review` ticket (a `done` ticket's record is history, present or pruned), a citation
+  of another board id as `foreign ticket`, and an existing record that names another ticket or whose
+  non-zero exit is undiscussed. An absent own record is `missing` only for `owner-review`. An
+  abandoned `done` ticket, closed with the unfenced `## Wontfix` heading (the record is the heading,
+  not the `wontfix` label), is skipped entirely by `audit` in both scopes; `owner-review` and a
+  fenced heading are not abandoned. Record wording lives in `SKILL.md`.
 - **`merge` retires members with `## Superseded`; it is allowed only for `done`.**
   `pnpm board merge <umbrella-id> <member-id> <member-id>...` (at least two members) takes one
   `withBoardLock`, places the existing `todo` `size:m` umbrella at the earliest member's order, and
   commits every `to-plan` or `todo` member with exactly one `size:xs` or `size:s` to `done/` with a
   `## Superseded` section and the `superseded` label, keeping its other labels. It refuses before
-  writing when any precondition fails, including a repeated member, an umbrella listed as a member,
+  writing when a precondition fails, including a repeated member, an umbrella listed as a member,
   another ticket's `## Preconditions` naming a member, or a stray canonical `done/<id>.md` target.
   The appended `## Superseded` section is the only body write any board command makes.
-- A `backlog` exit has no CLI path (owner rule): `move` refuses every exit from `backlog` with no
-  flag or environment escape, so the owner promotes a backlog ticket with the VS Code extension or a
-  hand edit, and `audit` cannot detect the exit.
+- A `backlog` exit has no CLI path (owner rule): `move` refuses every exit from `backlog`, so the
+  owner promotes a backlog ticket with the VS Code extension or a hand edit, and `audit` cannot
+  detect the exit.
 - `pnpm board stats` reads the board and gate records, never a second ledger; missing records are
   gaps, not zeros; it writes nothing.
 - `compareOrder` in `tools/board/src/model/order.ts` is the only comparator; a `place` or `merge`
