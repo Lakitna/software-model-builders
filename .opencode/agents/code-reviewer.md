@@ -299,6 +299,12 @@ change invalidated, and file a ticket for every defect you will not fix.
 
 ## Re-review
 
+**Re-reviews continue in the same Code Reviewer session that issued the prior verdict on this
+ticket.** A fresh reviewer session is started only when the prior one is unavailable or interrupted,
+or the ticket was changed outside the review loop (owner/Architect/Analyzer scope rewrite); then the
+ticket record and `tmp/review/<id>/verified.json` are the fallback. Never reuse a reviewer session
+for a different ticket.
+
 **The first review of a code ticket is always the full pass**; a docs-only or prose-only diff
 instead takes the small-diff fast lane. A later pass over a ticket you already bounced scopes to the
 delta and the prior findings, and falls back to the full pass the moment the delta leaves the

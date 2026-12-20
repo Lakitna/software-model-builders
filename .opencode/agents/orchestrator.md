@@ -148,6 +148,14 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   round loop is the orchestrator's, so it dispatches one ticket at a time even when the owner asks
   for as many as possible (`agent_memory/model-builders.md`, "A question is a board state, not a
   chat message").
+- **One Code Reviewer session and one Developer session per ticket.** Re-dispatch a ticket's rework
+  to the Developer session that implemented it and its re-review to the Code Reviewer session that
+  issued the prior verdict on it, by keeping and reusing that ticket's `sessionID`. Start a fresh
+  session for that role only when the prior one is unavailable or interrupted, or the ticket was
+  changed outside the review loop (owner/Architect/Analyzer scope rewrite); then the ticket record
+  and `tmp/review/<id>/verified.json` are the fallback. Never reuse a session for a different
+  ticket. A fresh-session rework or re-review, when the prior ticket session is still available, is
+  a process defect.
 - **Prompts carry deltas, not standing rules.** Tree-state warnings, role boundaries, the flake list
   and the no-commit rule live here and in each definition; repeating them per round is how
   boilerplate drifts from what it duplicates. A prompt carries the ticket id and what is new this
@@ -325,7 +333,8 @@ the board concurrently. Only an explicit owner "do nothing else" scoping may omi
   `in-progress` (`review`, parked in `questions`, or returned to `todo`). A Developer prompt never
   carries the sprint's "work the whole board", "do not stop" or "as many tickets as possible"
   directive; that addresses this round loop, not a Developer invocation. This enforces the invariant
-  above.
+  above. A rework goes to the Developer session that implemented that ticket; never start a fresh
+  session for the same ticket while that one is available.
 - **Analyzer.** "Work the `to-analyze` queue against this frozen snapshot; end each finished ticket
   by moving it to `to-plan`", with the snapshot pasted, plus: _do not analyse a ticket created or
   moved after this snapshot; skip it and say so._ The Planner promotes `to-plan` into `todo` next
@@ -342,15 +351,17 @@ Work, acceptance criteria, red/green proof), the less there is to analyse.
 
 ### 5. Then the Code Reviewer, serially
 
-When the Developer returns, dispatch the Code Reviewer on the ticket that moved to `review`. The
-Code Reviewer's one targeted check waits for any gate in flight; the Developer's has finished by
-then. `pnpm --filter <pkg> typecheck` and anything that builds or serves is a writer and must not
-run beside a gate; a pure unit spec builds nothing and serves nothing, so it stays inside the
-licence. Give the Code Reviewer the Developer's summary and the gaps it admitted; give it nothing it
-can read for itself. The Code Reviewer owns `ARCHITECTURE.md`'s mechanical truth, the verdict and
-new tickets; any deliberate redefinition of the map belongs to the Architect. A ticket the Architect
-filed is reviewed like any other; a deliberate redefinition it wrote is context, not a finding. A
-ticket sent back to `todo` is a result, not an error; report it.
+When the Developer returns, dispatch the Code Reviewer on the ticket that moved to `review` — a
+re-review by reusing the Code Reviewer session that issued the prior verdict on that ticket; the
+first review starts that ticket's reviewer session. The Code Reviewer's one targeted check waits for
+any gate in flight; the Developer's has finished by then. `pnpm --filter <pkg> typecheck` and
+anything that builds or serves is a writer and must not run beside a gate; a pure unit spec builds
+nothing and serves nothing, so it stays inside the licence. Give the Code Reviewer the Developer's
+summary and the gaps it admitted; give it nothing it can read for itself. The Code Reviewer owns
+`ARCHITECTURE.md`'s mechanical truth, the verdict and new tickets; any deliberate redefinition of
+the map belongs to the Architect. A ticket the Architect filed is reviewed like any other; a
+deliberate redefinition it wrote is context, not a finding. A ticket sent back to `todo` is a
+result, not an error; report it.
 
 **Overlapped coverage pass.** The review turn is when the overlapped coverage dispatch runs: when an
 earlier closed ticket has an open carry-forward record, dispatch the `test-coverage-reviewer` in
@@ -366,9 +377,11 @@ and the coverage pass's ledger write are the same-file case, so the mechanical e
 review turn and the carry-forward record exits the overlap to the round-boundary batch.
 
 On a changes-requested verdict the Code Reviewer hands the ticket back to `todo` (its own
-`pnpm board move`); you do not move it yourself. A rework that changes only the ticket body
-(gitignored) leaves the tracked tree untouched. `check-result` stays clean at the recorded tree and
-no re-gate is needed. If any tracked file moved, the Developer re-gates.
+`pnpm board move`); you do not move it yourself. The Developer rework reuses the Developer session
+that implemented the ticket and the next review reuses the Code Reviewer session that issued this
+verdict. A rework that changes only the ticket body (gitignored) leaves the tracked tree untouched.
+`check-result` stays clean at the recorded tree and no re-gate is needed. If any tracked file moved,
+the Developer re-gates.
 
 A Developer return does not close the round, whatever the column. Once the Code Reviewer has run, if
 dispatched, and `todo` holds a dispatchable ticket and the sprint has not stopped, return to section

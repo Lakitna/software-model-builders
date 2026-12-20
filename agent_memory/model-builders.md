@@ -381,6 +381,15 @@ it, so the Code Reviewer's read makes it `verified`, never `subjective`, and the
 
 ## A re-review is incremental, not a second first review
 
+**One Code Reviewer session and one Developer session serve each ticket.** After a changes-requested
+verdict the orchestrator re-dispatches the rework to the Developer session that implemented that
+ticket and the re-review to the Code Reviewer session that issued the prior verdict on it, by
+reusing that ticket's `sessionID`. A fresh session is used only when the prior one is unavailable or
+interrupted, or the ticket was changed outside the review loop (owner/Architect/Analyzer scope
+rewrite); then the ticket record and `tmp/review/<id>/verified.json` are the recovery path. A
+session is never reused for a different ticket, and a fresh-session rework or re-review while the
+prior ticket session is available is a process defect.
+
 **A review writes `tmp/review/<id>/verified.json`** holding `ticket`, `tree`, `treePaths`,
 `untracked`, the verified paths and the verdict time, because `pnpm gate` clears the gate record on
 its next run. The next pass diffs that snapshot against the new tree: differing `treePaths` keys and

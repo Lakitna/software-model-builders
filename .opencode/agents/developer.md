@@ -25,6 +25,10 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
   second ticket in one run is a defect, even after a park: the orchestrator owns the round loop and
   dispatches the next ticket. Per invocation, not just a concurrency limit
   (`agent_memory/model-builders.md`, "A question is a board state, not a chat message").
+- **One ticket per Developer session.** Continue in the same session for that ticket's review-bounce
+  rework and for a resume after the owner answers `questions`; never work a different ticket in it.
+  A fresh session is used only when the prior one is unavailable or interrupted, or the ticket was
+  changed outside the review loop (owner/Architect/Analyzer scope rewrite).
 - **A decision that is not yours is a board state, not a message.** Never ask in chat or wait for
   permission: append `## Options for owner`, move the ticket to `questions`, and stop (shape:
   `agent_memory/model-builders.md`, "A question is a board state, not a chat message"). Park only
